@@ -944,6 +944,16 @@ went nowhere. Reduced motion has no exit. Each repaints with a plain `rerender()
 `data-morph`ed, and the overlay is patched in place, so typing keeps the focus. Tests:
 `test/render.deletion.test.ts`.
 
+## Sandboxes — Monitor › Sandboxes and Org settings › Sandboxes (`web/src/sandboxes*.ts`)
+
+**Sidebar:** one row, **Sandboxes**, in Monitor after Feed (a machine with a prompt; nav key `sandboxes`, lit on
+`#sandboxes`). Org settings gains a **Sandboxes** tab after Hosting, open to every member. What each screen shows and
+why the live state waits for Refresh is `sandboxes.md` › The screens. Pieces: the lead (`.cnpy-lead`), `orgHead`,
+`kindMark` for states (Stopped `off`, Starting `waiting`, Error `bad`, Public `warn`; Running is the normal state: no
+mark), `glyph` for a story (done, in progress, failed), `segmented()` for the rules and the size, `dropdown()` for the
+repository, `confirmModal` for both deletes. Radii are inline (the corners block scales them); `trov.css` › sandboxes
+holds the row's layout and folds it under 860px.
+
 ## Projects — the list, a project's home, a chat in a project (`web/src/projects*.ts`)
 
 The screens of Projects (the spec `docs/superpowers/specs/2026-11-05-projects.md`, the contract `shared/projects-core.ts`),

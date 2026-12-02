@@ -132,11 +132,36 @@ scrubbed output). `sandbox_get` returns `boot`, `boot_steps`, `boot_done` and `b
 | Route | Who | What |
 |---|---|---|
 | `GET /sandboxes` | any member | access, rules, live sandboxes and those gone this week with their stories and a 6-hour activity line — **D1 only** (invariant 7) |
-| `POST /sandboxes/refresh` | any member | the explicit Refresh: the runner's `inspect` (state, size, disk used, listening ports, processes), reconcile, `pollBoots`, `drainBoots`; 503 `{ degraded: true }` when the runner cannot answer |
+| `POST /sandboxes/refresh` | any member | the explicit Refresh: the runner's `inspect` (state, size, auto-stop, disk used, listening ports, processes), reconcile, `pollBoots`, `drainBoots`; 503 `{ degraded: true }` when the runner cannot answer |
 | `POST /sandboxes/:id/start\|stop`, `DELETE /sandboxes/:id` | `sandbox_members_act` or admin | recorded `person` |
 | `POST /sandboxes/:id/preview` | any member | a signed preview link for `{ port }`, one hour |
 | `GET /sandbox-settings` | any member | rules, profiles with their last five boots, the org's repositories |
 | `PUT /sandbox-settings/rules`, `PUT`/`DELETE /sandbox-profiles/:key` | admin | audited |
+
+## The screens (`web/src/sandboxes*.ts`)
+
+**Monitor › Sandboxes** (`#sandboxes`, a sidebar row under Monitor for everyone): the plan line (`accessLine`: in use of
+the cap, no limit, not included, off), a row per live sandbox and, folded, Deleted (the last seven days). A row is Trov's
+record first — name, id, who created it and when, the profile it came from (or "no profile"), the boot's mark when it is
+booting or failed, and the last six hours of calls as twelve bars — and the live state only after **Refresh** (the
+header's button, `POST /sandboxes/refresh`): until then "—" and "State loads on Refresh"; a degraded answer is said in
+the lead ("Live state unavailable") and in each row, never guessed. Stop / Start appear once Refresh has said which it
+is, and only for a viewer the org's rule lets act (`can_act`). An opened row shows **What the agent did** (the stories,
+newest first, each with its calls and a failure's output) beside **Right now** (machine, disk, processes, ports with
+Open preview — a signed hour-long link, the tab opened on the click — and auto-stop), Copy name for an agent and Delete
+sandbox… (`confirmModal`: what goes, what stays). Empty: "No sandboxes yet" with Connect an agent; "Sandboxes come with
+Pro" (an owner gets Upgrade); "Sandboxes are off". `data-morph="sandboxes"`, so an opened row survives a Refresh.
+
+**Org settings › Sandboxes** (`#org/sandboxes`, every member; admins change it): the profiles (what each boots, its last
+boot), the two rules as `segmented()` switches (locked for a member), the defaults without a profile, and Secrets marked
+coming next. **The profile editor** opens over the tab (Sandboxes › Profiles › name): name, key (fixed once saved),
+what it's for, repository (a `dropdown()` of the org's repositories, or none), branch, size, image, setup steps, start
+command and port, env (plain values, said so), lifetime; beside it what an agent asks and the recent boots. The form runs
+the server's own `checkSandboxProfile` before it sends, so the refusal's sentence shows first.
+
+Files: `sandboxes.ts` (the Monitor's views, `SandboxesUi` = `AppState.sandboxes`, keyed by org), `sandboxes-settings.ts`
+(the tab and the editor, `draftOf` / `draftBody`), `sandboxes-actions.ts` (every `sbx…` act and the reads; the tab's
+reads start in `afterPaint`), `sandboxes-api.ts` (the client). Test: `test/render.sandboxes.test.ts`.
 
 ## Keeping the count honest
 

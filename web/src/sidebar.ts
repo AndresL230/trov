@@ -31,9 +31,9 @@ export type NavOpen = Record<NavGroup, boolean>;
 export const NAV_CLOSED: NavOpen = { library: false };
 
 /** The nav entry a screen lights up (a ticket lights Tickets, a sprint lights Roadmap). */
-export type NavKey = "home" | "mywork" | "ask" | "projects" | "tickets" | "roadmap" | "handoffs" | "repo" | "feed" | "library" | "artifacts" | "prompts" | "review" | "guide" | "releases" | "platform" | "org";
+export type NavKey = "home" | "mywork" | "ask" | "projects" | "tickets" | "roadmap" | "handoffs" | "repo" | "feed" | "sandboxes" | "library" | "artifacts" | "prompts" | "review" | "guide" | "releases" | "platform" | "org";
 const NAV_OF: Record<string, NavKey> = {
-  home: "home", mywork: "mywork", ask: "ask", feed: "feed", roadmap: "roadmap", sprint: "roadmap", repo: "repo",
+  home: "home", mywork: "mywork", ask: "ask", feed: "feed", roadmap: "roadmap", sprint: "roadmap", repo: "repo", sandboxes: "sandboxes",
   // Projects: the list and a project's home (a thread in a project is the Ask screen, which lights Trov).
   projects: "projects", project: "projects",
   // Unplaced is Review's other view (the same screen, `#review/unplaced`): Review's row is lit for both.
@@ -99,6 +99,8 @@ const ICONS: Record<NavKey | "search" | "collapse", string> = {
   prompts: ICON(`<path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path>`),
   repo: ICON(`<path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path>`),
   feed: ICON(`<path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path>`),
+  // A machine with a prompt on its screen: Sandboxes, the cloud machines agents work in.
+  sandboxes: ICON(`<rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path>`),
   library: ICON(`<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path>`),
   artifacts: ICON(`<path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path>`),
   review: ICON(`<rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path>`),
@@ -196,6 +198,7 @@ export function sidebarView(p: SidebarProps): string {
       ${section("Monitor")}
       ${item("repo", "goRepo", "Repo")}
       ${item("feed", "goFeed", "Feed")}
+      ${item("sandboxes", "goSandboxes", "Sandboxes")}
       ${section("Knowledge")}
       ${item("library", "goLibrary", "Library")}
       ${item("artifacts", "goArtifacts", "Artifacts")}

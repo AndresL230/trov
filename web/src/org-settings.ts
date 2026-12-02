@@ -51,6 +51,7 @@ import { identitySection, type IdentityProps } from "./identity";
 import { notificationsAdminSections, notifDropdowns, type NotifAdminProps } from "./notifications";
 import { orgLogoSection } from "./org-logo";
 import { NOT_CONFIGURED_LINE, appLeadPhrase, connectLink, connectNotice, existingLink, githubAppRow, githubLink, lostBanner, mismatchBanner, repoPicker, suspendedBanner } from "./github-app";
+import { sandboxSettingsTab, sandboxSettingsDropdowns } from "./sandboxes-settings";
 import { disconnectConfirmCopy, hostingData, hostingDropdowns, hostingOverlay, hostingPartRow, hostingTab, hostingTodo, leftoversConfirmCopy, partConfirmCopy } from "./hosting";
 import { onIntegrationsTab } from "./integrations";
 import { githubInstallHref } from "./api";
@@ -69,7 +70,7 @@ import {
 } from "./org-core";
 export { inviteDraftOk, inviteRoleDropdown, inviteMailNote, inviteSection } from "./org-invite";
 import { inviteRoleDropdown, inviteMailNote, inviteSection } from "./org-invite";
-const TAB_LABEL: Record<OrgTab, string> = { integrations: "Integrations", repos: "Repositories", environments: "Environments", hosting: "Hosting", members: "Members", tags: "Tags", notifications: "Notifications", ai: "AI", general: "General" };
+const TAB_LABEL: Record<OrgTab, string> = { integrations: "Integrations", repos: "Repositories", environments: "Environments", hosting: "Hosting", sandboxes: "Sandboxes", members: "Members", tags: "Tags", notifications: "Notifications", ai: "AI", general: "General" };
 
 // ── setup checklist ──────────────────────────────────────────────────────────
 
@@ -541,6 +542,8 @@ export function notificationsTab(org: MyOrg, notif: NotifAdminProps | null | und
  *  what `orgOverlays` renders the open one's menu from (dropdown.ts). */
 export function orgDropdowns(p: OrgSettingsProps): DropdownProps[] {
   if (p.org && effectiveOrgTab(p.ui.tab, p.org.role) === "tags") return []; // its picks are row menus (web/src/tags.ts)
+  // Sandboxes: the profile editor's repository picker (every member sees it; a member's is disabled).
+  if (p.org && effectiveOrgTab(p.ui.tab, p.org.role) === "sandboxes") return p.sbx ? sandboxSettingsDropdowns(p.sbx.ui) : [];
   if (!p.org || !roleAtLeast(p.org.role, "admin")) return [];
   const tab = effectiveOrgTab(p.ui.tab, p.org.role);
   if (tab === "notifications") return p.notif ? notifDropdowns(p.notif) : [];
@@ -684,6 +687,7 @@ export function orgSettingsView(p: OrgSettingsProps): string {
     : tab === "repos" ? (p.ui.repoPage && roleAtLeast(p.org.role, "admin") ? repoAppsPage(p.ui.repoPage, p.ui.apps, p.dd, (env, key) => hostingPartRow(p.org as MyOrg, p.ui, env, key), p.ui.hosting.setup.data) : reposTab(p.org, p.ui))
     : tab === "environments" ? environmentsTab(p.org, p.ui)
     : tab === "hosting" ? hostingTab(p.org, p.ui, p.dd)
+    : tab === "sandboxes" ? (p.sbx ? sandboxSettingsTab(p.sbx) : loadingNote("sandbox profiles"))
     : tab === "members" ? membersTab(p.org, p.ui, p.me, p.identity ?? null, p.dd)
     : tab === "tags" ? tagsTab(p.org, { list: p.tags?.list ?? { status: "loading", data: null }, ui: p.tags?.ui ?? initialTagsUi(), dd: p.dd })
     : tab === "notifications" ? notificationsTab(p.org, p.notif, p.dd)
