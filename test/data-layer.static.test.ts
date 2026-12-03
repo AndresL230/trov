@@ -69,6 +69,10 @@ const PLATFORM_ALLOW: Allow[] = [
   // Profile boots (0090_sandbox_monitor, src/sandboxes/boot.ts): which sandboxes wait for their boot — ids only; each is
   // then claimed and booted as its own org's system tenant.
   { file: "src/platform/jobs.ts", fn: "listPendingBoots", tables: ["org_sandboxes"], why: "background job units: ids of sandboxes whose boot is pending, no content" },
+  // The hourly sandbox cost sync (0091_sandbox_costs, src/sandboxes/costs.ts): which org a billed Daytona sandbox id is,
+  // and which the last sync saw running — ids only; each org's rows are then written as its own system tenant.
+  { file: "src/platform/jobs.ts", fn: "sandboxOwners", tables: ["org_sandboxes"], why: "cost sync: the org of each billed sandbox id, ids only" },
+  { file: "src/platform/jobs.ts", fn: "listSeenRunning", tables: ["org_sandboxes"], why: "cost sync: ids of sandboxes last seen running, ids only" },
   { file: "src/platform/sweeps.ts", fn: "pruneSyncRuns", tables: ["sync_runs"], why: "retention sweep, cross-org and write-only: Sync GitHub run records past 90 days" },
   // Bearer credentials are looked up by HASH before any org is known: the row is what names the
   // (person, org), and src/data/bearer.ts then checks that membership live (§7.1). Each lookup is listed
@@ -103,6 +107,9 @@ const PLATFORM_ALLOW: Allow[] = [
   // action, the kind and the actor, never a value.
   { file: "src/platform/repo.ts", fn: "listAudit", tables: ["org_audit"], why: "the superadmin's merged audit trail; org_audit holds no secret material" },
   { file: "src/platform/usage.ts", fn: "*", why: "the superadmin's cross-org usage COUNTS — no content column is selected" },
+  // Platform › Sandboxes (0091_sandbox_costs): what each org's sandboxes cost — figures, a sandbox's Trov name, creator
+  // and profile key; never a command, a file or an event.
+  { file: "src/platform/sandbox-costs.ts", fn: "*", why: "the superadmin's cross-org sandbox COSTS — figures and names, no content" },
   // Background work is per org (§8.3, §8.5): the cron's dispatcher lists its units — (org, environment)
   // and org-with-a-primary-repo — and a webhook delivery finds its org by hook id, BEFORE any org is
   // known. Ids, an environment key and a repo name only; everything after runs as that org's tenant.

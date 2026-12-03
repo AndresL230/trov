@@ -630,6 +630,9 @@ export function plumbingDeleteStatements() {
     `DELETE FROM org_sandboxes WHERE org_id = ${O} AND sandbox_id LIKE '${DEV}-%'`,
     `DELETE FROM sandbox_events WHERE org_id = ${O} AND sandbox_id LIKE '${DEV}-%'`,
     `DELETE FROM sandbox_profiles WHERE org_id = ${O} AND key LIKE '${DEV}-%'`,
+    // 0091_sandbox_costs: what Daytona billed them, and the account's bill (a global table: the seed's own days only).
+    `DELETE FROM sandbox_usage_daily WHERE org_id = ${O} AND sandbox_id LIKE '${DEV}-%'`,
+    `DELETE FROM sandbox_account_daily`,
   ];
 }
 function plumbingStatements(c) {
@@ -672,9 +675,21 @@ function plumbingStatements(c) {
     setup: ["npm ci"], start_cmd: "npm run dev -- --host 0.0.0.0", port: 5173, env: { NODE_ENV: "development" }, auto_stop: 60, delete_days: 7,
     created_by: ME, created_at: c.days(10), updated_by: ME, updated_at: c.days(10), deleted_at: null, deleted_by: null }));
   s.push(insert("org_sandboxes", { org_id: O, sandbox_id: `${DEV}-sb-gradebook`, created_by: JOSE, created_at: c.days(1.5), deleted_at: null, deleted_by: null,
-    name: "gradebook-fix", profile_key: WEB, boot_state: "ready", boot_detail: { steps: [`clone ${REPO}@main`, "npm ci", "npm run dev -- --host 0.0.0.0 (waits for port 5173)"], branch: "main", done: 3 } }));
+    name: "gradebook-fix", profile_key: WEB, boot_state: "ready", boot_detail: { steps: [`clone ${REPO}@main`, "npm ci", "npm run dev -- --host 0.0.0.0 (waits for port 5173)"], branch: "main", done: 3 },
+    cpu: 2, memory_gib: 4, disk_gib: 8, live_state: "started", live_at: c.days(0.02) }));
   s.push(insert("org_sandboxes", { org_id: O, sandbox_id: `${DEV}-sb-vite`, created_by: ME, created_at: c.days(4), deleted_at: c.days(3.8), deleted_by: ME,
-    name: "vite-spike", profile_key: null, boot_state: "none", boot_detail: null }));
+    name: "vite-spike", profile_key: null, boot_state: "none", boot_detail: null, cpu: 1, memory_gib: 1, disk_gib: 3, live_state: "gone", live_at: c.days(3.8) }));
+  // 0091_sandbox_costs: what Daytona billed each (medium ≈ $0.166/h, small ≈ $0.067/h), and the whole account's bill —
+  // a little more than Trov's, as other work shares the account (Platform › Sandboxes; Monitor shows running time only).
+  const bill = (sandbox, daysAgo, hours, perHour, cpu) => insert("sandbox_usage_daily", { org_id: O, sandbox_id: `${DEV}-${sandbox}`, day: c.date(daysAgo),
+    cpu_s: Math.round(hours * 3600 * cpu), ram_gib_s: Math.round(hours * 3600 * cpu * 2), disk_gib_s: Math.round(hours * 3600 * 8), price_usd: +(hours * perHour).toFixed(4), synced_at: c.days(0.02) });
+  s.push(bill("sb-vite", 4, 1.2, 0.067, 1), bill("sb-gradebook", 1.5, 3.1, 0.166, 2), bill("sb-gradebook", 0.5, 4.4, 0.166, 2), bill("sb-gradebook", 0, 0.9, 0.166, 2));
+  const trovOn = { 4: 1.2 * 0.067, 1.5: 3.1 * 0.166, 0.5: 4.4 * 0.166, 0: 0.9 * 0.166 };
+  for (let d = 0; d < 14; d++) {
+    const ours = Object.entries(trovOn).filter(([k]) => c.date(Number(k)) === c.date(d)).reduce((a, [, v]) => a + v, 0);
+    const other = [0.42, 0, 1.1, 0.08, 0, 0, 2.3, 0.9, 0, 0.15, 0, 0.6, 0, 0][d];
+    s.push(insert("sandbox_account_daily", { day: c.date(d), sandboxes: (ours ? 1 : 0) + (other ? 3 : 0), cpu_s: 0, ram_gib_s: 0, disk_gib_s: 0, price_usd: +(ours + other).toFixed(4), synced_at: c.days(0.02) }, "INSERT OR REPLACE"));
+  }
   const sbEvent = (sandbox, at, actor, source, tool, subject, extra = {}) =>
     insert("sandbox_events", { org_id: O, sandbox_id: `${DEV}-${sandbox}`, at, actor, source, tool, subject, result: "", exit_code: null, ms: null, failed: 0, output: null, ...extra });
   s.push(sbEvent("sb-gradebook", c.days(1.5), JOSE, "agent", "sandbox_create", `from ${WEB}`, { result: "started", ms: 6200 }));

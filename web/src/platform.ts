@@ -6,6 +6,7 @@
 //   ACCESS        — platform-access.ts: who has been GRANTED an organization of their own (the
 //                   one way anyone but a superadmin creates one), and an org's plan.
 //   USAGE         — platform-usage.ts.
+//   SANDBOXES     — platform-sandboxes.ts: what sandboxes cost (Daytona's bill, read hourly).
 //   SUPPORT       — platform-support.ts: the bug reports and messages people send (app and site), with a
 //                   count of the open ones on the tab; one report at `#platform/support/<id>`.
 //   ADMINS        — the superadmins (grant / remove).
@@ -31,6 +32,7 @@ import { accountDeleteModal, orgDeleteModal, personDeleteSection, PERSON_DELETE_
 /** The Platform org page's Delete confirmation (deletion.ts `orgDeleteModal`, with Platform's acts). */
 export const PLAT_ORG_DELETE_ID = "plat-org-delete-confirm";
 import { usageView, orgUsageBlock } from "./platform-usage";
+import { sandboxCostsView } from "./platform-sandboxes";
 import { tabLead, leadFlag, dangerLink, roleWord, YOU } from "./org-ui";
 import { emptyLayout, skRows, skRowsShape, skKey } from "./skeleton";
 // Plans and grants (shared/plans.ts): the Access tab, an org's Plan section, their dialogs.
@@ -52,7 +54,7 @@ import {
   PLAT_TABS, platformPageShell, adminError, cleanHandle,
   type PlatTab, type AdminKind, type AddOrgDraft, type PlatState,
 } from "./platform-core";
-const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", support: "Support", admins: "Admins", audit: "Audit" };
+const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", admins: "Admins", audit: "Audit" };
 
 
 /** What naming an admin did, said plainly. `another` = an org that already had an owner. */
@@ -324,6 +326,7 @@ export function platformView(p: PlatState, me: string | null = null, dd: Dropdow
   const gate = gateNotice(p);
   if (gate) return gate;
   const body = p.tab === "usage" ? usageView({ status: p.usage.status, usage: p.usage.data, days: p.usageDays, open: p.usageOpen })
+    : p.tab === "sandboxes" ? sandboxCostsView({ status: p.sandboxCosts.status, costs: p.sandboxCosts.data, days: p.sandboxCostDays })
     : p.tab === "admins" ? adminsTab(p, me)
     : p.tab === "access" ? accessTab(p.access)
     : p.tab === "support" ? supportTab(p.support, dd)

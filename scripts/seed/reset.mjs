@@ -48,6 +48,8 @@ export const RESET_STATEMENTS = [
   "DELETE FROM org_sandboxes",
   "DELETE FROM sandbox_events",
   "DELETE FROM sandbox_profiles",
+  "DELETE FROM sandbox_usage_daily", // 0091_sandbox_costs: what Daytona billed each sandbox, per day
+  "DELETE FROM sandbox_account_daily", // 0091_sandbox_costs: the whole Daytona account's bill, per day (no org)
   // Ask Trov (0066_ask): cards, attachment links and messages hang off threads (chat_fts follows its messages by trigger).
   "DELETE FROM chat_thread_people", // 0077_ask_people_sharing: who a thread is shared with by name
   "DELETE FROM chat_actions",

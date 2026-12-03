@@ -159,6 +159,10 @@ export default {
         await pruneLimits(platform(env, "system")).catch(() => undefined); // abuse_counters of past windows
         await pruneEvents(platform(env, "system")).catch(() => undefined); // billing_events past Stripe's retry horizon
         await pruneSyncRuns(platform(env, "system"), controller.scheduledTime).catch(() => undefined); // sync_runs retention (90 days)
+        // What sandboxes cost (0091_sandbox_costs): Daytona's bill for today, yesterday and older days never read, and
+        // which sandboxes run now. Nothing without the SANDBOX binding (docs/architecture/sandboxes.md › Costs).
+        await import("./sandboxes/costs").then((m) => m.syncSandboxCosts(env, controller.scheduledTime))
+          .catch((e) => console.error("sandbox costs", e instanceof Error ? e.name : "error"));
         // Pages promoted before doc_links existed get their links (0081_docs_library): bounded, resumable, done once.
         await backfillDocLinks(env).catch((e) => console.error("doc links backfill", e instanceof Error ? e.name : "error"));
         // Ask attachments uploaded with no conversation and never sent: gone after 24 h (0068_ask_pending; ask.md).
