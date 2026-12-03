@@ -34,8 +34,8 @@ This file is the run's memory: reread it and the phase files after any compactio
 | 0 | Setup and baseline | done | this file |
 | 1 | Sandboxes | done: 6 findings (1 high, 2 medium, 3 low) | `phase-1-sandboxes.md`, `test/audit-1203.sandboxes.test.ts` |
 | 2 | MCP org resolution and OAuth | done: 2 findings (2 low) | `phase-2-mcp-oauth.md`, `test/audit-1203.mcp-oauth.test.ts` |
-| 3 | Isolation matrix coverage gaps | in progress (subagent) | `phase-3-isolation-gaps.md` |
-| 4 | Artifacts | not started | |
+| 3 | Isolation matrix coverage gaps | done: 4 findings (4 low), no cross-org read or write found | `phase-3-isolation-gaps.md`, `test/audit-1203.isolation*.test.ts` (3 files) |
+| 4 | Artifacts | in progress (subagent) | `phase-4-artifacts.md` |
 | 5 | AI and ingestion | not started | |
 | 6 | Webhooks and hosting providers | not started | |
 | wrap | REPORT.md, push, handoff back | not started | |
@@ -56,6 +56,8 @@ lines in the output are noise from tests that close a stream early; they are in 
 - Test files are named `test/audit-1203.<area>.test.ts` so the whole audit can be found and run with one glob.
 - AUD-T2-01 is rated on reachability from the repo (low), with the critical impact stated beside it. It has two
   `it.fails` tests under one id (the session gate and the OAuth consent).
+- AUD-T3-02 has an id although it is not a cross-org read, because the handoff names `HANDLE_COLUMNS` misses. It
+  has two `it.fails` tests under one id (rename, account deletion).
 - Phases run one at a time and in order, each by a fresh subagent; the orchestrating session reruns every
   `it.fails` test itself and reads the cited lines before a finding is accepted.
 
@@ -73,6 +75,17 @@ Each was rerun by the orchestrating session and its cited lines read. Detail is 
 | AUD-T1-06 | low | A `user:password@host` URL in a command is stored verbatim in `sandbox_events.subject`, which every member reads | `src/tools/sandboxes.ts:190-194,409,419` | 12 in spirit |
 | AUD-T2-01 | low (critical if the var were ever set on a deployed Worker) | `DEV_LOGIN` signs every anonymous request in on any origin: four branches test only `if (c.env.DEV_LOGIN)` and lack `devSignInAllowed`'s loopback and no-live-key conditions. Not reachable from the repo: `DEV_LOGIN` is in no `wrangler.toml` section | `src/auth/principal.ts:45-47,87-90`, `src/auth/oauth-routes.ts:89`, `src/site.ts:145` | 8 (and 9 through the platform routes) |
 | AUD-T2-02 | low | `cookieOnly` is missing on nine acts invariant 2 reserves for a person. No bypass today (`sessionGate` never accepts a bearer); this is the second-layer guard only | `src/auth/routes.ts:289,330-342`, `src/routes.ts:607,747,774,1226`, `src/auth/token-routes.ts:16,20` | 2 |
+| AUD-T3-01 | low | A person who has left an org is still named on its Repo dashboard with their current handle, name and colour (`org_login_map` read with no membership join; `removeMember` leaves the row) | `src/tools/repo.ts:153-155`, `src/repo/releases.ts:229`, `src/orgs/repo.ts:353-382` | 4 in spirit |
+| AUD-T3-02 | low | `doc_images.uploaded_by` and `doc_image_upload_tokens.principal` are missing from `HANDLE_COLUMNS`: a rename does not rewrite them and a deleted account's handle stays | `src/auth/persons.ts:261-356` | 10, 11 |
+| AUD-T3-03 | low | An address an org's admin typed for a member receives ANOTHER org's digest once that person joins it (the one-org guard is checked only at write) | `src/notifications/routes.ts:226-237`, `src/notifications/run.ts:135-143` | none (the route's own stated rule) |
+| AUD-T3-04 | low | An artifact upload URL still writes a version after its minter is removed from the org | `src/artifacts/upload.ts:76-78`, `src/tools/artifacts.ts:1010-1023` | 4 in spirit |
+
+Phase 3 clean answers: no cross-org read or write through any route, MCP tool or search path. 326 Hono routes all
+have a matrix row by construction (72 of the 251 tenant rows measured are refused even for the org's own owner, so
+their org-B probe proves the gate only; 24 GET rows return no canary). 67 MCP tools, 52 in the MCP matrix; the 15
+`sandbox_*` tools were outside it and are now pinned in `test/audit-1203.isolation.test.ts`, with the ten Nov-27
+sandbox cookie routes against real rows. Correction to the handoff: `test/fts-isolation.test.ts` is not an
+org-isolation test (it checks FTS rows are cleared between tests).
 
 Phase 2 clean answers: per-call org and role are read fresh from live memberships on every request; repo-following
 cannot land a call in an org the person is not in; the OAuth server (exact redirect match, S256 PKCE required,
@@ -111,6 +124,14 @@ Phase 2 (detail in `phase-2-mcp-oauth.md`, "Maybe"):
 - The 60 s refresh reuse window lets a copied old token start a second chain.
 - OAuth metadata takes its issuer from the request URL and is publicly cacheable.
 
+Phase 3 (detail in `phase-3-isolation-gaps.md`, "Maybe"):
+- `consumeDocImageToken` (`src/tools/doc-images.ts:74-104`) has the same shape as AUD-T3-04; read, not tested (phase 4 to confirm).
+- `removeMember` leaves `agent_links` and `chat_thread_people`; a rejoining person gets a by-name share back.
+- `org_admin_audit.target` / `org_audit.target` / `ai_dirty.scope_key` may hold a handle a rename does not rewrite.
+- `persons.role` is still read by Ask's person ref (`src/ai/ask/refs.ts:310`); nothing writes it.
+- The admin-set-address route may answer 409 for everyone onboarded since 0087 (the guard counts the Sample workspace): narrows AUD-T3-03, possibly a functional bug.
+- `get_handoff` returns any handoff of the org by number; `GET /projects` counts private projects; `platform_outbox_bodies` (dev-only) is not cleared on org deletion.
+
 ## Needs the range
 
 Phase 1 (detail in `phase-1-sandboxes.md`, "Needs the range"):
@@ -133,6 +154,12 @@ Phase 2 (detail in `phase-2-mcp-oauth.md`, "Needs the range"):
 - Whether any user-controlled content is served from a sibling subdomain of trov.dev.
 - Real OAuth clients against the loopback any-port rule and the consent page; session cookie behaviour in a real browser.
 
+Phase 3 (detail in `phase-3-isolation-gaps.md`, "Needs the range"):
+- Where a real digest goes for a person with an admin-set address and a Sample workspace; whether any production person has no Sample workspace.
+- Whether Settings shows an admin-set address clearly enough to notice.
+- Timing on `GET /ask/threads?q=` from the org-wide count read (`src/data/ask.ts:126`).
+- The 72 vacuous matrix rows against a seeded second org (connected repo, hosting connection, App binding, integration, sandbox).
+
 ## Facts for the owner with no test (phase 1, section 6)
 
 - No rate limit on any `sandbox_*` tool, no egress setting, `sandbox_members_act` is UI-only, `signed: false`
@@ -142,4 +169,4 @@ Phase 2 (detail in `phase-2-mcp-oauth.md`, "Needs the range"):
 
 ## What's next
 
-Phase 3.
+Phase 4.
