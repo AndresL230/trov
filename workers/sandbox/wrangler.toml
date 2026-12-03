@@ -1,6 +1,7 @@
 # trov-sandbox: Trov's private Daytona runner (docs/architecture/sandboxes.md). A SECOND Worker in this repo, deployed
 # on its own — `pnpm run deploy:sandbox` — never by the main deploy. Trov reaches it only through its `SANDBOX` Service
 # Binding (../../wrangler.toml), so it has no public URL.
+# Workers Builds also deploys it on merges to main that touch workers/sandbox/*, package.json or pnpm-lock.yaml.
 name = "trov-sandbox"
 main = "src/index.ts"
 compatibility_date = "2025-11-01"
