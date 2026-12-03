@@ -156,7 +156,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [225, 226, 227, 228, 230, 231, 232],
+    prs: [225, 226, 227, 228, 230, 231, 232, 234],
   },
   // The Sample workspace every new person gets at sign-up: one PR.
   {
