@@ -37,8 +37,8 @@ This file is the run's memory: reread it and the phase files after any compactio
 | 3 | Isolation matrix coverage gaps | done: 4 findings (4 low), no cross-org read or write found | `phase-3-isolation-gaps.md`, `test/audit-1203.isolation*.test.ts` (3 files) |
 | 4 | Artifacts | done: 4 findings (1 high, 3 low) | `phase-4-artifacts.md`, `test/audit-1203.artifacts.test.ts` |
 | 5 | AI and ingestion | done: 5 findings (2 medium, 3 low) | `phase-5-ai-ingestion.md`, `test/audit-1203.ai.test.ts` |
-| 6 | Webhooks and hosting providers | in progress (subagent) | `phase-6-webhooks-hosting.md` |
-| wrap | REPORT.md, push, handoff back | not started | |
+| 6 | Webhooks and hosting providers | done: 2 findings (2 low) | `phase-6-webhooks-hosting.md`, `test/audit-1203.webhooks-hosting.test.ts` |
+| wrap | REPORT.md, push, handoff back | in progress | `REPORT.md` |
 
 ## Baseline
 
@@ -68,6 +68,8 @@ lines in the output are noise from tests that close a stream early; they are in 
   invariant 13, not a finding.
 - AUD-T5-04 is low where AUD-T1-04 is medium: the overshoot is one burst per month and the bill is model calls,
   not sandboxes.
+- The Sync backfill sending the GitHub bearer to whatever `Link: rel="next"` names (`src/tools/backfill.ts:152-156,
+  297-304`) is filed under "looked scary, not reachable": only api.github.com over TLS can supply that header.
 - Phases run one at a time and in order, each by a fresh subagent; the orchestrating session reruns every
   `it.fails` test itself and reads the cited lines before a finding is accepted.
 
@@ -98,6 +100,15 @@ Each was rerun by the orchestrating session and its cited lines read. Detail is 
 | AUD-T5-03 | low | A person continuing a shared Ask thread gets the owner's agent-link notes in their own model turn (the history re-sends them whoever asks) | `src/ai/ask/history.ts:92`, `src/ai/ask/routes.ts:577` | none (breaks `ask.md`'s link rule) |
 | AUD-T5-04 | low | Concurrent questions pass the `ai_chat` allowance (read, then checked, then counted; no per-person rate limit on `POST /ask`). Same shape as AUD-T1-04 | `src/ai/ask/routes.ts:362,482,573` | 13 |
 | AUD-T5-05 | low | The digest prompt's `<burst>` marker is static and a commit subject can close it. Same class read but not tested: summaries send PR / issue bodies with no fence (`src/tools/summarize.ts:118`), brief / week static markers, doc-drift's label, Ask's compaction transcript | `src/ai/digests.ts:275,283` | none |
+| AUD-T6-01 | low | The health ping follows redirects (`redirect: "follow"`), so it reaches addresses the environment settings refuse at save. Admin-only to set up, blind (up / down and latency only), no credential | `src/repo/poll.ts:81-86` (callers `src/repo/cron.ts:163,392`; guard bypassed `src/integrations/settings.ts:157-162`) | none (the settings route's own rule) |
+| AUD-T6-02 | low | Three mail paths store and return a provider's refusal without scrubbing the platform's Resend key (digest / test-send: no scrub, no cut; invite and grant: cut, no scrub); any org admin reads it. Latent unless Resend quotes the key back | `src/notifications/run.ts:109,124`, `invite.ts:120`, `grant.ts:113`, text built at `resend.ts:87` | 12 |
+
+Phase 6 clean answers: both GitHub webhooks and the Stripe webhook verify an HMAC over the raw body in constant
+time before any write; a signature for repo A cannot speak for repo B; hook ids are 20 random bytes; the App
+install callback checks the installation against the returning user's own GitHub token (no install-callback
+confusion); a member cannot trigger a plan change; provider tokens are sealed before every write and never
+returned or logged; no caller-supplied value can change a provider fetch's host; `LOCAL_UPSTREAM` /
+`STRIPE_TEST_API_BASE` are loopback-only; Trov sends no outbound webhook.
 
 Phase 5 clean answers: invariant 14 (seven importers = the five places plus the batch half and Ask's compaction),
 invariant 15 at every site read (batch collect after a switch-off included), invariant 16
@@ -175,6 +186,14 @@ Phase 5 (detail in `phase-5-ai-ingestion.md`, "Maybe"):
 - Ask's compaction summary (model text) leads every later turn, a collaborator's included.
 - The filter has the same check-then-count gap as AUD-T5-04, bounded by 60 calls per person per hour.
 
+Phase 6 (detail in `phase-6-webhooks-hosting.md`, "Maybe"):
+- No delivery-id ledger on either GitHub webhook (replay of a captured body; the gate dedupes, no changed state found).
+- The Vercel webhook has no timestamp or ledger: a captured signed deployment event can be replayed for up to 6 provider polls per request.
+- A metrics token stored while `api_url` is empty is kept when the URL is first set (`settings.ts:216`); the token is also kept when `api_url` changes path on the same origin.
+- GitHub calls use the default redirect mode with the bearer (`src/repo/gh-http.ts:24-44`).
+- The metrics poller reflects up to 80 scrubbed characters of a non-JSON body to the admin.
+- `hint_last4` shows 4 of a 16-character webhook secret (by design); the unsubscribe token never expires and follows a reused handle (documented).
+
 ## Needs the range
 
 Phase 1 (detail in `phase-1-sandboxes.md`, "Needs the range"):
@@ -220,6 +239,15 @@ Phase 5 (detail in `phase-5-ai-ingestion.md`, "Needs the range"):
 - How many concurrent `POST /ask` one Worker accepts (the real bound on AUD-T5-04).
 - Whether the weekly e-mail escapes model text (not read).
 
+Phase 6 (detail in `phase-6-webhooks-hosting.md`, "Needs the range"):
+- What a deployed Worker's `fetch` with `redirect: "follow"` can actually reach (sets AUD-T6-01's real severity); whether any prod `org_environments` row predates the save-time URL check.
+- Whether Resend ever quotes the API key or headers in an error body (AUD-T6-02 latent or live).
+- Whether workerd forwards `Authorization` on a cross-origin redirect.
+- Vercel's real webhook scheme (HMAC-SHA1 is marked unconfirmed in the code), its uninstall payload, any delivery id.
+- GitHub's install return on `setup_action=update` / `request` (does `state` come back).
+- `LOCAL_UPSTREAM`, `STRIPE_TEST_API_BASE`, `DEV_LOGIN` absent on prod and previews.
+- A Stripe replay inside the 5-minute window while the first handling is still running; odd project / team ids against real provider APIs.
+
 ## Facts for the owner with no test (phase 1, section 6)
 
 - No rate limit on any `sandbox_*` tool, no egress setting, `sandbox_members_act` is UI-only, `signed: false`
@@ -229,4 +257,4 @@ Phase 5 (detail in `phase-5-ai-ingestion.md`, "Needs the range"):
 
 ## What's next
 
-Phase 6, then the wrap (REPORT.md, full `pnpm test`, push, handoff back).
+The wrap: full `pnpm test` and typecheck with every audit file in, REPORT.md, push, handoff back.
