@@ -23,11 +23,13 @@ import type { HostingUi } from "./hosting";
 import type { RepoAppsUi } from "./repo-apps";
 import type { OrgRepoRoute } from "./hash";
 import type { AiSettings } from "@shared/ai-core";
+import type { SandboxSettingsProps } from "./sandboxes-settings";
 
 // ── state ────────────────────────────────────────────────────────────────────
 
-export type OrgTab = "integrations" | "repos" | "environments" | "hosting" | "members" | "tags" | "notifications" | "ai" | "general";
-export const ORG_TABS: readonly OrgTab[] = ["integrations", "repos", "environments", "hosting", "members", "tags", "notifications", "ai", "general"];
+// Sandboxes (web/src/sandboxes-settings.ts): every member reads it (what an agent's `profile: "api"` boots); admins change it.
+export type OrgTab = "integrations" | "repos" | "environments" | "hosting" | "sandboxes" | "members" | "tags" | "notifications" | "ai" | "general";
+export const ORG_TABS: readonly OrgTab[] = ["integrations", "repos", "environments", "hosting", "sandboxes", "members", "tags", "notifications", "ai", "general"];
 export const isOrgTab = (v: unknown): v is OrgTab => typeof v === "string" && (ORG_TABS as readonly string[]).includes(v);
 /** The tabs only an admin or an owner may open (their APIs are admin+). */
 const ADMIN_TABS: readonly OrgTab[] = ["integrations", "hosting", "notifications"];
@@ -186,6 +188,8 @@ export interface OrgSettingsProps {
   dd?: DropdownUi;
   /** The Tags tab's reads and state (web/src/tags.ts; every member). */
   tags?: Omit<TagsTabProps, "dd"> | null;
+  /** The Sandboxes tab's reads and state (web/src/sandboxes-settings.ts; every member). */
+  sbx?: SandboxSettingsProps | null;
 }
 
 // The Hosting tab's and a repository's Apps page's first values (hosting.ts / repo-apps.ts re-export them).

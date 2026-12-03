@@ -132,6 +132,7 @@ export const RELEASES: Release[] = [
         "Tickets: GitHub issues are off the board until the Filter's Source shows them, and the Open / Closed / All pick is remembered (#226)",
         "Agents in an organization with sandboxes turned on can run code in cloud sandboxes and open what they serve in a browser (#227)",
         "Pro includes three sandboxes, Enterprise any number; agents name them, boot them from your org's profiles, and Trov keeps a record of each call (#230)",
+        "Monitor › Sandboxes shows each sandbox and what its agent did, and Org settings › Sandboxes edits profiles and who can act (#231)",
       ],
       changed: [
         "A sprint finished long ago no longer shows as finished this week, and agents read a prompt's published version (#225)",
@@ -155,7 +156,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [225, 226, 227, 228, 230],
+    prs: [225, 226, 227, 228, 230, 231],
   },
   // The Sample workspace every new person gets at sign-up: one PR.
   {

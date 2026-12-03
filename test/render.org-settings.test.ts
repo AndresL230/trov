@@ -161,9 +161,9 @@ describe("route, hash and sidebar", () => {
 
 describe("who sees what — admin vs member", () => {
   it("Integrations, Hosting and Notifications are admin+; a member's picked tab falls to the first they may open", () => {
-    expect(orgTabsFor("owner")).toEqual(["integrations", "repos", "environments", "hosting", "members", "tags", "notifications", "ai", "general"]);
+    expect(orgTabsFor("owner")).toEqual(["integrations", "repos", "environments", "hosting", "sandboxes", "members", "tags", "notifications", "ai", "general"]);
     expect(orgTabsFor("admin")).toEqual(orgTabsFor("owner"));
-    expect(orgTabsFor("member")).toEqual(["repos", "environments", "members", "tags", "ai", "general"]);
+    expect(orgTabsFor("member")).toEqual(["repos", "environments", "sandboxes", "members", "tags", "ai", "general"]);
     expect(effectiveOrgTab("integrations", "member")).toBe("repos");
     expect(effectiveOrgTab("notifications", "member")).toBe("repos");
     expect(effectiveOrgTab("hosting", "member")).toBe("repos");

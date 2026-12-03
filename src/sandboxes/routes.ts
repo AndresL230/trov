@@ -121,7 +121,7 @@ sandboxesApp.get(SANDBOXES_ROUTE, async (c) => {
 });
 
 interface InspectView extends SandboxView {
-  cpu?: number; memory_gib?: number; disk_gib?: number; error?: string; disk_used_gib: number | null; ports: number[]; processes: string[];
+  cpu?: number; memory_gib?: number; disk_gib?: number; auto_stop_minutes?: number | null; error?: string; disk_used_gib: number | null; ports: number[]; processes: string[];
 }
 
 sandboxesApp.post(SANDBOXES_REFRESH_ROUTE, async (c) => {
@@ -137,7 +137,7 @@ sandboxesApp.post(SANDBOXES_REFRESH_ROUTE, async (c) => {
     for (const s of sandboxes) {
       live[s.id] = {
         at, state: s.state, public: s.public, cpu: s.cpu ?? null, memory_gib: s.memory_gib ?? null, disk_gib: s.disk_gib ?? null,
-        disk_used_gib: s.disk_used_gib, ports: s.ports, processes: s.processes, error: s.error ?? null,
+        disk_used_gib: s.disk_used_gib, auto_stop_minutes: s.auto_stop_minutes ?? null, ports: s.ports, processes: s.processes, error: s.error ?? null,
       };
     }
     return c.json({ at, live } satisfies SandboxRefreshAnswer);

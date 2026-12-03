@@ -81,6 +81,8 @@ export interface SandboxLive {
   memory_gib: number | null;
   disk_gib: number | null;
   disk_used_gib: number | null;
+  /** Idle minutes before it stops on its own (0 never), as the runner reports it. */
+  auto_stop_minutes: number | null;
   ports: number[];
   processes: string[];
   error: string | null;

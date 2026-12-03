@@ -54,6 +54,7 @@ import { ASSIGN_OPTIONS } from "./triage-map";
 import { draftFromPrompt, blankPromptDraft, slugify, tagOptions } from "./prompts";
 import { createLibraryController } from "./library-actions";
 import { createProjectsController } from "./projects-actions";
+import { createSandboxesController } from "./sandboxes-actions";
 import { createNewDocController } from "./newdoc-actions";
 import { createTreeController } from "./tree-actions";
 import { installTreeDrag, treeKeyTarget } from "./tree-drag";
@@ -337,6 +338,8 @@ const projCtl = createProjectsController({
   threadsChanged: () => askCtl.ctx.reloadThreads(),
 });
 projCtl.install();
+// Monitor › Sandboxes and Org settings › Sandboxes (web/src/sandboxes-actions.ts): every `sbx…` act and their reads.
+const sbxCtl = createSandboxesController({ state, rerender: () => rerender(), flash: (m, ms) => flash(m, ms), unauth: (e) => unauth(e), confirmOut: (then) => confirmOut(then) });
 // The plain-language filter (web/src/ai-filter-actions.ts, #162): every `aiFilter…` act. Its answer is applied
 // to each screen's OWN filter state here — the same fields the Filter menu, the switch and the search box set.
 const aiFilterCtl = createAiFilterController({
@@ -726,6 +729,7 @@ function paintApp(): void {
   syncCtl.afterPaint();
   askCtl.afterPaint();
   projCtl.afterPaint();
+  sbxCtl.afterPaint();
   if (pendingFlash) {
     for (const el of Array.from(mount.querySelectorAll(pendingFlash))) el.classList.add("cnpy-flash");
     pendingFlash = null;
@@ -1053,6 +1057,7 @@ function startScreenLoads(screen: Screen): void {
     case "welcome": welcomeCtl.enter(); break;
     case "ask": askCtl.enter(askRoute); askRoute = null; break;
     case "projects": projCtl.loadList(); rerender(); break;
+    case "sandboxes": sbxCtl.loadPage(); rerender(); break;
     case "project": if (state.projects.slug) projCtl.open(state.projects.slug); else rerender(); break;
     // The queue's sprint group headers and the form/rail menus all read `sprints`.
     case "tickets": loadSprintsIfNeeded(); loadTicketsIfNeeded(); break;
@@ -3623,6 +3628,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     // ── Tickets: navigation ──────────────────────────────────────────────────
     case "goAsk": state.screen = "ask"; askCtl.enter(null); return;
     case "goProjects": state.screen = "projects"; state.projects.rowMenu = null; projCtl.loadList(); rerender(); return;
+    case "goSandboxes": state.screen = "sandboxes"; sbxCtl.loadPage(); rerender(); return;
     case "goTickets": state.screen = "tickets"; state.ticketId = null; loadSprintsIfNeeded(); loadTicketsIfNeeded(); return;
     case "newTicket":
       state.screen = "newticket";
@@ -5157,6 +5163,8 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       if (act.startsWith("lib")) { libCtl.act(act, arg, value); return; }
       // Projects: the list, a project's home, its dialogs (projects-actions.ts).
       if (act.startsWith("proj") && projCtl.act(act, arg, value)) return;
+      // Monitor › Sandboxes and Org settings › Sandboxes (sandboxes-actions.ts).
+      if (act.startsWith("sbx") && sbxCtl.act(act, arg, value)) return;
       if (act.startsWith("imp") && impCtl.act(act, arg, value)) return;
       if (act.startsWith("tree") || act === "docToc") { treeCtl.act(act, arg, value); return; }
       if (act.startsWith("nd") && ndCtl.act(act, arg, value)) return;

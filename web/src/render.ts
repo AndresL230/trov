@@ -114,6 +114,7 @@ import { actionDropdowns } from "./ask-actions";
 import { phoneHeaderControls } from "./ask-phone";
 import { cmdjHeaderButton } from "./ask-cmdj";
 import { appRoot, railCollapsed, resolvedTheme, toastBlock, type ToastAction } from "./app-root";
+import { initialSandboxesUi, sandboxesView, sandboxesHeaderControls, sandboxesOverlays, type SandboxesUi } from "./sandboxes";
 import { initialProjectsUi, projectsListView, projectHomeView, projectDialog, pinDialog, shareDialog, deleteDialog, projectDropdowns, type ProjectsUi } from "./projects";
 import { composerView } from "./ask-composer";
 import { askView, convoProject } from "./ask-state";
@@ -162,7 +163,9 @@ export type Screen =
   // Ask Trov (Workspace › Trov): threads, the conversation, the inspector (`#ask[/<thread id>]`, web/src/ask-*.ts).
   | "ask"
   // Projects (Workspace › Projects): the list (`#projects`) and one project's home (`#project/<slug>`), web/src/projects.ts.
-  | "projects" | "project";
+  | "projects" | "project"
+  // Monitor › Sandboxes (`#sandboxes`): the org's sandboxes, Trov's record of what their agents did (web/src/sandboxes.ts).
+  | "sandboxes";
 
 /** Async data slice: a screen's fetched payload plus its load status. */
 export interface Loadable<T> {
@@ -296,6 +299,8 @@ export interface AppState {
   libUi: LibraryUi;
   /** Projects: the list, the open project's page, and the screens' own state (web/src/projects.ts). */
   projects: ProjectsUi;
+  /** Monitor › Sandboxes and Org settings › Sandboxes (web/src/sandboxes.ts, sandboxes-settings.ts). */
+  sandboxes: SandboxesUi;
   /** The import wizard and Imports history's own state, and the run this tab drives (import.ts; the files' text stays
    *  in import-actions.ts). */
   imp: ImportUi;
@@ -654,6 +659,7 @@ export function initialState(): AppState {
     spaceTab: "overview",
     libUi: initialLibraryUi(),
     projects: initialProjectsUi(),
+    sandboxes: initialSandboxesUi(),
     imp: initialImportUi(),
     importRuns: { status: "idle", data: [] },
     docDetail: { status: "idle", data: null },
@@ -1169,6 +1175,7 @@ function header(s: AppState): string {
     org: "Org settings", tag: "Tags",
     ask: "Trov",
     projects: "Projects", project: "Projects",
+    sandboxes: "Sandboxes",
   };
   // dark = "show the moon icon".
   const dark = resolved(s) !== "light";
@@ -1283,7 +1290,7 @@ function header(s: AppState): string {
       ${ask ? ask.crumb : art ? art.crumb : crumb}
     </div>
     <div class="cnpy-hdr-r" style="display:flex;align-items:center;gap:8px;flex:none">
-      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
+      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
     </div>
   </header>`;
 }
@@ -3226,6 +3233,7 @@ function screenBody(s: AppState): string {
     case "org": return orgSettingsView(orgProps(s));
     case "projects": return projectsListView(projectsListProps(s));
     case "project": return projectHomeView(projectHomeProps(s));
+    case "sandboxes": return sandboxesView({ ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h) });
     default: return feedView(s);
   }
 }
@@ -3257,7 +3265,8 @@ function orgProps(s: AppState): OrgSettingsProps {
     outboxExpanded: s.outboxExpanded, fromDraft: s.fromDraft, fromError: s.fromError,
   } : null;
   return { org: currentOrg(s), orgsStatus: currentOrg(s) ? "ok" : status, me: s.me?.handle ?? "", ui: s.org, identity, notif, dd: s.dd,
-    tags: { list: s.tags, ui: s.tagsUi } };
+    tags: { list: s.tags, ui: s.tagsUi },
+    sbx: { ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h), dd: s.dd } };
 }
 
 /** Project the app state onto the Repo dashboard's props (its components never see AppState). */
@@ -3326,6 +3335,8 @@ function appView(s: AppState): string {
     // Projects: the list's search and the dialogs' fields patch in place; a project's home holds Ask's composer, the
     // instructions edited in place and a tab bar — one page per project.
     : s.screen === "projects" ? "projects" : s.screen === "project" ? `project:${s.projects.slug ?? ""}`
+    // Monitor › Sandboxes: an opened row and its scroll survive a Refresh, a Stop or the page's own reads.
+    : s.screen === "sandboxes" ? "sandboxes"
     // The import wizard holds a form (a rename field per title that exists) and its steps are keyed parts
     // (`imp:<step>`); Imports history's rows are a keyed list (one opens in place).
     : s.screen === "import" ? "import" : s.screen === "imports" ? "imports"
@@ -3381,7 +3392,7 @@ export function render(real: AppState): string {
     ${s.toast ? toastBlock(s.toast, Math.max(0, Date.now() - s.toastAt), s.toastMs, s.toastAction) : ""}
     ${s.view === "app" ? syncOverlay(syncPropsOf(s)) : ""}
     ${askOverlays(s)}
-    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}
+    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}${s.view === "app" && (s.screen === "sandboxes" || s.screen === "org") ? sandboxesOverlays(s.sandboxes) : ""}
     ${s.view === "app" && isArtScreen(s.screen) ? artifactsDialogs(artProps(s, s.screen)) : ""}
     ${s.view === "app" && s.screen === "handoff" && s.handoffPromptOpen && s.handoffDetail.data ? handoffPromptModal(s.handoffDetail.data) : ""}
     ${s.view === "app" && s.personCard ? personCardFor(s, s.personCard) : ""}

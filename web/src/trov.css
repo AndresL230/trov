@@ -4911,6 +4911,58 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .cnpy-imp-sp, .cnpy-imp-drop, .cnpy-imp-bar > span, .cnpy-imph-chev, .cnpy-rvg, .cnpy-rvg-chev, .cnpy-rvg-list { transition:none; }
 }
 
+/* ── sandboxes (web/src/sandboxes.ts) ─────────────────────────────────────────
+   Monitor › Sandboxes: a row per sandbox (who made it and from which profile · the last six hours of calls ·
+   the live state, "—" until Refresh · Stop/Start and the chevron), opening to "What the agent did" (Trov's own
+   record as stories) beside "Right now" (what Refresh read). Under 860px of page a row folds: the bars and the
+   state go under the name. Radii are inline (the corners block scales them). */
+.cnpy-sbx-list { list-style:none; margin:0; padding:0; }
+.cnpy-sbx-row { border-bottom:1px solid var(--border); margin-bottom:-1px; transition:background .14s ease; }
+.cnpy-sbx-row.is-open { background:color-mix(in srgb,var(--hover) 60%,transparent); }
+.cnpy-sbx-head { display:flex; align-items:center; flex-wrap:wrap; gap:12px 28px; padding:14px 16px; }
+.cnpy-sbx-id { flex:1 1 220px; min-width:0; display:flex; flex-direction:column; gap:5px; }
+.cnpy-sbx-name { font-size:14px; font-weight:600; letter-spacing:-0.005em; color:var(--fg); }
+.cnpy-sbx-act { flex:0 1 168px; min-width:120px; display:flex; flex-direction:column; gap:6px; }
+.cnpy-sbx-bars { display:flex; align-items:flex-end; gap:2px; height:24px; }
+.cnpy-sbx-state { flex:0 0 160px; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.cnpy-sbx-sub { font-size:11.5px; color:var(--fg-40); white-space:nowrap; }
+.cnpy-sbx-acts { flex:none; display:flex; align-items:center; gap:6px; margin-left:auto; }
+.cnpy-sbx-detail { display:flex; flex-wrap:wrap; align-items:flex-start; gap:20px 28px; padding:16px 16px 20px; border-top:1px solid var(--border); }
+.cnpy-sbx-story { flex:2 1 420px; min-width:0; display:flex; flex-direction:column; gap:12px; }
+.cnpy-sbx-side { flex:1 1 250px; min-width:0; display:flex; flex-direction:column; gap:12px; }
+.cnpy-sbx-h3 { font-family:var(--label); font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--fg-40); margin:0; }
+.cnpy-sbx-now { border:1px solid var(--border); background:var(--bg); padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+.cnpy-sbx-now-h { display:flex; align-items:baseline; justify-content:space-between; gap:4px 14px; flex-wrap:wrap; }
+.cnpy-sbx-note { margin:0; font-size:12.5px; line-height:1.55; color:var(--fg-55); text-wrap:pretty; }
+.cnpy-sbx-dl { margin:0; display:grid; grid-template-columns:64px minmax(0,1fr); gap:10px 12px; font-size:12.5px; line-height:1.45; }
+.cnpy-sbx-dl dt { color:var(--fg-40); }
+.cnpy-sbx-dl dd { margin:0; color:var(--fg-70); min-width:0; }
+.cnpy-sbx-meter { display:block; height:5px; background:var(--hover); box-shadow:inset 0 0 0 1px var(--border); overflow:hidden; }
+.cnpy-sbx-meter > span { display:block; height:100%; background:var(--fg-55); }
+.cnpy-sbx-sts { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+.cnpy-sbx-st { display:flex; gap:12px; }
+.cnpy-sbx-st-g { display:flex; flex-direction:column; align-items:center; flex:none; width:14px; padding-top:3px; }
+.cnpy-sbx-st-line { flex:1; width:1px; background:var(--border-strong); margin:5px 0 0; min-height:14px; }
+.cnpy-sbx-st-b { flex:1; min-width:0; padding-bottom:16px; }
+.cnpy-sbx-st-h { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
+.cnpy-sbx-st-t { font-size:13px; font-weight:600; color:var(--fg); }
+.cnpy-sbx-st-m { font-size:12px; color:var(--fg-40); font-variant-numeric:tabular-nums; }
+.cnpy-sbx-evs { margin-top:8px; border:1px solid var(--border); background:var(--bg); overflow:hidden; }
+.cnpy-sbx-ev { display:grid; grid-template-columns:62px 10px minmax(0,1fr) auto; align-items:baseline; gap:4px 10px; padding:6px 12px; border-top:1px solid var(--border); margin-top:-1px; }
+.cnpy-sbx-ev-t { font-family:var(--code); font-size:11.5px; color:var(--fg-40); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cnpy-sbx-ev-m { display:flex; align-items:center; height:10px; }
+.cnpy-sbx-ev-c { min-width:0; font-size:12px; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cnpy-sbx-ev-r { font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cnpy-sbx-ev-o { grid-column:3 / -1; margin:2px 0; padding:8px 10px; border:1px solid var(--border); background:var(--surface); font-family:var(--code); font-size:11.5px; line-height:1.6; color:var(--fg-70); white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; }
+.cnpy-sbx-hist { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; padding:11px 16px; border-bottom:1px solid var(--border); margin-bottom:-1px; }
+@keyframes cnpy-sbx-spin { to { transform:rotate(360deg); } }
+@media (max-width:860px) {
+  .cnpy-sbx-act, .cnpy-sbx-state { flex:1 1 140px; }
+  .cnpy-sbx-ev { grid-template-columns:54px 10px minmax(0,1fr); }
+  .cnpy-sbx-ev-r { grid-column:3; }
+}
+@media (prefers-reduced-motion: reduce) { .cnpy-sbx-row { transition:none; } }
+
 /* ── the site on a phone ──────────────────────────────────────────────────────
    Everything the signed-out site (landing.ts, pricing.ts, legal.ts, their dialogs) changes for a narrow
    or touch screen, in ONE place. Nothing here applies at 961px and up: every rule sits behind a width
@@ -6048,3 +6100,4 @@ a.hm-src:hover, button.hm-src:hover { border-color:var(--border-strong); color:v
   .repo-found-row .repo-found-ev { white-space:normal !important; }
   .repo-found-act { grid-column:3; grid-row:1; }
 }
+
