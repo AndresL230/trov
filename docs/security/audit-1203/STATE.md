@@ -38,13 +38,17 @@ This file is the run's memory: reread it and the phase files after any compactio
 | 4 | Artifacts | done: 4 findings (1 high, 3 low) | `phase-4-artifacts.md`, `test/audit-1203.artifacts.test.ts` |
 | 5 | AI and ingestion | done: 5 findings (2 medium, 3 low) | `phase-5-ai-ingestion.md`, `test/audit-1203.ai.test.ts` |
 | 6 | Webhooks and hosting providers | done: 2 findings (2 low) | `phase-6-webhooks-hosting.md`, `test/audit-1203.webhooks-hosting.test.ts` |
-| wrap | REPORT.md, push, handoff back | in progress | `REPORT.md` |
+| wrap | REPORT.md, push, handoff back | done | `REPORT.md` |
 
 ## Baseline
 
 `pnpm test` at `3efaf648`, before any audit file was added (2026-12-03): **443 test files passed, 9694 tests
 passed, 0 failed**, 488 s. Exit 0. The workerd "Network connection lost" / "fixed-length pipe ended prematurely"
 lines in the output are noise from tests that close a stream early; they are in the baseline and are not failures.
+
+Final run with the audit's eight test files in (2026-12-03): **451 test files passed, 9723 tests passed, 25
+expected fail, 0 failed**, 340 s, exit 0. `pnpm run typecheck` (worker and web) exit 0. The 25 expected fails are
+the `it.fails` tests of the 23 findings (AUD-T2-01 and AUD-T3-02 have two each); the other 29 new tests are pins.
 
 `pnpm install --frozen-lockfile` was clean (pnpm 10.28.0, vitest 4.1.9, wrangler 4.104.0).
 
@@ -255,6 +259,12 @@ Phase 6 (detail in `phase-6-webhooks-hosting.md`, "Needs the range"):
 - `auto_stop_minutes: 0` plus an org being switched off, canceled or deleted leaves a VM running with no handle in
   Trov. No flip test: the fix is a design choice.
 
+## Totals
+
+23 findings: 0 critical, 2 high (AUD-T4-01, AUD-T1-01), 4 medium (AUD-T1-02, AUD-T1-04, AUD-T5-01, AUD-T5-02),
+17 low. `REPORT.md` has them by severity.
+
 ## What's next
 
-The wrap: full `pnpm test` and typecheck with every audit file in, REPORT.md, push, handoff back.
+Nothing in this run. For the owner: review `REPORT.md` and the branch, then confirm the needs-the-range list on the
+security range once it exists (item 1, AUD-T4-01 in a browser, first). No PR was opened.
