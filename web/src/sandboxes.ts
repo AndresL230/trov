@@ -13,6 +13,7 @@ import {
   type SandboxAccessView, type SandboxBootState, type SandboxEventView, type SandboxLive, type SandboxRefreshAnswer,
   type SandboxRowView, type SandboxSettingsPage, type SandboxStory, type SandboxesPage, type SandboxSize,
 } from "@shared/sandboxes-core";
+import { formatRunTime, type SandboxComputeView } from "@shared/sandbox-costs-core";
 import { esc, attr, relTime } from "./ui";
 import { personChip } from "./people";
 import { glyph, kindMark, markShape } from "./marks";
@@ -305,7 +306,7 @@ function rowView(r: SandboxRowView, p: SandboxesProps, canAct: boolean): string 
         </div>
         <div style="display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;color:var(--fg-55)">
           ${personChip(person ? { handle: person.handle, name: person.name, color: person.color, avatar_url: person.avatar_url } : null, 18, r.created_by)}
-          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(who)} <span style="color:var(--fg-40)">· ${esc(whenOf(r.created_at, p.now))}</span>${r.profile ? `<span style="color:var(--fg-40)"> · from </span><span style="color:var(--fg-70)">${esc(r.profile)}</span>` : `<span style="color:var(--fg-40)"> · no profile</span>`}</span>
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(who)} <span style="color:var(--fg-40)">· ${esc(whenOf(r.created_at, p.now))}</span>${r.profile ? `<span style="color:var(--fg-40)"> · from </span><span style="color:var(--fg-70)">${esc(r.profile)}</span>` : `<span style="color:var(--fg-40)"> · no profile</span>`}${ranWords(p.ui.page.data?.compute, r.id, " · ")}</span>
         </div>
       </div>
       ${activity(r)}
@@ -319,13 +320,31 @@ function rowView(r: SandboxRowView, p: SandboxesProps, canAct: boolean): string 
   </li>`;
 }
 
+/** " · ran 1h 5m" for a sandbox Daytona billed and whose size Trov knows (0091_sandbox_costs) — running time, never a
+ *  price. Nothing when it was never billed or its time can't be told: no "—" in a sentence. */
+export function ranWords(c: SandboxComputeView | undefined, id: string, sep: string, styled = true): string {
+  const s = c?.by_sandbox[id];
+  if (typeof s !== "number") return "";
+  const words = `ran ${formatRunTime(s)}`;
+  return styled ? `<span style="color:var(--fg-40)" title="${attr("Running time from Daytona's bill, read hourly")}">${esc(sep)}${esc(words)}</span>` : `${esc(sep)}${esc(words)}`;
+}
+
+/** The lead's running-time sentence for this month (UTC), or "" when nothing ran or nothing was read yet. */
+export function computeSentence(c: SandboxComputeView | undefined): string {
+  if (!c || !c.synced_at || c.month_sandboxes === 0) return "";
+  const n = plural(c.month_sandboxes, "sandbox", "sandboxes");
+  return c.month_run_s === null
+    ? ` ${n} ran this month (updated hourly).`
+    : ` Sandboxes ran ${formatRunTime(c.month_run_s)} this month across ${n} (updated hourly).`;
+}
+
 function historyRow(r: SandboxRowView, p: SandboxesProps): string {
   const by = nameOf(p)(r.created_by);
   const end = r.deleted_by ? `Deleted by ${nameOf(p)(r.deleted_by)}` : "Removed automatically after it stopped";
   return `<li class="cnpy-sbx-hist">
     <div style="flex:1 1 220px;min-width:0;line-height:1.4">
       <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap"><span style="font-size:13.5px;font-weight:600;color:var(--fg-70)">${esc(r.name)}</span><span style="font-family:var(--code);font-size:11.5px;color:var(--fg-40)">${esc(r.id)}</span></div>
-      <div style="font-size:12px;color:var(--fg-40)">Created ${esc(whenOf(r.created_at, p.now))} by ${esc(by)}${r.profile ? ` from ${esc(r.profile)}` : ""} · ${esc(plural(r.event_count, "call"))} recorded</div>
+      <div style="font-size:12px;color:var(--fg-40)">Created ${esc(whenOf(r.created_at, p.now))} by ${esc(by)}${r.profile ? ` from ${esc(r.profile)}` : ""} · ${esc(plural(r.event_count, "call"))} recorded${ranWords(p.ui.page.data?.compute, r.id, " · ", false)}</div>
     </div>
     <span style="font-size:12.5px;color:var(--fg-55);text-align:right">${esc(end)}${r.deleted_at ? ` · ${esc(whenOf(r.deleted_at, p.now))}` : ""}</span>
   </li>`;
@@ -367,7 +386,7 @@ export function sandboxesView(p: SandboxesProps): string {
   else tail = ". State and sizes load when you refresh.";
 
   const links = `${goLink("Profiles", "orgGo", "sandboxes")}${admin ? goLink("Plan limit", "orgGo", "general") : ""}`;
-  const lead = `<div class="cnpy-lead"><p class="cnpy-lead-t">${accessLine(a, used)}${flag ? ` · ${flag}` : ""}${tail}</p><div class="cnpy-lead-a" style="display:flex;align-items:center;gap:14px">${links}</div></div>`;
+  const lead = `<div class="cnpy-lead"><p class="cnpy-lead-t">${accessLine(a, used)}${flag ? ` · ${flag}` : ""}${tail}${esc(computeSentence(page.compute))}</p><div class="cnpy-lead-a" style="display:flex;align-items:center;gap:14px">${links}</div></div>`;
 
   if (!hasRows) {
     const empty = a.status === "off"

@@ -58,6 +58,7 @@ export const ORG_TABLES = [
   // Sandboxes (0089_sandboxes): which Daytona sandboxes are the org's. The VMs themselves auto-stop and auto-delete
   // on Daytona's side (docs/architecture/sandboxes.md › Deleting an organization).
   "org_sandboxes", "sandbox_events", "sandbox_profiles", // + 0090_sandbox_monitor
+  "sandbox_usage_daily", // + 0091_sandbox_costs: what Daytona billed each sandbox, per day
   // Repo › Planning's themes (0064_repo_themes): each PR's theme, the captions, the themes.
   "pr_themes", "repo_theme_captions", "repo_themes",
   // What the AI pass's org rollup wrote about the roadmap: sprint notes and plan drift (0065_org_insights).

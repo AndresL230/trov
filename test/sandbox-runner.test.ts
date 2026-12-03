@@ -6,6 +6,7 @@ import { handle } from "../workers/sandbox/src/index";
 import { bootScript, parseBootTsv, parseInspect } from "../workers/sandbox/src/ops";
 
 const API = "https://daytona.fake/api";
+const ANALYTICS = "https://analytics.fake";
 const PROXY = "https://proxy.fake/toolbox";
 
 type Call = { method: string; url: string; body?: any };
@@ -15,6 +16,7 @@ function fakeDaytona() {
   const sandboxes = new Map<string, any>();
   const files = new Map<string, Uint8Array>();
   const sessions = new Map<string, Map<string, { output: string; exitCode: number | null }>>();
+  const usage: { day: string; id: string; cpu_s: number; price: number }[] = [];
   let seq = 0;
 
   const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
@@ -30,9 +32,19 @@ function fakeDaytona() {
     if (headers.get("Authorization") !== "Bearer dtn_test") return json({ message: "Unauthorized" }, 401);
 
     const p = url.pathname;
+    // the usage API: what was billed, per sandbox and in all, for the [from, to) asked
+    if (url.origin === ANALYTICS) {
+      const m = p.match(/^\/organization\/([^/]+)\/usage\/(sandbox|aggregated)$/);
+      if (!m || m[1] !== "dt-org") return json({ message: "Unauthorized" }, 401);
+      const from = url.searchParams.get("from")!, to = url.searchParams.get("to")!;
+      const rows = usage.filter((u) => u.day === from.slice(0, 10));
+      if (m[2] === "sandbox") return json(rows.map((u) => ({ sandboxId: u.id, totalCPUSeconds: u.cpu_s, totalRAMGBSeconds: u.cpu_s * 2, totalDiskGBSeconds: u.cpu_s * 3, totalGPUSeconds: 0, totalPrice: u.price, firstStart: from, lastEnd: to })));
+      return json({ sandboxCount: rows.length + 1, totalCPUSeconds: 0, totalRAMGBSeconds: 0, totalDiskGBSeconds: 0, totalPrice: rows.reduce((a, u) => a + u.price, 0) + 1, firstStart: from, lastEnd: to });
+    }
     // control plane
     if (url.origin === new URL(API).origin) {
       const rest = p.replace(/^\/api/, "");
+      if (rest === "/api-keys/current") return json({ name: "trov", organizationId: "dt-org" });
       if (rest === "/sandbox" && method === "POST") {
         const id = `sb-${++seq}`;
         const sb = { id, name: body.name ?? id, state: "creating", public: !!body.public, cpu: 1, memory: 1, disk: 3, labels: body.labels, autoStopInterval: body.autoStopInterval, toolboxProxyUrl: PROXY };
@@ -107,11 +119,11 @@ function fakeDaytona() {
     }
     return json({ message: `no route ${method} ${url}` }, 404);
   };
-  return { fetcher: fetcher as typeof fetch, calls, sandboxes, files };
+  return { fetcher: fetcher as typeof fetch, calls, sandboxes, files, usage };
 }
 
 let fake: ReturnType<typeof fakeDaytona>;
-const env = { DAYTONA_API_KEY: "dtn_test", DAYTONA_API_URL: API };
+const env = { DAYTONA_API_KEY: "dtn_test", DAYTONA_API_URL: API, DAYTONA_ANALYTICS_URL: ANALYTICS };
 
 async function op(org: string, name: string, args: Record<string, unknown> = {}, e: any = env) {
   const res = await handle(
@@ -242,5 +254,45 @@ describe("profile boots (pure)", () => {
   it("parses the step lines and the inspect output", () => {
     expect(parseBootTsv("0\t0\t812\n1\t2\t40\njunk\n")).toEqual([{ i: 0, exit: 0, ms: 812 }, { i: 1, exit: 2, ms: 40 }]);
     expect(parseInspect("1048576\n@@\n0.0.0.0:5173\n*:2280\n[::]:8080\n@@\nnode /app/vite\n")).toEqual({ disk_used_gib: 1, ports: [5173, 8080], processes: ["node /app/vite"] });
+  });
+});
+
+describe("costs: the two account-wide ops (0091_sandbox_costs)", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  it("usage: each day's account total and each sandbox's bill, today's window ending now", async () => {
+    fake.usage.push({ day: "2026-11-30", id: "sb-a", cpu_s: 3600, price: 0.07 }, { day: today, id: "sb-b", cpu_s: 60, price: 0.001 });
+    const r = await op("*", "usage", { days: ["2026-11-30", today] });
+    expect(r.status).toBe(200);
+    const [old, now] = r.body.result.days;
+    expect(old).toEqual({
+      day: "2026-11-30",
+      account: { sandboxes: 2, cpu_s: 0, ram_gib_s: 0, disk_gib_s: 0, price_usd: 1.07 },
+      sandboxes: [{ id: "sb-a", cpu_s: 3600, ram_gib_s: 7200, disk_gib_s: 10800, price_usd: 0.07 }],
+    });
+    expect(now.sandboxes.map((s: { id: string }) => s.id)).toEqual(["sb-b"]);
+    // The analytics API is addressed by the key's Daytona organization; a past day is the whole day, today ends now.
+    const asked = fake.calls.filter((c) => c.url.startsWith(`${ANALYTICS}/organization/dt-org/usage/sandbox`)).map((c) => new URL(c.url).searchParams);
+    expect(asked[0].get("from")).toBe("2026-11-30T00:00:00.000Z");
+    expect(asked[0].get("to")).toBe("2026-12-01T00:00:00.000Z");
+    expect(Date.parse(asked[1].get("to")!)).toBeLessThanOrEqual(Date.now());
+    // The organization is read once.
+    expect(fake.calls.filter((c) => c.url.endsWith("/api-keys/current"))).toHaveLength(1);
+  });
+  it("usage refuses bad days and more than ten", async () => {
+    for (const days of [[], ["2026-13"], ["2099-01-01"], Array.from({ length: 11 }, () => today), "2026-11-30"]) {
+      expect((await op("*", "usage", { days })).body.code).toBe("bad_request");
+    }
+  });
+  it("fleet: every Trov-labelled sandbox with its org, state and size — no name, no env, no other sandbox", async () => {
+    await op("org_a", "create", {});
+    fake.sandboxes.set("other", { id: "other", name: "someone-elses", state: "started", cpu: 2, memory: 4, disk: 8, labels: {} });
+    const r = await op("*", "fleet");
+    expect(r.body.result).toEqual({ sandboxes: [{ id: "sb-1", org: "org_a", state: "started", cpu: 1, memory_gib: 1, disk_gib: 3 }], complete: true });
+  });
+  it("an org can't ask for an account-wide op, nor the account for an org's", async () => {
+    expect((await op("org_a", "usage", { days: [today] })).body).toMatchObject({ ok: false, code: "bad_request" });
+    expect((await op("org_a", "fleet")).body).toMatchObject({ ok: false, code: "bad_request" });
+    expect((await op("*", "list")).body).toMatchObject({ ok: false, code: "bad_request" });
+    expect((await op("*", "exec", { sandbox: "sb-1", command: "id" })).body).toMatchObject({ ok: false, code: "bad_request" });
   });
 });

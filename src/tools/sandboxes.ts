@@ -15,7 +15,7 @@
 // mint one (CLAUDE.md invariant 12). So a create from a profile leaves its row `pending` and notes it in
 // src/sandboxes/pending.ts; src/index.ts then runs src/sandboxes/boot.ts in `waitUntil`, outside the MCP graph.
 import type { Env } from "../env";
-import { all, first, run, nowIso, type TenantContext } from "../data/sql";
+import { all, batch, first, run, stmt, nowIso, type Stmt, type TenantContext } from "../data/sql";
 import { requirePlan, sandboxAccess } from "../plans/gate";
 import { notePendingBoot } from "../sandboxes/pending";
 import {
@@ -171,6 +171,16 @@ async function reconcile(ctx: TenantContext, seen: SandboxView[], listedAt: stri
 async function markGone(ctx: TenantContext, id: string, by: string | null): Promise<void> {
   await run(ctx, `UPDATE org_sandboxes SET deleted_at = ?, deleted_by = ? WHERE org_id = ? AND sandbox_id = ? AND deleted_at IS NULL`,
     nowIso(), by, ctx.orgId, id);
+}
+
+/** Note a sandbox's size and state on its row (the create, Refresh and the cost sync all know them). A size the
+ *  runner did not give keeps the one already there. */
+export function sizeStmt(ctx: TenantContext, sandboxId: string, size: { cpu?: number | null; memory_gib?: number | null; disk_gib?: number | null }, state: string | null, at: string): Stmt {
+  const v = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  return stmt(ctx,
+    `UPDATE org_sandboxes SET cpu = COALESCE(?, cpu), memory_gib = COALESCE(?, memory_gib), disk_gib = COALESCE(?, disk_gib),
+       live_state = ?, live_at = ? WHERE org_id = ? AND sandbox_id = ?`,
+    v(size.cpu), v(size.memory_gib), v(size.disk_gib), state, at, ctx.orgId, sandboxId);
 }
 
 // ── the record ───────────────────────────────────────────────────────────────
@@ -331,6 +341,8 @@ export async function createSandbox(env: Env, ctx: TenantContext, args: CreateAr
        profile_key = excluded.profile_key, boot_state = excluded.boot_state, boot_detail = excluded.boot_detail,
        deleted_at = NULL, deleted_by = NULL`,
     ctx.orgId, sb.id, ctx.userId, nowIso(), name, profile?.key ?? null, boot, steps.length ? JSON.stringify({ steps, branch }) : null);
+  // Its size, for its running time and cost (0091_sandbox_costs): fixed for its life, so noting it once is enough.
+  await batch(ctx, [sizeStmt(ctx, sb.id, sb as { cpu?: number; memory_gib?: number; disk_gib?: number }, sb.state, nowIso())]);
   await recordEvent(ctx, sb.id, { tool: "sandbox_create", subject: profile ? `from ${profile.key}` : (snapshot ?? ""), result: sb.state ?? "", ms: Date.now() - started });
   if (boot === "pending") notePendingBoot(ctx.orgId, sb.id);
   const view = withRow(sb, { sandbox_id: sb.id, name, created_by: ctx.userId, created_at: "", profile_key: profile?.key ?? null, boot_state: boot, boot_detail: null });

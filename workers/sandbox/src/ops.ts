@@ -3,6 +3,13 @@
 import { Daytona, DaytonaError, shq, type Sandbox } from "./daytona";
 
 export const ORG_LABEL = "trov_org";
+/** The `org` Trov sends for the two ACCOUNT-WIDE ops (`usage`, `fleet`): the hourly cost sync's, never a person's.
+ *  They answer ids and numbers only — never a command, a file or an env value — and no org's op may ask for them. */
+export const ACCOUNT_ORG = "*";
+const ACCOUNT_OPS = new Set(["usage", "fleet"]);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_USAGE_DAYS = 10;
+const FLEET_PAGES = 10;
 export const BY_LABEL = "trov_created_by";
 
 const OUTPUT_LIMIT = 60_000;
@@ -97,8 +104,60 @@ async function owned(d: Daytona, org: string, ref: string): Promise<Sandbox> {
 export async function runOp(d: Daytona, req: OpRequest): Promise<unknown> {
   const { org, actor, op, args } = req;
   if (!org || !actor) throw new OpError("bad_request", "org and actor are required");
+  if (ACCOUNT_OPS.has(op) !== (org === ACCOUNT_ORG)) {
+    throw new OpError("bad_request", ACCOUNT_OPS.has(op) ? `${op} is an account-wide op` : `${op} needs an organization`);
+  }
 
   switch (op) {
+    case "usage": {
+      // What Daytona billed, per UTC day asked for: the account's total and each sandbox's (ids and numbers only).
+      // Today's window ends now; Daytona clips every usage period to the window, so a day's figures only grow.
+      const days = args.days;
+      if (!Array.isArray(days) || !days.length || days.length > MAX_USAGE_DAYS || !days.every((d) => typeof d === "string" && DAY_RE.test(d))) {
+        throw new OpError("bad_request", `days must be 1-${MAX_USAGE_DAYS} dates as YYYY-MM-DD`);
+      }
+      const now = Date.now();
+      const out = [];
+      for (const day of days as string[]) {
+        const start = Date.parse(`${day}T00:00:00Z`);
+        if (!Number.isFinite(start) || start > now) throw new OpError("bad_request", `${day} is not a day that has started`);
+        const from = new Date(start).toISOString();
+        const to = new Date(Math.min(start + 86_400_000, now)).toISOString();
+        const [account, sandboxes] = await Promise.all([d.usageAggregated(from, to), d.usageBySandbox(from, to)]);
+        out.push({
+          day,
+          account: {
+            sandboxes: account?.sandboxCount ?? 0, cpu_s: account?.totalCPUSeconds ?? 0, ram_gib_s: account?.totalRAMGBSeconds ?? 0,
+            disk_gib_s: account?.totalDiskGBSeconds ?? 0, price_usd: account?.totalPrice ?? 0,
+          },
+          sandboxes: sandboxes.filter((u) => u && typeof u.sandboxId === "string").map((u) => ({
+            id: u.sandboxId, cpu_s: u.totalCPUSeconds ?? 0, ram_gib_s: u.totalRAMGBSeconds ?? 0,
+            disk_gib_s: u.totalDiskGBSeconds ?? 0, price_usd: u.totalPrice ?? 0,
+          })),
+        });
+      }
+      return { days: out };
+    }
+
+    case "fleet": {
+      // Every sandbox on the account that carries a Trov org label: its org, state and size (no name, no env).
+      const fleet = [];
+      let cursor: string | undefined;
+      let complete = false;
+      for (let page = 0; page < FLEET_PAGES; page++) {
+        const { items, nextCursor } = await d.listSandboxes({ limit: 200, cursor });
+        for (const sb of items) {
+          const o = sb.labels?.[ORG_LABEL];
+          if (typeof o === "string" && o) {
+            fleet.push({ id: sb.id, org: o, state: sb.state ?? null, cpu: sb.cpu ?? null, memory_gib: sb.memory ?? null, disk_gib: sb.disk ?? null });
+          }
+        }
+        if (!nextCursor || !items.length) { complete = true; break; }
+        cursor = nextCursor;
+      }
+      return { sandboxes: fleet, complete };
+    }
+
     case "list": {
       const { items } = await d.listSandboxes({ limit: 200, labels: { [ORG_LABEL]: org } });
       // Filter again here: the label query is Daytona's, the isolation is ours.

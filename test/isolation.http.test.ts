@@ -480,7 +480,7 @@ const PLATFORM: Record<string, string> = {
   "POST /api/platform/orgs/:slug/gift/extend": "requireSuperadmin", "POST /api/platform/orgs/:slug/gift/end": "requireSuperadmin", "GET /api/platform/grants": "requireSuperadmin",
   "POST /api/platform/grants": "requireSuperadmin", "POST /api/platform/grants/:id/revoke": "requireSuperadmin",
   "GET /api/platform/admins": "requireSuperadmin", "POST /api/platform/admins": "requireSuperadmin", "DELETE /api/platform/admins/:handle": "requireSuperadmin",
-  "GET /api/platform/audit": "requireSuperadmin", "GET /api/platform/usage": "requireSuperadmin",
+  "GET /api/platform/audit": "requireSuperadmin", "GET /api/platform/usage": "requireSuperadmin", "GET /api/platform/sandbox-costs": "requireSuperadmin",
   // Support reports (0049_support_reports, src/platform/support-routes.ts): a GLOBAL table. Sending one is person-level;
   // reading them is the superadmin's, and a row holds what its reporter typed plus a slug and a route — nothing of an org's.
   "POST /api/support": "the caller's own report to the platform's operator: the reporter is the session's person, the org is kept only if they are a member of it, rate-limited per person (test/support.routes.test.ts)",
@@ -730,7 +730,7 @@ describe("the person-level routes show a stranger nothing of org A", () => {
     const fx = await seed();
     // (`/api/platform/orgs/:slug` and `/audit` are left out on purpose: they name an org's MEMBERS and audit targets — people and
     // actions, by design; the canary sits in a member's name.)
-    for (const path of ["/api/platform/orgs", "/api/platform/usage"]) {
+    for (const path of ["/api/platform/orgs", "/api/platform/usage", "/api/platform/sandbox-costs"]) {
       const r = await send("GET", path, fx.cookies.root);
       expect(r.status, path).toBe(200);
       expectClean(`root GET ${path}`, r);
