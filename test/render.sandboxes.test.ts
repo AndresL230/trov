@@ -18,6 +18,9 @@ import { parseHash, hashForRoute } from "../web/src/hash";
 import { initialDropdownUi } from "../web/src/dropdown";
 import { sandboxStories, checkSandboxProfile, type SandboxEventView, type SandboxesPage, type SandboxRowView, type SandboxSettingsPage, type SandboxProfileView } from "@shared/sandboxes-core";
 import type { PersonSummary } from "@shared/people";
+import { sandboxCostsView, costBars, NEVER_SYNCED } from "../web/src/platform-sandboxes";
+import { platformView, initialPlat, type PlatState } from "../web/src/platform";
+import type { PlatformSandboxCosts } from "@shared/sandbox-costs-core";
 
 const NOW = Date.parse("2026-12-01T19:30:00Z");
 const at = (minAgo: number) => new Date(NOW - minAgo * 60_000).toISOString();
@@ -47,7 +50,8 @@ const PAGE = (o: Partial<SandboxesPage> = {}): SandboxesPage => ({
   access: { status: "on", cap: 3, plan: "team" }, used: 2, rules: { members_act: true, public_previews: false }, can_act: true, is_admin: true,
   sandboxes: [ROW(), ROW({ id: "sbx_7f2a90c3", name: "web-preview", profile: null, created_by: "leo", boot_state: "failed", activity: new Array(12).fill(0), stories: [], event_count: 0 })],
   history: [ROW({ id: "sbx_19ac03d2", name: "landing-preview", deleted_at: at(600), deleted_by: "ana" })],
-  profiles: [{ key: "api", name: "API", repo: "sapling/api" }], runner: true, ...o,
+  profiles: [{ key: "api", name: "API", repo: "sapling/api" }], runner: true,
+  compute: { synced_at: null, month_run_s: 0, month_sandboxes: 0, by_sandbox: {} }, ...o,
 });
 const ui = (o: Partial<SandboxesUi> = {}): SandboxesUi => ({ ...initialSandboxesUi(), slug: "saplinglearn", page: { status: "ok", data: PAGE() }, ...o });
 const view = (u: SandboxesUi, role: SandboxesProps["role"] = "owner") => sandboxesView({ ui: u, role, now: NOW, person });
@@ -240,5 +244,80 @@ describe("the route, the sidebar, the org tab", () => {
     expect(h).toContain('data-act="sbxRefresh"');
     expect(h).toContain('data-morph="sandboxes"');
     expect(h).toContain(">Sandboxes</h1>");
+  });
+});
+
+describe("costs (0091_sandbox_costs)", () => {
+  it("Monitor: running time per sandbox and this month's — never a price; nothing before the first sync", () => {
+    const before = view(ui());
+    expect(before).not.toContain("ran ");
+    expect(before).not.toContain("this month");
+    const page = PAGE({ compute: { synced_at: at(20), month_run_s: 13_200, month_sandboxes: 2, by_sandbox: { sbx_3c9e41a7: 3720, sbx_7f2a90c3: null, sbx_19ac03d2: 600 } } });
+    const h = view(ui({ page: { status: "ok", data: page }, historyOpen: true }));
+    expect(h).toContain("Sandboxes ran 3h 40m this month across 2 sandboxes (updated hourly).");
+    expect(h).toContain("ran 1h 2m"); // a live row
+    expect(h).toContain("· ran 10m"); // the deleted one
+    // A size Trov never saw reads nothing, not "—" in a sentence; and no dollar sign anywhere.
+    expect(h.split("ran ").length - 1).toBe(3);
+    expect(h).not.toContain("$");
+    const unknown = view(ui({ page: { status: "ok", data: PAGE({ compute: { synced_at: at(20), month_run_s: null, month_sandboxes: 3, by_sandbox: {} } }) } }));
+    expect(unknown).toContain("3 sandboxes ran this month (updated hourly).");
+  });
+
+  const COSTS = (o: Partial<PlatformSandboxCosts> = {}): PlatformSandboxCosts => ({
+    days: 7, since: "2026-11-25", until: "2026-12-01", synced_at: at(12),
+    account_usd: 3.2, trov_usd: 1.25, trov_sandboxes: 3, other_usd: 1.95,
+    running: [{ org_slug: "saplinglearn", org_name: "SaplingLearn", id: "sbx_3c9e41a7", name: "api-tests", created_by: "ana", profile: "api", created_at: at(90), size: { cpu: 2, memory_gib: 4, disk_gib: 8 }, usd_h: 0.1665, cost_usd: 0.42, run_s: 5400, seen_at: at(12) }],
+    running_usd_h: 0.1665,
+    series: Array.from({ length: 7 }, (_, i) => ({ day: `2026-11-${25 + i}`.replace("2026-11-31", "2026-12-01"), trov_usd: i === 6 ? 0.8 : 0.05, account_usd: i === 2 ? null : 0.5 })),
+    orgs: [
+      { slug: "saplinglearn", name: "SaplingLearn", logo_url: null, cost_usd: 1.1, sandboxes: 2, run_s: null, running: 1, running_usd_h: 0.1665 },
+      { slug: "acme", name: "Acme", logo_url: null, cost_usd: 0.15, sandboxes: 1, run_s: 1800, running: 0, running_usd_h: 0 },
+    ],
+    top: [
+      { org_slug: "saplinglearn", org_name: "SaplingLearn", id: "sbx_3c9e41a7", name: "api-tests", created_by: "ana", profile: "api", deleted: false, cost_usd: 0.42, run_s: 5400 },
+      { org_slug: "saplinglearn", org_name: "SaplingLearn", id: "sbx_19ac03d2", name: "landing-preview", created_by: "leo", profile: null, deleted: true, cost_usd: 0.3, run_s: null },
+    ],
+    ...o,
+  });
+
+  it("Platform › Sandboxes: the bill, Trov's share, other use, running now with its rate, per org, the most expensive", () => {
+    const h = sandboxCostsView({ status: "ok", costs: COSTS(), days: 7 });
+    expect(h).toContain("<strong>$1.25</strong> on Trov's sandboxes in 7 days");
+    expect(h).toContain("<strong>1</strong> running now at about $0.167/h");
+    for (const s of ["Daytona bill", "$3.20", "Trov's sandboxes", "Other use", "$1.95", "Running now", "Per day (UTC)", "By organization", "Most expensive sandboxes"]) expect(h).toContain(s);
+    expect(h).toContain('data-sbx-running="sbx_3c9e41a7"');
+    expect(h).toContain("2 CPU · 4 GiB");
+    expect(h).toContain("1h 30m");
+    expect(h).toContain('data-sbx-org="acme"');
+    expect(h).toContain('data-sbx-top="sbx_19ac03d2"');
+    expect(h).toContain(">Deleted<"); // a mark, not a pill
+    expect(h).toContain('data-act="platSbxDays"');
+    expect(h).toMatch(/last read/);
+  });
+
+  it("Platform › Sandboxes: never read says so instead of zeros; loading and failure", () => {
+    const never = sandboxCostsView({ status: "ok", costs: COSTS({ synced_at: null, account_usd: null, other_usd: null }), days: 30 });
+    expect(never).toContain("No sandbox costs yet");
+    expect(never).toContain(NEVER_SYNCED.replace(/'/g, "&#39;"));
+    expect(never).not.toContain("$0.00");
+    expect(sandboxCostsView({ status: "loading", costs: null, days: 30 })).toContain("Loading sandbox costs");
+    expect(sandboxCostsView({ status: "error", costs: null, days: 30 })).toContain("Couldn't load sandbox costs");
+    // Nothing ran in the window, but the bill was read: the empty sentence, not an empty table.
+    expect(sandboxCostsView({ status: "ok", costs: COSTS({ orgs: [], top: [], running: [], trov_usd: 0 }), days: 7 })).toContain("No sandbox ran in the last 7 days");
+  });
+
+  it("the per-day bars: a day never read is a gap, Trov's share sits under the rest", () => {
+    const svg = costBars(COSTS().series);
+    expect(svg).toContain("2026-11-27: not read");
+    expect(svg).toContain("2026-12-01: $0.50 billed, $0.80 Trov&#39;s");
+    expect(costBars(COSTS().series.map((d) => ({ ...d, trov_usd: 0, account_usd: 0 })))).toContain("nothing billed in this window");
+  });
+
+  it("Platform has a Sandboxes tab that renders the view", () => {
+    const p: PlatState = { ...initialPlat(), superadmin: true, tab: "sandboxes", sandboxCosts: { status: "ok", data: COSTS() }, sandboxCostDays: 7 };
+    const h = platformView(p, "AndresL230");
+    expect(h).toContain(">Sandboxes<");
+    expect(h).toContain("Most expensive sandboxes");
   });
 });

@@ -3,8 +3,9 @@
 //
 // trov-sandbox (workers/sandbox) talks to Daytona with plain fetch and reads its base URL from DAYTONA_API_URL, so
 // the range points it here: the sandbox tools then work end to end with no Daytona account and no real key. It
-// answers exactly the calls workers/sandbox/src/daytona.ts makes: the control plane under /api/sandbox and the
-// toolbox (commands, sessions, files) under /toolbox/<id>.
+// answers exactly the calls workers/sandbox/src/daytona.ts makes: the control plane under /api/sandbox, the toolbox
+// (commands, sessions, files) under /toolbox/<id>, and the usage API under /analytics (DAYTONA_ANALYTICS_URL), whose
+// figures are the time each sandbox ran here at made-up rates.
 //
 // WHAT IT IS NOT. A "sandbox" here is a folder under <root>/<id>/home, and a command is a real `bash -c` run as
 // THIS user on THIS machine with HOME set to that folder. Nothing isolates one sandbox from another or from the
@@ -66,9 +67,49 @@ function createSandbox(input) {
     labels: { ...(input.labels ?? {}) }, env: { ...(input.env ?? {}) },
     autoStopInterval: input.autoStopInterval ?? 15, autoDeleteInterval: input.autoDeleteInterval ?? -1, createdAt: new Date().toISOString(),
     home, sessions: new Map(), groups: new Set(),
+    periods: [{ start: Date.now(), end: null }],
   };
   sandboxes.set(id, sb);
   return sb;
+}
+
+// ── usage (what the analytics API answers) ──────────────────────────────────────────────────────────────────
+/** The fake's "organization": what /api-keys/current says the key belongs to. */
+const FAKE_ORG = "sec-range-org";
+/** Made-up prices per resource-second. Only their shape matters: a sandbox that ran longer or bigger costs more. */
+const RATES = { cpu: 0.000014, ram: 0.0000045, disk: 0.00000003 };
+/** Usage of sandboxes that were deleted: Daytona still bills the time they ran. */
+const ended = [];
+const openPeriod = (sb) => sb.periods.find((p) => p.end === null);
+const closePeriod = (sb) => { const p = openPeriod(sb); if (p) p.end = Date.now(); };
+/** What one sandbox was "billed" inside [from, to): its running periods clipped to the window. */
+function usageOf(sb, from, to) {
+  let seconds = 0, firstStart = null, lastEnd = null;
+  for (const p of sb.periods) {
+    const start = Math.max(p.start, from), end = Math.min(p.end ?? Date.now(), to);
+    if (end <= start) continue;
+    seconds += (end - start) / 1000;
+    firstStart = firstStart === null ? start : Math.min(firstStart, start);
+    lastEnd = lastEnd === null ? end : Math.max(lastEnd, end);
+  }
+  if (!seconds) return null;
+  const cpu = sb.cpu * seconds, ram = sb.memory * seconds, disk = sb.disk * seconds;
+  return { sandboxId: sb.id, totalCPUSeconds: cpu, totalRAMGBSeconds: ram, totalDiskGBSeconds: disk,
+    totalPrice: cpu * RATES.cpu + ram * RATES.ram + disk * RATES.disk, firstStart: new Date(firstStart).toISOString(), lastEnd: new Date(lastEnd).toISOString() };
+}
+function analytics(req, res, parts, url) {
+  // /analytics/organization/<org>/usage/(sandbox|aggregated)?from=&to=
+  if (req.method !== "GET" || parts[0] !== "organization" || parts[2] !== "usage") throw new HttpError(404, "not found");
+  if (decodeURIComponent(parts[1]) !== FAKE_ORG) throw new HttpError(403, "not this key's organization");
+  const from = Date.parse(url.searchParams.get("from") ?? ""), to = Date.parse(url.searchParams.get("to") ?? "");
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) throw new HttpError(400, "from and to must be ISO dates, from before to");
+  const rows = [...sandboxes.values(), ...ended].map((sb) => usageOf(sb, from, to)).filter(Boolean);
+  if (parts[3] === "sandbox") return send(res, 200, rows);
+  if (parts[3] === "aggregated") {
+    const sum = (k) => rows.reduce((n, r) => n + r[k], 0);
+    return send(res, 200, { sandboxCount: rows.length, totalCPUSeconds: sum("totalCPUSeconds"), totalRAMGBSeconds: sum("totalRAMGBSeconds"), totalDiskGBSeconds: sum("totalDiskGBSeconds"), totalPrice: sum("totalPrice") });
+  }
+  throw new HttpError(404, "not found");
 }
 
 /** Every process a sandbox ever started: each command runs in its own process GROUP, and a group outlives its
@@ -160,12 +201,18 @@ async function control(req, res, parts, url) {
   if (rest.length === 0 && req.method === "GET") return send(res, 200, view(sb));
   if (rest.length === 0 && req.method === "DELETE") {
     killAll(sb);
+    closePeriod(sb);
+    ended.push({ id: sb.id, cpu: sb.cpu, memory: sb.memory, disk: sb.disk, periods: sb.periods });
     sandboxes.delete(sb.id);
     rmSync(join(ROOT, sb.id), { recursive: true, force: true });
     return send(res, 200, {});
   }
-  if (req.method === "POST" && rest[0] === "start") { sb.state = "started"; return send(res, 200, view(sb)); }
-  if (req.method === "POST" && rest[0] === "stop") { killAll(sb); sb.state = "stopped"; return send(res, 200, view(sb)); }
+  if (req.method === "POST" && rest[0] === "start") {
+    if (!openPeriod(sb)) sb.periods.push({ start: Date.now(), end: null });
+    sb.state = "started";
+    return send(res, 200, view(sb));
+  }
+  if (req.method === "POST" && rest[0] === "stop") { killAll(sb); closePeriod(sb); sb.state = "stopped"; return send(res, 200, view(sb)); }
   if (req.method === "POST" && rest[0] === "public") { sb.public = rest[1] === "true"; return send(res, 200, view(sb)); }
   if (req.method === "POST" && rest[0] === "autostop") { sb.autoStopInterval = Number(rest[1]) || 0; return send(res, 200, view(sb)); }
   if (req.method === "GET" && rest[0] === "toolbox-proxy-url") return send(res, 200, { url: `http://${HOST}:${PORT}/toolbox` });
@@ -257,6 +304,8 @@ const server = createServer(async (req, res) => {
     if (req.headers.authorization !== `Bearer ${KEY}`) throw new HttpError(401, "Invalid API key");
     const parts = url.pathname.split("/").filter(Boolean);
     if (parts[0] === "api" && parts[1] === "sandbox") return await control(req, res, parts.slice(2), url);
+    if (req.method === "GET" && url.pathname === "/api/api-keys/current") return send(res, 200, { name: "sec-range", organizationId: FAKE_ORG });
+    if (parts[0] === "analytics") return analytics(req, res, parts.slice(1), url);
     if (parts[0] === "toolbox" && parts[1]) return await toolbox(req, res, parts.slice(1), url);
     throw new HttpError(404, "not found");
   } catch (e) {

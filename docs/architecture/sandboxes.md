@@ -9,10 +9,12 @@ which org, whether the org has sandboxes on, whether a sandbox is the org's); a 
 Code: `src/tools/sandboxes.ts` (the switch, ownership, names, the record, the runner call, reading boots), the
 `sandbox_*` tools in `src/mcp.ts` (`registerSandboxTools`), the `sandboxes` limit in `shared/plans.ts` and
 `src/plans/gate.ts` (`sandboxAccess`), `src/sandboxes/` (`routes.ts` the cookie routes, `boot.ts` starting profile
-boots, `pending.ts` the note between them), `shared/sandboxes-core.ts` (DTOs, profile validation, the story rule).
-Migrations: `0089_sandboxes.sql`, `0090_sandbox_monitor.sql`. The runner: `workers/sandbox/` (`src/index.ts` the endpoint,
+boots, `pending.ts` the note between them, `costs.ts` the hourly cost sync), `shared/sandboxes-core.ts` (DTOs, profile
+validation, the story rule), `shared/sandbox-costs-core.ts` (the cost DTOs, list rates, running time, the formats),
+`src/platform/sandbox-costs.ts` (Platform › Sandboxes' read).
+Migrations: `0089_sandboxes.sql`, `0090_sandbox_monitor.sql`, `0091_sandbox_costs.sql`. The runner: `workers/sandbox/` (`src/index.ts` the endpoint,
 `src/ops.ts` each op and the org label, `src/daytona.ts` the REST client, its own `wrangler.toml`). Tests:
-`test/sandboxes.test.ts` and `test/sandbox-monitor.test.ts` (Trov's half), `test/sandbox-runner.test.ts` (the runner against a fake Daytona) — both in
+`test/sandboxes.test.ts`, `test/sandbox-monitor.test.ts` and `test/sandbox-costs.test.ts` (Trov's half), `test/sandbox-runner.test.ts` (the runner against a fake Daytona) — both in
 `pnpm test`, both typechecked by `tsconfig.worker.json`.
 
 ## The switch: the `sandboxes` limit
@@ -185,6 +187,58 @@ own row write is an upsert, so its name, profile and pending boot win over a bar
 the new sandbox. A tool on one sandbox that the runner answers `not_found` marks its row the same way. Two creates at the same instant can pass the limit by one, as
 any `requirePlan` check followed by an outside call can.
 
+## Costs
+
+Sandboxes run on Trov's Daytona account, which bills per second for each sandbox's CPU, memory and disk. Trov copies
+**what Daytona billed** into D1 every hour and shows it — dollars to the platform's superadmins only, running time to
+an organization. No screen asks Daytona anything (invariant 7).
+
+**The two account-wide runner ops.** Every other op is scoped to one org; `usage` and `fleet` are the account's, and
+the runner takes them only with `org: "*"` (and refuses `"*"` for any other op, and any org for these two), so no
+person's request can reach them — only the cron's (`actor: "system"`). They answer ids and numbers, never a command, a
+file or an env value:
+
+- `usage { days }` — for each UTC day asked (at most 10; today's window ends now), Daytona's analytics API
+  (`analytics.app.daytona.io`, same key; the Daytona organization id is read from `/api-keys/current` once, or set as
+  `DAYTONA_ORGANIZATION_ID`): the whole account's total and each sandbox's CPU-, memory- and disk-seconds and price.
+  Daytona clips every usage period to the window, so a day's figures only grow until it is over.
+- `fleet` — every sandbox on the account that carries a `trov_org` label: its org, state and size (up to 2,000).
+
+**The sync** (`syncSandboxCosts`, `src/sandboxes/costs.ts`, from the DAILY trigger's hourly housekeeping in
+`src/index.ts`; nothing without the `SANDBOX` binding). Each hour it reads today, yesterday and up to eight older days
+it never read (filling back 90 days, `SANDBOX_COST_BACKFILL_DAYS`), then:
+
+- `sandbox_account_daily` (global, 0091): the account's bill per day.
+- `sandbox_usage_daily` (org-keyed, 0091, `ORG_TABLES`): each billed sandbox Trov has a row for, under its org
+  (`sandboxOwners` finds the org by id, a declared cross-org read in `src/platform/jobs.ts`), written as that org's
+  system tenant. A sandbox Trov has no row for is someone else's on the same account: it is only in the total.
+- `org_sandboxes.cpu` / `memory_gib` / `disk_gib` / `live_state` / `live_at` (0091) from `fleet`, only where Trov's
+  row and the runner's label name the same org. A row the last sync saw `started` that a complete fleet no longer
+  lists becomes `gone`. The create and Refresh note the size and state too (`sizeStmt`): a size is a snapshot, fixed
+  for the sandbox's life.
+
+A runner that can't answer leaves everything as it was; the next hour tries again.
+
+**What is shown.** Every total is Daytona's billed price. The two derived figures are labelled as such:
+
+- **Running time** = billed CPU-seconds ÷ the sandbox's CPUs (`runSeconds`). Unknown size → null ("—" in a table,
+  nothing in a sentence), never a guess.
+- **Cost per hour** of a running sandbox = its size at Daytona's list rates (`DAYTONA_RATES`, `hourlyUsd`:
+  $0.0504 per vCPU-hour, $0.0162 per GiB-hour of memory, $0.000108 per GiB-hour of disk, checked 2026-12-03 — update
+  them when Daytona's pricing page changes).
+
+**Platform › Sandboxes** (`#platform/sandboxes`, `GET /api/platform/sandbox-costs?days=`, superadmin; the read is
+`src/platform/sandbox-costs.ts`, allowlisted whole like `usage.ts`; the view `web/src/platform-sandboxes.ts`): the
+window switch (7 / 30 / 90 days); tiles for the Daytona bill, Trov's sandboxes, **other use** (the bill minus Trov's
+share: work on the same account Trov did not create) and what runs now with its cost per hour; the bill per day as bars
+(Trov's share under the rest; a day never read is a gap, not a zero); running now (organization, size, per hour, so
+far, ran, who made it); per organization; the ten most expensive sandboxes of the window. Before the first sync it says
+so ("No sandbox costs yet") instead of showing zeros.
+
+**Monitor › Sandboxes** shows running time only, never a price (`SandboxesPage.compute`, `sandboxCompute` in
+`src/sandboxes/routes.ts`): the lead's "Sandboxes ran 3h 40m this month across 2 sandboxes (updated hourly)" and each
+row's "ran 1h 2m" over its life. Nothing before the first sync, nothing for a sandbox never billed.
+
 ## Deleting
 
 `sandbox_delete` is an MCP delete, and invariant 2 keeps deletes off MCP. That rule is about Trov's **records**; a
@@ -205,7 +259,9 @@ endpoint, `POST /op` `{ org, actor, op, args }` → `200 { ok: true, result }` o
 `not_found` 404, `bad_request` 400, `conflict` 409 (e.g. the sandbox is stopped), `upstream` 502. Besides the
 one-op-per-tool ops it has `boot` / `boot_status` (above; `bootScript`, `parseBootTsv`) and `inspect` (`parseInspect`:
 `df`, `ss -ltn` without the toolbox's own ports, `ps`). It calls
-Daytona's REST API with `fetch` (no SDK) and its own secret `DAYTONA_API_KEY`. Defaults it sets on create:
+Daytona's REST API with `fetch` (no SDK) and its own secret `DAYTONA_API_KEY`; the two account-wide ops (Costs, above)
+also call its analytics API (`DAYTONA_ANALYTICS_URL`, default `https://analytics.app.daytona.io`; optional
+`DAYTONA_ORGANIZATION_ID`, else read from the key). Defaults it sets on create:
 private, auto-stop 60 minutes, auto-delete 7 days after stopping.
 
 **Unreachable runner** (binding there, Worker down): `unavailable`, never a 500. **No binding**: no tools.
@@ -224,3 +280,7 @@ Daytona account. A new call in `daytona.ts` needs its answer there.
 4. Redeploy trov-sandbox (`pnpm run deploy:sandbox`) for the `boot`, `boot_status` and `inspect` ops: an older runner
    answers them `bad_request`, so profile boots fail and Refresh is degraded until it is redeployed.
 5. Pro has 3 and Enterprise no limit from the plan; Platform › the org › limits overrides it (0 = off).
+6. Costs: `0091_sandbox_costs` is applied by the deploy; trov-sandbox must carry the `usage` and `fleet` ops — Workers
+   Builds redeploys it on a merge that touches `workers/sandbox/`, else `pnpm run deploy:sandbox` (an older runner
+   answers them `bad_request`, so the sync writes nothing). The key needs Daytona's `read:billing` permission
+   (Trov's has it). The first figures arrive at the next hour, and 90 days fill in over the following hours.

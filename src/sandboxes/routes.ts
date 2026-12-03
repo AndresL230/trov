@@ -29,9 +29,10 @@ import {
 } from "@shared/sandboxes-core";
 import {
   PROFILE_COLS, SandboxError, callRunner, deleteSandbox, liveSandboxRows, pollBoots, reconcileSandboxes, sandboxGate, sandboxPreviewUrl,
-  sandboxRules, startSandbox, stopSandbox, type ProfileRow, type SandboxView,
+  sandboxRules, sizeStmt, startSandbox, stopSandbox, type ProfileRow, type SandboxView,
 } from "../tools/sandboxes";
 import { drainBoots } from "./boot";
+import { runSeconds, type SandboxComputeView } from "@shared/sandbox-costs-core";
 
 export const sandboxesApp = new Hono<AppEnv>();
 for (const r of [`${SANDBOXES_ROUTE}`, `${SANDBOXES_ROUTE}/*`, SANDBOX_SETTINGS_ROUTE, `${SANDBOX_SETTINGS_ROUTE}/*`, `${SANDBOX_PROFILES_ROUTE}/*`]) sandboxesApp.use(r, cookieOnly);
@@ -108,7 +109,35 @@ export async function sandboxesPage(env: AppEnv["Bindings"], ctx: TenantContext,
   return {
     access, used: live.length, rules, can_act: isAdmin || rules.members_act, is_admin: isAdmin,
     sandboxes: live, history: rows.filter((r) => r.deleted_at !== null).map(view), profiles, runner: !!env.SANDBOX,
+    compute: await sandboxCompute(ctx, ids, now),
   };
+}
+
+/** Running time, never a price (0091_sandbox_costs): this month's for the org, and each listed sandbox's over its
+ *  life — billed CPU-seconds ÷ the sandbox's CPUs (`runSeconds`), null where a billed sandbox's size is unknown. */
+export async function sandboxCompute(ctx: TenantContext, ids: readonly string[], now = Date.now()): Promise<SandboxComputeView> {
+  const month = `${new Date(now).toISOString().slice(0, 7)}-01`;
+  const [synced, monthRows, lifeRows] = await Promise.all([
+    first<{ at: string | null }>(ctx, `SELECT MAX(synced_at) AS at FROM sandbox_usage_daily WHERE org_id = ?`, ctx.orgId),
+    all<{ sandbox_id: string; cpu_s: number; cpu: number | null }>(ctx,
+      `SELECT u.sandbox_id, SUM(u.cpu_s) AS cpu_s, s.cpu FROM sandbox_usage_daily u
+         LEFT JOIN org_sandboxes s ON s.org_id = u.org_id AND s.sandbox_id = u.sandbox_id
+        WHERE u.org_id = ? AND u.day >= ? GROUP BY u.sandbox_id`, ctx.orgId, month),
+    ids.length
+      ? all<{ sandbox_id: string; cpu_s: number; cpu: number | null }>(ctx,
+        `SELECT u.sandbox_id, SUM(u.cpu_s) AS cpu_s, s.cpu FROM sandbox_usage_daily u
+           LEFT JOIN org_sandboxes s ON s.org_id = u.org_id AND s.sandbox_id = u.sandbox_id
+          WHERE u.org_id = ? AND u.sandbox_id IN (${ids.map(() => "?").join(", ")}) GROUP BY u.sandbox_id`, ctx.orgId, ...ids)
+      : Promise.resolve([]),
+  ]);
+  let monthRun: number | null = 0;
+  for (const r of monthRows) {
+    const t = runSeconds(Number(r.cpu_s) || 0, r.cpu);
+    monthRun = monthRun === null || t === null ? null : monthRun + t;
+  }
+  const by: Record<string, number | null> = {};
+  for (const r of lifeRows) by[r.sandbox_id] = runSeconds(Number(r.cpu_s) || 0, r.cpu);
+  return { synced_at: synced?.at ?? null, month_run_s: monthRun, month_sandboxes: monthRows.length, by_sandbox: by };
 }
 
 sandboxesApp.get(SANDBOXES_ROUTE, async (c) => {
@@ -134,6 +163,10 @@ sandboxesApp.post(SANDBOXES_REFRESH_ROUTE, async (c) => {
     const rows = await reconcileSandboxes(ctx, sandboxes, listedAt);
     await pollBoots(runner, ctx, rows);
     await drainBoots(c.env, { orgId: ctx.orgId });
+    // Each sandbox's size and state, for its running time and cost (0091_sandbox_costs; src/sandboxes/costs.ts).
+    const known = new Set(rows.map((r) => r.sandbox_id));
+    const sized = sandboxes.filter((s) => known.has(s.id));
+    if (sized.length) await batch(ctx, sized.map((s) => sizeStmt(ctx, s.id, s, s.state, at)));
     const live: Record<string, SandboxLive> = {};
     for (const s of sandboxes) {
       live[s.id] = {

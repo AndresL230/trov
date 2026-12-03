@@ -5,7 +5,7 @@
 
 import {
   listPlatformOrgs, getPlatformOrg, createPlatformOrg, assignPlatformOrgAdmin, setPlatformOrgSuspended,
-  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage,
+  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts,
   getPlatformOrgDeletion, deletePlatformOrg, getPlatformPersonDeletion, deletePlatformPerson,
   Unauthorized, ApiError,
 } from "./api";
@@ -19,6 +19,7 @@ import {
   type PlatState, type PlatTab, type AdminKind,
 } from "./platform";
 import { USAGE_WINDOWS, type UsageWindow } from "./platform-usage";
+import { SANDBOX_COST_WINDOWS, type SandboxCostWindow } from "@shared/sandbox-costs-core";
 import { isPlanId } from "@shared/plans";
 import { createAccess } from "./platform-access-actions";
 import { createSupportTab } from "./platform-support-actions";
@@ -97,6 +98,15 @@ export function createPlatform(h: PlatformHost) {
     getPlatformUsage(p.usageDays).then((u) => { if (my !== usageSeq) return; s().usage = { status: "ok", data: u }; h.rerender(); })
       .catch((e) => { if (readFailed(e) || my !== usageSeq) return; s().usage = { status: "error", data: null }; h.rerender(); });
   }
+  let sbxSeq = 0;
+  /** Platform › Sandboxes: `quiet` as for `loadUsage`. */
+  function loadSandboxCosts(quiet = false): void {
+    const p = s();
+    const my = ++sbxSeq;
+    if (!(quiet && p.sandboxCosts.status === "ok")) p.sandboxCosts = { status: "loading", data: p.sandboxCosts.data };
+    getPlatformSandboxCosts(p.sandboxCostDays).then((c) => { if (my !== sbxSeq) return; s().sandboxCosts = { status: "ok", data: c }; h.rerender(); })
+      .catch((e) => { if (readFailed(e) || my !== sbxSeq) return; s().sandboxCosts = { status: "error", data: null }; h.rerender(); });
+  }
   function loadAdmins(): void {
     const p = s();
     p.admins = { status: p.admins.status === "ok" ? "ok" : "loading", data: p.admins.data };
@@ -121,6 +131,7 @@ export function createPlatform(h: PlatformHost) {
     if (p.superadmin === true) {
       if (h.state.screen === "platformorg") { if (p.orgSlug) loadDetail(p.orgSlug); }
       else if (p.tab === "usage") loadUsage(true);
+      else if (p.tab === "sandboxes") loadSandboxCosts(true);
       else if (p.tab === "admins") loadAdmins();
       else if (p.tab === "access") access.load();
       else if (p.tab === "support") support.load();
@@ -439,6 +450,13 @@ export function createPlatform(h: PlatformHost) {
         break;
       }
       case "platUsageToggle": p.usageOpen = p.usageOpen === arg ? null : arg; break;
+      case "platSbxDays": {
+        const d = Number(arg);
+        if (!(SANDBOX_COST_WINDOWS as readonly number[]).includes(d)) return;
+        p.sandboxCostDays = d as SandboxCostWindow;
+        loadSandboxCosts();
+        break;
+      }
 
       case "platGrantDraft": p.grantDraft = value ?? ""; p.grantError = null; break;
       case "platGrantSubmit": grant(); return;

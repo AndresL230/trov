@@ -1,5 +1,6 @@
 // Sandboxes: the vocabulary, DTOs and pure rules shared by the Worker and the SPA (docs/architecture/sandboxes.md).
 // Zod-free on purpose (CLAUDE.md › Layout): the web app imports values from here.
+import type { SandboxComputeView } from "./sandbox-costs-core";
 
 /** A sandbox's name and a profile's key: lowercase letters, digits and dashes, at most 40. */
 export const SANDBOX_NAME_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -134,6 +135,8 @@ export interface SandboxesPage {
   profiles: SandboxProfileSummary[];
   /** The SANDBOX binding exists (false on a local dev Worker without it). */
   runner: boolean;
+  /** Running time from Daytona's bill, synced hourly (0091_sandbox_costs) — never a price. */
+  compute: SandboxComputeView;
 }
 
 export interface SandboxRefreshAnswer {

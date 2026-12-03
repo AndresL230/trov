@@ -129,7 +129,8 @@ start("daytona", "node", ["scripts/sec-range/fake-daytona.mjs", "--port", String
 await waitFor("daytona", `http://127.0.0.1:${DAYTONA_PORT}/healthz`);
 // The runner first: Trov's SANDBOX binding finds it through wrangler's local registry.
 start("runner", "npx", ["wrangler", "dev", "-c", "workers/sandbox/wrangler.toml", "--ip", "127.0.0.1", "--port", String(RUNNER_PORT), "--inspector-port", String(PORT + 10),
-  ...vars({ DAYTONA_API_KEY: DAYTONA_KEY, DAYTONA_API_URL: `http://127.0.0.1:${DAYTONA_PORT}/api` })]);
+  // Both of Daytona's hosts: left unset, the usage API would be asked at its REAL address with the range's fake key.
+  ...vars({ DAYTONA_API_KEY: DAYTONA_KEY, DAYTONA_API_URL: `http://127.0.0.1:${DAYTONA_PORT}/api`, DAYTONA_ANALYTICS_URL: `http://127.0.0.1:${DAYTONA_PORT}/analytics`, DAYTONA_ORGANIZATION_ID: "" })]);
 await waitFor("runner", `http://127.0.0.1:${RUNNER_PORT}/op`, { method: "POST", body: "{}" });
 start("trov", "npx", ["wrangler", "dev", "--ip", "127.0.0.1", "--port", String(PORT), "--inspector-port", String(PORT + 11), "--persist-to", STATE, ...vars(trovVars)]);
 await waitFor("trov", `${ORIGIN}/`, {}, (r) => r.status === 200);

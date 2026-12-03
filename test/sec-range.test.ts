@@ -108,6 +108,14 @@ describe("the range's scripts stay on this machine", () => {
     }
   });
 
+  it("every Daytona host the runner can be pointed at is pointed at the fake, so a range never asks the real one", async () => {
+    const runner = (await import("../workers/sandbox/src/index.ts?raw")).default as string;
+    const hosts = [...runner.matchAll(/\b(DAYTONA_[A-Z_]*URL)\?: string/g)].map((m) => m[1]);
+    expect(hosts).toContain("DAYTONA_API_URL");
+    const up = SOURCES["../scripts/sec-range/up.mjs"];
+    for (const name of hosts) expect(up, name).toMatch(new RegExp(`${name}: \`http://127\\.0\\.0\\.1:\\$\\{DAYTONA_PORT\\}/`));
+  });
+
   it("the fake Daytona listens on loopback only and refuses to start outside a range", () => {
     const src = SOURCES["../scripts/sec-range/fake-daytona.mjs"];
     expect(src).toMatch(/process\.env\.SEC_RANGE !== "1"/);

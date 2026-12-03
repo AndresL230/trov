@@ -11,7 +11,7 @@
 // reconcile, the hosting job, the AI pass — ever runs for it, and nothing calls GitHub, a host or the mail sender.
 import type { Env } from "../env";
 import { platform, systemTenant, type PlatformContext, type TenantContext } from "../data/context";
-import { all, first, nowIso, run } from "../data/platform-sql";
+import { all, chunked, first, nowIso, ph, run } from "../data/platform-sql";
 import { orgLive, orgSuspended } from "../data/suspension";
 
 /** Every org that is not suspended (nor a sample), by id — the digest cron's list. */
@@ -184,4 +184,23 @@ export function listPendingBoots(p: PlatformContext, orgId?: string): Promise<{ 
     `SELECT s.org_id, s.sandbox_id FROM org_sandboxes s JOIN orgs o ON o.id = s.org_id
       WHERE s.boot_state = 'pending' AND s.deleted_at IS NULL AND ${orgLive("o")} AND o.sample = 0 AND (? IS NULL OR s.org_id = ?)
       ORDER BY s.created_at LIMIT 20`, orgId ?? null, orgId ?? null);
+}
+
+/** The hourly cost sync (0091_sandbox_costs, src/sandboxes/costs.ts): which org each of these Daytona sandbox ids
+ *  belongs to — ids only, any org (a suspended org's sandboxes still cost what they cost). An id Trov has no row
+ *  for is not Trov's (the Daytona account runs other sandboxes too) and is left out. */
+export async function sandboxOwners(p: PlatformContext, ids: readonly string[]): Promise<{ org_id: string; sandbox_id: string }[]> {
+  const out: { org_id: string; sandbox_id: string }[] = [];
+  for (const part of chunked([...new Set(ids)])) {
+    out.push(...await all<{ org_id: string; sandbox_id: string }>(p,
+      `SELECT org_id, sandbox_id FROM org_sandboxes WHERE sandbox_id IN (${ph(part.length)})`, ...part));
+  }
+  return out;
+}
+
+/** The sandboxes the last cost sync saw running (`live_state = 'started'`), so the next one can tell which Daytona
+ *  no longer runs — ids only. */
+export function listSeenRunning(p: PlatformContext): Promise<{ org_id: string; sandbox_id: string }[]> {
+  return all<{ org_id: string; sandbox_id: string }>(p,
+    `SELECT org_id, sandbox_id FROM org_sandboxes WHERE live_state = 'started' LIMIT 500`);
 }

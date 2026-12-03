@@ -16,7 +16,7 @@ Code: `scripts/sec-range/` — `up.mjs` (`pnpm run sec:up`), `check.mjs` (`sec:c
 |---|---|---|
 | Trov | 8790 | `wrangler dev` on its own LOCAL D1 and R2 (`.sec-range/state`): migrations, `pnpm run seed --reset` (every scenario, `local-dev.md`), then the personas |
 | trov-sandbox | 8791 | the runner (`workers/sandbox/`), reached through Trov's `SANDBOX` binding as in production |
-| fake Daytona | 8792 | `fake-daytona.mjs`, in place of app.daytona.io (the runner reads `DAYTONA_API_URL`) |
+| fake Daytona | 8792 | `fake-daytona.mjs`, in place of app.daytona.io and its usage API (the runner reads `DAYTONA_API_URL` and `DAYTONA_ANALYTICS_URL`) |
 
 How it differs from `pnpm run dev`:
 
@@ -131,4 +131,6 @@ Daytona's command runner behind it, on the internet.
 - **An oracle**: in `check.mjs`, with a control beside it proving the same call returns the canary (or succeeds) for
   the persona who should have it.
 - **A new call from the runner to Daytona** (`workers/sandbox/src/daytona.ts`) needs its answer in
-  `fake-daytona.mjs`, or the range's sandbox tools stop working (`sec:check` says so: a broken control).
+  `fake-daytona.mjs`, or the range's sandbox tools stop working (`sec:check` says so: a broken control). **A new Daytona
+  HOST** also needs its var pointed at the fake in `up.mjs`: left unset, the runner would ask the real one
+  (`test/sec-range.test.ts` holds the list to `workers/sandbox/src/index.ts`).

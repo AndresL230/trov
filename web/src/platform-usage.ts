@@ -142,8 +142,8 @@ export function usageBreakdown(a: UsageActivity, days: number, summaries?: OrgUs
   </div>`;
 }
 
-interface Tile { label: string; value: string; raw?: number; sub: string; spark?: string }
-function tiles(items: Tile[]): string {
+export interface Tile { label: string; value: string; raw?: number; sub: string; spark?: string }
+export function tiles(items: Tile[]): string {
   return `<div class="repo-cells"><div class="plat-tiles">${items.map((t) => `<div style="padding:16px 20px">
       <div style="${LABEL};overflow:hidden;text-overflow:ellipsis">${esc(t.label)}</div>
       <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:8px"><span class="plat-tile-n" style="${NUM};font-size:27px;letter-spacing:-0.02em"${t.raw !== undefined ? exact(t.raw) : ""}>${esc(t.value)}</span><span style="font-size:11px;color:var(--fg-40)">${esc(t.sub)}</span></div>

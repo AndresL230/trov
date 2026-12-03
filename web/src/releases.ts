@@ -126,13 +126,14 @@ export const RELEASES: Release[] = [
       "Sandboxes (#227): `npm run deploy:sandbox` and set that Worker's `DAYTONA_API_KEY` secret, then uncomment the `SANDBOX` service binding in wrangler.toml — a binding to a missing Worker fails the deploy.",
       "Apply `0089_sandboxes` and `0090_sandbox_monitor` (merging applies them). Pro then has 3 sandboxes and Enterprise no limit; a Platform override of 0 turns them off.",
       "Redeploy trov-sandbox (`pnpm run deploy:sandbox`) for profile boots and Refresh (#230).",
+      "Sandbox costs (#233): merging applies `0091_sandbox_costs` and Workers Builds redeploys trov-sandbox with its usage ops (else `pnpm run deploy:sandbox`); figures arrive at the next hour.",
     ],
     patches: {
       added: [
         "Tickets: GitHub issues are off the board until the Filter's Source shows them, and the Open / Closed / All pick is remembered (#226)",
         "Agents in an organization with sandboxes turned on can run code in cloud sandboxes and open what they serve in a browser (#227)",
         "Pro has three sandboxes, Enterprise any number; agents boot them from your org's profiles at any size, several at once, and Trov records each call (#230, #232)",
-        "Monitor › Sandboxes shows each sandbox and what its agent did, and Org settings › Sandboxes edits profiles and who can act (#231)",
+        "Monitor › Sandboxes shows each sandbox, what its agent did and how long it ran, and Org settings › Sandboxes edits profiles and who can act (#231, #233)",
       ],
       changed: [
         "A sprint finished long ago no longer shows as finished this week, and agents read a prompt's published version (#225)",
@@ -156,7 +157,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [225, 226, 227, 228, 230, 231, 232, 234],
+    prs: [225, 226, 227, 228, 230, 231, 232, 233, 234],
   },
   // The Sample workspace every new person gets at sign-up: one PR.
   {
