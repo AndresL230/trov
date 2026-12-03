@@ -104,13 +104,22 @@ Two columns on `orgs` (0090), set by an admin in Org settings › Sandboxes (`PU
 ## Profiles
 
 `sandbox_profiles` (0090): what an agent boots from by `key` — repository and branch, size (`small` 1 CPU/1 GB,
-`medium` 2/4, `large` 4/8, `SANDBOX_SIZES`), image, setup steps, a start command and the port it serves, plain env
+`medium` 2/4, `large` 4/8, `SANDBOX_SIZES`; see Sizes below), image, setup steps, a start command and the port it serves, plain env
 vars, idle minutes before auto-stop and days before Daytona deletes it once stopped. Admins write them
 (`PUT /sandbox-profiles/:key`, `checkSandboxProfile`, audited `sandbox.profile_set`); delete is soft and the key stays
 reserved (`sandbox.profile_delete`, invariant 11). Env values are NOT secrets: they are stored in D1 in the clear and
 shown to admins; `sandbox_list_profiles` gives agents the names only. Secrets for profiles are a later step.
 
-**Boot.** `sandbox_create { profile }` sends the profile's size, image, env and lifetime with the create, then writes
+**Sizes are snapshots.** Daytona refuses `cpu` / `memory` / `disk` on a create that boots from a snapshot ("Cannot
+specify Sandbox resources when using a snapshot"), and a create that names none boots its default snapshot — so no
+create may send resources. Each size is one of Daytona's own snapshots (`SANDBOX_SIZES`): `small` = `daytona-small`
+(1 CPU, 1 GiB, 3 GiB disk), `medium` = `daytona-medium` (2, 4, 8), `large` = `daytona-large` (4, 8, 10). The create
+names, in order, `sandbox_create`'s `snapshot`, the profile's image, or the size's snapshot: the profile's size, or
+the smallest size that gives the `cpu` / `memory_gib` / `disk_gib` an agent asked for (`sizeFor`; more than `large`,
+or resources together with a `snapshot`, is `bad_request` before the runner is asked). A profile's image fixes its
+own size, so its `size` is then unused. Nothing asked for names no snapshot (Daytona's default, the size of `small`).
+
+**Boot.** `sandbox_create { profile }` sends the profile's snapshot (its image, or its size's), env and lifetime with the create, then writes
 the row `boot_state = 'pending'` with the step labels in `boot_detail`. Cloning a PRIVATE repository needs a GitHub
 token, and nothing reachable from src/mcp.ts may mint one (invariant 12), so the create only notes the sandbox in
 `src/sandboxes/pending.ts`; after the MCP request `src/index.ts` runs `drainBoots` (`src/sandboxes/boot.ts`) in
@@ -168,8 +177,12 @@ reads start in `afterPaint`), `sandboxes-api.ts` (the client). Test: `test/rende
 A live row counts toward the limit. Daytona deletes sandboxes on its own (auto-delete a week after stopping, the
 runner's default), so `sandbox_list` and `sandbox_create` first ask the runner for the org's sandboxes and
 `reconcile`: a live row Daytona no longer has gets `deleted_at` with `deleted_by` NULL; a sandbox carrying the
-org's label with no row (a create whose row write failed) gets one. A tool on one sandbox that the runner
-answers `not_found` marks its row the same way. Two creates at the same instant can pass the limit by one, as
+org's label with no row (a create whose row write failed) gets one. Only rows written before the runner was asked
+are marked gone: a create running beside the call writes its row after that list, and marking it gone would leave
+a running sandbox no tool can reach. For the same reason a sandbox Daytona still lists whose row reconcile marked
+gone (`deleted_by` NULL) is live again; one deleted on purpose stays deleted while Daytona destroys it. The create's
+own row write is an upsert, so its name, profile and pending boot win over a bare row a concurrent reconcile gave
+the new sandbox. A tool on one sandbox that the runner answers `not_found` marks its row the same way. Two creates at the same instant can pass the limit by one, as
 any `requirePlan` check followed by an outside call can.
 
 ## Deleting

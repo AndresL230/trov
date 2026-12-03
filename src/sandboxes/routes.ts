@@ -129,8 +129,9 @@ sandboxesApp.post(SANDBOXES_REFRESH_ROUTE, async (c) => {
   const at = nowIso();
   try {
     const runner = await sandboxGate(c.env, ctx);
+    const listedAt = nowIso();
     const { sandboxes } = await callRunner<{ sandboxes: InspectView[] }>(runner, ctx, "inspect");
-    const rows = await reconcileSandboxes(ctx, sandboxes);
+    const rows = await reconcileSandboxes(ctx, sandboxes, listedAt);
     await pollBoots(runner, ctx, rows);
     await drainBoots(c.env, { orgId: ctx.orgId });
     const live: Record<string, SandboxLive> = {};

@@ -172,7 +172,9 @@ describe("profiles and boots", () => {
 
     const made = await m.call("sandbox_create", { profile: "web", branch: "feat/x" });
     expect(made.body).toMatchObject({ name: expect.stringMatching(/^web-/), profile: "web", boot: "pending" });
-    expect(runner.calls.find((c) => c.op === "create")!.args).toMatchObject({ cpu: 2, memory_gib: 4, env: { NODE_ENV: "development" }, auto_delete_minutes: 7 * 1440, labels: { trov_profile: "web" } });
+    expect(runner.calls.find((c) => c.op === "create")!.args).toMatchObject({ snapshot: "daytona-medium", env: { NODE_ENV: "development" }, auto_delete_minutes: 7 * 1440, labels: { trov_profile: "web" } });
+    // A size is its snapshot: resources are never sent (Daytona refuses them with a snapshot).
+    expect(runner.calls.find((c) => c.op === "create")!.args).not.toHaveProperty("cpu");
     expect(takePendingBoots()).toBe(true);
 
     expect(await drainBoots(withRunner())).toBe(1);

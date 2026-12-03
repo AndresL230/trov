@@ -19,7 +19,7 @@ import { all, first, run, nowIso, type TenantContext } from "../data/sql";
 import { requirePlan, sandboxAccess } from "../plans/gate";
 import { notePendingBoot } from "../sandboxes/pending";
 import {
-  SANDBOX_NAME_HINT, SANDBOX_NAME_RE, SANDBOX_OUTPUT_KEEP, SANDBOX_SIZES,
+  SANDBOX_NAME_HINT, SANDBOX_NAME_RE, SANDBOX_OUTPUT_KEEP, SANDBOX_SIZES, sizeFor,
   type SandboxBootState, type SandboxEventSource, type SandboxSize,
 } from "@shared/sandboxes-core";
 
@@ -140,19 +140,27 @@ async function ensureName(ctx: TenantContext, row: SandboxRow): Promise<string> 
 /**
  * Line the org's rows up with what Daytona has: a live row Daytona no longer lists was auto-deleted there
  * (`deleted_by` NULL); a sandbox carrying this org's label with no row (a create whose row write failed) gets one.
+ *
+ * `listedAt` is when the runner was asked for `seen`. A row written after that (a create running beside this
+ * call) can be missing from the list without being gone, so only rows older than the list are marked gone —
+ * else a concurrent create's sandbox ran on in Daytona while Trov called it deleted, out of every tool's reach.
+ * For the same reason a sandbox Daytona still lists whose row reconcile itself marked gone (`deleted_by` NULL)
+ * is live again; one a person or agent deleted stays deleted (Daytona lists it while it is destroyed).
  */
-async function reconcile(ctx: TenantContext, seen: SandboxView[]): Promise<SandboxRow[]> {
+async function reconcile(ctx: TenantContext, seen: SandboxView[], listedAt: string): Promise<SandboxRow[]> {
   const live = await liveRows(ctx);
   const seenIds = new Set(seen.map((s) => s.id));
   const now = nowIso();
   for (const r of live) {
-    if (!seenIds.has(r.sandbox_id)) {
+    if (!seenIds.has(r.sandbox_id) && r.created_at < listedAt) {
       await run(ctx, `UPDATE org_sandboxes SET deleted_at = ? WHERE org_id = ? AND sandbox_id = ? AND deleted_at IS NULL`, now, ctx.orgId, r.sandbox_id);
     }
   }
   const known = new Set(live.map((r) => r.sandbox_id));
   for (const s of seen) {
     if (!known.has(s.id)) {
+      await run(ctx, `UPDATE org_sandboxes SET deleted_at = NULL WHERE org_id = ? AND sandbox_id = ? AND deleted_at IS NOT NULL AND deleted_by IS NULL`,
+        ctx.orgId, s.id);
       await run(ctx, `INSERT OR IGNORE INTO org_sandboxes (org_id, sandbox_id, created_by, created_at) VALUES (?, ?, ?, ?)`,
         ctx.orgId, s.id, s.created_by ?? ctx.userId, now);
     }
@@ -241,8 +249,9 @@ function withRow(v: SandboxView, row: SandboxRow | undefined) {
 
 export async function listSandboxes(env: Env, ctx: TenantContext) {
   const runner = await gate(env, ctx);
+  const listedAt = nowIso();
   const { sandboxes } = await callRunner<{ sandboxes: SandboxView[] }>(runner, ctx, "list");
-  const rows = await reconcile(ctx, sandboxes);
+  const rows = await reconcile(ctx, sandboxes, listedAt);
   for (const r of rows) await ensureName(ctx, r);
   await pollBoots(runner, ctx, rows);
   const byId = new Map(rows.map((r) => [r.sandbox_id, r]));
@@ -279,20 +288,33 @@ export async function createSandbox(env: Env, ctx: TenantContext, args: CreateAr
   }
   if (args.branch !== undefined && !profile) throw new SandboxError("bad_request", "branch: only with a profile, whose repository it picks the branch of.");
   if (args.branch !== undefined && !/^[A-Za-z0-9._/-]{1,200}$/.test(args.branch)) throw new SandboxError("bad_request", "branch: a branch name.");
+  // A size is a snapshot (SANDBOX_SIZES): resources are never sent, Daytona refuses them with a snapshot.
+  const wantsResources = args.cpu !== undefined || args.memory_gib !== undefined || args.disk_gib !== undefined;
+  if (wantsResources && args.snapshot !== undefined) {
+    throw new SandboxError("bad_request", "cpu / memory_gib / disk_gib: not with a snapshot, which fixes its own size. Pass one or the other.");
+  }
+  const asked = wantsResources ? sizeFor(args) : null;
+  if (wantsResources && !asked) {
+    const l = SANDBOX_SIZES.large;
+    throw new SandboxError("bad_request", `cpu / memory_gib / disk_gib: the largest sandbox is ${l.cpu} CPU, ${l.memory_gib} GiB memory, ${l.disk_gib} GiB disk.`);
+  }
+  // An explicit snapshot, then the profile's image, then the size's snapshot (the profile's, or the one
+  // the asked-for resources round up to). A profile's image fixes its own size.
+  const sizeKey = asked ?? profile?.size ?? null;
+  const snapshot = args.snapshot ?? profile?.image ?? (sizeKey ? SANDBOX_SIZES[sizeKey].snapshot : undefined);
   const name = await pickName(ctx, args.name, profile?.key ?? "sandbox");
   // Count what Daytona really has first, so a sandbox it auto-deleted gives its slot back.
+  const listedAt = nowIso();
   const { sandboxes } = await callRunner<{ sandboxes: SandboxView[] }>(runner, ctx, "list");
-  await reconcile(ctx, sandboxes);
+  await reconcile(ctx, sandboxes, listedAt);
   await requirePlan(ctx, "sandboxes", 1);
 
-  const size = profile ? SANDBOX_SIZES[profile.size] : null;
   const profileEnv = profile ? parseJson<Record<string, string>>(profile.env, {}) : {};
   const started = Date.now();
   const sb = await callRunner<SandboxView>(runner, ctx, "create", {
-    snapshot: args.snapshot ?? profile?.image ?? undefined,
+    snapshot,
     env: { ...profileEnv, ...(args.env ?? {}) },
     public: args.public ?? false,
-    cpu: args.cpu ?? size?.cpu, memory_gib: args.memory_gib ?? size?.memory_gib, disk_gib: args.disk_gib ?? size?.disk_gib,
     auto_stop_minutes: args.auto_stop_minutes ?? profile?.auto_stop,
     auto_delete_minutes: profile ? profile.delete_days * 1440 : undefined,
     labels: profile ? { trov_profile: profile.key } : undefined,
@@ -300,11 +322,16 @@ export async function createSandbox(env: Env, ctx: TenantContext, args: CreateAr
   const branch = args.branch ?? profile?.branch ?? null;
   const steps = profile ? bootSteps({ ...profile, branch: branch ?? profile.branch }) : [];
   const boot: SandboxBootState = steps.length ? "pending" : "none";
+  // An upsert, not INSERT OR IGNORE: a list or create running beside this one may already have given the new
+  // sandbox a bare row (reconcile), and this call's name, profile and pending boot must win over it.
   await run(ctx,
-    `INSERT OR IGNORE INTO org_sandboxes (org_id, sandbox_id, created_by, created_at, name, profile_key, boot_state, boot_detail)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO org_sandboxes (org_id, sandbox_id, created_by, created_at, name, profile_key, boot_state, boot_detail)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (org_id, sandbox_id) DO UPDATE SET created_by = excluded.created_by, name = excluded.name,
+       profile_key = excluded.profile_key, boot_state = excluded.boot_state, boot_detail = excluded.boot_detail,
+       deleted_at = NULL, deleted_by = NULL`,
     ctx.orgId, sb.id, ctx.userId, nowIso(), name, profile?.key ?? null, boot, steps.length ? JSON.stringify({ steps, branch }) : null);
-  await recordEvent(ctx, sb.id, { tool: "sandbox_create", subject: profile ? `from ${profile.key}` : (args.snapshot ?? ""), result: sb.state ?? "", ms: Date.now() - started });
+  await recordEvent(ctx, sb.id, { tool: "sandbox_create", subject: profile ? `from ${profile.key}` : (snapshot ?? ""), result: sb.state ?? "", ms: Date.now() - started });
   if (boot === "pending") notePendingBoot(ctx.orgId, sb.id);
   const view = withRow(sb, { sandbox_id: sb.id, name, created_by: ctx.userId, created_at: "", profile_key: profile?.key ?? null, boot_state: boot, boot_detail: null });
   const notes: string[] = [];

@@ -238,7 +238,7 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     <div class="cnpy-org-field" style="max-width:460px">
       ${LABEL("sbx-p-image", "Image")}
       <div style="margin-top:7px">${input({ id: "sbx-p-image", act: "sbxProfileField", arg: "image", value: d.image, mono: true, disabled: ro, placeholder: "Debian with Python and Node" })}</div>
-      <div style="${O_HELP}">Empty uses the default. A Daytona snapshot with your dependencies baked in boots faster.</div>
+      <div style="${O_HELP}">Empty uses the size above. A Daytona snapshot with your dependencies baked in boots faster, and sets its own size.</div>
     </div>`;
 
   const steps = d.setup.map((cmd, i) => `<li style="display:flex;align-items:center;gap:10px">
