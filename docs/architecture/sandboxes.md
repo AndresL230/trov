@@ -210,6 +210,10 @@ private, auto-stop 60 minutes, auto-delete 7 days after stopping.
 
 **Unreachable runner** (binding there, Worker down): `unavailable`, never a 500. **No binding**: no tools.
 
+**Locally** the runner is only started by the security range (`pnpm run sec:up`, `security-range.md`), with
+`DAYTONA_API_URL` pointed at `scripts/sec-range/fake-daytona.mjs`: the sandbox tools then run end to end with no
+Daytona account. A new call in `daytona.ts` needs its answer there.
+
 ## Owner checklist
 
 1. Deploy trov-sandbox first — `pnpm run deploy:sandbox` — and set its secret:

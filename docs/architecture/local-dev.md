@@ -120,6 +120,13 @@ It is honoured only when ALL of these hold (`devSignInAllowed`), and is a bare 4
   one;
 - the Worker holds no live Stripe key (`holdsLiveKey`).
 
+## To attack it, use the range
+
+`pnpm run dev` is for building: `DEV_LOGIN` signs every request in, so nothing here answers the way production does to
+a stranger. To probe for a vulnerability, run a scanner or check a security fix, boot the security range instead
+(`pnpm run sec:up`, `security-range.md`): the same seed with `DEV_LOGIN` blank, a persona on each side of every
+boundary, and the sandbox tools on against a fake Daytona.
+
 ## Never remote
 
 Every seed CLI refuses `--remote` before it calls wrangler, and every wrangler call it makes is `--local`;
