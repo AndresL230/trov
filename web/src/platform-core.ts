@@ -16,12 +16,13 @@ import { trovMark } from "@shared/mark";
 import { esc } from "./ui";
 import { initialDeleteUi, type DeleteUi } from "./deletion";
 import type { UsageWindow } from "./platform-usage";
+import type { PlatformSandboxCosts, SandboxCostWindow } from "@shared/sandbox-costs-core";
 import type { AccessState } from "./platform-access";
 import type { SupportTabState } from "./platform-support";
 
 // ── state ────────────────────────────────────────────────────────────────────
-export type PlatTab = "orgs" | "access" | "usage" | "support" | "admins" | "audit";
-export const PLAT_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "support", "admins", "audit"];
+export type PlatTab = "orgs" | "access" | "usage" | "sandboxes" | "support" | "admins" | "audit";
+export const PLAT_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "sandboxes", "support", "admins", "audit"];
 
 export interface PlatSlice<T> { status: "idle" | "loading" | "ok" | "error"; data: T }
 
@@ -61,6 +62,9 @@ export interface PlatState {
   usage: PlatSlice<PlatformUsageResponse | null>;
   usageDays: UsageWindow;
   usageOpen: string | null;
+  /** Platform › Sandboxes (platform-sandboxes.ts): what sandboxes cost, over a window. */
+  sandboxCosts: PlatSlice<PlatformSandboxCosts | null>;
+  sandboxCostDays: SandboxCostWindow;
   admins: PlatSlice<PlatformAdmin[]>;
   audit: PlatSlice<PlatformAuditRow[]>;
   /** The Audit tab's org filter ("" = every org). */
@@ -96,6 +100,7 @@ export function initialPlat(): PlatState {
     detail: { status: "idle", data: null },
     orgAudit: { status: "idle", data: [] },
     usage: { status: "idle", data: null }, usageDays: 30, usageOpen: null,
+    sandboxCosts: { status: "idle", data: null }, sandboxCostDays: 30,
     admins: { status: "idle", data: [] },
     audit: { status: "idle", data: [] }, auditOrg: "",
     add: null, owner: blankOwner(), ownerOpen: false,

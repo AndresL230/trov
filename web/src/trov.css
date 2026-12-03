@@ -3239,6 +3239,10 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 /* Platform › Access / Change plan (platform-access.ts): the five limits, as fields or as figures. */
 .plat-limits { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px 14px; }
 .plat-usage-grid { grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.2fr) 48px 62px 44px 54px minmax(0,.95fr) 88px; }
+/* Platform › Sandboxes (platform-sandboxes.ts): running now · by organization · the most expensive. */
+.plat-sbx-run-grid { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) 78px 70px 64px minmax(0,1.1fr); }
+.plat-sbx-org-grid { grid-template-columns:minmax(0,2fr) 90px 84px 84px minmax(0,1fr); }
+.plat-sbx-top-grid { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.2fr) 70px 80px; }
 /* Platform › Support (platform-support.ts): kind · subject · who · organization · when · status. */
 .plat-support-grid { grid-template-columns:76px minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) 72px 84px; }
 /* What a support report carries besides its message — the dialog's "Sent with your message" block

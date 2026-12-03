@@ -7,6 +7,8 @@
 // Both take the same `Authorization: Bearer <api key>`.
 
 export const DEFAULT_API_URL = "https://app.daytona.io/api";
+/** Daytona's read-only usage API (per-sandbox billed seconds and price), on its own host, same key. */
+export const DEFAULT_ANALYTICS_URL = "https://analytics.app.daytona.io";
 
 export class DaytonaError extends Error {
   constructor(message: string, readonly status: number, readonly body: string) {
@@ -46,6 +48,26 @@ export interface CreateSandboxInput {
   autoDeleteInterval?: number;
 }
 
+/** What Daytona billed one sandbox inside a window (its analytics API; seconds are resource-seconds). */
+export interface SandboxUsage {
+  sandboxId: string;
+  totalCPUSeconds: number;
+  totalRAMGBSeconds: number;
+  totalDiskGBSeconds: number;
+  totalPrice: number;
+  firstStart?: string;
+  lastEnd?: string;
+}
+
+/** The whole account's bill inside a window. */
+export interface AggregatedUsage {
+  sandboxCount: number;
+  totalCPUSeconds: number;
+  totalRAMGBSeconds: number;
+  totalDiskGBSeconds: number;
+  totalPrice: number;
+}
+
 export interface FileEntry {
   name: string;
   isDir: boolean;
@@ -58,14 +80,20 @@ type Fetch = typeof fetch;
 
 export class Daytona {
   private readonly apiUrl: string;
+  private readonly analyticsUrl: string;
+  private orgId: string | null;
+  private orgIdAsk: Promise<string> | null = null;
 
   constructor(
     private readonly apiKey: string,
     apiUrl: string = DEFAULT_API_URL,
     private readonly fetcher: Fetch = (...a) => fetch(...a),
     private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+    opts: { analyticsUrl?: string; organizationId?: string } = {},
   ) {
     this.apiUrl = apiUrl.replace(/\/+$/, "");
+    this.analyticsUrl = (opts.analyticsUrl || DEFAULT_ANALYTICS_URL).replace(/\/+$/, "");
+    this.orgId = opts.organizationId || null;
   }
 
   // ---- low level ----------------------------------------------------------
@@ -172,6 +200,38 @@ export class Daytona {
       sb = await this.getSandbox(ref);
     }
     return sb;
+  }
+
+  // ---- usage (the analytics API) -------------------------------------------
+
+  /** The Daytona organization the key belongs to: the analytics API is addressed by it. Read once per instance. */
+  organizationId(): Promise<string> {
+    if (this.orgId) return Promise.resolve(this.orgId);
+    // The promise is kept, so calls side by side ask once; a failure is forgotten, so the next call asks again.
+    this.orgIdAsk ??= this.api(`/api-keys/current`).then((k) => {
+      const id = typeof k?.organizationId === "string" ? k.organizationId : "";
+      if (!id) throw new DaytonaError("Daytona did not say which organization the API key belongs to.", 502, "");
+      this.orgId = id;
+      return id;
+    }).catch((e) => { this.orgIdAsk = null; throw e; });
+    return this.orgIdAsk;
+  }
+
+  private async analytics(path: string, from: string, to: string): Promise<any> {
+    const org = await this.organizationId();
+    const q = new URLSearchParams({ from, to });
+    return this.call(`${this.analyticsUrl}/organization/${enc(org)}${path}?${q}`);
+  }
+
+  /** What each sandbox was billed inside [from, to) — Daytona clips each usage period to the window. */
+  async usageBySandbox(from: string, to: string): Promise<SandboxUsage[]> {
+    const r = await this.analytics(`/usage/sandbox`, from, to);
+    return Array.isArray(r) ? (r as SandboxUsage[]) : [];
+  }
+
+  /** The whole account's bill inside [from, to). */
+  async usageAggregated(from: string, to: string): Promise<AggregatedUsage> {
+    return (await this.analytics(`/usage/aggregated`, from, to)) as AggregatedUsage;
   }
 
   // ---- toolbox ------------------------------------------------------------

@@ -181,7 +181,8 @@ of them is also in `ORG_TABLES` (`src/deletion/tables.ts`), what an organization
   is collected; `ai.md` › Batches),
   and `org_grants`, `platform_outbox_bodies` (0044_plans — a grant is about a person before any org exists;
   its `used_org` is deliberately not named `org_id`), and `support_reports` (0049 — a person's report to the
-  operator; the org it was sent from is `from_org`, for the same reason: `support.md`). An org's plan is columns on `orgs` (`plans.md`).
+  operator; the org it was sent from is `from_org`, for the same reason: `support.md`), and `sandbox_account_daily`
+  (0091 — the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`). An org's plan is columns on `orgs` (`plans.md`).
 
 ## Writing a statement
 
@@ -230,6 +231,8 @@ so the isolation tests (and the §10.3 mutation check) remain the behavioural ha
 | `src/auth/oauth.ts` `issueRepoAuthorization` | a grant that follows the repository is the person's and no org's: written with `org_id` '' |
 | `src/artifacts/upload.ts` `uploadTokenOrg` | upload-token lookup by hash (doc-image, handoff and artifact tokens), returning only its `org_id` |
 | `src/platform/usage.ts` (whole file); `src/platform/repo.ts` `listAudit` (`org_audit`) | the superadmin's cross-org counts and merged audit trail — no content, no secret |
+| `src/platform/sandbox-costs.ts` (whole file) | Platform › Sandboxes: what each org's sandboxes cost — figures and a sandbox's name, creator and profile key (`sandboxes.md` › Costs) |
+| `src/platform/jobs.ts` `listPendingBoots`, `sandboxOwners`, `listSeenRunning` (`org_sandboxes`) | the sandbox boot drain's units, and the hourly cost sync's id → org lookups — ids only |
 | `src/orgs/repo.ts` `removeMember` | ends the removed person's credentials' reach into that org, in the same batch (tokens revoked, each grant's row for the org dropped, a grant left with no org revoked) |
 | `src/deletion/person.ts` `personStmts` (also interpolated), `addressesOf` | an ACCOUNT's deletion (`organizations.md` §8): the person's own tokens, connections, digests, prefs and attribution rows in every org, by person; the handoff feed line that names them; the `HANDLE_COLUMNS` rewrite to the tombstone, like a rename |
 | `src/deletion/r2.ts` `stillReferenced` | before an R2 object is deleted: does ANY org's row (or upload token) still point at its sha — a yes/no |

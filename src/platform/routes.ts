@@ -17,6 +17,8 @@ import {
 import { PlanError, PLAN_ERROR_STATUS } from "../plans/state";
 import { registerPlanRoutes } from "../plans/routes";
 import { platformUsage, usageDays, USAGE_DEFAULT_DAYS } from "./usage";
+import { platformSandboxCosts } from "./sandbox-costs";
+import { SANDBOX_COSTS_ROUTE } from "@shared/sandbox-costs-core";
 import { mailInvite, mailOrigin, welcomeFirstJoin } from "../orgs/mail";
 import { rateLimited } from "./limits";
 import type { AdminAssignment, PlatformOrgDetail, PlatformOrgRow } from "@shared/orgs";
@@ -193,3 +195,6 @@ platformApp.get("/audit", async (c) => {
 });
 
 platformApp.get("/usage", async (c) => c.json(await platformUsage(c.var.p, usageDays(c.req.query("days")), new Date(), { summariesEnabled: !!c.env.ANTHROPIC_API_KEY, aiEnabled: !!c.env.ANTHROPIC_API_KEY, siftEnabled: !!c.env.TYPESAFE_API_KEY })));
+
+// ── sandbox costs (0091_sandbox_costs): what Daytona billed, from D1 only — ./sandbox-costs.ts ──
+platformApp.get(SANDBOX_COSTS_ROUTE, async (c) => c.json(await platformSandboxCosts(c.var.p, usageDays(c.req.query("days")))));

@@ -10,6 +10,10 @@ import { OpError, runOp, type OpRequest } from "./ops";
 export interface Env {
   DAYTONA_API_KEY: string;
   DAYTONA_API_URL?: string;
+  /** The usage API's base (default https://analytics.app.daytona.io). */
+  DAYTONA_ANALYTICS_URL?: string;
+  /** The Daytona organization id; read from the key (`/api-keys/current`) when unset. */
+  DAYTONA_ORGANIZATION_ID?: string;
 }
 
 const STATUS: Record<OpError["code"], number> = { not_found: 404, bad_request: 400, conflict: 409, upstream: 502, unauthorized: 502 };
@@ -31,7 +35,9 @@ export async function handle(request: Request, env: Env, fetcher?: typeof fetch)
     return reply(400, { ok: false, code: "bad_request", error: "org, actor and op are required" });
   }
 
-  const daytona = new Daytona(env.DAYTONA_API_KEY, env.DAYTONA_API_URL || DEFAULT_API_URL, fetcher);
+  const daytona = new Daytona(env.DAYTONA_API_KEY, env.DAYTONA_API_URL || DEFAULT_API_URL, fetcher, undefined, {
+    analyticsUrl: env.DAYTONA_ANALYTICS_URL, organizationId: env.DAYTONA_ORGANIZATION_ID,
+  });
   try {
     const result = await runOp(daytona, { org: body.org, actor: body.actor, op: body.op, args: body.args ?? {} });
     return reply(200, { ok: true, result });
