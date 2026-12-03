@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildTrovMcpServer } from "../src/mcp";
+import { reconcileSandboxes } from "../src/tools/sandboxes";
 import type { Env } from "../src/env";
 import type { TenantContext } from "../src/data/context";
 import { ORG_A, ORG_B, bearerCtx } from "./helpers/tenant";
@@ -151,6 +152,69 @@ describe("with sandboxes on", () => {
     expect(runner.calls.filter((c) => c.op === "create")).toHaveLength(2);
     expect((await rows(ORG_A)).map((r) => [r.sandbox_id, r.created_by, r.deleted_at])).toEqual([["sb-1", "AndresL230", null], ["sb-2", "AndresL230", null]]);
     expect((await m.call("sandbox_list")).body).toMatchObject({ limit: 2, sandboxes: [{ id: "sb-1" }, { id: "sb-2" }] });
+    await m.close();
+  });
+
+  it("a size is a Daytona snapshot: resources round up to one and are never sent", async () => {
+    await setCap(ORG_A, 10);
+    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const sent = () => runner.calls.filter((c) => c.op === "create").at(-1)!.args;
+
+    await m.call("sandbox_create", { cpu: 3 });
+    expect(sent()).toMatchObject({ snapshot: "daytona-large" });
+    for (const k of ["cpu", "memory", "memory_gib", "disk", "disk_gib"]) expect(sent()).not.toHaveProperty(k);
+    await m.call("sandbox_create", { memory_gib: 2, disk_gib: 5 });
+    expect(sent()).toMatchObject({ snapshot: "daytona-medium" });
+    await m.call("sandbox_create", { cpu: 1 });
+    expect(sent()).toMatchObject({ snapshot: "daytona-small" });
+    // Nothing asked: no snapshot, Daytona's default.
+    await m.call("sandbox_create");
+    expect(sent().snapshot).toBeUndefined();
+    // A named snapshot is passed through as it is.
+    await m.call("sandbox_create", { snapshot: "my-snap" });
+    expect(sent()).toMatchObject({ snapshot: "my-snap" });
+
+    const creates = runner.calls.filter((c) => c.op === "create").length;
+    const both = await m.call("sandbox_create", { snapshot: "my-snap", cpu: 2 });
+    expect(both.isError).toBe(true);
+    expect(both.body.code).toBe("bad_request");
+    const huge = await m.call("sandbox_create", { disk_gib: 30 });
+    expect(huge.isError).toBe(true);
+    expect(huge.body).toMatchObject({ code: "bad_request", error: expect.stringContaining("largest") });
+    expect(runner.calls.filter((c) => c.op === "create")).toHaveLength(creates);
+    await m.close();
+  });
+
+  it("a create running beside a list or create: the new sandbox is never marked gone, and keeps its name", async () => {
+    await setCap(ORG_A, 10);
+    const ctx = await bearerCtx("AndresL230");
+    const m = await connect(ctx, withRunner());
+    const view = (id: string) => ({ id, name: id, state: "started", public: false, created_by: "AndresL230" });
+    const live = async () => (await e.DB.prepare(
+      `SELECT sandbox_id, name, deleted_at, deleted_by FROM org_sandboxes WHERE org_id = ? ORDER BY sandbox_id`).bind(ORG_A)
+      .all<{ sandbox_id: string; name: string | null; deleted_at: string | null; deleted_by: string | null }>()).results;
+
+    // The other call listed Daytona BEFORE this create's row was written: the row is not gone.
+    await m.call("sandbox_create", { name: "mine" });
+    await reconcileSandboxes(ctx, [], "2000-01-01T00:00:00.000Z");
+    expect((await live())[0]).toMatchObject({ sandbox_id: "sb-1", deleted_at: null });
+    // A list taken after the row that really lacks it: auto-deleted (deleted_by NULL) …
+    await reconcileSandboxes(ctx, [], "2999-01-01T00:00:00.000Z");
+    expect((await live())[0]).toMatchObject({ deleted_at: expect.any(String), deleted_by: null });
+    // … and if Daytona lists it again it was not, so it is live again, by its name.
+    await reconcileSandboxes(ctx, [view("sb-1")], "2999-01-01T00:00:00.000Z");
+    expect((await live())[0]).toMatchObject({ sandbox_id: "sb-1", name: "mine", deleted_at: null });
+    // One deleted on purpose stays deleted while Daytona still lists it (being destroyed).
+    await m.call("sandbox_delete", { sandbox: "sb-1" });
+    await reconcileSandboxes(ctx, [view("sb-1")], "2999-01-01T00:00:00.000Z");
+    expect((await live())[0]).toMatchObject({ deleted_by: "AndresL230" });
+
+    // A concurrent reconcile already gave the next sandbox a bare row: the create's name still wins.
+    await reconcileSandboxes(ctx, [view("sb-2")], "2999-01-01T00:00:00.000Z");
+    expect((await live())[1]).toMatchObject({ sandbox_id: "sb-2", name: null });
+    const made = await m.call("sandbox_create", { name: "second" });
+    expect(made.body).toMatchObject({ id: "sb-2", name: "second" });
+    expect((await live())[1]).toMatchObject({ sandbox_id: "sb-2", name: "second", deleted_at: null });
     await m.close();
   });
 

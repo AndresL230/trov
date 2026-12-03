@@ -9,12 +9,26 @@ export type SandboxBootState = "none" | "pending" | "booting" | "ready" | "faile
 export type SandboxEventSource = "agent" | "person" | "boot";
 export type SandboxSize = "small" | "medium" | "large";
 
-/** What each size asks Daytona for. */
-export const SANDBOX_SIZES: Record<SandboxSize, { cpu: number; memory_gib: number; disk_gib: number; label: string }> = {
-  small: { cpu: 1, memory_gib: 1, disk_gib: 3, label: "Small · 1 CPU, 1 GB" },
-  medium: { cpu: 2, memory_gib: 4, disk_gib: 10, label: "Medium · 2 CPU, 4 GB" },
-  large: { cpu: 4, memory_gib: 8, disk_gib: 20, label: "Large · 4 CPU, 8 GB" },
+/** Each size is one of Daytona's own snapshots, and the machine that snapshot gives. Daytona refuses
+ *  cpu / memory / disk on a create that boots from a snapshot ("Cannot specify Sandbox resources when
+ *  using a snapshot"), and with none named it boots its default snapshot, so a size is asked for by
+ *  NAMING its snapshot, never by sending resources. The numbers say what the snapshot provides. */
+export const SANDBOX_SIZES: Record<SandboxSize, { snapshot: string; cpu: number; memory_gib: number; disk_gib: number; label: string }> = {
+  small: { snapshot: "daytona-small", cpu: 1, memory_gib: 1, disk_gib: 3, label: "Small · 1 CPU, 1 GB" },
+  medium: { snapshot: "daytona-medium", cpu: 2, memory_gib: 4, disk_gib: 8, label: "Medium · 2 CPU, 4 GB" },
+  large: { snapshot: "daytona-large", cpu: 4, memory_gib: 8, disk_gib: 10, label: "Large · 4 CPU, 8 GB" },
 };
+
+/** The smallest size that gives at least what is asked for, or null when even `large` is too small.
+ *  Nothing asked for is null too: the create then names no snapshot and Daytona boots its default. */
+export function sizeFor(want: { cpu?: number; memory_gib?: number; disk_gib?: number }): SandboxSize | null {
+  if (want.cpu === undefined && want.memory_gib === undefined && want.disk_gib === undefined) return null;
+  const order: SandboxSize[] = ["small", "medium", "large"];
+  return order.find((k) => {
+    const s = SANDBOX_SIZES[k];
+    return (want.cpu ?? 0) <= s.cpu && (want.memory_gib ?? 0) <= s.memory_gib && (want.disk_gib ?? 0) <= s.disk_gib;
+  }) ?? null;
+}
 
 /** How long a failure's output tail is kept on its event. */
 export const SANDBOX_OUTPUT_KEEP = 1500;
