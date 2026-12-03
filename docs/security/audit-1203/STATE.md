@@ -35,8 +35,8 @@ This file is the run's memory: reread it and the phase files after any compactio
 | 1 | Sandboxes | done: 6 findings (1 high, 2 medium, 3 low) | `phase-1-sandboxes.md`, `test/audit-1203.sandboxes.test.ts` |
 | 2 | MCP org resolution and OAuth | done: 2 findings (2 low) | `phase-2-mcp-oauth.md`, `test/audit-1203.mcp-oauth.test.ts` |
 | 3 | Isolation matrix coverage gaps | done: 4 findings (4 low), no cross-org read or write found | `phase-3-isolation-gaps.md`, `test/audit-1203.isolation*.test.ts` (3 files) |
-| 4 | Artifacts | in progress (subagent) | `phase-4-artifacts.md` |
-| 5 | AI and ingestion | not started | |
+| 4 | Artifacts | done: 4 findings (1 high, 3 low) | `phase-4-artifacts.md`, `test/audit-1203.artifacts.test.ts` |
+| 5 | AI and ingestion | in progress (subagent) | `phase-5-ai-ingestion.md` |
 | 6 | Webhooks and hosting providers | not started | |
 | wrap | REPORT.md, push, handoff back | not started | |
 
@@ -58,6 +58,10 @@ lines in the output are noise from tests that close a stream early; they are in 
   `it.fails` tests under one id (the session gate and the OAuth consent).
 - AUD-T3-02 has an id although it is not a cross-org read, because the handoff names `HANDLE_COLUMNS` misses. It
   has two `it.fails` tests under one id (rename, account deletion).
+- AUD-T4-01 was rated medium by the phase's first pass and RAISED TO HIGH by the orchestrating session: it defeats
+  invariant 2 with one click on the screen where a reviewer normally clicks. Its browser half is read, not run (no
+  DOM in workerd), so a fix of an unexpected shape needs the test rewritten, not just flipped.
+- AUD-T4-04 was not in the handoff's list; a planned passing pin failed and reproduced, so it got an id.
 - Phases run one at a time and in order, each by a fresh subagent; the orchestrating session reruns every
   `it.fails` test itself and reads the cited lines before a finding is accepted.
 
@@ -79,6 +83,15 @@ Each was rerun by the orchestrating session and its cited lines read. Detail is 
 | AUD-T3-02 | low | `doc_images.uploaded_by` and `doc_image_upload_tokens.principal` are missing from `HANDLE_COLUMNS`: a rename does not rewrite them and a deleted account's handle stays | `src/auth/persons.ts:261-356` | 10, 11 |
 | AUD-T3-03 | low | An address an org's admin typed for a member receives ANOTHER org's digest once that person joins it (the one-org guard is checked only at write) | `src/notifications/routes.ts:226-237`, `src/notifications/run.ts:135-143` | none (the route's own stated rule) |
 | AUD-T3-04 | low | An artifact upload URL still writes a version after its minter is removed from the org | `src/artifacts/upload.ts:76-78`, `src/tools/artifacts.ts:1010-1023` | 4 in spirit |
+| AUD-T4-01 | high | A stored Markdown or SVG body can carry the app's own `data-act` buttons (DOMPurify's default keeps `data-*`; the click delegation takes any `[data-act]`), so a reviewer's click on an agent's proposal text can promote that proposal. Server half run in the test; browser half read in the source, not run | `web/src/markdown.ts:51,69,83`, `web/src/main.ts:5414-5425` | 2 (1 in effect) |
+| AUD-T4-02 | low | A doc-image upload URL still stores an image after its minter is removed from the org (phase 3's maybe, confirmed; same fix as AUD-T3-04) | `src/tools/doc-images.ts:74-107` | 4 in spirit |
+| AUD-T4-03 | low | A `file` artifact keeps a script or XML content type its uploader chose (the denylist misses `text/x-javascript`, `text/jscript`, `+xml` types). Always an attachment, so not exploitable alone | `src/tools/artifacts.ts:143-147,168` | none (breaks `docs/artifact-contract.md:16-17`) |
+| AUD-T4-04 | low | An upload refused with 400 (right bytes, then more in a later chunk) leaves its bytes in R2 with no row and no plan count | `src/tools/artifacts.ts:1037-1047`, `src/tools/doc-images.ts:90-100` | 13 in spirit |
+
+Phase 4 clean answers: no way found to run script in Trov's origin from a stored file (sandbox + CSP + nosniff on
+every user-bytes response, error paths, HEAD and Range included), to read an artifact across orgs, or to reuse an
+upload link for another org or page; single use holds under a race; the hash covers the full body; the size cap is
+enforced while streaming.
 
 Phase 3 clean answers: no cross-org read or write through any route, MCP tool or search path. 326 Hono routes all
 have a matrix row by construction (72 of the 251 tenant rows measured are refused even for the org's own owner, so
@@ -132,6 +145,13 @@ Phase 3 (detail in `phase-3-isolation-gaps.md`, "Maybe"):
 - The admin-set-address route may answer 409 for everyone onboarded since 0087 (the guard counts the Sample workspace): narrows AUD-T3-03, possibly a functional bug.
 - `get_handoff` returns any handoff of the org by number; `GET /projects` counts private projects; `platform_outbox_bodies` (dev-only) is not cleared on org deletion.
 
+Phase 4 (detail in `phase-4-artifacts.md`, "Maybe"):
+- The app shell has no CSP or X-Frame-Options, so the sanitizer is the only layer.
+- Markdown outside the doc gate can hold an external `<img>` (read, not run).
+- The admin-only digest preview is HTML in Trov's origin with no CSP; safe only while every renderer escapes (spot-checked).
+- One HTML artifact with a busy loop may hang the library for everyone.
+- Handoff upload tokens hold the prompt text in plain form until the expiry sweep.
+
 ## Needs the range
 
 Phase 1 (detail in `phase-1-sandboxes.md`, "Needs the range"):
@@ -160,6 +180,15 @@ Phase 3 (detail in `phase-3-isolation-gaps.md`, "Needs the range"):
 - Timing on `GET /ask/threads?q=` from the org-wide count read (`src/data/ask.ts:126`).
 - The 72 vacuous matrix rows against a seeded second org (connected repo, hosting connection, App binding, integration, sandbox).
 
+Phase 4 (detail in `phase-4-artifacts.md`, "Needs the range"):
+- AUD-T4-01's click in a real browser, including the full-window overlay (R4): the one item that decides a high finding.
+- Raw html / svg in a tab has an opaque origin; `file` types download.
+- PDF JavaScript and HTML-bytes PDF in the unsandboxed frame.
+- A sandboxed artifact navigating itself off-site and back to Trov GET routes with Lax cookies.
+- `<script src>` on a `text/x-javascript` attachment (AUD-T4-03).
+- Known mermaid / pdf.js payloads against the pinned versions.
+- AUD-T4-04 against real R2; the 1-year immutable raw cache after access is lost.
+
 ## Facts for the owner with no test (phase 1, section 6)
 
 - No rate limit on any `sandbox_*` tool, no egress setting, `sandbox_members_act` is UI-only, `signed: false`
@@ -169,4 +198,4 @@ Phase 3 (detail in `phase-3-isolation-gaps.md`, "Needs the range"):
 
 ## What's next
 
-Phase 4.
+Phase 5.
