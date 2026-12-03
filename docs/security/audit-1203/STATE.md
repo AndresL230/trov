@@ -33,8 +33,8 @@ This file is the run's memory: reread it and the phase files after any compactio
 | --- | --- | --- | --- |
 | 0 | Setup and baseline | done | this file |
 | 1 | Sandboxes | done: 6 findings (1 high, 2 medium, 3 low) | `phase-1-sandboxes.md`, `test/audit-1203.sandboxes.test.ts` |
-| 2 | MCP org resolution and OAuth | in progress (subagent) | `phase-2-mcp-oauth.md` |
-| 3 | Isolation matrix coverage gaps | not started | |
+| 2 | MCP org resolution and OAuth | done: 2 findings (2 low) | `phase-2-mcp-oauth.md`, `test/audit-1203.mcp-oauth.test.ts` |
+| 3 | Isolation matrix coverage gaps | in progress (subagent) | `phase-3-isolation-gaps.md` |
 | 4 | Artifacts | not started | |
 | 5 | AI and ingestion | not started | |
 | 6 | Webhooks and hosting providers | not started | |
@@ -54,6 +54,8 @@ lines in the output are noise from tests that close a stream early; they are in 
   uncommitted work on another branch.
 - The worktree has no `.dev.vars`, and `vitest.config.ts` blanks every network secret, so no real key is in reach.
 - Test files are named `test/audit-1203.<area>.test.ts` so the whole audit can be found and run with one glob.
+- AUD-T2-01 is rated on reachability from the repo (low), with the critical impact stated beside it. It has two
+  `it.fails` tests under one id (the session gate and the OAuth consent).
 - Phases run one at a time and in order, each by a fresh subagent; the orchestrating session reruns every
   `it.fails` test itself and reads the cited lines before a finding is accepted.
 
@@ -69,6 +71,14 @@ Each was rerun by the orchestrating session and its cited lines read. Detail is 
 | AUD-T1-04 | medium | Concurrent `sandbox_create` calls pass the plan cap by any number: the counted row is written only after the runner's create | `src/tools/sandboxes.ts:310` vs `:314`, `:327-333` | 13 |
 | AUD-T1-05 | low | `drainBoots` has no gate: a pending boot still starts after the org's override is set to 0 | `src/sandboxes/boot.ts:19-52` | none (documented switch) |
 | AUD-T1-06 | low | A `user:password@host` URL in a command is stored verbatim in `sandbox_events.subject`, which every member reads | `src/tools/sandboxes.ts:190-194,409,419` | 12 in spirit |
+| AUD-T2-01 | low (critical if the var were ever set on a deployed Worker) | `DEV_LOGIN` signs every anonymous request in on any origin: four branches test only `if (c.env.DEV_LOGIN)` and lack `devSignInAllowed`'s loopback and no-live-key conditions. Not reachable from the repo: `DEV_LOGIN` is in no `wrangler.toml` section | `src/auth/principal.ts:45-47,87-90`, `src/auth/oauth-routes.ts:89`, `src/site.ts:145` | 8 (and 9 through the platform routes) |
+| AUD-T2-02 | low | `cookieOnly` is missing on nine acts invariant 2 reserves for a person. No bypass today (`sessionGate` never accepts a bearer); this is the second-layer guard only | `src/auth/routes.ts:289,330-342`, `src/routes.ts:607,747,774,1226`, `src/auth/token-routes.ts:16,20` | 2 |
+
+Phase 2 clean answers: per-call org and role are read fresh from live memberships on every request; repo-following
+cannot land a call in an org the person is not in; the OAuth server (exact redirect match, S256 PKCE required,
+single-use bound codes, refresh rotation with reuse revocation, SHA-256 at rest, immediate revocation);
+`return-to.ts` (anchored allowlist); sessions; superadmin unlocks only `/api/platform/*`; no MCP tool does what
+invariant 2 reserves for a person.
 
 Phase 1 clean answers: the org boundary (ownedRow + the runner's `trov_org` label check on every op), the runner's
 exposure (`workers_dev = false`, `preview_urls = false`, no routes), `org` / `actor` only from `ctx`, and the shell
@@ -90,6 +100,17 @@ Phase 1 (detail in `phase-1-sandboxes.md`, "Maybe"):
 - M7: a sandbox deleted on purpose whose Daytona delete later fails stays orphaned.
 - M8: two concurrent creates can take the same name (no unique index); same org only.
 
+Phase 2 (detail in `phase-2-mcp-oauth.md`, "Maybe"):
+- `/oauth/register` has no rate limit in the route (zone rules may cover it).
+- `hmacUnseal` compares with `===`, not in constant time (`src/auth/crypto.ts:54`).
+- No `__Host-` cookie prefix, and a link-mode `oauth_tx` is not bound to the starting session (needs a cookie-setting sibling subdomain).
+- Sign-in auto-link and invite matching trust a stored `verified_email` that can go stale.
+- Legacy GitHub identity rows with NULL `provider_uid` bind to the first sign-in with that login.
+- A replayed spent authorization code does not revoke the tokens already issued from it.
+- No Origin check on cookie routes; CSRF protection is SameSite=Lax plus JSON bodies.
+- The 60 s refresh reuse window lets a copied old token start a second chain.
+- OAuth metadata takes its issuer from the request URL and is publicly cacheable.
+
 ## Needs the range
 
 Phase 1 (detail in `phase-1-sandboxes.md`, "Needs the range"):
@@ -104,6 +125,14 @@ Phase 1 (detail in `phase-1-sandboxes.md`, "Needs the range"):
 - R9: whether the `signed: false` preview token expires; whether auto-stop 0 really never stops; whether a busy CPU counts as activity.
 - R10: the Cloudflare dashboard for `trov-sandbox`: no hand-added route or domain; what Workers Logs keep.
 
+Phase 2 (detail in `phase-2-mcp-oauth.md`, "Needs the range"):
+- `wrangler secret list` and dashboard variables for `DEV_LOGIN` on prod and previews: decides whether AUD-T2-01 is latent or live.
+- Whether a deployed Worker can ever see a loopback host in `request.url` (Host / X-Forwarded-Host, service bindings, preview URLs).
+- Whether `workers.dev` and preview URLs are enabled for the MAIN Worker (no `workers_dev = false` in its `wrangler.toml`).
+- Whether a zone rate rule covers `/oauth/register` and `/oauth/token`.
+- Whether any user-controlled content is served from a sibling subdomain of trov.dev.
+- Real OAuth clients against the loopback any-port rule and the consent page; session cookie behaviour in a real browser.
+
 ## Facts for the owner with no test (phase 1, section 6)
 
 - No rate limit on any `sandbox_*` tool, no egress setting, `sandbox_members_act` is UI-only, `signed: false`
@@ -113,4 +142,4 @@ Phase 1 (detail in `phase-1-sandboxes.md`, "Needs the range"):
 
 ## What's next
 
-Phase 2.
+Phase 3.
