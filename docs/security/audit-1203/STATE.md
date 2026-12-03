@@ -36,8 +36,8 @@ This file is the run's memory: reread it and the phase files after any compactio
 | 2 | MCP org resolution and OAuth | done: 2 findings (2 low) | `phase-2-mcp-oauth.md`, `test/audit-1203.mcp-oauth.test.ts` |
 | 3 | Isolation matrix coverage gaps | done: 4 findings (4 low), no cross-org read or write found | `phase-3-isolation-gaps.md`, `test/audit-1203.isolation*.test.ts` (3 files) |
 | 4 | Artifacts | done: 4 findings (1 high, 3 low) | `phase-4-artifacts.md`, `test/audit-1203.artifacts.test.ts` |
-| 5 | AI and ingestion | in progress (subagent) | `phase-5-ai-ingestion.md` |
-| 6 | Webhooks and hosting providers | not started | |
+| 5 | AI and ingestion | done: 5 findings (2 medium, 3 low) | `phase-5-ai-ingestion.md`, `test/audit-1203.ai.test.ts` |
+| 6 | Webhooks and hosting providers | in progress (subagent) | `phase-6-webhooks-hosting.md` |
 | wrap | REPORT.md, push, handoff back | not started | |
 
 ## Baseline
@@ -62,6 +62,12 @@ lines in the output are noise from tests that close a stream early; they are in 
   invariant 2 with one click on the screen where a reviewer normally clicks. Its browser half is read, not run (no
   DOM in workerd), so a fix of an unexpected shape needs the test rewritten, not just flipped.
 - AUD-T4-04 was not in the handoff's list; a planned passing pin failed and reproduced, so it got an id.
+- Ask moving a ticket to Done in Auto mode is NOT filed as a finding against invariant 5: the code cites an owner
+  ruling (`src/ai/ask/actions.ts:277`). It is written up in phase 5 and is on the needs-the-range list.
+- The AI sites use `planRefusal` on a one-statement read, never `requirePlan`: noted as a wording deviation from
+  invariant 13, not a finding.
+- AUD-T5-04 is low where AUD-T1-04 is medium: the overshoot is one burst per month and the bill is model calls,
+  not sandboxes.
 - Phases run one at a time and in order, each by a fresh subagent; the orchestrating session reruns every
   `it.fails` test itself and reads the cited lines before a finding is accepted.
 
@@ -87,6 +93,16 @@ Each was rerun by the orchestrating session and its cited lines read. Detail is 
 | AUD-T4-02 | low | A doc-image upload URL still stores an image after its minter is removed from the org (phase 3's maybe, confirmed; same fix as AUD-T3-04) | `src/tools/doc-images.ts:74-107` | 4 in spirit |
 | AUD-T4-03 | low | A `file` artifact keeps a script or XML content type its uploader chose (the denylist misses `text/x-javascript`, `text/jscript`, `+xml` types). Always an attachment, so not exploitable alone | `src/tools/artifacts.ts:143-147,168` | none (breaks `docs/artifact-contract.md:16-17`) |
 | AUD-T4-04 | low | An upload refused with 400 (right bytes, then more in a later chunk) leaves its bytes in R2 with no row and no plan count | `src/tools/artifacts.ts:1037-1047`, `src/tools/doc-images.ts:90-100` | 13 in spirit |
+| AUD-T5-01 | medium | Home draws Ask's answer with `renderMarkdown`, so a model-written remote image loads with no click and model HTML keeps `data-act` (inherits AUD-T4-01); the Ask screen itself escapes first. Browser half read, not run | `web/src/home.ts:179`, `web/src/markdown.ts:51` | none |
+| AUD-T5-02 | medium | Trov's session digest is published as a LIVE feed entry by `trov` with the model's markup kept, and its input is the pushes / PRs of any GitHub login, a non-member included (inherits AUD-T4-01 where drawn) | `src/ai/digests.ts:86-160,301-348,354-363`, `web/src/render.ts:1450` | none by the letter (weakens the intent of 2) |
+| AUD-T5-03 | low | A person continuing a shared Ask thread gets the owner's agent-link notes in their own model turn (the history re-sends them whoever asks) | `src/ai/ask/history.ts:92`, `src/ai/ask/routes.ts:577` | none (breaks `ask.md`'s link rule) |
+| AUD-T5-04 | low | Concurrent questions pass the `ai_chat` allowance (read, then checked, then counted; no per-person rate limit on `POST /ask`). Same shape as AUD-T1-04 | `src/ai/ask/routes.ts:362,482,573` | 13 |
+| AUD-T5-05 | low | The digest prompt's `<burst>` marker is static and a commit subject can close it. Same class read but not tested: summaries send PR / issue bodies with no fence (`src/tools/summarize.ts:118`), brief / week static markers, doc-drift's label, Ask's compaction transcript | `src/ai/digests.ts:275,283` | none |
+
+Phase 5 clean answers: invariant 14 (seven importers = the five places plus the batch half and Ask's compaction),
+invariant 15 at every site read (batch collect after a switch-off included), invariant 16
+(`src/tools/classify.ts:285`, `reason: item.evidence`), the plan check and the meter run before the call at every
+site, Ask's tools run only as the cookie person, citations are re-resolved for the reader on other people's turns.
 
 Phase 4 clean answers: no way found to run script in Trov's origin from a stored file (sandbox + CSP + nosniff on
 every user-bytes response, error paths, HEAD and Range included), to read an artifact across orgs, or to reuse an
@@ -152,6 +168,13 @@ Phase 4 (detail in `phase-4-artifacts.md`, "Maybe"):
 - One HTML artifact with a busy loop may hang the library for everyone.
 - Handoff upload tokens hold the prompt text in plain form until the expiry sweep.
 
+Phase 5 (detail in `phase-5-ai-ingestion.md`, "Maybe"):
+- A person's own old Ask answers keep the title / status of an item they can no longer see (own turns and the export are not re-resolved).
+- A steered PR summary card is a second route into the digest's prompt (`digests.ts:278`).
+- The plan narrative suggestion is model text drawn with `renderMarkdown` (`web/src/roadmap-ai.ts:142`); its writer's stripping was not checked.
+- Ask's compaction summary (model text) leads every later turn, a collaborator's included.
+- The filter has the same check-then-count gap as AUD-T5-04, bounded by 60 calls per person per hour.
+
 ## Needs the range
 
 Phase 1 (detail in `phase-1-sandboxes.md`, "Needs the range"):
@@ -189,6 +212,14 @@ Phase 4 (detail in `phase-4-artifacts.md`, "Needs the range"):
 - Known mermaid / pdf.js payloads against the pinned versions.
 - AUD-T4-04 against real R2; the 1-year immutable raw cache after access is lost.
 
+Phase 5 (detail in `phase-5-ai-ingestion.md`, "Needs the range"):
+- Whether an injection lands on a real model (ticket comment, GitHub issue body, commit subject): sets the real severity of AUD-T5-01, -02 and -05.
+- Ask's Auto mode under injection: up to 5 writes with no click, `transition_ticket` to Done included; `orgs.ai_chat_auto` is ON by default.
+- Whether closing `<burst>` changes the model's output.
+- AUD-T5-01 in a browser: the image request leaving mid-stream, and no CSP stopping it.
+- How many concurrent `POST /ask` one Worker accepts (the real bound on AUD-T5-04).
+- Whether the weekly e-mail escapes model text (not read).
+
 ## Facts for the owner with no test (phase 1, section 6)
 
 - No rate limit on any `sandbox_*` tool, no egress setting, `sandbox_members_act` is UI-only, `signed: false`
@@ -198,4 +229,4 @@ Phase 4 (detail in `phase-4-artifacts.md`, "Needs the range"):
 
 ## What's next
 
-Phase 5.
+Phase 6, then the wrap (REPORT.md, full `pnpm test`, push, handoff back).
