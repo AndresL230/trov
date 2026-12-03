@@ -119,8 +119,9 @@ export default defineConfig({
   test: {
     setupFiles: ["./test/apply-migrations.ts"],
     // Only this checkout's suite: a git worktree parked under .claude/worktrees
-    // carries its own copy of test/ and must not be discovered from here.
-    exclude: ["**/node_modules/**", "**/dist/**", "**/.claude/**", "**/.wrangler/**"],
+    // carries its own copy of test/ and must not be discovered from here (nor a repo
+    // an agent cloned into a security range's sandbox folder, .sec-range/).
+    exclude: ["**/node_modules/**", "**/dist/**", "**/.claude/**", "**/.wrangler/**", "**/.sec-range/**"],
     // Vitest stubs every CSS import to "" unless it is listed here; the app stylesheet is
     // listed so a test can read it as text (`trov.css?raw` — the corners layer is pinned).
     css: { include: [/web\/src\/trov\.css/] },
