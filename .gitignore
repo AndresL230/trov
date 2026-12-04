@@ -3,6 +3,8 @@ node_modules/
 node_modules
 web/dist/
 .wrangler/
+# pnpm run sec:up — the security range's state, logs, sandbox folders and stack.json (its personas' credentials)
+.sec-range/
 .dev.vars
 *.log
 .superpowers/

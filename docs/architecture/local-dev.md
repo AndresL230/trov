@@ -133,6 +133,13 @@ nobody in: a request with no session cookie is the gate's ordinary 401, gets no 
 page. The dev sign-in routes then answer 401 to it like every other cookie route; their own bare 404 is what a
 person with a REAL session gets off loopback or beside a live key.
 
+## To attack it, use the range
+
+`pnpm run dev` is for building: `DEV_LOGIN` signs every request in, so nothing here answers the way production does to
+a stranger. To probe for a vulnerability, run a scanner or check a security fix, boot the security range instead
+(`pnpm run sec:up`, `security-range.md`): the same seed with `DEV_LOGIN` blank, a persona on each side of every
+boundary, and the sandbox tools on against a fake Daytona.
+
 ## Never remote
 
 Every seed CLI refuses `--remote` before it calls wrangler, and every wrangler call it makes is `--local`;

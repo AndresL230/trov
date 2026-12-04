@@ -19,6 +19,10 @@
     "db:migrate:local": "wrangler d1 migrations apply trov --local",
     "db:migrate:remote": "wrangler d1 migrations apply trov --remote",
     "seed": "node scripts/seed-dev.mjs",
+    "sec:up": "node scripts/sec-range/up.mjs",
+    "sec:check": "node scripts/sec-range/check.mjs",
+    "sec:down": "node scripts/sec-range/down.mjs",
+    "sec": "node scripts/sec-range/up.mjs --detach && (node scripts/sec-range/check.mjs; code=$?; node scripts/sec-range/down.mjs --keep; exit $code)",
     "ask:gallery": "esbuild scripts/ask-gallery/build.ts --bundle --platform=node --format=esm --packages=external --outfile=.ask-gallery/build.mjs --log-level=warning && node .ask-gallery/build.mjs"
   },
   "dependencies": {

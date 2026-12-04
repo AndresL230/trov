@@ -188,4 +188,5 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
 | the bug-report / support form, `support_reports`, Platform › Support | `support.md` |
 | secrets, vars, bindings, `REPO_ENVIRONMENTS` | `env.md` |
 | the local dev seed and its scenarios, `pnpm run seed` / `dev:seeded` / `dev:as`, signing in as anyone locally | `local-dev.md` |
+| the security range: `scripts/sec-range/`, `pnpm run sec:up` / `sec:check` / `sec:down`, its personas, the fake Daytona; where to attack instead of production | `security-range.md` |
 | where a file or migration lives | `layout.md` |
