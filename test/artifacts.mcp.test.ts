@@ -576,6 +576,7 @@ describe("binary artifacts with no shell — content_base64 in, include_file out
 
   it("a stored file over the inline cap is not read into the result: `file` says too_large", async () => {
     const bytes = new Uint8Array(ARTIFACT_INLINE_BINARY_MAX + 1).fill(7);
+    await seedPerson(ME); // an upload link lands only while its minter is a member of the org
     const m = await mintUploadToken(systemCtx(), { title: "Big", kind: "file", area: "infra", repo: "", visibility: "org", size_bytes: bytes.byteLength, sha256: await sha256Hex(bytes) }, ME);
     await consumeUploadToken(systemCtx(), env.ARTIFACTS_BUCKET, m.token, new Response(bytes).body!);
     const res = await raw(ME, "artifact_get", { slug: m.slug, include_file: true });

@@ -116,7 +116,7 @@ non-suspended org by rotation (`src/repo/dispatch.ts`). A unit runs as its own o
 repo and environments from that org's rows and its credentials through the resolvers, in its own guarded
 arm: a failure is logged scrubbed with `org=<id>`, recorded on THAT org's integration row, and the loop moves
 on. An org with no environment and no primary repository has no unit and costs nothing.
-- **every tick** — `health`: `pingHealth`, 2 requests per (org, environment), no credential. Also two D1-only
+- **every tick** — `health`: `pingHealth`, 2 requests per (org, environment) — plus at most 3 redirect hops each —, no credential. Also two D1-only
   cross-org sweeps: `expireDueHandoffs` and `expireGifts` (a lapsed gifted plan moves to Free).
 - **`:00`, every hour** — `usage` and no other heavy job: per (org, environment) the app's own metrics
   endpoint (`usageForEnv` → `pollSaplingMetrics`, 1 GET, `redirect: "manual"` so never a second hop), in a
@@ -259,12 +259,16 @@ next reconcile (the arm lands in `failed`). The pre-capture commit backfill stil
 rows.
 
 **Health is a standing 10-minute ping, not event capture**: `pingHealth` (`src/repo/poll.ts`) sends a polite
-`GET` (8s `AbortSignal.timeout`, `redirect: "follow"`, a `canopy-health` user-agent, no retries) to each
+`GET` (8s `AbortSignal.timeout`, a `canopy-health` user-agent, no retries) to each
 environment's TWO deployables (the frontend URL, `apiUrl + healthPath`), all CONCURRENTLY (`Promise.all` —
 sequentially, four dead targets would burn 4 × the timeout; each target still times itself, so `health_ms`
-is unaffected). `redirect: "follow"` + `res.ok` means a redirect that LANDS on a 200 counts as up — a
-reachability check, not a content check. A thrown fetch is recorded as down, never an exception out of the
-cron. **The ping goes out the way a visitor comes in**: `wrangler.toml` sets `global_fetch_strictly_public`, so
+is unaffected). **The runtime never follows a redirect for it** (security audit 1203, AUD-T6-01): the ping goes
+through `fetchChecked` (`src/artifacts/fetch-url.ts`, what `fetchArtifactUrl` uses) — `redirect: "manual"`, the
+configured URL and then EVERY `Location` vetted by `checkFetchUrl` (https only, no private / loopback / link-local
+literal, no credentials in the URL: the guard the settings route applies at save), at most
+`FETCH_MAX_REDIRECTS` (3) hops. A redirect that LANDS on a 200 still counts as up — a reachability check, not a
+content check; a refused address or hop is recorded as DOWN and is never requested. A thrown fetch is recorded
+as down, never an exception out of the cron. **The ping goes out the way a visitor comes in**: `wrangler.toml` sets `global_fetch_strictly_public`, so
 the Worker's `fetch()` passes through Cloudflare's front door even for a host on its own zone. Without the flag
 a fetch to the Worker's own zone skips the front door and goes to the zone's origin, and trov.dev has no origin
 behind the Worker — so the ping of Trov's own deployment always failed and its Repo dashboard read production
@@ -408,7 +412,8 @@ the org has a part; `hosting-providers.md`), **github** (`runReconcileJob` → `
 with the org's GitHub credential: checks, runs, branches, drift, open PRs, env heads, the `canopy/*` commit statuses,
 PR reviews, the facts arms and releases — NOT the repo scan, which an admin runs with Scan again). The result is
 `RepoRefreshResult` (`shared/repo.ts`, types only): `UsagePollResult`'s `sapling`, plus `health` — one `PollOutcome` per TARGET (`part` set; `ok` = up, `failed` = down with FIXED
-words `timeout` / `HTTP <status>` / `unreachable`; `"not_configured"` with no environment) — and `github`:
+words `timeout` / `HTTP <status>` / `unreachable` / `address refused` (the configured URL fails the address guard) /
+`redirect refused` (a hop fails it, or a fourth redirect) / `bad redirect` (a 3xx with no `Location`); `"not_configured"` with no environment) — and `github`:
 `{ written, unchanged, failed }` (`failed` = reconcile's ARM NAMES), `"not_configured"` without a primary
 repository and a GitHub credential, `failed: ["unexpected error"]` on an unexpected throw. **The cron
 does NOT call it** — its per-tick spreading stands. **Budget: health 2N + usage N + reconcile

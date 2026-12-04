@@ -4617,6 +4617,10 @@ a.cnpy-doclink:hover { text-decoration-color:var(--accent); }
 /* A link to an ARCHIVED page (0083_doc_archive): its words as plain text, then the "Archived" mark. */
 .cnpy-doclink-arch { color:var(--fg-70); white-space:nowrap; }
 .cnpy-doclink-arch > span { vertical-align:-2px; margin-left:2px; }
+/* The mark's own look, restated: the body it sits in goes through the sanitizer, which drops every `style` attribute
+   (markdown-lib.ts `SANITIZE`), so the mark's inline style does not reach the page here. */
+.cnpy-doclink-arch > span { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--fg-70); white-space:nowrap; }
+.cnpy-doclink-arch > span > svg { flex:none; display:block; color:var(--fg-40); }
 .cnpy-dpg-kids { margin-top:40px; }
 .cnpy-dpg-kh { font-size:14px; font-weight:500; margin:0 0 12px; }
 .cnpy-dpg-kgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
@@ -5734,6 +5738,8 @@ button.hm-row:hover { background:var(--hover); border-radius:6px; }
 @keyframes hm-dot { 0%, 80%, 100% { opacity:.25; transform:none; } 40% { opacity:1; transform:translateY(-2px); } }
 .hm-ans-text { max-height:min(46 * var(--vh), 420px); overflow-y:auto; padding:6px 16px 12px 42px; font-size:13.5px; line-height:1.6; color:var(--fg); }
 .hm-ans-text > :first-child { margin-top:0; } .hm-ans-text > :last-child { margin-bottom:0; }
+/* The answer is drawn by Ask's renderer (ask-conversation.ts `answerProse`); here its paragraphs keep the card's own size. */
+.hm-ans-text .ask-p { font-size:inherit; line-height:inherit; }
 .hm-caret { display:inline-block; width:6px; height:13px; margin-left:2px; vertical-align:-2px; background:var(--accent); animation:hm-caret .8s steps(1) infinite; }
 @keyframes hm-caret { 50% { opacity:0; } }
 .hm-ans-err { display:flex; align-items:center; gap:8px; padding:10px 14px 14px 42px; font-size:12.5px; color:var(--fg-70); }

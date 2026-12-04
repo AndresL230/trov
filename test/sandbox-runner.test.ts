@@ -233,19 +233,77 @@ describe("the dev loop", () => {
 });
 
 describe("profile boots (pure)", () => {
-  it("the script deletes itself, numbers its steps, resets the clone's remote and waits for the port", () => {
+  it("the script deletes itself, numbers its steps and waits for the port", () => {
     const sh = bootScript({
-      clone: { url: "https://x-access-token:TOKEN@github.com/a/b.git", clean_url: "https://github.com/a/b.git", branch: "main" },
+      clone: { url: "https://github.com/a/b.git", branch: "main" },
       setup: ["npm ci", "echo 'it''s'"], start: { cmd: "npm run dev", port: 5173 },
     });
     const lines = sh.trim().split("\n");
     expect(lines[1]).toBe('rm -f -- "$0"');
-    expect(sh).toContain("remote set-url origin");
     expect(lines.filter((l) => l.startsWith("step ")).map((l) => l.split(" ")[1])).toEqual(["0", "1", "2", "3"]);
     expect(sh).toContain("nohup bash -lc 'npm run dev'");
     expect(sh).toContain("/dev/tcp/127.0.0.1/5173");
     expect(lines.at(-1)).toBe('echo ready > "$T/boot.done"');
   });
+
+  // Security audit 1203, AUD-T1-02: `ps` shows every process's arguments, and Refresh relays them to every member.
+  describe("a clone with a token (AUD-T1-02)", () => {
+    const TOKEN = "ghs_FAKE_runner_test_0123456789abcdef";
+    const REVOKE = "https://api.github.fake/installation/token";
+    const plan = { clone: { url: "https://github.com/a/b.git", branch: "main", token: TOKEN, revoke_url: REVOKE }, setup: ["npm ci"], start: { cmd: "npm run dev", port: 5173 } };
+
+    it("the token is never an argument of a command or part of a URL: it is in the script's environment, and git asks GIT_ASKPASS", () => {
+      const lines = bootScript(plan).trim().split("\n");
+      // The ONE line that holds it: a shell builtin assigning a variable (no process, so no arguments to list).
+      expect(lines.filter((l) => l.includes(TOKEN))).toEqual([`export TROV_GIT_TOKEN='${TOKEN}' GIT_ASKPASS="$T/askpass"`]);
+      // The clone names the clean URL — what `.git/config` and the reflog then hold — and nothing resets a remote.
+      const clone = lines.find((l) => l.startsWith("step 0 "))!;
+      expect(clone).toBe(`step 0 'GIT_TERMINAL_PROMPT=0 git clone --depth 1 --branch '\\''main'\\'' -- '\\''https://github.com/a/b.git'\\'' repo'`);
+      expect(lines.join("\n")).not.toMatch(/x-access-token:|remote set-url/);
+      // git gets it from the askpass program, which reads the environment (its own arguments are git's prompt).
+      expect(lines.find((l) => l.includes('> "$GIT_ASKPASS"'))).toContain(`printf '\\''%s\\n'\\'' "$TROV_GIT_TOKEN"`);
+    });
+
+    it("once the clone is over, worked or not, the script ends the token at its issuer and drops it before any other step", () => {
+      const lines = bootScript(plan).trim().split("\n");
+      const at = (starts: string) => lines.findIndex((l) => l.startsWith(starts));
+      const forget = lines[at("forget() ")];
+      // The token goes to curl on stdin (`-K -`), not in its arguments.
+      expect(forget).toContain(`printf 'header = "Authorization: Bearer %s"\\n' "$TROV_GIT_TOKEN" | curl -s -m 10 -o /dev/null -X DELETE -K - '${REVOKE}'`);
+      expect(forget).toContain('rm -f "$T/askpass"; unset TROV_GIT_TOKEN GIT_ASKPASS; }');
+      // A failing step exits inside `step`, so the trap covers a failed clone; a clone that worked forgets right after.
+      expect(at("trap forget EXIT")).toBeLessThan(at("step 0 "));
+      expect(lines[at("step 0 ") + 1]).toBe("trap - EXIT; forget");
+      expect(at("trap - EXIT; forget")).toBeLessThan(at("step 1 "));
+      expect(at("step 1 ")).toBeLessThan(at("nohup bash -lc "));
+    });
+
+    it("a credential handed over inside the URL (a Trov from before `token`) is moved out of it the same way", async () => {
+      const old = bootScript({ clone: { url: `https://x-access-token:${TOKEN}@github.com/a/b.git`, branch: "main" }, setup: [], start: null });
+      expect(old.split("\n").filter((l) => l.includes(TOKEN))).toEqual([`export TROV_GIT_TOKEN='${TOKEN}' GIT_ASKPASS="$T/askpass"`]);
+      expect(old).toContain(`-- '\\''https://github.com/a/b.git'\\'' repo`);
+      expect(old).not.toContain("curl"); // no revoke address came with it
+      // Through the op: the uploaded script is the same, and what is not a token or an https address is refused.
+      const sb = (await op("org_a", "create", {})).body.result;
+      const r = await op("org_a", "boot", { sandbox: sb.id, clone: { url: `https://x-access-token:${TOKEN}@github.com/a/b.git`, clean_url: "https://github.com/a/b.git", branch: "main" }, setup: [], start: null });
+      expect(r.status).toBe(200);
+      const uploaded = new TextDecoder().decode([...fake.files.entries()].find(([k]) => k.endsWith("/.trov/boot.sh"))![1]);
+      expect(uploaded).toBe(old);
+      for (const bad of [{ token: "a b" }, { token: `x"\nurl = "https://evil.example` }, { token: TOKEN, revoke_url: "http://api.github.fake/installation/token" }, { token: TOKEN, revoke_url: "https://a.example/'; id; '" }]) {
+        const refused = await op("org_a", "boot", { sandbox: sb.id, clone: { url: "https://github.com/a/b.git", branch: "main", ...bad }, setup: [], start: null });
+        expect(refused.status, JSON.stringify(bad)).toBe(400);
+      }
+    });
+
+    it("without a token the clone runs as it is, never prompts, and says so when it fails", () => {
+      const sh = bootScript({ clone: { url: "https://github.com/a/b.git", branch: "main" }, setup: [], start: null });
+      expect(sh).not.toMatch(/TROV_GIT_TOKEN|GIT_ASKPASS|curl/);
+      const clone = sh.split("\n").find((l) => l.startsWith("step 0 "))!;
+      expect(clone).toContain("GIT_TERMINAL_PROMPT=0 git clone --depth 1");
+      expect(clone).toContain("No GitHub credential was sent with this clone.");
+    });
+  });
+
   it("no repository and no start command: just the setup steps", () => {
     const sh = bootScript({ clone: null, setup: ["make"], start: null });
     expect(sh).not.toContain("git clone");

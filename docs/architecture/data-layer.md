@@ -378,8 +378,14 @@ mounted under `/api/o/:slug`), and any other address no route answers is a 404.
   the request that caused it.
 - **Attribution** (C-1): Org settings › Members' login map (Unmatched logins) writes `org_login_map` (admin+), never `identities`.
   `resolvePersonForLogin(ctx, login)` / `memberGithubLogins` read the map first, then a MEMBER's own GitHub identity.
+  Every read of the map joins `memberships` — the Repo dashboard's `personsByLogin` (`src/tools/repo.ts`) and
+  Releases' `handlesOf` (`src/repo/releases.ts`) included: a mapped person who has LEFT the org reads as a bare
+  GitHub login there, like any stranger. The map row stays, so rejoining names them again.
 - **`persons.email`**: the person sets their own (`PUT …/notifications/prefs`); an org admin may set it only for a
-  member who is in NO other org (`PUT …/notifications/persons/:handle` — 404 for a non-member, 409 otherwise).
+  member who is in NO other org (`PUT …/notifications/persons/:handle` — 404 for a non-member, 409 otherwise; the
+  person's own Sample workspace is not counted). `persons.email_set_by_org` (0093) records who set it, and every
+  send reads the address through `ORG_ADDRESS` (`src/notifications/run.ts`): an admin-typed address receives only
+  that org's mail — `notifications.md` › Address.
   It is a notification address, not an identity and not unique: neither route says whether an address is on
   someone else's row (`abuse-limits.md`).
 - **Residue of login-based identity** (invites by GitHub login, `org_login_map`, identities not yet pinned):

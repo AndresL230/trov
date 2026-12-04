@@ -633,6 +633,8 @@ export function plumbingDeleteStatements() {
     // 0091_sandbox_costs: what Daytona billed them, and the account's bill (a global table: the seed's own days only).
     `DELETE FROM sandbox_usage_daily WHERE org_id = ${O} AND sandbox_id LIKE '${DEV}-%'`,
     `DELETE FROM sandbox_account_daily`,
+    // 0092_sandbox_reservations: the one stale slot below.
+    `DELETE FROM sandbox_reservations WHERE org_id = ${O} AND id LIKE '${DEV}-%'`,
   ];
 }
 function plumbingStatements(c) {
@@ -681,15 +683,19 @@ function plumbingStatements(c) {
     name: "vite-spike", profile_key: null, boot_state: "none", boot_detail: null, cpu: 1, memory_gib: 1, disk_gib: 3, live_state: "gone", live_at: c.days(3.8) }));
   // 0091_sandbox_costs: what Daytona billed each (medium ≈ $0.166/h, small ≈ $0.067/h), and the whole account's bill —
   // a little more than Trov's, as other work shares the account (Platform › Sandboxes; Monitor shows running time only).
-  const bill = (sandbox, daysAgo, hours, perHour, cpu) => insert("sandbox_usage_daily", { org_id: O, sandbox_id: `${DEV}-${sandbox}`, day: c.date(daysAgo),
+  // Whole days AGO (`c.date(-n)`), so no two bills of one sandbox share a day at any hour the seed is loaded.
+  const bill = (sandbox, daysAgo, hours, perHour, cpu) => insert("sandbox_usage_daily", { org_id: O, sandbox_id: `${DEV}-${sandbox}`, day: c.date(-daysAgo),
     cpu_s: Math.round(hours * 3600 * cpu), ram_gib_s: Math.round(hours * 3600 * cpu * 2), disk_gib_s: Math.round(hours * 3600 * 8), price_usd: +(hours * perHour).toFixed(4), synced_at: c.days(0.02) });
-  s.push(bill("sb-vite", 4, 1.2, 0.067, 1), bill("sb-gradebook", 1.5, 3.1, 0.166, 2), bill("sb-gradebook", 0.5, 4.4, 0.166, 2), bill("sb-gradebook", 0, 0.9, 0.166, 2));
-  const trovOn = { 4: 1.2 * 0.067, 1.5: 3.1 * 0.166, 0.5: 4.4 * 0.166, 0: 0.9 * 0.166 };
+  s.push(bill("sb-vite", 4, 1.2, 0.067, 1), bill("sb-gradebook", 2, 3.1, 0.166, 2), bill("sb-gradebook", 1, 4.4, 0.166, 2), bill("sb-gradebook", 0, 0.9, 0.166, 2));
+  const trovOn = { 4: 1.2 * 0.067, 2: 3.1 * 0.166, 1: 4.4 * 0.166, 0: 0.9 * 0.166 };
   for (let d = 0; d < 14; d++) {
-    const ours = Object.entries(trovOn).filter(([k]) => c.date(Number(k)) === c.date(d)).reduce((a, [, v]) => a + v, 0);
+    const ours = trovOn[d] ?? 0;
     const other = [0.42, 0, 1.1, 0.08, 0, 0, 2.3, 0.9, 0, 0.15, 0, 0.6, 0, 0][d];
-    s.push(insert("sandbox_account_daily", { day: c.date(d), sandboxes: (ours ? 1 : 0) + (other ? 3 : 0), cpu_s: 0, ram_gib_s: 0, disk_gib_s: 0, price_usd: +(ours + other).toFixed(4), synced_at: c.days(0.02) }, "INSERT OR REPLACE"));
+    s.push(insert("sandbox_account_daily", { day: c.date(-d), sandboxes: (ours ? 1 : 0) + (other ? 3 : 0), cpu_s: 0, ram_gib_s: 0, disk_gib_s: 0, price_usd: +(ours + other).toFixed(4), synced_at: c.days(0.02) }, "INSERT OR REPLACE"));
   }
+  // 0092_sandbox_reservations: the slot of a create that died two days ago. Older than five minutes, so it counts
+  // toward nothing and the next sandbox_create removes it.
+  s.push(insert("sandbox_reservations", { org_id: O, id: `${DEV}-rsv-stale`, created_at: c.days(2) }));
   const sbEvent = (sandbox, at, actor, source, tool, subject, extra = {}) =>
     insert("sandbox_events", { org_id: O, sandbox_id: `${DEV}-${sandbox}`, at, actor, source, tool, subject, result: "", exit_code: null, ms: null, failed: 0, output: null, ...extra });
   s.push(sbEvent("sb-gradebook", c.days(1.5), JOSE, "agent", "sandbox_create", `from ${WEB}`, { result: "started", ms: 6200 }));

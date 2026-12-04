@@ -4,13 +4,14 @@
 // window already ran for them), render, drop nulls, then skip or send.
 import type { NotificationKind, RunCadence, Section, Window } from "@shared/notifications";
 import { type TenantContext, run, nowIso } from "../data/sql";
-import { type PlatformContext, all as platformAll } from "../data/platform-sql";
+import { type PlatformContext, all as platformAll, first as platformFirst } from "../data/platform-sql";
 import { REGISTRY } from "./registry";
 import { loadOnlyWhenNeeded, loadPolicies, loadPrefs, selectKinds } from "./resolve";
 import { needsMe } from "./renderers/my-work";
 import { computeWindow } from "./window";
 import { assembleMessage } from "./assemble";
 import type { Delivery } from "./delivery";
+import { MAIL_ERROR_CHARS } from "./resend";
 import { loadSettings } from "./cron";
 
 export interface DeliverOptions {
@@ -106,7 +107,7 @@ export async function deliverRow(ctx: TenantContext, row: ClaimedRow, opts: Deli
       ({ sections, rendered } = await renderSections(ctx, row.login, row.kinds, row.window));
     }
   } catch (e) {
-    await setStatus(ctx, row.key, { status: "failed", error: `render: ${String((e as Error)?.message ?? e)}` });
+    await setStatus(ctx, row.key, { status: "failed", error: `render: ${String((e as Error)?.message ?? e)}`.slice(0, MAIL_ERROR_CHARS) });
     return "failed";
   }
 
@@ -121,7 +122,9 @@ export async function deliverRow(ctx: TenantContext, row: ClaimedRow, opts: Deli
     await setStatus(ctx, row.key, { status: "sent", kinds: rendered, resend_id: id, sent_at: nowIso() });
     return "sent";
   } catch (e) {
-    await setStatus(ctx, row.key, { status: "failed", kinds: rendered, error: `send: ${String((e as Error)?.message ?? e)}` });
+    // The delivery has already scrubbed the provider key out of what it throws (resend.ts `resendDelivery`): the
+    // cut comes second (invariant 12), as on an invitation's `mail_error`.
+    await setStatus(ctx, row.key, { status: "failed", kinds: rendered, error: `send: ${String((e as Error)?.message ?? e)}`.slice(0, MAIL_ERROR_CHARS) });
     return "failed";
   }
 }
@@ -131,14 +134,43 @@ export const outboxKey = (ctx: TenantContext, login: string, cadence: string, wi
   `${ctx.orgId}:${login}:${cadence}:${windowId}`;
 
 
-/** A digest's recipients — the org's MEMBERS with an address on file who have not unsubscribed — in handle order. */
+/**
+ * WHERE one org's mail for a person goes — the digest, its retry, a test send, and what Settings shows as the
+ * address. A SQL expression over `persons p`, with the org bound ONCE where it stands (0093_email_provenance):
+ *   · `persons.email`, when it is the person's OWN (they typed it, or a sign-in provider gave it:
+ *     `email_set_by_org IS NULL`) or THIS org's admin typed it (`email_set_by_org` is this org);
+ *   · otherwise — another org's admin typed it, or one of an org that is gone or unknown (`''`) — the person's
+ *     newest provider-VERIFIED address (`identities.verified_email`, what the welcome mail goes to), or none.
+ * So the address an org's admin typed for a member only ever receives THAT org's mail: the rule
+ * `PUT …/persons/:handle` checks when the address is written ("one org's admin could redirect another org's mail")
+ * is held here at every send, whatever orgs the person joined or left since (security audit 1203, AUD-T3-03).
+ */
+export const ORG_ADDRESS = `CASE WHEN p.email_set_by_org IS NULL OR p.email_set_by_org = ? THEN p.email
+         ELSE (SELECT d.verified_email FROM identities d WHERE d.person = p.handle AND d.verified_email IS NOT NULL ORDER BY d.linked_at DESC LIMIT 1) END`;
+
+/** `handle`'s address for THIS org's mail (`ORG_ADDRESS`) and their unsubscribe flag — null when they are not a
+ *  member of the org. `email` is null when the org's mail has nowhere to go. */
+export function orgAddressOf(p: PlatformContext, orgId: string, handle: string): Promise<{ handle: string; email: string | null; email_unsubscribed: number } | null> {
+  return platformFirst<{ handle: string; email: string | null; email_unsubscribed: number }>(
+    p,
+    `SELECT p.handle, NULLIF(${ORG_ADDRESS}, '') AS email, p.email_unsubscribed
+       FROM persons p JOIN memberships m ON p.handle = m.user_id AND m.org_id = ?
+      WHERE p.handle = ?`,
+    orgId, orgId, handle
+  );
+}
+
+/** A digest's recipients — the org's MEMBERS with an address for this org's mail (`ORG_ADDRESS`) who have not
+ *  unsubscribed — in handle order. */
 function recipientRows(p: PlatformContext, orgId: string): Promise<Recipient[]> {
   return platformAll<Recipient>(
     p,
-    `SELECT p.handle AS github_login, p.email
-       FROM persons p JOIN memberships m ON p.handle = m.user_id AND m.org_id = ?
-      WHERE p.email IS NOT NULL AND p.email != '' AND p.email_unsubscribed = 0 ORDER BY p.handle`,
-    orgId
+    `SELECT github_login, email FROM (
+       SELECT p.handle AS github_login, ${ORG_ADDRESS} AS email
+         FROM persons p JOIN memberships m ON p.handle = m.user_id AND m.org_id = ?
+        WHERE p.email_unsubscribed = 0)
+      WHERE email IS NOT NULL AND email != '' ORDER BY github_login`,
+    orgId, orgId
   );
 }
 
@@ -148,8 +180,8 @@ export async function digestRecipients(p: PlatformContext, orgId: string): Promi
 }
 
 /**
- * `p` reads the people:the org's MEMBERS with an address on file who have not unsubscribed (the
- * unsubscribe is global — one click stops every org's mail). Everything else is `ctx`'s org.
+ * `p` reads the people:the org's MEMBERS with an address for this org's mail (`ORG_ADDRESS`) who have not
+ * unsubscribed (the unsubscribe is global — one click stops every org's mail). Everything else is `ctx`'s org.
  */
 export async function runDigest(ctx: TenantContext, p: PlatformContext, cadence: RunCadence, now: Date, opts: RunOptions): Promise<RunReport> {
   const registry = opts.registry ?? REGISTRY;
@@ -159,7 +191,7 @@ export async function runDigest(ctx: TenantContext, p: PlatformContext, cadence:
   const report: RunReport = { window, eligible: 0, alreadyRan: 0, sent: 0, skipped: 0, failed: 0 };
 
   const policies = await loadPolicies(ctx);
-  // Eligibility is a hard gate above resolution: a member, an address on file, not unsubscribed.
+  // Eligibility is a hard gate above resolution: a member, an address for this org's mail, not unsubscribed.
   const recipients = await recipientRows(p, ctx.orgId);
 
   for (const who of recipients) {

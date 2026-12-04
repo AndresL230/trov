@@ -327,30 +327,69 @@ export async function runOp(d: Daytona, req: OpRequest): Promise<unknown> {
 // ── profile boots ────────────────────────────────────────────────────────────
 // A boot is ONE script, uploaded and run in the `trov-boot` session. It writes one line per step to
 // ~/.trov/boot.tsv (index, exit code, milliseconds), each step's output to ~/.trov/step-<i>.log, and
-// ~/.trov/boot.done ("ready" or "failed") at the end; it stops at the first failing step. The clone URL
-// may carry a short-lived token: the script deletes itself first, and the clone's remote is reset to the
-// clean URL, so the token is not left on the disk.
+// ~/.trov/boot.done ("ready" or "failed") at the end; it stops at the first failing step.
+//
+// A clone may come with a short-lived token. It is never an argument of a command (`ps` shows every process's
+// arguments, and `inspect` relays them) and never part of a URL (git keeps a clone's URL in .git/config and its
+// reflog): the script deletes itself first, holds the token in its own environment for the clone step only, and
+// git reads it through GIT_ASKPASS. When the clone is over, worked or not, the script ends the token at its
+// issuer (`revoke_url`) and drops it, so no later step and nothing the start command runs ever has it.
 
 export const BOOT_SESSION = "trov-boot";
 
 export interface BootPlan {
-  clone: { url: string; clean_url: string; branch: string } | null;
+  /** `url` carries no credential; `token` travels beside it. `revoke_url`: a DELETE there with the token as bearer ends it. */
+  clone: { url: string; branch: string; token?: string | null; revoke_url?: string | null } | null;
   setup: string[];
   start: { cmd: string; port: number | null } | null;
+}
+
+/** What a token may be made of: it is written into a shell word and a curl config line. */
+const TOKEN_RE = /^[A-Za-z0-9_.~+\/=-]{1,4096}$/;
+
+type ClonePlan = NonNullable<BootPlan["clone"]>;
+
+/**
+ * The clone as the script may use it: the URL WITHOUT a credential and the credential beside it. A credential in
+ * the URL itself (what Trov sent before `token`) is moved out, so nothing built from the answer can put one on a
+ * command line, whatever this file is handed.
+ */
+function cloneOf(c: ClonePlan): ClonePlan {
+  if (!/^https:\/\//.test(c.url)) throw new OpError("bad_request", "clone.url must be https");
+  let url = c.url;
+  let token = c.token ?? null;
+  try {
+    const u = new URL(url);
+    if (u.username || u.password) {
+      token ??= decodeURIComponent(u.password || u.username);
+      u.username = "";
+      u.password = "";
+      url = u.href;
+    }
+  } catch {
+    throw new OpError("bad_request", "clone.url must be a URL");
+  }
+  if (token !== null && !TOKEN_RE.test(token)) throw new OpError("bad_request", "clone.token is not a token");
+  const revoke = c.revoke_url ?? null;
+  if (revoke !== null && !/^https:\/\/[^\s'"\\]+$/.test(revoke)) throw new OpError("bad_request", "clone.revoke_url must be https");
+  return { url, branch: c.branch, token, revoke_url: token ? revoke : null };
 }
 
 function parseBoot(args: Record<string, unknown>): BootPlan {
   const c = args.clone as Record<string, unknown> | null | undefined;
   const clone = c && typeof c === "object"
-    ? { url: str(c, "url")!, clean_url: str(c, "clean_url")!, branch: str(c, "branch")! }
+    ? cloneOf({ url: str(c, "url")!, branch: str(c, "branch")!, token: str(c, "token", false), revoke_url: str(c, "revoke_url", false) })
     : null;
-  if (clone && !/^https:\/\//.test(clone.url)) throw new OpError("bad_request", "clone.url must be https");
   const setup = Array.isArray(args.setup) ? args.setup : [];
   if (!setup.every((x) => typeof x === "string")) throw new OpError("bad_request", "setup must be a list of commands");
   const s = args.start as Record<string, unknown> | null | undefined;
   const start = s && typeof s === "object" ? { cmd: str(s, "cmd")!, port: num(s, "port") ?? null } : null;
   return { clone, setup: setup as string[], start };
 }
+
+/** What GIT_ASKPASS runs: git asks it for the username, then the password. The token comes from the environment. */
+const ASKPASS = `case "$1" in Username*) echo x-access-token ;; *) printf '%s\\n' "$TROV_GIT_TOKEN" ;; esac`;
+const NO_CREDENTIAL = "No GitHub credential was sent with this clone. A private repository needs the organization's GitHub App installation to reach it.";
 
 export function bootScript(plan: BootPlan): string {
   const lines = [
@@ -365,8 +404,23 @@ export function bootScript(plan: BootPlan): string {
   ];
   let i = 0;
   if (plan.clone) {
-    const { url, clean_url, branch } = plan.clone;
-    lines.push(`step ${i++} ${shq(`git clone --depth 1 --branch ${shq(branch)} -- ${shq(url)} repo && git -C repo remote set-url origin ${shq(clean_url)}`)}`);
+    const { url, branch, token, revoke_url } = cloneOf(plan.clone);
+    // Never a prompt: a private repository without a credential fails the step with git's own sentence.
+    const clone = `GIT_TERMINAL_PROMPT=0 git clone --depth 1 --branch ${shq(branch)} -- ${shq(url)} repo`;
+    if (token) {
+      lines.push(
+        `export TROV_GIT_TOKEN=${shq(token)} GIT_ASKPASS="$T/askpass"`,
+        `printf '%s\\n' '#!/bin/sh' ${shq(ASKPASS)} > "$GIT_ASKPASS"; chmod 700 "$GIT_ASKPASS"`,
+        // The token on curl's stdin (`-K -`), not in its arguments. Best effort: without curl it lives out its hour.
+        `forget() { ${revoke_url ? `command -v curl > /dev/null 2>&1 && printf 'header = "Authorization: Bearer %s"\\n' "$TROV_GIT_TOKEN" | curl -s -m 10 -o /dev/null -X DELETE -K - ${shq(revoke_url)}; ` : ""}rm -f "$T/askpass"; unset TROV_GIT_TOKEN GIT_ASKPASS; }`,
+        // A failing step exits inside `step`: the trap ends the token then too.
+        "trap forget EXIT",
+        `step ${i++} ${shq(clone)}`,
+        "trap - EXIT; forget",
+      );
+    } else {
+      lines.push(`step ${i++} ${shq(`${clone} || { e=$?; echo ${shq(NO_CREDENTIAL)}; exit "$e"; }`)}`);
+    }
     lines.push('cd "$HOME/repo"');
   }
   for (const cmd of plan.setup) lines.push(`step ${i++} ${shq(cmd)}`);
@@ -390,10 +444,14 @@ export function parseBootTsv(tsv: string): { i: number; exit: number; ms: number
 const DAYTONA_PORTS = new Set([2280, 22220, 22221, 22222, 33333]);
 const INSPECT = 'df -k --output=used "$HOME" 2>/dev/null | tail -1; echo @@; ss -ltnH 2>/dev/null | awk \'{print $4}\'; echo @@; ps -eo args= 2>/dev/null | grep -v -e "^\\[" -e "^ps " -e "^bash -lc" -e "^/usr/local/bin/daytona" -e "^sleep " -e "^grep " | head -n 20';
 
+/** A process line is cut to what a screen shows by TROV, after it has scrubbed it (scrub before cut): this bound
+ *  only keeps the answer small, and is long enough that nothing shown is half a token. */
+const PROCESS_LINE_LIMIT = 2000;
+
 export function parseInspect(out: string): { disk_used_gib: number | null; ports: number[]; processes: string[] } {
   const [df = "", ss = "", ps = ""] = out.split("@@");
   const kb = Number(df.trim());
   const ports = [...new Set(ss.split("\n").map((l) => Number(l.trim().split(":").pop())).filter((p) => Number.isInteger(p) && p > 0 && !DAYTONA_PORTS.has(p)))].sort((a, b) => a - b);
-  const processes = ps.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => l.slice(0, 200));
+  const processes = ps.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => l.slice(0, PROCESS_LINE_LIMIT));
   return { disk_used_gib: Number.isFinite(kb) && df.trim() ? Math.round((kb / 1048576) * 10) / 10 : null, ports, processes };
 }

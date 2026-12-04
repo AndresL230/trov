@@ -29,7 +29,7 @@ import {
 } from "@shared/sandboxes-core";
 import {
   PROFILE_COLS, SandboxError, callRunner, deleteSandbox, liveSandboxRows, pollBoots, reconcileSandboxes, sandboxGate, sandboxPreviewUrl,
-  sandboxRules, sizeStmt, startSandbox, stopSandbox, type ProfileRow, type SandboxView,
+  sandboxRules, scrubOutput, sizeStmt, startSandbox, stopSandbox, type ProfileRow, type SandboxView,
 } from "../tools/sandboxes";
 import { drainBoots } from "./boot";
 import { runSeconds, type SandboxComputeView } from "@shared/sandbox-costs-core";
@@ -149,6 +149,15 @@ sandboxesApp.get(SANDBOXES_ROUTE, async (c) => {
   }
 });
 
+/** One line of a VM's process list, as every member may read it: a command line can hold a credential (a clone URL,
+ *  a database URL, a `Bearer` header), so it is scrubbed like a recorded command — and only THEN cut to the screen's
+ *  length (the runner sends more than is shown, so the cut never leaves half a token the scrub could not see). */
+const PROCESS_LINE = 200;
+const processLine = (line: unknown): string => {
+  const text = typeof line === "string" ? line : "";
+  return scrubOutput(text, [], Infinity).slice(0, PROCESS_LINE);
+};
+
 interface InspectView extends SandboxView {
   cpu?: number; memory_gib?: number; disk_gib?: number; auto_stop_minutes?: number | null; error?: string; disk_used_gib: number | null; ports: number[]; processes: string[];
 }
@@ -171,7 +180,7 @@ sandboxesApp.post(SANDBOXES_REFRESH_ROUTE, async (c) => {
     for (const s of sandboxes) {
       live[s.id] = {
         at, state: s.state, public: s.public, cpu: s.cpu ?? null, memory_gib: s.memory_gib ?? null, disk_gib: s.disk_gib ?? null,
-        disk_used_gib: s.disk_used_gib, auto_stop_minutes: s.auto_stop_minutes ?? null, ports: s.ports, processes: s.processes, error: s.error ?? null,
+        disk_used_gib: s.disk_used_gib, auto_stop_minutes: s.auto_stop_minutes ?? null, ports: s.ports, processes: (s.processes ?? []).map(processLine), error: s.error ?? null,
       };
     }
     return c.json({ at, live } satisfies SandboxRefreshAnswer);

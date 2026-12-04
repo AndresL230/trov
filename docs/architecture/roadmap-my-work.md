@@ -268,7 +268,10 @@ anytime in Org settings." (`sampleNote`; `HomeProps.sample`, from `MyOrg.sample`
   (↑ ↓, ↵, Tab flips to Ask Trov, Esc); empty, it offers Jump to. Ask Trov (only while Ask is on for the org and the
   person) posts a NEW Ask thread in the org's default mode and streams the answer under the bar with Ask's own
   contract — the byline, the cited items, Wrong? with Ask's three reasons (`POST /ask/messages/:id/wrong`), and
-  Continue in Trov (`#ask/<id>`). A stream that closes with no `done` is an error ("The answer stopped before it
+  Continue in Trov (`#ask/<id>`). The answer's words are drawn by Ask's own escape-first renderer (`answerProse`,
+  `ask-md.ts`: the parser and inline pass the conversation draws with), never the doc renderer: HTML a model wrote
+  is text, an image it wrote is a link that loads nothing, and a cited item is its title as text (`refsAsText`). A
+  stream that closes with no `done` is an error ("The answer stopped before it
   finished.", as Ask's `failTurn`), the words so far kept above it. ⌘K on Home focuses the bar, not the sidebar's box.
 - **Activity**: 7D / 30D / 90D (`segmented()`), each card the range's sum, its delta against the range before (more is
   green, fewer amber, the same muted) and one bar a day (a week on 90D). A figure not known is "—" and its card a

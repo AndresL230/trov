@@ -6,8 +6,13 @@ import type { Env } from "../env";
 import type { TenantContext } from "../data/sql";
 import { type PlatformContext, run as platformRun, nowIso } from "../data/platform-sql";
 import { type Delivery, localDelivery } from "./delivery";
+import { scrubbedMessage } from "../repo/gh-http";
 
 const RESEND_URL = "https://api.resend.com/emails";
+
+/** What a stored mail failure is cut to (`notification_outbox.error`, `org_invites.mail_error`,
+ *  `org_grants.mail_error`, `support_reports.mail_error`) — always AFTER the scrub in `resendDelivery`. */
+export const MAIL_ERROR_CHARS = 500;
 
 /** Bare address out of `Name <addr>` or `addr`. */
 export function bareAddress(from: string): string {
@@ -49,8 +54,20 @@ export function unsubscribeHeaders(unsubscribeUrl: string): Record<string, strin
   return { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
 }
 
+/**
+ * THE one place a failed send's text is built — and so the one place it is scrubbed. The key is the PLATFORM's
+ * (one Resend account for every org) and what this throws is stored and shown to an org's admin (the outbox, the
+ * invite row, a test send's answer), so every message leaves here with the key replaced by `[redacted]`: a
+ * provider's refusal, or a thrown `fetch`, may quote the request (and so the `authorization` header) back. A
+ * caller CUTS what it stores (`MAIL_ERROR_CHARS`) — after this, never before (invariant 12: scrub before any cut).
+ */
 export function resendDelivery(opts: { apiKey: string; from: string; fetchImpl?: typeof fetch }): Delivery {
   const fetchImpl = opts.fetchImpl ?? fetch;
+  const failure = (e: unknown, name?: string): Error => {
+    const err = new Error(scrubbedMessage(e, opts.apiKey));
+    if (name) err.name = name; // `TimeoutError` and the like stay tellable; the thrown object itself is never kept
+    return err;
+  };
   return {
     mode: "resend",
     async send(msg) {
@@ -58,19 +75,24 @@ export function resendDelivery(opts: { apiKey: string; from: string; fetchImpl?:
       // The caller's idempotency key (a digest's outbox key) rides as Resend's `Idempotency-Key`: a retry of a row whose
       // first send DID reach Resend (the Worker died before it recorded `sent`) is answered from that first send, never
       // delivered twice. Resend keeps a key for 24 hours and allows 256 characters.
-      const res = await fetchImpl(RESEND_URL, {
-        method: "POST",
-        headers: { authorization: `Bearer ${opts.apiKey}`, "content-type": "application/json", "idempotency-key": msg.idempotencyKey.slice(0, 256) },
-        body: JSON.stringify({
-          from: opts.from,
-          to: [msg.to],
-          subject: msg.subject,
-          html: msg.html,
-          text: msg.text,
-          ...(msg.replyTo ? { reply_to: oneLine(msg.replyTo) } : {}),
-          ...(headers ? { headers } : {}),
-        }),
-      });
+      let res: Response;
+      try {
+        res = await fetchImpl(RESEND_URL, {
+          method: "POST",
+          headers: { authorization: `Bearer ${opts.apiKey}`, "content-type": "application/json", "idempotency-key": msg.idempotencyKey.slice(0, 256) },
+          body: JSON.stringify({
+            from: opts.from,
+            to: [msg.to],
+            subject: msg.subject,
+            html: msg.html,
+            text: msg.text,
+            ...(msg.replyTo ? { reply_to: oneLine(msg.replyTo) } : {}),
+            ...(headers ? { headers } : {}),
+          }),
+        });
+      } catch (e) {
+        throw failure(e, e instanceof Error ? e.name : undefined);
+      }
       if (!res.ok) {
         let detail = "";
         let name = "";
@@ -84,7 +106,7 @@ export function resendDelivery(opts: { apiKey: string; from: string; fetchImpl?:
         // 409 `invalid_idempotent_request`: this key was already accepted with a different body — the retry re-rendered a
         // message Resend already has from the first attempt. That first send is the delivery; don't send it again.
         if (res.status === 409 && name === "invalid_idempotent_request") return { id: null };
-        throw new Error(`resend ${res.status}${detail ? `: ${detail}` : ""}`);
+        throw failure(`resend ${res.status}${detail ? `: ${detail}` : ""}`);
       }
       const data = (await res.json()) as { id?: string };
       return { id: data.id ?? null };

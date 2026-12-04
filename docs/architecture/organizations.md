@@ -308,7 +308,10 @@ The last owner can neither leave nor be demoted. Removing a member ends their ag
 organization at once — their tokens for it are revoked, and every connected app of theirs stops being able to
 act there (one that could act nowhere else is revoked) — and what they wrote stays. An Ask conversation they
 shared with the organization stops being readable there (they could no longer stop sharing it; `ask.md` › Sharing
-a conversation). An agent acts as the
+a conversation). A GitHub login an admin mapped to them (Unmatched logins) stops naming them on that organization's
+Repo dashboard and releases — it reads as the bare login again, and names them once more if they rejoin (the mapping
+is kept). An address that organization's admin typed for them stays on their row but no other organization's mail is
+sent to it (`notifications.md` › Address). An agent acts as the
 person whose connection it holds, in ONE of that person's organizations per call (`data-layer.md` § Bearer:
 the connection's current organization, or the one that has the repository it is working in connected), and
 may only write to tickets assigned to that person
@@ -477,7 +480,10 @@ with an `org_id` column that is not listed), then the global rows that point at 
 agent connection whose current organization this was, but which may also act in another, keeps working there
 (its current organization moves to the one it was allowed first); any other connection into it goes, with its
 tokens. Its members keep their accounts and their other organizations; a member left with none lands on the
-org picker. Its owner lands on the app with "The organization has been deleted." The slug is free again.
+org picker. A notification address this organization's admin typed for a member stays on the person's row, marked
+as typed by an organization that is gone (`persons.email_set_by_org = ''`): no organization's mail goes to it —
+their provider-verified address is used instead — until the person saves an address themself (`notifications.md` ›
+Address). Its owner lands on the app with "The organization has been deleted." The slug is free again.
 
 Deleting ONE PROJECT is not this: it is soft (its slug reserved) and takes the project's threads through Ask's thread
 deletion — `src/deletion/projects.ts`, `projects.md` › Deleting. An account's deletion drops the person's project

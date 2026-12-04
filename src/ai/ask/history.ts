@@ -88,10 +88,14 @@ export async function buildHistory(ctx: TenantContext, thread: ChatThreadRow, ro
       // An earlier attachment is one line; read_attachment reads it again.
       const att = c.attached?.length ? `\n\n(Attached then: ${c.attached.map((a) => `"${a.title}" (attachment id ${a.id})`).join(", ")} — call read_attachment to read one again.)` : "";
       const cmd = c.command ? `/${c.command} ` : "";
-      // Link notes that reached the thread with this question, fenced again (the words are the other side's).
-      const links = c.linkNotes?.length ? `${linkNotesText(nonce, c.linkNotes)}\n\n` : "";
       const by = r.asked_by ?? thread.handle;
-      const who = by.toLowerCase() === asker.toLowerCase() ? "" : `(Asked by @${by}, not the person asking now.) `;
+      const own = by.toLowerCase() === asker.toLowerCase();
+      // Link notes that reached the thread with this question, fenced again (the words are the other side's). Only
+      // for the person they were delivered to: a note is for the link's two people, so in a thread shared to
+      // continue, someone else's turn never carries the notes that came with another person's question
+      // (security audit 1203, AUD-T5-03).
+      const links = own && c.linkNotes?.length ? `${linkNotesText(nonce, c.linkNotes)}\n\n` : "";
+      const who = own ? "" : `(Asked by @${by}, not the person asking now.) `;
       msgs.push({ role: "user", content: [{ type: "text", text: `${pre}${who}${links}${cmd}${c.text ?? ""}${att}`.trim() || "(empty)" }] });
     } else {
       const text = (c.text ?? "").trim() || (r.stopped ? "(The answer was stopped before it said anything.)" : "(No answer.)");

@@ -17,7 +17,11 @@ agents is `docs/artifact-contract.md` (referenced by `AGENTS.md` and the `trov` 
 
 - **Kinds and storage**: text kinds `html` / `markdown` / `svg` / `mermaid` (≤ 750 KB of UTF-8, the `content`
   column in D1) and binary kinds `image` (png/jpeg/gif/webp only) / `pdf` / `file` (≤ 10 MB, R2 bucket
-  `ARTIFACTS_BUCKET` at `artifacts/<sha256>`, put with R2's own `sha256` check). `0030_artifacts`:
+  `ARTIFACTS_BUCKET` at `artifacts/<sha256>`, put with R2's own `sha256` check). A `file` keeps its declared
+  type only when it is on an ALLOWLIST of inert types (`FILE_TYPES` in `src/tools/artifacts.ts`: plain text, CSV,
+  markdown, JSON, zip / gzip / tar, the office documents); anything else is stored as `application/octet-stream`,
+  and `readRaw` applies the same list when it serves, so a version stored before the list is served by it too. A
+  `file` is always an attachment with `nosniff`. `0030_artifacts`:
   `artifact_pages` / `artifact_versions` (exactly one of `content` / `r2_key`) / `artifact_links` /
   `artifact_upload_tokens` / `artifacts_fts` (kept in sync by the repository, not triggers; bm25 like docs).
   The vocabulary, caps, status rules and wire DTOs live ONCE in `shared/artifacts-core.ts` (zod-free — the SPA
@@ -82,10 +86,16 @@ agents is `docs/artifact-contract.md` (referenced by `AGENTS.md` and the `trov` 
   only, nothing stored — a Worker cannot resolve DNS first, so rebinding is out of its reach).
 - **Two token-authenticated routes sit in `src/index.ts` BEFORE the session-gated app** (like `/u/`): the upload
   `PUT /api/artifacts/upload/:token` (`src/artifacts/upload.ts`: single use, 5 minutes, bound to principal /
-  page / kind / size / sha256; stored only as a hash; a length or hash mismatch leaves it retryable, and so does a
-  version that fails to land after the bytes reached R2 — the route frees those bytes first when nothing else holds
+  page / kind / size / sha256; stored only as a hash; its principal must still be a MEMBER of the org when it is used
+  (`memberHandle`, as a handoff's upload checks) — a person removed since the mint gets the unknown-token 404 on every
+  try and nothing is written; a length or hash mismatch leaves it retryable, and so does a
+  version that fails to land after the bytes reached R2. A refused body stores nothing: `putExact` holds the last
+  chunk back until the body has ended, so R2 never completes a put whose declared bytes are right but are followed by
+  more. When a version fails to land — or a refused body's put completed all the same — the route frees the bytes
+  first when nothing else holds
   them (`sweepR2`, checked while the token is still claimed, so it does not count itself; D1 decided, then R2), then
-  the claim is released; the same
+  the claim is released; a refusal that stored nothing does not sweep (the key may be another upload's, on its way to
+  a row); the same
   route takes doc-image tokens and a handoff's uploaded prompt, `handoffs-prompts.md`) and the
   agent download `GET /api/artifacts/download/:token` (`src/artifacts/download.ts`: stateless HMAC over
   {handle, page, version, exp} keyed from COOKIE_SECRET with its own purpose label, 5 minutes, reusable, the
@@ -109,7 +119,9 @@ agents is `docs/artifact-contract.md` (referenced by `AGENTS.md` and the `trov` 
   different `Cookie` and goes back to the Worker). Also: a change to the served headers (`RAW_CSP_*`) or to
   `HEIGHT_SCRIPT` does not reach a cached copy — to make one land everywhere, change the SPA's raw URL too (e.g. a
   query parameter in `rawUrl`), which misses the old entries. The SPA frames html as `<iframe src="/raw/…" sandbox="allow-scripts">` — never `srcdoc`, never
-  `allow-same-origin` — and inlines svg ONLY through `sanitizeSvg` (DOMPurify, `web/src/markdown.ts`).
+  `allow-same-origin` — and inlines svg ONLY through `sanitizeSvg` (DOMPurify, `web/src/markdown.ts`; the app's one sanitizer config over
+  the SVG profile, so no `data-*`, no `<style>` sheet and no `style` attribute survive — presentation attributes do;
+  `web-ui.md` › What a body may carry).
   A mermaid page is drawn in the SPA itself (`renderPendingMermaid`, `securityLevel: "strict"`) by the `mermaid`
   npm dependency, pinned to an EXACT version in `package.json` and loaded with a dynamic `import()`: Vite splits it
   into its own chunks on Trov's origin, fetched the first time a diagram opens, never in the main bundle. No CDN
@@ -165,8 +177,10 @@ in `shared/doc-images.ts` (`scanDocImages`, zod-free); the repository is `src/to
   plus `upload_url` / `expires_at` when the bytes are not stored yet (`uploaded: true` = no PUT, no token).
   The PUT is the SAME route, `PUT /api/artifacts/upload/<token>`: `consumeDocImageToken` claims a
   `doc_image_upload_tokens` token (single use, 5 minutes, hash-only, bound to principal + sha + size + type)
-  and returns `null` for any other token, which then goes to artifacts. R2's own sha256 check; a mismatch
-  releases the claim for a retry.
+  and returns `null` for any other token, which then goes to artifacts. Like the artifact token, it works only
+  while its principal is still a member of the org (else the unknown-token 404, nothing stored). The bytes go
+  through the same `putExact` with R2's own sha256 check; a mismatch stores nothing (the route passes the same
+  `sweepR2` cleanup for a refused body whose put completed all the same) and releases the claim for a retry.
 - **The gate** (`docImageProblems`, first in `ingestDocProposal`) — see Core invariant. `/api/docs/propose`
   answers a refusal with 400; triage assign throws it.
 - **Serving**: `GET /img/<sha>` on the session-gated app — `nosniff`, `default-src 'none'; sandbox`,

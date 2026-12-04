@@ -5,11 +5,11 @@
 // ONE entry point for a write path: `requirePlan(ctx, limit, adding)`. It reads the org's plan and its
 // current use and throws `PlanLimitError` when shared/plans.ts `planRefusal` says no. A CAPABILITY a plan
 // may not include is the other question, `requireFeature(ctx, feature)` — `PlanFeatureError` when no.
-import { type TenantContext, first } from "../data/sql";
+import { type TenantContext, first, run } from "../data/sql";
 import { aiKeySet } from "../data/context";
 import { FREE_PLAN, LIMIT_KEYS, monthStartDay, planRefusal, overLimits, planDef, planFeatureRefusal, resolveEntitlements, type FeatureKey, type LimitKey, type OrgPlanView } from "@shared/plans";
 import { AI_RUN_METRIC_GLOB, METRIC_AI_CHAT, METRIC_AI_SUGGEST, METRIC_SUMMARY } from "../data/meter";
-import { PLAN_COLS, PlanFeatureError, assertWithinPlan, planOf, type OrgPlan, type OrgPlanRow } from "./state";
+import { PLAN_COLS, PlanFeatureError, PlanLimitError, assertWithinPlan, planOf, type OrgPlan, type OrgPlanRow } from "./state";
 import { nextMonthStart, type AiAllowanceKey } from "@shared/ai-core";
 
 /** The limits this file counts (everything but seats). */
@@ -19,6 +19,14 @@ export type TenantLimit = Exclude<LimitKey, "seats">;
 export async function planFor(ctx: TenantContext): Promise<OrgPlan> {
   return planOf(await first<OrgPlanRow>(ctx, `SELECT ${PLAN_COLS} FROM orgs WHERE id = ?`, ctx.orgId));
 }
+
+/** How long a `sandbox_create`'s reservation counts (0092_sandbox_reservations). A create asks Daytona and has its
+ *  answer within two minutes; a reservation older than this was left by a create that died, and counts no more. */
+export const SANDBOX_RESERVATION_MS = 5 * 60_000;
+export const sandboxReservationCutoff = (now: number = Date.now()): string => new Date(now - SANDBOX_RESERVATION_MS).toISOString();
+/** SQL: what counts toward `sandboxes`. Binds ?1 = the org, ?2 = `sandboxReservationCutoff()`. */
+const SANDBOXES_USED = `(SELECT COUNT(*) FROM org_sandboxes WHERE org_id = ?1 AND deleted_at IS NULL)
+        + (SELECT COUNT(*) FROM sandbox_reservations WHERE org_id = ?1 AND created_at >= ?2)`;
 
 // What counts toward each limit — the ONE definition (plans.md repeats it in words).
 const count = async (ctx: TenantContext, sql: string, ...params: unknown[]): Promise<number> => (await first<{ n: number }>(ctx, sql, ...params))?.n ?? 0;
@@ -54,8 +62,9 @@ const USE: Record<TenantLimit, (ctx: TenantContext, scope: LimitScope) => Promis
     ? count(ctx, `SELECT COUNT(*) AS n FROM project_pins WHERE org_id = ? AND project_id = ?`, ctx.orgId, scope.project)
     : count(ctx, `SELECT COALESCE(MAX(c), 0) AS n FROM (SELECT COUNT(*) AS c FROM project_pins pp JOIN projects p ON p.id = pp.project_id AND p.org_id = pp.org_id
                    WHERE pp.org_id = ? AND p.deleted_at IS NULL AND p.archived_at IS NULL GROUP BY pp.project_id)`, ctx.orgId),
-  // Sandboxes (0089_sandboxes): the org's sandboxes that are not deleted, by a person or by Daytona.
-  sandboxes: (ctx) => count(ctx, `SELECT COUNT(*) AS n FROM org_sandboxes WHERE org_id = ? AND deleted_at IS NULL`, ctx.orgId),
+  // Sandboxes (0089_sandboxes): the org's sandboxes that are not deleted, by a person or by Daytona — and each
+  // create still waiting for Daytona, which holds its slot from before it asked (0092_sandbox_reservations).
+  sandboxes: (ctx) => count(ctx, `SELECT ${SANDBOXES_USED} AS n`, ctx.orgId, sandboxReservationCutoff()),
 };
 
 /** Model calls for suggestions made for the org this calendar month (UTC). */
@@ -157,6 +166,47 @@ export const limitUse = (ctx: TenantContext, limit: TenantLimit, scope: LimitSco
 export async function requirePlan(ctx: TenantContext, limit: TenantLimit, adding = 1, scope: LimitScope = {}): Promise<void> {
   const [state, used] = await Promise.all([planFor(ctx), limitUse(ctx, limit, scope)]);
   assertWithinPlan(state, limit, used, adding);
+}
+
+/**
+ * `requirePlan(ctx, "sandboxes", 1)` for a create that is about to ask Daytona — which answers in up to 90 seconds,
+ * so a check alone would let every create that starts in that time pass. This TAKES the slot: the same check for the
+ * sentence, then ONE guarded INSERT whose condition is the same count (`SANDBOXES_USED`), so creates racing each
+ * other cannot all take the last slot (what `SEAT_FREE` is to seats, ./state.ts). Throws `PlanLimitError` when the
+ * org has no room. The slot is the row `id` in `sandbox_reservations`: the caller deletes it in the batch that
+ * writes the sandbox's own row, or when Daytona did not create one (src/tools/sandboxes.ts `createSandbox`).
+ */
+export async function reserveSandboxSlot(ctx: TenantContext, id: string, now: number = Date.now()): Promise<void> {
+  const cutoff = sandboxReservationCutoff(now);
+  const [state, used] = await Promise.all([planFor(ctx), count(ctx, `SELECT ${SANDBOXES_USED} AS n`, ctx.orgId, cutoff)]);
+  assertWithinPlan(state, "sandboxes", used, 1);
+  const cap = state.status === "canceled" ? 0 : resolveEntitlements(state.plan, state.overrides, state.members).sandboxes;
+  const took = await run(ctx,
+    `INSERT INTO sandbox_reservations (org_id, id, created_at)
+     SELECT ?1, ?3, ?4 WHERE ?5 IS NULL OR ${SANDBOXES_USED} < ?5`,
+    ctx.orgId, cutoff, id, new Date(now).toISOString(), cap);
+  // Another create took the last slot between the check and the INSERT: the refusal it would have read.
+  if ((took.meta?.changes ?? 0) !== 1) throw new PlanLimitError(planRefusal(state, "sandboxes", cap ?? used, 1)!);
+}
+
+/**
+ * `requirePlan(ctx, "ai_chat", adding)` for a question that is about to be answered — which takes the model seconds,
+ * so a check alone lets every question that starts in that time pass (security audit 1203, AUD-T5-04). This TAKES
+ * the units: ONE guarded upsert of the day's counter whose condition is the month's count itself (`AI_CHAT_USED`,
+ * read by THE cap test, `capReached`), so questions racing each other cannot together pass the allowance (what
+ * `reserveSandboxSlot` is to sandboxes). `state` is the plan the turn already read. False = no room: nothing was
+ * written, and the caller answers as capped. A question that turns out not to count gives its units back with
+ * `unmeterBy` (src/data/meter.ts: same actor, same instant).
+ */
+export async function takeAiChat(ctx: TenantContext, state: OrgPlan, actor: string, adding: number, now: Date = new Date()): Promise<boolean> {
+  const cap = state.status === "canceled" ? 0 : resolveEntitlements(state.plan, state.overrides, state.members).ai_chat;
+  const at = now.toISOString();
+  const took = await run(ctx,
+    `INSERT INTO org_usage_daily (org_id, day, metric, actor, count, last_at)
+     SELECT ?1, ?3, '${METRIC_AI_CHAT}', ?4, ?5, ?6 WHERE ?7 IS NULL OR (${AI_CHAT_USED}) + ?5 <= ?7
+     ON CONFLICT(org_id, day, metric, actor) DO UPDATE SET count = count + excluded.count, last_at = excluded.last_at`,
+    ctx.orgId, monthStartDay(now), at.slice(0, 10), actor, Math.round(adding), at, cap);
+  return (took.meta?.changes ?? 0) === 1;
 }
 
 /**

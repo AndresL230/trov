@@ -173,57 +173,70 @@ async function readCapped(res: Response): Promise<Uint8Array> {
 }
 
 /**
+ * A GET under the address guard, for ANY caller that fetches a URL somebody configured (the artifact fetch
+ * below; the health ping, src/repo/poll.ts): `redirect: "manual"`, and the URL and EVERY hop (≤
+ * `FETCH_MAX_REDIRECTS`) is vetted by `checkFetchUrl` BEFORE it is requested — the runtime never follows a
+ * redirect by itself, so no hop reaches an address the guard refuses. Returns the first answer that is not a
+ * redirect, and the URL that gave it. Throws `FetchUrlError`: bad_request (a refused URL or hop, too many
+ * redirects), bad_gateway (a redirect with no Location). A thrown `fetch` (network error, timeout) propagates
+ * as it is — the caller names it. `init.signal` bounds the whole walk, not one hop. The first request is for
+ * `url` as it was given (the very string the guard parsed); a hop is requested as the guard resolved it.
+ */
+export async function fetchChecked(url: string | URL, init: Omit<RequestInit, "redirect">, fetchImpl: typeof fetch = fetch): Promise<{ res: Response; url: URL }> {
+  let current = checkFetchUrl(url);
+  for (let hop = 0; ; hop++) {
+    const res = await fetchImpl(hop === 0 ? String(url) : current.toString(), { ...init, redirect: "manual" });
+    if (res.status < 300 || res.status >= 400) return { res, url: current };
+    const loc = res.headers.get("location");
+    await res.body?.cancel().catch(() => undefined);
+    if (!loc) throw new FetchUrlError("bad_gateway", `HTTP ${res.status} without a Location`);
+    if (hop >= FETCH_MAX_REDIRECTS) throw new FetchUrlError("bad_request", `more than ${FETCH_MAX_REDIRECTS} redirects`);
+    current = checkFetchUrl(loc, current);
+  }
+}
+
+/**
  * Fetch `url` under the guard and return it as an `ArtifactFetchDTO` (nothing is stored).
  * Throws `FetchUrlError`: bad_request (refused address / scheme / type, too many
  * redirects), too_large (> 750 KB, ARTIFACT_TEXT_CAP), bad_gateway (network error, timeout, non-2xx).
  */
 export async function fetchArtifactUrl(url: string, fetchImpl: typeof fetch = fetch): Promise<ArtifactFetchDTO> {
-  let current = checkFetchUrl(url);
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  for (let hop = 0; ; hop++) {
-    let res: Response;
-    try {
-      res = await fetchImpl(current.toString(), {
-        method: "GET",
-        redirect: "manual",
-        signal,
-        headers: { accept: "text/*, image/svg+xml, application/xhtml+xml;q=0.9, */*;q=0.1", "user-agent": "trov-artifact-fetch" },
-      });
-    } catch (e) {
-      const timedOut = signal.aborted || (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError"));
-      throw new FetchUrlError("bad_gateway", timedOut ? "the fetch timed out" : "the fetch failed");
-    }
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get("location");
-      await res.body?.cancel().catch(() => undefined);
-      if (!loc) throw new FetchUrlError("bad_gateway", `HTTP ${res.status} without a Location`);
-      if (hop >= FETCH_MAX_REDIRECTS) throw new FetchUrlError("bad_request", `more than ${FETCH_MAX_REDIRECTS} redirects`);
-      current = checkFetchUrl(loc, current);
-      continue;
-    }
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => undefined);
-      throw new FetchUrlError("bad_gateway", `the server answered HTTP ${res.status}`);
-    }
-    const contentType = (res.headers.get("content-type") ?? "").trim();
-    const base = contentType.split(";")[0].trim().toLowerCase();
-    if (!base || !isTextType(base)) {
-      await res.body?.cancel().catch(() => undefined);
-      throw new FetchUrlError("bad_request", `not a text document (${base || "no content type"})`);
-    }
-    let bytes: Uint8Array;
-    try {
-      bytes = await readCapped(res);
-    } catch (e) {
-      if (e instanceof FetchUrlError) throw e;
-      throw new FetchUrlError("bad_gateway", signal.aborted ? "the fetch timed out" : "the fetch failed");
-    }
-    return {
-      url: current.toString(),
-      content: new TextDecoder("utf-8").decode(bytes),
-      content_type: contentType,
-      size_bytes: bytes.byteLength,
-      kind: inferFetchedKind(contentType, current),
-    };
+  let res: Response;
+  let current: URL;
+  try {
+    ({ res, url: current } = await fetchChecked(url, {
+      method: "GET",
+      signal,
+      headers: { accept: "text/*, image/svg+xml, application/xhtml+xml;q=0.9, */*;q=0.1", "user-agent": "trov-artifact-fetch" },
+    }, fetchImpl));
+  } catch (e) {
+    if (e instanceof FetchUrlError) throw e;
+    const timedOut = signal.aborted || (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError"));
+    throw new FetchUrlError("bad_gateway", timedOut ? "the fetch timed out" : "the fetch failed");
   }
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new FetchUrlError("bad_gateway", `the server answered HTTP ${res.status}`);
+  }
+  const contentType = (res.headers.get("content-type") ?? "").trim();
+  const base = contentType.split(";")[0].trim().toLowerCase();
+  if (!base || !isTextType(base)) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new FetchUrlError("bad_request", `not a text document (${base || "no content type"})`);
+  }
+  let bytes: Uint8Array;
+  try {
+    bytes = await readCapped(res);
+  } catch (e) {
+    if (e instanceof FetchUrlError) throw e;
+    throw new FetchUrlError("bad_gateway", signal.aborted ? "the fetch timed out" : "the fetch failed");
+  }
+  return {
+    url: current.toString(),
+    content: new TextDecoder("utf-8").decode(bytes),
+    content_type: contentType,
+    size_bytes: bytes.byteLength,
+    kind: inferFetchedKind(contentType, current),
+  };
 }

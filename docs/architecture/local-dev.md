@@ -29,7 +29,9 @@ first `pnpm run dev` of a worktree: a fresh worktree opens to a populated My Wor
 and Repo with nothing else to do. To reuse another checkout's data instead, copy its `.wrangler/state` over before
 starting (the AI build's preview server does this: `cp -r <other>/.wrangler/state .wrangler/`).
 
-Open `http://localhost:8787/saplinglearn/` (the `team` scenario). `DEV_LOGIN` signs every request in as that person.
+Open `http://localhost:8787/saplinglearn/` (the `team` scenario). `DEV_LOGIN` signs every request in as that person
+— on a loopback http origin (`http://localhost:*`, `http://127.0.0.1:*`) and with no live Stripe key in `.dev.vars`,
+the rule below; anywhere else the variable signs nobody in.
 
 ## The scenarios
 
@@ -112,13 +114,24 @@ session cookie) for that person — not an auth class of its own (CLAUDE.md inva
 over `DEV_LOGIN` (`sessionGate`, `resolvePrincipalOrDev`), so the browser stays that person until `/auth/dev/out`,
 which drops the session and goes back to `DEV_LOGIN`'s. In production (no `DEV_LOGIN`) nothing changes.
 
-It is honoured only when ALL of these hold (`devSignInAllowed`), and is a bare 404 otherwise:
+It is honoured only when ALL of these hold (`devSignInAllowed`):
 
-- `DEV_LOGIN` is set (the local-only `.dev.vars` value — no `DEV_LOGIN`, and the session gate answers first: 401);
+- `DEV_LOGIN` is set (the local-only `.dev.vars` value);
 - the request came to a LOOPBACK http origin — `http://localhost:*` or `http://127.0.0.1:*`, what `wrangler dev`
   serves on (`src/platform/loopback.ts`, the rule of `LOCAL_UPSTREAM` and `LOCAL_AI_PREVIEW`); `http://[::1]` is not
-  one;
+  one, and neither is this machine's LAN address (a phone on the same network is not signed in);
 - the Worker holds no live Stripe key (`holdsLiveKey`).
+
+**`DEV_LOGIN` itself is held to the same three conditions** (`devLogin`, `src/auth/dev-signin.ts`; the audit's
+AUD-T2-01). It is the one function that turns the variable into a person, asked at all four places that sign a
+request in without a cookie: the session gate and `resolvePrincipalOrDev` (through `devLoginContext`, which
+`src/routes.ts` mounts before the gate and which leaves the answer on `c.var.devLogin` — `src/auth/principal.ts`
+never reads the variable, because the rule asks about the Stripe key and nothing `src/mcp.ts` reaches may import
+`src/billing/`), the OAuth consent page (`consentSession`) and the site's `/` (`carriesSession`: app shell or
+landing). So a Worker that holds `DEV_LOGIN` by mistake on a deployed origin, or beside a live Stripe key, signs
+nobody in: a request with no session cookie is the gate's ordinary 401, gets no consent form and sees the landing
+page. The dev sign-in routes then answer 401 to it like every other cookie route; their own bare 404 is what a
+person with a REAL session gets off loopback or beside a live key.
 
 ## To attack it, use the range
 

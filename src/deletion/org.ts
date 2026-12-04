@@ -186,6 +186,9 @@ export async function deleteOrganization(env: Env, p: PlatformContext, org: OrgT
     ...(subIds.length ? [stmt(p, `DELETE FROM billing_subscriptions WHERE subscription_id IN (${ph(subIds.length)})`, ...subIds)] : []),
     stmt(p, `DELETE FROM org_grants WHERE used_org = ?`, org.id),
     stmt(p, `DELETE FROM support_reports WHERE from_org = ?`, org.id),
+    // An address this org's admin typed for a member (0093_email_provenance) stays on the person's row, now marked
+    // as typed by an org that is gone (''): no other org's mail is ever sent to it (src/notifications/run.ts).
+    stmt(p, `UPDATE persons SET email_set_by_org = '' WHERE email_set_by_org = ?`, org.id),
     stmt(p, `DELETE FROM orgs WHERE id = ?`, org.id),
     // The one record that it happened: a platform row (the org is gone), its slug as the reference, and the
     // Stripe ids a refund or a dispute would be looked up by — never its content or its people.

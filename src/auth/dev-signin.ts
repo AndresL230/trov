@@ -4,9 +4,11 @@
 // callbacks do — after which the person is signed in like anyone else (CLAUDE.md invariant 8).
 //
 // Honoured only when ALL of these hold (`devSignInAllowed`), and answered with a bare 404 otherwise — so a deployed
-// Worker never even says the route exists:
+// Worker never even says the route exists (to a signed-in person; with no session the gate's 401 answers first, as
+// for every cookie route, because `DEV_LOGIN` signs nobody in where these do not hold either):
 //   • `DEV_LOGIN` is set — the local-only `.dev.vars` value that already makes `wrangler dev` sign everyone in as one
-//     seeded person (src/auth/principal.ts). This route only lets that local setup pick WHICH person;
+//     seeded person (src/auth/principal.ts, under these same three conditions: `devLogin` / `devLoginContext`
+//     below). This route only lets that local setup pick WHICH person;
 //   • the request came to a LOOPBACK http origin (`http://localhost:*`, `http://127.0.0.1:*` — what `wrangler dev`
 //     serves on; a deployed Worker is never reached there), the rule of every local stand-in (src/platform/loopback.ts);
 //   • the Worker holds no live Stripe key (`holdsLiveKey`): a Worker with one is, or talks to, production.
@@ -16,7 +18,7 @@
 //   GET  /auth/dev/out                   drops that session: back to DEV_LOGIN's person
 //
 // `npm run dev:as -- <handle>` prints the link (scripts/dev/as.mjs).
-import type { Context } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { Env } from "../env";
 import type { AppEnv } from "./principal";
 import { all, first } from "../data/platform-sql";
@@ -29,6 +31,25 @@ export function devSignInAllowed(env: Pick<Env, "DEV_LOGIN"> & LiveKeyEnv, reque
   const dev = typeof env.DEV_LOGIN === "string" ? env.DEV_LOGIN.trim() : "";
   return dev !== "" && loopbackOrigin(requestUrl) !== null && !holdsLiveKey(env);
 }
+
+/** The person `DEV_LOGIN` signs a request in as, or null. The ONE read of the variable as a sign-in: the session
+ *  gate and `resolvePrincipalOrDev` (through `devLoginContext` below), the OAuth consent page and the site's `/` all
+ *  ask here, so each holds the SAME three conditions as the dev sign-in routes (`devSignInAllowed`). On a deployed
+ *  origin, or beside a live Stripe key, the variable signs nobody in even if someone sets it (audit 1203,
+ *  AUD-T2-01). Pure. */
+export function devLogin(env: Pick<Env, "DEV_LOGIN"> & LiveKeyEnv, requestUrl: string): string | null {
+  return devSignInAllowed(env, requestUrl) ? (env.DEV_LOGIN as string).trim() : null;
+}
+
+/** `c.var.devLogin` for the session gate (src/auth/principal.ts): `devLogin`'s answer for this request, decided
+ *  once, before `sessionGate`. It lives here, not in principal.ts, because the rule asks about the Stripe key and
+ *  principal.ts is reachable from src/mcp.ts, which may not import src/billing/. Left unset when the answer is
+ *  nobody, so a gate mounted without this middleware fails closed. Refuses nothing itself. */
+export const devLoginContext: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const dev = devLogin(c.env, c.req.url);
+  if (dev) c.set("devLogin", dev);
+  return next();
+};
 
 interface PersonOrg { handle: string; name: string | null; slug: string | null; org: string | null; role: string | null }
 

@@ -191,6 +191,22 @@ the body the cache is keyed on; its On this page is `extractOutline` over the sa
 re-exports `slugifyHeading` for the heading ids.
 `sanitizeSvg` is not cached. Tests: `test/markdown-memo.test.ts`.
 
+**What a body may carry** (`markdown-lib.ts` `SANITIZE`; security audit 1203, AUD-T4-01). A body is agent-written and
+the app acts on what is in its DOM (a click on any `[data-act]` is dispatched, `main.ts`), so all three `sanitize`
+calls pass ONE config, never DOMPurify's default: no `data-*` attribute (`ALLOW_DATA_ATTR: false`; the one let back in,
+by exact name, is the tooltip `data-mtip`, which `tip.ts` sets as text and which dispatches nothing), no `<style>` and
+no `style` attribute, no `<form>`, `<button>`, `<select>`, `<textarea>`. A hook (`tidyElement`) keeps of a body's class
+names only the ones the renderer writes or reads (`bodyClasses`: `language-*`, `cnpy-doclink`, `cnpy-doclink-arch`,
+`is-broken` — an app class such as `cnpy-lightbox` would lay a link over the whole window), and of its inputs only a
+task list's box, as a disabled checkbox. What the renderer itself adds — a doc image's zoom button and its
+`data-act`, heading ids, the code and table wrappers — is added by `enhance`, AFTER sanitizing. `linkedBody` writes its
+links before it, so they use only those classes and `data-mtip`; the Archived mark's look is restated in `trov.css`
+(`.cnpy-doclink-arch > span`), because its inline style does not survive. `sanitizeSvg` passes the same rules over
+the SVG profile (`SANITIZE_SVG`): an SVG artifact drawn in the app keeps its presentation attributes (`fill`,
+`stroke`, `font-size`, gradients, filters) and loses an embedded `<style>` sheet and inline `style` attributes.
+Tests: `test/markdown-sanitize.test.ts` (the config, the hook, what `linkedBody` writes; marked and DOMPurify need a
+DOM the harness does not have).
+
 ## Help › What's new is its own chunk (`web/src/releases-lazy.ts`, `web/src/release-latest.ts`)
 
 `web/src/releases.ts` is every release's notes and patch lines — the largest module in the app, and every PR adds

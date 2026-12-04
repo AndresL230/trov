@@ -287,6 +287,10 @@
   two sandbox rules — `sandboxes.md`].
   Then `0091_sandbox_costs` [`sandbox_usage_daily` (what Daytona billed each sandbox per day), `sandbox_account_daily` (the
   whole account's bill), a sandbox's size and last state on `org_sandboxes` — `sandboxes.md` › Costs].
+  Then `0092_sandbox_reservations` [`sandbox_reservations`: the `sandboxes` slot a sandbox_create holds while it waits for
+  Daytona — `sandboxes.md` › Keeping the count honest].
+  Then `0093_email_provenance` [`persons.email_set_by_org`: who set a person's notification address, so an address
+  an org's admin typed receives only that org's mail — `notifications.md` › Address].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),

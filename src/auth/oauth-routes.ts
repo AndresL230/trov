@@ -13,6 +13,7 @@ import {
   AUTHORIZE_KEYS, canonicalAuthorizeQuery, checkAuthorizeRequest, issueAuthorization, issueRepoAuthorization, type AuthorizeCheck,
 } from "./oauth";
 import { readSessionCookie, getSessionUser, deleteSession, clearSessionCookie } from "./session";
+import { devLogin } from "./dev-signin";
 import { getPerson } from "./persons";
 import { hmacSeal, hmacUnseal, b64uEncode, b64uDecode } from "./crypto";
 import { errorPage, signInPage, consentPage, noOrgPage, defaultConsentChoice, type ConsentChoice } from "./oauth-pages";
@@ -84,9 +85,11 @@ function basicClientId(header: string | undefined): string | null {
 }
 
 /** The signed-in person for authorize. DEV_LOGIN mirrors sessionGate's local-dev
- *  bypass (inert in prod), so the flow can be exercised over `wrangler dev`. */
+ *  bypass, so the flow can be exercised over `wrangler dev` — and only there: `devLogin` answers for a loopback
+ *  http origin without a live Stripe key, so a deployed origin never issues a connection on the variable alone. */
 async function consentSession(c: Context<AppEnv>): Promise<{ id: string; handle: string } | null> {
-  if (c.env.DEV_LOGIN) return { id: "dev", handle: c.env.DEV_LOGIN };
+  const dev = devLogin(c.env, c.req.url);
+  if (dev) return { id: "dev", handle: dev };
   const id = await readSessionCookie(c, c.env.COOKIE_SECRET);
   if (!id) return null;
   const handle = await getSessionUser(c.var.p, id);

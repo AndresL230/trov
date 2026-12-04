@@ -3,6 +3,7 @@ import { env } from "cloudflare:test";
 import { Hono } from "hono";
 import { app } from "../src/routes";
 import { sessionGate, type AppEnv } from "../src/auth/principal";
+import { devLoginContext } from "../src/auth/dev-signin";
 import type { Env } from "../src/env";
 import {
   hasRole, isSuperadmin, requireRole, requireSuperadmin, resolveSoleTenant, resolveTenant, RoleError,
@@ -175,6 +176,7 @@ describe("the gates", () => {
 
   it("tenantGate on the session gate's merged read: every case answers as the two separate reads did, in ONE statement", async () => {
     const t = new Hono<AppEnv>();
+    t.use("*", devLoginContext); // as src/routes.ts mounts it: DEV_LOGIN's rule, read by the session gate (the last case below)
     t.use("*", sessionGate);
     t.use("/api/o/:slug/*", tenantGate);
     t.get("/api/o/:slug/whoami", (c) => c.json({ orgId: c.var.ctx.orgId, userId: c.var.ctx.userId, role: c.var.ctx.role, via: c.var.ctx.via }));
@@ -224,7 +226,8 @@ describe("the gates", () => {
     await env.DB.prepare(`INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('meilin', '2026-01-01T00:00:00Z', 'test')`).run();
     expect(await ask("/api/o/acme/whoami", meilin)).toEqual(notFound);
 
-    // DEV_LOGIN: no session is read, so there is no hint — the gate reads the membership itself.
+    // DEV_LOGIN (on a loopback http origin, which a request with no host of its own is): no session is read, so
+    // there is no hint — the gate reads the membership itself.
     expect(await ask("/api/o/saplinglearn/whoami", null, { ...e, DEV_LOGIN: "jose-a" } as Env)).toEqual([200, { orgId: ORG_A, userId: "jose-a", role: "admin", via: "session" }]);
     expect(queries).toHaveLength(1);
     expect(await ask("/api/o/acme/whoami", null, { ...e, DEV_LOGIN: "jose-a" } as Env)).toEqual(notFound);

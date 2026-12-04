@@ -16,6 +16,8 @@ import { APP_SHELL_PATH, DOCS_HOME, NOT_FOUND_PAGE, SITE_ORIGIN, SITE_PAGES, sit
 import { SOURCE_PATH, sourceUrl } from "@shared/legal-core";
 import { SESSION_COOKIE } from "./auth/session";
 import { ONBOARD_COOKIE } from "./auth/onboard";
+import { devLogin } from "./auth/dev-signin";
+import type { LiveKeyEnv } from "./billing/config";
 import type { Env } from "./env";
 
 export const ROBOTS_TAG = "noindex";
@@ -140,9 +142,10 @@ export async function assetPage(request: Request, env: Env, url: URL, path: stri
 }
 
 /** Is this request (probably) signed in — does it carry a session, or a sign-up in progress? Presence
- *  only, see the header. The local DEV_LOGIN bypass needs no cookie, so with it set every `/` is the app. */
-export function carriesSession(request: Request, env: Pick<Env, "DEV_LOGIN">): boolean {
-  if (env.DEV_LOGIN) return true;
+ *  only, see the header. The local DEV_LOGIN bypass needs no cookie, so where it signs a request in (`devLogin`:
+ *  a loopback http origin, no live Stripe key — the session gate's own rule) every `/` is the app. */
+export function carriesSession(request: Request, env: Pick<Env, "DEV_LOGIN"> & LiveKeyEnv): boolean {
+  if (devLogin(env, request.url) !== null) return true;
   const cookie = request.headers.get("cookie") ?? "";
   return [SESSION_COOKIE, ONBOARD_COOKIE].some((name) => new RegExp(`(?:^|;)\\s*${name}=[^;]`).test(cookie));
 }

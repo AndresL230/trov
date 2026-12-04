@@ -84,7 +84,7 @@ for an organization whose admin turned them on, in the background, each request 
 | `GOOGLE_CLIENT_ID` | secret | the Google OAuth client id (the second sign-in provider) | `/auth/google/login` answers 503 |
 | `GOOGLE_CLIENT_SECRET` | secret | its client secret | the redirect still happens, the exchange fails and `/auth/google/callback` 401s `exchange_failed` |
 | `COOKIE_SECRET` | secret | the HMAC key for the session cookie, the sealed onboarding / OAuth-transaction cookies, the unsubscribe token (`/u/…`), artifact download links, and the hashed client address of a signed-out support report | no session can be made or read |
-| `DEV_LOGIN` | local only (`.dev.vars`) | bypasses OAuth and acts as this seeded user; with it set, `/` is the app shell, never the prerendered landing. A session cookie wins over it, which is how the local dev sign-in (`/auth/dev/as`, `pnpm run dev:as`) switches person — `local-dev.md` | — never set in production |
+| `DEV_LOGIN` | local only (`.dev.vars`) | bypasses OAuth and acts as this seeded user; where it does, `/` is the app shell, never the prerendered landing. Honoured only for a request to a loopback `http://` origin and never beside a live Stripe key (`devLogin`, `src/auth/dev-signin.ts` — the dev sign-in's own rule), so on a deployed origin it signs nobody in even if it is set. A session cookie wins over it, which is how the local dev sign-in (`/auth/dev/as`, `pnpm run dev:as`) switches person — `local-dev.md` | — never set in production |
 
 ### The GitHub App (`github-app.md`)
 

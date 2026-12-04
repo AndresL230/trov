@@ -1,8 +1,8 @@
 // Every request Trov makes to GitHub ABOUT the App (docs/architecture/github-app.md): as the App itself
 // (a JWT — read one installation, mint its token), as an installation (list its repositories), and as
 // the user who is connecting it (which installations can this account reach, and which of one's
-// repositories it can read). Reads only — and one DELETE: the connecting user's token, revoked when the
-// connect flow is done with it.
+// repositories it can read). Reads only — and two DELETEs: the connecting user's token, revoked when the
+// connect flow is done with it, and a sandbox boot's clone token that could not be handed over.
 //
 // No D1, no secrets module: this file knows GitHub, not orgs. Nothing here logs, and no result carries
 // upstream text — GitHub's answer is reduced to a status and a FIXED phrase, because an error body may
@@ -145,6 +145,11 @@ export const READ_PERMISSIONS: TokenPermissions = {
 
 /** A token to READ `owner/repo`: that repository alone, with `READ_PERMISSIONS`. */
 export const repoScope = (fullName: string): TokenScope => ({ repository: fullName.slice(fullName.indexOf("/") + 1), permissions: READ_PERMISSIONS });
+
+/** What a `git clone` needs and nothing more: the code of that ONE repository (Contents; Metadata comes with every
+ *  token). For a token that LEAVES Trov — a sandbox boot's clone runs inside a VM the org's agents drive
+ *  (docs/architecture/sandboxes.md › Boot) — so it reads no issue, pull request, Actions log, check or deployment. */
+export const cloneScope = (fullName: string): TokenScope => ({ repository: fullName.slice(fullName.indexOf("/") + 1), permissions: { metadata: "read", contents: "read" } });
 
 /** A token for a call about the installation ITSELF — `GET /installation/repositories` (the picker, Test
  *  connection, the connect flow's no-escalation check). It has to span the installation, or the list
@@ -372,6 +377,26 @@ export async function countInstallationRepos(installationToken_: string, fetchIm
 // ── the connecting user's token, when the flow is done with it ───────────────
 
 const REVOKE_TIMEOUT_MS = 5_000;
+
+/** Where ONE installation token is ended, authenticated by that token itself (`DELETE`, GitHub answers 204). */
+export const INSTALLATION_TOKEN_URL = `${API}/installation/token`;
+
+/**
+ * `DELETE /installation/token` — end ONE installation token now instead of in an hour. Only for a token that was
+ * minted for a single use and is NOT in the isolate's cache (a sandbox boot's clone token): ending a cached one
+ * would cost Trov's own reads a 401. Best effort: true when GitHub said it is gone (204), false for anything
+ * else, never a throw — and nothing of the request is logged or returned.
+ */
+export async function revokeInstallationToken(token: string, fetchImpl?: typeof fetch): Promise<boolean> {
+  try {
+    if (!token) return false;
+    const res = await pick(fetchImpl)(INSTALLATION_TOKEN_URL, { method: "DELETE", headers: headers(token), signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS) });
+    await res.body?.cancel().catch(() => undefined);
+    return res.status === 204;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * `DELETE /applications/{client_id}/token` — revoke ONE user access token (HTTP Basic: the App's client

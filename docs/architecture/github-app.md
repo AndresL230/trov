@@ -258,6 +258,12 @@ shows one sentence (`connectNoticeCopy`) and rewrites the address bar.
   scope share one mint, and a token minted for one repository is never handed to a read of another.
   Never in D1, never logged. A 401 on a read made with it forgets THAT token; the next use mints again.
   The binding ending, a suspension or `new_permissions_accepted` forgets every token of the installation.
+- **A sandbox boot's clone token** (`credential.ts` `resolveCloneCredential`, `sandboxes.md` › Boot) is the one
+  installation token that leaves Trov: a mint of its own for `cloneScope` (the one repository, Contents and
+  Metadata), **never cached** and never the cached read token, under the same installation rule and the same
+  access rule as a read — and with NO fallback to the stored `github_token`. The boot script ends it when the
+  clone is over; `revokeInstallationToken` (`DELETE /installation/token`, the token as bearer) ends one whose boot
+  could not be started.
 - **The credential order** (`credential.ts` `resolveGithubCredential`): (a) the org's live, unsuspended
   installation — for a repository its account owns and no other org holds through the App; (b) the org's stored `github_token`. It throws for an MCP (bearer) context and for
   a member, like `getSecret`. `githubCredentialSource` answers WHERE that order would get it from
@@ -284,6 +290,7 @@ shows one sentence (`connectNoticeCopy`) and rewrites the address bar.
 | Ask Trov's GitHub tools (`src/repo/ask-github.ts`, `ask.md` › GitHub; only while the org's GitHub lookups switch is on) — resolved as the org's system tenant (`jobTenant`), once per repository per answer | the ONE connected repository the call names (any of the org's `org_repos`, not only the primary) | the same | per (installation, repository) — the primary's is the reconcile's entry |
 | The org image's import (`GET /users/{owner}`) | the primary repository | the same — it rides the reconcile's unit and uses that unit's token. The lookup needs no permission; a second, Metadata-only token would add a mint an hour and take nothing away from what the isolate already holds | the same entry |
 | The repository picker and its re-marking (`visibleRepos`), Test connection, the connect flow's no-escalation check — `GET /installation/repositories` | none: the list has to span the installation (a token narrowed to repositories lists only those) | Metadata only (`INSTALLATION_SCOPE`) — it can read no code, pull request or issue | yes, per installation |
+| A sandbox profile's boot (`src/sandboxes/boot.ts`) — `resolveCloneCredential({ repo })`; the token is used by `git clone` inside the VM, not by Trov | the profile's repository | Metadata, Contents (`cloneScope`) | **no**: one mint per boot, ended after the clone |
 
 GitHub refuses a mint that asks for a permission the App was not granted, so `READ_PERMISSIONS` is
 exactly the App's registered repository permissions. Adding a reader that needs another means adding it

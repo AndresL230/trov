@@ -9,7 +9,7 @@ import type { HomeRange } from "@shared/home-core";
 import { markShape, aiMark, stateMark, type MarkShape } from "./marks";
 import { segmented } from "./segmented";
 import { esc, attr } from "./ui";
-import { renderMarkdown } from "./markdown";
+import { answerProse } from "./ask-md";
 import { ASK_WRONG_LABELS, ASK_WRONG_REASONS, type RefView } from "@shared/ai-ask-core";
 
 /** A mark: a shape in a tone (marks.ts), as the design's status marks. */
@@ -176,7 +176,9 @@ export function homeAnswerView(a: HomeAnswerView): string {
     : a.phase === "error" && !a.text
       ? err
       // An answer cut off part-way keeps its words and says it stopped (Ask does the same).
-      : `<div class="hm-ans-text">${renderMarkdown(refsAsText(a.text, a.cites))}${a.phase === "streaming" ? `<span class="hm-caret" aria-hidden="true"></span>` : ""}</div>${a.phase === "error" ? err : ""}`;
+      // Ask's own renderer (ask-md.ts `answerProse`), never the doc renderer: a model's words are escaped
+      // first here too, so its HTML is text and an image it wrote is never loaded.
+      : `<div class="hm-ans-text">${answerProse(refsAsText(a.text, a.cites), a.phase === "streaming")}${a.phase === "streaming" ? `<span class="hm-caret" aria-hidden="true"></span>` : ""}</div>${a.phase === "error" ? err : ""}`;
   const src = a.cites.slice(0, 6).map((c) => c.href
     ? (/^https?:/i.test(c.href)
       ? `<a class="hm-src" href="${attr(c.href)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a>`

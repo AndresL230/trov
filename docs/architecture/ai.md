@@ -301,7 +301,8 @@ the plan, `orgs.ai_automation` and the month's `ai_run:*` — gives `off` when t
   `resolveEntitlements` multiplies the plan's per-seat amount by the PAID seats (the org's `seats` override, a paid
   Pro org's) or, with no paid-seat count (a gifted Pro), by the org's members, at least 1 (`PLAN_COLS` reads
   `plan_members`) — never the plan's 50-seat most — at read time, so `planRefusal` and every screen see the org's whole cap. An override of
-  `ai_chat` itself is the whole cap, never multiplied. Ask writes the metric BEFORE each answer (`ask.md`). **Not
+  `ai_chat` itself is the whole cap, never multiplied. Ask writes the metric BEFORE each answer, with ONE conditional write that succeeds only under the allowance
+  (`takeAiChat`, `src/plans/gate.ts`; `ask.md`). **Not
   listed**, like `ai_runs`.
 - **The switches** — `orgs.ai_automation` (0055, default on): every AI feature, Sift and PR / issue summaries included. And
   `orgs.ai_chat_auto` (0058, default on): whether Ask Trov's Auto mode (writes run without a Confirm card, with Undo)
@@ -462,6 +463,13 @@ push, PR opened, run, check or deploy by that login), which closes 45 minutes af
    number in the summary or brief that the input does not write (a sha's digits do not count); at least ONE cite
    that was in the input (the rest dropped). Over-length is discarded, never cut. An optional field with an
    invented number is dropped alone. A refusal or `max_tokens` is no answer: nothing is written, the scope fails.
+   Every field it keeps is cleaned first (`publishable`: `cleanLine`, then no Markdown image, a link reduced to its
+   words, nothing left that could open a tag) — the entry's body is drawn as Markdown, so what the model wrote
+   reaches it as plain words. The burst's text (commit subjects, PR titles: anyone who can push or open a PR writes
+   them) goes to the model between `<burst NONCE>` markers: the job passes a random per-call nonce
+   (`digestPrompt(input, newNonce())`), and the nonce and anything that reads as a burst marker are cut from the
+   data, so the data cannot close its own block. The nonce-less form is what `checkDigest` grounds numbers against
+   and what the recorded evals are keyed on.
 5. **The write** (`writeDigest`): the server renders the body in the record-session format (`**What** …`, then
    "Written by Trov from N commits in <repo>. Not reviewed by a person.") and `artifacts` from the kept cites,
    and calls **`ingestFeedEntry(ctx, entry, "trov", ledger, { model, subject })`** — THE GATE, the one author

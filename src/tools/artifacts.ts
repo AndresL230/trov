@@ -46,6 +46,7 @@ import {
   type CreateTextArtifactInput, type PatchArtifactInput, type UploadTicketInput,
 } from "@shared/artifacts";
 import { requirePlan } from "../plans/gate";
+import { memberHandle } from "../auth/persons";
 import type { ArtifactLinkRow, ArtifactPageRow, ArtifactUploadTokenRow, ArtifactVersionRow } from "@shared/rows";
 
 // ── errors ───────────────────────────────────────────────────────────────────
@@ -138,21 +139,35 @@ export function ftsBody(kind: ArtifactKind, content: string | null): string {
     .trim();
 }
 
-// Types a browser would RENDER actively (script-bearing) — a `file` claiming one is
-// stored as application/octet-stream, so it can only ever be downloaded.
-const ACTIVE_TYPES = new Set([
-  "text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml",
-  "text/javascript", "application/javascript", "application/ecmascript", "text/ecmascript",
-  "application/x-javascript", "text/xsl", "text/vtt", "multipart/x-mixed-replace",
+// The types a `file` may KEEP (an allowlist; audit-1203 AUD-T4-03 — a denylist of "active" types missed
+// `text/x-javascript`, `text/jscript`, every unlisted `+xml` …). Anything else, however well-formed, is stored
+// and served as application/octet-stream. A `file` is only ever downloaded (always an attachment, nosniff), so
+// its type is a label, the download's extension (src/artifacts/raw.ts TYPE_EXT) and how Ask reads an attached
+// text file (`askAttachKind`) — never something a browser may run, style or render from Trov's origin. Add a
+// type only when it is inert: no script, no stylesheet, no markup (HTML, SVG, XML, anything `+xml`).
+const FILE_TYPES: ReadonlySet<string> = new Set([
+  // What the code keys on: the download extension, and Ask's text attachments (stored as text/plain).
+  "text/plain", "text/csv", "application/json", "application/zip",
+  // Labels only — what a browser calls the other files people keep: markdown, archives, office documents.
+  "text/markdown", "application/x-zip-compressed", "application/gzip", "application/x-tar",
+  "application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ]);
-const MIME_RE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/;
+const OCTET_STREAM = "application/octet-stream";
+/** The type a `file` is stored and served under: `declared` (parameters dropped) when it is on the list. */
+const fileContentType = (declared: string | null | undefined): string => {
+  const base = (declared ?? "").split(";")[0].trim().toLowerCase();
+  return FILE_TYPES.has(base) ? base : OCTET_STREAM;
+};
 const IMAGE_EXT_TYPE: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
 
 /**
  * The content_type stored for a binary version. image → one of ARTIFACT_IMAGE_TYPES
  * (inferred from the filename's extension when absent; anything else is refused);
- * pdf → application/pdf, always; file → the declared type when it is a sane,
- * non-active mime, else application/octet-stream.
+ * pdf → application/pdf, always; file → the declared type when it is one of `FILE_TYPES`,
+ * else application/octet-stream.
  */
 export function binaryContentType(kind: ArtifactBinaryKind, declared: string | null | undefined, filename: string | null): string {
   const base = (declared ?? "").split(";")[0].trim().toLowerCase();
@@ -165,7 +180,7 @@ export function binaryContentType(kind: ArtifactBinaryKind, declared: string | n
     }
     return ct;
   }
-  return MIME_RE.test(base) && !ACTIVE_TYPES.has(base) ? base : "application/octet-stream";
+  return fileContentType(base);
 }
 
 /** A filename kept for display/download: last path segment, no control chars, ≤ 255. */
@@ -466,7 +481,8 @@ export interface ArtifactRaw {
   slug: string;
   kind: ArtifactKind;
   version_no: number;
-  /** Text kinds: `ARTIFACT_TEXT_CONTENT_TYPE[kind]`. Binary: the stored content_type. */
+  /** Text kinds: `ARTIFACT_TEXT_CONTENT_TYPE[kind]`. Binary: the stored content_type — a `file`'s through
+   *  `FILE_TYPES` again, so a version stored before that list existed is served by its rule too. */
   content_type: string;
   filename: string | null;
   size_bytes: number;
@@ -490,7 +506,7 @@ export async function readRaw(ctx: TenantContext, bucket: R2Bucket, slug: string
   }
   const object = await bucket.get(v.r2_key!);
   if (!object) throw notFound();
-  return { ...base, content_type: v.content_type, text: null, object };
+  return { ...base, content_type: p.kind === "file" ? fileContentType(v.content_type) : v.content_type, text: null, object };
 }
 
 /**
@@ -996,15 +1012,63 @@ export async function mintUploadToken(ctx: TenantContext, input: UploadTicketInp
   return { id, slug, token, upload_url: `/api/artifacts/upload/${token}`, expires_at };
 }
 
+/** What `putExact` did: `ok` — the object is stored and is the declared bytes. Not ok — the upload is refused, and
+ *  `stored` says whether R2's put completed all the same (the object may then be there, with nothing pointing at it). */
+export interface ExactPut { ok: boolean; stored: boolean }
+
+/**
+ * Stream `body` into R2 at `key` as EXACTLY `size` bytes, with R2's own `sha256` check. The last chunk read is HELD
+ * BACK until the body has ended: `FixedLengthStream` ends its readable at `size` bytes, so R2 would otherwise have
+ * stored a body whose first `size` bytes are the right ones before a later chunk showed it ran past them — the upload
+ * was refused and the object stayed, with no row (audit-1203 AUD-T4-04). A short or long body aborts the stream
+ * before R2 has seen its end, and a wrong one fails R2's hash check: either way the put is rejected and nothing is
+ * stored (an R2 put is whole or not at all), so `stored` is true for a refused upload only if a put ever completes
+ * for a body this function did not accept.
+ */
+export async function putExact(
+  bucket: R2Bucket, key: string, body: ReadableStream<Uint8Array>, size: number, sha256: string, contentType: string
+): Promise<ExactPut> {
+  const fixed = new FixedLengthStream(size);
+  const feed = async (): Promise<void> => {
+    const reader = body.getReader();
+    const writer = fixed.writable.getWriter();
+    try {
+      let seen = 0;
+      let held: Uint8Array | null = null;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value?.byteLength) continue;
+        seen += value.byteLength;
+        if (seen > size) throw new Error("the body is longer than declared");
+        if (held) await writer.write(held);
+        held = value;
+      }
+      if (seen !== size) throw new Error("the body is shorter than declared");
+      if (held) await writer.write(held);
+      await writer.close();
+    } catch (e) {
+      await writer.abort(e).catch(() => undefined);
+      await reader.cancel().catch(() => undefined);
+      throw e;
+    }
+  };
+  const [fed, put] = await Promise.allSettled([feed(), bucket.put(key, fixed.readable, { sha256, httpMetadata: { contentType } })]);
+  const stored = put.status === "fulfilled";
+  return { ok: fed.status === "fulfilled" && stored && !!put.value, stored };
+}
+
 /**
  * The PUT: claim the token (single use, unexpired, minted in THIS org — another org's token is the
- * unknown-token not_found), re-check the page is still visible
- * to the token's principal, stream the body through `FixedLengthStream(size_bytes)`
+ * unknown-token not_found), re-check that its principal is still a MEMBER of the org (a person removed since the
+ * link was minted gets the same not_found, as a handoff's upload does) and that the page is still visible
+ * to them, stream the body through `putExact`
  * into R2 at `artifacts/<sha256>` with R2's own `sha256` check — ALWAYS a put, even if
  * the key exists, so knowing a hash never attaches bytes the caller does not have —
  * then land the version. Unknown token → not_found; expired / used → gone; a length or
- * hash mismatch → bad_request (the claim is released so the same token can retry). A version that fails to land
- * after the bytes went to R2 releases the claim too, after `unlanded(sha)` — the HTTP route's R2 cleanup
+ * hash mismatch → bad_request (the claim is released so the same token can retry). Whenever the bytes reached R2
+ * and no version landed — a version that fails to land, or a refused body whose put completed all the same
+ * (`putExact`) — the claim is released after `unlanded(sha)`, the HTTP route's R2 cleanup
  * (src/deletion/r2.ts, which nothing reachable from src/mcp.ts may import): without it the bytes stay, as orphans.
  */
 export async function consumeUploadToken(
@@ -1020,6 +1084,12 @@ export async function consumeUploadToken(
   }
   const release = () => run(ctx, `UPDATE artifact_upload_tokens SET used_at = NULL WHERE token_hash = ? AND org_id = ? AND used_at = ?`, hash, ctx.orgId, now);
   const t = (await first<ArtifactUploadTokenRow>(ctx, `SELECT * FROM artifact_upload_tokens WHERE token_hash = ? AND org_id = ?`, hash, ctx.orgId))!;
+  // The minter must still belong to the org the link was minted in (they may have been removed since): the
+  // unknown-token not_found on every try, so the claim is released — the handoff upload's rule (src/tools/handoffs.ts).
+  if (!(await memberHandle(ctx, t.principal))) {
+    await release();
+    throw notFound();
+  }
   const p = await first<ArtifactPageRow>(ctx, `SELECT p.* FROM artifact_pages p WHERE p.id = ? AND p.org_id = ? AND ${VISIBLE_SQL}`, t.page_id, ctx.orgId, t.principal);
   if (!p || p.kind !== t.kind) throw notFound();
   if (!body) {
@@ -1034,15 +1104,19 @@ export async function consumeUploadToken(
     throw e;
   }
   const key = r2KeyFor(t.sha256);
-  try {
-    const fixed = new FixedLengthStream(t.size_bytes);
-    const [piped, put] = await Promise.allSettled([
-      body.pipeTo(fixed.writable),
-      bucket.put(key, fixed.readable, { sha256: t.sha256, httpMetadata: { contentType: t.content_type } }),
-    ]);
-    if (piped.status === "rejected" || put.status === "rejected" || !put.value) throw new Error("upload stream failed");
-  } catch {
-    await release();
+  // Bytes in R2 that no version points at go when nothing else holds them — checked while this token is still
+  // claimed, so it does not count itself (src/deletion/r2.ts; a retry puts the bytes again anyway) — and THEN the
+  // token is released, so the same link can retry until it expires.
+  const freeAndRelease = async (): Promise<void> => {
+    if (unlanded) await unlanded(t.sha256).catch(() => undefined);
+    await release().catch(() => undefined);
+  };
+  const sent = await putExact(bucket, key, body, t.size_bytes, t.sha256, t.content_type).catch((): ExactPut => ({ ok: false, stored: false }));
+  if (!sent.ok) {
+    // Refused. R2 stored nothing unless its put completed all the same; only then is there anything to free (a
+    // refusal that stored nothing never sweeps: the key may be another upload's, still on its way to a row).
+    if (sent.stored) await freeAndRelease();
+    else await release();
     throw bad("the upload did not match its declared size_bytes or sha256");
   }
   try {
@@ -1051,11 +1125,8 @@ export async function consumeUploadToken(
       sha256: t.sha256, filename: t.filename, summary: t.summary,
     }, t.principal);
   } catch (e) {
-    // The bytes are in R2 but the version did not land (D1 decided: nothing written). The object goes when nothing else
-    // holds it — checked while this token is still claimed, so it does not count itself (src/deletion/r2.ts; a retry
-    // puts the bytes again anyway) — and THEN the token is released, so the same link can retry until it expires.
-    if (unlanded) await unlanded(t.sha256).catch(() => undefined);
-    await release().catch(() => undefined);
+    // The bytes are in R2 but the version did not land (D1 decided: nothing written).
+    await freeAndRelease();
     throw e;
   }
 }

@@ -212,14 +212,20 @@ describe("the dev sign-in (src/auth/dev-signin.ts) is local only", () => {
   });
 
   it("is a bare 404 off loopback, beside a live Stripe key, and without DEV_LOGIN (the gate's 401)", async () => {
-    await cookieFor("meilin");
+    // Off loopback or beside a live key DEV_LOGIN signs nobody in (`devLogin`, audit 1203 AUD-T2-01), so only a
+    // person with a REAL session reaches the route there — and the route's own guard is the bare 404.
+    const cookie = await cookieFor("meilin");
     const local = { ...env, DEV_LOGIN: "AndresL230" };
-    for (const [url, e, want] of [
-      ["https://trov.dev/auth/dev/as?handle=meilin", local, 404],
-      ["http://localhost:8787/auth/dev/as?handle=meilin", { ...local, STRIPE_SECRET_KEY: "sk_live_abc" }, 404],
-      ["http://localhost:8787/auth/dev/as?handle=meilin", env, 401],
+    for (const [url, e, headers, want] of [
+      ["https://trov.dev/auth/dev/as?handle=meilin", local, { cookie }, 404],
+      ["http://localhost:8787/auth/dev/as?handle=meilin", { ...local, STRIPE_SECRET_KEY: "sk_live_abc" }, { cookie }, 404],
+      ["https://trov.dev/auth/dev/out", local, { cookie }, 404],
+      // With no session the gate answers first, as it does for every cookie route: DEV_LOGIN is no way in there.
+      ["https://trov.dev/auth/dev/as?handle=meilin", local, {}, 401],
+      ["http://localhost:8787/auth/dev/as?handle=meilin", { ...local, STRIPE_SECRET_KEY: "sk_live_abc" }, {}, 401],
+      ["http://localhost:8787/auth/dev/as?handle=meilin", env, {}, 401],
     ] as const) {
-      const res = await app.request(url, {}, e);
+      const res = await app.request(url, { headers }, e);
       expect(res.status, url).toBe(want);
       expect(res.headers.get("set-cookie"), url).toBeNull();
     }

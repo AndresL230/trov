@@ -19,10 +19,11 @@ Digests are assembled from D1 and sent via Resend; the pipeline never writes to 
 - **Cadences are `daily` / `weekly` / `off` — there is NO immediate tier.** Resolution (`resolve.ts`): user pref
   → policy `default_cadence` → registry default; `policy.enabled = 0` short-circuits to `off` before the user
   layer. A pref must be in the kind's `allowedCadences` (validated at write time).
-- **Runs** (`run.ts`): one digest per (person, org). Per eligible user (a MEMBER of the org, address on file,
-  `email_unsubscribed = 0`) the outbox row is claimed FIRST by `INSERT OR IGNORE` on `outboxKey`,
+- **Runs** (`run.ts`): one digest per (person, org). Per eligible user (a MEMBER of the org, an address for THIS
+  org's mail — `ORG_ADDRESS`, see **Address** —, `email_unsubscribed = 0`) the outbox row is claimed FIRST by `INSERT OR IGNORE` on `outboxKey`,
   `org:user:cadence:window_id` — a conflict skips the user, so a double fire is harmless. Then render, drop nulls, `skipped` on zero sections, else one message → `sent` (with `resend_id`)
-  or `failed` (with the error). `retry.ts` (hourly, on the daily trigger) re-attempts `failed` rows AND `pending`
+  or `failed` (with the error: `resendDelivery` replaces the provider key with `[redacted]` where it builds the
+  message, then the row keeps its first 500 characters — `MAIL_ERROR_CHARS`). `retry.ts` (hourly, on the daily trigger) re-attempts `failed` rows AND `pending`
   rows whose claim — or latest attempt, `attempted_at` (0088) — is older than `PENDING_LEASE_MINUTES` (30): a run
   that died mid-send left them, and the claim key would block the window forever. It takes a row by a
   compare-and-set (status + `attempted_at`), so two retries never send it twice. Every send carries the row's
@@ -90,6 +91,19 @@ Digests are assembled from D1 and sent via Resend; the pipeline never writes to 
   verified; scope `user:email`), Google from the verified `email` claim on the ID token (unverified
   emails are denied before the fork) — both through `recordSignIn`'s `COALESCE(email, …)` write, which
   never overwrites a user/admin-edited value.
+  - **Whose mail it receives** (`persons.email_set_by_org`, 0093_email_provenance; security audit 1203 AUD-T3-03).
+    `NULL` = the person's OWN address (a provider seeded it, or they saved it in Settings — `PUT /prefs` always
+    sets `NULL`); an org id = that org's admin typed it (`PUT /persons/:handle`); `''` = an admin typed it, of an
+    org since deleted (`deleteOrganization` writes it) or unknown (the 0093 backfill, which treats every address
+    that is not one of the person's provider-verified ones as admin-set). `ORG_ADDRESS` (`run.ts`) is the ONE
+    rule every send reads — the digest run, its retry, the test send, and the `email` Settings shows: the stored
+    address when it is the person's own or THIS org's admin typed it; otherwise the person's newest
+    provider-verified address (`identities.verified_email`), or none — no mail. So an admin-typed address only
+    ever receives that org's mail, whatever orgs the person joins or leaves later. Nothing is deleted: the
+    address stays on the row.
+  - **The admin write** (`PUT /persons/:handle`): a MEMBER of this org who is in no OTHER org, else 409
+    `email_not_yours_to_set`. The person's own Sample workspace is not counted (it sends no digest; counting it
+    refused everyone onboarded since 0087). An admin re-saving the person's own address leaves it theirs.
 - **Invite email** (`src/notifications/invite.ts`, sent by `mailInvite` in `src/orgs/mail.ts`): one
   transactional message per e-mail invite/resend through `deliveryFor`, as the inviting org; not a kind — no
   cadence, prefs, or window. Outcome lands on the invite's own row: `org_invites.mail_status` / `mail_at` /

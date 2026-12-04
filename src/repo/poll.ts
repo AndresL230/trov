@@ -6,6 +6,7 @@
 import type { PollOutcome } from "@shared/repo";
 import type { TenantContext } from "../data/sql";
 import type { RepoEnvConfig } from "./config";
+import { checkFetchUrl, fetchChecked, FetchUrlError } from "../artifacts/fetch-url";
 import { countMetric, totalMetric } from "./product";
 import { deleteSnapshot, putMetric, putMetrics, putSnapshot } from "./store";
 import type { RepoMetric } from "./types";
@@ -36,10 +37,15 @@ const PING_TIMEOUT_MS = 8_000;
  *  before the tick's real work; each target still times ITSELF, so `health_ms`
  *  is unaffected by the concurrency.
  *
- *  NOTE on what "up" means here: `redirect: "follow"` + `res.ok` counts a
+ *  NOTE on what "up" means here: a followed redirect + `res.ok` counts a
  *  redirect that LANDS on a 200 page as up — an apex that 301s to www, or a
  *  frontend that bounces an unauthenticated visitor to a sign-in page, reads as
  *  healthy. It is a reachability check, not a content check.
+ *
+ *  Redirects are followed BY HAND (`fetchChecked`, src/artifacts/fetch-url.ts — never `redirect: "follow"`): the
+ *  URL and each hop (at most 3) must pass `checkFetchUrl`, the same guard the settings route applies when the
+ *  URL is saved (https, no credentials, no localhost / private / link-local address), BEFORE it is requested.
+ *  So a saved public URL cannot walk the ping to an address the settings refuse; such a target reads as down.
  *
  *  `at` is the 10-minute bucket the whole ping run shares; `putMetric`
  *  normalises it, and every read of `repo_metrics` (`latestMetric` /
@@ -47,7 +53,8 @@ const PING_TIMEOUT_MS = 8_000;
  *
  *  Returns one `PollOutcome` per TARGET (`part` set), in config order — the
  *  cron ignores it; the admin's "Poll now" shows it. `ok` = up; `failed` = down,
- *  its `detail` a few FIXED words (`timeout` / `HTTP <status>` / `unreachable`)
+ *  its `detail` a few FIXED words (`timeout` / `HTTP <status>` / `unreachable` / `address refused` /
+ *  `redirect refused` — a hop the guard refuses, or a fourth redirect — / `bad redirect` — one with no Location)
  *  — never the thrown error's text, never a URL. `written` = new rows (0–2).
  *
  *  `bucketMs` is the width `at` is floored to. The cron leaves it at ten
@@ -77,18 +84,21 @@ export async function pingHealth(ctx: TenantContext, envs: RepoEnvConfig[], now:
     const started = Date.now();
     let up = 0;
     let why = "";
+    // The address guard again, at USE (the settings route applies it at save — a row may predate that check).
+    try { checkFetchUrl(t.url); } catch { return { ...t, up, why: "address refused", ms: Date.now() - started }; }
     try {
-      const res = await fetchImpl(t.url, {
+      // `fetchChecked`: no redirect is followed by the runtime; each hop is vetted by the same guard first.
+      const { res } = await fetchChecked(t.url, {
         method: "GET",
-        redirect: "follow",
         signal: AbortSignal.timeout(PING_TIMEOUT_MS),
         headers: { "user-agent": "canopy-health" },
-      });
+      }, fetchImpl);
       up = res.ok ? 1 : 0;
       if (!up) why = `HTTP ${res.status}`;
     } catch (e) {
       up = 0; // a thrown fetch (timeout, DNS, connection refused) is "down", never an exception out of the cron
-      why = e instanceof Error && e.name === "TimeoutError" ? "timeout" : "unreachable";
+      why = e instanceof FetchUrlError ? (e.code === "bad_request" ? "redirect refused" : "bad redirect")
+        : e instanceof Error && e.name === "TimeoutError" ? "timeout" : "unreachable";
     }
     return { ...t, up, why, ms: Date.now() - started };
   }));

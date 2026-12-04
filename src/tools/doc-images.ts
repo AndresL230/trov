@@ -13,7 +13,8 @@
 
 import { fanOut, first, run, nowIso, type TenantContext } from "../data/sql";
 import { sha256Hex, randomToken } from "../auth/crypto";
-import { ArtifactError } from "./artifacts";
+import { ARTIFACT_NOT_FOUND, ArtifactError, putExact, type ExactPut } from "./artifacts";
+import { memberHandle } from "../auth/persons";
 import { ARTIFACT_BINARY_CAP, ARTIFACT_IMAGE_TYPES, ARTIFACT_UPLOAD_TTL_MS, SHA256_HEX_RE } from "@shared/artifacts";
 import { docImageKey, docImageRef, scanDocImages } from "@shared/doc-images";
 
@@ -64,21 +65,27 @@ export async function mintDocImageUpload(
 
 /**
  * The PUT for a doc-image token. `null` when the token is not a doc-image token OF THIS ORG (the
- * caller then tries artifacts). Otherwise: claim it (single use, unexpired), stream the
- * body through FixedLengthStream into R2 with R2's own sha256 check — always a put, so
- * knowing a hash never attaches bytes the caller does not have — then record the row
- * (INSERT OR IGNORE: a second upload of the same image is a no-op). Expired / used →
- * gone; a size or hash mismatch → bad_request, and the claim is released so the same
- * token can retry within its TTL.
+ * caller then tries artifacts). Otherwise: its principal must still be a MEMBER of the org (a person
+ * removed since the link was minted gets the unknown-token not_found, as a handoff's upload does);
+ * claim it (single use, unexpired), stream the body through `putExact` into R2 with R2's own sha256
+ * check — always a put, so knowing a hash never attaches bytes the caller does not have — then
+ * record the row (INSERT OR IGNORE: a second upload of the same image is a no-op). Expired / used →
+ * gone; a size or hash mismatch → bad_request with nothing stored (`putExact`), and the claim is
+ * released so the same token can retry within its TTL. Should a refused body's put have completed
+ * all the same, `unlanded(sha)` runs first — the HTTP route's R2 cleanup (src/deletion/r2.ts, which
+ * nothing reachable from src/mcp.ts may import), while the token is still claimed so it does not
+ * count itself: a refused upload leaves no object that no row points at.
  */
 export async function consumeDocImageToken(
-  ctx: TenantContext, bucket: R2Bucket, token: string, body: ReadableStream<Uint8Array> | null
+  ctx: TenantContext, bucket: R2Bucket, token: string, body: ReadableStream<Uint8Array> | null, unlanded?: (sha256: string) => Promise<unknown>
 ): Promise<{ ref: string; sha256: string; size_bytes: number; content_type: string } | null> {
   const hash = await sha256Hex(String(token ?? ""));
   const t = await first<{ principal: string; sha256: string; size_bytes: number; content_type: string }>(
     ctx, `SELECT principal, sha256, size_bytes, content_type FROM doc_image_upload_tokens WHERE token_hash = ? AND org_id = ?`, hash, ctx.orgId,
   );
   if (!t) return null;
+  // The minter must still belong to the org the link was minted in (they may have been removed since).
+  if (!(await memberHandle(ctx, t.principal))) throw new ArtifactError("not_found", ARTIFACT_NOT_FOUND);
   const now = nowIso();
   const claim = await run(ctx, `UPDATE doc_image_upload_tokens SET used_at = ? WHERE token_hash = ? AND org_id = ? AND used_at IS NULL AND expires_at > ?`, now, hash, ctx.orgId, now);
   if (!claim.meta.changes) throw new ArtifactError("gone", "this upload link has expired or was already used");
@@ -87,14 +94,10 @@ export async function consumeDocImageToken(
     await release();
     throw bad("the upload body is empty");
   }
-  try {
-    const fixed = new FixedLengthStream(t.size_bytes);
-    const [piped, put] = await Promise.allSettled([
-      body.pipeTo(fixed.writable),
-      bucket.put(docImageKey(t.sha256), fixed.readable, { sha256: t.sha256, httpMetadata: { contentType: t.content_type } }),
-    ]);
-    if (piped.status === "rejected" || put.status === "rejected" || !put.value) throw new Error("upload stream failed");
-  } catch {
+  const sent = await putExact(bucket, docImageKey(t.sha256), body, t.size_bytes, t.sha256, t.content_type).catch((): ExactPut => ({ ok: false, stored: false }));
+  if (!sent.ok) {
+    // Refused. R2 stored nothing unless its put completed all the same; only then is there anything to free.
+    if (sent.stored && unlanded) await unlanded(t.sha256).catch(() => undefined);
     await release();
     throw bad("the upload did not match its declared size_bytes or sha256");
   }

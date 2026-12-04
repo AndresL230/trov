@@ -7,12 +7,13 @@
 // `POST /api/artifacts/upload-url` (or the MCP tools) IS the auth, so src/index.ts
 // dispatches this BEFORE the Hono app and its `sessionGate`, like `/u/`.
 //
-// The body is handed to `consumeUploadToken` as a STREAM (FixedLengthStream → R2 with
+// The body is handed to `consumeUploadToken` as a STREAM (`putExact` → R2 with
 // R2's own sha256 check); nothing buffers it here. 200 with the version result;
-// 404 unknown token (the one `{"error":"not_found"}`); 410 used / expired; 413 a
+// 404 unknown token (the one `{"error":"not_found"}`), and the same for a token whose
+// minter is no longer a member of its org; 410 used / expired; 413 a
 // declared Content-Length over the binary cap (refused before the token is touched);
-// 400 a body that does not match the declared size / sha256 (the token stays usable
-// within its TTL). Any other method on a token path is 405.
+// 400 a body that does not match the declared size / sha256 (nothing of it stays in R2,
+// and the token stays usable within its TTL). Any other method on a token path is 405.
 
 import { ARTIFACT_BINARY_CAP } from "@shared/artifacts";
 import { consumeUploadToken } from "../tools/artifacts";
@@ -80,12 +81,14 @@ export async function handleArtifactUpload(request: Request, env: Env): Promise<
     // ONE upload route for every upload: a doc-image token (MCP upload_asset with
     // destination "doc") is looked up first, then a handoff's prompt (MCP send_handoff's
     // upload form); any other token is an artifact's.
-    const image = await consumeDocImageToken(ctx, env.ARTIFACTS_BUCKET, token, request.body);
+    // Both byte uploads hand their consumer the R2 cleanup: bytes that reached R2 with nothing to point at them (an
+    // artifact version that did not land; a refused body whose put completed all the same) are freed when nothing
+    // else holds them — checked while the token is still claimed — before the token is released for a retry.
+    const image = await consumeDocImageToken(ctx, env.ARTIFACTS_BUCKET, token, request.body,
+      (sha) => sweepR2(p, env.ARTIFACTS_BUCKET, { ...noCandidates(), docImages: [sha] }));
     if (image) return jsonResponse(image, 200);
     const sent = await consumeHandoffUploadToken(ctx, token, request.body, len);
     if (sent) return jsonResponse({ id: sent.handoff.id, url: sent.url, ...(sent.replayed ? { replayed: true } : {}) }, 200);
-    // Bytes stored but no version landed: freed when nothing else holds them (checked while the token is still
-    // claimed), before the token is released for a retry.
     const result = await consumeUploadToken(ctx, env.ARTIFACTS_BUCKET, token, request.body,
       (sha) => sweepR2(p, env.ARTIFACTS_BUCKET, { ...noCandidates(), artifacts: [sha] }));
     return jsonResponse(result, 200);

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { IngestPayload, QueryType } from "@shared/contract";
 import type { AppEnv } from "./auth/principal";
 import { sessionGate } from "./auth/principal";
+import { devLoginContext } from "./auth/dev-signin";
 import { authApp } from "./auth/routes";
 import { oauthApp } from "./auth/oauth-routes";
 import { mcpTokensApp } from "./auth/token-routes";
@@ -117,6 +118,11 @@ const adminGate = async (c: Context<AppEnv>, next: () => Promise<void>) =>
 // The raw artifact route's lock-down headers wrap EVERYTHING under its mount — the session gate's own 401
 // and the tenant gate's 404 included — so this one middleware runs before both gates.
 app.use("/api/o/:slug/raw/*", rawHeaders);
+
+// LOCAL DEV ONLY, before the gate: whether `DEV_LOGIN` signs this request in (`c.var.devLogin`), decided by the
+// dev sign-in's own rule — a loopback http origin, no live Stripe key (src/auth/dev-signin.ts). It refuses nothing;
+// on a deployed origin it sets nothing, whatever the variable holds.
+app.use("*", devLoginContext);
 
 // Gate first: everything except /auth/login and /auth/callback requires a session.
 // Fails closed with 401 (no data in the body).
@@ -230,6 +236,10 @@ for (const path of ["/doc/:slug/promote", "/doc/:slug/reject", "/doc/:slug/archi
 // Moving a page in its space's tree is a person's direct write too (any signed-in member; never MCP).
 tenant.use("/doc/:slug/move", cookieOnly);
 tenant.use("/prompts/:slug/publish", cookieOnly);
+// The rest of what CLAUDE.md invariant 2 reserves for a person ("triage assign & discard … every delete but a
+// sprint's"): placing or discarding an Unplaced item, deleting a prompt, deleting a ticket — and the two undos that
+// pair with a soft exit (a discard's restore, a deleted prompt's restore), as an artifact's delete + restore are.
+for (const path of ["/needs-triage/:id/assign", "/needs-triage/:id/discard", "/needs-triage/:id/restore", "/prompts/:slug/delete", "/prompts/:slug/restore", "/tickets/:id/delete"]) tenant.use(path, cookieOnly);
 
 tenant.post("/ingest", async (c) => {
   const json = await c.req.json().catch(() => null);

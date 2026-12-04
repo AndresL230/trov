@@ -111,6 +111,10 @@ async function seedEveryHandleColumn(handle: string): Promise<void> {
   // A handoff whose prompt is still being uploaded (0080), sent by and to the person: principal + recipient.
   await run(env.DB, `INSERT INTO handoff_upload_tokens (token_hash, org_id, principal, recipient, body, context, prompt_title, sha256, size_bytes, session_id, link_base, expires_at, used_at, created_at)
     VALUES (?, ?, ?, ?, 'b', '{}', 't', ?, 1, NULL, 'https://trov.test', ?, NULL, ?)`, `rename-${handle}`, ORG_A, handle, handle, "f".repeat(64), nowIso(), nowIso());
+  // Doc images (0031): an image they uploaded, and an upload URL they minted for another.
+  await run(env.DB, `INSERT INTO doc_images (org_id, sha256, content_type, size_bytes, uploaded_by, created_at) VALUES (?, ?, 'image/png', 1, ?, ?)`, ORG_A, "d".repeat(64), handle, nowIso());
+  await run(env.DB, `INSERT INTO doc_image_upload_tokens (org_id, token_hash, principal, sha256, size_bytes, content_type, expires_at, used_at, created_at) VALUES (?, ?, ?, ?, 1, 'image/png', ?, NULL, ?)`,
+    ORG_A, `rename-img-${handle}`, handle, "c".repeat(64), nowIso(), nowIso());
   // artifact_pages.deleted_by (0035 PART D): a second page, soft-deleted by the person.
   const gone = await createArtifact(systemCtx(), { title: "Rename test deleted artifact", kind: "markdown", area: "ui", content: "# bye" }, handle);
   await deleteArtifact(systemCtx(), gone.slug, handle, false);
