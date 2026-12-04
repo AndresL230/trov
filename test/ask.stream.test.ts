@@ -214,6 +214,73 @@ describe("the gate: key, switch, allowance (in questions), and mode access by pl
     expect(eventsOf(capped.events, "error")[0].code).toBe("capped");
     expect(model.sent).toHaveLength(2);
   });
+
+  // Security audit 1203, AUD-T5-04: the count is the check — one conditional write, taken before the model is called.
+  it("a question counts once, to its asker, and is counted before the model is called", async () => {
+    await setPlan("team");
+    const cookie = await cookieFor(ME);
+    const rows = () => all<{ actor: string; count: number; day: string }>(env.DB, `SELECT actor, count, day FROM org_usage_daily WHERE org_id = ? AND metric = 'ai_chat'`, ORG_A);
+    let atCall = -1;
+    const model = fakeModel([
+      async () => { atCall = await chatUsed(); return streamResponse([{ type: "text", text: `a${final}` }]); },
+      [{ type: "text", text: `b${final}` }],
+    ]);
+    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "one question" }));
+    expect(eventsOf(r.events, "done")).toHaveLength(1);
+    expect(atCall).toBe(1);
+    expect(await rows()).toEqual([{ actor: ME, count: 1, day: day() }]);
+    // The next one adds to the same day's row; the composer's state reads what is used.
+    await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { threadId: eventsOf(r.events, "thread")[0].id, text: "another" }));
+    expect(await rows()).toEqual([{ actor: ME, count: 2, day: day() }]);
+    expect((await call("GET", `${BASE}/ask/state`, cookie)).json.allowance.used).toBe(2);
+  });
+
+  it("questions sent together take only what is left: the rest are capped with nothing made for them", async () => {
+    await run(env.DB, `UPDATE orgs SET plan = 'team', plan_source = 'granted', plan_status = 'active', plan_overrides = '{"ai_chat":10}' WHERE id = ?`, ORG_A);
+    const cookie = await cookieFor(ME);
+    // Two questions left.
+    await run(env.DB, `INSERT INTO org_usage_daily (org_id, day, metric, actor, count, last_at) VALUES (?, ?, 'ai_chat', 'x', 8, ?)`, ORG_A, day(), new Date().toISOString());
+    const threads = async () => Number((await first<{ n: number }>(env.DB, `SELECT COUNT(*) AS n FROM chat_threads WHERE org_id = ?`, ORG_A))?.n);
+    const before = await threads();
+    let calls = 0;
+    const fetchImpl = (async () => { calls++; return streamResponse([{ type: "text", text: `ok${final}` }]); }) as typeof fetch;
+    const got = await withAsk({ fetchImpl }, () => Promise.all([0, 1, 2, 3, 4].map((i) => ask(cookie, { text: `question ${i}` }))));
+    const capped = got.filter((a) => eventsOf(a.events, "error").some((x) => x.code === "capped"));
+    const answered = got.filter((a) => eventsOf(a.events, "done").length === 1);
+    expect(answered).toHaveLength(2);
+    expect(capped).toHaveLength(3);
+    expect(calls).toBe(2);
+    expect(await chatUsed()).toBe(10);
+    // A refused question made no thread and no message.
+    expect(await threads()).toBe(before + 2);
+    for (const a of capped) expect(a.events.map((x) => x.event)).toEqual(["error"]);
+    // An unlimited allowance is never refused.
+    await run(env.DB, `UPDATE orgs SET plan_overrides = '{"ai_chat":null}' WHERE id = ?`, ORG_A);
+    const free = await withAsk({ fetchImpl }, () => ask(cookie, { text: "and one more" }));
+    expect(eventsOf(free.events, "done")).toHaveLength(1);
+    expect(await chatUsed()).toBe(11);
+  });
+
+  it("a turn that dies before any model request gives its question back; one that fails at the model still counts", async () => {
+    await setPlan("team");
+    const cookie = await cookieFor(ME);
+    const model = fakeModel([async () => new Response("no", { status: 500 })]);
+    // The question's own row cannot be written: the turn dies after the count, before the model.
+    await env.DB.prepare(`CREATE TRIGGER ask_test_no_question BEFORE INSERT ON chat_messages WHEN NEW.role = 'user' BEGIN SELECT RAISE(ABORT, 'no question'); END`).run();
+    try {
+      const died = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "this one dies" }));
+      expect(eventsOf(died.events, "error")[0].code).toBe("failed");
+      expect(model.sent).toHaveLength(0);
+      expect(await chatUsed()).toBe(0);
+    } finally {
+      await env.DB.prepare(`DROP TRIGGER ask_test_no_question`).run();
+    }
+    // The model itself failing is an attempt, as before: it counts.
+    const failed = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "this one reaches the model" }));
+    expect(eventsOf(failed.events, "error")[0].code).toBe("failed");
+    expect(model.sent).toHaveLength(1);
+    expect(await chatUsed()).toBe(1);
+  });
 });
 
 describe("Stop, and replacing an answer", () => {

@@ -85,7 +85,7 @@ const merge = {
 const reply: ClaudeReply = (body) => {
   const input = body.messages[0].content.at(-1)!.text;
   const refs = (re: RegExp) => [...new Set([...input.matchAll(re)].map((m) => m[1]))];
-  if (input.includes("<burst>")) {
+  if (/<burst [0-9a-f]+>/.test(input)) {   // the digest: its burst, in the per-call nonce markers
     return JSON.stringify({
       type: "Shipped", summary: "Shipped: hosting providers connect to a repository", brief: "Teams see every host's deploys and usage in one place.",
       what: "A provider interface, Org settings › Hosting and the Vercel connect screen.", why: null, impact: "Everyone with a hosted repository.",

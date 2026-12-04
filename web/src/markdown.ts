@@ -40,6 +40,10 @@ const cacheKey = (text: string): string => `${repoUrl() ?? ""}\u0000${apiOrgSlug
  * and reach the DOM via template-string innerHTML, so every body passes through DOMPurify —
  * marked turns the markdown into HTML and DOMPurify strips any embedded <script>/event-handler
  * before it is inserted. This is the one place raw HTML enters the docs reader.
+ *
+ * Every sanitize call in this file passes the ONE config (markdown-lib.ts `SANITIZE`): no `data-*`
+ * attribute (the app dispatches any `[data-act]` a click lands in), no `<style>` or `style`, no form.
+ * What this renderer adds itself (`enhance`: a doc image's zoom button) is added AFTER sanitizing.
  */
 export function renderMarkdown(body: string): string {
   const key = cacheKey(body);
@@ -48,7 +52,7 @@ export function renderMarkdown(body: string): string {
   const lib = markdownLib();
   if (!lib) return blockPending(body);
   const html = lib.marked.parse(body ?? "", { async: false }) as string;
-  const clean = lib.DOMPurify.sanitize(html);
+  const clean = lib.DOMPurify.sanitize(html, lib.SANITIZE);
   const out = enhance(clean);
   blockCache.set(key, out);
   return out;
@@ -66,7 +70,7 @@ export function renderMarkdownInline(text: string): string {
   const lib = markdownLib();
   if (!lib) { markdownMissed(); return esc(text ?? ""); }
   const html = lib.marked.parseInline(text ?? "", { async: false }) as string;
-  const out = lib.DOMPurify.sanitize(html);
+  const out = lib.DOMPurify.sanitize(html, lib.SANITIZE);
   inlineCache.set(key, out);
   return out;
 }
@@ -75,12 +79,15 @@ export function renderMarkdownInline(text: string): string {
  * Sanitize an uploaded SVG artifact for inline display in the app origin. An SVG can
  * carry <script>, event handlers and javascript: links; DOMPurify's svg + svgFilters
  * profiles keep the drawing and drop all of that. The Artifacts viewer inlines an
- * SVG ONLY through this (render tests mock this module).
+ * SVG ONLY through this (render tests mock this module). It is in the app's own document, so
+ * the same rules as a Markdown body apply (`SANITIZE_SVG`): no `data-*`, and no `<style>` sheet
+ * or `style` attribute — a drawing keeps the look its presentation attributes give it (`fill`,
+ * `stroke`, `font-size`, …); the raw file and the library card's framed preview are untouched.
  */
 export function sanitizeSvg(src: string): string {
   const lib = markdownLib();
   if (!lib) return blockPending(src);
-  return lib.DOMPurify.sanitize(src ?? "", { USE_PROFILES: { svg: true, svgFilters: true } }) as string;
+  return lib.DOMPurify.sanitize(src ?? "", lib.SANITIZE_SVG);
 }
 
 /**

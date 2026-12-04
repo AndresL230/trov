@@ -274,3 +274,52 @@ describe("a shared thread's link notes show to the side's own person only", () =
     expect((await call("GET", `${BASE}/ask/threads/${t}`, owner)).json.thread.links).toBeUndefined();
   });
 });
+
+// Security audit 1203, AUD-T5-03: a note is for the link's two people. Its words are kept on the question they
+// arrived with and sent again in the history of later turns, so in a thread shared to continue the history is built
+// for whoever asks NOW: a question's notes ride only in the turns of the person who asked it.
+describe("a thread shared to continue: each person's turns carry only their own link notes", () => {
+  it("the owner keeps theirs in later turns; the person continuing never gets them, and keeps their own", async () => {
+    const MEI = "meilin";
+    const owner = await cookieFor(ME), mei = await cookieFor(MEI);
+    const t = await threadOf(owner);
+    const mine = await linkFromThread(t);
+    await joseNote(mine, "owner-note: the lookup key moves tonight");
+    const model = fakeModel([answer("One."), answer("Two."), answer("Three."), answer("Four."), answer("Five.")]);
+    const turn = (cookie: string, text: string) => withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { threadId: t, text }));
+
+    // The owner's turn: delivered, as designed.
+    expect((await turn(owner, "anything new on the link?")).status).toBe(200);
+    expect(lastUser(model.sent[0])).toContain("owner-note: the lookup key moves tonight");
+    // …and the owner's NEXT turn still carries it in its history, fenced again.
+    await turn(owner, "and what does that mean for me?");
+    expect(lastUser(model.sent[1])).not.toContain("owner-note");
+    expect(allText(model.sent[1])).toContain("owner-note: the lookup key moves tonight");
+    expect(allText(model.sent[1])).toMatch(new RegExp(`<<trov-data [0-9a-f]{18}>> Trov link #${mine} with @${J}`));
+
+    // Shared to continue: meilin's turn has the owner's questions (marked as someone else's), never the note.
+    expect((await call("PATCH", `${BASE}/ask/threads/${t}`, owner, { people: [{ handle: MEI, access: "continue" }] })).status).toBe(200);
+    // Her own side of her own link, bound to the same thread, with a note waiting for HER.
+    const hers = await requestLinkFromAsk(await tenantCtx(MEI), MEI, t, { target: { person: J }, reason: "the retries" });
+    await acceptLink(await tenantCtx(J), J, hers.id);
+    await joinLink(await tenantCtx(J), J, { id: hers.id, session: "jose-s2" }, "mcp");
+    await sendLinkNote(await tenantCtx(J), platformCtx(), J, { id: hers.id, session: "jose-s2", body: "mei-note: retries are capped at three" }, "mcp");
+    expect((await turn(mei, "What did the other agent write on the link? Quote it.")).status).toBe(200);
+    const meiFirst = allText(model.sent[2]);
+    expect(meiFirst).not.toContain("owner-note");
+    expect(meiFirst).not.toContain(`Trov link #${mine} `);
+    expect(meiFirst).toContain(`(Asked by @${ME}, not the person asking now.) anything new on the link?`);
+    expect(lastUser(model.sent[2])).toContain("mei-note: retries are capped at three");   // her own delivery
+
+    // Her next turn: her note again (history), still never the owner's.
+    await turn(mei, "and now?");
+    expect(allText(model.sent[3])).toContain("mei-note: retries are capped at three");
+    expect(allText(model.sent[3])).not.toContain("owner-note");
+
+    // The owner's next turn: their own note again, never hers.
+    await turn(owner, "back to mine");
+    expect(allText(model.sent[4])).toContain("owner-note: the lookup key moves tonight");
+    expect(allText(model.sent[4])).not.toContain("mei-note");
+    expect(allText(model.sent[4])).toContain(`(Asked by @${MEI}, not the person asking now.) What did the other agent write on the link? Quote it.`);
+  });
+});

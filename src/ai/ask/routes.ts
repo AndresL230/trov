@@ -12,7 +12,7 @@ import type { AppEnv } from "../../auth/principal";
 import { platform, type TenantContext } from "../../data/context";
 import { all, first } from "../../data/sql";
 import { meterBy, unmeterBy, METRIC_AI_CHAT, METRIC_AI_TOKENS_CACHED, METRIC_AI_TOKENS_IN, METRIC_AI_TOKENS_OUT } from "../../data/meter";
-import { planAndAiSettings } from "../../plans/gate";
+import { planAndAiSettings, takeAiChat } from "../../plans/gate";
 import { PLANS, planRefusal, resolveEntitlements } from "@shared/plans";
 import { nextMonthStart } from "@shared/ai-core";
 import {
@@ -400,6 +400,10 @@ askApp.post(ASK_ROUTES.ask, async (c) => {
       await converse(c, { req, thread, own, rows, text, replace, st, settings, emit, signal: gone.signal, projectId, lease });
     } catch (e) {
       console.error("ask turn", e instanceof Error ? e.name : "error");
+      // It died before any model request was made: no question was asked, so its units go back to the allowance.
+      if (lease.counted && !lease.counted.asked) {
+        await unmeterBy(platform(c.env, handle), ctx.orgId, handle, [[METRIC_AI_CHAT, lease.counted.units]], lease.counted.at);
+      }
       // The turn died after its cards were made: they get an answer to sit under (so Undo is reachable), and the
       // error says whether anything was written.
       let wrote = false;
@@ -438,8 +442,12 @@ interface Conversation {
 }
 
 /** The turn's hold on its thread (0088_state_machines): which thread, the lease's instant, and the turn number once
- *  it started. */
-interface TurnLease { threadId: number | null; at: string; turn: number | null }
+ *  it started — and what the turn took from the month's questions. */
+interface TurnLease {
+  threadId: number | null; at: string; turn: number | null;
+  /** The question's `ai_chat` units once taken (`takeAiChat`), and whether any model request was made for it. */
+  counted?: { units: number; at: string; asked: boolean };
+}
 
 /** The error a turn ends with when it failed after writes ran (Auto): they stay, each with its Undo. */
 const CHANGES_KEPT = ASK_CHANGES_KEPT;
@@ -479,9 +487,25 @@ async function converse(c: C, outer: Conversation): Promise<void> {
   // `/search` calls no model and counts nothing, so only the switch gates it.
   if (!search && !env.ANTHROPIC_API_KEY) return v.emit("error", { code: "no_key", message: "Ask Trov is not set up on this deployment." });
   if (!v.st.enabled) return v.emit("error", { code: "off", message: "Ask Trov is off for this org. An admin can turn it on in Org settings › AI." });
-  if (!search && planRefusal(v.st.plan, "ai_chat", v.st.used, def.countsAs)) {
-    return v.emit("error", { code: "capped", message: `You've used this month's questions. Resets ${shortDay(nextMonthStart(nowDate()))}.` });
+  const capped = () => v.emit("error", { code: "capped", message: `You've used this month's questions. Resets ${shortDay(nextMonthStart(nowDate()))}.` });
+  if (!search && planRefusal(v.st.plan, "ai_chat", v.st.used, def.countsAs)) return capped();
+  // The question is COUNTED here, before anything is made for it and before the model is called (an attempt, like
+  // every AI allowance) — and the count IS the check: one conditional write that succeeds only under the allowance
+  // (`takeAiChat`), so questions sent at the same moment cannot each pass on the number they read above. It still
+  // counts if stopped; a turn that dies before any model call gives it back (the route's catch).
+  const p = platform(env, handle);
+  const metered = nowDate();
+  const meteredAt = metered.toISOString();
+  if (!search) {
+    if (!(await takeAiChat(ctx, v.st.plan, handle, def.countsAs, metered))) return capped();
+    v.lease.counted = { units: def.countsAs, at: meteredAt, asked: false };
   }
+  // Every model request of the turn (the compaction's, the answer's) goes through this: it marks the question asked.
+  const upstream = modelFetch(env);
+  const asking: typeof fetch = (input, init) => {
+    if (v.lease.counted) v.lease.counted.asked = true;
+    return (upstream ?? fetch)(input, init);
+  };
 
   // Auto asked for while the org has it off: the answer runs as not-auto (the safe direction), and the `thread` event
   // says so (`autoOff`), so the composer shows "Asks first" (the owner, Q52).
@@ -567,13 +591,8 @@ async function converse(c: C, outer: Conversation): Promise<void> {
     }
   }
 
-  // The question counts BEFORE the model is called (an attempt, like every AI allowance) — and still counts if stopped.
-  const p = platform(env, handle);
-  const meteredAt = nowDate().toISOString();
-  await meterBy(p, ctx.orgId, handle, [[METRIC_AI_CHAT, def.countsAs]], meteredAt);
-
   const nonce = newNonce();
-  const compacted = await maybeCompact(env, ctx, thread, earlier, modelFetch(env));
+  const compacted = await maybeCompact(env, ctx, thread, earlier, asking);
   const { messages: history, actionsNote } = await buildHistory(ctx, compacted, earlier, nonce, handle);
   const ctxViews = (qc.context ?? []).length ? await resolveViews(ctx, handle, qc.context ?? [], nowDate()) : new Map();
   // An attachment the model can't take (too large, or no room left in this request) is stored but not read: the
@@ -611,7 +630,7 @@ async function converse(c: C, outer: Conversation): Promise<void> {
     }),
     // The project's line first ("Read the project's instructions"), then any attachment the model could not take.
     history, user, seen, autoMode: auto, autoAllowed: v.st.chatAuto, nonce, emit: v.emit, signal: v.signal, notices: [...(proj ? [proj.notice] : []), ...files.notices],
-    fetchImpl: modelFetch(env), now: nowMs, stopPollMs: askDeps.stopPollMs,
+    fetchImpl: asking, now: nowMs, stopPollMs: askDeps.stopPollMs,
   });
   await meterBy(p, ctx.orgId, handle, [[METRIC_AI_TOKENS_IN, out.tokens.in], [METRIC_AI_TOKENS_OUT, out.tokens.out], [METRIC_AI_TOKENS_CACHED, out.tokens.cached]]);
 

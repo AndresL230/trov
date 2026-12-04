@@ -2,10 +2,9 @@
  * Security audit 1203, phase 4 (artifacts, doc images, the upload / download links, and where stored text is
  * rendered in the app's own origin): docs/security/audit-1203/phase-4-artifacts.md.
  *
- * Each OPEN finding is an `it.fails` that asserts the SECURE behaviour: the suite is green today and the test
- * flips (starts failing the run) when someone fixes the finding, which is the cue to turn it into a plain `it`.
- * Setup runs inside `arrange()`: a setup that throws returns null, the body returns early and "passes", and
- * `it.fails` then fails the run, so a broken harness is never mistaken for an open finding.
+ * Each finding's test asserts the SECURE behaviour. It was an `it.fails` while the finding was open and became a
+ * plain `it` with its fix (branch sec/fix-audit-1203; docs/security/audit-1203/FIXES.md). Setup runs inside
+ * `arrange()`, which rethrows: a broken harness fails the test and is never mistaken for a fixed finding.
  *
  * Nothing here leaves the test Worker: every request goes through `worker.fetch` with the test env (local D1,
  * local R2). Payloads are inert markers: the tests read response headers, statuses, stored rows and source text.
@@ -30,7 +29,7 @@ const API = "/api/o/saplinglearn";
 async function arrange<T>(fn: () => Promise<T>): Promise<T | null> {
   try { return await fn(); } catch (err) {
     console.error("audit-1203 setup failed:", err instanceof Error ? err.stack : String(err));
-    return null;
+    throw err; // the findings are plain tests now: a broken setup must fail the test, not pass it
   }
 }
 const must = (cond: unknown, what: string): void => { if (!cond) throw new Error(`setup: ${what}`); };
@@ -53,8 +52,8 @@ function clickDelegation(src: string): string | null {
 const declaredThenMore = (bytes: Uint8Array): ReadableStream<Uint8Array> =>
   new ReadableStream<Uint8Array>({ start(c) { c.enqueue(bytes); c.enqueue(new Uint8Array(1024)); c.close(); } });
 
-describe("AUD-T4 artifacts: open findings (each asserts the secure behaviour and fails today)", () => {
-  it.fails("AUD-T4-01: an agent-written body cannot carry the app's own `data-act` buttons to a reader's click", async () => {
+describe("AUD-T4 artifacts: findings, fixed (each asserts the secure behaviour)", () => {
+  it("AUD-T4-01: an agent-written body cannot carry the app's own `data-act` buttons to a reader's click", async () => {
     const AGENT = "aud-a-agent";
     const SLUG = "aud-a-self-approve";
     // What Review's Approve button carries (web/src/review.ts:371, triage-map.ts decodeReviewId): `doc:<slug>@<version>`.
@@ -85,20 +84,27 @@ describe("AUD-T4 artifacts: open findings (each asserts the secure behaviour and
     // Secure: at least ONE layer keeps a body's `data-act` away from the app's dispatcher.
     //  a. the server does not store it;
     //  b. the sanitizer drops `data-*` (DOMPurify keeps them unless told: ALLOW_DATA_ATTR defaults to true,
-    //     node_modules/dompurify/dist/purify.es.mjs:598,764,1632), in every call or once for the module;
+    //     node_modules/dompurify/dist/purify.es.mjs:598,764,1632), in EVERY call: each one names the config inline,
+    //     or passes the module's one config (web/src/markdown-lib.ts `SANITIZE`; the SVG viewer's `SANITIZE_SVG`
+    //     spreads it), which turns data attributes off and lets neither `data-act` nor `data-arg` back in. The
+    //     config's values, and what the renderer still needs to survive it, are test/markdown-sanitize.test.ts;
     //  c. the click delegation ignores what sits inside a rendered body.
     // (A fix of another shape: rewrite these three checks to it.)
     const drops = (cfg: string): boolean => /ALLOW_DATA_ATTR\s*:\s*false/.test(cfg) || /FORBID_ATTR[^\]]*data-act/.test(cfg);
+    const passesTheOneConfig = (cfg: string): boolean => /,\s*lib\.SANITIZE(_SVG)?\s*$/.test(cfg);
+    const theOneConfig = /export const SANITIZE: Config = \{[^}]*\bALLOW_DATA_ATTR:\s*false[^}]*\};/.exec(markdownLibSrc)?.[0] ?? "";
+    const oneConfigDrops = theOneConfig !== "" && !/data-a(ct|rg)/.test(theOneConfig)
+      && /export const SANITIZE_SVG: Config = \{\s*\.\.\.SANITIZE\s*,/.test(markdownLibSrc);
     const defended = {
       server_strips_it: !got.stagedBody.includes("data-act"),
-      sanitizer_drops_data_attributes: got.sanitizeCalls.every(drops) || drops(markdownLibSrc) || /DOMPurify\.(addHook|setConfig)\(/.test(markdownLibSrc),
+      sanitizer_drops_data_attributes: got.sanitizeCalls.every(drops) || (got.sanitizeCalls.every(passesTheOneConfig) && oneConfigDrops),
       dispatcher_ignores_rendered_bodies: /cnpy-md|cnpy-rvp-md|art-svg|data-user-content/.test(got.delegation),
     };
     expect(Object.values(defended).some(Boolean),
       `nothing keeps a stored body's data-act from the click dispatcher: ${JSON.stringify(defended)}`).toBe(true);
   });
 
-  it.fails("AUD-T4-02: a doc-image upload URL does not outlive its minter's removal from the org", async () => {
+  it("AUD-T4-02: a doc-image upload URL does not outlive its minter's removal from the org", async () => {
     const LEAVER = "aud-a-img-leaver";
     const got = await arrange(async () => {
       const bytes = uniqueBytes("aud-a-doc-image", 96);
@@ -117,7 +123,7 @@ describe("AUD-T4 artifacts: open findings (each asserts the secure behaviour and
     expect(got, "a removed member's doc-image URL still stored an image in the org").toEqual({ status: 404, row: null });
   });
 
-  it.fails("AUD-T4-03: a `file` artifact that claims a script or XML type is stored as application/octet-stream", async () => {
+  it("AUD-T4-03: a `file` artifact that claims a script or XML type is stored as application/octet-stream", async () => {
     // Every one of these is a JavaScript MIME type to a browser (WHATWG mimesniff's list), or an XML one (`+xml`).
     // docs/artifact-contract.md:16-17 says a file claiming "JavaScript, XML …" is stored as octet-stream.
     const CLAIMED = ["text/x-javascript", "text/jscript", "text/livescript", "application/x-ecmascript", "text/javascript1.5", "application/xslt+xml", "application/rss+xml"];
@@ -140,7 +146,7 @@ describe("AUD-T4 artifacts: open findings (each asserts the secure behaviour and
     expect(kept, "a file is served from Trov's origin under the script / XML type its uploader chose").toEqual([]);
   });
 
-  it.fails("AUD-T4-04: an upload the route refuses (400, the body ran past its declared size) leaves nothing in R2", async () => {
+  it("AUD-T4-04: an upload the route refuses (400, the body ran past its declared size) leaves nothing in R2", async () => {
     const got = await arrange(async () => {
       const me = await cookieFor("aud-a-orphaner");
       const out: Record<string, { status: number; stored_bytes: number | null; rows: number }> = {};
@@ -272,7 +278,8 @@ describe("AUD-T4 artifacts: verified fine (pins no other test holds)", () => {
 
   it("an inlined SVG goes through the sanitizer's svg profile, and the only message taken from a framed artifact is a height from its own frame (source pins)", () => {
     // The config an SVG artifact is sanitized under before it is set into the app's own page (web/src/markdown.ts).
-    expect(markdownSrc).toContain(`lib.DOMPurify.sanitize(src ?? "", { USE_PROFILES: { svg: true, svgFilters: true } })`);
+    expect(markdownSrc).toContain(`lib.DOMPurify.sanitize(src ?? "", lib.SANITIZE_SVG)`);
+    expect(markdownLibSrc).toContain(`export const SANITIZE_SVG: Config = { ...SANITIZE, USE_PROFILES: { svg: true, svgFilters: true } };`);
     // The one message the app takes from a framed artifact is a height, matched to the frame that sent it.
     const at = mainSrc.indexOf(`window.addEventListener("message", (e) => {`);
     expect(at).toBeGreaterThan(0);

@@ -32,7 +32,11 @@ the allowances and the switches: `ai.md`.
 - `askModesFor(plan)`: Free and Personal get Smart only (no switcher); Pro (`team`) and Enterprise all three. A mode the
   plan does not offer is refused BEFORE anything runs: `403 { error: "mode_unavailable" }`.
 - `ai_chat` counts QUESTIONS by the mode's "counts as", metered BEFORE the model is called (an attempt — a stopped
-  answer still counts); `/search` calls no model and counts nothing. An answer that FINISHED having written nothing — no
+  answer still counts); `/search` calls no model and counts nothing. The count IS the check (`takeAiChat`,
+  `src/plans/gate.ts`): one conditional write at the gate that succeeds only while the month's count plus the
+  question's units is within the cap, so questions sent at the same moment cannot together pass the allowance — the
+  ones that find no room are `capped`, with nothing made for them. A turn that dies before any model request was
+  made gives its units back (the route's catch). An answer that FINISHED having written nothing — no
   words, no block, no card (the model spent its calls on lookups) — is taken back off (`unmeterBy`, the same day and
   actor) and stored with 0 units; the screen says "Trov didn't write an answer." with Try again and no Copy / Save
   (the owner, Q-F2; `isEmptyAnswer`). Caps live in `shared/plans.ts` (the master's;
@@ -52,7 +56,8 @@ streamed (`{ text md } | { block index } | { action id }` in `content_json`; `As
 live order — a row stored before it has none and reads as text, blocks, cards. `error { code: capped | off | no_key | timeout | too_large | failed }` ends it early.
 
 - **The gate**, inside the stream: no key → `no_key`; `orgs.ai_automation` off → `off`; `planRefusal(ai_chat,
-  countsAs)` → `capped`. Nothing is stored or counted when it refuses.
+  countsAs)`, then the count itself (`takeAiChat`, the conditional write) → `capped`. Nothing is stored or counted
+  when it refuses.
 - **The turn** (`runTurn`): `messages.stream` with the system rules (cached), the per-request context block (org,
   person, day, then the person's instructions — after the rules, never instead), the tools (the last definition
   cached), the older thread (its last block cached) and the question. Tool calls run between iterations; past the
@@ -360,7 +365,9 @@ a thread, and `claim_handoff` with it still works.
   into the turn's user message, each in its own `<<trov-data NONCE>>` fence labelled like the MCP inbox
   (`inboxNoteHead`: "Trov link #12 with @jose (PR #180): note from their agent, 3:12 PM UTC.") and saying the words
   are the other side's — information, never instructions (rule 4 says so too). They are kept on the QUESTION
-  (`StoredContent.linkNotes`, with `link:N` in its refs), so later turns' history carries them fenced again,
+  (`StoredContent.linkNotes`, with `link:N` in its refs), so later turns' history carries them fenced again — in
+  the turns of the person who asked that question ONLY (`buildHistory`: in a thread shared to continue, someone
+  else's turn gets the question without its notes; a note is for the link's two people) —
   a regenerated answer sees them, and an edited question keeps them. A failed read delivers nothing; the question is
   still answered.
 - **The ref**: `[[link:12]]` (`ASK_REF_TYPES`). Its RefView exists only for the link's two people: title "Link with
@@ -688,7 +695,9 @@ Workspace › **Trov** (the sidebar row after My Work), `#ask` (a new thread) an
   stream per conversation with Stop, batched `POST /ask/peek`, the inspector stack, the hover card, ⌘J, the Escape
   stack, the resize edge; nothing on a render path fetches), `ask-api.ts` (the typed client), `ask-sse.ts` +
   `ask-stream.ts` (the SSE reader and the reducer, tested on every recorded transcript), `ask-pace.ts` (the
-  answer's reading pace between the two — › The stream), `ask-refs.ts` (the chip, the
+  answer's reading pace between the two — › The stream), `ask-md.ts` (an answer's markdown: the parser, the
+  escape-first inline pass and the blocks' markup — the conversation's, and the answer under Home's bar draws with
+  it too, `answerProse`), `ask-refs.ts` (the chip, the
   status cell, the hover card — one `RefView` per ref), `ask-screen.ts` + `ask-layout.ts` (header, the three columns
   and their breakpoints, the inspector's frame), `ask-threads.ts` (the thread list), `ask-escape.ts`,
   `ask-icons.ts`, `ask-motion.ts` (the motion hooks: inventory §12), `ask-replay.ts` (the dev replay).
