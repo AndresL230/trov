@@ -264,7 +264,20 @@ Phase 6 (detail in `phase-6-webhooks-hosting.md`, "Needs the range"):
 23 findings: 0 critical, 2 high (AUD-T4-01, AUD-T1-01), 4 medium (AUD-T1-02, AUD-T1-04, AUD-T5-01, AUD-T5-02),
 17 low. `REPORT.md` has them by severity.
 
+## Fix run (2026-12-03)
+
+The owner asked for every finding to be fixed. Branch `sec/fix-audit-1203`: the audit branch plus `main` at
+`714999f8`. Five agents in parallel, one per area (sandboxes; sanitizer and AI; uploads and artifacts; auth;
+isolation, mail and hosting). All 23 findings fixed, every `it.fails` flipped to a plain `it`.
+
+- Full suite on the combined fixes: 455 files, 9860 passed, 0 expected fail, 0 failed. Typecheck clean.
+- Migrations added: `0092_sandbox_reservations`, `0093_email_provenance`.
+- The hard rules above still held: code and vitest only, nothing live, nothing deployed, no push to `main`.
+- `FIXES.md` has what fixed each finding, the decisions made without asking, what is not fixed, and what must
+  happen before this ships.
+
 ## What's next
 
-Nothing in this run. For the owner: review `REPORT.md` and the branch, then confirm the needs-the-range list on the
-security range once it exists (item 1, AUD-T4-01 in a browser, first). No PR was opened.
+For the owner, in `FIXES.md` under "Before this ships": apply the two migrations (run 0093's check query first),
+redeploy the sandbox Worker, add the `releases.ts` lines, and decide how the fixes reach `main` given the repository
+is public. No PR was opened. The needs-the-range list still stands.

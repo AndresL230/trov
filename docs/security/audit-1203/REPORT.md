@@ -4,6 +4,9 @@ Code-side audit of `AndresL230/trov` from Trov handoff #29, on branch `sec/code-
 `3efaf648`. Six phases, code and the vitest suite only: nothing was sent to trov.dev, trov-preview, Daytona or any
 other live service, nothing was deployed, and no source file was changed.
 
+> **Status: all 23 findings are fixed** on branch `sec/fix-audit-1203`; see `FIXES.md`. This report is the audit as
+> it was written, with the findings open.
+
 ## Summary
 
 **23 findings: 0 critical, 2 high, 4 medium, 17 low.** Each has a file and line and an `it.fails` test that fails
