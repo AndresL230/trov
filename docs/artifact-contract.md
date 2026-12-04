@@ -13,8 +13,11 @@ in `shared/artifacts-core.ts` — if this page and that file disagree, the file 
 | `html` · `markdown` · `svg` · `mermaid` | text, in D1 | 750 KB (UTF-8 bytes) | inline `content` |
 | `image` (png / jpeg / gif / webp) · `pdf` · `file` | bytes, in R2 at `artifacts/<sha256>` | 10 MB | a signed upload URL (below) |
 
-A page's kind never changes. A `file` that claims an active type (`text/html`, `image/svg+xml`,
-JavaScript, XML …) is stored as `application/octet-stream`, so it can only ever be downloaded.
+A page's kind never changes. A `file` keeps the `content_type` it declares only when that type is on a
+short list of inert ones: `text/plain`, `text/csv`, `text/markdown`, `application/json`, a zip / gzip /
+tar archive, a Word / Excel / PowerPoint document. Every other type (`text/html`, `image/svg+xml`,
+anything JavaScript, CSS or XML …) is stored and served as `application/octet-stream`. A `file` is
+always served as a download, never rendered.
 
 Every page has a `title` (≤ 200), an `area` (`auth` · `architecture` · `infra` · `api` · `ui` ·
 `data`), a `repo` (`owner/repo` or `""`), a `visibility` (`org` or `private`), versions (each with a
@@ -129,9 +132,11 @@ curl -X PUT --data-binary @threat-model.pdf -H "Content-Type: application/pdf" "
 ```
 
 - The URL is the credential: **single use, valid 5 minutes**, bound to your person, the page, the kind,
-  the size, the hash, the type, the filename and the summary. No cookie or bearer on the PUT.
-- A body whose length or SHA-256 does not match what you declared is refused (400) and the same URL may
-  be retried until it expires — so may one whose upload failed on Trov's side after it arrived; an expired or used
+  the size, the hash, the type, the filename and the summary. No cookie or bearer on the PUT. It works
+  only while you are still a member of the organization it was minted in: after that it is `404`, like a
+  URL that never existed.
+- A body whose length or SHA-256 does not match what you declared is refused (400), nothing of it is kept, and the
+  same URL may be retried until it expires — so may one whose upload failed on Trov's side after it arrived; an expired or used
   URL is `410`. Ask for a fresh one with
   `artifact_update` on the same slug (the author may do that even before the first upload landed).
 - Until the PUT lands, a new page does not exist to anyone — not even in your own `artifact_get`.

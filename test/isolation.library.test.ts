@@ -56,6 +56,13 @@ async function cookies(): Promise<{ ann: string; bob: string }> {
   return { ann, bob };
 }
 
+/** ANN in A and BOB in B as real members, for a test that lands an upload through the repository: an upload link
+ *  works only while its minter belongs to the org it was minted in (audit-1203 AUD-T3-04 / AUD-T4-02). */
+async function members(): Promise<void> {
+  await ensureMember(ANN, "member", ORG_A);
+  await ensureMember(BOB, "member", ORG_B);
+}
+
 const artifactNotFound = async (p: Promise<unknown>) => {
   const e = await p.then(() => null, (x: unknown) => x);
   expect(e).toBeInstanceOf(ArtifactError);
@@ -126,6 +133,7 @@ describe("artifacts — text pages and versions", () => {
   });
 
   it("the rows of a new page attach to the writer's page when the other org already holds the slug", async () => {
+    await members();
     const link = { target_type: "pr" as const, target_ref: "o/r#3" };
     const b = await createPage(B(), text({ title: "Second", content: "B first", links: [link] }), BOB);
     const a = await createPage(A(), text({ title: "Second", content: "A second", links: [link] }), ANN);
@@ -273,6 +281,7 @@ describe("artifacts — search", () => {
 
 describe("artifacts — binary pages, upload and download tokens, raw serving", () => {
   it("a binary page of A cannot be read from B; B gets the bytes only by sending them", async () => {
+    await members();
     const png = bytes("binary");
     const sha = await sha256Hex(png);
     const a = await createPage(A(), { title: "Logo", kind: "image", area: "ui", bytes: png, content_type: "image/png", filename: "logo.png" }, ANN, BUCKET());
@@ -294,6 +303,7 @@ describe("artifacts — binary pages, upload and download tokens, raw serving", 
   });
 
   it("an upload token resolves only in the org that minted it, and survives the other org's attempt", async () => {
+    await members();
     const png = bytes("token");
     const input = { title: "Shot", kind: "image" as const, area: "ui" as const, repo: "", visibility: "org" as const, size_bytes: png.byteLength, sha256: await sha256Hex(png), content_type: "image/png" };
     const mintA = await mintUploadToken(A(), input, ANN);
@@ -324,6 +334,7 @@ describe("artifacts — binary pages, upload and download tokens, raw serving", 
   });
 
   it("a doc-image token PUT lands in the org that minted it", async () => {
+    await members();
     const png = bytes("doc-image-by-put");
     const sha = await sha256Hex(png);
     const mint = await mintDocImageUpload(B(), { sha256: sha, size_bytes: png.byteLength, content_type: "image/png" }, BOB);
@@ -432,6 +443,7 @@ describe("doc images", () => {
   }
 
   it("an image uploaded in A is no image in B: no read, no doc reference, no shortcut around the bytes", async () => {
+    await members();
     const png = bytes("doc-image");
     const sha = await sha256Hex(png);
     const a = await uploadIn(A(), ANN, png);
@@ -455,6 +467,7 @@ describe("doc images", () => {
   });
 
   it("a doc-image token is no token in the other org, and stays usable in its own", async () => {
+    await members();
     const png = bytes("doc-token");
     const sha = await sha256Hex(png);
     const mint = await mintDocImageUpload(A(), { sha256: sha, size_bytes: png.byteLength, content_type: "image/png" }, ANN);

@@ -2,10 +2,9 @@
  * Security audit 1203, phase 3 (cross-org surfaces by design): agent links, shared Ask conversations and a person
  * in two orgs (docs/security/audit-1203/phase-3-isolation-gaps.md).
  *
- * Each OPEN finding is an `it.fails` that asserts the SECURE behaviour: the suite is green today and the test
- * flips (starts failing the run) when someone fixes the finding, which is the cue to turn it into a plain `it`.
- * Setup runs inside `arrange()`: a setup that throws returns null, the body returns early and "passes", and
- * `it.fails` then fails the run, so a broken harness is never mistaken for an open finding.
+ * Each finding's test asserts the SECURE behaviour. It was an `it.fails` while the finding was open and became a
+ * plain `it` with its fix (branch sec/fix-audit-1203; docs/security/audit-1203/FIXES.md). Setup runs inside
+ * `arrange()`, which rethrows: a broken harness fails the test and is never mistaken for a fixed finding.
  *
  * Nothing here leaves the test Worker: requests go through `app.request` / `worker.fetch` with the test env, and
  * a digest is "sent" by the local delivery (rows in D1, no network).
@@ -30,7 +29,7 @@ const FRI = new Date("2026-09-11T12:00:00.000Z"); // Friday 08:00 ET: a daily di
 async function arrange<T>(fn: () => Promise<T>): Promise<T | null> {
   try { return await fn(); } catch (err) {
     console.error("audit-1203 setup failed:", err instanceof Error ? err.stack : String(err));
-    return null;
+    throw err; // the findings are plain tests now: a broken setup must fail the test, not pass it
   }
 }
 const must = (cond: unknown, what: string): void => { if (!cond) throw new Error(`setup: ${what}`); };
@@ -44,13 +43,15 @@ async function send(method: string, path: string, cookie: string, body?: unknown
 }
 const exec = { waitUntil() {}, passThroughException() {} } as unknown as ExecutionContext;
 
-describe("AUD-T3 cross-org: open findings (each asserts the secure behaviour and fails today)", () => {
-  it.fails("AUD-T3-03: the address an org's admin typed for a member is not where ANOTHER org's digest for that person goes", async () => {
+describe("AUD-T3 cross-org: findings, fixed (each asserts the secure behaviour)", () => {
+  it("AUD-T3-03: the address an org's admin typed for a member is not where ANOTHER org's digest for that person goes", async () => {
     const ADMIN_TYPED = "people-ops@first-org.example";
     const MOVER = "aud-x-mover";
     const got = await arrange(async () => {
-      // A member of SaplingLearn only (no Sample workspace, like everyone from before 0087_sample_orgs).
-      await seedPerson(MOVER, { email: "mover@personal.example" });
+      // A member of SaplingLearn only (no Sample workspace, like everyone from before 0087_sample_orgs). Their address
+      // is the one their sign-in provider verified (`verified`: what a real GitHub sign-in records on the identity) —
+      // the fix sends another org's digest THERE, so without it nothing would be sent and nothing asserted.
+      await seedPerson(MOVER, { email: "mover@personal.example", verified: true });
       const admin = await cookieFor(FIXTURE_ADMIN);
       // The org's admin sets the member's address: allowed, because the member is in no other org RIGHT NOW.
       const set = await send("PUT", `/api/o/saplinglearn/notifications/persons/${MOVER}`, admin, { email: ADMIN_TYPED });
@@ -68,13 +69,14 @@ describe("AUD-T3 cross-org: open findings (each asserts the secure behaviour and
       must(mail!.text.includes("Acme-only: rotate the billing webhook secret"), "the digest carries the second org's content");
       return mail!;
     });
+    expect(got, "the setup ran (a plain test must not pass on a setup that threw)").not.toBeNull();
     if (!got) return;
     // Secure: the second org's content goes to an address the PERSON chose (or a provider verified), never to the
     // mailbox an admin of an org they are no longer in typed.
     expect(got.to_address, "the second org's digest went to the address the first org's admin typed").not.toBe(ADMIN_TYPED);
   });
 
-  it.fails("AUD-T3-04: an artifact upload URL does not outlive its minter's removal from the org", async () => {
+  it("AUD-T3-04: an artifact upload URL does not outlive its minter's removal from the org", async () => {
     const LEAVER = "aud-x-uploader";
     const got = await arrange(async () => {
       const admin = await cookieFor(FIXTURE_ADMIN);
