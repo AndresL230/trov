@@ -13,7 +13,13 @@ export interface Principal {
 export interface TenantHint { handle: string; slug: string; ctx: TenantContext | null }
 
 // `p` (every request) and `ctx` (every tenant route) are set by the middlewares in src/data/gate.ts.
-export type AppEnv = { Bindings: Env; Variables: { principal: Principal; p: PlatformContext; ctx: TenantContext; tenantHint: TenantHint | undefined } };
+// `devLogin` — LOCAL DEV ONLY — is the person `DEV_LOGIN` signs THIS request in as, set by `devLoginContext`
+// (src/auth/dev-signin.ts, mounted before `sessionGate` in src/routes.ts) and only when its three conditions hold:
+// the variable is set, the request came to a loopback http origin, the Worker holds no live Stripe key. This module
+// never reads `env.DEV_LOGIN` itself: the rule needs the Stripe key's form, which only src/billing/ may read, and
+// nothing reachable from src/mcp.ts may import that (test/secrets.mcp.test.ts). Unset (no middleware, or a
+// condition fails) is nobody: it fails closed.
+export type AppEnv = { Bindings: Env; Variables: { principal: Principal; p: PlatformContext; ctx: TenantContext; tenantHint: TenantHint | undefined; devLogin: string | undefined } };
 
 // The only routes reachable without a session. Everything else is gated.
 const PUBLIC_PATHS = new Set([
@@ -41,9 +47,13 @@ const isPublicPath = (path: string): boolean =>
   PUBLIC_PATHS.has(path) || path.startsWith("/oauth/") || path.startsWith("/.well-known/oauth-") || HOSTING_CALLBACK_PATH.test(path);
 
 /** The signed-in person for a route that reads the session itself: the session cookie's, else — LOCAL DEV ONLY —
- *  `DEV_LOGIN`'s (as `sessionGate`). In production (no DEV_LOGIN) exactly `resolveSessionPrincipal`. */
+ *  `DEV_LOGIN`'s (as `sessionGate`, and under the same conditions: `c.var.devLogin`, see `AppEnv`). In production
+ *  (no DEV_LOGIN, and never a loopback origin) exactly `resolveSessionPrincipal`. */
 export async function resolvePrincipalOrDev(c: Context<AppEnv>): Promise<Principal | null> {
-  return (await resolveSessionPrincipal(c)) ?? (c.env.DEV_LOGIN ? { handle: c.env.DEV_LOGIN } : null);
+  const session = await resolveSessionPrincipal(c);
+  if (session) return session;
+  const dev = c.var.devLogin;
+  return dev ? { handle: dev } : null;
 }
 
 export async function resolveSessionPrincipal(c: Context<AppEnv>): Promise<Principal | null> {
@@ -80,12 +90,17 @@ async function resolveSessionPrincipalWithTenant(c: Context<AppEnv>, slug: strin
 export const sessionGate: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (isPublicPath(c.req.path)) return next();
   // LOCAL DEV ONLY: DEV_LOGIN exists only in .dev.vars (never in production vars or
-  // secrets), so this branch is inert in prod. When set, skip the OAuth/session check
-  // and act as that seeded user — lets the UI be exercised over `wrangler dev` without
-  // the real GitHub flow. Mirrors scripts/dev-cookie.mjs, but with zero cookie fuss.
+  // secrets). When set, skip the OAuth/session check and act as that seeded user — lets
+  // the UI be exercised over `wrangler dev` without the real GitHub flow. Mirrors
+  // scripts/dev-cookie.mjs, but with zero cookie fuss.
+  // It does not rely on the variable being absent in production: `c.var.devLogin` (`devLoginContext`, see
+  // `AppEnv`) is set only for a request to a loopback http origin and never beside a live Stripe key (the dev
+  // sign-in's own rule, `devSignInAllowed`), so on a deployed origin a DEV_LOGIN set by mistake signs nobody in and
+  // the gate below answers as always.
   // A session cookie still wins over it, so the local dev sign-in (src/auth/dev-signin.ts) can switch person.
-  if (c.env.DEV_LOGIN) {
-    c.set("principal", (await resolveSessionPrincipal(c)) ?? { handle: c.env.DEV_LOGIN });
+  const dev = c.var.devLogin;
+  if (dev) {
+    c.set("principal", (await resolveSessionPrincipal(c)) ?? { handle: dev });
     return next();
   }
   // A tenant path reads its org in the same round trip as the session (docs/architecture/data-layer.md ›

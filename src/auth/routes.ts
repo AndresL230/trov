@@ -283,17 +283,18 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
     return c.json({ ok: true });
   });
   // Settings › Connected apps: the caller's OAuth connections — USER-level (every org the person
-  // connected an app into; each row names its org). Session-cookie only, never MCP. Someone else's
-  // id is the same 404 as an unknown one.
+  // connected an app into; each row names its org). Session-cookie only, never MCP: dropping one refuses a
+  // request carrying an Authorization header (`cookieOnly`). Someone else's id is the same 404 as an unknown one.
   authApp.get("/oauth-grants", async (c) => c.json({ grants: await listGrants(c.var.p, c.get("principal").handle) }));
-  authApp.post("/oauth-grants/:id/revoke", async (c) => {
+  authApp.post("/oauth-grants/:id/revoke", cookieOnly, async (c) => {
     const id = Number(c.req.param("id"));
     if (!Number.isInteger(id) || !(await revokeGrant(c.var.p, c.get("principal").handle, id, Date.now()))) return c.json({ error: "not_found" }, 404);
     return c.json({ ok: true });
   });
 
   // Settings › MCP access: change what one of the caller's OWN connections can reach (0051). These are
-  // a PERSON's acts — session cookie only, never an MCP tool: which organizations a manual connection
+  // a PERSON's acts — session cookie only, never an MCP tool (CLAUDE.md invariant 2; each refuses a request
+  // carrying an Authorization header, `cookieOnly`): which organizations a manual connection
   // may use, which one it acts in, and whether it is manual or follows the repository. An organization
   // is named by slug and bound through `resolveTenant` (a live membership check), so someone else's
   // grant id, an unknown id, an org the caller is not in and a suspended one are all the same 404.
@@ -307,7 +308,7 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
     last_org: "A connection needs at least one organization. Disconnect it instead.",
   };
   const grantScope = (path: string, act: (a: { handle: string; id: number; body: Record<string, unknown>; c: Context<AppEnv> }) => Promise<void>) =>
-    authApp.post(path, async (c) => {
+    authApp.post(path, cookieOnly, async (c) => {
       const handle = c.get("principal").handle;
       const id = Number(c.req.param("id"));
       const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;

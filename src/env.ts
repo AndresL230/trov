@@ -21,7 +21,7 @@ export interface Env {
   GITHUB_APP_PRIVATE_KEY?: string;    // SECRET — the whole .pem GitHub generated (PKCS#1; a PKCS#8 PEM works too). Signs the App JWT; never logged
   GITHUB_APP_WEBHOOK_SECRET?: string; // SECRET — verifies deliveries to POST /webhook/github/app. Absent → every delivery there is the bare 401
   GITHUB_APP_SLUG?: string;           // VAR (wrangler.toml) — the App's URL name: https://github.com/apps/<slug>/installations/new
-  DEV_LOGIN?: string;     // LOCAL DEV ONLY (set in .dev.vars): bypass OAuth, act as this seeded user. Never set in prod.
+  DEV_LOGIN?: string;     // LOCAL DEV ONLY (set in .dev.vars): bypass OAuth, act as this seeded user. Never set in prod — and honoured only for a request to a loopback http origin, never beside a live Stripe key (`devLogin`, src/auth/dev-signin.ts).
   ANTHROPIC_API_KEY?: string; // Anthropic API key for capture-time PR/issue summaries and the AI pass (src/ai/client.ts, Claude Haiku); absent → excerpt fallback, and no AI run anywhere (`no_key`).
   TYPESAFE_API_KEY?: string; // TypeSafe AI key for Jev, the tag-suggestion classifier (the Jev provider src/tools/classify.ts, sent by the Sift run src/ai/sift.ts); absent → no tag suggestions (Find items answers no_key).
   LOCAL_UPSTREAM?: string; // LOCAL DEV ONLY (.dev.vars): a loopback http stand-in for GitHub + Anthropic during a Sync (src/sync/local-upstream.ts). Ignored unless http://127.0.0.1 or http://localhost, and always beside a live Stripe key (src/platform/loopback.ts).

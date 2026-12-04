@@ -216,15 +216,18 @@ describe("`/`: the landing page signed out, the app shell with a session", () =>
 
   it("with a session (or a sign-up in progress, a refused sign-in, or the local DEV_LOGIN) is the app shell — never indexed", async () => {
     const cookie = await cookieFor("AndresL230");
-    for (const [name, path, init, over] of [
-      ["session", "/", { headers: { cookie } }, {}],
-      ["session among others", "/", { headers: { cookie: `theme=x; ${cookie}; other=1` } }, {}],
-      ["onboard", "/", { headers: { cookie: "onboard=sealed" } }, {}],
-      ["denied", "/?denied=1", {}, {}],
-      ["DEV_LOGIN", "/", {}, { DEV_LOGIN: "AndresL230" }],
+    const PUBLIC = "https://trov.test";
+    for (const [name, origin, path, init, over] of [
+      ["session", PUBLIC, "/", { headers: { cookie } }, {}],
+      ["session among others", PUBLIC, "/", { headers: { cookie: `theme=x; ${cookie}; other=1` } }, {}],
+      ["onboard", PUBLIC, "/", { headers: { cookie: "onboard=sealed" } }, {}],
+      ["denied", PUBLIC, "/?denied=1", {}, {}],
+      // DEV_LOGIN signs a request in only where `wrangler dev` serves: a loopback http origin (src/auth/dev-signin.ts `devLogin`).
+      ["DEV_LOGIN", "http://localhost:8787", "/", {}, { DEV_LOGIN: "AndresL230" }],
+      ["DEV_LOGIN on 127.0.0.1", "http://127.0.0.1:8787", "/", {}, { DEV_LOGIN: "AndresL230" }],
     ] as const) {
       const s = site(over as Partial<typeof env>);
-      const res = await get(path, s.env, init as RequestInit);
+      const res = await fetchAt(`${origin}${path}`, s.env, init as RequestInit);
       expect(res.status, name).toBe(200);
       expect(await res.text(), name).toBe(SHELL);
       expect(res.headers.get("x-robots-tag"), name).toBe("noindex");
@@ -234,6 +237,14 @@ describe("`/`: the landing page signed out, the app shell with a session", () =>
     // a cookie that merely ENDS in "session" is not one
     const s = site();
     expect(await (await get("/", s.env, { headers: { cookie: "mysession=1" } })).text()).toBe(LANDING);
+    // …and DEV_LOGIN picks nothing on a deployed origin, or beside a live Stripe key: the landing page, indexable
+    // on the public host (audit 1203, AUD-T2-01 — the session gate signs nobody in there either).
+    const deployed = site({ DEV_LOGIN: "AndresL230" } as Partial<typeof env>);
+    const landing = await get("/", deployed.env);
+    expect(await landing.text()).toBe(LANDING);
+    expect(landing.headers.get("x-robots-tag")).toBeNull();
+    const live = site({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "sk_live_abc" } as Partial<typeof env>);
+    expect(await (await fetchAt("http://localhost:8787/", live.env)).text()).toBe(LANDING);
   });
 
   it("no other address serves the landing page: every app page is the shell, with noindex", async () => {
