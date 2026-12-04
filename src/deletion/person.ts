@@ -302,7 +302,7 @@ function personStmts(p: PlatformContext, h: string, tomb: string, a: { logins: s
     ...needles.map((n) => stmt(p, `UPDATE org_admin_audit SET detail = replace(detail, ?1, ?2) WHERE instr(detail, ?1) > 0`, JSON.stringify(n), JSON.stringify(tomb))),
     // The person row becomes the tombstone, and every column that held the handle names it instead.
     stmt(p, `UPDATE persons SET handle = ?1, name = ?2, color = 'stone', avatar_url = NULL, avatar_sha = NULL, avatar_source = NULL,
-               email = NULL, email_unsubscribed = 1, role = NULL, responsibilities = NULL, org_limit = NULL, created_at = ?3, onboarded_at = ?3
+               email = NULL, email_set_by_org = NULL, email_unsubscribed = 1, role = NULL, responsibilities = NULL, org_limit = NULL, created_at = ?3, onboarded_at = ?3
              WHERE handle = ?4 COLLATE NOCASE`, tomb, TOMBSTONE_NAME, at, h),
     ...HANDLE_COLUMNS.map(([t, c]) => stmt(p, `UPDATE ${t} SET ${c} = ? WHERE ${c} = ? COLLATE NOCASE`, tomb, h)),
     // The one record that it happened: the tombstone (never the old handle), who asked, and `ref` — a keyed

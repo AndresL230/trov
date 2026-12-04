@@ -1,10 +1,9 @@
 /**
  * Security audit 1203, phase 3: isolation matrix coverage gaps (docs/security/audit-1203/phase-3-isolation-gaps.md).
  *
- * Each OPEN finding is an `it.fails` that asserts the SECURE behaviour: the suite is green today and the test
- * flips (starts failing the run) when someone fixes the finding, which is the cue to turn it into a plain `it`.
- * Setup runs inside `arrange()`: a setup that throws returns null, the body returns early and "passes", and
- * `it.fails` then fails the run, so a broken harness is never mistaken for an open finding.
+ * Each finding's test asserts the SECURE behaviour. It was an `it.fails` while the finding was open and became a
+ * plain `it` with its fix (branch sec/fix-audit-1203; docs/security/audit-1203/FIXES.md). Setup runs inside
+ * `arrange()`, which rethrows: a broken harness fails the test and is never mistaken for a fixed finding.
  *
  * The plain `it` tests below the findings are PINS for routes the isolation matrix (test/isolation.http.test.ts)
  * names but probes with an id that names nothing in org A (its fixture has no sandbox and no sandbox profile), so
@@ -37,7 +36,7 @@ const CANARY = "CANARY_A";
 async function arrange<T>(fn: () => Promise<T>): Promise<T | null> {
   try { return await fn(); } catch (err) {
     console.error("audit-1203 setup failed:", err instanceof Error ? err.stack : String(err));
-    return null;
+    throw err; // the findings are plain tests now: a broken setup must fail the test, not pass it
   }
 }
 const must = (cond: unknown, what: string): void => { if (!cond) throw new Error(`setup: ${what}`); };
@@ -53,14 +52,14 @@ async function call(cookie: string, method: string, path: string, body?: unknown
 }
 const one = <R>(sql: string, ...params: unknown[]): Promise<R | null> => env.DB.prepare(sql).bind(...params).first<R>();
 
-// ── open findings ────────────────────────────────────────────────────────────
+// ── findings (fixed) ────────────────────────────────────────────────────────────
 
-describe("AUD-T3 open findings (each asserts the secure behaviour and fails today)", () => {
+describe("AUD-T3 findings, fixed (each asserts the secure behaviour)", () => {
   // src/tools/repo.ts:153-155 (`personsByLogin`) and src/repo/releases.ts:229 (`handlesOf`) read `org_login_map`
   // with NO membership join, unlike `resolvePersonForLogin` (src/auth/persons.ts:91-94), whose own comment says
   // "A mapped person who has since left the org reads as unmapped". `removeMember` (src/orgs/repo.ts:364-379) leaves
   // the map row. So the org a person LEFT keeps reading that person's CURRENT global profile (handle, name, colour).
-  it.fails("AUD-T3-01: a person who has left an org is no longer named on its Repo dashboard (the org's login map stops resolving to a non-member)", async () => {
+  it("AUD-T3-01: a person who has left an org is no longer named on its Repo dashboard (the org's login map stops resolving to a non-member)", async () => {
     const r = await arrange(async () => {
       const owner = await cookieFor(OWNER_A);
       const leaver = await cookieFor("leaver", { name: "Leaver While Member" }); // a member of A
@@ -89,6 +88,7 @@ describe("AUD-T3 open findings (each asserts the secure behaviour and fails toda
       must(renamed.status === 200, `the leaver renames themselves: ${renamed.status} ${renamed.text}`);
       return { after: await authorSeenByA() };
     });
+    expect(r, "the setup ran (a plain test must not pass on a setup that threw)").not.toBeNull();
     if (!r) return;
     // SECURE: a non-member is a bare GitHub login to this org, as for any stranger (test/isolation.repo-people.test.ts).
     expect(`handle=${r.after?.handle} name=${r.after?.name}`).toBe("handle=null name=null");
@@ -98,7 +98,7 @@ describe("AUD-T3 open findings (each asserts the secure behaviour and fails toda
   // `handoff_upload_tokens.principal` but neither `doc_images.uploaded_by` nor `doc_image_upload_tokens.principal`
   // (written at src/tools/doc-images.ts:58 and :103, src/imports/runs.ts:375). Invariant 10: every `*_by` column is a
   // handle and must be listed so a rename rewrites it; invariant 11: a deleted account's handle becomes the tombstone.
-  it.fails("AUD-T3-02: a rename carries the uploader of a doc image (doc_images.uploaded_by, doc_image_upload_tokens.principal are in HANDLE_COLUMNS)", async () => {
+  it("AUD-T3-02: a rename carries the uploader of a doc image (doc_images.uploaded_by, doc_image_upload_tokens.principal are in HANDLE_COLUMNS)", async () => {
     const r = await arrange(async () => {
       await seedPerson("img-author");
       await env.DB.prepare(`INSERT INTO doc_images (org_id, sha256, content_type, size_bytes, uploaded_by, created_at) VALUES (?, ?, 'image/png', 10, 'img-author', ?)`).bind(ORG_A, "a".repeat(64), T).run();
@@ -113,11 +113,12 @@ describe("AUD-T3 open findings (each asserts the secure behaviour and fails toda
         token: (await one<{ principal: string }>(`SELECT principal FROM doc_image_upload_tokens WHERE token_hash = 'audit-hash'`))!.principal,
       };
     });
+    expect(r, "the setup ran (a plain test must not pass on a setup that threw)").not.toBeNull();
     if (!r) return;
     expect(`uploaded_by=${r.image} principal=${r.token} listed=${r.listed.length}`).toBe("uploaded_by=img-renamed principal=img-renamed listed=2");
   });
 
-  it.fails("AUD-T3-02: a deleted account's handle is left in no row (doc_images.uploaded_by names the tombstone, like every other handle column)", async () => {
+  it("AUD-T3-02: a deleted account's handle is left in no row (doc_images.uploaded_by names the tombstone, like every other handle column)", async () => {
     const r = await arrange(async () => {
       await seedPerson("img-gone");
       await env.DB.prepare(`INSERT INTO doc_images (org_id, sha256, content_type, size_bytes, uploaded_by, created_at) VALUES (?, ?, 'image/png', 10, 'img-gone', ?)`).bind(ORG_A, "c".repeat(64), T).run();
@@ -128,6 +129,7 @@ describe("AUD-T3 open findings (each asserts the secure behaviour and fails toda
       must((await one<{ n: number }>(`SELECT COUNT(*) AS n FROM feed WHERE org_id = ? AND author = 'img-gone'`, ORG_A))!.n === 0, "control: a listed column names the tombstone");
       return { stillNamed: (await one<{ n: number }>(`SELECT COUNT(*) AS n FROM doc_images WHERE uploaded_by = 'img-gone'`))!.n };
     });
+    expect(r, "the setup ran (a plain test must not pass on a setup that threw)").not.toBeNull();
     if (!r) return;
     expect(r.stillNamed).toBe(0);
   });

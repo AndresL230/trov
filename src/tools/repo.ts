@@ -141,7 +141,9 @@ const REVIEW_TEXT: Record<string, string> = {
 type PersonMap = Map<string, RepoPerson>;
 
 /** Every GitHub login this org attributes → its person, in ONE query (logins are case-insensitive):
- *  a member's own sign-in identity, then the org's attribution map (`org_login_map`), which wins. */
+ *  a member's own sign-in identity, then the org's attribution map (`org_login_map`), which wins. Both arms
+ *  name MEMBERS only (`resolvePersonForLogin`'s rule): a mapped person who has since left the org reads as an
+ *  unmapped login — the map row stays, so they are named again if they rejoin. */
 async function personsByLogin(ctx: TenantContext): Promise<PersonMap> {
   const rows = await all<{ subject: string; handle: string; name: string | null; color: PersonColor }>(
     ctx,
@@ -152,8 +154,9 @@ async function personsByLogin(ctx: TenantContext): Promise<PersonMap> {
       UNION ALL
      SELECT l.github_login AS subject, p.handle, p.name, p.color FROM org_login_map l
        JOIN persons p ON p.handle = l.person
+       JOIN memberships m ON m.user_id = p.handle AND m.org_id = ?
       WHERE l.org_id = ?`,
-    ctx.orgId, ctx.orgId
+    ctx.orgId, ctx.orgId, ctx.orgId
   );
   const out: PersonMap = new Map();
   for (const r of rows) out.set(r.subject.toLowerCase(), { login: r.subject, handle: r.handle, name: r.name, color: r.color });

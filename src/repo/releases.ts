@@ -217,7 +217,8 @@ async function pool(ctx: TenantContext, repo: string, glob: string | null, limit
 }
 
 /** GitHub logins → handles (logins are case-insensitive): a member's own sign-in identity, then the org's
- *  attribution map, which wins. A login with no person stays the login. */
+ *  attribution map, which wins. A login with no person stays the login — and so does one mapped to a person
+ *  who has since left the org (members only, in both arms: `resolvePersonForLogin`'s rule). */
 async function handlesOf(ctx: TenantContext, logins: (string | null)[]): Promise<(login: string | null) => string | null> {
   if (!logins.some(Boolean)) return (l) => l;
   const rows = await all<{ subject: string; handle: string }>(ctx,
@@ -226,8 +227,10 @@ async function handlesOf(ctx: TenantContext, logins: (string | null)[]): Promise
        JOIN memberships m ON m.user_id = p.handle AND m.org_id = ?
       WHERE i.provider = 'github'
       UNION ALL
-     SELECT l.github_login AS subject, l.person AS handle FROM org_login_map l WHERE l.org_id = ?`,
-    ctx.orgId, ctx.orgId);
+     SELECT l.github_login AS subject, l.person AS handle FROM org_login_map l
+       JOIN memberships m ON m.user_id = l.person AND m.org_id = ?
+      WHERE l.org_id = ?`,
+    ctx.orgId, ctx.orgId, ctx.orgId);
   const map = new Map<string, string>();
   for (const r of rows) map.set(r.subject.toLowerCase(), r.handle);
   return (l) => (l ? map.get(l.toLowerCase()) ?? l : null);

@@ -2,10 +2,9 @@
  * Security audit 1203, phase 6 (webhooks, hosting providers, billing, notifications, secrets at rest):
  * docs/security/audit-1203/phase-6-webhooks-hosting.md.
  *
- * Each OPEN finding is an `it.fails` that asserts the SECURE behaviour: the suite is green today and the test
- * flips (starts failing the run) when someone fixes the finding, which is the cue to turn it into a plain `it`.
- * Setup runs inside `arrange()`: a setup that throws returns null, the body returns early and "passes", and
- * `it.fails` then fails the run, so a broken harness is never mistaken for an open finding.
+ * Each finding's test asserts the SECURE behaviour. It was an `it.fails` while the finding was open and became a
+ * plain `it` with its fix (branch sec/fix-audit-1203; docs/security/audit-1203/FIXES.md). Setup runs inside
+ * `arrange()`, which rethrows: a broken harness fails the test and is never mistaken for a fixed finding.
  *
  * Nothing here leaves the test Worker. Every network client is a stub at the `Response` level (an injected
  * `fetchImpl`, or `vi.stubGlobal("fetch")` for a route that takes none, exactly as test/org-invite-mail.test.ts
@@ -30,7 +29,7 @@ const e = env as unknown as Env;
 async function arrange<T>(fn: () => Promise<T>): Promise<T | null> {
   try { return await fn(); } catch (err) {
     console.error("audit-1203 setup failed:", err instanceof Error ? err.stack : String(err));
-    return null;
+    throw err; // the findings are plain tests now: a broken setup must fail the test, not pass it
   }
 }
 const must = (cond: unknown, what: string): void => { if (!cond) throw new Error(`setup: ${what}`); };
@@ -40,8 +39,8 @@ const jsonReq = (method: string, body: unknown, cookie: string): RequestInit =>
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe("AUD-T6 webhooks and hosting: open findings (each asserts the secure behaviour and fails today)", () => {
-  it.fails("AUD-T6-01: the health ping never reaches an address the environment settings refuse, a redirect included", async () => {
+describe("AUD-T6 webhooks and hosting: findings, fixed (each asserts the secure behaviour)", () => {
+  it("AUD-T6-01: the health ping never reaches an address the environment settings refuse, a redirect included", async () => {
     // What `PUT /environments/:key` refuses for `frontend_url` / `api_url` (src/integrations/settings.ts:157-162,
     // pinned by test/secrets.api.test.ts "refuses a URL that is not https or names a private address").
     const BLOCKED = "https://169.254.169.254/latest/meta-data/";
@@ -68,13 +67,14 @@ describe("AUD-T6 webhooks and hosting: open findings (each asserts the secure be
       const up = await first<{ value: number }>(env.DB, `SELECT value FROM repo_metrics WHERE org_id = ? AND metric = 'health_up' AND env = 'staging' AND part = 'frontend'`, ORG_A);
       return { reached, modes, up: up?.value ?? null };
     });
+    expect(got, "the setup ran (a plain test must not pass on a setup that threw)").not.toBeNull();
     if (!got) return;
     // Secure: every address the ping reached is one the settings route would have accepted (a redirect is
     // either not followed, or each hop is re-checked the way src/artifacts/fetch-url.ts `fetchArtifactUrl` does).
     expect(got.reached.filter(refusedAtSave), "addresses the ping reached that the settings route refuses").toEqual([]);
   });
 
-  it.fails("AUD-T6-02: a mail provider's refusal reaches an org admin with the platform's provider key scrubbed out", async () => {
+  it("AUD-T6-02: a mail provider's refusal reaches an org admin with the platform's provider key scrubbed out", async () => {
     // A FAKE key, in a per-test env. The stand-in provider refuses and quotes the credential back, which is the
     // case src/notifications/support.ts:122 names ("a provider error may quote the request, and so the key, back").
     const KEY = "re_AUDT6_fake_0000000000000000000000";
@@ -107,6 +107,7 @@ describe("AUD-T6 webhooks and hosting: open findings (each asserts the secure be
       const stored = await all<{ mail_error: string | null }>(env.DB, `SELECT mail_error FROM org_invites WHERE email = 'hire@aud-t6.example'`);
       return { invite: invite.mail_error ?? "", testSend: testSend.error ?? "", outbox: outbox.join("\n"), stored: stored.map((r) => r.mail_error ?? "").join("\n") };
     });
+    expect(got, "the setup ran (a plain test must not pass on a setup that threw)").not.toBeNull();
     if (!got) return;
     // Secure: none of the four places an org admin (or the database) holds the refusal carries the key.
     const carrying = Object.entries(got).filter(([, text]) => text.includes(KEY)).map(([where]) => where);

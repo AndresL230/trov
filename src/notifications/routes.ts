@@ -6,7 +6,7 @@ import { orgAppBase } from "../tools/org-links";
 import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
 import { Cadence, RunCadence, type PrefsKindView, type PrefsView, type PolicyKindView } from "@shared/notifications";
-import type { NotificationOutboxRow, NotificationPolicyRow, NotificationSettingsRow, PersonRow } from "@shared/rows";
+import type { NotificationOutboxRow, NotificationPolicyRow, NotificationSettingsRow } from "@shared/rows";
 import type { AppEnv } from "../auth/principal";
 import { memberHandle } from "../auth/persons";
 import { hasRole } from "../data/context";
@@ -16,7 +16,7 @@ import { REGISTRY, getKind } from "./registry";
 import { loadOnlyWhenNeeded, loadPolicies, loadPrefs, resolveWith, saveOnlyWhenNeeded } from "./resolve";
 import { loadSettings } from "./cron";
 import { computeWindow } from "./window";
-import { renderSections, buildMessage, deliverRow, outboxKey } from "./run";
+import { renderSections, buildMessage, deliverRow, orgAddressOf, outboxKey } from "./run";
 import { PLATFORM_FROM_ADDRESS, SENDER_NAME_MAX, bareAddress, deliveryFor, senderNamePart, senderNameProblem } from "./resend";
 import { rateLimited } from "../platform/limits";
 import { unsubscribeUrl } from "./unsubscribe";
@@ -27,9 +27,11 @@ export const notificationsApp = new Hono<AppEnv>();
 // ── per-user prefs ────────────────────────────────────────────────────────────
 
 
-/** The person's address and (global) unsubscribe come from `p`; the kinds are resolved in `ctx`'s org. */
+/** The person's address and (global) unsubscribe come from `p`; the kinds are resolved in `ctx`'s org. The
+ *  address is the one THIS org's mail goes to (`orgAddressOf`): an address another org's admin typed for them is
+ *  not it — their provider-verified one is, or none (0093_email_provenance). */
 export async function prefsView(ctx: TenantContext, p: PlatformContext, login: string): Promise<PrefsView> {
-  const person = await platformFirst<PersonRow>(p, `SELECT * FROM persons WHERE handle = ?`, login);
+  const person = await orgAddressOf(p, ctx.orgId, login);
   const policies = await loadPolicies(ctx);
   const prefs = await loadPrefs(ctx, login);
   const kinds: PrefsKindView[] = [];
@@ -95,7 +97,9 @@ notificationsApp.put("/prefs", async (c) => {
 
   const now = nowIso();
   const ctx = c.var.ctx;
-  if (body.email !== undefined) await platformRun(c.var.p, `UPDATE persons SET email = ? WHERE handle = ?`, body.email === "" ? null : body.email, login);
+  // The person's own write makes the address THEIRS (`email_set_by_org` NULL), whoever typed the one before it:
+  // it is then where every org's mail for them goes.
+  if (body.email !== undefined) await platformRun(c.var.p, `UPDATE persons SET email = ?, email_set_by_org = NULL WHERE handle = ?`, body.email === "" ? null : body.email, login);
   if (body.unsubscribed !== undefined) await platformRun(c.var.p, `UPDATE persons SET email_unsubscribed = ? WHERE handle = ?`, body.unsubscribed ? 1 : 0, login);
   if (body.onlyWhenNeeded !== undefined) await saveOnlyWhenNeeded(ctx, login, body.onlyWhenNeeded, now);
   for (const w of writes) {
@@ -223,18 +227,37 @@ const PersonEmailWrite = z.object({ email: Email });
 // handle) who belongs to NO other org. Once a person is in two orgs the address is theirs alone to set
 // (`PUT /prefs`): otherwise one org's admin could redirect another org's mail. 409 `email_not_yours_to_set`.
 // Like `PUT /prefs`, it does not say whether the address is on someone else's row, and a change is rate-limited.
+//
+// That check sees only the moment of the write, so the write also RECORDS who typed the address
+// (`persons.email_set_by_org` = this org, 0093_email_provenance) and every send holds the rule again
+// (`ORG_ADDRESS`, ./run.ts): the typed address receives THIS org's mail only, whatever orgs the person joins or
+// leaves afterwards (security audit 1203, AUD-T3-03).
+//
+// "No other org" does not count the person's own Sample workspace (0087_sample_orgs): everyone onboarded since has
+// one, so counting it refused every such member. It is not an org this address could reach — it sends no digest
+// (the digest cron skips it and every kind is off in it), and a test send from it goes to `ORG_ADDRESS` like
+// any other mail, so never to an address another org's admin typed.
 notificationsApp.put("/persons/:handle", async (c) => {
   const parsed = PersonEmailWrite.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "invalid payload", issues: parsed.error.issues }, 400);
   const handle = await memberHandle(c.var.ctx, c.req.param("handle"));
   if (!handle) return c.json({ error: "no such person" }, 404);
-  const elsewhere = await platformFirst<{ n: number }>(c.var.p, `SELECT COUNT(*) AS n FROM memberships WHERE user_id = ? COLLATE NOCASE AND org_id <> ?`, handle, c.var.ctx.orgId);
+  const elsewhere = await platformFirst<{ n: number }>(c.var.p,
+    `SELECT COUNT(*) AS n FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ? COLLATE NOCASE AND m.org_id <> ? AND o.sample = 0`, handle, c.var.ctx.orgId);
   if ((elsewhere?.n ?? 0) > 0) return c.json({ error: "email_not_yours_to_set" }, 409);
   if (parsed.data.email && !(await sameEmail(c.var.p, handle, parsed.data.email))) {
     const refused = await rateLimited(c, "email_change");
     if (refused) return refused;
   }
-  const res = await platformRun(c.var.p, `UPDATE persons SET email = ? WHERE handle = ?`, parsed.data.email === "" ? null : parsed.data.email, handle);
+  // A cleared address was typed by no one (only an address carries where it came from), and a re-save of the
+  // person's OWN address leaves it theirs. Any other address — a new one, or one another org's admin typed — is
+  // this org's from here on.
+  const email = parsed.data.email === "" ? null : parsed.data.email;
+  const res = await platformRun(c.var.p,
+    `UPDATE persons SET email = ?,
+            email_set_by_org = CASE WHEN ? IS NULL OR (lower(email) = lower(?) AND email_set_by_org IS NULL) THEN NULL ELSE ? END
+      WHERE handle = ?`,
+    email, email, email, c.var.ctx.orgId, handle);
   if ((res.meta.changes ?? 0) === 0) return c.json({ error: "no such person" }, 404);
   return c.json({ ok: true, handle, email: parsed.data.email || null });
 });
@@ -297,7 +320,7 @@ notificationsApp.post("/test-send", async (c) => {
   if (!parsed.success) return c.json({ error: "invalid payload", issues: parsed.error.issues }, 400);
   const login = c.get("principal").handle;
   const ctx = c.var.ctx;
-  const person = await platformFirst<PersonRow>(c.var.p, `SELECT * FROM persons WHERE handle = ?`, login);
+  const person = await orgAddressOf(c.var.p, ctx.orgId, login); // where THIS org's mail for the caller goes
   if (!person?.email) return c.json({ error: "no email on file for you — set one in Settings first" }, 400);
   const refused = await rateLimited(c, "test_send");
   if (refused) return refused;

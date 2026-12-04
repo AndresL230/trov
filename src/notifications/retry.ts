@@ -11,10 +11,10 @@
 // `Idempotency-Key` (resend.ts).
 import type { NotificationOutboxRow } from "@shared/rows";
 import { type TenantContext, all, nowIso, run } from "../data/sql";
-import { type PlatformContext, first as platformFirst } from "../data/platform-sql";
+import type { PlatformContext } from "../data/platform-sql";
 import { getKind } from "./registry";
 import { computeWindow } from "./window";
-import { deliverRow, type DeliverOptions } from "./run";
+import { deliverRow, orgAddressOf, type DeliverOptions } from "./run";
 import { loadSettings } from "./cron";
 import { loadOnlyWhenNeeded } from "./resolve";
 
@@ -24,8 +24,6 @@ const RETRY_MAX_AGE_HOURS = 48;
 export const PENDING_LEASE_MINUTES = 30;
 
 export interface RetryReport { retried: number; sent: number; skipped: number; failed: number; }
-
-interface Recipient { github_login: string; email: string | null; email_unsubscribed: number; }
 
 export async function retryFailed(ctx: TenantContext, p: PlatformContext, opts: DeliverOptions): Promise<RetryReport> {
   const report: RetryReport = { retried: 0, sent: 0, skipped: 0, failed: 0 };
@@ -42,15 +40,9 @@ export async function retryFailed(ctx: TenantContext, p: PlatformContext, opts: 
   );
   for (const row of rows) {
     // Eligibility is re-checked: an unsubscribe, a cleared address or a lost
-    // membership since the original run is a hard gate here too.
-    const who = await platformFirst<Recipient>(
-      p,
-      `SELECT p.handle AS github_login, p.email, p.email_unsubscribed
-         FROM persons p JOIN memberships m ON p.handle = m.user_id AND m.org_id = ?
-        WHERE p.handle = ?`,
-      ctx.orgId,
-      row.user_id
-    );
+    // membership since the original run is a hard gate here too. The address is
+    // the one THIS org's mail goes to today (`orgAddressOf`), as in the run.
+    const who = await orgAddressOf(p, ctx.orgId, row.user_id);
     if (!who || !who.email || who.email_unsubscribed !== 0) continue;
     // Take the row — a compare-and-set on what was read: failed → pending, or a dead pending claim re-leased — and stamp
     // the attempt (`attempted_at`, 0088), so a second retry running beside this one skips it, and so the lease counts
@@ -63,8 +55,8 @@ export async function retryFailed(ctx: TenantContext, p: PlatformContext, opts: 
     report.retried++;
     const window = computeWindow(row.cadence, new Date(row.created_at), settings.timezone);
     const kinds = (JSON.parse(row.kinds) as string[]).map(getKind).filter((k): k is NonNullable<typeof k> => !!k);
-    const onlyWhenNeeded = await loadOnlyWhenNeeded(ctx, who.github_login);
-    const outcome = await deliverRow(ctx, { key: row.idempotency_key, login: who.github_login, email: who.email, kinds, window, timeZone: settings.timezone, onlyWhenNeeded }, opts);
+    const onlyWhenNeeded = await loadOnlyWhenNeeded(ctx, who.handle);
+    const outcome = await deliverRow(ctx, { key: row.idempotency_key, login: who.handle, email: who.email, kinds, window, timeZone: settings.timezone, onlyWhenNeeded }, opts);
     report[outcome]++;
   }
   return report;

@@ -157,6 +157,10 @@ export interface PersonRow {
   color: PersonColor;
   avatar_url: string | null;
   email: string | null;
+  /** Who set `email` (0093_email_provenance): null = the person's own (typed in Settings, or given by a sign-in
+   *  provider); an org id = that org's admin typed it, and only THAT org's mail goes to it; "" = an admin of an org
+   *  that can no longer be named. Read through `ORG_ADDRESS` (src/notifications/run.ts), never `email` alone. */
+  email_set_by_org: string | null;
   email_unsubscribed: number;
   created_at: string;
   onboarded_at: string;

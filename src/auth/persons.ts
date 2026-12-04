@@ -3,6 +3,7 @@ import { type TenantContext, first as tenantFirst, all as tenantAll } from "../d
 import { PERSON_COLORS, type PersonColor, type PersonRow, type IdentityRow, type IdentityProvider } from "@shared/rows";
 import { avatarSrc, type PersonSummary } from "@shared/people";
 import { isTombstoneHandle } from "@shared/deletion-core";
+import type { OrgAuditAction } from "@shared/orgs";
 
 export const HANDLE_RE = /^[a-z][a-z0-9-]{1,23}$/;
 // "jev": who a tag-suggestion run's tags are recorded as resolved by (src/tools/tag-fit.ts JEV_ACTOR) — never a person.
@@ -277,6 +278,8 @@ export const HANDLE_COLUMNS: ReadonlyArray<readonly [table: string, column: stri
   // Artifacts (0030): plain TEXT handles, no FK.
   ["artifact_pages", "author_id"], ["artifact_pages", "ratified_by"], ["artifact_pages", "deleted_by"], ["artifact_versions", "created_by"],
   ["artifact_links", "created_by"], ["artifact_upload_tokens", "principal"],
+  // Doc images (0031_doc_images): who uploaded an image, and who minted an upload URL for one.
+  ["doc_images", "uploaded_by"], ["doc_image_upload_tokens", "principal"],
   // Handoffs + Prompt Library (0028). `handoffs.recipient` may hold the literal
   // 'anyone'; the rename's WHERE only ever matches a real handle.
   ["handoffs", "sender"], ["handoffs", "recipient"], ["handoffs", "claimed_by"],
@@ -355,6 +358,12 @@ export const HANDLE_COLUMNS: ReadonlyArray<readonly [table: string, column: stri
   ["project_pins", "added_by"],
 ];
 
+/** The `org_admin_audit` actions whose `target` is a person's handle (shared/orgs.ts `ORG_AUDIT_ACTIONS`). */
+const PERSON_TARGET_ACTIONS: readonly OrgAuditAction[] = [
+  "member.add", "member.update", "member.remove", "member.leave",
+  "platform.org_limit", "platform.admin.grant", "platform.admin.revoke",
+];
+
 export type RenameResult = { ok: true } | { ok: false; reason: HandleProblem | "same" | "not_found" };
 
 /**
@@ -377,6 +386,12 @@ export async function renamePerson(p: PlatformContext, from: string, to: string)
     // behind is cleared first.
     stmt(p, `DELETE FROM abuse_counters WHERE subject = ? COLLATE NOCASE`, to),
     stmt(p, `UPDATE abuse_counters SET subject = ? WHERE subject = ? COLLATE NOCASE`, to, from),
+    // The admin trail's TARGET (`org_admin_audit`, 0042_organizations) is a handle only in the entries ABOUT a person
+    // (a member added, changed, removed or gone; a superadmin grant) — elsewhere it is an org slug, a repository, an
+    // environment key, and a handle may spell the same. So it is not in HANDLE_COLUMNS: the rename rewrites it for
+    // those actions alone. `neverJoined` (src/orgs/repo.ts) reads `member.add` by it.
+    stmt(p, `UPDATE org_admin_audit SET target = ? WHERE target = ? COLLATE NOCASE AND action IN (${PERSON_TARGET_ACTIONS.map(() => "?").join(", ")})`,
+      to, from, ...PERSON_TARGET_ACTIONS),
   ]);
   return { ok: true };
 }

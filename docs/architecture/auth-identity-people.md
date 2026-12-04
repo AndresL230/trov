@@ -21,7 +21,10 @@ that person can then do is `abuse-limits.md` and `organizations.md`). Three auth
   they own, full of made-up content, and so an org the MCP consent screen can offer (`organizations.md` › 1e); it is
   their only membership until they create a real org or accept an invitation, and a failure to make it never blocks
   sign-in. Link mode (`?link=1` with a session) attaches a second provider in
-  Settings; the last identity can't be unlinked.
+  Settings; the last identity can't be unlinked. The one request the gate lets through WITHOUT a cookie is the
+  local `DEV_LOGIN` person's, and only under the dev sign-in's three conditions — the variable set, a loopback
+  http origin, no live Stripe key (`devLogin` / `devLoginContext`, `src/auth/dev-signin.ts`; `local-dev.md`): on a
+  deployed origin the variable signs nobody in, at the gate, at the OAuth consent page and at `/`.
 - **Consent at sign-up** (the compliance pass, 2026-10-12; words in `shared/legal-core.ts`): every place a
   provider button can create an account says "By continuing you agree to the Terms of Service and Privacy
   Policy, and confirm you are 16 or older" (`consentHtml`) — the landing's sign-in / Get started dialog, the
@@ -44,7 +47,8 @@ that person can then do is `abuse-limits.md` and `organizations.md`). Three auth
   already in use keeps working: `POST /api/o/:slug/mcp-tokens` still mints (no screen calls it),
   `GET /api/o/:slug/mcp-tokens` lists the caller's live tokens for that org by `token_hint` (the first 4
   characters of the random part), and `POST …/mcp-tokens/:id/revoke` soft-revokes the caller's OWN token —
-  someone else's id is the same 404 as an unknown one (`src/auth/token-routes.ts`). All three are session-cookie routes, never MCP tools.
+  someone else's id is the same 404 as an unknown one (`src/auth/token-routes.ts`). All three are session-cookie routes, never MCP tools;
+  the two acts (mint, revoke) also refuse any request carrying an `Authorization` header (`cookieOnly`, 403).
   Settings › MCP access shows the list-and-revoke half only: "Access tokens for <org>" (`tokenListBody`), drawn
   when the person still has a live token there, with a two-click Revoke and a line saying Trov no longer
   creates tokens. Settings › MCP access (`mcpAccessSection` in `web/src/render.ts`) has, beside its heading, a quiet
@@ -121,7 +125,10 @@ that person can then do is `abuse-limits.md` and `organizations.md`). Three auth
   is still caught. Sign-in from
   an authorize link survives GitHub/Google and onboarding via the sealed `oauth_pending` cookie. Settings ›
   MCP access lists connections (`GET /auth/oauth-grants`, `POST /auth/oauth-grants/:id/revoke`) and
-  changes what one can reach (`POST /auth/oauth-grants/:id/orgs|current|mode`) — cookie-only, never MCP. `pruneOAuth` rides the repo cron's `:30` tick and deletes spent or expired
+  changes what one can reach (`POST /auth/oauth-grants/:id/orgs|current|mode`) — cookie-only, never MCP: the four
+  POSTs refuse a request carrying an `Authorization` header (`cookieOnly`, 403), as every act CLAUDE.md invariant 2
+  reserves for a person does (in `src/routes.ts`: promote / reject / archive / restore / ratify / move / publish,
+  triage assign / discard / restore, a prompt's delete / restore, a ticket's delete). `pruneOAuth` rides the repo cron's `:30` tick and deletes spent or expired
   codes, access tokens a day past expiry, refresh tokens past expiry, and client registrations that never
   got a grant after 90 days (`UNGRANTED_CLIENT_TTL_MS` — long enough that a person who abandons authorize
   still finds their registration on a retry days later) — grants themselves are never
@@ -179,7 +186,10 @@ and what is kept: `organizations.md` §8) reuses `HANDLE_COLUMNS`: the person's 
 MCP tokens, OAuth connections, notification prefs and outbox, memberships, attribution map, superadmin role —
 are deleted, and every other column holding the handle is rewritten to a TOMBSTONE, `deleted-<random>`, in one
 batch; the `persons` row itself becomes that tombstone ("Deleted user", no e-mail, photo or profile). So a new
-column holding a handle must be in `HANDLE_COLUMNS` for a rename AND a deletion to reach it. `deleted-…`
+column holding a handle must be in `HANDLE_COLUMNS` for a rename AND a deletion to reach it. (One column holds a
+handle only sometimes: `org_admin_audit.target` is a person for `member.*` / `platform.admin.*` entries and a slug,
+repository or environment key otherwise — so it is not listed, and `renamePerson` rewrites it by action,
+`PERSON_TARGET_ACTIONS`.) `deleted-…`
 handles are reserved (`handleAvailable` answers `reserved`), so no new person can take one. After a deletion,
 the same GitHub or Google account signs in as a NEW person (no identity, no verified address left to link on).
 
