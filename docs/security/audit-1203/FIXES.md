@@ -1,6 +1,7 @@
 # Trov security audit 1203: fixes
 
-All 23 findings in `REPORT.md` are fixed on branch `sec/fix-audit-1203` (the audit branch plus `main` at `714999f8`).
+All 23 findings in `REPORT.md` are fixed on branch `sec/fix-audit-1203` (the audit branch plus `main` at `9de4f0ec`),
+pull request #235.
 Each finding's `it.fails` test is now a plain `it` and passes. Nothing was deployed and nothing live was touched:
 the fixes are proved by the vitest suite only, so every "needs the range" item in `REPORT.md` still stands.
 
@@ -21,10 +22,11 @@ the fixes are proved by the vitest suite only, so every "needs the range" item i
 3. **Redeploy the sandbox Worker (`pnpm run deploy:sandbox`).** `workers/sandbox/src/ops.ts` changed and a merge
    does not deploy it. With the new main Worker and the old runner, a private repository's boot clones with no
    credential and fails; public repositories are unaffected. The other order is safe.
-4. **Add the patch line and `ops` line to `web/src/releases.ts`** when the pull request has a number. It is not in
-   this branch.
+4. **Pushing this branch may already have applied both migrations to production** (`HANDOFF.md`, "A push of any
+   other branch"). Both are additive and `main`'s Worker reads neither. Check `d1_migrations`; do not rename or
+   edit either file.
 5. **The repository is public.** The audit branch, with the write-ups of both high findings, has been readable
-   since it was pushed. No pull request was opened for the fixes.
+   since it was pushed. The fixes are pull request #235, which cuts release 0.18 in `web/src/releases.ts`.
 
 ## What fixed each finding
 

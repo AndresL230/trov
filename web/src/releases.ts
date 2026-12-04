@@ -104,6 +104,49 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
+  // The security audit's fixes: one PR (#235), two migrations.
+  {
+    version: "0.18",
+    date: "2026-12-03",
+    title: "Security fixes from a full code audit",
+    headline: "A code audit's 23 findings are fixed: what an agent writes can't act for you, sandboxes hold no lasting credential, and limits hold under load.",
+    highlights: [
+      "Text an agent writes in a doc, proposal, ticket or artifact can no longer carry one of Trov's own buttons, so a click on its words never approves or changes anything.",
+      "A sandbox only ever gets a short-lived GitHub credential for the one repository it clones, never your organization's stored token, and it is ended once the clone is over.",
+      "Sandbox and Ask Trov limits hold when many requests arrive at the same moment.",
+      "Upload links stop working when their creator leaves the organization, and an address an admin typed for you only receives that organization's mail.",
+    ],
+    headsUp: [
+      "An SVG artifact styled only by an embedded style sheet or inline styles shows without that styling in the viewer; the downloaded file and the card preview are unchanged.",
+      "If an admin typed your digest address and you belong to several organizations, the others now mail your sign-in address until you save an address in Settings.",
+      "A plain file keeps its type only when it is a common text, document or archive type; anything else downloads as a generic file.",
+    ],
+    ops: [
+      "Merging applies `0092_sandbox_reservations` and `0093_email_provenance`. Run the check query in 0093's header: it lists people in several organizations whose digests move to their verified address.",
+      "Redeploy trov-sandbox (`pnpm run deploy:sandbox`) with this merge: until then a private repository's sandbox boot fails. Its image needs `curl` for a clone token to be ended early.",
+      "`DEV_LOGIN` now signs in only on `localhost` / `127.0.0.1` and never beside a live Stripe key.",
+    ],
+    patches: {
+      added: [],
+      changed: [
+        "A file artifact keeps its type only for common text, document and archive types (#235)",
+        "Someone continuing a shared Ask Trov thread no longer gets the owner's link notes (#235)",
+      ],
+      fixed: [
+        "Text written by an agent can't carry Trov's own buttons, styles or forms, in docs, proposals, tickets and SVG artifacts (#235)",
+        "Sandboxes: a boot gets a one-repository GitHub token that is ended after the clone, never the organization's stored token (#235)",
+        "Sandboxes: Refresh no longer shows a clone credential, and a password in a command's URL isn't kept in the record (#235)",
+        "Sandbox and Ask Trov limits can't be passed by sending requests at the same moment (#235)",
+        "Home shows Ask Trov's answer the way Ask does, and Trov's own digests publish plain text only (#235)",
+        "Upload links stop working once their creator leaves the organization, and a refused upload keeps nothing (#235)",
+        "A person who left an organization is no longer named on its Repo dashboard, and a rename carries doc image uploads (#235)",
+        "An email address an admin typed for a member only receives that organization's digests (#235)",
+        "The health check no longer follows a redirect to an address Trov refuses, and mail errors never show a provider key (#235)",
+      ],
+      removed: [],
+    },
+    prs: [235],
+  },
   // The state-machine fixes: one PR (#225), one migration.
   {
     version: "0.17",
