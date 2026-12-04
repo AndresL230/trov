@@ -17,9 +17,10 @@ const e = env as unknown as Env;
 /** A stand-in runner: remembers each org's sandboxes, answers like trov-sandbox's POST /op. */
 function fakeRunner() {
   const calls: { org: string; actor: string; op: string; args: Record<string, unknown> }[] = [];
-  const boxes = new Map<string, { id: string; org: string; state: string; created_by: string }>();
+  const boxes = new Map<string, { id: string; org: string; state: string; created_by: string; created_at?: string }>();
   let seq = 0;
   let down = false;
+  let failCreate = false;
   const ok = (result: unknown) => Response.json({ ok: true, result });
   const fetcher = {
     async fetch(input: RequestInfo | URL, init?: RequestInit) {
@@ -27,8 +28,9 @@ function fakeRunner() {
       const req = new Request(input as RequestInfo, init);
       const body = (await req.json()) as { org: string; actor: string; op: string; args: Record<string, unknown> };
       calls.push(body);
-      const view = (b: { id: string; state: string; created_by: string }) => ({ id: b.id, name: b.id, state: b.state, public: false, created_by: b.created_by });
+      const view = (b: { id: string; state: string; created_by: string; created_at?: string }) => ({ id: b.id, name: b.id, state: b.state, public: false, created_by: b.created_by, created_at: b.created_at ?? null });
       if (body.op === "list") return ok({ sandboxes: [...boxes.values()].filter((b) => b.org === body.org).map(view) });
+      if (body.op === "create" && failCreate) return Response.json({ ok: false, code: "upstream", error: "Daytona could not start the sandbox." }, { status: 502 });
       if (body.op === "create") {
         const b = { id: `sb-${++seq}`, org: body.org, state: "started", created_by: body.actor };
         boxes.set(b.id, b);
@@ -42,7 +44,7 @@ function fakeRunner() {
       return ok(view(b));
     },
   };
-  return { fetcher: fetcher as unknown as Fetcher, calls, boxes, setDown: (v: boolean) => { down = v; } };
+  return { fetcher: fetcher as unknown as Fetcher, calls, boxes, setDown: (v: boolean) => { down = v; }, setFailCreate: (v: boolean) => { failCreate = v; } };
 }
 
 let runner: ReturnType<typeof fakeRunner>;
@@ -264,6 +266,111 @@ describe("with sandboxes on", () => {
     expect(r.find((x) => x.sandbox_id === sb.id)).toMatchObject({ deleted_by: null });
     expect(r.find((x) => x.sandbox_id === sb.id)!.deleted_at).not.toBeNull();
     await m.close();
+  });
+
+  // Security audit 1203, AUD-T1-04: the slot is taken BEFORE Daytona is asked (0092_sandbox_reservations).
+  describe("the limit is taken before the create (AUD-T1-04)", () => {
+    const reservations = () => e.DB.prepare(`SELECT id, created_at FROM sandbox_reservations WHERE org_id = ? ORDER BY created_at`).bind(ORG_A)
+      .all<{ id: string; created_at: string }>().then((r) => r.results);
+    const reserve = (id: string, agoMs = 0) =>
+      e.DB.prepare(`INSERT INTO sandbox_reservations (org_id, id, created_at) VALUES (?, ?, ?)`).bind(ORG_A, id, new Date(Date.now() - agoMs).toISOString()).run();
+    const creates = () => runner.calls.filter((c) => c.op === "create").length;
+
+    it("a create under the cap succeeds and keeps no reservation; a create that fails gives its slot back", async () => {
+      await setCap(ORG_A, 1);
+      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      runner.setFailCreate(true);
+      const failed = await m.call("sandbox_create");
+      expect(failed.isError).toBe(true);
+      expect(failed.body.code).toBe("unavailable");
+      expect(creates()).toBe(1); // Daytona WAS asked: the slot was there to take
+      expect(await reservations()).toEqual([]);
+      expect(await rows(ORG_A)).toEqual([]);
+
+      runner.setFailCreate(false);
+      const made = await m.call("sandbox_create");
+      expect(made.isError).toBe(false);
+      expect(await reservations()).toEqual([]);
+      expect((await rows(ORG_A)).map((r) => [r.sandbox_id, r.deleted_at])).toEqual([[made.body.id, null]]);
+      // And the cap still holds for the next one, with the plan's own refusal.
+      const over = await m.call("sandbox_create");
+      expect(over.body.code).toBe("plan_limit");
+      expect(creates()).toBe(2);
+      expect(await reservations()).toEqual([]);
+      await m.close();
+    });
+
+    it("a create still waiting for Daytona holds a slot: the next one is refused plan_limit and Daytona is not asked", async () => {
+      await setCap(ORG_A, 1);
+      await reserve("another-create");
+      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      const r = await m.call("sandbox_create");
+      expect(r.isError).toBe(true);
+      expect(r.body.code).toBe("plan_limit");
+      expect(creates()).toBe(0);
+      // It is a held slot, never a sandbox: no tool lists it and no row stands for it.
+      expect((await m.call("sandbox_list")).body).toEqual({ sandboxes: [], limit: 1 });
+      expect((await m.call("sandbox_get", { sandbox: "another-create" })).body.code).toBe("not_found");
+      expect(await rows(ORG_A)).toEqual([]);
+      await m.close();
+    });
+
+    it("a reservation a dead create left behind stops counting after five minutes, and the next create removes it", async () => {
+      await setCap(ORG_A, 1);
+      await reserve("died", 6 * 60_000);
+      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      expect((await m.call("sandbox_create")).isError).toBe(false);
+      expect(await reservations()).toEqual([]);
+      await m.close();
+    });
+
+    it("a sandbox Daytona already lists while its create is in flight counts once, so a create beside it is not refused", async () => {
+      await setCap(ORG_A, 2);
+      const ctx = await bearerCtx("AndresL230");
+      const m = await connect(ctx, withRunner());
+      // The other create: its reservation, and its sandbox already on Daytona's list (its row is not written yet).
+      await reserve("in-flight", 2_000);
+      runner.boxes.set("sb-other", { id: "sb-other", org: ORG_A, state: "creating", created_by: "AndresL230", created_at: new Date().toISOString() });
+      const made = await m.call("sandbox_create");
+      expect(made.isError).toBe(false); // 1 in flight + this one = 2, the cap
+      expect((await rows(ORG_A)).map((r) => r.sandbox_id)).toEqual([made.body.id]); // reconcile left the other's row to its create
+      // With both slots taken a third is refused.
+      expect((await m.call("sandbox_create")).body.code).toBe("plan_limit");
+      await m.close();
+    });
+
+    it("reconcile leaves one sandbox per live reservation to its create, and still adopts every other unknown sandbox", async () => {
+      await setCap(ORG_A, 10);
+      const ctx = await bearerCtx("AndresL230");
+      const now = Date.now();
+      const view = (id: string, agoMs: number | null) => ({ id, name: id, state: "started", public: false, created_by: "AndresL230", created_at: agoMs === null ? null : new Date(now - agoMs).toISOString() });
+      const ids = async () => (await rows(ORG_A)).map((r) => r.sandbox_id);
+      await reserve("one-create", 5_000);
+      // Two young sandboxes and ONE reservation: one is the create's own, the other is nobody's and gets its row.
+      // One Daytona made ten minutes before the reservation cannot be that create's; one with no date is never assumed to be.
+      await reconcileSandboxes(ctx, [view("sb-new-a", 3_000), view("sb-new-b", 1_000), view("sb-old", 10 * 60_000), view("sb-undated", null)], "2999-01-01T00:00:00.000Z");
+      expect(await ids()).toEqual(["sb-new-b", "sb-old", "sb-undated"]);
+      // The create is over (its reservation gone): what it left without a row is adopted on the next pass.
+      await e.DB.prepare(`DELETE FROM sandbox_reservations WHERE org_id = ?`).bind(ORG_A).run();
+      await reconcileSandboxes(ctx, [view("sb-new-a", 3_000), view("sb-new-b", 1_000), view("sb-old", 10 * 60_000), view("sb-undated", null)], "2999-01-01T00:00:00.000Z");
+      expect(await ids()).toEqual(["sb-new-a", "sb-new-b", "sb-old", "sb-undated"]);
+      // A reservation too old to count holds nothing back either.
+      await reserve("died", 6 * 60_000);
+      await reconcileSandboxes(ctx, [view("sb-new-a", 3_000), view("sb-new-b", 1_000), view("sb-old", 10 * 60_000), view("sb-undated", null), view("sb-late", 0)], "2999-01-01T00:00:00.000Z");
+      expect(await ids()).toEqual(["sb-late", "sb-new-a", "sb-new-b", "sb-old", "sb-undated"]);
+    });
+
+    it("a reservation holds a slot of its own org only", async () => {
+      await setCap(ORG_A, 1);
+      await setCap(ORG_B, 1);
+      await e.DB.prepare(`INSERT INTO sandbox_reservations (org_id, id, created_at) VALUES (?, ?, ?)`).bind(ORG_B, "theirs", new Date().toISOString()).run();
+      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      expect((await m.call("sandbox_create")).isError).toBe(false); // org B's held slot is not org A's
+      await m.close();
+      const b = await connect(await bearerCtx("AndresL230", "owner", undefined, ORG_B), withRunner());
+      expect((await b.call("sandbox_create")).body.code).toBe("plan_limit");
+      await b.close();
+    });
   });
 
   it("the runner being down is a plain tool error, not a crash", async () => {

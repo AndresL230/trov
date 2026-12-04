@@ -633,6 +633,8 @@ export function plumbingDeleteStatements() {
     // 0091_sandbox_costs: what Daytona billed them, and the account's bill (a global table: the seed's own days only).
     `DELETE FROM sandbox_usage_daily WHERE org_id = ${O} AND sandbox_id LIKE '${DEV}-%'`,
     `DELETE FROM sandbox_account_daily`,
+    // 0092_sandbox_reservations: the one stale slot below.
+    `DELETE FROM sandbox_reservations WHERE org_id = ${O} AND id LIKE '${DEV}-%'`,
   ];
 }
 function plumbingStatements(c) {
@@ -690,6 +692,9 @@ function plumbingStatements(c) {
     const other = [0.42, 0, 1.1, 0.08, 0, 0, 2.3, 0.9, 0, 0.15, 0, 0.6, 0, 0][d];
     s.push(insert("sandbox_account_daily", { day: c.date(d), sandboxes: (ours ? 1 : 0) + (other ? 3 : 0), cpu_s: 0, ram_gib_s: 0, disk_gib_s: 0, price_usd: +(ours + other).toFixed(4), synced_at: c.days(0.02) }, "INSERT OR REPLACE"));
   }
+  // 0092_sandbox_reservations: the slot of a create that died two days ago. Older than five minutes, so it counts
+  // toward nothing and the next sandbox_create removes it.
+  s.push(insert("sandbox_reservations", { org_id: O, id: `${DEV}-rsv-stale`, created_at: c.days(2) }));
   const sbEvent = (sandbox, at, actor, source, tool, subject, extra = {}) =>
     insert("sandbox_events", { org_id: O, sandbox_id: `${DEV}-${sandbox}`, at, actor, source, tool, subject, result: "", exit_code: null, ms: null, failed: 0, output: null, ...extra });
   s.push(sbEvent("sb-gradebook", c.days(1.5), JOSE, "agent", "sandbox_create", `from ${WEB}`, { result: "started", ms: 6200 }));

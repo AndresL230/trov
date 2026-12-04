@@ -16,7 +16,7 @@
 // src/sandboxes/pending.ts; src/index.ts then runs src/sandboxes/boot.ts in `waitUntil`, outside the MCP graph.
 import type { Env } from "../env";
 import { all, batch, first, run, stmt, nowIso, type Stmt, type TenantContext } from "../data/sql";
-import { requirePlan, sandboxAccess } from "../plans/gate";
+import { reserveSandboxSlot, sandboxAccess, sandboxReservationCutoff } from "../plans/gate";
 import { notePendingBoot } from "../sandboxes/pending";
 import {
   SANDBOX_NAME_HINT, SANDBOX_NAME_RE, SANDBOX_OUTPUT_KEEP, SANDBOX_SIZES, sizeFor,
@@ -157,16 +157,51 @@ async function reconcile(ctx: TenantContext, seen: SandboxView[], listedAt: stri
     }
   }
   const known = new Set(live.map((r) => r.sandbox_id));
-  for (const s of seen) {
-    if (!known.has(s.id)) {
-      await run(ctx, `UPDATE org_sandboxes SET deleted_at = NULL WHERE org_id = ? AND sandbox_id = ? AND deleted_at IS NOT NULL AND deleted_by IS NULL`,
-        ctx.orgId, s.id);
-      await run(ctx, `INSERT OR IGNORE INTO org_sandboxes (org_id, sandbox_id, created_by, created_at) VALUES (?, ?, ?, ?)`,
-        ctx.orgId, s.id, s.created_by ?? ctx.userId, now);
-    }
+  const unknown = seen.filter((s) => !known.has(s.id));
+  const creating = unknown.length ? await beingCreated(ctx, unknown) : new Set<string>();
+  for (const s of unknown) {
+    if (creating.has(s.id)) continue;
+    await run(ctx, `UPDATE org_sandboxes SET deleted_at = NULL WHERE org_id = ? AND sandbox_id = ? AND deleted_at IS NOT NULL AND deleted_by IS NULL`,
+      ctx.orgId, s.id);
+    await run(ctx, `INSERT OR IGNORE INTO org_sandboxes (org_id, sandbox_id, created_by, created_at) VALUES (?, ?, ?, ?)`,
+      ctx.orgId, s.id, s.created_by ?? ctx.userId, now);
   }
   return liveRows(ctx);
 }
+
+/** Daytona's clock against Trov's, when a sandbox's `created_at` is held against a reservation's. */
+const RESERVATION_SLACK_MS = 60_000;
+
+/**
+ * Which of these sandboxes Trov has no live row for belong to a `sandbox_create` still in flight. Such a create
+ * already counts toward the limit through its reservation (0092_sandbox_reservations) and writes the sandbox's row
+ * itself in a moment: giving the sandbox a row here as well would count ONE sandbox twice, and refuse a create
+ * running beside it that the limit has room for. Each live reservation stands for at most one sandbox, and only
+ * one Daytona created after the reservation was taken — so a sandbox left behind by a create that failed (its
+ * reservation released) or by an older one still gets its row, and counts. A sandbox whose `created_at` the
+ * runner did not give is never taken for one in flight.
+ */
+async function beingCreated(ctx: TenantContext, unknown: readonly SandboxView[]): Promise<Set<string>> {
+  const held = await all<{ created_at: string }>(ctx,
+    `SELECT created_at FROM sandbox_reservations WHERE org_id = ? AND created_at >= ? ORDER BY created_at`, ctx.orgId, sandboxReservationCutoff());
+  const out = new Set<string>();
+  if (!held.length) return out;
+  const made = unknown.map((s) => ({ id: s.id, at: typeof s.created_at === "string" ? Date.parse(s.created_at) : NaN }))
+    .filter((s) => Number.isFinite(s.at)).sort((a, b) => a.at - b.at);
+  for (const r of held) {
+    const since = Date.parse(r.created_at) - RESERVATION_SLACK_MS;
+    const own = made.find((s) => !out.has(s.id) && s.at >= since);
+    if (own) out.add(own.id);
+  }
+  return out;
+}
+
+/** Give a create's slot back (0092_sandbox_reservations) — and drop the ones creates that died left behind. */
+const releaseSlot = (ctx: TenantContext, slot: string): Stmt =>
+  stmt(ctx, `DELETE FROM sandbox_reservations WHERE org_id = ? AND (id = ? OR created_at < ?)`, ctx.orgId, slot, sandboxReservationCutoff());
+/** The same on a failure path: never throws (a slot not given back stops counting after `SANDBOX_RESERVATION_MS`). */
+const freeSlot = (ctx: TenantContext, slot: string): Promise<void> =>
+  batch(ctx, [releaseSlot(ctx, slot)]).then(() => undefined, (e) => console.error("sandbox slot", e instanceof Error ? e.message : String(e)));
 
 async function markGone(ctx: TenantContext, id: string, by: string | null): Promise<void> {
   await run(ctx, `UPDATE org_sandboxes SET deleted_at = ?, deleted_by = ? WHERE org_id = ? AND sandbox_id = ? AND deleted_at IS NULL`,
@@ -201,6 +236,8 @@ const TOKENISH: [RegExp, string][] = [
   [/\bgh[pousr]_[A-Za-z0-9]{20,}/g, "[redacted]"], [/\bgithub_pat_[A-Za-z0-9_]{20,}/g, "[redacted]"],
   [/\b(?:trov|canopy)_(?:mcp|oat)_[A-Za-z0-9_-]{10,}/g, "[redacted]"], [/\bsk-[A-Za-z0-9_-]{20,}/g, "[redacted]"],
   [/(x-access-token:)[^@\s]+@/g, "$1[redacted]@"], [/(Bearer\s+)[A-Za-z0-9._~+/=-]{16,}/gi, "$1[redacted]"],
+  // A password in a URL (`scheme://user:password@host`: a database, another git host, a registry), whatever it looks like.
+  [/(:\/\/[^/\s:@]+:)[^@\s/]+@/g, "$1[redacted]@"],
 ];
 
 /** Take known values and anything shaped like a token out of `text`, THEN cut it (the scrub-before-cut rule). */
@@ -317,32 +354,51 @@ export async function createSandbox(env: Env, ctx: TenantContext, args: CreateAr
   const listedAt = nowIso();
   const { sandboxes } = await callRunner<{ sandboxes: SandboxView[] }>(runner, ctx, "list");
   await reconcile(ctx, sandboxes, listedAt);
-  await requirePlan(ctx, "sandboxes", 1);
+  // The plan's limit (`requirePlan` semantics, 402 `plan_limit`), TAKEN before Daytona is asked: the create below
+  // can run for 90 seconds, and the row that counts is only written after it. The slot is given back when Daytona
+  // created nothing, and replaced by the sandbox's row in one batch when it did.
+  const slot = crypto.randomUUID();
+  await reserveSandboxSlot(ctx, slot);
 
   const profileEnv = profile ? parseJson<Record<string, string>>(profile.env, {}) : {};
   const started = Date.now();
-  const sb = await callRunner<SandboxView>(runner, ctx, "create", {
-    snapshot,
-    env: { ...profileEnv, ...(args.env ?? {}) },
-    public: args.public ?? false,
-    auto_stop_minutes: args.auto_stop_minutes ?? profile?.auto_stop,
-    auto_delete_minutes: profile ? profile.delete_days * 1440 : undefined,
-    labels: profile ? { trov_profile: profile.key } : undefined,
-  });
+  let sb: SandboxView;
+  try {
+    sb = await callRunner<SandboxView>(runner, ctx, "create", {
+      snapshot,
+      env: { ...profileEnv, ...(args.env ?? {}) },
+      public: args.public ?? false,
+      auto_stop_minutes: args.auto_stop_minutes ?? profile?.auto_stop,
+      auto_delete_minutes: profile ? profile.delete_days * 1440 : undefined,
+      labels: profile ? { trov_profile: profile.key } : undefined,
+    });
+  } catch (err) {
+    // A sandbox Daytona made all the same (it failed to start) carries the org's label: the next reconcile counts it.
+    await freeSlot(ctx, slot);
+    throw err;
+  }
   const branch = args.branch ?? profile?.branch ?? null;
   const steps = profile ? bootSteps({ ...profile, branch: branch ?? profile.branch }) : [];
   const boot: SandboxBootState = steps.length ? "pending" : "none";
   // An upsert, not INSERT OR IGNORE: a list or create running beside this one may already have given the new
-  // sandbox a bare row (reconcile), and this call's name, profile and pending boot must win over it.
-  await run(ctx,
-    `INSERT INTO org_sandboxes (org_id, sandbox_id, created_by, created_at, name, profile_key, boot_state, boot_detail)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (org_id, sandbox_id) DO UPDATE SET created_by = excluded.created_by, name = excluded.name,
-       profile_key = excluded.profile_key, boot_state = excluded.boot_state, boot_detail = excluded.boot_detail,
-       deleted_at = NULL, deleted_by = NULL`,
-    ctx.orgId, sb.id, ctx.userId, nowIso(), name, profile?.key ?? null, boot, steps.length ? JSON.stringify({ steps, branch }) : null);
-  // Its size, for its running time and cost (0091_sandbox_costs): fixed for its life, so noting it once is enough.
-  await batch(ctx, [sizeStmt(ctx, sb.id, sb as { cpu?: number; memory_gib?: number; disk_gib?: number }, sb.state, nowIso())]);
+  // sandbox a bare row (reconcile), and this call's name, profile and pending boot must win over it. The row takes
+  // the reservation's place in the same batch, so the sandbox counts once at every instant.
+  await batch(ctx, [
+    stmt(ctx,
+      `INSERT INTO org_sandboxes (org_id, sandbox_id, created_by, created_at, name, profile_key, boot_state, boot_detail)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (org_id, sandbox_id) DO UPDATE SET created_by = excluded.created_by, name = excluded.name,
+         profile_key = excluded.profile_key, boot_state = excluded.boot_state, boot_detail = excluded.boot_detail,
+         deleted_at = NULL, deleted_by = NULL`,
+      ctx.orgId, sb.id, ctx.userId, nowIso(), name, profile?.key ?? null, boot, steps.length ? JSON.stringify({ steps, branch }) : null),
+    releaseSlot(ctx, slot),
+    // Its size, for its running time and cost (0091_sandbox_costs): fixed for its life, so noting it once is enough.
+    sizeStmt(ctx, sb.id, sb as { cpu?: number; memory_gib?: number; disk_gib?: number }, sb.state, nowIso()),
+  ]).catch(async (err) => {
+    // The row was not written: without the reservation the next reconcile gives the sandbox one (and counts it).
+    await freeSlot(ctx, slot);
+    throw err;
+  });
   await recordEvent(ctx, sb.id, { tool: "sandbox_create", subject: profile ? `from ${profile.key}` : (snapshot ?? ""), result: sb.state ?? "", ms: Date.now() - started });
   if (boot === "pending") notePendingBoot(ctx.orgId, sb.id);
   const view = withRow(sb, { sandbox_id: sb.id, name, created_by: ctx.userId, created_at: "", profile_key: profile?.key ?? null, boot_state: boot, boot_detail: null });

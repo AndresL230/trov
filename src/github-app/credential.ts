@@ -21,7 +21,7 @@
 import type { Env } from "../env";
 import { Secret, SecretAccessError, markSecretUsed, recordSecretOutcome, resolveCredential, type Revealed } from "../data/secrets";
 import type { TenantContext } from "../data/sql";
-import { INSTALLATION_SCOPE, appCanSign, forgetInstallationToken, installationToken, repoScope, type AppRefusal, type TokenScope } from "./api";
+import { INSTALLATION_SCOPE, INSTALLATION_TOKEN_URL, appCanSign, cloneScope, forgetInstallationToken, installationToken, mintInstallationToken, repoScope, revokeInstallationToken, type AppRefusal, type TokenScope } from "./api";
 import { endInstallation, liveInstallation, markInstallationUsed, recordInstallationOutcome, repoAccessLost, repoAllowed, setInstallationSuspended, type InstallationRow } from "./store";
 
 export type GithubCredentialSource = "app" | "token";
@@ -145,4 +145,40 @@ export async function resolveGithubCredential(ctx: TenantContext, env: Env, opts
   if (opts.appOnly) return null;
   const stored = await resolveCredential(ctx, "github_token", "");
   return stored ? tokenCredential(ctx, stored) : null;
+}
+
+// ── a credential that LEAVES Trov: a sandbox boot's clone ────────────────────
+
+export interface CloneCredential {
+  /** Revealed at the ONE line that hands it to the runner; `[secret]` anywhere else. */
+  token: Secret;
+  /** Where the token is ended (`DELETE`, the token as bearer): the boot script does it once the clone is over. */
+  revokeUrl: string;
+  /** End the token now — for a boot that could not be started. Best effort, never throws. */
+  revoke(): Promise<void>;
+}
+
+/**
+ * The token a sandbox boot's `git clone` of `repo` runs with INSIDE the VM (src/sandboxes/boot.ts), or null: clone
+ * without a credential. Unlike every other credential here it leaves Trov, into a machine any member's agent
+ * drives, so:
+ *
+ *   · it is ONLY ever the org's App installation, under the same rule as a read (`answeringInstallation`). The
+ *     stored `github_token` is never an answer: it is not scoped to the repository and does not expire.
+ *   · it is minted for this one clone — `cloneScope` (that repository's code, nothing else), a mint of its own,
+ *     never taken from or put into the isolate's cache — so ending it costs no read of Trov's own.
+ *
+ * The same access rule as `resolveGithubCredential`: it THROWS for an MCP (bearer) context and for a member.
+ */
+export async function resolveCloneCredential(ctx: TenantContext, env: Env, opts: { repo: string; fetchImpl?: typeof fetch; now?: number }): Promise<CloneCredential | null> {
+  if (ctx.via === "bearer" || ctx.role === "member") throw new SecretAccessError();
+  const now = opts.now ?? Date.now();
+  const row = await answeringInstallation(ctx, env, opts.repo);
+  if (!row) return null;
+  const minted = await mintInstallationToken(env, row.installation_id, cloneScope(opts.repo), opts.fetchImpl, now);
+  if (!minted.ok) { await noteRefusal(ctx, env, row, minted, now); return null; }
+  return {
+    token: new Secret(minted.token), revokeUrl: INSTALLATION_TOKEN_URL,
+    revoke: async () => { await revokeInstallationToken(minted.token, opts.fetchImpl); },
+  };
 }

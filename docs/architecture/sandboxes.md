@@ -12,7 +12,7 @@ Code: `src/tools/sandboxes.ts` (the switch, ownership, names, the record, the ru
 boots, `pending.ts` the note between them, `costs.ts` the hourly cost sync), `shared/sandboxes-core.ts` (DTOs, profile
 validation, the story rule), `shared/sandbox-costs-core.ts` (the cost DTOs, list rates, running time, the formats),
 `src/platform/sandbox-costs.ts` (Platform › Sandboxes' read).
-Migrations: `0089_sandboxes.sql`, `0090_sandbox_monitor.sql`, `0091_sandbox_costs.sql`. The runner: `workers/sandbox/` (`src/index.ts` the endpoint,
+Migrations: `0089_sandboxes.sql`, `0090_sandbox_monitor.sql`, `0091_sandbox_costs.sql`, `0092_sandbox_reservations.sql`. The runner: `workers/sandbox/` (`src/index.ts` the endpoint,
 `src/ops.ts` each op and the org label, `src/daytona.ts` the REST client, its own `wrangler.toml`). Tests:
 `test/sandboxes.test.ts`, `test/sandbox-monitor.test.ts` and `test/sandbox-costs.test.ts` (Trov's half), `test/sandbox-runner.test.ts` (the runner against a fake Daytona) — both in
 `pnpm test`, both typechecked by `tsconfig.worker.json`.
@@ -32,7 +32,8 @@ its plan. `sandboxAccess` (src/plans/gate.ts) answers the three cases the screen
 
 Otherwise **every** sandbox tool is refused `not_enabled` before anything is asked of the runner, its message naming
 the plan when that is why — turning them off cuts off the org's existing sandboxes too (they then stop and delete on
-their own: below).
+their own: below). A profile boot still `pending` is refused the same way: `drainBoots` settles it `failed` ("Sandboxes
+aren't turned on for this organization…") without minting a token or asking the runner.
 
 ## Listing
 
@@ -47,7 +48,7 @@ refused `not_enabled`, like `update_plan` for a non-admin. The six that only rea
 |---|---|
 | `sandbox_list` | `list` — also returns the org's `limit` |
 | `sandbox_list_profiles` | none — D1 only: the org's profiles, env var NAMES never values |
-| `sandbox_create` | `create` — `requirePlan(ctx, "sandboxes", 1)` first; `name`, `profile`, `branch` (below) |
+| `sandbox_create` | `create` — the plan's slot is taken first (`reserveSandboxSlot`, below); `name`, `profile`, `branch` (below) |
 | `sandbox_get`, `sandbox_start`, `sandbox_stop`, `sandbox_delete` | `get`, `start`, `stop`, `delete` |
 | `sandbox_configure` | `configure` — auto-stop minutes, public previews |
 | `sandbox_exec` | `exec` — waits, ≤ 600 s, last 60,000 chars of output |
@@ -79,8 +80,9 @@ the first time it is listed. Daytona's own name is left alone: it is unique acro
 
 Every operation on a sandbox writes ONE row (`recordEvent`): `tool`, a `subject` (the command, the path, the port),
 a short `result`, `exit_code`, `ms`, `failed`, and for a failure only a scrubbed `output` tail (1,500 characters,
-`scrubOutput`: the call's own env values and anything shaped like a GitHub, Trov, OpenAI-style or Bearer token are
-replaced BEFORE the cut). `source` is `agent` for an MCP call (`ctx.via === "bearer"`), `person` for the web app's
+`scrubOutput`: the call's own env values, anything shaped like a GitHub, Trov, OpenAI-style or Bearer token, and the
+password of any URL that carries one (`scheme://user:password@host`) are replaced BEFORE the cut). A command's
+`subject` goes through the same scrub. `source` is `agent` for an MCP call (`ctx.via === "bearer"`), `person` for the web app's
 cookie routes, `boot` for a profile's boot steps. `actor` is the principal's handle (a boot step's is the person who
 created the sandbox). Rows are kept after the sandbox is gone; they go with the org (`ORG_TABLES`), and `actor` is in
 `HANDLE_COLUMNS`. Reads that only answer from the runner without touching a sandbox (`sandbox_list`, `sandbox_get`)
@@ -125,12 +127,31 @@ own size, so its `size` is then unused. Nothing asked for names no snapshot (Day
 the row `boot_state = 'pending'` with the step labels in `boot_detail`. Cloning a PRIVATE repository needs a GitHub
 token, and nothing reachable from src/mcp.ts may mint one (invariant 12), so the create only notes the sandbox in
 `src/sandboxes/pending.ts`; after the MCP request `src/index.ts` runs `drainBoots` (`src/sandboxes/boot.ts`) in
-`waitUntil`. It claims each pending row (`booting`, so two drains start it once), mints a token scoped to that one
-repository with `resolveGithubCredential` as the org's system tenant (none: a public clone), and asks the runner's
-`boot` op to start ONE script in the `trov-boot` session. The script deletes itself first, clones and resets the
-remote to the clean URL (so the token is not left on the disk), runs each step, starts the start command in the
-background and waits up to 3 minutes for its port, writing `~/.trov/boot.tsv` (step, exit, ms) and `boot.done`. It
-stops at the first failing step. A lost note is not lost work: Refresh on the Monitor and the repo cron drain too.
+`waitUntil`. It claims each pending row (`booting`, so two drains start it once), asks `resolveCloneCredential` as the
+org's system tenant for the clone's token, and asks the runner's `boot` op to start ONE script in the `trov-boot`
+session. The script deletes itself first, clones, runs each step, starts the start command in the background and
+waits up to 3 minutes for its port, writing `~/.trov/boot.tsv` (step, exit, ms) and `boot.done`. It stops at the first
+failing step. A lost note is not lost work: Refresh on the Monitor and the repo cron drain too.
+
+**The clone's token** goes into a VM any member's agent drives, so it is held to less than any other credential:
+
+- It is only ever a token of the org's **App installation** (`github-app.md`), minted for this one boot: that ONE
+  repository, `contents` and `metadata` read (`cloneScope`), never the token Trov's own reads cache. The org's stored
+  `github_token` is **never** sent: it is not scoped to a repository and does not expire. No installation that reaches
+  the repository (none connected, another account's repository, outside a `selected` binding, suspended, a refused
+  mint) means a clone **without a credential**: a public repository clones, a private one fails its clone step with
+  git's own message and "No GitHub credential was sent with this clone…".
+- It is never on a command line and never in a URL (`ps` shows every process's arguments; git keeps a clone's URL in
+  `.git/config`): Trov sends the clean URL and the token beside it, the script holds the token in its own environment
+  for the clone step only, and git reads it through `GIT_ASKPASS`. A credential handed to the runner inside the URL is
+  moved out of it the same way.
+- When the clone is over, worked or not, the script ends the token at GitHub (`DELETE /installation/token`, the token
+  on curl's stdin) and drops it, before any setup step or the start command runs. That is best effort — an image
+  without `curl` leaves the token to expire within its hour. A boot that could not be started has its token ended by
+  Trov itself (`revokeInstallationToken`).
+
+The agent that drives the VM can still read the token while the clone runs (it is the VM's own user); what bounds it
+is what the token can do — read one repository's code, for the minutes the clone takes.
 
 How a boot is going is read on `sandbox_get`, `sandbox_list` and Refresh (`pollBoots` → the runner's `boot_status`):
 each step not yet recorded becomes a `boot` event, and the row settles `ready` or `failed` (with the failing step's
@@ -143,7 +164,7 @@ scrubbed output). `sandbox_get` returns `boot`, `boot_steps`, `boot_done` and `b
 | Route | Who | What |
 |---|---|---|
 | `GET /sandboxes` | any member | access, rules, live sandboxes and those gone this week with their stories and a 6-hour activity line — **D1 only** (invariant 7) |
-| `POST /sandboxes/refresh` | any member | the explicit Refresh: the runner's `inspect` (state, size, auto-stop, disk used, listening ports, processes), reconcile, `pollBoots`, `drainBoots`; 503 `{ degraded: true }` when the runner cannot answer |
+| `POST /sandboxes/refresh` | any member | the explicit Refresh: the runner's `inspect` (state, size, auto-stop, disk used, listening ports, processes — each process line through `scrubOutput`, then cut to 200 characters), reconcile, `pollBoots`, `drainBoots`; 503 `{ degraded: true }` when the runner cannot answer |
 | `POST /sandboxes/:id/start\|stop`, `DELETE /sandboxes/:id` | `sandbox_members_act` or admin | recorded `person` |
 | `POST /sandboxes/:id/preview` | any member | a signed preview link for `{ port }`, one hour |
 | `GET /sandbox-settings` | any member | rules, profiles with their last five boots, the org's repositories |
@@ -176,7 +197,7 @@ reads start in `afterPaint`), `sandboxes-api.ts` (the client). Test: `test/rende
 
 ## Keeping the count honest
 
-A live row counts toward the limit. Daytona deletes sandboxes on its own (auto-delete a week after stopping, the
+A live row counts toward the limit, and so does a create still waiting for Daytona. Daytona deletes sandboxes on its own (auto-delete a week after stopping, the
 runner's default), so `sandbox_list` and `sandbox_create` first ask the runner for the org's sandboxes and
 `reconcile`: a live row Daytona no longer has gets `deleted_at` with `deleted_by` NULL; a sandbox carrying the
 org's label with no row (a create whose row write failed) gets one. Only rows written before the runner was asked
@@ -184,8 +205,19 @@ are marked gone: a create running beside the call writes its row after that list
 a running sandbox no tool can reach. For the same reason a sandbox Daytona still lists whose row reconcile marked
 gone (`deleted_by` NULL) is live again; one deleted on purpose stays deleted while Daytona destroys it. The create's
 own row write is an upsert, so its name, profile and pending boot win over a bare row a concurrent reconcile gave
-the new sandbox. A tool on one sandbox that the runner answers `not_found` marks its row the same way. Two creates at the same instant can pass the limit by one, as
-any `requirePlan` check followed by an outside call can.
+the new sandbox. A tool on one sandbox that the runner answers `not_found` marks its row the same way.
+
+**The slot is taken before Daytona is asked** (`reserveSandboxSlot`, src/plans/gate.ts; `sandbox_reservations`, 0092).
+A create waits up to 90 seconds for its VM, and the row that counts is written only after it — so a check alone
+(`requirePlan`) would let every create that starts in that time pass. Instead, after the reconcile, the create makes
+`requirePlan`'s check (for the sentence, 402 `plan_limit`) and then inserts its reservation with ONE statement whose
+condition is the same count — live rows plus reservations under the cap — so creates racing each other cannot all take
+the last slot (the seats' pattern, `plans.md`). The reservation is deleted in the batch that writes the sandbox's row,
+or at once when Daytona created nothing. One a dead create left behind stops counting after five minutes
+(`SANDBOX_RESERVATION_MS`) and is removed by the next create. A reservation is never a sandbox: it is its own table, so
+no read of `org_sandboxes` (the tools, the screens, reconcile, the cost sync) sees it. Reconcile gives no row to a
+sandbox Daytona already lists while its create is in flight — at most one per live reservation, and only one Daytona
+created after that reservation was taken — or that one sandbox would count twice and a create beside it be refused.
 
 ## Costs
 
@@ -245,7 +277,7 @@ row's "ran 1h 2m" over its life. Nothing before the first sync, nothing for a sa
 sandbox is compute on Trov's bill, and an agent that started one must be able to remove it. Its row is soft
 (`deleted_at`, `deleted_by`), so the history of who created and removed what stays.
 
-**Deleting an organization** deletes its `org_sandboxes`, `sandbox_events` and `sandbox_profiles` rows with everything else (`src/deletion/`); the VMs
+**Deleting an organization** deletes its `org_sandboxes`, `sandbox_events`, `sandbox_profiles` and `sandbox_reservations` rows with everything else (`src/deletion/`); the VMs
 themselves are not called — they auto-stop after their idle minutes (60 by default) and are deleted by Daytona a
 week after stopping.
 
@@ -258,7 +290,7 @@ that script, watching `workers/sandbox/**`). It has no public URL (`workers_dev 
 endpoint, `POST /op` `{ org, actor, op, args }` → `200 { ok: true, result }` or `{ ok: false, code, error }` with
 `not_found` 404, `bad_request` 400, `conflict` 409 (e.g. the sandbox is stopped), `upstream` 502. Besides the
 one-op-per-tool ops it has `boot` / `boot_status` (above; `bootScript`, `parseBootTsv`) and `inspect` (`parseInspect`:
-`df`, `ss -ltn` without the toolbox's own ports, `ps`). It calls
+`df`, `ss -ltn` without the toolbox's own ports, `ps` — up to 2,000 characters a line, which Trov scrubs and then cuts). It calls
 Daytona's REST API with `fetch` (no SDK) and its own secret `DAYTONA_API_KEY`; the two account-wide ops (Costs, above)
 also call its analytics API (`DAYTONA_ANALYTICS_URL`, default `https://analytics.app.daytona.io`; optional
 `DAYTONA_ORGANIZATION_ID`, else read from the key). Defaults it sets on create:
@@ -280,3 +312,8 @@ private, auto-stop 60 minutes, auto-delete 7 days after stopping.
    Builds redeploys it on a merge that touches `workers/sandbox/`, else `pnpm run deploy:sandbox` (an older runner
    answers them `bad_request`, so the sync writes nothing). The key needs Daytona's `read:billing` permission
    (Trov's has it). The first figures arrive at the next hour, and 90 days fill in over the following hours.
+7. The clone token and the limit (security audit 1203): `0092_sandbox_reservations` is applied by the deploy, and
+   trov-sandbox must be redeployed for the new boot script (Workers Builds on a merge that touches `workers/sandbox/`,
+   else `pnpm run deploy:sandbox`). Either order is safe: an older runner ignores `token` and clones the clean URL
+   without a credential (a private repository's boot fails until it is redeployed), and the new runner moves a
+   credential an older Trov still puts in the URL out of it.
