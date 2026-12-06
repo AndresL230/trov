@@ -106,6 +106,31 @@ export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 export const RELEASES: Release[] = [
   // The security audit's fixes: one PR (#235), two migrations.
   {
+    version: "Unreleased",
+    date: "2026-12-06",
+    unreleased: true,
+    title: "Filter and order the Feed by importance",
+    headline: "The Feed can now show only what Sift rated notable or breaking, and lead with it.",
+    highlights: [
+      "Filter \u203a Importance: Everything, Notable or breaking, or Breaking only. Each one but the first shows only entries Sift has rated, so an unrated entry is never swept in as routine.",
+      "Filter \u203a Order: Newest first, as before, or Breaking and notable first \u2014 which leads with the rated ones and leaves routine and unrated entries together after them, in time order.",
+      "Both work with your organization's AI switch off: a rating is a record of what Sift found, not something recomputed when you read it.",
+    ],
+    headsUp: [
+      "Ordering by importance is not a to-do list: most entries are unrated, and an unrated entry is unknown rather than unimportant. Clearing the filters leaves the order as you set it.",
+    ],
+    patches: {
+      added: [
+        "Feed: filter by importance \u2014 notable or breaking, or breaking only (#237)",
+        "Feed: order by importance, leading with breaking and notable entries (#237)",
+      ],
+      changed: [],
+      fixed: [],
+      removed: [],
+    },
+    prs: [237],
+  },
+  {
     version: "0.19",
     date: "2026-12-06",
     title: "Archive an organization",

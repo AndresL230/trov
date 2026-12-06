@@ -181,6 +181,24 @@ into `/feed`; the dev seed rates a few entries and PRs. A stored rating is a REC
 ruling Q32): it keeps showing — the Feed's mark, `get_feed`, the daily e-mail's "Also" — with the org's AI switch
 off or no Anthropic key; off only stops NEW ratings (`test/ai.records-off.test.ts`).
 
+**Reading by importance** (#164; `get_feed`'s `importance` / `order`, `GET /feed?importance=&order=`,
+`test/feed-importance-read.test.ts`). The Feed's Filter menu carries two more groups, both the SERVER's (each
+change refetches), both a plain column read — so both work with the AI switch off, exactly as the mark does:
+
+- **Importance** — `Everything` (the default, no narrowing), `Notable or breaking`, `Breaking only`
+  (`FEED_IMPORTANCE_FILTERS` / `importancesFor`, `shared/ai-core.ts`). Each option but the first returns ONLY
+  entries Sift rated, so the unrated are never swept in: unknown is not routine. There is deliberately no
+  `routine` option — alone it would read as "the unimportant ones" while saying nothing about the unrated,
+  which outnumber them. It counts as an active filter on the Filter button, and `feedFilterClear` clears it.
+- **Order** — `Newest first` (the default and the plain order) or `Breaking and notable first`
+  (`FEED_ORDERS`): breaking, then notable, then routine AND unrated together in time order, unranked, because
+  nothing knows where an unrated entry belongs. Time is still the tiebreak, so the order is total and a page
+  never shuffles between reads. Ordering hides nothing, so it is NOT counted as an active filter and
+  `feedFilterClear` leaves it as the person set it.
+
+Both are validated at the route (`isFeedImportanceFilter` / `isFeedOrder`): anything else is IGNORED, not
+refused — the Feed draws, in its plain order. MCP's `get_feed` does not take either; they are the screen's.
+
 **Entries written by Trov** (`FeedRow.ai?`, `shared/ai-core.ts` `AiFeedMeta`: `origin: "ai"`, the person it was
 written for, its sources). The SESSION DIGESTS (`ai.md` › Session digests): a `Shipped:` / `Status:` entry the AI
 pass writes from one person's burst of commits and PRs, through the gate, authored by `trov`

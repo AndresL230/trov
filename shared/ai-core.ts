@@ -149,6 +149,31 @@ export const FEED_IMPORTANCES = ["routine", "notable", "breaking"] as const;
 export type FeedImportance = (typeof FEED_IMPORTANCES)[number];
 export const isFeedImportance = (v: unknown): v is FeedImportance => typeof v === "string" && (FEED_IMPORTANCES as readonly string[]).includes(v);
 
+// ── reading the Feed BY importance (#164) ───────────────────────────────────
+// A rating is a record Sift wrote, and an unrated entry has NO rating — never a guessed `routine`
+// (`ai.md` › Jobs › `feed.importance`). So both of the things below are about the entries that ARE
+// rated, and neither ever lets "unrated" read as "routine".
+
+/** What the Feed's Importance filter can ask for. `notable` means notable OR breaking — the useful
+ *  "show me what matters" — and each one shows only RATED entries, so picking one is a deliberate
+ *  narrowing, never the default view. */
+export const FEED_IMPORTANCE_FILTERS = ["all", "notable", "breaking"] as const;
+export type FeedImportanceFilter = (typeof FEED_IMPORTANCE_FILTERS)[number];
+export const isFeedImportanceFilter = (v: unknown): v is FeedImportanceFilter =>
+  typeof v === "string" && (FEED_IMPORTANCE_FILTERS as readonly string[]).includes(v);
+
+/** The ratings a filter asks the server for, or null for "all" (no narrowing at all). */
+export const importancesFor = (f: FeedImportanceFilter): FeedImportance[] | null =>
+  f === "breaking" ? ["breaking"] : f === "notable" ? ["breaking", "notable"] : null;
+
+/** How the Feed is ordered. `recent` is the plain order and the default — newest first, what the Feed
+ *  has always done. `importance` leads with the rated ones (breaking, then notable) and leaves
+ *  EVERYTHING else — routine and unrated alike — after them in time order: unrated is not ranked,
+ *  because nothing knows where it belongs. */
+export const FEED_ORDERS = ["recent", "importance"] as const;
+export type FeedOrder = (typeof FEED_ORDERS)[number];
+export const isFeedOrder = (v: unknown): v is FeedOrder => typeof v === "string" && (FEED_ORDERS as readonly string[]).includes(v);
+
 // ── Repo › Planning › "Where the work went" ─────────────────────────────────
 export const AI_THEME_RANGES = ["8w", "quarter"] as const;
 export type AiThemeRange = (typeof AI_THEME_RANGES)[number];

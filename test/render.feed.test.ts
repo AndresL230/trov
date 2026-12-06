@@ -282,6 +282,30 @@ describe("Feed aside — This week", () => {
     expect(b.indexOf(">api<")).toBeLessThan(b.indexOf(">infra<"));
   });
 
+  // ── Importance and order in the Filter menu (#164) ──
+  it("the Filter menu offers Sift's ratings and the order, with nothing that reads unrated as routine", () => {
+    const html = render({ ...feedState([feedRow()]), feedFilterOpen: true });
+    expect(html).toContain('data-act="setFeedImportance" data-arg="notable"');
+    expect(html).toContain("Notable or breaking");
+    expect(html).toContain("Breaking only");
+    expect(html).toContain('data-act="setFeedOrder" data-arg="importance"');
+    expect(html).toContain("Breaking and notable first");
+    expect(html).toContain("Newest first");
+    // No option asks for `routine` on its own: it would read as "the unimportant ones" and say nothing about the
+    // unrated, which outnumber them.
+    expect(html).not.toContain('data-act="setFeedImportance" data-arg="routine"');
+  });
+
+  it("the importance filter counts as active; the order never does, because it hides nothing", () => {
+    const open = (over: Record<string, unknown>) => render({ ...feedState([feedRow()]), feedFilterOpen: true, ...over });
+    // The count is the badge on the Filter button (filter-menu.ts): no badge at all when nothing filters.
+    const badge = (html: string) => /background:var\(--accent\)">(\d+)<\/span>\s*<svg/.exec(html)?.[1] ?? "none";
+    expect(badge(open({}))).toBe("none");
+    expect(badge(open({ feedOrder: "importance" }))).toBe("none"); // ordering is not filtering
+    expect(badge(open({ feedImportance: "breaking" }))).toBe("1");
+    expect(badge(open({ feedImportance: "notable", feedTag: "api" }))).toBe("2");
+  });
+
   it("links Everything this week to the Feed's 7-day range filter", () => {
     const b = box(render({ ...feedState([feedRow()]), feedStats: { status: "ok", data: week() } }), "Feed · This week");
     expect(b).toContain('data-act="setRange" data-arg="7d"');
