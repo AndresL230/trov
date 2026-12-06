@@ -993,3 +993,31 @@ describe("Review — a group's page, picked, is the design's page pane", () => {
     expect(html).not.toContain("<script>t");
   });
 });
+
+// ── the Order menu (#160) ──
+describe("Review's Order menu", () => {
+  const review = (over: Partial<ReturnType<typeof initialState>> = {}) => render({
+    ...initialState(), view: "app", screen: "review",
+    proposals: { status: "ok", data: [] }, draftAdrs: { status: "ok", data: [] },
+    ...over,
+  });
+
+  it("offers the plain order and riskiest first, and says what the bottom of the queue means", () => {
+    const html = review({ reviewOrderOpen: true });
+    expect(html).toContain('data-act="setReviewOrder" data-arg="risk"');
+    expect(html).toContain("Riskiest first");
+    expect(html).toContain("Queue order");
+  });
+
+  it("carries no filter count: it is an order, and it hides nothing", () => {
+    const html = review({ reviewOrderOpen: true, reviewOrder: "risk" });
+    // The Filter button's badge is only drawn for an active FILTER (filter-menu.ts) — never for this.
+    expect(/background:var\(--accent\)">\d+<\/span>\s*<svg/.test(html)).toBe(false);
+  });
+
+  it("is not drawn on Unplaced, which has no risk to order by", () => {
+    const un = review({ reviewView: "unplaced", needsTriage: { status: "ok", data: [] } });
+    expect(un).not.toContain('data-act="setReviewOrder"');
+    expect(review()).toContain('data-arg="review-order"'); // …and is drawn on the queue
+  });
+});

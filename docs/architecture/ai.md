@@ -422,6 +422,16 @@ so the eval runner and the recorded-response test build exactly what the pass se
   words two tickets share (else the candidate's full-text snippet); the lines a proposal removes / adds or the
   decision an ADR records, plus the related doc or decision cited; the snippet an Unplaced item shares with the
   nearby doc, or the section the agent filed it under. No reason → no suggestion.
+- **Review's order** (#160; `reviewRiskRank` / `byReviewRisk`, `src/ai/jobs/review-card.ts`;
+  `GET /proposals?order=risk`, `GET /adrs?order=risk`; Review › Order › Riskiest first): the labelled items
+  first, in `REVIEW_RISKS`' own order (decision, contradicts, process), everything else after them in the
+  queue's own order. **`routine` is not a rank**: it writes no suggestion at all, so an item at the bottom is
+  one nothing was said about, never one judged safe to skip — which is also why a `routine` verdict does not
+  sort above an unrated item. The sort is STABLE (a rank keeps the queue's order inside it) and applied AFTER
+  the attach, so a degraded suggestion read leaves the plain order rather than a wrong one. `order=queue`, a
+  missing value and a value that is not ours are all the plain order; nothing is refused. The menu is an order,
+  not a filter: it hides nothing and carries no count. Tests: `test/review-risk-order.test.ts`,
+  `test/render.review.test.ts` › Review's Order menu.
 - **The screens** (cookie reads only, `src/ai/attach.ts`): `GET /tickets/:id` carries `TicketDetail.ai?`,
   `GET /needs-triage` each row's `ai?`, `GET /proposals` / `GET /adrs` each item's `ai?` — open suggestions only,
   only under the read rule (`openSuggestions` joins `orgs.ai_automation`, and reads nothing without a key); a failed read returns the rows as they

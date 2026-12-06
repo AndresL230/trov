@@ -436,6 +436,16 @@ export interface AiSettingsPut { enabled?: boolean; chatAuto?: boolean; chatGith
 // ── Platform › Usage ────────────────────────────────────────────────────────
 /** `OrgUsage.ai?` / `PlatformUsageResponse.ai?`: AI runs and tokens in the window
  *  (`org_usage_daily`, metrics `ai_run:*`, `ai_run_failed:*`, `ai_run_capped:*`, `ai_tokens_*`). */
+// ── ordering Review by risk (#160) ──────────────────────────────────────────
+// `queue` is the plain order and the default: what the Review queue has always shown. `risk` leads with the
+// items a `review.risk` suggestion labelled — changes a decision, contradicts a doc, changes a process — and
+// leaves everything else after them in the plain order. "Everything else" is nearly always an item nothing was
+// written about, because a `routine` verdict stores no suggestion at all: so a trailing item is one nothing was
+// said about, NOT one judged safe to skip. The order is stable, so within a rank the queue keeps its own order.
+export const REVIEW_ORDERS = ["queue", "risk"] as const;
+export type ReviewOrder = (typeof REVIEW_ORDERS)[number];
+export const isReviewOrder = (v: unknown): v is ReviewOrder => typeof v === "string" && (REVIEW_ORDERS as readonly string[]).includes(v);
+
 // ── accept and dismiss rates per kind (#158) ────────────────────────────────
 // What people did with what Trov suggested, per kind: the one measure that says whether a kind is any good.
 // Counted over the suggestions CREATED in the window, by the state they are in now — so it answers "of what we

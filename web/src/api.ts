@@ -324,8 +324,13 @@ export function getRoadmap(): Promise<PlanView> {
 export function listNeedsTriage(): Promise<NeedsTriageRow[]> {
   return getJson<{ items: NeedsTriageRow[] }>("/needs-triage").then((r) => r.items);
 }
-export function listAdrs(status?: string): Promise<AdrRow[]> {
-  return getJson<{ adrs: AdrRow[]; askFlags?: AskFlag[] }>(`/adrs${status ? `?status=${encodeURIComponent(status)}` : ""}`)
+/** `order: "risk"` (#160) asks the server to lead with the labelled ones; omitted or `queue` is the plain order. */
+export function listAdrs(status?: string, order?: ReviewOrder): Promise<AdrRow[]> {
+  const p = new URLSearchParams();
+  if (status) p.set("status", status);
+  if (order === "risk") p.set("order", "risk");
+  const qs = p.toString();
+  return getJson<{ adrs: AdrRow[]; askFlags?: AskFlag[] }>(`/adrs${qs ? `?${qs}` : ""}`)
     .then((r) => attachAskFlags(r.adrs, r.askFlags, (a) => `decision:${a.id}`));
 }
 export interface MeIdentity { provider: "github" | "google"; label: string; linked_at: string }
@@ -388,7 +393,7 @@ import type * as IntT from "@shared/integrations";
 import type { BillingCheckoutRequest, BillingCheckoutResponse, BillingConfigResponse, BillingStatusResponse, PurchasablePlan } from "@shared/billing";
 import type * as GhT from "@shared/github-app";
 import type { AskFlag } from "@shared/ai-ask-core";
-import { AI_ROUTES, type AiAcceptBody, type AiFeedbackBody, type AiSettings, type AiSettingsPut, type AiPlanDrift, type AiSuggestion, type FeedImportanceFilter, type FeedOrder } from "@shared/ai-core";
+import { AI_ROUTES, type AiAcceptBody, type AiFeedbackBody, type AiSettings, type AiSettingsPut, type AiPlanDrift, type AiSuggestion, type FeedImportanceFilter, type FeedOrder, type ReviewOrder } from "@shared/ai-core";
 import { AI_FILTER_ROUTE, type AiFilterAnswer, type AiFilterBody } from "@shared/ai-filter-core";
 import { ASK_ROUTES, type AskSettings, type AskSettingsPut, type AskState } from "@shared/ai-ask-core";
 import type * as TagT from "@shared/tags-core";
@@ -760,8 +765,8 @@ export function attachAskFlags<T extends object>(rows: T[], flags: AskFlag[] | u
     return mine.length ? { ...r, askFlags: mine } : r;
   });
 }
-export function listStagedProposals(): Promise<StagedProposal[]> {
-  return getJson<{ proposals: StagedProposal[]; askFlags?: AskFlag[] }>("/proposals")
+export function listStagedProposals(order?: ReviewOrder): Promise<StagedProposal[]> {
+  return getJson<{ proposals: StagedProposal[]; askFlags?: AskFlag[] }>(`/proposals${order === "risk" ? "?order=risk" : ""}`)
     .then((r) => attachAskFlags(r.proposals, r.askFlags, (p) => `doc:${p.slug}`));
 }
 
