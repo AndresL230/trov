@@ -153,7 +153,8 @@ describe("GET /api/platform/orgs[/:slug]", () => {
     expect(list.map((o) => o.slug).sort()).toEqual(["acme", "saplinglearn"]);
     expect(list.find((o) => o.slug === "acme")).toEqual({
       slug: "acme", name: "Acme", logo_url: null, status: "active", created_at: "2026-10-06T00:00:00.000Z", created_by: "migration",
-      suspended_at: null, suspended_by: null, owners: [{ handle: "olive", name: "olive" }], member_count: 2, pending_invites: 1,
+      suspended_at: null, suspended_by: null, archived_at: null, archived_by: null, // 0094_org_archive: live until its owner archives it
+      owners: [{ handle: "olive", name: "olive" }], member_count: 2, pending_invites: 1,
       last_activity_at: "2026-10-01T09:30:00.000Z", github_account: null, // 0043_github_app: no App installation
       // 0044_plans: an org from before plans is Enterprise — unlimited seats — and uses members + pending invites.
       plan: {
