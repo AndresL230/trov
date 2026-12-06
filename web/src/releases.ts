@@ -106,9 +106,8 @@ export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 export const RELEASES: Release[] = [
   // The security audit's fixes: one PR (#235), two migrations.
   {
-    version: "Unreleased",
+    version: "0.19",
     date: "2026-12-06",
-    unreleased: true,
     title: "Archive an organization",
     headline: "An owner can put an organization away without deleting it: everything stays readable, nothing more can be written, and Restore brings it back.",
     highlights: [
