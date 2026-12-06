@@ -338,9 +338,13 @@ const ITEM_SNIPPET: Record<TagItemType, string> = {
   // page (every tenant statement binds `ctx.orgId` — invariant 4).
   // BOTH org columns are bound: the index has its own (0042 rebuilt `artifacts_fts` with one), and the page
   // has its own — binding only the page's would let another org's index row match (invariant 4).
+  // Every statement here takes its parameters in ONE order — the query, the org, the item's id — because the
+  // caller binds them positionally for whichever type it is (`itemFitInput`). So the index's org is the bound
+  // one and the page's is tied to it: both tables name `org_id`, and the order stays (q, org, id).
   artifact: `SELECT snippet(artifacts_fts, -1, ${SNIP}) AS snip FROM artifacts_fts
-               JOIN artifact_pages p ON p.org_id = ? AND CAST(p.id AS TEXT) = artifacts_fts.page_id
-              WHERE artifacts_fts MATCH ? AND artifacts_fts.org_id = ? AND p.slug = ? AND p.visibility = 'org' LIMIT 1`,
+               JOIN artifact_pages p ON CAST(p.id AS TEXT) = artifacts_fts.page_id
+              WHERE artifacts_fts MATCH ? AND artifacts_fts.org_id = ? AND p.org_id = artifacts_fts.org_id
+                AND p.slug = ? AND p.visibility = 'org' LIMIT 1`,
 };
 
 /**
