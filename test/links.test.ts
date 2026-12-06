@@ -375,6 +375,9 @@ describe("the delivered text", () => {
 
   it("the hook variant is the hook's JSON, capped at 10,000 characters; nothing to say is empty", () => {
     expect(JSON.parse(inboxHookOutput("UserPromptSubmit", "hello"))).toEqual({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: "hello" } });
+    // Stop takes the SAME shape: additionalContext continues the reply; a block would read as a failure.
+    expect(JSON.parse(inboxHookOutput("Stop", "hello"))).toEqual({ hookSpecificOutput: { hookEventName: "Stop", additionalContext: "hello" } });
+    expect(inboxHookOutput("Stop", "")).toBe("");
     expect(JSON.parse(inboxHookOutput("PostToolUse", "x".repeat(20_000))).hookSpecificOutput.additionalContext.length).toBe(10_000);
     expect(inboxHookOutput("UserPromptSubmit", "")).toBe("");
   });
