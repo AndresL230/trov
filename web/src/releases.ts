@@ -104,29 +104,6 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
-  // The #239 → #240 → #241 stack, merged together through #241 (which contained all three).
-  {
-    version: "0.21",
-    date: "2026-12-06",
-    title: "Suggestion rates, riskiest-first review, artifact tags",
-    headline: "Platform › Usage shows what people did with each kind of suggestion, Review can lead with the riskiest proposals, and artifacts carry tags.",
-    highlights: [
-      "Platform › Usage now shows what people did with each kind of suggestion: accepted, dismissed, and the share that was taken — or a dash where nobody has decided one yet.",
-      "Review › Order › Riskiest first leads with the proposals that change a decision, contradict a doc or change a process. Nothing at the bottom is judged safe to skip — just nothing Trov remarked on.",
-      "Artifacts carry tags now, suggested by Sift the way a doc's are. They show beside the area on the library row and on the artifact's own page, and the tag's page lists and counts them under Artifacts.",
-    ],
-    patches: {
-      added: [
-        "Platform › Usage: how many of Trov's suggestions people took, per kind (#239)",
-        "Review: order the queue with the riskiest proposals first (#240)",
-        "Artifacts carry tags, suggested by Sift like a doc's (#241)",
-      ],
-      changed: [],
-      fixed: [],
-      removed: [],
-    },
-    prs: [239, 240, 241],
-  },
   // The security audit's fixes: one PR (#235), two migrations.
   {
     version: "0.20",
@@ -137,6 +114,7 @@ export const RELEASES: Release[] = [
       "Filter \u203a Importance: Everything, Notable or breaking, or Breaking only. Each one but the first shows only entries Sift has rated, so an unrated entry is never swept in as routine.",
       "Filter \u203a Order: Newest first, as before, or Breaking and notable first \u2014 which leads with the rated ones and leaves routine and unrated entries together after them, in time order.",
       "Both work with your organization's AI switch off: a rating is a record of what Sift found, not something recomputed when you read it.",
+      "Platform \u203a Usage now shows what people did with each kind of suggestion: accepted, dismissed, and the share that was taken \u2014 or a dash where nobody has decided one yet.",
     ],
     headsUp: [
       "Ordering by importance is not a to-do list: most entries are unrated, and an unrated entry is unknown rather than unimportant. Clearing the filters leaves the order as you set it.",
@@ -148,6 +126,9 @@ export const RELEASES: Release[] = [
       added: [
         "Feed: filter by importance \u2014 notable or breaking, or breaking only (#237)",
         "Feed: order by importance, leading with breaking and notable entries (#237)",
+        "Platform \u203a Usage: how many of Trov's suggestions people took, per kind (#239)",
+        "Review: order the queue with the riskiest proposals first (#240)",
+        "Artifacts carry tags, suggested by Sift like a doc's (#241)",
       ],
       changed: [
         "A linked coding session reads new notes on a link as it finishes a reply, not only at your next prompt (#238)",
@@ -155,7 +136,7 @@ export const RELEASES: Release[] = [
       fixed: [],
       removed: [],
     },
-    prs: [237, 238],
+    prs: [237, 238, 239, 240, 241],
   },
   {
     version: "0.19",
