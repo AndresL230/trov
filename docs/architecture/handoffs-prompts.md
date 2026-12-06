@@ -221,7 +221,8 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   usage row; only a delivery runs `meterMcpTool`. Measured locally (wrangler dev, pasted token, unknown session):
   ~11 ms median, ~15 ms p95 — about 2 ms over `get_connection`.
 - The server instructions (`mcpInstructions`) say a session that has joined a link calls `link_inbox` at the start of
-  each reply — how a `chat` side checks without hooks. Site group: "Links" (`shared/mcp-tools-core.ts`), all six.
+  each reply — how a `chat` side checks without hooks. A `code` side's three hooked moments are the start of a
+  reply, each `git commit` / `git push`, and the end of a reply. Site group: "Links" (`shared/mcp-tools-core.ts`), all six.
 - **Ask as a side** (`ask.md` › Agent links): `request_link`, `join_link`, `send_link_note` and `close_link` are
   Ask write cards — Confirm-only, never Auto, run as the CONFIRMER — and `list_links` a read; only `link_inbox` is in
   `ASK_EXCLUDED_TOOLS` ("Ask reads link notes in its own turn"). The thread's session is `ask-thread-<thread id>`
@@ -231,10 +232,19 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   A turn delivers the thread's waiting notes once (`readInbox`, fenced in the turn); the thread list and the thread
   read count them in one query (`askThreadLinkNotes`). Deleting the thread unbinds its side (session, kind and branch
   go null; the link stays — `src/deletion/ask.ts` `unbindLinkSides`).
-- **The plugin** (0.10.0): the `link` skill (`plugins/trov/skills/link/SKILL.md`) carries the hooks in its OWN
-  frontmatter (owner ruling 6), not a plugin-wide `hooks/hooks.json`: `UserPromptSubmit`, and `PostToolUse` on
+- **The plugin** (0.10.0; `Stop` added in 0.13.0): the `link` skill (`plugins/trov/skills/link/SKILL.md`) carries
+  the hooks in its OWN frontmatter (owner ruling 6), not a plugin-wide `hooks/hooks.json`: `UserPromptSubmit`,
+  `Stop`, and `PostToolUse` on
   `Bash` with `if` `Bash(git commit*)` / `Bash(git push*)`, each an `mcp_tool` call to `plugin:trov:trov` /
-  `link_inbox` with `{ session: "${session_id}", event: "${hook_event_name}" }`, timeout 5. Skill hooks register
+  `link_inbox` with `{ session: "${session_id}", event: "${hook_event_name}" }`, timeout 5. **`Stop` closes the
+  mid-reply gap**: a note that lands while the session is working used to wait for the next prompt, and nothing
+  arrives in an idle session, so a side that had stopped never saw it. ONE answer shape serves every event —
+  `additionalContext` on `Stop` is non-error feedback that CONTINUES the reply, so the note is read before the
+  session stops; never `decision: "block"`, which would frame the other side's note as a failure. It cannot
+  loop: a note is delivered once, so the next `Stop` has nothing and answers `""` (and Claude Code caps
+  consecutive stop-hook continuations anyway). `SessionStart` is NOT hooked — an `mcp_tool` hook is skipped
+  there (MCP isn't connected yet) and a skill's hooks aren't registered until it is invoked; `load-context`'s
+  `list_links` is the session-start view. Skill hooks register
   when the skill is first invoked and last the session, so only a session that requests or joins a link ever
   calls `link_inbox` (and only it would see a hook error when the server is not signed in); `/clear` drops them,
   so the person says "join link N" again. The skill is model-invocable on purpose (no
