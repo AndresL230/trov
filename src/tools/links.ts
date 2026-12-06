@@ -638,6 +638,11 @@ export const HOOK_CONTEXT_MAX = 10_000;
  * The hook variant: `{"hookSpecificOutput":{"hookEventName":<event>,"additionalContext":<text>}}`, which an
  * `mcp_tool` hook reads like a command hook's stdout. Empty text → "" (the hook adds nothing). Five notes of
  * 1,000 characters fit well under the cap; past it the text is cut, never the JSON.
+ *
+ * ONE shape for every event the `link` skill hooks, `Stop` included: on `Stop` `additionalContext` is
+ * non-error feedback that CONTINUES the reply, so a note that landed mid-reply is read before the session
+ * stops — never `decision: "block"`, which would frame the other side's note as a failure. Nothing loops:
+ * a note is delivered once, so the next `Stop` has nothing to hand over and answers "".
  */
 export function inboxHookOutput(event: string, text: string): string {
   if (!text) return "";

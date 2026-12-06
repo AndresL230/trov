@@ -12,6 +12,15 @@ hooks:
             session: "${session_id}"
             event: "${hook_event_name}"
           timeout: 5
+  Stop:
+    - hooks:
+        - type: mcp_tool
+          server: plugin:trov:trov
+          tool: link_inbox
+          input:
+            session: "${session_id}"
+            event: "${hook_event_name}"
+          timeout: 5
   PostToolUse:
     - matcher: Bash
       hooks:
@@ -46,11 +55,13 @@ Trov (Relay › Links). A link is not knowledge: no gate, no feed.
 a link a person already accepted (`join_link`). Sending and accepting happen in the Trov web app; there
 is no tool for either.
 
-**How notes reach you.** Invoking this skill registers two hooks for the rest of this session: at each
-prompt, and after each `git commit` / `git push`, they call `link_inbox` with this session's id. Notes
-arrive as a system reminder. Nothing arrives while the session is idle. After `/clear` the hooks are
-gone and the session id changes: the person says "join link N" again, which invokes this skill again
-and re-joins with the new id.
+**How notes reach you.** Invoking this skill registers three hooks for the rest of this session: at
+each prompt, after each `git commit` / `git push`, and as a reply ends, they call `link_inbox` with
+this session's id. Notes arrive as a system reminder. A note that lands mid-reply arrives at the end
+of that reply rather than waiting for the next prompt, and the reply carries on so you can act on it;
+each note is handed over once, so a reply that ends with nothing waiting ends. Nothing arrives while
+the session is idle. After `/clear` the hooks are gone and the session id changes: the person says
+"join link N" again, which invokes this skill again and re-joins with the new id.
 
 ## Which organization — pass `repo` on every call
 
