@@ -66,7 +66,7 @@ function summary(slug: string, over: Partial<ArtifactSummaryDTO> = {}): Artifact
   return {
     id: 1, slug, title: slug.replace(/-/g, " "), kind: "html", area: "ui", repo: "AndresL230/trov", author_id: "AndresL230",
     status: "published", visibility: "org", current_version: 1, updated_at: T0, published_at: T0, size_bytes: 1200, excerpt: null,
-    ticket_ids: [], sprint_ids: [], ...over,
+    ticket_ids: [], sprint_ids: [], tags: [], ...over,
   };
 }
 function detail(slug: string, kind: ArtifactKind, over: Partial<ArtifactDetailDTO> = {}, versions = 3, at = versions): ArtifactDetailDTO {

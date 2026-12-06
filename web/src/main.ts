@@ -3413,6 +3413,8 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
       return;
     case "goArtifacts": goArt("artifacts"); return;
+    // One artifact by slug, from a tag's page (#166) — the same route the library's own rows use.
+    case "tagOpenArtifact": if (arg) goArt("artifacts", { ...ART_ROUTE_NONE, slug: arg }); return;
     case "fmToggle": case "fmClose": case "fmCat": filterMenuAct(act, arg); return;
     case "ddToggle": case "ddPick": case "ddClose": dropdowns.act(act, arg); return;
 

@@ -18,7 +18,7 @@ import { tagMark, tagSquare, tagWords } from "../web/src/marks";
 import { tagsTab, tagPageView, tagWeeks, isTagPageTab, type TagPageTab, itemTagsRow, tagConfirmModal, initialTagsUi, tagDraftProblem, countsPhrase, aiSection, jevCell, tagAddModal, nextTagColor, type TagsUi } from "../web/src/tags";
 import { orgTabsFor, ORG_TABS } from "../web/src/org-settings";
 import { parseHash, hashForRoute } from "../web/src/hash";
-import { STARTER_TAGS, TAG_COLORS, tagLineParts, similarTag, normalizeTagName, type OrgTagDTO, type TagListDTO, type TagPageDTO, type TagSuggestionDTO, type TagAiDTO, type TagRunDTO } from "@shared/tags-core";
+import { STARTER_TAGS, TAG_COLORS, tagLineParts, similarTag, normalizeTagName, type OrgTagDTO, type TagListDTO, type TagPageDTO, type TagSuggestionDTO, type TagAiDTO, type TagRunDTO, type TagItemType } from "@shared/tags-core";
 import type { MyOrg, OrgRole } from "@shared/orgs";
 import type { FeedRow } from "@shared/rows";
 import { loadWebChunks } from "./helpers/web-chunks";
@@ -27,14 +27,14 @@ import { loadWebChunks } from "./helpers/web-chunks";
 loadWebChunks();
 
 const org = (role: OrgRole = "owner"): MyOrg => ({ slug: "acme", name: "Acme Robotics", role });
-const tag = (name: string, o: Partial<OrgTagDTO> = {}): OrgTagDTO => ({ name, description: `About ${name}`, color: "sky", starter: false, retired: false, counts: { feed: 0, doc: 0, adr: 0 }, ...o });
-const starters = (): OrgTagDTO[] => STARTER_TAGS.map((t) => tag(t.name, { description: t.description, color: t.color, starter: true, counts: { feed: 4, doc: 1, adr: 0 } }));
+const tag = (name: string, o: Partial<OrgTagDTO> = {}): OrgTagDTO => ({ name, description: `About ${name}`, color: "sky", starter: false, retired: false, counts: { feed: 0, doc: 0, adr: 0, artifact: 0 }, ...o });
+const starters = (): OrgTagDTO[] => STARTER_TAGS.map((t) => tag(t.name, { description: t.description, color: t.color, starter: true, counts: { feed: 4, doc: 1, adr: 0, artifact: 0 } }));
 const sug = (name: string, o: Partial<TagSuggestionDTO> = {}): TagSuggestionDTO => ({
-  name, counts: { feed: 4, doc: 0, adr: 0 }, uses: 4, by: ["mara", "devon"], first_at: "2026-10-10T10:00:00Z", last_at: "2026-10-12T10:00:00Z", similar: null, ...o,
+  name, counts: { feed: 4, doc: 0, adr: 0, artifact: 0 }, uses: 4, by: ["mara", "devon"], first_at: "2026-10-10T10:00:00Z", last_at: "2026-10-12T10:00:00Z", similar: null, ...o,
 });
 const list = (o: Partial<TagListDTO> = {}): TagListDTO => ({
-  tags: [...starters(), tag("onboarding", { description: "A new customer's first week", color: "ochre", counts: { feed: 8, doc: 1, adr: 2 } }), tag("legacy", { retired: true })],
-  used: 7, cap: 30, suggestions: [sug("billing"), sug("authn", { uses: 1, counts: { feed: 1, doc: 0, adr: 0 }, by: ["mara"], similar: "auth" })], ...o,
+  tags: [...starters(), tag("onboarding", { description: "A new customer's first week", color: "ochre", counts: { feed: 8, doc: 1, adr: 2, artifact: 0 } }), tag("legacy", { retired: true })],
+  used: 7, cap: 30, suggestions: [sug("billing"), sug("authn", { uses: 1, counts: { feed: 1, doc: 0, adr: 0, artifact: 0 }, by: ["mara"], similar: "auth" })], ...o,
 });
 const tab = (role: OrgRole, l: TagListDTO | null = list(), ui: Partial<TagsUi> = {}) =>
   tagsTab(org(role), { list: { status: l ? "ok" : "loading", data: l }, ui: { ...initialTagsUi(), ...ui } });
@@ -290,11 +290,14 @@ describe("Org settings › Tags", () => {
 
 describe("one tag's page", () => {
   const page = (o: Partial<TagPageDTO> = {}): TagPageDTO => ({
-    tag: tag("auth", { description: "Sign-in, sessions, tokens, permissions", color: "plum", starter: true, counts: { feed: 2, doc: 1, adr: 1 } }),
+    tag: tag("auth", { description: "Sign-in, sessions, tokens, permissions", color: "plum", starter: true, counts: { feed: 2, doc: 1, adr: 1, artifact: 1 } }),
     items: {
       feed: [
         { type: "feed", id: "41", title: "Google sign-in no longer loops", note: "Picking the second account used to send them back.", by: "mara", at: "2026-10-12T10:00:00Z", tags: ["ui"] },
         { type: "feed", id: "40", title: "Connections can be limited", note: null, by: "devon", at: "2026-10-11T10:00:00Z", tags: [] },
+      ],
+      artifact: [
+        { type: "artifact", id: "session-flow", title: "Session flow", note: "auth", by: "mara", at: "2026-10-12T09:00:00Z", tags: [] },
       ],
       doc: [{ type: "doc", id: "how-sign-in-works", title: "How sign-in works", note: "reference", by: "mara", at: "2026-10-09T10:00:00Z", tags: ["api", "data", "ui", "infra"],
         jev: { confidence: 0.86, reason: "It explains how people sign in.", at: "2026-10-13T10:00:00Z" } }],
@@ -332,7 +335,7 @@ describe("one tag's page", () => {
     expect(html).toContain("Sign-in, sessions, tokens, permissions");
     expect(html).toContain("Starter tag");
     const figs = (html.match(/<dl class="cnpy-tagpage-figs">([\s\S]*?)<\/dl>/)?.[1] ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    expect(figs).toBe("Items 4 Doc 1 Decision 1 Feed entries 2");
+    expect(figs).toBe("Items 5 Doc 1 Decision 1 Artifact 1 Feed entries 2"); // artifacts count too (#166)
     expect(html).toContain(`--tag-c:var(--p-plum)`);   // the tag's colour draws the page's charts
     // A tab per type (tabBar), with counts.
     expect(html).toContain(`role="tablist"`);
@@ -368,11 +371,11 @@ describe("one tag's page", () => {
     expect(piece(html, `data-tag-item="adr:7"`)).toContain(`data-act="tagOpenDecision" data-arg="Sessions live in a cookie"`);
     // Who tagged it: Jev against people and their agents.
     const who = html.slice(at(`data-tag-tile="jev"`), at(`data-tag-tile="people"`)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(who).toContain("1 by Sift 3 by people and their agents");
+    expect(who).toContain("1 by Sift 4 by people and their agents"); // the artifact counts among the items too
     expect(who).toContain("How sign-in works 86% sure");
     // Activity: twelve weekly bars, the newest and the oldest.
     expect((html.match(/class="cnpy-tagpage-wk"/g) ?? []).length).toBe(12);
-    expect(html).toContain(`aria-label="4 items in the last 12 weeks, by week"`);
+    expect(html).toContain(`aria-label="5 items in the last 12 weeks, by week"`);
     expect(html).toContain("Sep 14");
     expect(html).toContain("Often seen with");
     expect(html).toContain("Who writes about it");
@@ -399,10 +402,11 @@ describe("one tag's page", () => {
 
   it("every tile keeps ONE size whatever it holds — none, one or twenty items, or its empty sentence — and its body scrolls", () => {
     const many = (n: number): TagPageDTO["items"] => {
-      const mk = (type: "feed" | "doc" | "adr", k: number) => ({ type, id: `${type}${k}`, title: `${type} ${k}`, note: type === "adr" ? "draft" : "a note", by: "mara", at: "2026-10-10T10:00:00Z", tags: [] });
-      return { feed: Array.from({ length: n }, (_, k) => mk("feed", k)), doc: Array.from({ length: n }, (_, k) => mk("doc", k)), adr: Array.from({ length: n }, (_, k) => mk("adr", k)) };
+      const mk = (type: TagItemType, k: number) => ({ type, id: `${type}${k}`, title: `${type} ${k}`, note: type === "adr" ? "draft" : "a note", by: "mara", at: "2026-10-10T10:00:00Z", tags: [] });
+      const of = (type: TagItemType) => Array.from({ length: n }, (_, k) => mk(type, k));
+      return { feed: of("feed"), doc: of("doc"), adr: of("adr"), artifact: of("artifact") };
     };
-    const withN = (n: number) => page({ tag: tag("auth", { color: "plum", counts: { feed: n, doc: n, adr: n } }), items: many(n), seen_with: n ? [{ name: "api", count: n }] : [], authors: n ? [{ handle: "mara", count: n }] : [], jev_added: 0 });
+    const withN = (n: number) => page({ tag: tag("auth", { color: "plum", counts: { feed: n, doc: n, adr: n, artifact: n } }), items: many(n), seen_with: n ? [{ name: "api", count: n }] : [], authors: n ? [{ handle: "mara", count: n }] : [], jev_added: 0 });
     /** Each tile, in order: what it is, its fixed size and its width. */
     const tiles = (html: string) => [...html.matchAll(/<section class="cnpy-surface cnpy-tagpage-tile" style="([^"]*)" data-size="([a-z]+)" data-(?:tag-group|tag-tile)="([a-z]+)"/g)].map((m) => `${m[3]}:${m[2]}:${m[1]}`);
     for (const t of TAG_PAGE_TABS_FOR_TEST) {
@@ -477,7 +481,7 @@ describe("one tag's page", () => {
     expect(leaving).toContain(`<ul class="cnpy-tagpage-list" data-morph-list>`);
     // A number that just changed ticks into place: the hero's figures and the tabs' counts.
     const bumped = tagPageView({ name: "auth", page: { status: "ok", data: two }, tab: "review", orgName: "Acme", who: (h) => h, now: NOW, bump: ["items", "feed", "review"] });
-    expect(bumped).toMatch(/<dd data-bump="4">4<\/dd>/);                       // Items (2 + 1 + 1)
+    expect(bumped).toMatch(/<dd data-bump="5">5<\/dd>/);                       // Items (2 feed + 1 doc + 1 decision + 1 artifact)
     expect(bumped).toMatch(/data-type="feed"><dt><span[^>]*><\/span>[^<]*<\/dt><dd data-bump="2">2<\/dd>/);
     expect(bumped).toMatch(/data-field="tab:tag-tab:review">To review<span class="cnpy-badge" data-n="2" data-bump="2">2<\/span>/);
     expect(bumped).toMatch(/data-type="doc"><dt><span[^>]*><\/span>[^<]*<\/dt><dd>1<\/dd>/);    // unchanged: no tick
@@ -486,7 +490,7 @@ describe("one tag's page", () => {
   });
 
   it("the tab picked is the tab shown — every tab the bar offers, an empty type too (Decisions used to snap back to All)", () => {
-    const p = page({ tag: tag("auth", { color: "plum", counts: { feed: 2, doc: 1, adr: 0 } }), items: { ...page().items, adr: [] } });
+    const p = page({ tag: tag("auth", { color: "plum", counts: { feed: 2, doc: 1, adr: 0, artifact: 0 } }), items: { ...page().items, adr: [] } });
     const offered = [...view(p).matchAll(/data-act="tagPageTab" data-arg="([a-z]+)"/g)].map((m) => m[1]);
     expect(offered).toEqual(expect.arrayContaining(["feed", "doc", "adr"]));
     for (const t of offered) {
@@ -510,13 +514,13 @@ describe("one tag's page", () => {
     expect(feedOnly).toMatch(/data-size="rest" data-tag-tile="people"/);
     expect(feedOnly).toContain(`data-tag-tile="activity"`);
     expect(feedOnly).toContain("<b>@devon</b>");   // this type's people, from its own items
-    const none = view(page({ tag: tag("auth", { counts: { feed: 0, doc: 0, adr: 0 } }), items: { feed: [], doc: [], adr: [] }, seen_with: [], authors: [] }));
+    const none = view(page({ tag: tag("auth", { counts: { feed: 0, doc: 0, adr: 0, artifact: 0 } }), items: { feed: [], doc: [], adr: [], artifact: [] }, seen_with: [], authors: [] }));
     expect(none).toContain("Nothing carries this tag yet");
     expect(view(null)).toContain("No such tag");
     expect(view(null)).toContain("“auth” is not one of Acme Robotics&#39;s tags.");
     expect(view(null, "all", "loading")).toContain("Loading");
     expect(view(null, "all", "error")).toContain(`data-act="tagPageReload"`);
-    expect(view(page({ tag: tag("auth", { retired: true, counts: { feed: 2, doc: 1, adr: 1 } }) }))).toContain("can no longer be picked");
+    expect(view(page({ tag: tag("auth", { retired: true, counts: { feed: 2, doc: 1, adr: 1, artifact: 0 } }) }))).toContain("can no longer be picked");
   });
 
   it("the tag page is morphed in place, by tag — so a To review row can play its exit and numbers tick, never rebuilt", () => {
@@ -590,9 +594,12 @@ describe("shared helpers", () => {
     expect(similarTag("authn", ["auth", "ui"])).toBe("auth");
     expect(similarTag("infa", ["infra"])).toBe("infra");
     expect(similarTag("billing", ["auth", "ui", "api"])).toBeNull();
-    expect(countsPhrase({ feed: 4, doc: 1, adr: 0 })).toBe("4 feed entries and 1 doc");
-    expect(countsPhrase({ feed: 1, doc: 2, adr: 3 })).toBe("1 feed entry, 2 docs and 3 decisions");
-    expect(countsPhrase({ feed: 0, doc: 0, adr: 0 })).toBe("nothing yet");
+    expect(countsPhrase({ feed: 4, doc: 1, adr: 0, artifact: 0 })).toBe("4 feed entries and 1 doc");
+    expect(countsPhrase({ feed: 1, doc: 2, adr: 3, artifact: 0 })).toBe("1 feed entry, 2 docs and 3 decisions");
+    expect(countsPhrase({ feed: 0, doc: 0, adr: 0, artifact: 0 })).toBe("nothing yet");
+    // Artifacts read in the vocabulary's order, after the decisions (#166).
+    expect(countsPhrase({ feed: 0, doc: 1, adr: 0, artifact: 2 })).toBe("1 doc and 2 artifacts");
+    expect(countsPhrase({ feed: 0, doc: 0, adr: 0, artifact: 1 })).toBe("1 artifact");
   });
 });
 

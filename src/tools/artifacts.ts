@@ -46,6 +46,7 @@ import {
   type CreateTextArtifactInput, type PatchArtifactInput, type UploadTicketInput,
 } from "@shared/artifacts";
 import { requirePlan } from "../plans/gate";
+import { tagsOfItems } from "./tags";
 import { memberHandle } from "../auth/persons";
 import type { ArtifactLinkRow, ArtifactPageRow, ArtifactUploadTokenRow, ArtifactVersionRow } from "@shared/rows";
 
@@ -372,11 +373,11 @@ async function linkIdsByPage(ctx: TenantContext, pageIds: number[]): Promise<Map
   return out;
 }
 
-const toSummary = (r: SummaryRow, ids: { ticket_ids: number[]; sprint_ids: number[] }): ArtifactSummaryDTO => ({
+const toSummary = (r: SummaryRow, ids: { ticket_ids: number[]; sprint_ids: number[] }, tags: string[] = []): ArtifactSummaryDTO => ({
   id: r.id, slug: r.slug, title: r.title, kind: r.kind, area: r.area, repo: r.repo, author_id: r.author_id,
   status: r.status, visibility: r.visibility, current_version: r.current_version, updated_at: r.updated_at,
   published_at: r.published_at ?? null,
-  size_bytes: r.v_size, excerpt: r.v_excerpt, ticket_ids: ids.ticket_ids, sprint_ids: ids.sprint_ids,
+  size_bytes: r.v_size, excerpt: r.v_excerpt, ticket_ids: ids.ticket_ids, sprint_ids: ids.sprint_ids, tags,
 });
 
 const isFilter = (v: string | undefined): v is string => typeof v === "string" && v.trim() !== "" && v !== "all";
@@ -425,7 +426,9 @@ export async function listPages(ctx: TenantContext, filters: ArtifactListFilters
     ...params
   );
   const ids = await linkIdsByPage(ctx, rows.map((r) => r.id));
-  return rows.map((r) => toSummary(r, ids.get(r.id)!));
+  // The tags each page carries (#166), in ONE more read — the library shows them beside the area.
+  const tags = await tagsOfItems(ctx, "artifact", rows.map((r) => r.slug));
+  return rows.map((r) => toSummary(r, ids.get(r.id)!, tags.get(r.slug) ?? []));
 }
 
 /** One page with its version list, links, and the requested version (default the latest). */
@@ -452,7 +455,8 @@ async function detailOf(ctx: TenantContext, p: ArtifactPageRow, version: number 
     {
       ticket_ids: linkRows.filter((l) => l.target_type === "ticket").map((l) => Number(l.target_ref)),
       sprint_ids: linkRows.filter((l) => l.target_type === "sprint").map((l) => Number(l.target_ref)),
-    }
+    },
+    (await tagsOfItems(ctx, "artifact", [p.slug])).get(p.slug) ?? []
   );
   return {
     ...summary,

@@ -74,6 +74,18 @@ decision's number). Tickets, artifacts (`area`) and prompts (free-text tags) are
   legal pages name the provider, **TypeSafe AI**, because the privacy policy must name who receives the text
   (not the model). Code identifiers (`jevCell`, `jev_checks`, the reserved `jev` handle on provenance rows)
   are internal and keep the name.
+- **What a tag can be ON** (`TAG_ITEM_TYPES`): a feed entry (its number), a doc (its slug), a decision (its
+  number) and — since #166 — an **ARTIFACT** (its slug). An artifact already carries one `area` from the six
+  starter words, pinned by a CHECK in `0030_artifacts`; its tags sit BESIDE that, exactly as a doc's tags sit
+  beside its `section`. The area is the drawer it is filed in; the tags are what it is about, and they cross
+  drawers. So artifacts reuse `tag.fit`'s own question, bands, threshold and eval set — nothing was invented to
+  judge one. **Only an ORG-visible artifact** is tagged, suggested about, or named on a tag's page (`visibility
+  = 'org'` in every statement: the write's `ITEM_EXISTS`, Sift's `ITEM_ROW` / `ITEM_SNIPPET` and both candidate
+  reads, the tag page's list, its people and its suggestion join) — a private one would have its title shown to
+  people who cannot open it. The library and an artifact's own page carry `tags` beside `area`
+  (`ArtifactSummaryDTO.tags`), and the tag's page lists them under Artifacts. The router already marked
+  `card:tagfit:artifact:<slug>` on every save, so a new artifact is asked about on the next tick.
+  Tests: `test/artifact-tags.test.ts`.
 - **Tagging existing items — Jev ADDS the tag** (issues #154–#158, #166; the run `src/ai/sift.ts`, through the `tag.fit` kind's provider — the Jev provider
   `src/tools/classify.ts`, handed out by `src/ai/client.ts` —; the rest `src/tools/tag-fit.ts`; `ai.md`).
   When an admin adds a tag (or accepts a suggested one), and on "Find items", Trov asks a model which of the

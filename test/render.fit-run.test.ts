@@ -120,7 +120,7 @@ describe("the markup and the CSS", () => {
   });
 
   it("in the tag's row: the live view is the Jev cell, and Find items waits while the run goes", () => {
-    const tag = (name: string): OrgTagDTO => ({ name, description: "", color: "sky", starter: false, retired: false, counts: { feed: 0, doc: 0, adr: 0 } });
+    const tag = (name: string): OrgTagDTO => ({ name, description: "", color: "sky", starter: false, retired: false, counts: { feed: 0, doc: 0, adr: 0, artifact: 0 } });
     const list: TagListDTO = {
       tags: [...STARTER_TAGS.map((t) => ({ ...tag(t.name), starter: true, color: t.color })), tag("desktop")], used: 7, cap: 30, suggestions: [],
       ai: { enabled: true, org: true, available: true, used: 0, cap: 300, spent: false }, runs: { desktop: run({ candidates: 20, checked: 4 }) },
@@ -134,7 +134,7 @@ describe("the markup and the CSS", () => {
   });
 
   it("the New tag modal: Find the items that fit it now is ON by default when Jev may look, and says why when it can't", () => {
-    const tagRow = (t: (typeof STARTER_TAGS)[number]) => ({ name: t.name, description: t.description, color: t.color, starter: true, retired: false, counts: { feed: 0, doc: 0, adr: 0 } });
+    const tagRow = (t: (typeof STARTER_TAGS)[number]) => ({ name: t.name, description: t.description, color: t.color, starter: true, retired: false, counts: { feed: 0, doc: 0, adr: 0, artifact: 0 } });
     const l = (ai?: TagListDTO["ai"]): TagListDTO => ({ tags: STARTER_TAGS.map(tagRow), used: 6, cap: 30, suggestions: [], ...(ai ? { ai } : {}) });
     const on = tagAddModal({ ...initialTagsUi(), addOpen: true, nameDraft: "desktop" }, l({ enabled: true, org: true, available: true, used: 0, cap: 300, spent: false }));
     expect(on).toMatch(/data-act="tagNewScan"[^>]*role="switch" aria-checked="true"/);

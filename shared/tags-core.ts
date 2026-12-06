@@ -50,15 +50,21 @@ export const STARTER_TAGS: readonly StarterTag[] = [
   { name: "data", description: "Tables, migrations, storage", color: "fern" },
 ];
 
-/** What a tag can be on, in phase 1 — `entry_tags.entry_type`. A feed entry's id is its number, a
- *  doc's its slug, a decision's its number. */
-export const TAG_ITEM_TYPES = ["feed", "doc", "adr"] as const;
+/** What a tag can be on — `entry_tags.entry_type`. A feed entry's id is its number, a doc's its slug, a
+ *  decision's its number, an ARTIFACT's its slug (#166).
+ *
+ *  An artifact already carries one `area` from the six starter words, pinned by a CHECK; its tags sit beside
+ *  that, exactly as a doc's tags sit beside its `section`. The area is the drawer it is filed in; tags are what
+ *  it is about, and they cross drawers. Only an ORG-visible artifact is ever tagged: a private one would have
+ *  its title shown on the tag's page to people who cannot open it. */
+export const TAG_ITEM_TYPES = ["feed", "doc", "adr", "artifact"] as const;
 export type TagItemType = (typeof TAG_ITEM_TYPES)[number];
 export const isTagItemType = (v: unknown): v is TagItemType => typeof v === "string" && (TAG_ITEM_TYPES as readonly string[]).includes(v);
 export const TAG_ITEM_LABEL: Record<TagItemType, { one: string; many: string }> = {
   feed: { one: "feed entry", many: "feed entries" },
   doc: { one: "doc", many: "docs" },
   adr: { one: "decision", many: "decisions" },
+  artifact: { one: "artifact", many: "artifacts" },
 };
 
 /** How many tags one item may carry. */
