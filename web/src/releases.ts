@@ -124,13 +124,13 @@ export const RELEASES: Release[] = [
       added: [
         "Feed: filter by importance \u2014 notable or breaking, or breaking only (#237)",
         "Feed: order by importance, leading with breaking and notable entries (#237)",
-        "Platform \u203a Usage: how many of Trov's suggestions people took, per kind (#238)",
+        "Platform \u203a Usage: how many of Trov's suggestions people took, per kind (#239)",
       ],
       changed: [],
       fixed: [],
       removed: [],
     },
-    prs: [237, 238],
+    prs: [237, 239],
   },
   {
     version: "0.19",

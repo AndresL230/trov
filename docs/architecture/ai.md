@@ -949,7 +949,9 @@ org's.
   read as "everything was dismissed", which is the opposite of "nothing has been decided".
 - Busiest kind first, then by name, so the order is total and the table does not reshuffle between reads.
 - A `state` this build does not know counts toward a kind's weight and toward none of the four buckets.
-- Nothing suggested in the window → the field is LEFT OUT and the screen says so, rather than a table of zeros.
+- Nothing suggested in the window → the field is LEFT OUT and the screen says "Nothing was suggested in this
+  window", rather than a table of zeros. With no AI on the deployment at all (no `ai` either) the strip is not
+  drawn: nothing could have suggested anything, so Platform › Usage reads exactly as it did before #158.
 - Tests: `test/ai-kind-rates.test.ts` (the fold and the route), `test/render.platform.test.ts` (the strip).
 
 What #158 still leaves for later: feedback as data per ORG (this is the platform's view), and the accept rate

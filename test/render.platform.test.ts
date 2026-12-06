@@ -664,6 +664,8 @@ describe("Platform › Usage › Suggestions taken", () => {
     days: 30, since: "2026-11-06", until: "2026-12-06", generated_at: "2026-12-06T00:00:00.000Z",
     totals: { orgs: 1, suspended_orgs: 0, persons: 1, last_activity_at: null, sizes: {}, activity: {}, series: [] },
     orgs: [],
+    // The strip belongs to the AI block, so these states have AI on the deployment.
+    ai: { runs: 2, failed: 0, capped: 0, tokensIn: 10, tokensOut: 5, tokensCached: 0 },
   } as unknown as PlatformUsageResponse;
 
   it("draws the rate per kind, and a dash where nobody has decided one", () => {
@@ -686,6 +688,11 @@ describe("Platform › Usage › Suggestions taken", () => {
     const html = aiKindsStrip(base);
     expect(html).toContain("Nothing was suggested in this window.");
     expect(html).not.toContain("accepted");
+  });
+
+  it("is not drawn at all on a deployment with no AI: there is nothing that could have suggested anything", () => {
+    const { ai: _ai, ...noAi } = base as PlatformUsageResponse & { ai?: unknown };
+    expect(aiKindsStrip(noAi as PlatformUsageResponse)).toBe("");
   });
 
   it("leaves out the counts that are zero, so a row says only what happened", () => {

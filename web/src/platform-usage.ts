@@ -116,6 +116,9 @@ export function aiFigures(a: AiUsage): string {
  * suggested in the window the read carries no `ai_kinds` at all and this draws a sentence, not a table of zeros.
  */
 export function aiKindsStrip(u: PlatformUsageResponse): string {
+  // Only where there IS AI on this deployment: `ai` absent means no provider key, so there is nothing to have
+  // suggested anything and the strip would be noise (the read then draws exactly what it drew before #158).
+  if (!u.ai && !u.ai_kinds) return "";
   const rows = u.ai_kinds ?? [];
   const cell = (v: string) => `<span style="font-variant-numeric:tabular-nums">${esc(v)}</span>`;
   const body = rows.length
