@@ -100,7 +100,7 @@ describe("0043_github_app — the code that goes with it", () => {
     expect(await all(env.DB, `SELECT action FROM org_admin_audit WHERE action LIKE 'github.%'`)).toEqual([{ action: "github.connect" }]); // one connect, no row for a refused one
     // Org B never reads org A's binding — before it binds the same installation, or after.
     expect(await liveInstallation(b)).toBeNull();
-    expect(await installationOrgs(platformCtx(), 501)).toEqual([{ org_id: ORG_A, org_slug: "saplinglearn", org_suspended: 0 }]);
+    expect(await installationOrgs(platformCtx(), 501)).toEqual([{ org_id: ORG_A, org_slug: "saplinglearn", org_suspended: 0, org_archived: 0 }]);
     expect(await installationOrgs(platformCtx(), 999)).toEqual([]);
     expect(await bindInstallation(b, info(501))).toBe("connected");
     expect((await liveInstallation(b))!.connected_by).toBe("bob");

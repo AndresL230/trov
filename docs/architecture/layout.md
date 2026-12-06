@@ -291,6 +291,8 @@
   Daytona — `sandboxes.md` › Keeping the count honest].
   Then `0093_email_provenance` [`persons.email_set_by_org`: who set a person's notification address, so an address
   an org's admin typed receives only that org's mail — `notifications.md` › Address].
+  Then `0094_org_archive` [`orgs.archived_at` / `archived_by`: an owner archived the org — read-only, no agents, out
+  of the switcher, reversible — `organizations.md` › 5b].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),
@@ -302,6 +304,11 @@
   profile boots, outside the MCP graph), `pending.ts` (the note between them), `costs.ts` (the hourly cost sync);
   `shared/sandboxes-core.ts` (DTOs, profile validation, the story rule), `shared/sandbox-costs-core.ts` (cost DTOs, list
   rates, formats); `src/platform/sandbox-costs.ts` + `web/src/platform-sandboxes.ts` (Platform › Sandboxes).
+- Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),
+  `src/orgs/archive.ts` (the core: `archiveOrg` / `restoreOrg`, the live-subscription refusal),
+  `src/orgs/archive-guard.ts` (`archivedWriteRefused` — the read-only rule, as a pure function, for the one
+  middleware in `src/routes.ts`), web: `org-archive.ts` (the tile, the banner, the confirmation) —
+  `organizations.md` › 5b.
 - The Sample workspace: `src/orgs/sample.ts` (`createSampleOrg`, the one-per-person guard, the seed's statements,
   `reachesOutside` — the outbound routes a sample refuses), `src/orgs/sample-content.ts` (its made-up content, pure
   data) — `organizations.md` › 1e.

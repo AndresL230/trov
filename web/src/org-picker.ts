@@ -21,6 +21,8 @@ import { PLANS, FREE_PLAN, UPGRADE_PLAN, giftLengthWords, seatsPhrase, type MyGr
 import { BILLING_GRANTER } from "@shared/billing";
 import { esc, attr, relTime, surface } from "./ui";
 import { accentBtn, quietBtn, orgBanner, roleWord } from "./org-ui";
+import { kindMark } from "./marks";
+import { ARCHIVED_SECTION_LEAD } from "./org-archive";
 import { nameError, addOrgServerError } from "./platform-core";
 import { orgHref } from "./org-context";
 import { orgTile } from "./org-logo";
@@ -158,7 +160,11 @@ const MENU_ROW = "display:flex;align-items:center;gap:10px;width:100%;min-height
  *  ↑ / ↓ move between its rows, Escape closes it back onto the button (org-picker-actions.ts). */
 export function orgMenu(p: OrgMenuProps): string {
   if (!p.ui.menu) return "";
-  const orgs = p.orgs?.orgs ?? p.mine;
+  // ARCHIVED organizations (0094_org_archive) are left OUT of the switcher: they take no work, so they are not
+  // places to switch to. The one on screen is the exception — you can be in an archived org, reading it — and the
+  // picker keeps them all under Archived.
+  const all = p.orgs?.orgs ?? p.mine;
+  const orgs = all.filter((o) => o.archived !== true || o.slug === p.current);
   const rows = orgs.map((o) => {
     const here = o.slug === p.current;
     return `<li><a href="${attr(orgHref(o.slug))}" data-act="orgsSwitch" data-arg="${attr(o.slug)}" data-orgs-item class="cnpy-menurow${here ? " is-active" : ""}"${here ? ' aria-current="true"' : ""} style="${MENU_ROW};text-decoration:none;box-sizing:border-box">
@@ -265,14 +271,20 @@ export const lostOrgSentence = (slug: string): string =>
 
 /** The org picker / first run: your organizations, your invitations, and creating one. */
 export function orgPickerView(p: OrgPickerProps): string {
-  const orgs = p.orgs?.orgs ?? p.mine;
+  const everyOrg = p.orgs?.orgs ?? p.mine;
+  // The picker is where an ARCHIVED organization lives once it leaves the switcher (0094_org_archive): its own
+  // section at the end, opened the same way and read-only inside. It counts as nothing above — the page's lead,
+  // its title and what it offers are all about organizations there is work to do in.
+  const orgs = everyOrg.filter((o) => o.archived !== true);
+  const archivedOrgs = everyOrg.filter((o) => o.archived === true);
   const invites = p.orgs?.invites ?? [];
   const loading = !p.orgs && p.status !== "error";
-  const nothing = !loading && orgs.length === 0 && invites.length === 0;
+  const nothing = !loading && everyOrg.length === 0 && invites.length === 0;
   const first = (p.me?.name ?? "").trim().split(/\s+/)[0] || (p.me ? `@${p.me.handle}` : "");
-  const title = orgs.length === 0 ? `Welcome to Trov${first ? `, ${first}` : ""}` : "Choose an organization";
+  // An archived organization still counts for the greeting: the person is not meeting Trov for the first time.
+  const title = everyOrg.length === 0 ? `Welcome to Trov${first ? `, ${first}` : ""}` : "Choose an organization";
   const granted = (p.orgs?.grants ?? []).length > 0;
-  const lead = orgs.length > 0 ? "Everything in Trov belongs to an organization. Pick the one you want to work in; you can switch at any time from the sidebar."
+  const lead = everyOrg.length > 0 ? "Everything in Trov belongs to an organization. Pick the one you want to work in; you can switch at any time from the sidebar."
     : invites.length > 0 ? (p.orgs?.can_create ? "You've been invited. Accept an invitation to join that team's Trov, or set up an organization of your own." : "You've been invited. Accept an invitation to join that team's Trov.")
     : granted ? (p.orgs!.grants.every((g) => g.granted_by === BILLING_GRANTER)
       ? "Your payment went through. Name your organization, and you are its owner."
@@ -280,18 +292,22 @@ export function orgPickerView(p: OrgPickerProps): string {
     : `Trov is a team's working memory: what its coding agents did, the docs and decisions that came out of it, and the tickets and roadmap that say what's next. Everything in it belongs to an organization${p.orgs?.free?.can_create ? ": create one for your team, or join one you're invited to." : "."}`;
   const sectionHead = (text: string, n: number) => `<h2 style="${LABEL};margin:22px 0 8px;display:flex;align-items:center;gap:8px">${esc(text)}<span class="cnpy-badge" data-n="${n}">${n}</span></h2>`;
 
-  const orgRows = orgs.map((o) => `<li style="border-bottom:1px solid var(--border);margin-bottom:-1px">
-      <a href="${attr(orgHref(o.slug, p.hash))}" data-act="orgsSwitch" data-arg="${attr(o.slug)}" class="cnpy-orgs-row" aria-label="Open ${attr(o.name)}" style="text-decoration:none;color:inherit">
+  const orgRow = (o: MyOrg) => `<li style="border-bottom:1px solid var(--border);margin-bottom:-1px">
+      <a href="${attr(orgHref(o.slug, p.hash))}" data-act="orgsSwitch" data-arg="${attr(o.slug)}" class="cnpy-orgs-row" aria-label="Open ${attr(o.name)}${o.archived ? ", archived" : ""}" style="text-decoration:none;color:inherit">
         ${orgTile(o.name, 32, o.logo_url)}
         <span style="flex:1;min-width:0;line-height:1.35">
           <span style="display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(o.name)}</span>
           <span style="display:block;font-family:var(--code);font-size:11.5px;color:var(--fg-40);overflow-wrap:anywhere">/${esc(o.slug)}/</span>
         </span>
+        ${o.archived ? kindMark("Archived", "off", 12, "Read-only: everything in it is here to read, and nothing can be written.") : ""}
         ${roleWord(o.role)}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="M9 6l6 6-6 6"></path></svg>
       </a>
-    </li>`).join("");
-  const orgsBlock = orgs.length ? `${sectionHead("Your organizations", orgs.length)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${orgRows}</ul>` : "";
+    </li>`;
+  const orgsBlock = orgs.length ? `${sectionHead("Your organizations", orgs.length)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${orgs.map(orgRow).join("")}</ul>` : "";
+  const archivedBlock = archivedOrgs.length
+    ? `${sectionHead("Archived", archivedOrgs.length)}<div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin:-2px 0 8px">${esc(ARCHIVED_SECTION_LEAD)}</div><ul${surface("overflow:hidden;list-style:none;margin:0;padding:0", { cls: "cnpy-orgs-archived" })}>${archivedOrgs.map(orgRow).join("")}</ul>`
+    : "";
   const invitesBlock = invites.length ? `${sectionHead("Invitations", invites.length)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${invites.map((i) => inviteRow(i, p.ui, false)).join("")}</ul>
       ${p.ui.inviteError ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:8px">${esc(p.ui.inviteError)}</div>` : ""}` : "";
 
@@ -366,7 +382,7 @@ export function orgPickerView(p: OrgPickerProps): string {
         </header>
         <div class="cnpy-orgs-body">
           ${p.ui.lost ? `<div style="margin-bottom:18px">${orgBanner("That organization didn't open", esc(lostOrgSentence(p.ui.lost)))}</div>` : ""}
-          ${orgsBlock}${invitesBlock}${state}${createBlock}${platformBlock}
+          ${orgsBlock}${invitesBlock}${state}${createBlock}${platformBlock}${archivedBlock}
         </div>
         <footer class="cnpy-orgs-foot">
           <span style="min-width:0;overflow-wrap:anywhere">Signed in as <span style="font-weight:500;color:var(--fg-70)">@${esc(p.me?.handle ?? "")}</span> <span aria-hidden="true" style="color:var(--fg-40)">&middot;</span> <button type="button" data-act="supportOpen" data-arg="question" data-support-trigger="question" data-field="supportOpen:question" aria-haspopup="dialog" class="cnpy-mutelink" style="padding:0;font:inherit;font-weight:500;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">Contact support</button></span>

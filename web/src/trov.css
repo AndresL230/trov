@@ -3022,6 +3022,9 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 [data-cnpy-theme="dark"] .cnpy-orgsw-b:hover, [data-cnpy-theme="dark"] .cnpy-orgsw-b.is-open { background:var(--hover); }
 .cnpy-orgsw-n { flex:1; min-width:0; font-family:'Geist','Geist Fallback',system-ui,sans-serif; font-size:13px; font-weight:600; letter-spacing:-0.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cnpy-orgsw-b .cnpy-dot { display:none; }
+/* The archived mark (org-switcher.ts): always in the DOM, shown only while the org IS archived. */
+.cnpy-orgsw-arch { flex:none; display:flex; align-items:center; }
+.cnpy-orgsw-arch[data-n="0"] { display:none; }
 [data-collapsed="1"] .cnpy-orgsw-b { padding:0 0 0 9px; border-color:transparent; background:transparent; }
 [data-collapsed="1"] .cnpy-orgsw-b:hover, [data-collapsed="1"] .cnpy-orgsw-b.is-open { background:var(--hover); }
 .cnpy-orgtile { display:inline-grid; place-items:center; flex:none; box-sizing:border-box; background:var(--hover); border:1px solid var(--border-strong); color:var(--fg-70); font-family:'Geist','Geist Fallback',system-ui,sans-serif; font-weight:600; line-height:1; }

@@ -306,7 +306,10 @@ describe("/api/o/:slug — settings, members, invites", () => {
   it("settings: any member reads; only admin+ renames; the change is audited", async () => {
     const { admin, member } = await acme();
     expect((await call("GET", "/api/o/acme/settings", member)).json).toEqual({
-      org: { slug: "acme", name: "Acme", created_at: "2026-10-06T00:00:00.000Z", created_by: "migration", logo: { url: null, source: null, by: null, from: null, at: null } }, can_edit: false,
+      org: {
+        slug: "acme", name: "Acme", created_at: "2026-10-06T00:00:00.000Z", created_by: "migration",
+        archived_at: null, archived_by: null, logo: { url: null, source: null, by: null, from: null, at: null },
+      }, can_edit: false,
     });
     expect((await call("PUT", "/api/o/acme/settings", member, { name: "Mine" })).status).toBe(403);
     expect((await call("PUT", "/api/o/acme/settings", admin, { name: "" })).status).toBe(400);

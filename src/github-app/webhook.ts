@@ -104,11 +104,11 @@ export async function handleGithubAppWebhook(request: Request, env: Env, opts?: 
     return json({ ok: true, repositories: action });
   }
 
-  // A repository's event: every org that tracks the repository through this installation. A suspended
-  // ORG captures nothing (its per-repo hook reads as unknown too).
+  // A repository's event: every org that tracks the repository through this installation. A suspended or
+  // ARCHIVED org captures nothing (its per-repo hook reads as unknown too).
   const name = record(payload.repository).full_name;
   const targets = (typeof name === "string" ? await installationRepoOrgs(p, installationId, name) : [])
-    .filter((r) => !r.org_suspended && r.is_primary === 1);
+    .filter((r) => !r.org_suspended && !r.org_archived && r.is_primary === 1);
   if (targets.length === 0) return ignored();
 
   // One org's capture failing must not cost the others theirs: all run, then the worst answer (or the

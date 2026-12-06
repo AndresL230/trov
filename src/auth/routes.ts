@@ -209,7 +209,7 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
     // on — an org picker when there is not exactly one.
     const [row, idRows, orgs, invites, superadmin] = await Promise.all([
       getPerson(c.var.p, handle), listIdentities(c.var.p, handle),
-      listMyOrgs(c.var.p, handle), listMyInvites(c.var.p, handle), isSuperadmin(c.var.p, handle),
+      listMyOrgs(c.var.p, handle, true), listMyInvites(c.var.p, handle), isSuperadmin(c.var.p, handle),
     ]);
     const identities = idRows.map((i) => ({ provider: i.provider, label: i.label, linked_at: i.linked_at }));
     return c.json({

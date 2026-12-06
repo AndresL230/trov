@@ -61,6 +61,7 @@ import { runLockedRepoRefresh, runUsagePolls } from "./repo/cron";
 import type { DashboardData } from "@shared/dashboard";
 import { platformContext, tenantGate } from "./data/gate";
 import { SAMPLE_REFUSAL, isSampleOrg, reachesOutside } from "./orgs/sample";
+import { ARCHIVED_REFUSAL, archivedWriteRefused } from "./orgs/archive-guard";
 import { orgsApp, myInvitesApp, orgTenantApp, cookieOnly } from "./orgs/routes";
 import { hasRole } from "./data/context";
 import { platformApp } from "./platform/routes";
@@ -139,6 +140,18 @@ app.use("/api/o/:slug/*", tenantGate);
 app.use("/api/o/:slug/*", async (c, next) => {
   const suffix = c.req.path.replace(/^\/api\/o\/[^/]+/, "");
   if (reachesOutside(c.req.method, suffix) && (await isSampleOrg(c.var.p, c.var.ctx.orgId))) return c.json(SAMPLE_REFUSAL, 409);
+  return next();
+});
+
+// An ARCHIVED org (0094_org_archive) is READ-ONLY: its members read everything and write nothing. THE rule, in one
+// place, before any sub-app — every write under /api/o/:slug is refused with 409 `archived` but the three its owner
+// needs (Restore, Archive again, Delete; `archivedWriteRefused`, src/orgs/archive-guard.ts). It reads nothing: the
+// gate's own statement already carried `archived_at` onto the context. An archived org's agents are cut off where
+// they resolve instead (src/data/context.ts, `orgActive`), so no MCP call reaches a route to refuse.
+app.use("/api/o/:slug/*", async (c, next) => {
+  if (c.var.ctx.archivedAt !== null && archivedWriteRefused(c.req.method, c.req.path.replace(/^\/api\/o\/[^/]+/, ""))) {
+    return c.json(ARCHIVED_REFUSAL, 409);
+  }
   return next();
 });
 

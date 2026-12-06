@@ -15,6 +15,7 @@ import {
   resendOrgInvite, getOrgSettings, putOrgSettings, listOrgMembers, updateOrgMember, removeOrgMember, listOrgInvites, createOrgInvite, revokeOrgInvite,
   listOrgRepos, addOrgRepo, removeOrgRepo, listOrgEnvironments, putOrgEnvironment, reorderOrgEnvironments, deleteOrgEnvironment,
   listOrgIntegrations, setOrgIntegration, rotateOrgIntegration, deleteOrgIntegration, putOrgIntegrationConfig, testOrgIntegration, rotateOrgKey, listOrgAudit,
+  archiveOrg, restoreOrg,
   getOrgGithub, listOrgGithubRepos, trackOrgGithubRepo, testOrgGithub, disconnectOrgGithub, getAiSettings, putAiSettings,
   type OrgEnvironmentWrite,
 } from "./api";
@@ -26,6 +27,7 @@ import { GENERATED_KINDS, integrationKey, integrationLabel } from "./integration
 import { isIntegrationKind, type IntegrationDTO, type IntegrationKind } from "@shared/integrations";
 import type { OrgInvite, OrgRole } from "@shared/orgs";
 import type { GithubAppStatusDTO } from "@shared/github-app";
+import { ORG_ARCHIVE_ID, initialArchiveUi } from "./org-archive";
 import { createOrgLogoActions } from "./org-logo-actions";
 import { createOrgBillingActions } from "./org-billing-actions";
 import { createHostingActions } from "./hosting-actions";
@@ -411,6 +413,32 @@ export function createOrgController(host: OrgHost): OrgController {
   }
 
   // ── writes ─────────────────────────────────────────────────────────────────
+
+  // Archive / Restore the org (an owner's; org-archive.ts, src/orgs/archive.ts). One press each way, no typed
+  // confirmation: nothing is deleted and the other press undoes it. Both reload `GET /api/orgs` after, because
+  // the switcher drops an archived org and the picker picks it up under Archived — and the settings slice again,
+  // since `archived_at` is what the banner and the tile read.
+  function setArchived(on: boolean): void {
+    const o = org();
+    const u = ui();
+    if (!o || o.role !== "owner" || u.arch.busy) return;
+    u.arch = { ...u.arch, busy: true, error: null };
+    rerender();
+    (on ? archiveOrg(o.slug) : restoreOrg(o.slug))
+      .then(() => {
+        ui().arch = initialArchiveUi();
+        loadSettings();
+        void host.reloadOrgs();
+        host.flash(on ? "Organization archived" : "Organization restored");
+        rerender();
+      })
+      .catch((e) => {
+        ui().arch = { ...ui().arch, busy: false, error: orgErrorText(e, on ? "Couldn't archive the org." : "Couldn't restore the org.") };
+        if (fail(e)) return;
+        rerender();
+      });
+  }
+
   function saveName(): void {
     const o = org();
     const u = ui();
@@ -689,6 +717,7 @@ export function createOrgController(host: OrgHost): OrgController {
     const u = ui();
     const o = org();
     const admin = roleAtLeast(o?.role, "admin");
+    const owner = o?.role === "owner";
     switch (name) {
       case "orgGo":
         state.screen = "org"; state.personCard = null;
@@ -717,6 +746,24 @@ export function createOrgController(host: OrgHost): OrgController {
       case "orgNameDraft": u.nameDraft = value ?? ""; u.nameError = null; break;
       case "orgNameCancel": u.nameDraft = null; u.nameError = null; break;
       case "orgNameSave": saveName(); return;
+
+      // General › Archive / Restore organization (an owner's)
+      case "orgArchArm":
+        if (!owner || u.arch.open) return;
+        u.arch = { ...u.arch, open: true, error: null, busy: false };
+        rerender();
+        mount.querySelector<HTMLElement>(`#${ORG_ARCHIVE_ID} [data-confirm-focus]`)?.focus();
+        return;
+      case "orgArchCancel":
+        if (!u.arch.open || u.arch.busy) return;
+        host.confirmOut(() => {
+          ui().arch = initialArchiveUi();
+          rerender();
+          mount.querySelector<HTMLElement>(`[aria-controls="${ORG_ARCHIVE_ID}"]`)?.focus();
+        });
+        return;
+      case "orgArchGo": if (u.arch.open) setArchived(true); return;
+      case "orgArchRestore": setArchived(false); return;
 
       // Repositories
       case "orgRepoDraft": u.repoDraft = value ?? ""; u.repoError = null; break;

@@ -391,6 +391,65 @@ that organization only: every page and API route answers its members as if the o
 background jobs and digests skip it — every statement that asks says so with the one fragment `orgLive`
 (`src/data/suspension.ts`). **Nothing is deleted** and no other organization is affected.
 **Unsuspend** restores all of it as it was. Members see "You don't have access to …" on the org picker.
+Suspension is the superadmin's and hides the organization; **archiving** (§5b) is its owner's and keeps it
+readable. They are independent columns, and a suspended organization answers 404 whatever its archive says.
+
+## 5b. Archiving
+
+Org settings › General › **Archive organization** [`POST /api/o/:slug/archive`, `src/orgs/archive.ts`]. The
+**owner's** way to put an organization away without deleting it — a team that has finished, a project that is
+over, a workspace nobody is in any more — and it is **reversible**: Org settings › General › **Restore**
+[`POST …/restore`] clears it and the organization carries on where it left off. Nothing is deleted either way,
+and no other organization is touched. The columns are `orgs.archived_at` / `archived_by` (0094_org_archive).
+
+**Why an owner, not an admin.** Archiving stops the work of everyone in the organization and cuts off its
+agents — the same reach as deleting it — and an admin can neither remove an owner nor manage billing. 403 for
+an admin and a member, the tile is not shown to them, and both routes are **cookie only**, like every
+confirm verb: an agent can never archive or restore an organization (invariant 2).
+
+**What archived means.** Read-only, for everyone:
+
+| | Archived | Suspended (§5) |
+|---|---|---|
+| Who does it | the organization's **owner** | the **superadmin** |
+| Its members | read everything in it | 404: it is as if it did not exist |
+| Writes | every one refused, 409 `archived` | nothing to write to |
+| Its agents | a bearer call resolves no tenant (so no MCP write and no MCP read) | the same |
+| Jobs, digests, webhook deliveries | skipped | skipped |
+| Where it shows | out of the switcher, under **Archived** on the org picker | nowhere |
+| Undone by | its owner, Restore | the superadmin, Unsuspend |
+
+- **The read-only rule is one middleware** [`archiveGuard`, `src/routes.ts`, over
+  `archivedWriteRefused` in `src/orgs/archive-guard.ts`]: under `/api/o/:slug`, every `POST` / `PUT` /
+  `PATCH` / `DELETE` is 409 `{ error: "archived", message }`, whatever the route — so a route added later is
+  refused by default. The three that pass are its owner's ways out: `POST /restore`, `POST /archive` (pressed
+  again: the stamp that stands is the answer) and `POST /delete`, since an archived organization can still be
+  deleted for good. It costs no query: the gate's own statement carries `archived_at` onto the context
+  (`ctx.archivedAt`, `src/data/context.ts`).
+- **Its agents are cut off where they resolve**, not at a route: `liveTenants` and a bearer
+  `resolveTenantById` bind `orgActive` (`src/data/archive.ts` — not suspended AND not archived), so a token,
+  an OAuth connection and a `repo`-following call find nothing in it, and nothing is read or written. A
+  manual connection says so (`org_unavailable`), and a person whose ONE organization is archived reads at the
+  MCP consent exactly like a person with none. A session resolves as before — that is what reading it rests
+  on — and carries the stamp.
+- **The same fragment covers the rest**: the background jobs and digests (`src/platform/jobs.ts`), the AI
+  pass's batch results, an upload token's bytes, a webhook delivery (the per-repo hook reads as unknown, and
+  the App's own delivery captures nothing into it), and invitations — a pending one is neither offered nor
+  acceptable while it is archived, and comes back on Restore.
+- **Billing is the one refusal**: an organization with a live subscription answers 409 `blocked` and nothing
+  is stamped. An archived organization is read-only, so it must not go on being charged for what nobody can
+  use; its owner cancels in Manage billing first. Archiving never cancels anything at Stripe — that is
+  deletion's job (§8), which must.
+- **What it does NOT change**: members, roles and invitations stay as they are; its plan, its seats and its
+  Free-organization slot stay counted (a person still owns one Free organization at a time, archived or not);
+  the GitHub App stays installed on GitHub; and a superadmin's view of it is unchanged apart from reading
+  **Archived** as its status in Platform. Suspension wins over archiving wherever one word is shown.
+- The audit trail records `org.archive` and `org.restore` under the owner's handle, in the organization's own
+  rows. Pressing either twice writes one row, not two: the stamp's `UPDATE` is guarded and the audit row
+  follows only the statement that wrote.
+- Tests: `test/archive.org.test.ts` (the rule, the refusals, the reach, the jobs, invitations, Restore),
+  `test/render.org-settings.test.ts` and `test/render.orgs.test.ts` (the tile, the banner, the switcher and
+  the picker's Archived section).
 
 ## 6. Usage
 

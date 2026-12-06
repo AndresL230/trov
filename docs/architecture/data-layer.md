@@ -9,7 +9,7 @@ The flow a human operator follows — add an org, name its admin, set it up, inv
 
 | | Type | Built by | Query surface |
 |---|---|---|---|
-| Tenant data | `TenantContext { orgId, userId, role, via }` | `resolveTenant` (slug + membership), `resolveTenantById` (a credential that names its org), `resolveSoleTenant` (the caller's one org — MCP OAuth's consent only, when no org was named), `liveTenants` (a bearer connection's reach — `src/data/bearer.ts` picks one per call), `systemTenant(p, orgId, actor)`, `catalogTenant(role)` (NO org and NO database — any read through it throws; only `src/mcp-catalog.ts`, which registers the MCP tools to describe them) | `src/data/sql.ts` |
+| Tenant data | `TenantContext { orgId, userId, role, via, archivedAt }` | `resolveTenant` (slug + membership), `resolveTenantById` (a credential that names its org), `resolveSoleTenant` (the caller's one org — MCP OAuth's consent only, when no org was named), `liveTenants` (a bearer connection's reach — `src/data/bearer.ts` picks one per call), `systemTenant(p, orgId, actor)`, `catalogTenant(role)` (NO org and NO database — any read through it throws; only `src/mcp-catalog.ts`, which registers the MCP tools to describe them) | `src/data/sql.ts` |
 | Platform data | `PlatformContext { actor }` | `platform(env, actor)` | `src/data/platform-sql.ts` |
 
 Both surfaces export the same helpers — `first`, `all`, `run`, `stmt`, `batch`, `fanOut`, plus `nowIso`, `ph`,
@@ -19,6 +19,12 @@ Both surfaces export the same helpers — `first`, `all`, `run`, `stmt`, `batch`
 - Every resolver is ONE statement and also reads `orgs.suspended_at`: a suspended org resolves for no one
   (`resolveTenant` / `resolveTenantById` → null; `resolveSoleTenant` → `reason: "suspended"`; bearer → `unauthorized`).
   The bearer resolver is two reads: the credential by hash, then `liveTenants` for what it can reach now.
+- An **ARCHIVED** org (0094_org_archive; `organizations.md` › 5b) is the other half of the same statement, and the
+  two answers differ: a SESSION resolves as always and the context carries `archivedAt`, which is what refuses its
+  writes (`archiveGuard`, one middleware, no query); a BEARER resolves NOTHING (`liveTenants` and a bearer
+  `resolveTenantById` bind `orgActive` — not suspended AND not archived — `src/data/archive.ts`), and
+  `resolveSoleTenant` answers `reason: "archived"`. The same fragment keeps the background jobs, the AI batch
+  results and an upload token out of an archived org.
 - `c.var.ctx` / `c.var.p` are set by `src/data/gate.ts`. `tenantGate` is mounted ONCE, on `/api/o/:slug/*` in
   `src/routes.ts`, and meters the request — a sub-app never applies it again. See "Routes and gates" below.
 - **The session and the membership are ONE read on `/api/o/:slug/*`.** `sessionGate` (`src/auth/principal.ts`)

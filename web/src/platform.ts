@@ -111,7 +111,9 @@ const shortDate = (iso: string): string => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 };
 const orgStatus = (o: Pick<PlatformOrgRow, "status">): string =>
-  o.status === "suspended" ? kindMark("Suspended", "stopped", 12, "Its members cannot open it until it is unsuspended.") : kindMark("Active", "good");
+  o.status === "suspended" ? kindMark("Suspended", "stopped", 12, "Its members cannot open it until it is unsuspended.")
+    : o.status === "archived" ? kindMark("Archived", "off", 12, "Its owner archived it: its members read it, nothing can be written, and no job runs for it. Only an owner can restore it.")
+    : kindMark("Active", "good");
 const roleBadge = (r: OrgRole): string => roleWord(r);
 
 /** The standing note: what a superadmin is, and is not. */

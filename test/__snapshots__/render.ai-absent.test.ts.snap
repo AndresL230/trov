@@ -12,6 +12,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <button type="button" data-act="orgsMenu" data-field="orgsMenu" data-orgsw-trigger class="cnpy-orgsw-b" style="border-radius:8px" aria-haspopup="dialog" aria-expanded="false" aria-controls="orgs-menu" aria-label="SaplingLearn: switch organization">
       <span class="cnpy-orgtile" aria-hidden="true" style="position:relative;overflow:hidden;width:24px;height:24px;font-size:12px;border-radius:7px">S</span>
       <span class="cnpy-lbl cnpy-orgsw-n">SaplingLearn</span>
+      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="0"><span data-mtip="This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings." style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--fg-70);white-space:nowrap"><svg width="8" height="8" viewBox="0 0 10 10" fill="none" style="flex:none;display:block;color:var(--fg-40)" aria-hidden="true"><rect x=".8" y=".8" width="8.4" height="8.4" rx="1.2" fill="currentColor"/></svg>Archived</span></span>
       <span class="cnpy-lbl cnpy-badge" data-n="0" title="Nothing waiting">0</span><span class="cnpy-dot" data-n="0"></span>
       <svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg>
     </button>
@@ -196,6 +197,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <button type="button" data-act="orgsMenu" data-field="orgsMenu" data-orgsw-trigger class="cnpy-orgsw-b" style="border-radius:8px" aria-haspopup="dialog" aria-expanded="false" aria-controls="orgs-menu" aria-label="SaplingLearn: switch organization">
       <span class="cnpy-orgtile" aria-hidden="true" style="position:relative;overflow:hidden;width:24px;height:24px;font-size:12px;border-radius:7px">S</span>
       <span class="cnpy-lbl cnpy-orgsw-n">SaplingLearn</span>
+      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="0"><span data-mtip="This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings." style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--fg-70);white-space:nowrap"><svg width="8" height="8" viewBox="0 0 10 10" fill="none" style="flex:none;display:block;color:var(--fg-40)" aria-hidden="true"><rect x=".8" y=".8" width="8.4" height="8.4" rx="1.2" fill="currentColor"/></svg>Archived</span></span>
       <span class="cnpy-lbl cnpy-badge" data-n="0" title="Nothing waiting">0</span><span class="cnpy-dot" data-n="0"></span>
       <svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg>
     </button>
@@ -380,6 +382,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <button type="button" data-act="orgsMenu" data-field="orgsMenu" data-orgsw-trigger class="cnpy-orgsw-b" style="border-radius:8px" aria-haspopup="dialog" aria-expanded="false" aria-controls="orgs-menu" aria-label="SaplingLearn: switch organization">
       <span class="cnpy-orgtile" aria-hidden="true" style="position:relative;overflow:hidden;width:24px;height:24px;font-size:12px;border-radius:7px">S</span>
       <span class="cnpy-lbl cnpy-orgsw-n">SaplingLearn</span>
+      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="0"><span data-mtip="This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings." style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--fg-70);white-space:nowrap"><svg width="8" height="8" viewBox="0 0 10 10" fill="none" style="flex:none;display:block;color:var(--fg-40)" aria-hidden="true"><rect x=".8" y=".8" width="8.4" height="8.4" rx="1.2" fill="currentColor"/></svg>Archived</span></span>
       <span class="cnpy-lbl cnpy-badge" data-n="0" title="Nothing waiting">0</span><span class="cnpy-dot" data-n="0"></span>
       <svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg>
     </button>
@@ -682,6 +685,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <button type="button" data-act="orgsMenu" data-field="orgsMenu" data-orgsw-trigger class="cnpy-orgsw-b" style="border-radius:8px" aria-haspopup="dialog" aria-expanded="false" aria-controls="orgs-menu" aria-label="SaplingLearn: switch organization">
       <span class="cnpy-orgtile" aria-hidden="true" style="position:relative;overflow:hidden;width:24px;height:24px;font-size:12px;border-radius:7px">S</span>
       <span class="cnpy-lbl cnpy-orgsw-n">SaplingLearn</span>
+      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="0"><span data-mtip="This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings." style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--fg-70);white-space:nowrap"><svg width="8" height="8" viewBox="0 0 10 10" fill="none" style="flex:none;display:block;color:var(--fg-40)" aria-hidden="true"><rect x=".8" y=".8" width="8.4" height="8.4" rx="1.2" fill="currentColor"/></svg>Archived</span></span>
       <span class="cnpy-lbl cnpy-badge" data-n="0" title="Nothing waiting">0</span><span class="cnpy-dot" data-n="0"></span>
       <svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg>
     </button>
@@ -994,6 +998,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <button type="button" data-act="orgsMenu" data-field="orgsMenu" data-orgsw-trigger class="cnpy-orgsw-b" style="border-radius:8px" aria-haspopup="dialog" aria-expanded="false" aria-controls="orgs-menu" aria-label="SaplingLearn: switch organization">
       <span class="cnpy-orgtile" aria-hidden="true" style="position:relative;overflow:hidden;width:24px;height:24px;font-size:12px;border-radius:7px">S</span>
       <span class="cnpy-lbl cnpy-orgsw-n">SaplingLearn</span>
+      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="0"><span data-mtip="This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings." style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--fg-70);white-space:nowrap"><svg width="8" height="8" viewBox="0 0 10 10" fill="none" style="flex:none;display:block;color:var(--fg-40)" aria-hidden="true"><rect x=".8" y=".8" width="8.4" height="8.4" rx="1.2" fill="currentColor"/></svg>Archived</span></span>
       <span class="cnpy-lbl cnpy-badge" data-n="0" title="Nothing waiting">0</span><span class="cnpy-dot" data-n="0"></span>
       <svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg>
     </button>
@@ -1225,6 +1230,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <button type="button" data-act="orgsMenu" data-field="orgsMenu" data-orgsw-trigger class="cnpy-orgsw-b" style="border-radius:8px" aria-haspopup="dialog" aria-expanded="false" aria-controls="orgs-menu" aria-label="SaplingLearn: switch organization">
       <span class="cnpy-orgtile" aria-hidden="true" style="position:relative;overflow:hidden;width:24px;height:24px;font-size:12px;border-radius:7px">S</span>
       <span class="cnpy-lbl cnpy-orgsw-n">SaplingLearn</span>
+      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="0"><span data-mtip="This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings." style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--fg-70);white-space:nowrap"><svg width="8" height="8" viewBox="0 0 10 10" fill="none" style="flex:none;display:block;color:var(--fg-40)" aria-hidden="true"><rect x=".8" y=".8" width="8.4" height="8.4" rx="1.2" fill="currentColor"/></svg>Archived</span></span>
       <span class="cnpy-lbl cnpy-badge" data-n="0" title="Nothing waiting">0</span><span class="cnpy-dot" data-n="0"></span>
       <svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg>
     </button>

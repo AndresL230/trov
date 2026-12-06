@@ -378,6 +378,10 @@ const TENANT: Record<string, Row> = {
   // src/orgs/routes.ts — deleting the organization in the PATH (src/deletion/org.ts): its owner only. The body
   // names A's slug, so B's own owner is refused (400 confirm_mismatch) and B's member gets the 403; A is never touched.
   "GET /deletion": {}, "POST /delete": J({ confirm: "saplinglearn" }),
+  // src/orgs/routes.ts — archiving the organization in the PATH (src/orgs/archive.ts): its owner only, and it acts
+  // on that org alone. B's member gets the 403; A stays live whatever B's owner presses. Restore is run FIRST in
+  // the suite's order, so B is left as it was found.
+  "POST /restore": J({}), "POST /archive": J({}),
   // src/ai/routes.ts — Org settings › AI (the PATH's org's switch and month), and the answers to A's suggestion by
   // its row id: B's members get `not_found`, and a "Wrong?" is written in B, for the caller.
   "GET /ai/settings": {}, "PUT /ai/settings": J({ enabled: false }),

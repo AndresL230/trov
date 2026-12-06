@@ -4,7 +4,7 @@
 // when its result is claimed (`claimRequest`) and the rest when its batch is closed, so nothing here outlives a
 // batch. Nothing here calls a model.
 import { all, batch, chunked, ph, run, stmt, type PlatformContext } from "./platform-sql";
-import { orgLive } from "./suspension";
+import { orgActive } from "./archive";
 
 export interface OpenBatch { id: string; submitted_at: string }
 export interface BatchRequestRow { request_id: string; custom_id: string; job: string }
@@ -60,12 +60,13 @@ export async function closeBatch(
   ]);
 }
 
-/** Which of these organizations exist, are not suspended, and have the AI switch ON — the only ones a batch result
- *  may write to. An org that was deleted, suspended or switched off since the submit is simply not in the set. */
+/** Which of these organizations exist, are WORKING (not suspended, not archived — 0094_org_archive) and have the AI
+ *  switch ON — the only ones a batch result may write to. An org that was deleted, suspended, archived or switched
+ *  off since the submit is simply not in the set. */
 export async function orgsStillOn(p: PlatformContext, orgIds: readonly string[]): Promise<Set<string>> {
   const out = new Set<string>();
   for (const ids of chunked([...new Set(orgIds)])) {
-    const rows = await all<{ id: string }>(p, `SELECT id FROM orgs WHERE id IN (${ph(ids.length)}) AND ${orgLive()} AND ai_automation = 1`, ...ids);
+    const rows = await all<{ id: string }>(p, `SELECT id FROM orgs WHERE id IN (${ph(ids.length)}) AND ${orgActive()} AND ai_automation = 1`, ...ids);
     for (const r of rows) out.add(r.id);
   }
   return out;

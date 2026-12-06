@@ -1180,7 +1180,7 @@ export type { HandoffView, HandoffBox, HandoffCreate, PromptSummary, PromptDetai
 // `ApiError` whose message is the server's error CODE (`slug_taken`, `last_superadmin`, …).
 import type {
   PlatformOrgRow, PlatformOrgDetail, AdminTarget, AdminAssignment,
-  PlatformAdmin, PlatformAuditRow, PlatformUsageResponse,
+  PlatformAdmin, PlatformAuditRow, PlatformUsageResponse, OrgArchiveResponse,
 } from "@shared/orgs";
 export function listPlatformOrgs(): Promise<PlatformOrgRow[]> {
   return getJson<{ orgs: PlatformOrgRow[] }>("/api/platform/orgs").then((r) => r.orgs);
@@ -1263,6 +1263,10 @@ export function deleteMyAccount(confirm: string): Promise<{ ok: true }> { return
 export function getOrgDeletion(slug: string): Promise<OrgDeletionPreview> { return orgSend("GET", orgPath(slug, "/deletion")); }
 /** Delete this organization (its owner; `confirm` = its slug, typed). */
 export function deleteOrg(slug: string, confirm: string): Promise<{ ok: true; slug: string }> { return orgSend("POST", orgPath(slug, "/delete"), { confirm }); }
+/** Archive this organization (its owner): read-only, out of the switcher, no agents — and reversible. A live
+ *  subscription refuses it (409 `blocked`, the server's own sentence). Restore puts it all back. */
+export function archiveOrg(slug: string): Promise<OrgArchiveResponse> { return orgSend("POST", orgPath(slug, "/archive")); }
+export function restoreOrg(slug: string): Promise<OrgArchiveResponse> { return orgSend("POST", orgPath(slug, "/restore")); }
 /** Platform (a superadmin): the same, for any organization, and for a person's account by handle. */
 export function getPlatformOrgDeletion(slug: string): Promise<OrgDeletionPreview> { return orgSend("GET", `/api/platform/orgs/${encodeURIComponent(slug)}/deletion`); }
 export function deletePlatformOrg(slug: string, confirm: string): Promise<{ ok: true; slug: string }> { return orgSend("POST", `/api/platform/orgs/${encodeURIComponent(slug)}/delete`, { confirm }); }

@@ -19,7 +19,7 @@ import { type TenantContext, first as tenantFirst, run as tenantRun, stmt as ten
 import { randomToken, sha256Hex, pkceChallenge } from "./crypto";
 import { MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT } from "@shared/error-hints";
 import type { OAuthGrantSummary } from "@shared/rows";
-import { orgLive } from "../data/suspension";
+import { orgActive } from "../data/archive";
 
 export const ACCESS_PREFIX = "trov_oat_";
 export const REFRESH_PREFIX = "trov_ort_";
@@ -302,23 +302,24 @@ async function mintPair(p: PlatformContext, grantId: number, nowMs: number): Pro
 // A grant's standing, read in the statement that finds it — live facts, not the grant's own. Over the
 // organizations it can reach: a manual grant's are the ones its person allowed (`oauth_grant_orgs`), a
 // `repo` grant's are every organization its person is in. `member` = the person is STILL a member of at
-// least one of them; `reachable` = at least one of those is not suspended (0042_organizations).
+// least one of them; `reachable` = at least one of those is working — not suspended (0042_organizations), not
+// archived (0094_org_archive: an archived org takes no agents).
 const GRANT_STANDING = `g.org_id, g.mode, g.revoked_at,
   CASE g.mode WHEN 'repo'
     THEN EXISTS (SELECT 1 FROM memberships m WHERE m.user_id = g.person COLLATE NOCASE)
     ELSE EXISTS (SELECT 1 FROM oauth_grant_orgs a JOIN memberships m ON m.org_id = a.org_id AND m.user_id = g.person COLLATE NOCASE WHERE a.grant_id = g.id)
   END AS member,
   CASE g.mode WHEN 'repo'
-    THEN EXISTS (SELECT 1 FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = g.person COLLATE NOCASE AND ${orgLive("o")})
+    THEN EXISTS (SELECT 1 FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = g.person COLLATE NOCASE AND ${orgActive("o")})
     ELSE EXISTS (SELECT 1 FROM oauth_grant_orgs a JOIN memberships m ON m.org_id = a.org_id AND m.user_id = g.person COLLATE NOCASE
-                   JOIN orgs o ON o.id = a.org_id WHERE a.grant_id = g.id AND ${orgLive("o")})
+                   JOIN orgs o ON o.id = a.org_id WHERE a.grant_id = g.id AND ${orgActive("o")})
   END AS reachable`;
 interface GrantStanding { org_id: string; mode: GrantMode; revoked_at: string | null; member: number; reachable: number }
 
 /** Why a grant may not mint tokens right now, or null. A grant whose person is no longer a member of
  *  ANY organization it can reach is REVOKED here — `removeMember` already does that in its own batch;
- *  this covers every other way a membership can go. When the only ones left are suspended it refuses
- *  without revoking: a suspension can be lifted. */
+ *  this covers every other way a membership can go. When the only ones left are suspended, or ARCHIVED
+ *  (0094_org_archive), it refuses without revoking: both can be lifted. */
 async function grantRefusal(p: PlatformContext, grantId: number, g: GrantStanding | null, nowMs: number): Promise<string | null> {
   if (!g || g.revoked_at !== null) return "this connection was revoked";
   if (!g.member) {
@@ -431,7 +432,7 @@ export async function listGrants(p: PlatformContext, handle: string): Promise<OA
   const orgs = await all<{ grant_id: number; org_id: string; slug: string; name: string }>(p,
     `SELECT a.grant_id, a.org_id, o.slug, o.name FROM oauth_grant_orgs a JOIN oauth_grants g ON g.id = a.grant_id
        JOIN orgs o ON o.id = a.org_id JOIN memberships m ON m.org_id = a.org_id AND m.user_id = g.person COLLATE NOCASE
-      WHERE g.person = ? COLLATE NOCASE AND g.revoked_at IS NULL AND ${orgLive("o")} ORDER BY o.name COLLATE NOCASE ASC`, handle);
+      WHERE g.person = ? COLLATE NOCASE AND g.revoked_at IS NULL AND ${orgActive("o")} ORDER BY o.name COLLATE NOCASE ASC`, handle);
   return rows.map((r) => {
     const mine = orgs.filter((o) => o.grant_id === r.id);
     const mode: GrantMode = r.mode === "repo" ? "repo" : "manual";

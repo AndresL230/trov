@@ -116,7 +116,7 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
   const sizeKeys = Object.keys(SIZE_SQL) as (keyof typeof SIZE_SQL)[];
   const createdKeys = Object.keys(CREATED_SQL) as (keyof UsageCreated)[];
   const stmts: Stmt[] = [
-    stmt(p, `SELECT id, slug, name, created_at, suspended_at, logo_sha FROM orgs ORDER BY name COLLATE NOCASE ASC`),
+    stmt(p, `SELECT id, slug, name, created_at, suspended_at, archived_at, logo_sha FROM orgs ORDER BY name COLLATE NOCASE ASC`),
     // The system persons (`github-webhook`, 0032; `trov`, 0061) are not people.
     stmt(p, `SELECT COUNT(*) AS n FROM persons WHERE handle NOT IN ('github-webhook', 'trov')`),
     stmt(p, TICKETS_SQL),
@@ -136,7 +136,7 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
   const res = await batch<Record<string, unknown>>(p, stmts);
   const rows = <T>(i: number): T[] => (res[i].results ?? []) as T[];
 
-  const orgs = rows<{ id: string; slug: string; name: string; created_at: string; suspended_at: string | null; logo_sha: string | null }>(0);
+  const orgs = rows<{ id: string; slug: string; name: string; created_at: string; suspended_at: string | null; archived_at: string | null; logo_sha: string | null }>(0);
   const persons = Number(rows<{ n: number }>(1)[0]?.n ?? 0);
   const tickets = new Map(rows<{ org_id: string; n: number; open: number }>(2).map((r) => [r.org_id, r]));
   const emails = byOrg(rows<N>(3));
@@ -186,7 +186,7 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
     a.api_requests = a.api_reads + a.api_writes;
     a.top_tools = topTools(tools);
     return {
-      slug: o.slug, name: o.name, logo_url: orgLogoSrc(o), status: o.suspended_at ? "suspended" : "active", created_at: o.created_at,
+      slug: o.slug, name: o.name, logo_url: orgLogoSrc(o), status: o.suspended_at ? "suspended" : o.archived_at ? "archived" : "active", created_at: o.created_at,
       last_activity_at: lastAt.get(o.id) ?? null, sizes: s, activity: a, series: [...series.values()],
       summaries: { ...derived(sm), month_used: monthUsed.get(o.id) ?? 0, cap: caps.get(o.id) ?? null },
       // With no key nothing runs: the provider's figures are left out (and the field, with neither key), as

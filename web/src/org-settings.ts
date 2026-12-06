@@ -43,6 +43,7 @@ import { dropdown, dropdownMenu, initialDropdownUi, type DropdownProps, type Dro
 import { personChip, handleTag } from "./people";
 import { confirmModal } from "./confirm";
 import { orgDeleteModal, orgDeleteTile } from "./deletion";
+import { isArchived, orgArchiveModal, orgArchiveTile, orgArchivedBanner } from "./org-archive";
 import { ROLE_MAX, RESPONSIBILITIES_MAX } from "@shared/people";
 import { ORG_NAME_MAX, type MyOrg, type OrgMember, type OrgRole } from "@shared/orgs";
 import type { IntegrationDTO, IntegrationKind, OrgEnvironmentDTO, OrgRepoDTO } from "@shared/integrations";
@@ -149,7 +150,11 @@ export function generalTab(org: MyOrg, ui: OrgUi): string {
     ? `${textField({ id: "org-name", label: "Name", act: "orgNameDraft", field: "orgName", value: draft, max: ORG_NAME_MAX, enter: "orgNameSave", error: ui.nameError, help: "Changing it does not change the slug or any link." })}
        <div style="display:flex;gap:8px;margin-top:14px">${accentBtn(ui.nameSaving ? "Saving…" : "Save name", "orgNameSave", { disabled: !changed || ui.nameSaving, busy: ui.nameSaving })}${ui.nameDraft !== null && !ui.nameSaving ? quietBtn("Cancel", "orgNameCancel") : ""}</div>`
     : `<div style="${O_LABEL}">Name</div><div style="font-size:14px;margin-top:7px;overflow-wrap:anywhere">${esc(stored)}</div>`;
+  // Archived (0094_org_archive): the banner first — it is why every form below answers "archived" — and the tile
+  // at the end becomes Restore's place for an owner. Nothing else on the tab changes: it is all still readable.
+  const archived = isArchived(s.data.org);
   return `${tabLead(`Created ${esc(relTime(s.data.org.created_at))} by <strong>${esc(s.data.org.created_by)}</strong> &middot; you are ${org.role === "member" ? "a" : "an"} <strong>${ROLE_WORD[org.role].toLowerCase()}</strong> here${canEdit ? "" : ". Only an admin or an owner can rename the org."}`)}
+    ${archived ? orgArchivedBanner(s.data.org, org.role === "owner", ui.arch) : ""}
     <div class="cnpy-org-gen-wrap"><div class="cnpy-org-gen${canEdit ? "" : " cnpy-org-gen--read"}">
     <section${surface("", { cls: "cnpy-tile cnpy-org-gen-id" })} aria-label="Image and name">
       ${orgLogoSection({ name: stored, logo: s.data.org.logo, canEdit, ui: ui.logo, repo: ui.repos.data.find((r) => r.is_primary)?.repo_full_name ?? null })}
@@ -161,6 +166,7 @@ export function generalTab(org: MyOrg, ui: OrgUi): string {
       <div class="cnpy-tile-foot" style="${O_HELP};margin-top:auto;padding-top:12px">The org's permanent address in links and in the API. It cannot be changed.</div>
     </section>
     ${planBlock(ui.plan, org.role, ui.billing)}
+    ${org.role === "owner" && !archived ? orgArchiveTile(org, ui.arch) : ""}
     ${org.role === "owner" ? orgDeleteTile(org, ui.del) : ""}
   </div></div>`;
 }
@@ -640,6 +646,7 @@ export function orgOverlays(p: OrgSettingsProps): string {
     const i = ui.integrations.data?.integrations.find((x) => x.kind === f.kind && x.scope === f.scope);
     if (i) return menu + secretFormModal(i, f);
   }
+  if (ui.arch.open && p.org.role === "owner") return menu + orgArchiveModal(p.org, ui.arch);
   if (ui.del.open && p.org.role === "owner") return menu + orgDeleteModal(ui.del);
   if (roleAtLeast(p.org.role, "admin") && effectiveOrgTab(ui.tab, p.org.role) === "hosting") return menu + hostingOverlay(ui.hosting, p.dd);
   // A repository's Apps opens #185's part editor (prefilled with the app key) over the page.
