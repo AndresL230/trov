@@ -195,9 +195,9 @@ async function newestCandidates(ctx: TenantContext, tag: string, limit: number):
     // Artifacts (#166): ORG-visible only — a private one is never sent anywhere, nor named on a tag's page.
     all<{ slug: string; title: string; text: string | null; updated_at: string }>(ctx,
       `SELECT p.slug, p.title, COALESCE(v.summary, '') || CASE WHEN v.content IS NULL THEN '' ELSE char(10) || v.content END AS text, p.updated_at
-         FROM artifact_pages p LEFT JOIN artifact_versions v ON v.org_id = p.org_id AND v.page_id = p.id AND v.version_no = p.current_version
+         FROM artifact_pages p LEFT JOIN artifact_versions v ON v.org_id = ? AND v.page_id = p.id AND v.version_no = p.current_version
         WHERE p.org_id = ? AND p.current_version > 0 AND p.visibility = 'org' AND ${notTagged("artifact", "p.slug")}
-        ORDER BY p.updated_at DESC, p.slug LIMIT ${limit}`, o, o, tag, o, tag),
+        ORDER BY p.updated_at DESC, p.slug LIMIT ${limit}`, o, o, o, tag, o, tag),
   ]);
   const cut = (s: string) => excerptOf(s, TITLE_MAX);
   return [
@@ -229,10 +229,10 @@ async function keywordCandidates(ctx: TenantContext, tag: string, q: string): Pr
     all<{ slug: string; title: string; text: string | null; updated_at: string; snip: string | null }>(ctx,
       `SELECT p.slug, p.title, COALESCE(v.summary, '') || CASE WHEN v.content IS NULL THEN '' ELSE char(10) || v.content END AS text,
               p.updated_at, snippet(artifacts_fts, -1, ${SNIP}) AS snip
-         FROM artifacts_fts JOIN artifact_pages p ON CAST(p.id AS TEXT) = artifacts_fts.page_id AND p.org_id = ?
-         LEFT JOIN artifact_versions v ON v.org_id = p.org_id AND v.page_id = p.id AND v.version_no = p.current_version
-        WHERE artifacts_fts MATCH ? AND p.current_version > 0 AND p.visibility = 'org' AND ${notTagged("artifact", "p.slug")}
-        ORDER BY p.updated_at DESC, p.slug LIMIT ${CANDIDATE_CAP}`, o, q, o, tag, o, tag),
+         FROM artifacts_fts JOIN artifact_pages p ON p.org_id = ? AND CAST(p.id AS TEXT) = artifacts_fts.page_id
+         LEFT JOIN artifact_versions v ON v.org_id = ? AND v.page_id = p.id AND v.version_no = p.current_version
+        WHERE artifacts_fts MATCH ? AND artifacts_fts.org_id = ? AND p.current_version > 0 AND p.visibility = 'org' AND ${notTagged("artifact", "p.slug")}
+        ORDER BY p.updated_at DESC, p.slug LIMIT ${CANDIDATE_CAP}`, o, o, q, o, o, tag, o, tag),
   ]);
   const cut = (s: string) => excerptOf(s, TITLE_MAX);
   const out: FitCandidate[] = [
@@ -327,6 +327,7 @@ const ITEM_ROW: Record<TagItemType, string> = {
   artifact: `SELECT p.title, COALESCE(v.summary, '') || CASE WHEN v.content IS NULL THEN '' ELSE char(10) || char(10) || v.content END AS text
                FROM artifact_pages p LEFT JOIN artifact_versions v ON v.org_id = p.org_id AND v.page_id = p.id AND v.version_no = p.current_version
               WHERE p.org_id = ? AND p.slug = ? AND p.current_version > 0 AND p.visibility = 'org'`,
+  // (both tables carry `org_id`: the page's is bound in the WHERE, the version's to the page's own column)
 };
 /** The FTS snippet of the item's text around the tag's words — the same evidence a run shows (`evidenceOf`). */
 const ITEM_SNIPPET: Record<TagItemType, string> = {
@@ -335,9 +336,11 @@ const ITEM_SNIPPET: Record<TagItemType, string> = {
   adr: `SELECT snippet(adrs_fts, -1, ${SNIP}) AS snip FROM adrs_fts WHERE adrs_fts MATCH ? AND adrs_fts.org_id = ? AND adrs_fts.adr_id = ? LIMIT 1`,
   // `artifacts_fts` is keyed by the page's row id and carries no org column, so the org is bound through the
   // page (every tenant statement binds `ctx.orgId` — invariant 4).
+  // BOTH org columns are bound: the index has its own (0042 rebuilt `artifacts_fts` with one), and the page
+  // has its own — binding only the page's would let another org's index row match (invariant 4).
   artifact: `SELECT snippet(artifacts_fts, -1, ${SNIP}) AS snip FROM artifacts_fts
-               JOIN artifact_pages p ON CAST(p.id AS TEXT) = artifacts_fts.page_id
-              WHERE artifacts_fts MATCH ? AND p.org_id = ? AND p.slug = ? AND p.visibility = 'org' LIMIT 1`,
+               JOIN artifact_pages p ON p.org_id = ? AND CAST(p.id AS TEXT) = artifacts_fts.page_id
+              WHERE artifacts_fts MATCH ? AND artifacts_fts.org_id = ? AND p.slug = ? AND p.visibility = 'org' LIMIT 1`,
 };
 
 /**

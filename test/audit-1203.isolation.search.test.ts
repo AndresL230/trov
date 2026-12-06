@@ -98,7 +98,9 @@ describe("AUD phase 3 pins: full-text search never crosses an organization", () 
     expect((await ticketCandidates(B, match, -1, 10)).map((r) => r.id)).toEqual([b.ticketId]);
     expect((await docCandidates(B, match, null, 10)).map((r) => r.slug)).toEqual(["aud3-doc"]);
     expect((await ratifiedAdrCandidates(B, match, null, 10)).length).toBe(1);
-    expect((await fitCandidates(B, CANARY, `${CANARY} burrow`)).map((c) => c.type).sort()).toEqual(["adr", "doc", "feed"]);
+    // `artifact` joined the vocabulary in #166, and `seedAll` creates one carrying the canary: the owning org
+    // finds it, and org A's read above still finds nothing — the index's own `org_id` is bound, not just the page's.
+    expect((await fitCandidates(B, CANARY, `${CANARY} burrow`)).map((c) => c.type).sort()).toEqual(["adr", "artifact", "doc", "feed"]);
   });
 
   it("text a person types is never FTS5 syntax: no column filter, operator or wildcard reaches another org's rows", async () => {

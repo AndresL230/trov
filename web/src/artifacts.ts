@@ -408,7 +408,7 @@ function libraryView(p: ArtProps): string {
         <div style="display:flex;align-items:center;gap:8px;margin-top:auto;min-width:0">
           <span style="display:flex;min-width:76px;flex:0 1 auto">${personLink(personIn(p, a.author_id), a.author_id, 20, au.name, "min-width:0;font-size:12.5px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap", 8)}</span>
           ${metaText(a.area)}
-          ${a.tags.length ? `<span style="min-width:0;overflow:hidden">${tagWords(a.tags, { size: 11.5 })}</span>` : ""}
+          ${a.tags?.length ? `<span style="min-width:0;overflow:hidden">${tagWords(a.tags, { size: 11.5 })}</span>` : ""}
           ${a.visibility === "private" ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--purple);white-space:nowrap;flex:none">${I.lock()}Private</span>` : ""}
           <span style="font-size:11.5px;color:var(--fg-40);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto">${esc(relTime(a.updated_at))}</span>
         </div>
@@ -604,7 +604,9 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
     propRow("KIND", `<span style="font-size:12.5px;color:var(--fg-70)">${artifactKindLabel(d.kind)}</span>`),
     propRow("AREA", `<span style="font-size:12.5px;color:var(--fg-70)">${esc(d.area)}</span>`),
     // #166: beside the area, what the artifact is ABOUT. "—" when it carries none — never a guess.
-    propRow("TAGS", d.tags.length ? tagWords(d.tags, { size: 12.5 }) : `<span style="font-size:12.5px;color:var(--fg-40)">—</span>`),
+    // `?.` on purpose: mid-deploy a client can hold a response from a Worker that predates the field, and a
+    // missing one reads as "none" rather than throwing (invariant 7: never guess, never crash, on a read).
+    propRow("TAGS", d.tags?.length ? tagWords(d.tags, { size: 12.5 }) : `<span style="font-size:12.5px;color:var(--fg-40)">—</span>`),
     propRow("REPO", d.repo ? `<a href="https://github.com/${attr(d.repo)}" target="_blank" rel="noopener" style="${MONO_VAL};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.repo)}</a>` : `<span style="${MONO_VAL};color:var(--fg-40)">—</span>`),
     propRow("AUTHOR", personLink(personIn(p, d.author_id), d.author_id, 20, { html: `${esc(author.name)} <span style="font-family:var(--sans);font-size:11px;color:var(--p-${author.color})">@${esc(author.handle)}</span>` }, "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--fg-70)", 8)),
     propRow("UPDATED", `<span style="font-size:12.5px;color:var(--fg-70)">v${latest.version_no} · ${esc(relTime(latest.created_at))} by ${personNameLink(personIn(p, latest.created_by), `@${latest.created_by}`)}</span>`),
