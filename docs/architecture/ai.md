@@ -430,7 +430,10 @@ so the eval runner and the recorded-response test build exactly what the pass se
   sort above an unrated item. The sort is STABLE (a rank keeps the queue's order inside it) and applied AFTER
   the attach, so a degraded suggestion read leaves the plain order rather than a wrong one. `order=queue`, a
   missing value and a value that is not ours are all the plain order; nothing is refused. The menu is an order,
-  not a filter: it hides nothing and carries no count. Tests: `test/review-risk-order.test.ts`,
+  not a filter: it hides nothing and carries no count, and it is not offered at all until a loaded item carries
+  a suggestion (`reviewHasAi`, the Feed Source switch's own rule): a control that could not change the order is
+  not shown, and a queue with nothing labelled renders exactly what it did before the kind existed.
+  Tests: `test/review-risk-order.test.ts`,
   `test/render.review.test.ts` › Review's Order menu.
 - **The screens** (cookie reads only, `src/ai/attach.ts`): `GET /tickets/:id` carries `TicketDetail.ai?`,
   `GET /needs-triage` each row's `ai?`, `GET /proposals` / `GET /adrs` each item's `ai?` — open suggestions only,

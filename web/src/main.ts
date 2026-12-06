@@ -4240,8 +4240,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       const v = arg ?? value;
       if (!isReviewOrder(v) || v === state.reviewOrder) return;
       state.reviewOrder = v;
-      loadProposals();
-      loadDraftAdrs();
+      loadProposals(); loadDraftAdrs();
       return;
     }
     case "setRange": state.feedRange = arg ?? value ?? "all"; break;

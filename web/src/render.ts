@@ -1234,8 +1234,10 @@ function header(s: AppState): string {
     <button data-act="newTicket" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Submit a ticket</button>` : "";
 
   // Review: the To review / Unplaced switch, and — on the queue only — the Order menu (#160). Unplaced has no
-  // risk to order by, so the menu is not drawn there at all.
-  const reviewMenu = s.screen === "review" && s.reviewView === "queue" ? reviewOrderMenu(s) : null;
+  // risk to order by, so the menu is not drawn there; nor is it drawn until a loaded item actually carries a
+  // suggestion (`reviewHasAi`, the Feed Source switch's own rule): a control that cannot change the order is
+  // not offered, and a queue with nothing labelled renders exactly what it did before the kind existed.
+  const reviewMenu = s.screen === "review" && s.reviewView === "queue" && reviewHasAi(s) ? reviewOrderMenu(s) : null;
   const triageControls = s.screen === "review"
     ? `${triageSwitch(s)}${reviewMenu ? `<div style="position:relative;display:flex;align-items:stretch;height:32px">${filterMenuBackdrop(reviewMenu)}${filterMenu(reviewMenu)}</div>` : ""}`
     : "";
@@ -1483,6 +1485,12 @@ export function feedRows(s: AppState, now = Date.now()): FeedRow[] {
  *
  * It is an ORDER, not a filter: nothing is hidden, so the Filter button carries no count (`activeCount: 0`).
  */
+/** Does a loaded proposal or draft decision carry a suggestion? The Order menu is drawn only then. */
+export function reviewHasAi(s: Pick<AppState, "proposals" | "draftAdrs">): boolean {
+  const some = (rows: { ai?: unknown[] }[]) => rows.some((r) => (r.ai?.length ?? 0) > 0);
+  return some(s.proposals.data) || some(s.draftAdrs.data);
+}
+
 function reviewOrderMenu(s: AppState): FilterMenuProps {
   return {
     id: "review-order", open: s.reviewOrderOpen, opening: s.fmOpening === "review-order", cat: "order", activeCount: 0,
