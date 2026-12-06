@@ -436,6 +436,42 @@ export interface AiSettingsPut { enabled?: boolean; chatAuto?: boolean; chatGith
 // ── Platform › Usage ────────────────────────────────────────────────────────
 /** `OrgUsage.ai?` / `PlatformUsageResponse.ai?`: AI runs and tokens in the window
  *  (`org_usage_daily`, metrics `ai_run:*`, `ai_run_failed:*`, `ai_run_capped:*`, `ai_tokens_*`). */
+// ── ordering Review by risk (#160) ──────────────────────────────────────────
+// `queue` is the plain order and the default: what the Review queue has always shown. `risk` leads with the
+// items a `review.risk` suggestion labelled — changes a decision, contradicts a doc, changes a process — and
+// leaves everything else after them in the plain order. "Everything else" is nearly always an item nothing was
+// written about, because a `routine` verdict stores no suggestion at all: so a trailing item is one nothing was
+// said about, NOT one judged safe to skip. The order is stable, so within a rank the queue keeps its own order.
+export const REVIEW_ORDERS = ["queue", "risk"] as const;
+export type ReviewOrder = (typeof REVIEW_ORDERS)[number];
+export const isReviewOrder = (v: unknown): v is ReviewOrder => typeof v === "string" && (REVIEW_ORDERS as readonly string[]).includes(v);
+
+// ── accept and dismiss rates per kind (#158) ────────────────────────────────
+// What people did with what Trov suggested, per kind: the one measure that says whether a kind is any good.
+// Counted over the suggestions CREATED in the window, by the state they are in now — so it answers "of what we
+// suggested then, how much has been taken". `superseded` was never a person's decision (the item moved on, or a
+// newer suggestion replaced it), so it is shown but kept out of the rate.
+
+export interface AiKindRate {
+  /** The kind as it was stored (`ai_suggestions.kind`): `ticket.category`, `review.risk`, `tag.fit`, … */
+  kind: string;
+  accepted: number;
+  dismissed: number;
+  /** Still waiting on a person. */
+  open: number;
+  /** Closed by something other than a decision — not counted in the rate. */
+  superseded: number;
+  /** `accepted / (accepted + dismissed)`, or **null** when nobody has decided one yet: unknown is null,
+   *  never a 0 that reads as "everything was dismissed" (invariant 7). */
+  accept_rate: number | null;
+}
+
+/** `accepted / (accepted + dismissed)` rounded to three decimals, or null when nothing is decided. */
+export function acceptRate(accepted: number, dismissed: number): number | null {
+  const decided = accepted + dismissed;
+  return decided === 0 ? null : Math.round((accepted / decided) * 1000) / 1000;
+}
+
 export interface AiUsage {
   /** Anthropic's side — present only when the deployment has an Anthropic key (owner ruling Q7: each provider's
    *  figures stand on that provider's key alone). */

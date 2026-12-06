@@ -142,6 +142,9 @@ export interface ArtifactSummaryDTO {
   /** The ticket ids and sprint ids linked, so the library can filter/search without N+1. */
   ticket_ids: number[];
   sprint_ids: number[];
+  /** The tags it carries (#166), beside its `area`: the area is the drawer it is filed in, the tags are what it
+   *  is about. Suggested by Sift like a doc's, added and removed by a person. [] = none. */
+  tags: string[];
 }
 export interface ArtifactDetailDTO extends ArtifactSummaryDTO {
   ratified_version: number | null;

@@ -448,11 +448,11 @@ export interface TagPageProps {
 // that type's whole list beside a rail of its own activity (with Jev's share) and its people. A tile never grows
 // or shrinks with what it holds: its body scrolls. The tag's own colour (`--tag-c`) draws every chart on the page.
 
-const ITEM_ACT: Record<TagItemType, string> = { feed: "goFeed", doc: "openDocFrom", adr: "tagOpenDecision" };
-const TAB_LABEL: Record<TagPageTab, string> = { all: "All", feed: "Feed", doc: "Docs", adr: "Decisions", review: "To review" };
-const GROUP_TITLE: Record<TagItemType, string> = { doc: "Docs", adr: "Decisions", feed: "Recent in the feed" };
-/** What the team knows first (docs, decisions), then what happened (the feed). */
-const PAGE_ORDER: readonly TagItemType[] = ["doc", "adr", "feed"];
+const ITEM_ACT: Record<TagItemType, string> = { feed: "goFeed", doc: "openDocFrom", adr: "tagOpenDecision", artifact: "tagOpenArtifact" };
+const TAB_LABEL: Record<TagPageTab, string> = { all: "All", feed: "Feed", doc: "Docs", adr: "Decisions", artifact: "Artifacts", review: "To review" };
+const GROUP_TITLE: Record<TagItemType, string> = { doc: "Docs", adr: "Decisions", feed: "Recent in the feed", artifact: "Artifacts" };
+/** What the team knows first (docs, decisions, artifacts), then what happened (the feed). */
+const PAGE_ORDER: readonly TagItemType[] = ["doc", "adr", "artifact", "feed"];
 /** Rows a type's tile holds under All — it scrolls inside its fixed height; its tab lists them all. */
 const TILE_ROWS = 10;
 const WEEKS = 12;

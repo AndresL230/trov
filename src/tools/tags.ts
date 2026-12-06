@@ -67,7 +67,7 @@ async function tagRows(ctx: TenantContext): Promise<TagRow[]> {
 const live = (r: TagRow): boolean => r.retired_at === null;
 const colorOf = (r: TagRow): TagColor => (isTagColor(r.color) ? r.color : "slate");
 const refOf = (r: TagRow): TagRef => ({ name: r.name, description: r.description, color: colorOf(r), retired: !live(r) });
-const zeroCounts = (): TagCounts => ({ feed: 0, doc: 0, adr: 0 });
+const zeroCounts = (): TagCounts => ({ feed: 0, doc: 0, adr: 0, artifact: 0 });
 
 // ── reads ────────────────────────────────────────────────────────────────────
 
@@ -153,7 +153,7 @@ export async function tagPage(ctx: TenantContext, rawName: string): Promise<TagP
   if (!name) return null;
   const row = (await tagRows(ctx)).find((r) => r.name === name);
   if (!row) return null;
-  const [feed, docs, adrs, counts, seen, authors, byJev, suggested] = await Promise.all([
+  const [feed, docs, adrs, artifacts, counts, seen, authors, byJev, suggested] = await Promise.all([
     all<{ id: number; summary: string; brief: string | null; author: string; created_at: string }>(ctx,
       `SELECT f.id, f.summary, f.brief, f.author, f.created_at FROM feed f
          JOIN entry_tags et ON et.org_id = ? AND et.entry_type = 'feed' AND et.entry_id = CAST(f.id AS TEXT) AND et.tag = ?
@@ -166,6 +166,12 @@ export async function tagPage(ctx: TenantContext, rawName: string): Promise<TagP
       `SELECT a.id, a.title, a.status, a.created_at, a.created_by FROM adrs a
          JOIN entry_tags et ON et.org_id = ? AND et.entry_type = 'adr' AND et.entry_id = CAST(a.id AS TEXT) AND et.tag = ?
         WHERE a.org_id = ? AND a.status != 'rejected' ORDER BY a.created_at DESC, a.id DESC LIMIT ${TAG_PAGE_LIMIT}`, ctx.orgId, name, ctx.orgId),
+    // Artifacts carrying it (#166): ORG-visible only, so a private one is never named on a tag's page.
+    all<{ slug: string; title: string; area: string; updated_at: string; author_id: string }>(ctx,
+      `SELECT p.slug, p.title, p.area, p.updated_at, p.author_id FROM artifact_pages p
+         JOIN entry_tags et ON et.org_id = ? AND et.entry_type = 'artifact' AND et.entry_id = p.slug AND et.tag = ?
+        WHERE p.org_id = ? AND p.current_version > 0 AND p.visibility = 'org'
+        ORDER BY p.updated_at DESC, p.slug LIMIT ${TAG_PAGE_LIMIT}`, ctx.orgId, name, ctx.orgId),
     all<{ entry_type: string; n: number }>(ctx,
       `SELECT entry_type, COUNT(*) AS n FROM entry_tags WHERE org_id = ? AND tag = ? GROUP BY entry_type`, ctx.orgId, name),
     all<{ name: string; count: number }>(ctx,
@@ -186,8 +192,12 @@ export async function tagPage(ctx: TenantContext, rawName: string): Promise<TagP
          SELECT a.created_by AS handle FROM adrs a
            JOIN entry_tags et ON et.org_id = ? AND et.entry_type = 'adr' AND et.entry_id = CAST(a.id AS TEXT) AND et.tag = ?
           WHERE a.org_id = ? AND a.status != 'rejected'
+         UNION ALL
+         SELECT p.author_id AS handle FROM artifact_pages p
+           JOIN entry_tags et ON et.org_id = ? AND et.entry_type = 'artifact' AND et.entry_id = p.slug AND et.tag = ?
+          WHERE p.org_id = ? AND p.current_version > 0 AND p.visibility = 'org'
        ) GROUP BY handle ORDER BY count DESC, handle LIMIT 8`,
-      ctx.orgId, name, ctx.orgId, ctx.orgId, name, ctx.orgId, ctx.orgId, name, ctx.orgId),
+      ctx.orgId, name, ctx.orgId, ctx.orgId, name, ctx.orgId, ctx.orgId, name, ctx.orgId, ctx.orgId, name, ctx.orgId),
     // The items Jev added the tag to that still have it: a run's provenance row (src/tools/tag-fit.ts).
     all<{ entry_type: string; entry_id: string; confidence: number | null; reason: string | null; at: string | null }>(ctx,
       `SELECT s.entry_type, s.entry_id, MAX(s.confidence) AS confidence, MAX(s.reason) AS reason, MAX(s.resolved_at) AS at
@@ -198,12 +208,14 @@ export async function tagPage(ctx: TenantContext, rawName: string): Promise<TagP
     // What Sift only SUGGESTED (60–85% sure) and nobody settled yet, surest first, with the item itself.
     all<{ entry_type: string; entry_id: string; confidence: number | null; reason: string | null; at: string; title: string | null; note: string | null; by: string | null; item_at: string | null }>(ctx,
       `SELECT s.entry_type, s.entry_id, s.confidence, s.reason, s.suggested_at AS at,
-              COALESCE(f.summary, d.title, a.title) AS title, COALESCE(f.brief, d.section, a.status) AS note,
-              COALESCE(f.author, d.updated_by, a.created_by) AS by, COALESCE(f.created_at, d.updated_at, a.created_at) AS item_at
+              COALESCE(f.summary, d.title, a.title, p.title) AS title, COALESCE(f.brief, d.section, a.status, p.area) AS note,
+              COALESCE(f.author, d.updated_by, a.created_by, p.author_id) AS by,
+              COALESCE(f.created_at, d.updated_at, a.created_at, p.updated_at) AS item_at
          FROM org_tag_suggestions s
          LEFT JOIN feed f ON s.entry_type = 'feed' AND f.org_id = s.org_id AND CAST(f.id AS TEXT) = s.entry_id
          LEFT JOIN docs d ON s.entry_type = 'doc' AND d.org_id = s.org_id AND d.slug = s.entry_id
          LEFT JOIN adrs a ON s.entry_type = 'adr' AND a.org_id = s.org_id AND CAST(a.id AS TEXT) = s.entry_id
+         LEFT JOIN artifact_pages p ON s.entry_type = 'artifact' AND p.org_id = s.org_id AND p.slug = s.entry_id AND p.visibility = 'org'
         WHERE s.org_id = ? AND s.tag = ? AND s.source = 'model' AND s.state = 'open'
         ORDER BY s.confidence DESC, s.id LIMIT ${TAG_PAGE_LIMIT}`, ctx.orgId, name),
   ]);
@@ -212,10 +224,11 @@ export async function tagPage(ctx: TenantContext, rawName: string): Promise<TagP
     const j = jev.get(`${it.type}:${it.id}`);
     return j ? { ...it, jev: j } : it;
   };
-  const [feedTags, docTags, adrTags] = await Promise.all([
+  const [feedTags, docTags, adrTags, artTags] = await Promise.all([
     tagsOfItems(ctx, "feed", feed.map((f) => String(f.id))),
     tagsOfItems(ctx, "doc", docs.map((d) => d.slug)),
     tagsOfItems(ctx, "adr", adrs.map((a) => String(a.id))),
+    tagsOfItems(ctx, "artifact", artifacts.map((p) => p.slug)),
   ]);
   const others = (m: Map<string, string[]>, id: string): string[] => (m.get(id) ?? []).filter((t) => t !== name);
   const c = zeroCounts();
@@ -224,6 +237,8 @@ export async function tagPage(ctx: TenantContext, rawName: string): Promise<TagP
     feed: feed.map((f) => withJev({ type: "feed", id: String(f.id), title: f.summary, note: f.brief, by: f.author, at: f.created_at, tags: others(feedTags, String(f.id)) })),
     doc: docs.map((d) => withJev({ type: "doc", id: d.slug, title: d.title, note: d.section, by: d.updated_by, at: d.updated_at, tags: others(docTags, d.slug) })),
     adr: adrs.map((a) => withJev({ type: "adr", id: String(a.id), title: a.title, note: a.status, by: a.created_by, at: a.created_at, tags: others(adrTags, String(a.id)) })),
+    // An artifact's note is its area — the drawer it is filed in, beside what its tags say it is about.
+    artifact: artifacts.map((p) => withJev({ type: "artifact", id: p.slug, title: p.title, note: p.area, by: p.author_id, at: p.updated_at, tags: others(artTags, p.slug) })),
   };
   const review: TagPageItem[] = suggested.filter((r) => r.title !== null && isTagItemType(r.entry_type)).map((r) => ({
     type: r.entry_type as TagItemType, id: r.entry_id, title: r.title ?? "", note: r.note, by: r.by, at: r.item_at, tags: [],
@@ -285,6 +300,7 @@ const ITEM_EXISTS: Record<TagItemType, string> = {
   feed: `SELECT 1 AS x FROM feed WHERE org_id = ? AND CAST(id AS TEXT) = ?`,
   doc: `SELECT 1 AS x FROM docs WHERE org_id = ? AND slug = ?`,
   adr: `SELECT 1 AS x FROM adrs WHERE org_id = ? AND CAST(id AS TEXT) = ?`,
+  artifact: `SELECT 1 AS x FROM artifact_pages WHERE org_id = ? AND slug = ? AND current_version > 0 AND visibility = 'org'`,
 };
 
 /**

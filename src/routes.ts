@@ -84,7 +84,15 @@ import { repoSettingsApp } from "./repo/settings-routes";
 import { sandboxesApp } from "./sandboxes/routes";
 import { aiPreviewShown, previewFeedRows, withPreviewFeed, withPreviewRoadmap } from "./ai/preview";
 import { aiSwitchOn } from "./data/ai-cards";
-import { importancesFor, isFeedImportanceFilter, isFeedOrder } from "@shared/ai-core";
+import { importancesFor, isFeedImportanceFilter, isFeedOrder, isReviewOrder } from "@shared/ai-core";
+import { byReviewRisk } from "./ai/jobs/review-card";
+
+/** Review asked for the risk order (#160, `GET /proposals` / `GET /adrs`): only `order=risk` does, and
+ *  anything that is not one of ours is the plain order, never a refusal. */
+const riskOrdered = (c: Context<AppEnv>): boolean => {
+  const asked = c.req.query("order");
+  return isReviewOrder(asked) && asked === "risk";
+};
 import { roadmapForPerson } from "./data/org-insights";
 import { withReviewSuggestions, withTicketSuggestions, withUnplacedSuggestions } from "./ai/attach";
 import { readRepoState } from "./tools/repo-state";
@@ -420,7 +428,8 @@ tenant.get("/search/quick", async (c) => {
 tenant.get("/needs-triage", async (c) => c.json({ items: await withUnplacedSuggestions(c, await list_needs_triage(c.var.ctx)) }));
 
 tenant.get("/adrs", async (c) => {
-  const adrs = (await withReviewSuggestions(c, [], await list_adrs(c.var.ctx, c.req.query("status")))).adrs;
+  const read = (await withReviewSuggestions(c, [], await list_adrs(c.var.ctx, c.req.query("status")))).adrs;
+  const adrs = riskOrdered(c) ? byReviewRisk(read) : read; // #160, as on /proposals
   // "Flagged in Ask" (docs/architecture/ask.md): the reason and a count per decision — never thread text or who.
   return c.json({ adrs, askFlags: await askFlagsFor(c.var.ctx, adrs.map((a) => `decision:${a.id}`)) });
 });
@@ -434,7 +443,11 @@ tenant.get("/adrs", async (c) => {
 // old web N+1 (audit G9) and is the data source Phase 4's detail pane renders.
 // Each proposal (and each drafted decision on `/adrs`) carries Trov's open `review.risk` as `ai` (src/ai/attach.ts).
 tenant.get("/proposals", async (c) => {
-  const proposals = (await withReviewSuggestions(c, await list_proposals(c.var.ctx), [])).proposals;
+  const all = (await withReviewSuggestions(c, await list_proposals(c.var.ctx), [])).proposals;
+  // `?order=risk` (#160): the labelled ones first, the rest in the queue's own order. Ordered AFTER the
+  // suggestions are attached, so a degraded suggestion read leaves the plain order rather than a wrong one.
+  // Anything but `risk` is the plain order, including a value that is not ours (`isReviewOrder`).
+  const proposals = riskOrdered(c) ? byReviewRisk(all) : all;
   // "Flagged in Ask" (docs/architecture/ask.md): the reason and a count per doc — never thread text or who.
   return c.json({ proposals, askFlags: await askFlagsFor(c.var.ctx, proposals.map((p) => `doc:${p.slug}`)) });
 });

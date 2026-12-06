@@ -182,7 +182,7 @@ const byNewest = (a: FitCandidate, b: FitCandidate): number => (a.at < b.at ? 1 
 /** The newest feed entries, live docs and decisions of THIS org that are not tagged and not dismissed for it. */
 async function newestCandidates(ctx: TenantContext, tag: string, limit: number): Promise<FitCandidate[]> {
   const o = ctx.orgId;
-  const [feed, docs, adrs] = await Promise.all([
+  const [feed, docs, adrs, arts] = await Promise.all([
     all<{ id: number; summary: string; brief: string | null; body: string | null; created_at: string }>(ctx,
       `SELECT f.id, f.summary, f.brief, f.body, f.created_at FROM feed f WHERE f.org_id = ? AND ${notTagged("feed", "CAST(f.id AS TEXT)")}
         ORDER BY f.created_at DESC, f.id DESC LIMIT ${limit}`, o, o, tag, o, tag),
@@ -192,19 +192,26 @@ async function newestCandidates(ctx: TenantContext, tag: string, limit: number):
     all<{ id: number; title: string; decision: string | null; created_at: string }>(ctx,
       `SELECT a.id, a.title, a.decision, a.created_at FROM adrs a WHERE a.org_id = ? AND a.status != 'rejected' AND ${notTagged("adr", "CAST(a.id AS TEXT)")}
         ORDER BY a.created_at DESC, a.id DESC LIMIT ${limit}`, o, o, tag, o, tag),
+    // Artifacts (#166): ORG-visible only — a private one is never sent anywhere, nor named on a tag's page.
+    all<{ slug: string; title: string; text: string | null; updated_at: string }>(ctx,
+      `SELECT p.slug, p.title, COALESCE(v.summary, '') || CASE WHEN v.content IS NULL THEN '' ELSE char(10) || v.content END AS text, p.updated_at
+         FROM artifact_pages p LEFT JOIN artifact_versions v ON v.org_id = ? AND v.page_id = p.id AND v.version_no = p.current_version
+        WHERE p.org_id = ? AND p.current_version > 0 AND p.visibility = 'org' AND ${notTagged("artifact", "p.slug")}
+        ORDER BY p.updated_at DESC, p.slug LIMIT ${limit}`, o, o, o, tag, o, tag),
   ]);
   const cut = (s: string) => excerptOf(s, TITLE_MAX);
   return [
     ...feed.map((f) => ({ type: "feed" as const, id: String(f.id), title: cut(f.summary), text: excerptOf(f.brief ?? f.body), at: f.created_at, evidence: null })),
     ...docs.map((d) => ({ type: "doc" as const, id: d.slug, title: cut(d.title), text: excerptOf(d.body), at: d.updated_at ?? "", evidence: null })),
     ...adrs.map((a) => ({ type: "adr" as const, id: String(a.id), title: cut(a.title), text: excerptOf(a.decision), at: a.created_at, evidence: null })),
+    ...arts.map((p) => ({ type: "artifact" as const, id: p.slug, title: cut(p.title), text: excerptOf(p.text), at: p.updated_at, evidence: null })),
   ].sort(byNewest).slice(0, limit);
 }
 
 /** The items whose text the org's full-text index matches against the tag's words. */
 async function keywordCandidates(ctx: TenantContext, tag: string, q: string): Promise<FitCandidate[]> {
   const o = ctx.orgId;
-  const [feed, docs, adrs] = await Promise.all([
+  const [feed, docs, adrs, arts] = await Promise.all([
     all<{ id: number; summary: string; brief: string | null; body: string | null; created_at: string; snip: string | null }>(ctx,
       `SELECT f.id, f.summary, f.brief, f.body, f.created_at, snippet(feed_fts, -1, ${SNIP}) AS snip FROM feed_fts JOIN feed f ON f.org_id = ? AND CAST(f.id AS TEXT) = feed_fts.feed_id
         WHERE feed_fts MATCH ? AND feed_fts.org_id = ? AND ${notTagged("feed", "CAST(f.id AS TEXT)")}
@@ -217,12 +224,22 @@ async function keywordCandidates(ctx: TenantContext, tag: string, q: string): Pr
       `SELECT a.id, a.title, a.decision, a.created_at, snippet(adrs_fts, -1, ${SNIP}) AS snip FROM adrs_fts JOIN adrs a ON a.org_id = ? AND CAST(a.id AS TEXT) = adrs_fts.adr_id
         WHERE adrs_fts MATCH ? AND adrs_fts.org_id = ? AND a.status != 'rejected' AND ${notTagged("adr", "CAST(a.id AS TEXT)")}
         ORDER BY a.created_at DESC, a.id DESC LIMIT ${CANDIDATE_CAP}`, o, q, o, o, tag, o, tag),
+    // Artifacts (#166) through their own index, which is keyed by the page's row id and carries no org column,
+    // so the org is bound through the page. ORG-visible only.
+    all<{ slug: string; title: string; text: string | null; updated_at: string; snip: string | null }>(ctx,
+      `SELECT p.slug, p.title, COALESCE(v.summary, '') || CASE WHEN v.content IS NULL THEN '' ELSE char(10) || v.content END AS text,
+              p.updated_at, snippet(artifacts_fts, -1, ${SNIP}) AS snip
+         FROM artifacts_fts JOIN artifact_pages p ON p.org_id = ? AND CAST(p.id AS TEXT) = artifacts_fts.page_id
+         LEFT JOIN artifact_versions v ON v.org_id = ? AND v.page_id = p.id AND v.version_no = p.current_version
+        WHERE artifacts_fts MATCH ? AND artifacts_fts.org_id = ? AND p.current_version > 0 AND p.visibility = 'org' AND ${notTagged("artifact", "p.slug")}
+        ORDER BY p.updated_at DESC, p.slug LIMIT ${CANDIDATE_CAP}`, o, o, q, o, o, tag, o, tag),
   ]);
   const cut = (s: string) => excerptOf(s, TITLE_MAX);
   const out: FitCandidate[] = [
     ...feed.map((f) => ({ type: "feed" as const, id: String(f.id), title: cut(f.summary), text: excerptOf(f.brief ?? f.body), at: f.created_at, evidence: evidenceOf(f.snip) })),
     ...docs.map((d) => ({ type: "doc" as const, id: d.slug, title: cut(d.title), text: excerptOf(d.body), at: d.updated_at ?? "", evidence: evidenceOf(d.snip) })),
     ...adrs.map((a) => ({ type: "adr" as const, id: String(a.id), title: cut(a.title), text: excerptOf(a.decision), at: a.created_at, evidence: evidenceOf(a.snip) })),
+    ...arts.map((p) => ({ type: "artifact" as const, id: p.slug, title: cut(p.title), text: excerptOf(p.text), at: p.updated_at, evidence: evidenceOf(p.snip) })),
   ];
   return out.sort(byNewest).slice(0, CANDIDATE_CAP);
 }
@@ -305,19 +322,36 @@ const ITEM_ROW: Record<TagItemType, string> = {
   feed: `SELECT summary AS title, COALESCE(brief, body) AS text FROM feed WHERE org_id = ? AND CAST(id AS TEXT) = ?`,
   doc: `SELECT title, body AS text FROM docs WHERE org_id = ? AND slug = ? AND current_version > 0 AND archived_at IS NULL`,
   adr: `SELECT title, decision AS text FROM adrs WHERE org_id = ? AND CAST(id AS TEXT) = ? AND status != 'rejected'`,
+  // An artifact by slug: the current version's summary, then its content (null for a binary kind, where the
+  // summary and the title are the whole of it). ORG-visible only — a private one is never tagged.
+  artifact: `SELECT p.title, COALESCE(v.summary, '') || CASE WHEN v.content IS NULL THEN '' ELSE char(10) || char(10) || v.content END AS text
+               FROM artifact_pages p LEFT JOIN artifact_versions v ON v.org_id = p.org_id AND v.page_id = p.id AND v.version_no = p.current_version
+              WHERE p.org_id = ? AND p.slug = ? AND p.current_version > 0 AND p.visibility = 'org'`,
+  // (both tables carry `org_id`: the page's is bound in the WHERE, the version's to the page's own column)
 };
 /** The FTS snippet of the item's text around the tag's words — the same evidence a run shows (`evidenceOf`). */
 const ITEM_SNIPPET: Record<TagItemType, string> = {
   feed: `SELECT snippet(feed_fts, -1, ${SNIP}) AS snip FROM feed_fts WHERE feed_fts MATCH ? AND feed_fts.org_id = ? AND feed_fts.feed_id = ? LIMIT 1`,
   doc: `SELECT snippet(docs_fts, -1, ${SNIP}) AS snip FROM docs_fts WHERE docs_fts MATCH ? AND docs_fts.org_id = ? AND docs_fts.slug = ? LIMIT 1`,
   adr: `SELECT snippet(adrs_fts, -1, ${SNIP}) AS snip FROM adrs_fts WHERE adrs_fts MATCH ? AND adrs_fts.org_id = ? AND adrs_fts.adr_id = ? LIMIT 1`,
+  // `artifacts_fts` is keyed by the page's row id and carries no org column, so the org is bound through the
+  // page (every tenant statement binds `ctx.orgId` — invariant 4).
+  // BOTH org columns are bound: the index has its own (0042 rebuilt `artifacts_fts` with one), and the page
+  // has its own — binding only the page's would let another org's index row match (invariant 4).
+  // Every statement here takes its parameters in ONE order — the query, the org, the item's id — because the
+  // caller binds them positionally for whichever type it is (`itemFitInput`). So the index's org is the bound
+  // one and the page's is tied to it: both tables name `org_id`, and the order stays (q, org, id).
+  artifact: `SELECT snippet(artifacts_fts, -1, ${SNIP}) AS snip FROM artifacts_fts
+               JOIN artifact_pages p ON CAST(p.id AS TEXT) = artifacts_fts.page_id
+              WHERE artifacts_fts MATCH ? AND artifacts_fts.org_id = ? AND p.org_id = artifacts_fts.org_id
+                AND p.slug = ? AND p.visibility = 'org' LIMIT 1`,
 };
 
 /**
  * A new item's input, without the model: the item (a live doc, a feed entry, a decision that was not rejected) and
  * every ACTIVE tag (not retired) that it does not carry and that nobody said no to on it (`SAID_NO` — person over AI),
- * each with its evidence from the org's own full-text index. null = nothing to ask: the item is gone or not taggable
- * (an artifact cannot carry tags yet), it already carries `ITEM_TAGS_MAX`, or no tag is left to ask about.
+ * each with its evidence from the org's own full-text index. null = nothing to ask: the item is gone, it is not
+ * taggable (a private artifact, or one with no version yet), it already carries `ITEM_TAGS_MAX`, or no tag is left.
  */
 export async function itemFitInput(ctx: TenantContext, type: string, id: string): Promise<ItemFitInput | null> {
   if (!isTagItemType(type) || !id) return null;

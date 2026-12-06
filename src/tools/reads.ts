@@ -1,6 +1,6 @@
 import type { DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, FeedRow, AdrRow, NeedsTriageRow, SprintRow, PlanRow, EventRow, IdentityTaskRow, TicketRow, TicketLinkRow, TicketCommentRow, TicketEventRow } from "@shared/rows";
 import { tagsOfItems } from "./tags";
-import { isFeedImportance, type FeedImportance, type FeedOrder } from "@shared/ai-core";
+import { isFeedImportance, type AiSuggestion, type FeedImportance, type FeedOrder } from "@shared/ai-core";
 import { withAiMeta, type FeedDbRow } from "./feed-ai";
 import { extractOutline } from "@shared/doc-outline";
 import { resolveSpaceAlias, type DocPageDTO } from "@shared/docs-core";
@@ -246,6 +246,11 @@ export interface ProposalRow {
   import_at: string | null;
   /** The titles of the page's ancestors in its space's tree, top first ([] = the top level) — Review's crumb. */
   path: string[];
+  /** Open suggestions about this proposal, ATTACHED after the read (`withReviewSuggestions`, `src/ai/attach.ts`)
+   *  and never selected here: a `review.risk` label with Trov's own evidence as its reason. Absent when nothing
+   *  was written about it, when the org's AI switch is off, or when that read degraded (invariant 7) — which is
+   *  also why Review's risk order is applied after the attach and falls back to the plain order. */
+  ai?: AiSuggestion[];
 }
 
 /** Owner ruling RV3: an import's staged version with a newer staged change of the same page on top (an agent's) is

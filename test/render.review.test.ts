@@ -993,3 +993,51 @@ describe("Review — a group's page, picked, is the design's page pane", () => {
     expect(html).not.toContain("<script>t");
   });
 });
+
+// ── the Order menu (#160) ──
+describe("Review's Order menu", () => {
+  // The menu is drawn only once a loaded item carries a suggestion (`reviewHasAi`), so these states have one.
+  // A staged proposal as the server returns it, carrying the one suggestion the Order menu needs to exist.
+  const risky = [{
+    slug: "auth-flow", version: 3, title: "Auth flow", section: "reference", space: "technical",
+    summary: "Sessions now last 30 days", author: "andres", confidence: "high", status: "staged",
+    change_kind: "edit" as const, low_confidence: 0, base_version: 2, current_version: 2,
+    created_at: "2026-12-01T10:00:00.000Z", stagedBody: "# Auth flow\n\nnew\n", promotedBody: "# Auth flow\n\nold\n",
+    parent_slug: null, import_id: null, import_path: null, import_file_name: null, import_by: null, import_at: null,
+    path: [],
+    ai: [{ id: 1, itemType: "proposal", itemRef: "doc:auth-flow@3", kind: "review.risk", value: { risk: "decision" }, label: "Changes a decision", reason: "r", confidence: 0.9, cites: [], state: "open" as const }],
+  }];
+  const review = (over: Partial<ReturnType<typeof initialState>> = {}) => render({
+    ...initialState(), view: "app", screen: "review",
+    proposals: { status: "ok", data: risky }, draftAdrs: { status: "ok", data: [] },
+    ...over,
+  } as unknown as Parameters<typeof render>[0]);
+
+  it("offers the plain order and riskiest first, and says what the bottom of the queue means", () => {
+    const html = review({ reviewOrderOpen: true });
+    expect(html).toContain('data-act="setReviewOrder" data-arg="risk"');
+    expect(html).toContain("Riskiest first");
+    expect(html).toContain("Queue order");
+  });
+
+  it("carries no filter count: it is an order, and it hides nothing", () => {
+    const html = review({ reviewOrderOpen: true, reviewOrder: "risk" });
+    // The Filter button's badge is only drawn for an active FILTER (filter-menu.ts) — never for this.
+    expect(/background:var\(--accent\)">\d+<\/span>\s*<svg/.test(html)).toBe(false);
+  });
+
+  it("is not drawn on Unplaced, which has no risk to order by", () => {
+    const un = review({ reviewView: "unplaced", needsTriage: { status: "ok", data: [] } });
+    expect(un).not.toContain('data-act="setReviewOrder"');
+    expect(review()).toContain('data-arg="review-order"'); // …and is drawn on the queue
+  });
+
+  it("is not offered at all while nothing in the queue is labelled: it could not change the order", () => {
+    const plain = render({
+      ...initialState(), view: "app", screen: "review",
+      proposals: { status: "ok", data: [] }, draftAdrs: { status: "ok", data: [] },
+    });
+    expect(plain).not.toContain('data-act="setReviewOrder"');
+    expect(plain).not.toContain('data-arg="review-order"');
+  });
+});

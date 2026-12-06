@@ -16,7 +16,7 @@ import { syncTabBars, onTabBarKey } from "./tabs";
 import { syncFavicon } from "./favicon";
 import { MW_REPO_TABS, handoffsForMe, type MwRepoTab } from "./mywork";
 import type { SidebarBadges } from "@shared/badges";
-import { isFeedImportanceFilter, isFeedOrder } from "@shared/ai-core";
+import { isFeedImportanceFilter, isFeedOrder, isReviewOrder } from "@shared/ai-core";
 import {
   render, initialState, reviewProps, maintenanceProps, railCollapsed, spaceName, liveSpaces, paneSpaceSlug, HAPPENINGS_LIMIT, browserConnectCommand, PLUGIN_INSTALL, viewerIsAdmin, syncPropsOf, repoProps,
   FEED_FILTER_CATS, type AppState, type Screen, type FeedFilterCat, type ToastAction,
@@ -2083,7 +2083,7 @@ function loadProposals(after?: () => void): void {
   const seq = ++proposalsSeq;
   state.proposals = { status: "loading", data: state.proposals.data };
   rerender();
-  listStagedProposals()
+  listStagedProposals(state.reviewOrder)
     .then((rows) => { if (seq !== proposalsSeq) return; state.proposals = { status: "ok", data: rows }; listed("proposals", rows.length); noteGroupTotals(); after?.(); pruneReviewLeaving(); rerenderSoon(); })
     .catch((e) => {
       if (e instanceof Unauthorized) { toSignedOut(); return; }
@@ -2109,7 +2109,7 @@ function loadDraftAdrs(after?: () => void): void {
   const seq = ++draftAdrsSeq;
   state.draftAdrs = { status: "loading", data: state.draftAdrs.data };
   rerender();
-  listAdrs("draft")
+  listAdrs("draft", state.reviewOrder)
     .then((rows) => { if (seq !== draftAdrsSeq) return; state.draftAdrs = { status: "ok", data: rows }; listed("decisions", rows.length); after?.(); pruneReviewLeaving(); rerenderSoon(); })
     .catch((e) => {
       if (e instanceof Unauthorized) { toSignedOut(); return; }
@@ -3413,6 +3413,8 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
       return;
     case "goArtifacts": goArt("artifacts"); return;
+    // One artifact by slug, from a tag's page (#166) — the same route the library's own rows use.
+    case "tagOpenArtifact": if (arg) goArt("artifacts", { ...ART_ROUTE_NONE, slug: arg }); return;
     case "fmToggle": case "fmClose": case "fmCat": filterMenuAct(act, arg); return;
     case "ddToggle": case "ddPick": case "ddClose": dropdowns.act(act, arg); return;
 
@@ -4234,6 +4236,14 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       const v = arg ?? value;
       if (!isFeedOrder(v) || v === state.feedOrder) return;
       state.feedOrder = v; loadFeed(); return;
+    }
+    // Review's order (#160): the server does it, so both lists are read again.
+    case "setReviewOrder": {
+      const v = arg ?? value;
+      if (!isReviewOrder(v) || v === state.reviewOrder) return;
+      state.reviewOrder = v;
+      loadProposals(); loadDraftAdrs();
+      return;
     }
     case "setRange": state.feedRange = arg ?? value ?? "all"; break;
     case "feedFilterClear": {
@@ -5230,6 +5240,11 @@ const FILTER_MENUS: Record<string, FilterMenuSpec> = {
   prompt: {
     isOpen: () => state.promptFilterOpen, setOpen: (v) => { state.promptFilterOpen = v; }, cat: () => state.promptFilterCat,
     setCat: (k) => { if (k !== "tag" && k !== "sort") return false; state.promptFilterCat = k; return true; },
+  },
+  // Review's Order menu (#160): one group, so there is no category to switch between.
+  "review-order": {
+    isOpen: () => state.reviewOrderOpen, setOpen: (v) => { state.reviewOrderOpen = v; }, cat: () => "order",
+    setCat: (k) => k === "order",
   },
   feed: {
     isOpen: () => state.feedFilterOpen, setOpen: (v) => { state.feedFilterOpen = v; }, cat: () => state.feedFilterCat,

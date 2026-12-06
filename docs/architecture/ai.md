@@ -422,6 +422,19 @@ so the eval runner and the recorded-response test build exactly what the pass se
   words two tickets share (else the candidate's full-text snippet); the lines a proposal removes / adds or the
   decision an ADR records, plus the related doc or decision cited; the snippet an Unplaced item shares with the
   nearby doc, or the section the agent filed it under. No reason → no suggestion.
+- **Review's order** (#160; `reviewRiskRank` / `byReviewRisk`, `src/ai/jobs/review-card.ts`;
+  `GET /proposals?order=risk`, `GET /adrs?order=risk`; Review › Order › Riskiest first): the labelled items
+  first, in `REVIEW_RISKS`' own order (decision, contradicts, process), everything else after them in the
+  queue's own order. **`routine` is not a rank**: it writes no suggestion at all, so an item at the bottom is
+  one nothing was said about, never one judged safe to skip — which is also why a `routine` verdict does not
+  sort above an unrated item. The sort is STABLE (a rank keeps the queue's order inside it) and applied AFTER
+  the attach, so a degraded suggestion read leaves the plain order rather than a wrong one. `order=queue`, a
+  missing value and a value that is not ours are all the plain order; nothing is refused. The menu is an order,
+  not a filter: it hides nothing and carries no count, and it is not offered at all until a loaded item carries
+  a suggestion (`reviewHasAi`, the Feed Source switch's own rule): a control that could not change the order is
+  not shown, and a queue with nothing labelled renders exactly what it did before the kind existed.
+  Tests: `test/review-risk-order.test.ts`,
+  `test/render.review.test.ts` › Review's Order menu.
 - **The screens** (cookie reads only, `src/ai/attach.ts`): `GET /tickets/:id` carries `TicketDetail.ai?`,
   `GET /needs-triage` each row's `ai?`, `GET /proposals` / `GET /adrs` each item's `ai?` — open suggestions only,
   only under the read rule (`openSuggestions` joins `orgs.ai_automation`, and reads nothing without a key); a failed read returns the rows as they
@@ -934,6 +947,28 @@ rebuilds them, and `test/ai-evals/digests-grade.ts` grades a Haiku answer raw AN
 `sprint.draft`, `plan.narrative`, `themes.propose`, `themes.backfill` (Batch API, checked by their server rules in
 `test/ai.roadmap.test.ts` / `test/ai.themes.test.ts`), `filter` (`resolveFilter`'s checks, `test/ai.filter.test.ts`)
 and Ask (`ask.md` › Tests).
+
+## Rates per kind (#158; `aiKindRates`, `src/platform/usage.ts`; Platform › Usage › Suggestions taken)
+
+Whether a kind is any good is what people DO with it, so `GET /api/platform/usage` carries `ai_kinds` beside
+`ai`: one row per kind over the suggestions CREATED in the window, by the state they are in now — it answers
+"of what we suggested then, how much has been taken". Across every org: this is the platform's view, not an
+org's.
+
+- `accepted` / `dismissed` / `open` / `superseded` per kind, and `accept_rate` = `accepted / (accepted +
+  dismissed)` to three decimals. **`superseded` is never in the rate**: the item moved on (a ticket closed, a
+  proposal was decided) or a newer suggestion replaced it — nobody judged the suggestion.
+- **A rate nobody has decided is `null`, never `0`** (invariant 7; the strip draws "— taken"). A `0` here would
+  read as "everything was dismissed", which is the opposite of "nothing has been decided".
+- Busiest kind first, then by name, so the order is total and the table does not reshuffle between reads.
+- A `state` this build does not know counts toward a kind's weight and toward none of the four buckets.
+- Nothing suggested in the window → the field is LEFT OUT and the screen says "Nothing was suggested in this
+  window", rather than a table of zeros. With no AI on the deployment at all (no `ai` either) the strip is not
+  drawn: nothing could have suggested anything, so Platform › Usage reads exactly as it did before #158.
+- Tests: `test/ai-kind-rates.test.ts` (the fold and the route), `test/render.platform.test.ts` (the strip).
+
+What #158 still leaves for later: feedback as data per ORG (this is the platform's view), and the accept rate
+beside a kind's own eval score.
 
 ## Cost (measured per call; activity assumed)
 

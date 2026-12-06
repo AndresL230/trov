@@ -47,7 +47,7 @@ describe("the list", () => {
     const ctx = await admin();
     expect(await addTag(ctx, { name: " Customer Success ", description: "  What   customers ask for ", color: "ochre" })).toEqual({ name: "customer-success" });
     const t = (await listTags(ctx)).tags.find((x) => x.name === "customer-success");
-    expect(t).toMatchObject({ description: "What customers ask for", color: "ochre", starter: false, retired: false, counts: { feed: 0, doc: 0, adr: 0 } });
+    expect(t).toMatchObject({ description: "What customers ask for", color: "ochre", starter: false, retired: false, counts: { feed: 0, doc: 0, adr: 0, artifact: 0 } });
     expect(await audit()).toEqual([{ actor: OWNER, action: "tag.add", target: "customer-success", detail: "{}" }]);
 
     expect(await code(addTag(ctx, { name: "customer success" }))).toBe("tag_exists");
@@ -68,7 +68,7 @@ describe("the list", () => {
     expect(await feedTags(b)).toEqual(["identity"]);
     expect(await names()).toEqual(["identity", "architecture", "infra", "api", "ui", "data"]);
     const t = (await listTags(ctx)).tags[0];
-    expect(t).toMatchObject({ name: "identity", description: "Who you are", color: "moss", starter: true, counts: { feed: 2, doc: 0, adr: 0 } });
+    expect(t).toMatchObject({ name: "identity", description: "Who you are", color: "moss", starter: true, counts: { feed: 2, doc: 0, adr: 0, artifact: 0 } });
     expect((await get_feed(systemCtx(), { tags: ["identity"] })).length).toBe(2);
     expect((await get_feed(systemCtx(), { tags: ["auth"] })).length).toBe(0);
     expect((await audit()).map((r) => [r.action, r.target, r.detail])).toEqual([
@@ -91,7 +91,7 @@ describe("the list", () => {
     expect(await feedTags(both)).toEqual(["auth"]);
     expect(await feedTags(one)).toEqual(["auth"]);
     const list = await listTags(ctx);
-    expect(list.tags.find((t) => t.name === "login")).toMatchObject({ retired: true, counts: { feed: 0, doc: 0, adr: 0 } });
+    expect(list.tags.find((t) => t.name === "login")).toMatchObject({ retired: true, counts: { feed: 0, doc: 0, adr: 0, artifact: 0 } });
     expect(list.used).toBe(6); // the merged tag no longer counts
     expect(await first<{ merged_into: string }>(env.DB, `SELECT merged_into FROM org_tags WHERE org_id = ? AND name = 'login'`, ORG_A)).toEqual({ merged_into: "auth" });
     expect((await audit()).at(-1)).toMatchObject({ action: "tag.merge", target: "login", detail: JSON.stringify({ into: "auth", moved: 2 }) });
@@ -177,8 +177,8 @@ describe("suggestions", () => {
     await seed();
     const { suggestions } = await listTags(await admin());
     expect(suggestions.map(({ name, counts, uses, by, similar }) => ({ name, counts, uses, by, similar }))).toEqual([
-      { name: "billing", counts: { feed: 2, doc: 0, adr: 0 }, uses: 2, by: ["casey", OWNER], similar: null },
-      { name: "authn", counts: { feed: 1, doc: 0, adr: 0 }, uses: 1, by: [OWNER], similar: "auth" },
+      { name: "billing", counts: { feed: 2, doc: 0, adr: 0, artifact: 0 }, uses: 2, by: ["casey", OWNER], similar: null },
+      { name: "authn", counts: { feed: 1, doc: 0, adr: 0, artifact: 0 }, uses: 1, by: [OWNER], similar: "auth" },
     ]);
   });
 
@@ -189,7 +189,7 @@ describe("suggestions", () => {
     expect(await feedTags(a)).toEqual(["billing", "ui"]);
     expect(await feedTags(b)).toEqual(["billing"]);
     const list = await listTags(ctx);
-    expect(list.tags.find((t) => t.name === "billing")).toMatchObject({ starter: false, counts: { feed: 2, doc: 0, adr: 0 } });
+    expect(list.tags.find((t) => t.name === "billing")).toMatchObject({ starter: false, counts: { feed: 2, doc: 0, adr: 0, artifact: 0 } });
     expect(list.suggestions.map((s) => s.name)).toEqual(["authn"]);
     expect((await audit()).at(-1)).toMatchObject({ action: "tag.suggestion.accept", target: "billing", detail: JSON.stringify({ uses: 2 }) });
     expect(await code(resolveSuggestion(ctx, "billing", { resolution: "accept" }))).toBe("not_found"); // settled
@@ -256,7 +256,7 @@ describe("a tag's page and an item's tags", () => {
     expect(await code(setItemTags(member, "ticket", "1", ["auth"]))).toBe("invalid");
 
     const page = (await tagPage(ctx, "auth")) as TagPageDTO;
-    expect(page.tag).toMatchObject({ name: "auth", counts: { feed: 1, doc: 1, adr: 1 } });
+    expect(page.tag).toMatchObject({ name: "auth", counts: { feed: 1, doc: 1, adr: 1, artifact: 0 } });
     expect(page.items.feed).toEqual([{ type: "feed", id: String(f), title: "Sign-in fixed", note: "People with two accounts get in.", by: "casey", at: expect.any(String), tags: ["ui"] }]);
     expect(page.items.doc).toEqual([{ type: "doc", id: "how-sign-in-works", title: "How sign-in works", note: "reference", by: OWNER, at: "2026-10-01T00:00:00Z", tags: [] }]);
     expect(page.items.adr).toMatchObject([{ type: "adr", id: String(adr), title: "Sessions live in a cookie", note: "draft", tags: ["data"] }]);
@@ -278,7 +278,7 @@ describe("a tag's page and an item's tags", () => {
     expect(((await tagPage(systemCtx(ORG_B), "auth")) as TagPageDTO).jev_added).toBe(0);
     expect(await tagPage(ctx, "nope")).toBeNull();
     // Another org's page of the same starter tag is empty.
-    expect(((await tagPage(systemCtx(ORG_B), "auth")) as TagPageDTO).tag.counts).toEqual({ feed: 0, doc: 0, adr: 0 });
+    expect(((await tagPage(systemCtx(ORG_B), "auth")) as TagPageDTO).tag.counts).toEqual({ feed: 0, doc: 0, adr: 0, artifact: 0 });
 
     // Replacing an item's tags removes the ones left out.
     expect(await setItemTags(member, "adr", String(adr), [])).toEqual([]);

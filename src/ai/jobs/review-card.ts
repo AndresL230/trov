@@ -6,7 +6,7 @@
 // and `routine` writes nothing at all (the card shows nothing). The reason is the item's OWN words (the lines it
 // removes and adds, the decision it records) and, for "contradicts a doc" / "changes a decision", the related live
 // doc or ratified decision the full-text index found — cited, never written by the model.
-import type { AiCite } from "@shared/ai-core";
+import type { AiCite, AiSuggestion } from "@shared/ai-core";
 import type { JevAnswer } from "../client";
 import type { JevRequest } from "../jobs";
 import { excerptOf, quoted } from "./text";
@@ -29,6 +29,31 @@ export const RISK_CRITERIA: Record<ReviewRisk, string> = {
   process: "It changes how people work: a workflow, a step, a policy, who does what or when",
   routine: "Routine: it adds detail, documents something new, or fixes wording, without changing what was agreed",
 };
+
+/**
+ * How a row sorts under Review's `risk` order (#160): the lower the number, the sooner it is shown. The order of
+ * `REVIEW_RISKS` IS the order of risk, so the rank is its index; anything else — no suggestion at all, a
+ * `routine` verdict (which stores nothing), a value from a later build — ranks last, together and unranked.
+ *
+ * Pure, and it reads only the value a `review.risk` suggestion carries, so a row whose suggestions failed to
+ * load simply ranks last and the queue keeps its plain order (invariant 7: a read that degrades, degrades).
+ */
+export function reviewRiskRank(ai: AiSuggestion[] | undefined): number {
+  const last = REVIEW_RISKS.length; // past `routine`: unranked
+  const risk = ai?.find((s) => s.kind === "review.risk")?.value;
+  const name = typeof risk === "object" && risk !== null && "risk" in risk ? (risk as { risk: unknown }).risk : undefined;
+  const at = REVIEW_RISKS.indexOf(name as ReviewRisk);
+  // `routine` is not a rank of its own: it says nothing was changed, never that the item is safe to skip.
+  return at < 0 || name === "routine" ? last : at;
+}
+
+/** Stable: the rows in risk order, each rank keeping the queue's own order inside it. */
+export function byReviewRisk<T extends { ai?: AiSuggestion[] }>(rows: T[]): T[] {
+  return rows
+    .map((row, i) => ({ row, i, rank: reviewRiskRank(row.ai) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map(({ row }) => row);
+}
 
 export interface RelatedDoc { slug: string; title: string; snippet: string | null }
 export interface RelatedDecision { id: number; title: string; snippet: string | null }

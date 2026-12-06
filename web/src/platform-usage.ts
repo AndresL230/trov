@@ -107,6 +107,34 @@ export function aiFigures(a: AiUsage): string {
   const opt = (label: string, v: number | undefined) => (v !== undefined ? FIGURE(label, formatNumber(v)) : "");
   return `${opt("Runs", a.runs)}${opt("Failed", a.failed)}${opt("Capped", a.capped)}${opt("Tokens in", a.tokensIn)}${opt("Tokens out", a.tokensOut)}${opt("Cached", a.tokensCached)}${opt("Sift checks", a.jevChecks)}${opt("Sift tokens in", a.jevTokensIn)}${opt("Sift tokens out", a.jevTokensOut)}`;
 }
+/**
+ * What people did with what Trov suggested, per kind (#158) — one row per kind, busiest first, under the AI
+ * figures. The point of the strip is the rate: a kind nobody accepts is a kind to fix or drop.
+ *
+ * A rate nobody has decided yet is "—", never 0% (invariant 7: unknown is not a number). `Superseded` is shown
+ * apart from the rate because the item moved on rather than anyone judging the suggestion. With nothing
+ * suggested in the window the read carries no `ai_kinds` at all and this draws a sentence, not a table of zeros.
+ */
+export function aiKindsStrip(u: PlatformUsageResponse): string {
+  // Only where there IS AI on this deployment: `ai` absent means no provider key, so there is nothing to have
+  // suggested anything and the strip would be noise (the read then draws exactly what it drew before #158).
+  if (!u.ai && !u.ai_kinds) return "";
+  const rows = u.ai_kinds ?? [];
+  const cell = (v: string) => `<span style="font-variant-numeric:tabular-nums">${esc(v)}</span>`;
+  const body = rows.length
+    ? rows.map((k) => `<div data-usage-kind="${attr(k.kind)}" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px">
+        <span style="font-family:var(--code);font-size:11.5px;color:var(--fg-70);min-width:170px">${esc(k.kind)}</span>
+        ${cell(`${formatNumber(k.accepted)} accepted`)}${cell(`${formatNumber(k.dismissed)} dismissed`)}
+        ${cell(k.accept_rate === null ? "— taken" : `${Math.round(k.accept_rate * 100)}% taken`)}
+        ${k.open ? cell(`${formatNumber(k.open)} waiting`) : ""}${k.superseded ? cell(`${formatNumber(k.superseded)} superseded`) : ""}
+      </div>`).join("")
+    : `<span>Nothing was suggested in this window.</span>`;
+  return `<div data-usage-kinds="totals" style="display:flex;flex-direction:column;gap:7px;padding:12px 20px;border-top:1px solid var(--border);${QUIET}">
+      <span style="${LABEL}">Suggestions taken</span>${body}
+      ${rows.length ? `<span>last ${u.days} days, all organizations &middot; a rate is over the ones somebody decided</span>` : ""}
+    </div>`;
+}
+
 /** The line's label: "AI runs" — or "Sift" when only TypeSafe AI's figures are there (no Anthropic key). */
 export const aiLabel = (a: AiUsage): string => (a.runs === undefined ? "Sift" : "AI runs");
 /** The AI runs line under the summaries line — only when the read carries `ai`. */
@@ -262,5 +290,5 @@ export function usageView(p: UsageProps): string {
   const ai = u.ai ? `<div data-usage-ai="totals" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:12px 20px;border-top:1px solid var(--border);${QUIET}">
       <span style="${LABEL}">${aiLabel(u.ai)}</span>${aiFigures(u.ai)}<span>last ${u.days} days, all organizations</span>
     </div>` : "";
-  return `${head}<div${surface("overflow:hidden", { cls: `plat-cq${p.status === "loading" ? " plat-busy" : ""}` })}>${top}${summaries}${ai}</div>${empty}${table}`;
+  return `${head}<div${surface("overflow:hidden", { cls: `plat-cq${p.status === "loading" ? " plat-busy" : ""}` })}>${top}${summaries}${ai}${aiKindsStrip(u)}</div>${empty}${table}`;
 }

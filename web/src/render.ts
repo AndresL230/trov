@@ -104,7 +104,7 @@ import { PLUGIN_INSTALL, browserConnectCommand, connectSteps, copyBox, mcpCode, 
 import { welcomeView, welcomeOverlays, initialWelcomeUi, type WelcomeProps, type WelcomeUi } from "./welcome";
 import { initialSyncUi, syncOverlay, syncRepoLabel, syncSlot, type SyncProps, type SyncUi } from "./sync";
 import { previewBanner, previewState, type PreviewMode } from "./preview";
-import { aiItemRef, type FeedImportanceFilter, type FeedOrder } from "@shared/ai-core";
+import { aiItemRef, type FeedImportanceFilter, type FeedOrder, type ReviewOrder } from "@shared/ai-core";
 import { initialAiUi, aiIsHidden, aiFeedTip, aiFromLine, aiWrongBtn, aiRatingWrongBtn, aiFeedback, aiHiddenKey, aiLeavingT, aiLeave, aiLeaving, AI_NOTE_LEAVING, AI_EXIT_MS, type AiUi } from "./ai-ui";
 import { planNarrativeBox, roadmapTrovButton, roadmapTrovCount, roadmapTrovDialog } from "./roadmap-ai";
 import { aiFilterLine, aiFilterMenuTop, initialAiFilterUi, type AiFilterUi } from "./ai-filter";
@@ -352,6 +352,10 @@ export interface AppState {
   /** Review's view: its queue ("queue", `#review`) or Unplaced ("unplaced", `#review/unplaced`) — ONE screen, the
    *  header's To review / Unplaced switch moving between them in place (web-ui.md › A row leaving a list). */
   reviewView: ReviewView;
+  /** Review's order (#160): `queue` is the plain one, `risk` leads with what `review.risk` labelled. */
+  reviewOrder: ReviewOrder;
+  /** The Review header's Order menu, open. */
+  reviewOrderOpen: boolean;
   reviewFilter: ReviewFilter;
   reviewSel: string | null;
   reviewDiffView: DiffViewMode;
@@ -686,7 +690,7 @@ export function initialState(): AppState {
     needsTriage: { status: "idle", data: [] },
     identityTasks: { status: "idle", data: [] },
     identityDiscarded: [], identityShowDiscarded: false,
-    reviewView: "queue", reviewFilter: "all", reviewSel: null, reviewDiffView: "unified", reviewLeaving: {}, reviewGroupsOpen: {}, reviewGroupTotals: {}, reviewGroupPages: {}, reviewGroupReject: null,
+    reviewView: "queue", reviewOrder: "queue", reviewOrderOpen: false, reviewFilter: "all", reviewSel: null, reviewDiffView: "unified", reviewLeaving: {}, reviewGroupsOpen: {}, reviewGroupTotals: {}, reviewGroupPages: {}, reviewGroupReject: null,
     assignOpen: null, assignKind: null, assignSection: null, assignSpace: null, assignTags: [], unplacedLeaving: {},
     mapConfirm: null,
     mapPicks: {},
@@ -1229,7 +1233,14 @@ function header(s: AppState): string {
   })}
     <button data-act="newTicket" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Submit a ticket</button>` : "";
 
-  const triageControls = s.screen === "review" ? triageSwitch(s) : "";
+  // Review: the To review / Unplaced switch, and — on the queue only — the Order menu (#160). Unplaced has no
+  // risk to order by, so the menu is not drawn there; nor is it drawn until a loaded item actually carries a
+  // suggestion (`reviewHasAi`, the Feed Source switch's own rule): a control that cannot change the order is
+  // not offered, and a queue with nothing labelled renders exactly what it did before the kind existed.
+  const reviewMenu = s.screen === "review" && s.reviewView === "queue" && reviewHasAi(s) ? reviewOrderMenu(s) : null;
+  const triageControls = s.screen === "review"
+    ? `${triageSwitch(s)}${reviewMenu ? `<div style="position:relative;display:flex;align-items:stretch;height:32px">${filterMenuBackdrop(reviewMenu)}${filterMenu(reviewMenu)}</div>` : ""}`
+    : "";
 
   const themeBtn = `<button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
       ${dark
@@ -1464,6 +1475,34 @@ const RANGE_MS: Record<string, number> = { "24h": 86_400_000, "7d": 7 * 86_400_0
 export function feedRows(s: AppState, now = Date.now()): FeedRow[] {
   const span = RANGE_MS[s.feedRange];
   return span ? s.feed.data.filter((e) => now - Date.parse(e.created_at) <= span) : s.feed.data;
+}
+
+/**
+ * Review's Order menu (#160): one group, two options. Risk order leads with what a `review.risk` suggestion
+ * labelled — changes a decision, contradicts a doc, changes a process — and leaves the rest in the queue's own
+ * order. The sentence under it says what trailing means, because `routine` writes no suggestion at all: an item
+ * at the bottom is one nothing was said about, not one judged safe to skip.
+ *
+ * It is an ORDER, not a filter: nothing is hidden, so the Filter button carries no count (`activeCount: 0`).
+ */
+/** Does a loaded proposal or draft decision carry a suggestion? The Order menu is drawn only then. */
+export function reviewHasAi(s: Pick<AppState, "proposals" | "draftAdrs">): boolean {
+  const some = (rows: { ai?: unknown[] }[]) => rows.some((r) => (r.ai?.length ?? 0) > 0);
+  return some(s.proposals.data) || some(s.draftAdrs.data);
+}
+
+function reviewOrderMenu(s: AppState): FilterMenuProps {
+  return {
+    id: "review-order", open: s.reviewOrderOpen, opening: s.fmOpening === "review-order", cat: "order", activeCount: 0,
+    showLabel: "Done", clearAct: "", align: "right", ariaLabel: "Order the review queue", standalone: true,
+    groups: [{
+      key: "order", label: "Order", value: s.reviewOrder, none: "queue",
+      options: [
+        { v: "queue", l: "Queue order", act: "setReviewOrder", arg: "queue" },
+        { v: "risk", l: "Riskiest first", act: "setReviewOrder", arg: "risk" },
+      ],
+    }],
+  };
 }
 
 /** The Feed's Filter menu. Counts only on Time — the one group narrowed client-side,
