@@ -106,9 +106,8 @@ export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 export const RELEASES: Release[] = [
   // The security audit's fixes: one PR (#235), two migrations.
   {
-    version: "Unreleased",
+    version: "0.20",
     date: "2026-12-06",
-    unreleased: true,
     title: "Filter and order the Feed by importance",
     headline: "The Feed can now show only what Sift rated notable or breaking, and lead with it.",
     highlights: [
@@ -120,17 +119,22 @@ export const RELEASES: Release[] = [
     headsUp: [
       "Ordering by importance is not a to-do list: most entries are unrated, and an unrated entry is unknown rather than unimportant. Clearing the filters leaves the order as you set it.",
     ],
+    ops: [
+      "Publish the Trov plugin 0.13.0: a linked coding session's `link` skill also checks a link for new notes as a reply ends.",
+    ],
     patches: {
       added: [
         "Feed: filter by importance \u2014 notable or breaking, or breaking only (#237)",
         "Feed: order by importance, leading with breaking and notable entries (#237)",
         "Platform \u203a Usage: how many of Trov's suggestions people took, per kind (#239)",
       ],
-      changed: [],
+      changed: [
+        "A linked coding session reads new notes on a link as it finishes a reply, not only at your next prompt (#238)",
+      ],
       fixed: [],
       removed: [],
     },
-    prs: [237, 239],
+    prs: [237, 238, 239],
   },
   {
     version: "0.19",
