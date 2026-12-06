@@ -104,7 +104,7 @@ import { PLUGIN_INSTALL, browserConnectCommand, connectSteps, copyBox, mcpCode, 
 import { welcomeView, welcomeOverlays, initialWelcomeUi, type WelcomeProps, type WelcomeUi } from "./welcome";
 import { initialSyncUi, syncOverlay, syncRepoLabel, syncSlot, type SyncProps, type SyncUi } from "./sync";
 import { previewBanner, previewState, type PreviewMode } from "./preview";
-import { aiItemRef } from "@shared/ai-core";
+import { aiItemRef, type FeedImportanceFilter, type FeedOrder } from "@shared/ai-core";
 import { initialAiUi, aiIsHidden, aiFeedTip, aiFromLine, aiWrongBtn, aiRatingWrongBtn, aiFeedback, aiHiddenKey, aiLeavingT, aiLeave, aiLeaving, AI_NOTE_LEAVING, AI_EXIT_MS, type AiUi } from "./ai-ui";
 import { planNarrativeBox, roadmapTrovButton, roadmapTrovCount, roadmapTrovDialog } from "./roadmap-ai";
 import { aiFilterLine, aiFilterMenuTop, initialAiFilterUi, type AiFilterUi } from "./ai-filter";
@@ -281,6 +281,9 @@ export interface AppState {
   feedFilterCat: FeedFilterCat;
   feedTag: string;
   feedRange: string;
+  /** The Feed's Importance filter and order (#164): both server-side, both over the ratings Sift wrote. */
+  feedImportance: FeedImportanceFilter;
+  feedOrder: FeedOrder;
   feed: Loadable<FeedRow[]>;
   feedAuthors: string[];
   /** The Feed aside's "This week" (`GET /feed/stats`): the WHOLE team's last 7 days,
@@ -644,6 +647,7 @@ export function initialState(): AppState {
     repoTab: "overview", repoRange: "7d", repoProductEnv: null, repoDriftOpen: false, repoFetchedAt: null, repoSample: false, repoPoll: null,
     repoSlug: null, repoApp: null, repoGroup: null, repoGroupFlipped: false, repoScenario: { key: "A", variant: "" }, repoOpen: new Set<string>(), repoAttentionOpen: false, rmTrovOpen: false, rmRise: null,
     feedView: "reading", feedFilterOpen: false, feedFilterCat: "author", feedAuthor: "all", feedTag: "all", feedRange: "all",
+    feedImportance: "all", feedOrder: "recent",
     feed: { status: "idle", data: [] },
     mywork: { status: "idle", data: null },
     home: initialHomeUi(),
@@ -1451,8 +1455,8 @@ function feedBody(body: string | null): string {
 }
 
 export type FeedView = "reading" | "agents";
-export type FeedFilterCat = "author" | "tag" | "range";
-export const FEED_FILTER_CATS: readonly FeedFilterCat[] = ["author", "tag", "range"];
+export type FeedFilterCat = "author" | "tag" | "range" | "importance" | "order";
+export const FEED_FILTER_CATS: readonly FeedFilterCat[] = ["author", "tag", "range", "importance", "order"];
 const FEED_RANGES: [string, string][] = [["all", "All time"], ["24h", "Last 24 hours"], ["7d", "Last 7 days"]];
 const RANGE_MS: Record<string, number> = { "24h": 86_400_000, "7d": 7 * 86_400_000 };
 
@@ -1466,7 +1470,9 @@ export function feedRows(s: AppState, now = Date.now()): FeedRow[] {
  *  counted over what the server returned; author/tag counts would lie once filtered. */
 function feedFilterMenu(s: AppState): FilterMenuProps {
   const shown = feedRows(s).length;
-  const active = (s.feedAuthor !== "all" ? 1 : 0) + (s.feedTag !== "all" ? 1 : 0) + (s.feedRange !== "all" ? 1 : 0);
+  // The order is not a filter: it hides nothing, so it is not counted among the active ones.
+  const active = (s.feedAuthor !== "all" ? 1 : 0) + (s.feedTag !== "all" ? 1 : 0) + (s.feedRange !== "all" ? 1 : 0)
+    + (s.feedImportance !== "all" ? 1 : 0);
   const now = Date.now();
   return {
     id: "feed", open: s.feedFilterOpen, opening: s.fmOpening === "feed", cat: s.feedFilterCat, activeCount: active,
@@ -1493,6 +1499,26 @@ function feedFilterMenu(s: AppState): FilterMenuProps {
           v, l, act: "setRange", arg: v,
           n: RANGE_MS[v] ? s.feed.data.filter((e) => now - Date.parse(e.created_at) <= RANGE_MS[v]).length : s.feed.data.length,
         })),
+      },
+      // Importance (#164). Sift's ratings, so each option but "All" shows ONLY rated entries — an unrated entry is
+      // not routine, it is unknown, and no option here pretends otherwise. No counts: the server does the narrowing,
+      // and a count over the page in hand would be wrong the moment it is applied (as with author and tag).
+      {
+        key: "importance", label: "Importance", value: s.feedImportance, none: "all",
+        options: [
+          { v: "all", l: "Everything", act: "setFeedImportance", arg: "all" },
+          { v: "notable", l: "Notable or breaking", act: "setFeedImportance", arg: "notable" },
+          { v: "breaking", l: "Breaking only", act: "setFeedImportance", arg: "breaking" },
+        ],
+      },
+      // The order. "Breaking and notable first" says exactly what it does: routine and unrated stay together
+      // after them, in time order, because nothing knows where an unrated entry belongs.
+      {
+        key: "order", label: "Order", value: s.feedOrder, none: "recent",
+        options: [
+          { v: "recent", l: "Newest first", act: "setFeedOrder", arg: "recent" },
+          { v: "importance", l: "Breaking and notable first", act: "setFeedOrder", arg: "importance" },
+        ],
       },
     ],
   };

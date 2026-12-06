@@ -1,6 +1,6 @@
 import type { DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, FeedRow, AdrRow, NeedsTriageRow, SprintRow, PlanRow, EventRow, IdentityTaskRow, TicketRow, TicketLinkRow, TicketCommentRow, TicketEventRow } from "@shared/rows";
 import { tagsOfItems } from "./tags";
-import { isFeedImportance, type FeedImportance } from "@shared/ai-core";
+import { isFeedImportance, type FeedImportance, type FeedOrder } from "@shared/ai-core";
 import { withAiMeta, type FeedDbRow } from "./feed-ai";
 import { extractOutline } from "@shared/doc-outline";
 import { resolveSpaceAlias, type DocPageDTO } from "@shared/docs-core";
@@ -127,6 +127,14 @@ export interface FeedFilter {
    *  IN SQL, before the LIMIT, so a page is never short (owner ruling Q28). The record stays; for them only. Never
    *  from a client: each caller sets it to its own authenticated person. */
   viewer?: string | null;
+  /** Only entries RATED one of these (#164; `feed.importance`, 0060_ai_importance). An unrated entry has no rating,
+   *  so it is never matched by any of them — asking for `routine` does NOT return the unrated. An empty array or
+   *  omitted means no narrowing at all (`importancesFor`, `shared/ai-core.ts`). */
+  importance?: FeedImportance[];
+  /** `recent` (the default, and what the Feed has always done): newest first. `importance`: the rated ones lead —
+   *  breaking, then notable — and routine and unrated alike follow in time order, together and unranked. Either
+   *  way the tiebreak is time, so the order is total and a page never shuffles between reads. */
+  order?: FeedOrder;
 }
 
 export async function get_feed(ctx: TenantContext, filter: FeedFilter = {}): Promise<FeedRow[]> {
@@ -150,6 +158,12 @@ export async function get_feed(ctx: TenantContext, filter: FeedFilter = {}): Pro
     clauses.push(`NOT (f.origin = 'ai' AND EXISTS (SELECT 1 FROM ai_feedback a WHERE a.org_id = f.org_id AND a.handle = ? AND a.item_type = 'feed' AND a.item_ref = CAST(f.id AS TEXT)))`);
     params.push(filter.viewer);
   }
+  // A rating is a record Sift wrote, so this reads the column and nothing else: it works the same with the org's
+  // AI switch off or no key (owner ruling Q32), exactly as the Feed's mark does.
+  if (filter.importance && filter.importance.length > 0) {
+    clauses.push(`f.importance IN (${filter.importance.map(() => "?").join(", ")})`);
+    params.push(...filter.importance);
+  }
   if (filter.tags && filter.tags.length > 0) {
     const placeholders = filter.tags.map(() => "?").join(", ");
     join = `JOIN entry_tags et ON et.org_id = ? AND et.entry_type = 'feed'
@@ -160,10 +174,16 @@ export async function get_feed(ctx: TenantContext, filter: FeedFilter = {}): Pro
   // Clamp to a safe integer; interpolated (not bound) because SQLite rejects bound LIMIT in some drivers.
   const limit = Math.trunc(Math.min(Math.max(filter.limit ?? 50, 1), 500));
 
+  // `importance` leads with what is rated and leaves routine AND unrated together at the end (both fall to 2):
+  // nothing pretends to know where an unrated entry belongs. Time is still the tiebreak, so the order is total.
+  const order = filter.order === "importance"
+    ? `CASE f.importance WHEN 'breaking' THEN 0 WHEN 'notable' THEN 1 ELSE 2 END, f.created_at DESC, f.id DESC`
+    : `f.created_at DESC, f.id DESC`;
+
   const rows = await all<FeedDbRow>(
     ctx,
     `SELECT DISTINCT f.* FROM feed f ${join} WHERE f.org_id = ?${clauses.map((c) => ` AND ${c}`).join("")}
-      ORDER BY f.created_at DESC, f.id DESC LIMIT ${limit}`,
+      ORDER BY ${order} LIMIT ${limit}`,
     ...joinParams,
     ...params
   );

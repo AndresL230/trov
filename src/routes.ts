@@ -84,6 +84,7 @@ import { repoSettingsApp } from "./repo/settings-routes";
 import { sandboxesApp } from "./sandboxes/routes";
 import { aiPreviewShown, previewFeedRows, withPreviewFeed, withPreviewRoadmap } from "./ai/preview";
 import { aiSwitchOn } from "./data/ai-cards";
+import { importancesFor, isFeedImportanceFilter, isFeedOrder } from "@shared/ai-core";
 import { roadmapForPerson } from "./data/org-insights";
 import { withReviewSuggestions, withTicketSuggestions, withUnplacedSuggestions } from "./ai/attach";
 import { readRepoState } from "./tools/repo-state";
@@ -306,6 +307,11 @@ tenant.get("/doc/:slug/versions/:version", async (c) => {
 tenant.get("/feed", async (c) => {
   const tags = c.req.query("tags");
   const limit = c.req.query("limit");
+  // Importance (#164): the filter narrows to what Sift RATED (`notable` means notable or breaking) and the order
+  // leads with it; both are a plain column read, so they work with the AI switch off (a rating is a record, Q32).
+  // A value that is not one of ours is ignored rather than refused — the Feed still draws, in its plain order.
+  const want = c.req.query("importance");
+  const asked = c.req.query("order");
   const filter = {
     author: c.req.query("author"),
     // `about=1` with an author: also Trov's digests whose subject is that person (My Work › Your sessions, Q30).
@@ -313,6 +319,8 @@ tenant.get("/feed", async (c) => {
     tags: tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : undefined,
     since: c.req.query("since"),
     limit: limit ? Number(limit) : undefined,
+    importance: isFeedImportanceFilter(want) ? (importancesFor(want) ?? undefined) : undefined,
+    order: isFeedOrder(asked) ? asked : undefined,
   };
   // An entry written by Trov carries `ai` (shared/rows.ts, 0061_ai_digests). One this person flagged "Wrong?" is
   // hidden for them (and only them); the record stays. Under `wrangler dev` with LOCAL_AI_PREVIEW the sample entries

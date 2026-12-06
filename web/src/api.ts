@@ -191,8 +191,9 @@ const postJson = <T>(path: string, body: unknown = {}): Promise<T> => writeJson<
 const putJson = <T>(path: string, body: unknown = {}): Promise<T> => writeJson<T>("PUT", path, body);
 
 // ── reads ────────────────────────────────────────────────────────────────────
-/** `about`: with `author`, also the digests Trov wrote about that person (My Work › Your sessions, Q30). */
-export interface FeedQuery { author?: string; about?: boolean; tags?: string[]; limit?: number; }
+/** `about`: with `author`, also the digests Trov wrote about that person (My Work › Your sessions, Q30).
+ *  `importance` narrows to what Sift rated (`notable` = notable or breaking) and `order` leads with it (#164). */
+export interface FeedQuery { author?: string; about?: boolean; tags?: string[]; limit?: number; importance?: FeedImportanceFilter; order?: FeedOrder }
 export function getFeed(q: FeedQuery = {}): Promise<FeedRow[]> { return getFeedPage(q).then((r) => r.feed); }
 /** The Feed's page with `aiOff`: true when it holds an entry Trov wrote but Trov writes no new ones (the org's switch
  *  off, or no key) — the one-time "Trov now writes entries…" note is then not said (Q29). */
@@ -202,6 +203,8 @@ export function getFeedPage(q: FeedQuery = {}): Promise<{ feed: FeedRow[]; aiOff
   if (q.author && q.about) p.set("about", "1");
   if (q.tags && q.tags.length) p.set("tags", q.tags.join(","));
   if (q.limit) p.set("limit", String(q.limit));
+  if (q.importance && q.importance !== "all") p.set("importance", q.importance);
+  if (q.order && q.order !== "recent") p.set("order", q.order);
   const qs = p.toString();
   return getJson<{ feed: FeedRow[]; aiOff?: boolean }>(`/feed${qs ? `?${qs}` : ""}`).then((r) => ({ feed: r.feed, aiOff: r.aiOff === true }));
 }
@@ -385,7 +388,7 @@ import type * as IntT from "@shared/integrations";
 import type { BillingCheckoutRequest, BillingCheckoutResponse, BillingConfigResponse, BillingStatusResponse, PurchasablePlan } from "@shared/billing";
 import type * as GhT from "@shared/github-app";
 import type { AskFlag } from "@shared/ai-ask-core";
-import { AI_ROUTES, type AiAcceptBody, type AiFeedbackBody, type AiSettings, type AiSettingsPut, type AiPlanDrift, type AiSuggestion } from "@shared/ai-core";
+import { AI_ROUTES, type AiAcceptBody, type AiFeedbackBody, type AiSettings, type AiSettingsPut, type AiPlanDrift, type AiSuggestion, type FeedImportanceFilter, type FeedOrder } from "@shared/ai-core";
 import { AI_FILTER_ROUTE, type AiFilterAnswer, type AiFilterBody } from "@shared/ai-filter-core";
 import { ASK_ROUTES, type AskSettings, type AskSettingsPut, type AskState } from "@shared/ai-ask-core";
 import type * as TagT from "@shared/tags-core";

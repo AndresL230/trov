@@ -16,6 +16,7 @@ import { syncTabBars, onTabBarKey } from "./tabs";
 import { syncFavicon } from "./favicon";
 import { MW_REPO_TABS, handoffsForMe, type MwRepoTab } from "./mywork";
 import type { SidebarBadges } from "@shared/badges";
+import { isFeedImportanceFilter, isFeedOrder } from "@shared/ai-core";
 import {
   render, initialState, reviewProps, maintenanceProps, railCollapsed, spaceName, liveSpaces, paneSpaceSlug, HAPPENINGS_LIMIT, browserConnectCommand, PLUGIN_INSTALL, viewerIsAdmin, syncPropsOf, repoProps,
   FEED_FILTER_CATS, type AppState, type Screen, type FeedFilterCat, type ToastAction,
@@ -1453,13 +1454,14 @@ function loadFeed(): void {
   rerender();
   const author = state.feedAuthor !== "all" ? state.feedAuthor : undefined;
   const tags = state.feedTag !== "all" ? [state.feedTag] : undefined;
-  getFeedPage({ author, tags })
+  getFeedPage({ author, tags, importance: state.feedImportance, order: state.feedOrder })
     .then(({ feed: rows, aiOff }) => {
       if (seq !== feedSeq) return;
       state.feed = { status: "ok", data: rows };
       state.ai.feedAiOff = aiOff;
-      // Capture the author chip set only from the unfiltered view, so filtering doesn't shrink it.
-      if (!author && !tags) state.feedAuthors = [...new Set(rows.map((r) => r.author))];
+      // Capture the author chip set only from the unfiltered view, so filtering doesn't shrink it (the importance
+      // filter narrows the rows the same way, so it counts as filtered too; the order does not).
+      if (!author && !tags && state.feedImportance === "all") state.feedAuthors = [...new Set(rows.map((r) => r.author))];
       rerenderSoon();
     })
     .catch((e) => {
@@ -4221,10 +4223,23 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       break;
     case "setAuthor": state.feedAuthor = arg ?? "all"; loadFeed(); return;
     case "setTag": state.feedTag = arg ?? value ?? "all"; loadFeed(); return;
+    // Importance and order (#164): both are the server's, so both refetch. A value that is not one of ours is
+    // ignored — the Feed stays as it is rather than reloading into something nobody asked for.
+    case "setFeedImportance": {
+      const v = arg ?? value;
+      if (!isFeedImportanceFilter(v) || v === state.feedImportance) return;
+      state.feedImportance = v; loadFeed(); return;
+    }
+    case "setFeedOrder": {
+      const v = arg ?? value;
+      if (!isFeedOrder(v) || v === state.feedOrder) return;
+      state.feedOrder = v; loadFeed(); return;
+    }
     case "setRange": state.feedRange = arg ?? value ?? "all"; break;
     case "feedFilterClear": {
-      const refetch = state.feedAuthor !== "all" || state.feedTag !== "all";
-      state.feedAuthor = "all"; state.feedTag = "all"; state.feedRange = "all";
+      // Clear the FILTERS. The order is not one of them — it hides nothing — so it is left as the person set it.
+      const refetch = state.feedAuthor !== "all" || state.feedTag !== "all" || state.feedImportance !== "all";
+      state.feedAuthor = "all"; state.feedTag = "all"; state.feedRange = "all"; state.feedImportance = "all";
       if (refetch) { loadFeed(); return; }
       break;
     }
