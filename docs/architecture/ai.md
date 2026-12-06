@@ -935,6 +935,26 @@ rebuilds them, and `test/ai-evals/digests-grade.ts` grades a Haiku answer raw AN
 `test/ai.roadmap.test.ts` / `test/ai.themes.test.ts`), `filter` (`resolveFilter`'s checks, `test/ai.filter.test.ts`)
 and Ask (`ask.md` › Tests).
 
+## Rates per kind (#158; `aiKindRates`, `src/platform/usage.ts`; Platform › Usage › Suggestions taken)
+
+Whether a kind is any good is what people DO with it, so `GET /api/platform/usage` carries `ai_kinds` beside
+`ai`: one row per kind over the suggestions CREATED in the window, by the state they are in now — it answers
+"of what we suggested then, how much has been taken". Across every org: this is the platform's view, not an
+org's.
+
+- `accepted` / `dismissed` / `open` / `superseded` per kind, and `accept_rate` = `accepted / (accepted +
+  dismissed)` to three decimals. **`superseded` is never in the rate**: the item moved on (a ticket closed, a
+  proposal was decided) or a newer suggestion replaced it — nobody judged the suggestion.
+- **A rate nobody has decided is `null`, never `0`** (invariant 7; the strip draws "— taken"). A `0` here would
+  read as "everything was dismissed", which is the opposite of "nothing has been decided".
+- Busiest kind first, then by name, so the order is total and the table does not reshuffle between reads.
+- A `state` this build does not know counts toward a kind's weight and toward none of the four buckets.
+- Nothing suggested in the window → the field is LEFT OUT and the screen says so, rather than a table of zeros.
+- Tests: `test/ai-kind-rates.test.ts` (the fold and the route), `test/render.platform.test.ts` (the strip).
+
+What #158 still leaves for later: feedback as data per ORG (this is the platform's view), and the accept rate
+beside a kind's own eval score.
+
 ## Cost (measured per call; activity assumed)
 
 **Per call**, from the live eval runs' token counts (averages over each set), at Claude Haiku 5.5's first-party

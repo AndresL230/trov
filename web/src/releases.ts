@@ -115,6 +115,7 @@ export const RELEASES: Release[] = [
       "Filter \u203a Importance: Everything, Notable or breaking, or Breaking only. Each one but the first shows only entries Sift has rated, so an unrated entry is never swept in as routine.",
       "Filter \u203a Order: Newest first, as before, or Breaking and notable first \u2014 which leads with the rated ones and leaves routine and unrated entries together after them, in time order.",
       "Both work with your organization's AI switch off: a rating is a record of what Sift found, not something recomputed when you read it.",
+      "Platform \u203a Usage now shows what people did with each kind of suggestion: accepted, dismissed, and the share that was taken \u2014 or a dash where nobody has decided one yet.",
     ],
     headsUp: [
       "Ordering by importance is not a to-do list: most entries are unrated, and an unrated entry is unknown rather than unimportant. Clearing the filters leaves the order as you set it.",
@@ -123,12 +124,13 @@ export const RELEASES: Release[] = [
       added: [
         "Feed: filter by importance \u2014 notable or breaking, or breaking only (#237)",
         "Feed: order by importance, leading with breaking and notable entries (#237)",
+        "Platform \u203a Usage: how many of Trov's suggestions people took, per kind (#238)",
       ],
       changed: [],
       fixed: [],
       removed: [],
     },
-    prs: [237],
+    prs: [237, 238],
   },
   {
     version: "0.19",

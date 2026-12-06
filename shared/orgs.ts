@@ -1,7 +1,7 @@
 // Orgs, memberships, invites and the superadmin surface (canopy-multitenancy.md §5.3, §5.4) — the ONE
 // contract the Worker and the SPA share. Zod-free: the SPA imports the slug rule and these types as-is.
 import type { PersonColor } from "./rows";
-import type { AiUsage } from "./ai-core";
+import type { AiKindRate, AiUsage } from "./ai-core";
 import { AVATAR_MAX_BYTES, AVATAR_TYPES } from "./people";
 import type { MyGrant, PlanId, PlatformOrgPlan } from "./plans";
 import { SITE_PAGE_SEGMENTS } from "./site-pages";
@@ -417,6 +417,10 @@ export interface PlatformUsageResponse {
   summaries: UsageSummaries;
   /** Every org's AI runs and tokens in the window, summed. */
   ai?: AiUsage;
+  /** What people did with what Trov suggested, per kind, across every org in the window (#158;
+   *  `ai_suggestions`). Busiest kind first. An empty array means nothing was suggested in the window — the
+   *  screen says so rather than drawing a table of zeros. */
+  ai_kinds?: AiKindRate[];
   days: number;
   since: string;       // first day of the window, 'YYYY-MM-DD' (UTC)
   until: string;       // last day (today, UTC)

@@ -164,7 +164,7 @@ decision's number). Tickets, artifacts (`area`) and prompts (free-text tags) are
     and sends nothing with Sift's off); metering is the pass's (`ai_suggest`, `jev_checks`); the reason is the
     item's own words around the tag's (`evidenceOf` over the org's FTS), else Sift's score. Prompt version
     `jev-fit-items-1`. Eval set: `test/ai-evals/tag.fit/`.
-  - Not built: the content-hash cache of #155 and the rates in Platform of #158.
+  - Not built: the content-hash cache of #155. (The rates in Platform of #158 ARE built: `ai.md` › Rates per kind.)
 - Screens: `web-ui.md` › Tags.
 
 **Importance** (`FeedRow.importance?`, `0060_ai_importance`; `ai.md` › Jobs › `feed.importance`): how much an entry

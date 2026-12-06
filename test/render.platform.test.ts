@@ -16,6 +16,7 @@ import {
 } from "../web/src/platform";
 import {
   usageView, orgUsageBlock, sparkPath, sparkline, formatBytes, formatNumber, sortByActivity, noActivity, usageBreakdown,
+  aiKindsStrip,
 } from "../web/src/platform-usage";
 import { sidebarView, navKeyOf, NAV_CLOSED } from "../web/src/sidebar";
 import { render, initialState, type AppState } from "../web/src/render";
@@ -653,5 +654,44 @@ describe("design system and phone layout", () => {
     ].join("");
     expect(all).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(all).not.toMatch(/font-family:(?!var\(--(sans|label|code)\))/);
+  });
+});
+
+// ── Usage › Suggestions taken (#158): accept and dismiss rates per kind ──
+describe("Platform › Usage › Suggestions taken", () => {
+  const base = {
+    summaries_enabled: true, summaries: { attempted: 0, written: 0, failed: 0, capped: 0 },
+    days: 30, since: "2026-11-06", until: "2026-12-06", generated_at: "2026-12-06T00:00:00.000Z",
+    totals: { orgs: 1, suspended_orgs: 0, persons: 1, last_activity_at: null, sizes: {}, activity: {}, series: [] },
+    orgs: [],
+  } as unknown as PlatformUsageResponse;
+
+  it("draws the rate per kind, and a dash where nobody has decided one", () => {
+    const html = aiKindsStrip({ ...base, ai_kinds: [
+      { kind: "ticket.category", accepted: 6, dismissed: 2, open: 3, superseded: 4, accept_rate: 0.75 },
+      { kind: "review.risk", accepted: 0, dismissed: 0, open: 5, superseded: 0, accept_rate: null },
+    ] });
+    expect(html).toContain("Suggestions taken");
+    expect(html).toContain('data-usage-kind="ticket.category"');
+    expect(html).toContain("75% taken");
+    expect(html).toContain("6 accepted");
+    expect(html).toContain("4 superseded");
+    // Nobody has decided a review.risk yet: a dash, and NEVER 0% — unknown is not a number (invariant 7).
+    expect(html).toContain("— taken");
+    expect(html).not.toContain("0% taken");
+    expect(html).toContain("a rate is over the ones somebody decided");
+  });
+
+  it("says nothing was suggested rather than drawing a table of zeros", () => {
+    const html = aiKindsStrip(base);
+    expect(html).toContain("Nothing was suggested in this window.");
+    expect(html).not.toContain("accepted");
+  });
+
+  it("leaves out the counts that are zero, so a row says only what happened", () => {
+    const html = aiKindsStrip({ ...base, ai_kinds: [{ kind: "tag.fit", accepted: 3, dismissed: 0, open: 0, superseded: 0, accept_rate: 1 }] });
+    expect(html).toContain("100% taken");
+    expect(html).not.toContain("waiting");
+    expect(html).not.toContain("superseded");
   });
 });

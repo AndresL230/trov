@@ -13,7 +13,7 @@ import {
   AI_METRIC_GLOB, METRIC_AI_RUN_CAPPED_PREFIX, METRIC_AI_RUN_FAILED_PREFIX, METRIC_AI_RUN_PREFIX,
   METRIC_AI_TOKENS_CACHED, METRIC_AI_TOKENS_IN, METRIC_AI_TOKENS_OUT, METRIC_AI_SUGGEST, METRIC_JEV_TOKENS_IN, METRIC_JEV_TOKENS_OUT,
 } from "../data/meter";
-import type { AiUsage } from "@shared/ai-core";
+import { acceptRate, type AiKindRate, type AiUsage } from "@shared/ai-core";
 import { orgLogoSrc, type OrgUsage, type PlatformUsageResponse, type UsageActivity, type UsageCreated, type UsageDay, type UsageSizes, type UsageSummaries } from "@shared/orgs";
 import { monthStartDay, resolveEntitlements, storedOverrides } from "@shared/plans";
 
@@ -78,6 +78,27 @@ const SUMMARY_FIELD: Record<string, "attempted" | "failed" | "capped" | "chars_i
   [METRIC_SUMMARY_CHARS_IN]: "chars_in", [METRIC_SUMMARY_CHARS_OUT]: "chars_out",
   [METRIC_SUMMARY_TOKENS_IN]: "tokens_in", [METRIC_SUMMARY_TOKENS_OUT]: "tokens_out",
 };
+/**
+ * Accept and dismiss rates per kind (#158), folded from `(kind, state, n)` rows. Busiest kind first — the one
+ * with the most suggestions in the window — then by kind name, so the order is total and the table never
+ * reshuffles between reads. A state this build does not know is counted in the total but in none of the four
+ * buckets: an older row never invents a number here.
+ */
+export function aiKindRates(rows: { kind: string; state: string; n: number }[]): AiKindRate[] {
+  const by = new Map<string, AiKindRate & { total: number }>();
+  for (const r of rows) {
+    const k = by.get(r.kind) ?? { kind: r.kind, accepted: 0, dismissed: 0, open: 0, superseded: 0, accept_rate: null, total: 0 };
+    const n = Number(r.n) || 0;
+    if (r.state === "accepted" || r.state === "dismissed" || r.state === "open" || r.state === "superseded") k[r.state] += n;
+    k.total += n;
+    by.set(r.kind, k);
+  }
+  return [...by.values()]
+    .map((k) => ({ ...k, accept_rate: acceptRate(k.accepted, k.dismissed) }))
+    .sort((a, b) => b.total - a.total || a.kind.localeCompare(b.kind))
+    .map(({ total: _total, ...k }) => k);
+}
+
 // AI runs (docs/architecture/ai.md): `ai_run:*` / `ai_run_failed:*` / `ai_run_capped:*` by prefix, tokens by name.
 // Jev's side (Phase B, per provider): its requests (`ai_suggest` — Sift's and the pass's) and its tokens.
 const zeroAi = (): Required<AiUsage> => ({ runs: 0, failed: 0, capped: 0, tokensIn: 0, tokensOut: 0, tokensCached: 0, jevChecks: 0, jevTokensIn: 0, jevTokensOut: 0 });
@@ -132,6 +153,9 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
     // AI summaries: each org's attempts this CALENDAR MONTH (what its allowance counts), and its plan.
     stmt(p, `SELECT org_id, SUM(count) AS n FROM org_usage_daily WHERE day >= ? AND metric IN ('${METRIC_SUMMARY.pr}', '${METRIC_SUMMARY.issue}') GROUP BY org_id`, monthStartDay(now)),
     stmt(p, `SELECT id AS org_id, plan, plan_overrides FROM orgs`),
+    // What people did with what Trov suggested, per kind (#158). Over the suggestions CREATED in the window, by
+    // the state they are in now, across every org: this is the platform's view of whether a kind is any good.
+    stmt(p, `SELECT kind, state, COUNT(*) AS n FROM ai_suggestions WHERE created_at >= ? GROUP BY kind, state`, sinceIso),
   ];
   const res = await batch<Record<string, unknown>>(p, stmts);
   const rows = <T>(i: number): T[] => (res[i].results ?? []) as T[];
@@ -150,6 +174,7 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
   const monthUsed = byOrg(rows<N>(tail));
   const caps = new Map(rows<{ org_id: string; plan: string; plan_overrides: string }>(tail + 1)
     .map((r) => [r.org_id, resolveEntitlements(r.plan, storedOverrides(r.plan_overrides)).ai_summaries]));
+  const kindRates = aiKindRates(rows<{ kind: string; state: string; n: number }>(tail + 2));
 
   const out: OrgUsage[] = orgs.map((o) => {
     const s = zeroSizes();
@@ -229,6 +254,8 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
   return {
     summaries_enabled: opts.summariesEnabled === true, summaries: tSummaries,
     ...(totalAi ? { ai: totalAi } : {}),
+    // Left out entirely when nothing was suggested in the window: the screen says so rather than drawing zeros.
+    ...(kindRates.length ? { ai_kinds: kindRates } : {}),
     days, since, until, generated_at: now.toISOString(),
     totals: {
       orgs: out.length, suspended_orgs: out.filter((o) => o.status === "suspended").length, persons,
