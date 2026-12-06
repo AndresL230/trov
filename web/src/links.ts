@@ -871,7 +871,7 @@ function joinHint(l: LinkView): string {
   return `<div data-link-join${surface("margin-top:18px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap")}>
       <div style="flex:1 1 320px;min-width:0">
         <div style="font-size:13px;font-weight:500;color:var(--fg)">Your side has no session yet. Tell your agent: <span style="font-family:var(--code);font-size:12.5px">${esc(phrase)}</span></div>
-        <div style="font-size:12px;line-height:1.55;color:var(--fg-55);margin-top:4px">A coding session with the Trov plugin then gets new notes at each prompt and commit. A web chat, such as claude.ai, checks for notes when you ask it to.</div>
+        <div style="font-size:12px;line-height:1.55;color:var(--fg-55);margin-top:4px">A coding session with the Trov plugin then gets new notes at each prompt, at each commit, and as it finishes a reply. A web chat, such as claude.ai, checks for notes when you ask it to.</div>
       </div>
       <div style="display:flex;gap:8px;flex:none"><button type="button" data-act="linkJoinCopy" data-arg="${l.id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;${OUTLINE}">${COPY_ICON}Copy</button><button type="button" data-act="linkJoinAsk" data-arg="${l.id}" class="cnpy-outlinebtn" style="${OUTLINE}">Open in Ask</button></div>
     </div>`;

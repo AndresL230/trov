@@ -104,27 +104,20 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
-  // The security audit's fixes: one PR (#235), two migrations.
+  // The #239 → #240 → #241 stack, merged together through #241 (which contained all three).
   {
-    version: "Unreleased",
+    version: "0.21",
     date: "2026-12-06",
-    unreleased: true,
-    title: "Filter and order the Feed by importance",
-    headline: "The Feed can now show only what Sift rated notable or breaking, and lead with it.",
+    title: "Suggestion rates, riskiest-first review, artifact tags",
+    headline: "Platform › Usage shows what people did with each kind of suggestion, Review can lead with the riskiest proposals, and artifacts carry tags.",
     highlights: [
-      "The Feed can narrow to what Sift rated \u2014 Notable or breaking, or Breaking only \u2014 and lead with it, leaving routine and unrated entries together after them. An unrated entry is never swept in as routine.",
-      "Both work with your organization's AI switch off: a rating is a record of what Sift found, not something recomputed when you read it.",
-      "Platform \u203a Usage now shows what people did with each kind of suggestion: accepted, dismissed, and the share that was taken \u2014 or a dash where nobody has decided one yet.",
-      "Review \u203a Order \u203a Riskiest first leads with the proposals that change a decision, contradict a doc or change a process. Nothing at the bottom is judged safe to skip \u2014 just nothing Trov remarked on.",
-    ],
-    headsUp: [
-      "Ordering by importance is not a to-do list: most entries are unrated, and an unrated entry is unknown rather than unimportant. Clearing the filters leaves the order as you set it.",
+      "Platform › Usage now shows what people did with each kind of suggestion: accepted, dismissed, and the share that was taken — or a dash where nobody has decided one yet.",
+      "Review › Order › Riskiest first leads with the proposals that change a decision, contradict a doc or change a process. Nothing at the bottom is judged safe to skip — just nothing Trov remarked on.",
+      "Artifacts carry tags now, suggested by Sift the way a doc's are. They show beside the area on the library row and on the artifact's own page, and the tag's page lists and counts them under Artifacts.",
     ],
     patches: {
       added: [
-        "Feed: filter by importance \u2014 notable or breaking, or breaking only (#237)",
-        "Feed: order by importance, leading with breaking and notable entries (#237)",
-        "Platform \u203a Usage: how many of Trov's suggestions people took, per kind (#239)",
+        "Platform › Usage: how many of Trov's suggestions people took, per kind (#239)",
         "Review: order the queue with the riskiest proposals first (#240)",
         "Artifacts carry tags, suggested by Sift like a doc's (#241)",
       ],
@@ -132,7 +125,37 @@ export const RELEASES: Release[] = [
       fixed: [],
       removed: [],
     },
-    prs: [237, 239, 240, 241],
+    prs: [239, 240, 241],
+  },
+  // The security audit's fixes: one PR (#235), two migrations.
+  {
+    version: "0.20",
+    date: "2026-12-06",
+    title: "Filter and order the Feed by importance",
+    headline: "The Feed can now show only what Sift rated notable or breaking, and lead with it.",
+    highlights: [
+      "Filter \u203a Importance: Everything, Notable or breaking, or Breaking only. Each one but the first shows only entries Sift has rated, so an unrated entry is never swept in as routine.",
+      "Filter \u203a Order: Newest first, as before, or Breaking and notable first \u2014 which leads with the rated ones and leaves routine and unrated entries together after them, in time order.",
+      "Both work with your organization's AI switch off: a rating is a record of what Sift found, not something recomputed when you read it.",
+    ],
+    headsUp: [
+      "Ordering by importance is not a to-do list: most entries are unrated, and an unrated entry is unknown rather than unimportant. Clearing the filters leaves the order as you set it.",
+    ],
+    ops: [
+      "Publish the Trov plugin 0.13.0: a linked coding session's `link` skill also checks a link for new notes as a reply ends.",
+    ],
+    patches: {
+      added: [
+        "Feed: filter by importance \u2014 notable or breaking, or breaking only (#237)",
+        "Feed: order by importance, leading with breaking and notable entries (#237)",
+      ],
+      changed: [
+        "A linked coding session reads new notes on a link as it finishes a reply, not only at your next prompt (#238)",
+      ],
+      fixed: [],
+      removed: [],
+    },
+    prs: [237, 238],
   },
   {
     version: "0.19",
