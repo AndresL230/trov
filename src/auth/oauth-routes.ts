@@ -258,7 +258,7 @@ export function buildOAuthApp(deps: OAuthDeps = {}): Hono<AppEnv> {
       }
       // A connection acts inside the person's orgs (0051): the page asks how it picks one — follow the
       // repository, or manual with the orgs they tick — and with no org there is nothing to connect
-      // to. Suspended orgs are not listed (`listMyOrgs`).
+      // to. Suspended and archived orgs are not listed (`listMyOrgs`: an archived org takes no agents).
       const orgs = await listMyOrgs(c.var.p, s.handle);
       if (orgs.length === 0) return page(c, noOrgPage(check.client.client_name, s.handle), 409);
       return consent(c, check, s, q, orgs, 200);

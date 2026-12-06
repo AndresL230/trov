@@ -21,6 +21,7 @@ import { sidebarView, navKeyOf, NAV_CLOSED } from "../web/src/sidebar";
 import { parseHash, hashForRoute } from "../web/src/hash";
 import type { IntegrationDTO, IntegrationKind, OrgEnvironmentDTO, OrgRepoDTO, OrgAuditDTO } from "@shared/integrations";
 import type { MyOrg, MyOrgsResponse, OrgInvite, OrgMember, OrgRole } from "@shared/orgs";
+import { ORG_ARCHIVE_BACK, ORG_ARCHIVE_PAID, ORG_ARCHIVE_WHERE } from "@shared/orgs";
 import { AI_NEVER_SENT, AI_SENDS, type AiSettings } from "@shared/ai-core";
 import { aiSettingsFixture } from "@shared/ai-fixtures";
 import { loadWebChunks } from "./helpers/web-chunks";
@@ -711,6 +712,58 @@ describe("General", () => {
     expect(html).toContain("It cannot be changed.");
     expect(html).not.toMatch(/<input[^>]*value="acme"/);
     expect(tabView(fullUi({ nameDraft: "Acme Inc" }), "general")).not.toMatch(/data-act="orgNameSave"[^>]* disabled/);
+  });
+
+  // ── Archive / Restore (org-archive.ts, src/orgs/archive.ts) ──
+  const archivedUi = (over: Partial<OrgUi> = {}): OrgUi => fullUi({
+    settings: ok({
+      org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "andres", archived_at: "2026-12-01T10:00:00.000Z", archived_by: "andres" },
+      can_edit: true,
+    }),
+    ...over,
+  });
+
+  it("an OWNER of a live org is offered Archive; an admin and a member are not", () => {
+    const owner = tabView(fullUi(), "general", "owner");
+    expect(owner).toContain('data-act="orgArchArm"');
+    expect(owner).toContain("Archive organization");
+    expect(owner).toContain("You can restore it here at any time."); // reversible, said where the act is
+    for (const role of ["admin", "member"] as const) expect(tabView(fullUi(), "general", role)).not.toContain('data-act="orgArchArm"');
+  });
+
+  it("the confirmation says what it does, where the org goes and that it comes back — and asks for no typing", () => {
+    const ui = { ...fullUi({ arch: { open: true, busy: false, error: null } }), tab: "general" as const };
+    const html = orgOverlays(props(ui, "owner"));
+    expect(orgOverlays(props(ui, "admin"))).not.toContain("org-archive-confirm"); // an admin is never asked
+    expect(html).toContain("Archive Acme Robotics?");
+    expect(html).toContain("Nothing is deleted.");
+    expect(html).toContain(ORG_ARCHIVE_WHERE);
+    expect(html).toContain(ORG_ARCHIVE_BACK);
+    expect(html).toContain('data-act="orgArchGo"');
+    expect(html).not.toContain("-typed"); // no typed confirmation: Restore undoes it in one press
+    expect(html).toContain('data-confirm-tone="neutral"'); // and it is not dressed as a deletion
+  });
+
+  it("an ARCHIVED org says so at the top; only its owner is offered Restore, and Archive is gone", () => {
+    const owner = view({ ...archivedUi(), tab: "general" }, "owner");
+    expect(owner).toContain("data-org-archived");
+    expect(owner).toContain("This organization is archived");
+    expect(owner).toContain("@andres");
+    expect(owner).toContain('data-act="orgArchRestore"');
+    expect(owner).not.toContain('data-act="orgArchArm"');
+    // Deleting it is still an owner's to do.
+    expect(owner).toContain('data-act="orgDelArm"');
+    const member = view({ ...archivedUi(), tab: "general" }, "member");
+    expect(member).toContain("This organization is archived");
+    expect(member).toContain("An owner can restore it.");
+    expect(member).not.toContain('data-act="orgArchRestore"');
+  });
+
+  it("a refusal (a live subscription) is shown where the press was", () => {
+    // In the confirmation it stands under the buttons…
+    expect(orgOverlays(props({ ...fullUi({ arch: { open: true, busy: false, error: ORG_ARCHIVE_PAID } }), tab: "general" }, "owner"))).toContain(ORG_ARCHIVE_PAID);
+    // …and on the tile once the confirmation is closed.
+    expect(view({ ...fullUi({ arch: { open: false, busy: false, error: ORG_ARCHIVE_PAID } }), tab: "general" }, "owner")).toContain(ORG_ARCHIVE_PAID);
   });
 });
 

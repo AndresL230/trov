@@ -25,8 +25,8 @@ import * as C from "./sample-content";
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-const ORG_COLS = `o.id, o.slug, o.name, o.created_at, o.created_by, o.suspended_at, o.suspended_by, o.logo_sha`;
-// The sample orgs `handle` OWNS — suspended ones too, like OWNED_FREE.
+const ORG_COLS = `o.id, o.slug, o.name, o.created_at, o.created_by, o.suspended_at, o.suspended_by, o.archived_at, o.archived_by, o.logo_sha`;
+// The sample orgs `handle` OWNS — suspended and archived ones too, like OWNED_FREE.
 const OWNED_SAMPLE = `FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ?1 COLLATE NOCASE AND m.role = 'owner' AND o.sample = 1`;
 
 /** The Sample workspace `handle` owns (the oldest, should there be more), or null. */

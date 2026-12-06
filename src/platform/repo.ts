@@ -147,8 +147,8 @@ const planOfRow = (o: ListedOrg, members: number, invites: number): PlatformOrgP
 };
 
 const toRow = (o: ListedOrg, x: { owners: PlatformOrgOwner[]; members: number; invites: number; last: string | null; github: string | null }): PlatformOrgRow => ({
-  slug: o.slug, name: o.name, logo_url: orgLogoSrc(o), status: o.suspended_at ? "suspended" : "active", created_at: o.created_at, created_by: o.created_by,
-  suspended_at: o.suspended_at, suspended_by: o.suspended_by,
+  slug: o.slug, name: o.name, logo_url: orgLogoSrc(o), status: o.suspended_at ? "suspended" : o.archived_at ? "archived" : "active", created_at: o.created_at, created_by: o.created_by,
+  suspended_at: o.suspended_at, suspended_by: o.suspended_by, archived_at: o.archived_at, archived_by: o.archived_by,
   owners: x.owners, member_count: x.members, pending_invites: x.invites, last_activity_at: x.last, github_account: x.github,
   plan: planOfRow(o, x.members, x.invites),
 });
@@ -156,7 +156,7 @@ const toRow = (o: ListedOrg, x: { owners: PlatformOrgOwner[]; members: number; i
 /** Every org, suspended ones included, newest first. `slug` narrows to one. */
 export async function listPlatformOrgs(p: PlatformContext, slug?: string): Promise<(PlatformOrgRow & { id: string })[]> {
   const [orgs, owners, members, invites, last, github] = await Promise.all([
-    all<ListedOrg>(p, `SELECT id, slug, name, created_at, created_by, suspended_at, suspended_by, logo_sha, plan, plan_overrides, plan_source, plan_status, plan_gift_until FROM orgs
+    all<ListedOrg>(p, `SELECT id, slug, name, created_at, created_by, suspended_at, suspended_by, archived_at, archived_by, logo_sha, plan, plan_overrides, plan_source, plan_status, plan_gift_until FROM orgs
                      ${slug === undefined ? "" : "WHERE slug = ?"} ORDER BY created_at DESC, slug ASC`, ...(slug === undefined ? [] : [slug])),
     all<{ org_id: string; handle: string; name: string | null }>(p,
       `SELECT m.org_id, pe.handle, pe.name FROM memberships m JOIN persons pe ON pe.handle = m.user_id COLLATE NOCASE

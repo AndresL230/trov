@@ -22,6 +22,7 @@ import {
 } from "@shared/orgs";
 import { auditStmt } from "./audit";
 import { orgLive } from "../data/suspension";
+import { orgActive, orgArchived } from "../data/archive";
 
 export type OrgErrorCode =
   | "invalid_slug" | "reserved_slug" | "invalid_name" | "invalid_invite" | "invalid_member"
@@ -39,6 +40,8 @@ export class OrgError extends Error {
 export interface OrgRow {
   id: string; slug: string; name: string; created_at: string; created_by: string;
   suspended_at: string | null; suspended_by: string | null;
+  /** When its owner ARCHIVED it (0094_org_archive), or null while it is live. */
+  archived_at: string | null; archived_by: string | null;
   /** The image the org shows (0042_organizations) — on the wire it is `logo_url` (`orgLogoSrc`). */
   logo_sha: string | null;
 }
@@ -48,7 +51,7 @@ const isUniqueViolation = (e: unknown): boolean => /UNIQUE constraint failed/i.t
 export { auditStmt };
 
 export function getOrgBySlug(p: PlatformContext, slug: string): Promise<OrgRow | null> {
-  return first<OrgRow>(p, `SELECT id, slug, name, created_at, created_by, suspended_at, suspended_by, logo_sha FROM orgs WHERE slug = ?`, slug);
+  return first<OrgRow>(p, `SELECT id, slug, name, created_at, created_by, suspended_at, suspended_by, archived_at, archived_by, logo_sha FROM orgs WHERE slug = ?`, slug);
 }
 
 // ── create ───────────────────────────────────────────────────────────────────
@@ -140,20 +143,29 @@ export async function createOrg(p: PlatformContext, input: CreateOrgInput): Prom
     if (isUniqueViolation(e)) throw new OrgError("slug_taken"); // lost a race for the slug
     throw e;
   }
-  return { id, slug, name, created_at: at, created_by: p.actor, suspended_at: null, suspended_by: null, logo_sha: null };
+  return { id, slug, name, created_at: at, created_by: p.actor, suspended_at: null, suspended_by: null, archived_at: null, archived_by: null, logo_sha: null };
 }
 
 // ── the caller's orgs and invites ────────────────────────────────────────────
 
 /** The caller's organizations. `plan` and `paid` are what personal Settings says beside each (the plan's
- *  chip, and whether the org pays for it through a live subscription) — Trov's own columns, no Stripe call. */
-export async function listMyOrgs(p: PlatformContext, handle: string): Promise<MyOrg[]> {
-  const rows = await all<{ slug: string; name: string; role: OrgRole; logo_sha: string | null; plan: string | null; paid: number | null; sample: number }>(p,
-    `SELECT o.slug, o.name, m.role, o.logo_sha, o.plan, o.sample,
+ *  chip, and whether the org pays for it through a live subscription) — Trov's own columns, no Stripe call.
+ *
+ *  ARCHIVED organizations (0094_org_archive) are left out by default, because every caller but the two that
+ *  draw the person's own lists is choosing an org to ACT in — a connection's orgs at the MCP consent, the org
+ *  a GitHub installation is connected to — and an archived org takes no agents and no writes. `withArchived`
+ *  brings them back, each marked `archived`, for the org picker and `/auth/me`: the switcher drops them and
+ *  the picker keeps them in their own section. Suspended orgs are never listed either way. */
+export async function listMyOrgs(p: PlatformContext, handle: string, withArchived = false): Promise<MyOrg[]> {
+  const rows = await all<{ slug: string; name: string; role: OrgRole; logo_sha: string | null; plan: string | null; paid: number | null; sample: number; archived: number }>(p,
+    `SELECT o.slug, o.name, m.role, o.logo_sha, o.plan, o.sample, (${orgArchived("o")}) AS archived,
             (o.plan_source = 'billing' AND o.billing_subscription_id IS NOT NULL AND o.plan <> '${FREE_PLAN}' AND o.plan_status <> 'canceled') AS paid
        FROM memberships m JOIN orgs o ON o.id = m.org_id
-      WHERE m.user_id = ? COLLATE NOCASE AND ${orgLive("o")} ORDER BY o.name COLLATE NOCASE ASC`, handle);
-  return rows.map((r) => ({ slug: r.slug, name: r.name, role: r.role, logo_url: orgLogoSrc(r), plan: planDef(r.plan).id, paid: r.paid === 1, ...(r.sample === 1 ? { sample: true } : {}) }));
+      WHERE m.user_id = ? COLLATE NOCASE AND ${withArchived ? orgLive("o") : orgActive("o")} ORDER BY o.name COLLATE NOCASE ASC`, handle);
+  return rows.map((r) => ({
+    slug: r.slug, name: r.name, role: r.role, logo_url: orgLogoSrc(r), plan: planDef(r.plan).id, paid: r.paid === 1,
+    ...(r.sample === 1 ? { sample: true } : {}), ...(r.archived === 1 ? { archived: true } : {}),
+  }));
 }
 
 interface InviteJoinRow {
@@ -169,7 +181,7 @@ const MINE = `(
   OR i.email IN (SELECT verified_email FROM identities WHERE person = ?1 COLLATE NOCASE AND verified_email IS NOT NULL))`;
 const INVITE_JOIN = `SELECT i.id, i.org_id, o.slug, o.name, o.logo_sha, i.role, i.as_owner, i.invited_by, i.created_at, i.github_login, i.email
   FROM org_invites i JOIN orgs o ON o.id = i.org_id
- WHERE i.status = 'pending' AND ${orgLive("o")} AND ${MINE}`;
+ WHERE i.status = 'pending' AND ${orgActive("o")} AND ${MINE}`;
 
 const grantedRole = (r: { role: "admin" | "member"; as_owner: number }): OrgRole => (r.as_owner ? "owner" : r.role);
 
@@ -184,7 +196,7 @@ export async function listMyInvites(p: PlatformContext, handle: string): Promise
 /** The caller's orgs and invitations. `grants` / `can_create` / `free` are the route's to add
  *  (src/plans/grants.ts `usableGrants`, src/plans/free.ts `freeOrgState`): what lets a person create an org. */
 export async function myOrgs(p: PlatformContext, handle: string): Promise<Omit<MyOrgsResponse, "grants" | "can_create" | "free">> {
-  const [orgs, invites, superadmin] = await Promise.all([listMyOrgs(p, handle), listMyInvites(p, handle), isSuperadmin(p, handle)]);
+  const [orgs, invites, superadmin] = await Promise.all([listMyOrgs(p, handle, true), listMyInvites(p, handle), isSuperadmin(p, handle)]);
   return { orgs, invites, superadmin };
 }
 
@@ -216,7 +228,7 @@ export async function respondToInvite(p: PlatformContext, handle: string, id: nu
   const joined = `EXISTS (SELECT 1 FROM memberships WHERE org_id = ? AND user_id = ? COLLATE NOCASE)`;
   // The invitation is re-read IN the statement that takes the seat: revoked, answered or its org suspended
   // since it was read above, and nothing is written — no member, no stamp, no audit row.
-  const stillOpen = `EXISTS (SELECT 1 FROM org_invites i JOIN orgs o ON o.id = i.org_id WHERE i.id = ? AND i.status = 'pending' AND ${orgLive("o")})`;
+  const stillOpen = `EXISTS (SELECT 1 FROM org_invites i JOIN orgs o ON o.id = i.org_id WHERE i.id = ? AND i.status = 'pending' AND ${orgActive("o")})`;
   // Each audit row is written only when the statement before it wrote (the stamp, then the first row).
   const audit = (action: OrgAuditAction, target: string, detail: Record<string, unknown>): Stmt =>
     stmt(p, `INSERT INTO org_admin_audit (org_id, actor, action, target, detail, at) SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0`,
@@ -254,13 +266,17 @@ export async function orgMe(p: PlatformContext, ctx: TenantContext): Promise<Omi
 
 interface SettingsRow {
   slug: string; name: string; created_at: string; created_by: string;
+  archived_at: string | null; archived_by: string | null;
   logo_sha: string | null; logo_source: OrgLogoSource | null; logo_by: string | null; logo_from: string | null; logo_at: string | null;
 }
 
 /** Any member: the name, the slug, and the org's image with where it came from (src/orgs/logo.ts writes it). */
 export async function getOrgSettings(p: PlatformContext, ctx: TenantContext): Promise<OrgSettings | null> {
-  const r = await first<SettingsRow>(p, `SELECT slug, name, created_at, created_by, logo_sha, logo_source, logo_by, logo_from, logo_at FROM orgs WHERE id = ?`, ctx.orgId);
-  return r ? { slug: r.slug, name: r.name, created_at: r.created_at, created_by: r.created_by, logo: orgLogoOf(r) } : null;
+  const r = await first<SettingsRow>(p, `SELECT slug, name, created_at, created_by, archived_at, archived_by, logo_sha, logo_source, logo_by, logo_from, logo_at FROM orgs WHERE id = ?`, ctx.orgId);
+  return r ? {
+    slug: r.slug, name: r.name, created_at: r.created_at, created_by: r.created_by,
+    archived_at: r.archived_at, archived_by: r.archived_by, logo: orgLogoOf(r),
+  } : null;
 }
 
 /** Admin+. The slug is not editable: it is every member's URL. */

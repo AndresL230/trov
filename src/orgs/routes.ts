@@ -30,6 +30,8 @@ import {
 import { mailInvite, mailOrigin, welcomeFirstJoin } from "./mail";
 import { confirmMismatch, deleteOrganization, deletionRefusal, orgDeletionPreview, orgForDeletion } from "../deletion/org";
 import { confirms } from "@shared/deletion-core";
+import { archiveOrg, archiveRefusal, restoreOrg } from "./archive";
+import type { OrgArchiveResponse } from "@shared/orgs";
 
 /** Refuse a bearer-shaped caller before anything else runs (the artifact-ratify rule). */
 export const cookieOnly: MiddlewareHandler<AppEnv> = async (c, next) =>
@@ -124,7 +126,7 @@ myInvitesApp.post("/:id/decline", respond(false));
 // ── /api/o/:slug ─────────────────────────────────────────────────────────────
 // `tenantGate` (mounted on /api/o/:slug/* in src/routes.ts) has already resolved `c.var.ctx`.
 export const orgTenantApp = new Hono<AppEnv>();
-for (const path of ["/me", "/settings", "/plan", "/logo", "/logo/*", "/members", "/members/*", "/invites", "/invites/*", "/deletion", "/delete"]) orgTenantApp.use(path, cookieOnly);
+for (const path of ["/me", "/settings", "/plan", "/logo", "/logo/*", "/members", "/members/*", "/invites", "/invites/*", "/deletion", "/delete", "/archive", "/restore"]) orgTenantApp.use(path, cookieOnly);
 
 orgTenantApp.get("/me", async (c) => {
   const [row, repos] = await Promise.all([orgMe(c.var.p, c.var.ctx), listRepoRows(c.var.ctx)]);
@@ -235,6 +237,26 @@ orgTenantApp.post("/invites/:id/revoke", async (c) => {
     return c.json({ ok: true });
   } catch (e) { return orgFail(c, e); }
 });
+
+// ── archiving the organization (./archive.ts) ───────────────────────────────
+// An OWNER's, like deletion and for the same reason — it stops everyone's work in it — and reversible: nothing is
+// deleted, its members still read it, and Restore brings the writes and the agents back. Cookie only (above), and
+// both routes are among the few writes `archiveGuard` lets through while the org IS archived (src/routes.ts).
+const archiveOwnerOnly = (c: Context<AppEnv>, what: "archive" | "restore") =>
+  c.json({ error: "forbidden", message: `Only an owner can ${what} this organization.` }, 403);
+const archiveRoute = (go: typeof archiveOrg, what: "archive" | "restore") => async (c: Context<AppEnv>) => {
+  if (!hasRole(c.var.ctx, "owner")) return archiveOwnerOnly(c, what);
+  try {
+    const { archived_at, archived_by } = await go(c.var.p, c.var.ctx);
+    return c.json({ ok: true, archived_at, archived_by } satisfies OrgArchiveResponse);
+  } catch (e) {
+    const refused = archiveRefusal(e);
+    if (refused) return c.json(refused.body, refused.status);
+    return orgFail(c, e);
+  }
+};
+orgTenantApp.post("/archive", archiveRoute(archiveOrg, "archive"));
+orgTenantApp.post("/restore", archiveRoute(restoreOrg, "restore"));
 
 // ── deleting the organization (src/deletion/org.ts) ─────────────────────────────
 // An OWNER's act: it ends the org for every member and cancels what it pays for, and an admin can neither

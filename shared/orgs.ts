@@ -7,7 +7,10 @@ import type { MyGrant, PlanId, PlatformOrgPlan } from "./plans";
 import { SITE_PAGE_SEGMENTS } from "./site-pages";
 
 export type OrgRole = "owner" | "admin" | "member";
-export type OrgStatus = "active" | "suspended";
+/** How an organization stands, for Platform's lists: `suspended` is the superadmin's (0042_organizations),
+ *  `archived` its own owner's (0094_org_archive). An org can only read as one of them — suspension wins, being
+ *  the one that hides it. */
+export type OrgStatus = "active" | "suspended" | "archived";
 
 /** How many organizations a person may create with NO grant — on the Free plan, and counted as the Free
  *  organizations they OWN at a time (src/plans/free.ts): one. Anything else comes from a superadmin
@@ -78,6 +81,8 @@ export const INVITE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Every `org_admin_audit.action` (0042_organizations). Kept here, not in a CHECK, so it can grow. */
 export const ORG_AUDIT_ACTIONS = [
   "org.create", "org.update", "org.suspend", "org.unsuspend",
+  // Archiving (0094_org_archive, src/orgs/archive.ts): its OWNER put the org away, or brought it back.
+  "org.archive", "org.restore",
   // The org's image (0042_organizations, src/orgs/logo.ts): an admin's upload / removal, and a GitHub import that changed it.
   "org.logo.set", "org.logo.remove", "org.logo.import",
   "member.add", "member.update", "member.remove", "member.leave",
@@ -167,6 +172,9 @@ export interface MyOrg {
   paid?: boolean;
   /** The person's Sample workspace (0087_sample_orgs): made-up content, deletable anytime. */
   sample?: boolean;
+  /** ARCHIVED by its owner (0094_org_archive): read-only, no agents, and out of the switcher — the org
+   *  picker keeps it in its own section. Absent means live. */
+  archived?: boolean;
 }
 
 /** A pending invite that is the caller's (§5.3). `role` is what accepting grants — `owner` for a
@@ -214,7 +222,35 @@ export interface OrgMeResponse {
   sample?: boolean;
 }
 
-export interface OrgSettings { slug: string; name: string; created_at: string; created_by: string; logo?: OrgLogo }
+export interface OrgSettings {
+  slug: string; name: string; created_at: string; created_by: string;
+  /** When its owner archived it, and who (0094_org_archive); both null while it is live. */
+  archived_at?: string | null;
+  archived_by?: string | null;
+  logo?: OrgLogo;
+}
+
+// ── archiving an organization (0094_org_archive) ─────────────────────────────
+// An OWNER's act, reversible, and nothing is deleted: docs/architecture/organizations.md › 5b. Archiving.
+// The sentences below are the product's own words for what it does; change them with that section.
+
+/** `POST /api/o/:slug/archive` and `…/restore`: the organization as it now stands. */
+export interface OrgArchiveResponse { ok: true; archived_at: string | null; archived_by: string | null }
+
+/** Why archiving was refused: `blocked` — a live subscription still pays for it (409); `forbidden` — not an
+ *  owner (403); `not_found` — no such organization (404). Restoring is refused only by the last two. */
+export const ORG_ARCHIVE_ERRORS = ["blocked", "forbidden", "not_found"] as const;
+export type OrgArchiveErrorCode = (typeof ORG_ARCHIVE_ERRORS)[number];
+
+export const ORG_ARCHIVE_DOES =
+  "Everything in it stays, and everyone in it can still read it. Nothing can be written: no docs, tickets, feed entries or settings, and its agent connections and tokens stop working.";
+export const ORG_ARCHIVE_WHERE =
+  "It leaves the organization switcher and waits under Archived on the organization picker.";
+export const ORG_ARCHIVE_BACK =
+  "You can restore it here at any time, and it carries on where it left off.";
+/** Why a paying organization cannot be archived yet (the route's 409 `blocked`). */
+export const ORG_ARCHIVE_PAID =
+  "This organization pays for Pro, and an archived organization is read-only — so cancel the subscription in Manage billing first, then archive it. Nothing was changed.";
 
 /** `POST /api/o/:slug/logo` and `…/logo/remove`: the image that shows now. After a removal that is the
  *  GitHub image when the org has a repository to import from (tried at once), else none. */
@@ -269,6 +305,10 @@ export interface PlatformOrgRow {
   created_by: string;
   suspended_at: string | null;
   suspended_by: string | null;
+  /** When its OWNER archived it, and who (0094_org_archive); both null while it is live. A superadmin reads this
+   *  but does not set it: archiving is the owner's act. */
+  archived_at?: string | null;
+  archived_by?: string | null;
   owners: PlatformOrgOwner[];
   member_count: number;
   pending_invites: number;

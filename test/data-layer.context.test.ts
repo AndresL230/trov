@@ -108,7 +108,7 @@ describe("TenantContext constructors", () => {
 
   it("a context is opaque: it serializes without its database handle", async () => {
     const ctx = await tenantCtx("meilin");
-    expect(JSON.parse(JSON.stringify(ctx))).toEqual({ orgId: ORG_A, userId: "meilin", role: "member", via: "session" });
+    expect(JSON.parse(JSON.stringify(ctx))).toEqual({ orgId: ORG_A, userId: "meilin", role: "member", via: "session", archivedAt: null });
     expect(Object.keys(platformCtx("x"))).toEqual(["actor"]);
   });
 });

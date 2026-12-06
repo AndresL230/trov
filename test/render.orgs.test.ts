@@ -127,6 +127,18 @@ describe("the org switcher — the sidebar's header", () => {
     expect(skeleton(orgSwitcherButton({ org: acme(), open: true, invites: 3, collapsed: true }))).toBe(base);
     expect(skeleton(orgSwitcherButton({ org: null, open: false, invites: 0, collapsed: false }))).toBe(base);
   });
+  it("an ARCHIVED org on screen says so on the button, and a live one shows nothing", () => {
+    const html = orgSwitcherButton({ org: { ...acme(), archived: true }, open: false, invites: 0, collapsed: false });
+    expect(html).toContain('<span class="cnpy-lbl cnpy-orgsw-arch" data-n="1"');
+    expect(html).toContain(">Archived<");
+    expect(html).toContain('aria-label="Acme Robotics, archived: switch organization"');
+    // Live: the same node, hidden by data-n="0" (the badge's idiom), so the rail's DOM does not change shape.
+    const live = orgSwitcherButton({ org: acme(), open: false, invites: 0, collapsed: false });
+    expect(live).toContain('<span class="cnpy-lbl cnpy-orgsw-arch" data-n="0"');
+    expect(rules).toContain('.cnpy-orgsw-arch[data-n="0"] { display:none; }');
+    const skeleton = (h: string) => (h.match(/<\/?[a-z][a-z0-9]*/gi) ?? []).join(" ");
+    expect(skeleton(html)).toBe(skeleton(live));
+  });
   it("escapes an org's name", () => {
     const html = orgSwitcherButton({ org: { slug: "x1", name: `<img src=x onerror="1">`, role: "member" }, open: false, invites: 0, collapsed: false });
     expect(html).not.toContain("<img");
@@ -238,6 +250,29 @@ describe("the org picker / first run", () => {
   const picker = (orgs: MyOrgsResponse | null, o: { mine?: MyOrg[]; ui?: Partial<OrgsUi>; hash?: string; status?: "ok" | "loading" | "error"; who?: Me } = {}) =>
     orgPickerView({ me: o.who ?? me(o.mine ?? orgs?.orgs ?? []), mine: o.mine ?? orgs?.orgs ?? [], orgs, status: o.status ?? (orgs ? "ok" : "loading"), ui: ui(o.ui), hash: o.hash ?? "" });
 
+  it("ARCHIVED orgs leave the switcher and live under Archived on the picker", () => {
+    const archived: MyOrg = { slug: "attic", name: "Attic Co", role: "owner", archived: true };
+    const data = mine({ orgs: [acme(), archived] });
+
+    // The menu: only the orgs there is work to do in…
+    const menu = orgMenu({ orgs: data, mine: data.orgs, current: "acme", status: "ok", ui: ui({ menu: true }) });
+    expect(menu).toContain("Acme Robotics");
+    expect(menu).not.toContain("Attic Co");
+    // …except the one you are IN: an archived org is still open and readable, so it stays switch-to-able.
+    expect(orgMenu({ orgs: data, mine: data.orgs, current: "attic", status: "ok", ui: ui({ menu: true }) })).toContain("Attic Co");
+
+    // The picker: its own section at the end, with the mark and how to get it back.
+    const page = picker(data);
+    expect(page).toContain(">Archived<");
+    expect(page).toContain("Attic Co");
+    expect(page).toContain("An owner can restore one in its Org settings");
+    expect(page.indexOf("Attic Co")).toBeGreaterThan(page.indexOf("Acme Robotics"));
+    // It counts for the greeting but not for "Your organizations".
+    expect(page).toContain("Choose an organization");
+    const onlyArchived = picker(mine({ orgs: [archived] }));
+    expect(onlyArchived).toContain("Choose an organization");
+    expect(onlyArchived).not.toContain("Your organizations");
+  });
   it("accepting lands on the org's guided setup: an owner's and admin's first step, a member's own", () => {
     const inv = (role: "owner" | "admin" | "member") => ({ org: { slug: "acme", name: "Acme" }, role });
     expect(acceptLanding(inv("owner"))).toBe("/acme/#welcome");

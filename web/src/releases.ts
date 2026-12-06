@@ -106,6 +106,38 @@ export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 export const RELEASES: Release[] = [
   // The security audit's fixes: one PR (#235), two migrations.
   {
+    version: "Unreleased",
+    date: "2026-12-06",
+    unreleased: true,
+    title: "Archive an organization",
+    headline: "An owner can put an organization away without deleting it: everything stays readable, nothing more can be written, and Restore brings it back.",
+    highlights: [
+      "An owner can archive their organization in Org settings › General. Everything in it stays exactly as it is and everyone in it can still read all of it.",
+      "An archived organization takes no changes: no docs, tickets, feed entries or settings, and its agent connections and tokens stop working.",
+      "It leaves the organization switcher and waits under Archived on the organization picker, so the switcher only lists the teams you are working in.",
+      "Restore is one press, in the same place, and the organization carries on where it left off. Nothing is ever deleted by archiving.",
+    ],
+    headsUp: [
+      "An organization that pays for Pro can't be archived until its subscription is cancelled in Manage billing: an archived organization is read-only, so it should not go on being charged.",
+      "While an organization is archived, its digests and its repository updates stop, and invitations into it can't be accepted.",
+    ],
+    ops: [
+      "Merging applies `0094_org_archive`. Nothing changes for an existing organization: they all read as live until an owner archives one.",
+    ],
+    patches: {
+      added: [
+        "Org settings › General: Archive organization, an owner's, with Restore in the same place (#236)",
+        "An archived organization is read-only for everyone and its agent connections stop (#236)",
+        "The organization picker keeps archived organizations under Archived; the switcher leaves them out (#236)",
+        "Platform shows an archived organization as Archived beside its suspended and active ones (#236)",
+      ],
+      changed: [],
+      fixed: [],
+      removed: [],
+    },
+    prs: [236],
+  },
+  {
     version: "0.18",
     date: "2026-12-03",
     title: "Security fixes from a full code audit",
