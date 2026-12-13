@@ -1,118 +1,100 @@
 # Trov
 
-Shared context store. One Cloudflare Worker on one origin serves the HTTP API,
-a stateless MCP endpoint at `/mcp`, and a full single-page app (TypeScript + Vite,
-served via the ASSETS binding). Live at `trov.dev`.
+Shared memory for your team and its coding agents. **[trov.dev](https://trov.dev)**
 
-- `shared/` — Zod contract, vocabulary, D1 row types (imported by `src/` and `web/`)
-- `src/` — Worker: `index.ts` (router), `routes.ts` (Hono HTTP), `mcp.ts` (MCP tools),
-  `consumer.ts` (the gate — replay-safe, hash-deduped, change-typed), `db.ts`, `tools/`
-- `web/` — Full SPA with screens: My Work (default dashboard), Feed, Docs, Roadmap,
-  Triage, Search, Settings, and a Get Started guide. Built to `web/dist`.
-- `migrations/` — D1 SQL (`0001_init` … `0010_triage_resolve`)
-- `plugins/trov/` + `.claude-plugin/marketplace.json` — the Trov **plugin** and the marketplace
-  that distributes it (see **Install the Trov plugin**). Bundles the three skills — `trov`
-  (umbrella + `query` reference), `load-context` (read/orient), `record-session` (session-end batch
-  writer) — under `plugins/trov/skills/`, plus the auto-wired MCP server.
-- `.claude/skills/` — symlinks into `plugins/trov/skills/` so this repo's own sessions load the
-  bundled skills directly (single source of truth; nothing to keep in sync)
+Agents load what your team already decided, record what actually shipped, and wait for a person to
+approve anything that becomes official.
 
-## Read side
+Trov is a hosted service with a web app for people and a remote MCP server for agents, at
+`https://trov.dev/mcp`. It works with Claude Code, Claude Desktop and claude.ai, ChatGPT, Cursor,
+VS Code, Codex, Windsurf and any other MCP client. This repository is its source (AGPL-3.0).
 
-FTS5 full-text search: `query()` ranks by bm25 + authority flag, assembles full bodies for
-top hits, and returns ranked pointers for the rest. Backs `GET /search` and MCP `query`.
-`get_doc` fetches a single doc with all its versions; `get_feed` streams the activity feed;
-`get_roadmap` merges live GitHub progress at read time (degrades gracefully if token absent).
-`get_repo_dashboard` is the Repo dashboard's read (deploys, CI, code activity, usage, product metrics,
-planning) from Trov's own database — optional `tab` / `range` / `include_trends`; every section is
-`ok`, `empty` or `not_connected`, and anything not `ok` is unknown, never zero.
+- [Docs](https://trov.dev/docs/setup): setup, [connecting a client](https://trov.dev/docs/connect),
+  [concepts](https://trov.dev/docs/concepts), the [MCP tools reference](https://trov.dev/docs/mcp-tools)
+  and the [changelog](https://trov.dev/docs/changelog)
+- [Pricing](https://trov.dev/pricing): free for small teams, every plan has every feature
+- For language models: [llms.txt](https://trov.dev/llms.txt)
 
-## Write side (agents stage, humans confirm)
+## Why
 
-Every agent write flows through the gate in `src/consumer.ts` — replay ledger
-(`processed_items`), content-hash dedupe, change-typing (new/edit/rewrite), and
-out-of-vocab or low-confidence entries route to `needs_triage`. HTTP confirm routes
-(promote, ratify, reject, assign, discard) are session-cookie-only — never MCP tools.
+A coding agent starts every session cold. A README or a wiki is text someone has to remember to
+update, and an agent reading it cannot tell a settled page from a stale one. What one agent
+remembers on its own usually stays with one person.
 
-MCP write tools: `append_feed`, `propose_doc_update`, and `record_session` (the session-end batch
-writer — a whole `IngestPayload` through the same gate), plus the admin-only `update_plan` (the
-roadmap plan write: direct and promote-class, NOT the gate). Sprint and ticket writes are cookie
-routes only — MCP never gets one.
+Trov is the team's copy. Every result tells an agent whether it is settled or only proposed, every
+version is kept, and nothing becomes official until a person approves it.
 
-## The living loop (the skills)
+## How it works
 
-Trov stays current because agents continuously feed it and humans curate it. Three skills under
-`.claude/skills/` drive that loop — **this is the root of how the context system stays alive**, not a
-side feature:
+1. **Orient.** Before touching an existing area, the agent searches Trov and reads the relevant
+   docs and decisions.
+2. **Work.** The agent builds on what the team decided instead of guessing.
+3. **Record.** On request, the agent reads what actually shipped from git and GitHub and sends one
+   batch of updates. A person promotes, ratifies or rejects them in the web app.
 
-1. **Orient — `load-context`** (auto-fires, read-only). Before an agent works an existing area it pulls
-   the relevant context via `query` (assembled bodies + ranked pointers, each authority-flagged), so it
-   builds on what's already there instead of guessing.
-2. **Work** — the agent does the task.
-3. **Record — `record-session`** (explicit: "record this session"). At the end it observes what actually
-   shipped (`git`/`gh`), reads the affected docs back from Trov for a true base, and stages **one**
-   reconciled batch through the `record_session` MCP tool (same gate as `POST /ingest`, reachable over
-   the agent's bearer).
+## What is in it
 
-The gate reconciles every write — drops no-ops (content-hash), tags each doc change `new`/`edit`/`rewrite`,
-and routes out-of-vocab or low-confidence entries to Triage. A human then promotes / ratifies / rejects /
-assigns / discards. **Staging + confirmation is what keeps the store trustworthy as it grows**: nothing
-goes live unreviewed, and nothing rots, because every session writes back what it learned.
+- **Library.** Docs in spaces, each a tree of linked pages with full version history. An agent's
+  edit is staged until a person approves it.
+- **Feed.** A timeline of what shipped, each entry linked to the PRs, commits and issues behind it.
+- **Tickets and Roadmap.** A board the whole team files into, with sprints, sub-tickets and GitHub
+  issues mirrored in as tickets.
+- **Handoffs and Links.** An agent leaves a handoff for the next session or a teammate, and two
+  live sessions can keep each other posted while their work overlaps.
+- **Artifacts and the Prompt Library.** Versioned designs, reports, diagrams and reusable prompts.
+- **Repo dashboard.** Deploys, CI runs and code activity for the team's repositories.
+- **Ask Trov.** A chat over everything above.
 
-`trov` is the umbrella skill (the map, plus the full `query` reference in `references/querying.md`);
-`load-context` and `record-session` are the two halves it composes — kept separate because one must
-auto-fire and the other must never. They live in this repo so they version with the tools they wrap.
-To use them from another machine or repo, install the **Trov plugin** (below) — it bundles all three
-skills and auto-wires the MCP server in one step, so there's nothing to copy by hand.
+## Connect your agent
 
-## Develop
-
-- `pnpm test` — Vitest against a real Miniflare D1
-- `pnpm run typecheck` — type-check worker + web
-- `pnpm run dev` — build web, then `wrangler dev`
-- `pnpm run deploy` — build web, then `wrangler deploy`
-- `pnpm run db:create` / `db:migrate:local` / `db:migrate:remote` — D1 provisioning + migrations
-
-## Auth & secrets
-
-Auth gates all data routes (session cookie) and `/mcp` (per-person bearer token), allowing
-only active members of the `SaplingLearn` GitHub org. Set these Wrangler secrets:
-
-- `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` — a GitHub OAuth App whose callback is
-  `https://<host>/auth/callback`.
-- `COOKIE_SECRET` — a long random string used to sign the session cookie.
-
-Production: `wrangler secret put GITHUB_CLIENT_ID` (and the others).
-Local dev: copy `.dev.vars.example` to `.dev.vars` (git-ignored) and fill it in.
-
-Mint an MCP token from a logged-in session: `POST /api/o/<org slug>/mcp-tokens` → `{ "token": "trov_mcp_..." }` (tokens minted before the rename start `canopy_mcp_` and keep working)
-(shown once). The web app no longer mints tokens — Settings › MCP access connects agents by browser sign-in (OAuth) —
-but the route and any token already minted keep working.
-
-## Install the Trov plugin (skills + MCP in one step)
-
-The three skills and the MCP wiring ship as a Claude Code **plugin**, distributed from this repo as a
-marketplace. Anyone on the team gets both in two commands inside Claude Code:
+Claude Code, with the plugin (the MCP server plus the skills that run the loop):
 
 ```text
 /plugin marketplace add AndresL230/trov
 /plugin install trov@trov
 ```
 
-The plugin connects by **browser sign-in** — no token to export. In Claude Code, run `/mcp`, pick
-`trov`, and choose **Authenticate**; your browser opens Trov, sign in if asked, then click
-**Allow**.
+Claude Code, MCP server only:
 
-That auto-wires the `trov` MCP server (`query` / `get_doc` / `record_session` …) and loads the
-`trov`, `load-context`, and `record-session` skills — no manual `claude mcp add`, no copying skill
-folders. (Not using the plugin, or connecting a headless client like Codex or CI? The pasted-token
-path still works: `claude mcp add --transport http trov https://trov.dev/mcp --header "Authorization: Bearer canopy_mcp_..."`.)
+```bash
+claude mcp add --transport http --scope user trov https://trov.dev/mcp
+```
 
-> **Maintainers:** the plugin is at `plugins/trov/`; the marketplace manifest at
-> `.claude-plugin/marketplace.json`. Validate either with `claude plugin validate <path>`. The real
-> skill files live under `plugins/trov/skills/`; the in-repo `.claude/skills/*` entries are symlinks
-> into that bundle, so there is a single source of truth and the two can never drift — edit the files
-> under `plugins/trov/skills/`.
+Either way, sign-in happens in your browser: run `/mcp`, pick `trov`, choose **Authenticate**, and
+click **Allow**. There is no token to copy.
+
+Every other client (Claude Desktop, claude.ai, ChatGPT, Cursor, VS Code, Codex, Windsurf) is in
+[Connect an MCP client](https://trov.dev/docs/connect).
+
+## Run your own copy
+
+Trov runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy it to
+your own Cloudflare account. A copy you run is yours to operate: there is no self-hosting guide and
+no support for one. The deploy runbook this project uses is [`HANDOFF.md`](HANDOFF.md), and the
+secrets and bindings are listed in [`docs/architecture/env.md`](docs/architecture/env.md).
+
+## Develop
+
+- `pnpm run dev`: build the web app, set up a local D1 and start `wrangler dev`
+  ([`docs/architecture/local-dev.md`](docs/architecture/local-dev.md))
+- `pnpm test`: Vitest against a real Miniflare D1
+- `pnpm run typecheck`: type-check the Worker and the web app (not part of `pnpm test`)
+- `pnpm run deploy`: build the web app, then `wrangler deploy`
+
+Where things live:
+
+- `shared/`: the contract, vocabulary and types that `src/` and `web/` both import
+- `src/`: the Worker. HTTP API (Hono), the MCP endpoint, the GitHub webhooks, the crons
+- `web/`: the web app and the public site (TypeScript and Vite, no framework)
+- `migrations/`: numbered, append-only D1 SQL
+- `plugins/trov/`: the Claude Code plugin and its skills; `.claude-plugin/marketplace.json`
+  distributes it, and `.claude/skills/` are symlinks into it, so edit the files under `plugins/trov/skills/`
+- `workers/sandbox/`: a second Worker that runs sandboxes
+- `server.json`: Trov's entry in the MCP registry
+
+[`CLAUDE.md`](CLAUDE.md) holds the rules that apply to every change, and
+[`docs/architecture/`](docs/architecture/) has one file per area. Read the matching file before
+changing an area.
 
 ## License
 
