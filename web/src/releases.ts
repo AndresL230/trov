@@ -132,12 +132,12 @@ export const RELEASES: Release[] = [
       ],
       changed: [
         "A linked coding session reads new notes on a link as it finishes a reply, not only at your next prompt (#238)",
-        "Search engines are told the site's name and publisher, and Trov has an entry for the MCP registry (#242)",
+        "Search engines are told the site's name and publisher, and Trov has an entry for the MCP registry (#243)",
       ],
       fixed: [],
       removed: [],
     },
-    prs: [237, 238, 239, 240, 241, 242],
+    prs: [237, 238, 239, 240, 241, 243],
   },
   {
     version: "0.19",
