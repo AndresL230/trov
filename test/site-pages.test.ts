@@ -8,9 +8,10 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  APP_SHELL_PATH, DOCS_PAGES, LLMS_FULL_TXT, LLMS_TXT, NOT_FOUND_PAGE, SITE_ORIGIN, SITE_PAGES, assetHeaders, assetRedirects, faqPageLd,
-  siteHead, sitePageFile, siteUrl, softwareApplicationLd, type SitePage,
+  APP_SHELL_PATH, DOCS_PAGES, LLMS_FULL_TXT, LLMS_TXT, NOT_FOUND_PAGE, SITE_LOGO, SITE_ORIGIN, SITE_PAGES, assetHeaders, assetRedirects, faqPageLd,
+  organizationLd, siteHead, sitePageFile, siteUrl, softwareApplicationLd, webSiteLd, type SitePage,
 } from "../shared/site-pages";
+import { LEGAL_ENTITY, TROV_SOURCE_REPO } from "../shared/legal-core";
 import { OFFERED_PLAN_IDS, PLANS } from "../shared/plans";
 import { PRICE_CURRENCY, PRICING, formatPrice } from "../shared/pricing";
 import { THEME_BOOT, appShellHtml, sitePageHtml, withThemeBoot } from "../web/src/site-prerender";
@@ -34,6 +35,7 @@ import { MCP_ERROR_HINTS } from "../shared/error-hints";
 import css from "../web/src/trov.css?raw";
 import mainSrc from "../web/src/main.ts?raw";
 import landingPageSrc from "../web/src/landing-page.ts?raw";
+import serverJson from "../server.json?raw";
 import { landingPageHtml } from "../web/src/landing-root";
 
 const page = (path: string): SitePage => SITE_PAGES.find((p) => p.path === path) as SitePage;
@@ -121,9 +123,9 @@ describe("head tags", () => {
   });
 
   it("SoftwareApplication JSON-LD on / and /pricing only: Free and Pro from the tables, per seat per month; Enterprise (no price) left out", () => {
-    for (const p of SITE_PAGES) expect(ldOf(siteHead(p)).length, p.key).toBe(p.path === "/" || p.path === "/pricing" ? 1 : 0);
-    // the built pages add only the landing's FAQPage (below)
-    for (const p of SITE_PAGES) expect(ldOf(sitePageHtml(p)).map((x) => x["@type"]), p.key).toEqual(p.path === "/" ? ["SoftwareApplication", "FAQPage"] : p.path === "/pricing" ? ["SoftwareApplication"] : []);
+    for (const p of SITE_PAGES) expect(ldOf(siteHead(p)).filter((x) => x["@type"] === "SoftwareApplication").length, p.key).toBe(p.path === "/" || p.path === "/pricing" ? 1 : 0);
+    // the home page also names the site and its publisher (below); the built pages add only the landing's FAQPage
+    for (const p of SITE_PAGES) expect(ldOf(sitePageHtml(p)).map((x) => x["@type"]), p.key).toEqual(p.path === "/" ? ["SoftwareApplication", "WebSite", "Organization", "FAQPage"] : p.path === "/pricing" ? ["SoftwareApplication"] : []);
     const ld = ldOf(siteHead(page("/")))[0];
     expect(ld).toEqual(softwareApplicationLd());
     expect(ld["@context"]).toBe("https://schema.org");
@@ -141,6 +143,29 @@ describe("head tags", () => {
       },
     });
     expect(JSON.stringify(ld)).not.toMatch(/Enterprise|aggregateRating|review/);
+  });
+
+  it("the home page, and only it, says what the site is called and who publishes it: WebSite and Organization", () => {
+    for (const p of SITE_PAGES) {
+      const types = ldOf(siteHead(p)).map((x) => x["@type"]);
+      expect(types.includes("WebSite"), p.key).toBe(p.path === "/");
+      expect(types.includes("Organization"), p.key).toBe(p.path === "/");
+    }
+    const lds = ldOf(siteHead(page("/")));
+    const site = lds.find((x) => x["@type"] === "WebSite") as Record<string, unknown>;
+    const org = lds.find((x) => x["@type"] === "Organization") as Record<string, unknown>;
+    expect(site).toEqual(webSiteLd());
+    expect(org).toEqual(organizationLd());
+    // the name a search engine shows, with the domain as its other name; one address, the canonical one
+    expect(site).toMatchObject({ "@context": "https://schema.org", name: "Trov", alternateName: "trov.dev", url: "https://trov.dev/" });
+    // the site points at its publisher by id, and the publisher is the company the footer and the Terms name
+    expect((site.publisher as Record<string, unknown>)["@id"]).toBe(org["@id"]);
+    expect(org).toMatchObject({ name: LEGAL_ENTITY, url: "https://trov.dev/", sameAs: [TROV_SOURCE_REPO] });
+    // the logo is a file the build ships (web/public), by its absolute URL
+    expect(org.logo).toBe(`${SITE_ORIGIN}${SITE_LOGO}`);
+    expect(Object.keys(import.meta.glob("../web/public/*.png")).map((f) => f.replace("../web/public", ""))).toContain(SITE_LOGO);
+    // nothing Trov does not have
+    expect(JSON.stringify(org)).not.toMatch(/address|telephone|aggregateRating|review/);
   });
 });
 
@@ -541,5 +566,30 @@ describe("the home page's first words say what Trov is and who it is for", () =>
     const afterNav = app.slice(app.indexOf("</nav>"));
     const text = afterNav.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     expect(text.startsWith(`Shared memory for your team and its coding agents. ${page("/").description}`)).toBe(true);
+  });
+});
+
+describe("server.json, Trov's entry in the MCP registry", () => {
+  const entry = JSON.parse(serverJson) as {
+    name: string; title: string; description: string; version: string; websiteUrl: string;
+    repository: { url: string; source: string }; remotes: { type: string; url: string }[]; packages?: unknown;
+  };
+
+  it("names the site's own endpoint, repository and domain, so it cannot drift from them", () => {
+    // the namespace is the site's domain, reversed: publishing it proves control of trov.dev (HANDOFF.md › 11)
+    const host = new URL(SITE_ORIGIN).host;
+    expect(entry.name).toBe(`${host.split(".").reverse().join(".")}/trov`);
+    expect(entry.title).toBe("Trov");
+    expect(entry.websiteUrl).toBe(SITE_ORIGIN);
+    expect(entry.repository).toEqual({ url: TROV_SOURCE_REPO, source: "github" });
+    // one remote, the endpoint the docs give every client; nothing to install
+    expect(entry.remotes).toEqual([{ type: "streamable-http", url: MCP_URL }]);
+    expect(entry.packages).toBeUndefined();
+  });
+
+  it("keeps to the registry's shape: a short description, a plain x.y.z version", () => {
+    expect(entry.description.length).toBeGreaterThan(20);
+    expect(entry.description.length).toBeLessThanOrEqual(100);
+    expect(entry.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });

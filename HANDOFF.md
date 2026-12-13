@@ -243,3 +243,40 @@ What the Worker cannot do for the public site (`docs/architecture/web-ui.md` ›
     `/robots.txt`, `/sitemap.xml`, `/*.md`.
   - Then check from outside: `curl -s -o /dev/null -w "%{http_code}\n" -A "GPTBot/1.1" https://trov.dev/llms.txt`
     (and the other agents) answers 200, and Security › Events shows no block for them.
+
+## 11. Listings: the MCP registry and the directories (one-time, outside the repo)
+
+Where people and agents look for an MCP server. The name "Trov" is shared with other products (some of them
+MCP memory servers), so every listing says **Trov (trov.dev)** and links `https://trov.dev`.
+
+- **The official MCP registry** (`registry.modelcontextprotocol.io`, in preview). `server.json` at the root of
+  this repository is the entry: a remote server at `https://trov.dev/mcp`, nothing to install
+  (`test/site-pages.test.ts` holds it to the site's endpoint, repository and domain). Its name is
+  `dev.trov/trov`, the domain's namespace, which outlives a renamed GitHub account; publishing under it proves
+  control of `trov.dev` with a DNS TXT record. It was written from the registry's docs and has not been through
+  the registry's own validator, so run `mcp-publisher validate` first. Once:
+  1. Install the CLI: `brew install mcp-publisher` (or a binary from `modelcontextprotocol/registry` releases).
+  2. Make a key, and print the record:
+     `openssl genpkey -algorithm Ed25519 -out key.pem`, then
+     `echo "trov.dev. IN TXT \"v=MCPv1; k=ed25519; p=$(openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64)\""`.
+     Add that TXT record at the apex in Cloudflare DNS. Keep `key.pem` out of the repository.
+  3. Sign in and publish, from the repository's root:
+     `mcp-publisher login dns --domain trov.dev --private-key "$(openssl pkey -in key.pem -noout -text | grep -A3 "priv:" | tail -n +2 | tr -d ' :\n')"`,
+     then `mcp-publisher validate` and `mcp-publisher publish`.
+  The registry takes each `version` once: bump `version` in `server.json` and publish again only when the
+  entry itself changes (its description, its URL), not with every release.
+- **Claude's connector directory**: submitted separately (the sample workspace every new account gets is what
+  a reviewer signs in to).
+- **The directories** (each has its own submit form or pull request; check what it asks for when you get
+  there): Smithery, Glama, PulseMCP, mcp.so, mcpmarket.com, and the `awesome-mcp-servers` and
+  `awesome-claude-code` lists on GitHub. Give each the same facts:
+  - Name: `Trov (trov.dev)`
+  - One line: `Shared memory for a team and its coding agents: agents load what the team decided, record what shipped, and a person approves what becomes official.`
+  - Kind: a remote MCP server, Streamable HTTP, at `https://trov.dev/mcp`; sign-in is OAuth in the browser.
+  - Links: `https://trov.dev`, `https://trov.dev/docs/connect`, `https://github.com/AndresL230/trov` (AGPL-3.0).
+  - Categories: memory / knowledge, developer tools, project management.
+- **The GitHub repository's own page** (About, set by the owner in the browser): the description
+  (`Trov (trov.dev): shared memory for a team and its coding agents. A remote MCP server and web app where agents load what the team decided, record what shipped, and people approve what becomes official.`),
+  `https://trov.dev` as the website, and topics
+  (`mcp`, `mcp-server`, `model-context-protocol`, `claude-code`, `coding-agents`, `ai-agents`, `agent-memory`,
+  `cloudflare-workers`). The README's first screen is what every directory above copies from.

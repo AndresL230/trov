@@ -14,12 +14,14 @@
 import { OFFERED_PLAN_IDS, PLANS, seatsPhrase, type PlanId } from "./plans";
 import { PRICE_CURRENCY, PRICING, formatPrice } from "./pricing";
 import { isPurchasablePlan } from "./billing";
-import { NOTICES_PATH, SOURCE_PATH, sourceUrl } from "./legal-core";
+import { LEGAL_ENTITY, NOTICES_PATH, SOURCE_PATH, TROV_SOURCE_REPO, sourceUrl } from "./legal-core";
 
 /** The canonical origin: every canonical link, og:url, og:image and sitemap entry. It is wrangler.toml's
  *  PUBLIC_ORIGIN (test/site.test.ts pins the two together). */
 export const SITE_ORIGIN = "https://trov.dev";
 export const SITE_NAME = "Trov";
+/** The mark as a square PNG (web/public): the Organization's `logo` in the home page's structured data. */
+export const SITE_LOGO = "/icon-512.png";
 
 /** How a page is built (web/src/site-prerender.ts): its mount, its boot script and its renderer. */
 export type SitePageKind = "landing" | "pricing" | "legal" | "docs" | "not-found";
@@ -261,6 +263,36 @@ export function softwareApplicationLd(): Record<string, unknown> {
   };
 }
 
+/** The site itself as schema.org WebSite, on the home page only: the name a search engine should show for
+ *  trov.dev (Google reads its site name from this), with the domain as its other name — "Trov" alone is a
+ *  word several other products use. */
+export function webSiteLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_ORIGIN}/#website`,
+    name: SITE_NAME,
+    alternateName: SITE_ORIGIN.replace("https://", ""),
+    url: siteUrl("/"),
+    publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+  };
+}
+
+/** Who publishes it, as schema.org Organization, on the home page only: the company (LEGAL_ENTITY), its
+ *  mark, and the one other place that is Trov's own — the source repository (`sameAs`), so the two are read
+ *  as one thing. Nothing Trov does not have: no address, phone or social account. */
+export function organizationLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${SITE_ORIGIN}/#organization`,
+    name: LEGAL_ENTITY,
+    url: siteUrl("/"),
+    logo: siteUrl(SITE_LOGO),
+    sameAs: [TROV_SOURCE_REPO],
+  };
+}
+
 /** A visible list of questions as schema.org FAQPage — on the ONE page that shows them all (the landing;
  *  /pricing repeats some, unmarked, as the guidelines ask). `a` is the answer's own HTML, as shown. */
 export function faqPageLd(questions: readonly { q: string; a: string }[]): Record<string, unknown> {
@@ -275,7 +307,8 @@ export function faqPageLd(questions: readonly { q: string; a: string }[]): Recor
 export const ldScript = (ld: Record<string, unknown>): string => `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
 
 /** Everything a page's `<head>` says about it, in the order a reader expects: title, description, robots,
- *  canonical, its Markdown, Open Graph, Twitter, structured data. An unindexed page gets `noindex` and
+ *  canonical, its Markdown, Open Graph, Twitter, structured data (the home page also says what the site is
+ *  called and who publishes it: `webSiteLd`, `organizationLd`). An unindexed page gets `noindex` and
  *  nothing to share. `ld`: more structured data the page's own content makes (the landing's FAQPage). */
 export function siteHead(page: SitePage, extra: { ld?: readonly Record<string, unknown>[] } = {}): string {
   const tags = [`<title>${escAttr(page.title)}</title>`, `<meta name="description" content="${escAttr(page.description)}" />`];
@@ -307,6 +340,7 @@ export function siteHead(page: SitePage, extra: { ld?: readonly Record<string, u
   );
   if (page.image) tags.push(`<meta name="twitter:image" content="${siteUrl(page.image.path)}" />`, `<meta name="twitter:image:alt" content="${escAttr(page.image.alt)}" />`);
   if (page.structuredData) tags.push(ldScript(softwareApplicationLd()));
+  if (page.path === "/") tags.push(ldScript(webSiteLd()), ldScript(organizationLd()));
   for (const ld of extra.ld ?? []) tags.push(ldScript(ld));
   return tags.join("\n    ");
 }

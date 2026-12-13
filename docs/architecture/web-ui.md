@@ -460,6 +460,13 @@ script then takes over the SAME markup. Everything else is the app, and is never
   document's opening line); the pricing one and the JSON-LD offers are built from `PLANS` / `PRICING`, never
   typed (Free $0, Pro $10 per seat / month as a `UnitPriceSpecification`; Enterprise has no price, so no
   Offer; no rating or review, which Trov does not have). `test/site-pages.test.ts` holds each to the render.
+- **The site's name and its publisher** (`/` only: `webSiteLd`, `organizationLd`). schema.org `WebSite` says
+  the name a search engine should show for the domain (`Trov`, with `trov.dev` as `alternateName` — other
+  products share the word) and points at its publisher by `@id`; `Organization` is `LEGAL_ENTITY`, the mark
+  (`SITE_LOGO`, a file in `web/public`) and `sameAs` the source repository, so the site and the repository read
+  as one thing. Nothing Trov does not have: no address, phone or social account. Off the site, the same
+  identity is `server.json` (the MCP registry entry, held to `SITE_ORIGIN` / `MCP_URL` / `TROV_SOURCE_REPO` by
+  the same test file) and the listings in `HANDOFF.md` › 11.
 - **Prerendered from the code that boots it** (`web/src/site-prerender.ts`, loaded in Node through Vite's own
   module server at build time). The landing is `render(initialState())` — the app's signed-out paint — and its
   script is `landing-page.ts`, which paints the same markup (`landing-root.ts`, held to `render()` tag for tag
@@ -523,7 +530,8 @@ script then takes over the SAME markup. Everything else is the app, and is never
   self-hosted — "Fonts" below). The build also writes `/fonts/` (the fonts' stable copies) beside `_redirects`
   and `_headers`.
 - Tests: `test/site.test.ts` (the Worker: robots and its named groups, sitemap, `/`, `/docs`, redirects,
-  `noindex`, 404 vs 401, reserved slugs), `test/site-pages.test.ts` (the list, the head tags, the JSON-LD, the
+  `noindex`, 404 vs 401, reserved slugs), `test/site-pages.test.ts` (the list, the head tags, the JSON-LD —
+  the product, the site's name and publisher — `server.json`, the
   documents, the docs and their Markdown, llms.txt, the FAQPage, `_redirects` / `_headers`), `test/spa-shell.test.ts`, `test/render.fonts.test.ts` (no third party in any document).
 
 ## Docs for people and agents (`/docs/<page>`, their Markdown, `/llms.txt`)
