@@ -158,7 +158,7 @@ export const KIND_ICON: Record<ArtifactKind, string> = {
   file: "M6 3h7l5 5v13H6zM13 3v5h5",
 };
 const kindIcon = (k: ArtifactKind, w = 13): string => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${KIND_ICON[k] ?? KIND_ICON.file}"></path></svg>`;
-export const EYEBROW = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)";
+export const EYEBROW = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 
 // ── a framed page's height, and Mermaid (the viewer reads both) ──────────────
 

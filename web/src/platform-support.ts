@@ -22,7 +22,7 @@ import { esc, attr, relTime, surface } from "./ui";
 import { kindMark } from "./marks";
 import { segmented } from "./segmented";
 import { dropdown, initialDropdownUi, type DropdownProps, type DropdownUi } from "./dropdown";
-import { tabLead } from "./org-ui";
+import { O_HEAD, tabLead } from "./org-ui";
 import { skeleton, skCard, skDetail, skTable } from "./skeleton";
 
 interface Slice<T> { status: "idle" | "loading" | "ok" | "error"; data: T }
@@ -55,7 +55,6 @@ const STATUS_LABEL: Record<SupportStatusFilter, string> = { open: "Open", resolv
 export const isSupportStatusFilter = (v: unknown): v is SupportStatusFilter => (SUPPORT_STATUS_FILTERS as readonly unknown[]).includes(v);
 export const isSupportKindFilter = (v: unknown): v is SupportKindFilter => v === "all" || (SUPPORT_KINDS as readonly unknown[]).includes(v);
 
-const LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
 const QUIET = "font-size:11.5px;color:var(--fg-40)";
 const BTN = "height:32px;padding:0 13px;border-radius:8px;font-size:12.5px;white-space:nowrap";
 /** A report's kind is a fact: its word, plain. Its status is a mark (marks.ts `kindMark`). */
@@ -186,7 +185,7 @@ function detailView(s: SupportTabState): string {
       ${s.actionError ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:12px">${esc(s.actionError)}</div>` : ""}
       <div data-support-message style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:14px;line-height:1.65;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.message)}</div>
     </div>
-    <div class="cnpy-sechead"><h2 style="${LABEL};margin:0">Sent with the message</h2></div>
+    <div class="cnpy-sechead"><h2 style="${O_HEAD};margin:0">Sent with the message</h2></div>
     <div${surface("padding:14px 20px", { cls: "cnpy-support-ctx" })} data-support-context>
       <dl>
         ${row("From", from)}

@@ -8,7 +8,7 @@
 //   2. the tab bar (tabs.ts), 13.5px / 500.
 //   3. a tab's LEAD (`tabLead`): one 13px sentence saying what is here and what needs
 //      attention, with the tab's ONE primary action (the only accent button) at its right.
-//   4. a SECTION (`orgHead`): the uppercase eyebrow, 10.5px / 600 / fg-40, with a count and a
+//   4. a SECTION (`orgHead`): a sentence-case heading, 13.5px / 600 / fg, with a count and a
 //      quiet aside. It is the only heading level inside a tab.
 //   5. a ROW inside one surface per section: its name at 13.5px / 600 and its status mark
 //      first, quiet 12px metadata after, one quiet action. Everything else about it — what it
@@ -23,7 +23,10 @@ import { emptyLayout, skRows, skRowsShape, skForm, skKey } from "./skeleton";
 /** One read: where it is, what it returned, and why it failed. */
 export interface OrgSlice<T> { status: "idle" | "loading" | "ok" | "error"; data: T; error?: string }
 
-export const O_LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)";
+/** A field's label: sentence case, 12px / 500 / fg-40 (never capitals or tracking). */
+export const O_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
+/** A section's heading (`orgHead`): sentence case at the row name's size and weight. */
+export const O_HEAD = "font-family:var(--label);font-size:13.5px;font-weight:600;color:var(--fg)";
 export const O_FIELD = "display:block;width:100%;box-sizing:border-box;height:36px;padding:0 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
 export const O_HELP = "font-size:11.5px;line-height:1.5;color:var(--fg-40);margin-top:6px";
 export const O_ERR = "font-size:12.5px;line-height:1.5;color:var(--red);margin-top:6px";
@@ -64,12 +67,12 @@ export function tabLead(summary: string, action = ""): string {
 export function leadFlag(text: string, tone: "red" | "amber" = "red"): string {
   return `<span class="cnpy-lead-flag" style="color:var(--${tone})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5"></path><path d="M12 16.5h.01"></path><circle cx="12" cy="12" r="9"></circle></svg>${esc(text)}</span>`;
 }
-/** A section's heading inside a tab — the only heading level there: the uppercase eyebrow (the
- *  Settings tiles' and the Repo dashboard's), an optional count, and a quiet aside at the right
+/** A section's heading inside a tab — the only heading level there: a sentence-case heading
+ *  (`O_HEAD`), an optional count, and a quiet aside at the right
  *  (`hint` is markup: a short phrase, or a small action). `id` names it for `aria-labelledby`. */
 export function orgHead(title: string, hint = "", count: number | null = null, id = ""): string {
   const n = count === null ? "" : `<span class="cnpy-badge" data-n="${count}">${count}</span>`;
-  return `<div class="cnpy-sechead"><h2${id ? ` id="${attr(id)}"` : ""} style="${O_LABEL};margin:0">${esc(title)}</h2>${n}${hint ? `<span class="cnpy-sechead-a">${hint}</span>` : ""}</div>`;
+  return `<div class="cnpy-sechead"><h2${id ? ` id="${attr(id)}"` : ""} style="${O_HEAD};margin:0">${esc(title)}</h2>${n}${hint ? `<span class="cnpy-sechead-a">${hint}</span>` : ""}</div>`;
 }
 
 const ROW_CHEV = (open: boolean): string => `<svg class="cnpy-xrow-c" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${open ? 90 : 0}deg)"><path d="M9 6l6 6-6 6"></path></svg>`;

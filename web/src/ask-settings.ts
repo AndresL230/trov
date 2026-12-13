@@ -70,7 +70,7 @@ const orgLink = (tab: string, label: string, fs = 12.5): string =>
 export const oneModeLine = (plan: string | null | undefined): string =>
   `On ${plan && plan in PLANS ? PLANS[plan as PlanId].name : "Free"}, every question uses Smart.`;
 
-const LABEL = "font-size:11px;font-weight:600;font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40)";
+const LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40)";
 const NOTE = "font-size:13px;line-height:1.55;color:var(--fg-55)";
 
 /** The text in the box: the draft, else what is saved. */

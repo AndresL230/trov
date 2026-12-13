@@ -19,7 +19,7 @@ import { orgTile } from "./org-logo";
 export const USAGE_WINDOWS = [7, 30, 90] as const;
 export type UsageWindow = (typeof USAGE_WINDOWS)[number];
 
-const LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
 const QUIET = "font-size:11.5px;color:var(--fg-40)";
 

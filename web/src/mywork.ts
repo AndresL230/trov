@@ -258,7 +258,7 @@ export function sessionsTile(sessions: MwSession[], feedLoad: MwLoad, handoffs: 
     : rows;
   const pills = handoffs.slice(0, 1).map((h) => `<button data-act="openHandoff" data-arg="${h.id}" class="mw-handoff" style="display:flex;align-items:flex-start;gap:8px;min-width:0;width:100%;text-align:left;padding:7px 10px;border-radius:7px;background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)">
       ${dot("var(--blue)", ";margin-top:6px")}
-      <span style="min-width:0;flex:1;font-size:13px;line-height:1.45;color:var(--fg);text-wrap:pretty"><span style="font-family:var(--label);font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--blue);margin-right:8px">For you</span>${esc(h.title)}</span>
+      <span style="min-width:0;flex:1;font-size:13px;line-height:1.45;color:var(--fg);text-wrap:pretty"><span style="font-family:var(--label);font-size:13px;font-weight:500;color:var(--blue);margin-right:8px">For you</span>${esc(h.title)}</span>
       ${CHEV}
     </button>`).join("");
   const handoffBlock = pills ? `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 16px 12px;border-top:1px solid var(--border);margin-top:auto">${pills}</div>` : "";

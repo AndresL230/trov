@@ -728,7 +728,7 @@ function diffView(p: ArtProps, d: ArtifactDetailDTO, pair: { a: number; b: numbe
 
   const openArg = pair.b === d.current_version ? d.slug : `${d.slug}@v${pair.b}`;
   return `<div data-screen-label="Version diff" style="width:100%;max-width:1120px;margin:0 auto;padding:26px clamp(20px,2.6 * var(--vw),46px) 100px">
-    <div style="font-family:var(--label);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.11em;color:var(--fg-40);margin-bottom:11px">Compare versions <span style="color:var(--border-strong);margin:0 2px">/</span> ${d.kind.toUpperCase()}</div>
+    <div style="font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--fg-40);margin-bottom:11px">Compare versions <span style="color:var(--border-strong);margin:0 2px">/</span> ${d.kind.toUpperCase()}</div>
     <h2 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-0.02em">${esc(d.title)}</h2>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px">
       <select data-act="artDiffA" data-arg="${attr(d.slug)}" class="cnpy-select" aria-label="Base version">${opts(pair.a)}</select>

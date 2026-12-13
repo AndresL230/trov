@@ -11,7 +11,7 @@ import { esc, attr, surface } from "./ui";
 import { kindMark } from "./marks";
 import { segmented } from "./segmented";
 import { dropdown, type DropdownProps, type DropdownUi } from "./dropdown";
-import { O_FIELD, O_HELP, O_LABEL, accentBtn, dangerLink, goLink, orgEmpty, orgHead, quietBtn, tabLead, loadingNote, textField } from "./org-ui";
+import { O_FIELD, O_HEAD, O_HELP, O_LABEL, accentBtn, dangerLink, goLink, orgEmpty, orgHead, quietBtn, tabLead, loadingNote, textField } from "./org-ui";
 import { SIZE_WORDS, accessLine, whenOf, type ProfileDraft, type SandboxesUi } from "./sandboxes";
 
 export interface SandboxSettingsProps {
@@ -172,7 +172,7 @@ const removeBtn = (act: string, arg: string, label: string, disabled: boolean) =
   `<button type="button" data-act="${attr(act)}" data-arg="${attr(arg)}" aria-label="${attr(label)}"${disabled ? " disabled" : ""} class="cnpy-iconbtn" style="flex:none;width:32px;height:34px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">${X_ICON}</button>`;
 const section = (id: string, title: string, body: string, aside = "") =>
   `<section aria-labelledby="${attr(id)}">
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="${attr(id)}" style="${O_LABEL};margin:0">${esc(title)}</h2>${aside ? `<span style="font-size:11.5px;color:var(--fg-40)">${esc(aside)}</span>` : ""}</div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="${attr(id)}" style="${O_HEAD};margin:0">${esc(title)}</h2>${aside ? `<span style="font-size:11.5px;color:var(--fg-40)">${esc(aside)}</span>` : ""}</div>
     <div${surface(`${CARD};gap:16px`)}>${body}</div>
   </section>`;
 
@@ -273,7 +273,7 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
 
   const key = d.key || "key";
   const agentSees = `<section aria-labelledby="sbx-a-h">
-      <h2 id="sbx-a-h" style="${O_LABEL};margin:0 0 9px">What an agent asks</h2>
+      <h2 id="sbx-a-h" style="${O_HEAD};margin:0 0 9px">What an agent asks</h2>
       <div${surface("overflow:hidden")}>
         <div style="padding:12px 14px;border-bottom:1px solid var(--border);font-family:var(--code);font-size:12px;line-height:1.6"><span style="color:var(--accent)">sandbox_create</span><span style="color:var(--fg-55)">({ profile: </span><span style="color:var(--fg)">"${esc(key)}"</span><span style="color:var(--fg-55)"> })</span></div>
         <p style="margin:0;padding:12px 14px;background:var(--bg);font-size:12px;line-height:1.6;color:var(--fg-70)">It gets the sandbox's name and id at once, and <span style="font-family:var(--code)">sandbox_get</span> shows the boot step by step until it reads <span style="font-family:var(--code)">ready</span>. If a step fails, it gets the step and its last lines of output.</p>
@@ -281,7 +281,7 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     </section>`;
   const boots = existing?.boots ?? [];
   const recent = existing ? `<section aria-labelledby="sbx-r-h">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="sbx-r-h" style="${O_LABEL};margin:0">Recent boots</h2><span style="font-size:11.5px;color:var(--fg-40)">from Trov's own record</span></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="sbx-r-h" style="${O_HEAD};margin:0">Recent boots</h2><span style="font-size:11.5px;color:var(--fg-40)">from Trov's own record</span></div>
       ${boots.length ? `<ul${surface("list-style:none;margin:0;padding:0;overflow:hidden")}>${boots.map((b) => {
         const by = props.person(b.by)?.name ?? b.by;
         const mark = b.boot_state === "failed" ? kindMark("Failed", "bad", 12) : b.boot_state === "booting" || b.boot_state === "pending" ? kindMark("Booting", "waiting", 12) : b.boot_state === "ready" ? kindMark("Ready", "good", 12) : "";

@@ -145,7 +145,7 @@ const chipClass = (on: boolean) => `cnpy-pickchip${on ? " is-on" : ""}`;
 const MENU_ROW_CLASS = "cnpy-menurow";
 
 const MONO_EYEBROW =
-  "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+  "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 
 // The table's column template — shared by the header row and every ticket row so
 // the two can never drift apart.

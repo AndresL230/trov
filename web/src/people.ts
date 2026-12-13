@@ -162,7 +162,7 @@ export function onboardView(o: OnboardState, backdrop = ""): string {
       </div>
       ${field("Your color", swatches("onbColor", o.color, true, "onb-color-l"))}
       <div${surface("padding:12px 14px")}>
-        <div style="font-family:var(--label);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-40);margin-bottom:10px">How you'll appear in the feed</div>
+        <div style="font-family:var(--label);font-size:12px;color:var(--fg-40);margin-bottom:10px">How you'll appear in the feed</div>
         ${feedPreviewRow({ name: o.name, handle: o.handle, color: o.color })}
       </div>
       ${o.edit ? "" : `<label class="cnpy-onb-agree" style="display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--fg-70)"><input type="checkbox" id="onb-agree" data-act="onbAgree" data-field="onbAgree" required${o.agreed ? " checked" : ""} style="flex:none;margin:3px 0 0;width:15px;height:15px;accent-color:var(--accent)" /><span>${agreeHtml('style="color:var(--fg)"')}</span></label>`}

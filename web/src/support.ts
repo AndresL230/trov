@@ -96,7 +96,7 @@ export const supportCounter = (message: string): string => {
   return n >= SUPPORT_MESSAGE_MAX * 0.9 ? `${n.toLocaleString("en-US")} / ${SUPPORT_MESSAGE_MAX.toLocaleString("en-US")}` : "";
 };
 
-const LABEL = "display:block;font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);margin-bottom:7px";
+const LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
 const FIELD = "display:block;width:100%;box-sizing:border-box;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
 const OPTIONAL = `<span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span>`;

@@ -31,7 +31,7 @@ export const switchBtn = (act: string, arg: string | null, on: boolean, label?: 
 const INPUT = `height:40px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;${LABEL};outline:none`;
 const ACCENT_BTN = `padding:0 18px;height:40px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600`;
 const GHOST_BTN = `height:40px;border-radius:9px;border:1px solid var(--border-strong);font-size:13px;font-weight:500`;
-const SECTION_LABEL = `font-size:11px;font-weight:600;${LABEL};text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40);margin-bottom:14px`;
+const SECTION_LABEL = `font-size:12.5px;font-weight:500;${LABEL};color:var(--fg-40);margin-bottom:14px`;
 
 // ── Settings › Email notifications ───────────────────────────────────────────
 
@@ -284,7 +284,7 @@ export function notificationsAdminSections(p: NotifAdminProps): string {
 
   // `.cnpy-hscroll`: at phone width the five columns keep their room and scroll sideways.
   const outbox = p.outbox.length
-    ? `<div${surface("overflow:hidden")}><div class="cnpy-hscroll"><div><div style="${OUTBOX_GRID};padding-top:11px;padding-bottom:8px;border-bottom:1px solid var(--border);${O_LABEL};font-size:10px">
+    ? `<div${surface("overflow:hidden")}><div class="cnpy-hscroll"><div><div style="${OUTBOX_GRID};padding-top:11px;padding-bottom:8px;border-bottom:1px solid var(--border);${O_LABEL};font-size:11.5px">
         <div>User</div><div>Cadence</div><div>Window</div><div>Status</div><div style="text-align:right">At</div>
       </div>` + p.outbox.map((o) => outboxRow(o, p.outboxExpanded === o.idempotency_key)).join("") + `</div></div></div>`
     : p.outboxLoading ? skRows("notif-outbox", "Loading the outbox…", 3, { trail: 90 })

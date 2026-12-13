@@ -1571,6 +1571,23 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
   an uploaded photo wins, else the provider's URL); an image a doc links from another site loads from it. The
   e-mails use system fonts and load nothing (`notifications.md` › No web font).
 
+### Labels — sentence case, never capitals (`test/render.sentence-case.test.ts`)
+
+Until 2026-12-12 every small label (the sidebar's section heads, a tab's section heads, field labels, table
+headers, eyebrows) was letter-spaced capitals at 10–11.5px. Now each one is written in sentence case, in the
+body face, with no tracking:
+
+- **A section head inside a tab** (`orgHead`, and Platform's and the plan tiles' `<h2>`) is `O_HEAD` in
+  `org-ui.ts`: 13.5px / 600 / fg, the row name's size, so it reads as a heading and not as a stamp.
+- **A field label, an eyebrow or a table header** is 12px / 500 / fg-40 (`O_LABEL`, `ui.ts` `MONO_LABEL`, and
+  the screens' local copies). Where the capitals were 11px or 11.5px, the label is 12.5px.
+- **The sidebar's section heads** (`.cnpy-sec`: Workspace, Monitor, Knowledge, Help) are Geist (`var(--sans)`)
+  at 12px / 500 / fg-40. Archivo Narrow stays only on the rail's badges and the ⌘K key.
+
+No file in `trov.css` or `web/src/**/*.ts` sets `text-transform:uppercase`, and the test enforces it. Write a
+label's words in the case they should read in. The e-mails' own styles (`src/notifications/`) are a separate
+surface and keep their capitals.
+
 ### Contrast — WCAG AA, computed from the tokens (`test/render.contrast.test.ts`)
 
 The test parses both theme blocks of `trov.css` and fails on any pair under AA, so a retuned token cannot

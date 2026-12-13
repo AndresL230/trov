@@ -317,7 +317,7 @@ export function diffViewer(it: Pick<ReviewItem, "diff" | "liveVersion" | "liveBo
 /** Drafted decision: the proposed ADR record (Context / Decision / Consequences). */
 export function adrRecord(sections: AdrSection[]): string {
   const body = sections.map((s) => `<div style="margin-bottom:18px">
-      <div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-55);margin-bottom:6px">${esc(s.h)}</div>
+      <div style="font-size:13px;font-weight:500;color:var(--fg-55);margin-bottom:6px">${esc(s.h)}</div>
       <div style="font-size:14.5px;line-height:1.7;color:var(--fg-70)">${esc(s.p)}</div>
     </div>`).join("");
   return `<div style="display:flex;align-items:center;gap:10px;margin:22px 0 10px">

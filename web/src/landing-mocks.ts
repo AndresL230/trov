@@ -42,7 +42,7 @@ export const MOCK_KEYS = ["docs", "feed", "tickets", "roadmap", "mywork", "hando
 export type MockKey = (typeof MOCK_KEYS)[number];
 
 // ── shared pieces (the page's small mockups use these too) ───────────────────
-const LBL = "font-family:var(--label);font-weight:600;letter-spacing:.08em;text-transform:uppercase";
+const LBL = "font-family:var(--label);font-weight:500";
 /** A person's initials tile. The page's people: MC (Maya Chen), LP (Leo Park), SO (Sam Ortiz). */
 const PERSON_COLOR: Record<string, string> = { MC: "accent", LP: "blue", SO: "amber" };
 export function initials(text: string, size = 26, font = "10px"): string {
@@ -60,7 +60,7 @@ export const treeChev = (open: boolean, on = false) =>
   `<span style="flex:none;display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;color:var(--${on ? "accent" : "fg-40"})${open ? ";transform:rotate(90deg)" : ""}"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>`;
 const DOT = (c: string, size = 7) => `<span style="width:${size}px;height:${size}px;border-radius:2px;background:var(--${c});flex:none"></span>`;
 const SEP = `<span style="color:var(--fg-40)">·</span>`;
-const cap = (text: string, size = "9.5px", color = "fg-40") => `<span style="${LBL};font-size:${size};color:var(--${color})">${text}</span>`;
+const cap = (text: string, size = "9.5px", color = "fg-40") => `<span style="${LBL};font-size:calc(${size} + 1.5px);color:var(--${color})">${text}</span>`;
 /** A header button as the app draws it: the accent one (Submit a ticket, New sprint) or the outline one. */
 const hbtn = (label: string, accent = false) =>
   `<span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:7px;font-size:11.5px;font-weight:600;white-space:nowrap;${accent ? "background:var(--accent);color:var(--accent-fg)" : "border:1px solid var(--border-strong);color:var(--fg-70)"}">${accent ? "+ " : ""}${label}</span>`;

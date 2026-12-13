@@ -20,7 +20,7 @@ import { ORG_NAME_MAX, orgSlugProblem, type MyInvite, type MyOrg, type MyOrgsRes
 import { PLANS, FREE_PLAN, UPGRADE_PLAN, giftLengthWords, seatsPhrase, type MyGrant } from "@shared/plans";
 import { BILLING_GRANTER } from "@shared/billing";
 import { esc, attr, relTime, surface } from "./ui";
-import { accentBtn, quietBtn, orgBanner, roleWord } from "./org-ui";
+import { O_HEAD, accentBtn, quietBtn, orgBanner, roleWord } from "./org-ui";
 import { kindMark } from "./marks";
 import { ARCHIVED_SECTION_LEAD } from "./org-archive";
 import { nameError, addOrgServerError } from "./platform-core";
@@ -101,7 +101,7 @@ export function createOrgServerError(code: string, d: Pick<CreateOrgDraft, "slug
 }
 
 // ── atoms ────────────────────────────────────────────────────────────────────
-const LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)";
+const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 const CHECK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg>`;
 const PLUS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"></path></svg>`;
 const GEAR = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path><path d="M16 9h2a2 2 0 0 1 2 2v10"></path><path d="M2 21h20"></path><path d="M8 7h4M8 11h4M8 15h4"></path></svg>`;
@@ -205,7 +205,7 @@ export function orgMenu(p: OrgMenuProps): string {
 
 // ── the create dialog ────────────────────────────────────────────────────────
 const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);margin-bottom:7px";
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
 
 /** "Create an organization": a name and its handle (the address). The person who creates it is its owner. */
@@ -290,7 +290,7 @@ export function orgPickerView(p: OrgPickerProps): string {
       ? "Your payment went through. Name your organization, and you are its owner."
       : "You've been given an organization of your own. Name it, and you are its owner.")
     : `Trov is a team's working memory: what its coding agents did, the docs and decisions that came out of it, and the tickets and roadmap that say what's next. Everything in it belongs to an organization${p.orgs?.free?.can_create ? ": create one for your team, or join one you're invited to." : "."}`;
-  const sectionHead = (text: string, n: number) => `<h2 style="${LABEL};margin:22px 0 8px;display:flex;align-items:center;gap:8px">${esc(text)}<span class="cnpy-badge" data-n="${n}">${n}</span></h2>`;
+  const sectionHead = (text: string, n: number) => `<h2 style="${O_HEAD};margin:22px 0 8px;display:flex;align-items:center;gap:8px">${esc(text)}<span class="cnpy-badge" data-n="${n}">${n}</span></h2>`;
 
   const orgRow = (o: MyOrg) => `<li style="border-bottom:1px solid var(--border);margin-bottom:-1px">
       <a href="${attr(orgHref(o.slug, p.hash))}" data-act="orgsSwitch" data-arg="${attr(o.slug)}" class="cnpy-orgs-row" aria-label="Open ${attr(o.name)}${o.archived ? ", archived" : ""}" style="text-decoration:none;color:inherit">

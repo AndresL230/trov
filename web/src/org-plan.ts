@@ -23,7 +23,7 @@ import { CANCEL_TERMS, CHECKOUT_TAX, PRICING, RENEWAL_TERMS, formatPrice, seatMa
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
 import type { OrgRole } from "@shared/orgs";
 import { esc, surface } from "./ui";
-import { O_ERR, O_HELP, O_LABEL, quietBtn, sliceNote, type OrgSlice } from "./org-ui";
+import { O_ERR, O_HEAD, O_HELP, O_LABEL, quietBtn, sliceNote, type OrgSlice } from "./org-ui";
 import { kindMark } from "./marks";
 
 /** The plan as the state `planRefusal` reads: its resolved limits stand in for plan + overrides. */
@@ -222,7 +222,7 @@ function billingPart(v: OrgPlanView, role: OrgRole, b: OrgBillingUi): BillingPar
  * and what being over a limit means (nothing is removed — additions wait).
  */
 export function planBlock(s: OrgSlice<OrgPlanView | null>, role: OrgRole, b: OrgBillingUi = initialOrgBillingUi()): string {
-  const eyebrow = (title: string, id: string): string => `<h2 id="${id}" style="${O_LABEL};margin:0 0 12px">${title}</h2>`;
+  const eyebrow = (title: string, id: string): string => `<h2 id="${id}" style="${O_HEAD};margin:0 0 12px">${title}</h2>`;
   if (!s.data) return `<section${surface("", { cls: "cnpy-tile cnpy-org-gen-limits" })} aria-labelledby="org-plan-t">${eyebrow("Plan", "org-plan-t")}${sliceNote(s, "the plan", false)}</section>`;
   const v = s.data;
   const overNames = v.over.map(limitNoun);

@@ -33,7 +33,7 @@ import { accountDeleteModal, orgDeleteModal, personDeleteSection, PERSON_DELETE_
 export const PLAT_ORG_DELETE_ID = "plat-org-delete-confirm";
 import { usageView, orgUsageBlock } from "./platform-usage";
 import { sandboxCostsView } from "./platform-sandboxes";
-import { tabLead, leadFlag, dangerLink, roleWord, YOU } from "./org-ui";
+import { O_HEAD, tabLead, leadFlag, dangerLink, roleWord, YOU } from "./org-ui";
 import { emptyLayout, skRows, skRowsShape, skKey } from "./skeleton";
 // Plans and grants (shared/plans.ts): the Access tab, an org's Plan section, their dialogs.
 import { PLANS } from "@shared/plans";
@@ -74,11 +74,10 @@ export const lastSuperadminSentence = (handle: string): string =>
   `@${handle} is the only superadmin, so they can't be removed. Grant someone else first, then remove them.`;
 
 // ── shared atoms ─────────────────────────────────────────────────────────────
-const LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
 const QUIET = "font-size:11.5px;color:var(--fg-40)";
 const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
-// A field's label: the same uppercase eyebrow as Org settings' fields (org-ui.ts `O_LABEL`).
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);margin-bottom:7px";
+// A field's label: the same sentence-case label as Org settings' fields (org-ui.ts `O_LABEL`).
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
 const OUTLINE = `${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)`;
 const ROW = "display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px";
@@ -92,7 +91,7 @@ function goBtn(label: string, on: boolean, act: string, extra = ""): string {
 /** A section's heading — the same eyebrow as Org settings' (`.cnpy-sechead`): a count beside
  *  it, and a quiet aside (markup: a phrase, or a small action) at the right. */
 const sectionHead = (title: string, aside = "", first = false, count: number | null = null): string =>
-  `<div class="cnpy-sechead${first ? " is-first" : ""}"><h2 style="${LABEL};margin:0">${esc(title)}</h2>${count === null ? "" : `<span class="cnpy-badge" data-n="${count}">${count}</span>`}${aside ? `<span class="cnpy-sechead-a">${aside}</span>` : ""}</div>`;
+  `<div class="cnpy-sechead${first ? " is-first" : ""}"><h2 style="${O_HEAD};margin:0">${esc(title)}</h2>${count === null ? "" : `<span class="cnpy-badge" data-n="${count}">${count}</span>`}${aside ? `<span class="cnpy-sechead-a">${aside}</span>` : ""}</div>`;
 /** A list with nothing in it: its heading and one sentence, then the rows it will hold, drawn
  *  empty (skeleton.ts `emptyLayout`). The action that adds the first one is the tab's lead button. */
 const emptyCard = (title: string, sub: string, avatar = 0): string =>

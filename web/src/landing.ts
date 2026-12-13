@@ -94,8 +94,8 @@ const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke
 const check = (size: number, start: number, extra = "") => `<svg class="site-check" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" style="flex:none;${at(start)}${extra}"><path d="M20 6 9 17l-5-5"></path></svg>`;
 
 // ── shared pieces of the canvas's repeated markup ────────────────────────────
-const MONO_EYEBROW = "font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)";
-const GROUP_LABEL = "font-family:var(--label);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40)";
+const MONO_EYEBROW = "font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--accent)";
+const GROUP_LABEL = "font-family:var(--label);font-size:11.5px;font-weight:500;color:var(--fg-40)";
 const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:650;letter-spacing:-0.025em";
 const LEDE = "margin:14px 0 0;max-width:560px;font-size:15.5px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
 const section = (top = 150) => `max-width:1120px;margin:0 auto;padding:${top}px 24px 0`;
@@ -645,7 +645,7 @@ function tourItems(): TourItem[] {
     </div>`;
   // `hide`: the column a tablet drops ("sm", under 900px) and the one a phone drops as well ("ph", under 640px).
   const column = (name: string, color: string, cards: string[], hide: "" | "sm" | "ph" = "") => `<div${hide ? ` class="site-hide-${hide}"` : ""} style="min-width:0;display:flex;flex-direction:column;gap:7px">
-      <div style="display:flex;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--${color})">${name}<span style="margin-left:auto;color:var(--fg-40)">${cards.length}</span></div>
+      <div style="display:flex;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:10.5px;font-weight:500;color:var(--${color})">${name}<span style="margin-left:auto;color:var(--fg-40)">${cards.length}</span></div>
       ${cards.join("")}
     </div>`;
   const tickets = `
@@ -667,7 +667,7 @@ function tourItems(): TourItem[] {
       </div>
     </div>`;
   const month = (label: string, left: number) => `<span style="position:absolute;left:${left}%;top:0;font-family:var(--label);font-size:9.5px;color:var(--fg-40)">${label}</span>`;
-  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:16px;font-weight:650;color:var(--${c})">${n}</div><div style="margin-top:2px;font-family:var(--label);font-size:8.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)">${label}</div></div>`;
+  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:16px;font-weight:650;color:var(--${c})">${n}</div><div style="margin-top:2px;font-family:var(--label);font-size:10px;font-weight:500;color:var(--fg-40)">${label}</div></div>`;
   const roadmap = `
       <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border)">
         <span style="font-size:12px;font-weight:600">Roadmap</span>
@@ -705,7 +705,7 @@ function tourItems(): TourItem[] {
       </div>`;
 
   const hsec = (label: string, items: string[], start: number) => `<div style="margin-top:12px">
-        <div style="font-family:var(--label);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40)">${label}</div>
+        <div style="font-family:var(--label);font-size:10.5px;font-weight:500;color:var(--fg-40)">${label}</div>
         ${items.map((t, i) => `<div class="site-st st-l" style="margin-top:5px;display:flex;gap:8px;font-size:11.5px;line-height:1.5;color:var(--fg-70);${at(start + i * 90)}"><span style="color:var(--fg-40)">·</span>${t}</div>`).join("")}
       </div>`;
   const handoffs = `

@@ -168,7 +168,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
     </div>
     
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 10px">
-    <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)">WHAT CHANGED</div>
+    <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)">WHAT CHANGED</div>
     <div class="cnpy-seg cnpy-seg--sm" data-seg="review-diff" data-morph-key="seg:review-diff" role="group" aria-label="How to show the change"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="0" data-field="seg:review-diff:unified" class="cnpy-seg-btn is-on" aria-pressed="true">Unified</button><button type="button" tabindex="-1" data-field="seg:review-diff:split" class="cnpy-seg-btn" data-act="reviewDiffView" data-arg="split" aria-pressed="false">Side by side</button><button type="button" tabindex="-1" data-field="seg:review-diff:rendered" class="cnpy-seg-btn" data-act="reviewDiffView" data-arg="rendered" aria-pressed="false">Rendered</button></div>
   </div>
   <div class="cnpy-rv-diff" data-morph-key="diff:unified"><div class="cnpy-surface" style="overflow:hidden;padding:8px 0"><div style="font-family:var(--code);font-size:12.5px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;color:var(--fg-55);border-left:2px solid transparent"><span style="display:inline-block;width:18px;flex:none;color:var(--fg-40)"> </span># Auth flow</div><div style="font-family:var(--code);font-size:12.5px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;color:var(--fg-55);border-left:2px solid transparent"><span style="display:inline-block;width:18px;flex:none;color:var(--fg-40)"> </span></div><div style="font-family:var(--code);font-size:12.5px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;color:var(--fg-55);border-left:2px solid transparent;border-left:2px solid var(--red);background:color-mix(in srgb,var(--red) 7%,transparent)"><span style="display:inline-block;width:18px;flex:none;color:var(--red)">−</span>A session lasts 7 days.</div><div style="font-family:var(--code);font-size:12.5px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;color:var(--fg-55);border-left:2px solid transparent;border-left:2px solid var(--green);background:color-mix(in srgb,var(--green) 7%,transparent);color:var(--fg-70)"><span style="display:inline-block;width:18px;flex:none;color:var(--green)">+</span>A session lasts 30 days.</div><div style="font-family:var(--code);font-size:12.5px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;color:var(--fg-55);border-left:2px solid transparent"><span style="display:inline-block;width:18px;flex:none;color:var(--fg-40)"> </span></div></div></div>
@@ -370,11 +370,11 @@ exports[`field absent — each screen renders exactly what it did before Phase C
       </div>
       
       <div class="cnpy-up-cardlabel" style="display:flex;align-items:center;gap:10px;margin:22px 0 10px">
-      <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)">What the agent sent</div>
+      <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)">What the agent sent</div>
     </div>
       <div class="cnpy-surface cnpy-up-item" style="padding:24px 28px 26px"><div class="cnpy-md cnpy-rvp-md"><div class="mock-live-md">Before a deploy, run the migrations, then check the health endpoint.</div></div></div>
       <div class="cnpy-up-cardlabel" style="display:flex;align-items:center;gap:10px;margin:22px 0 10px">
-      <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)">Place it as</div>
+      <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)">Place it as</div>
     </div><div class="cnpy-surface cnpy-up-place" style="padding:24px 28px 26px" data-item="7">
     <div class="cnpy-seg cnpy-seg--sm" data-seg="up-kind" data-morph-key="seg:up-kind" role="group" aria-label="Place it as"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="0" data-field="seg:up-kind:doc" class="cnpy-seg-btn is-on" data-act="maintAssignKind" data-arg="doc" aria-pressed="true">Doc</button><button type="button" tabindex="-1" data-field="seg:up-kind:adr" class="cnpy-seg-btn" data-act="maintAssignKind" data-arg="adr" aria-pressed="false">Decision</button><button type="button" tabindex="-1" data-field="seg:up-kind:feed" class="cnpy-seg-btn" data-act="maintAssignKind" data-arg="feed" aria-pressed="false">Feed entry</button></div>
     <div class="cnpy-up-field"><div class="cnpy-up-label" id="up-section-l">Section</div><div class="cnpy-seg cnpy-seg--sm" data-seg="up-section" data-morph-key="seg:up-section" role="group" aria-label="Section"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="0" data-field="seg:up-section:reference" class="cnpy-seg-btn" data-act="maintAssignSection" data-arg="reference" aria-pressed="false">Reference</button><button type="button" tabindex="-1" data-field="seg:up-section:context" class="cnpy-seg-btn" data-act="maintAssignSection" data-arg="context" aria-pressed="false">Context</button><button type="button" tabindex="-1" data-field="seg:up-section:decisions" class="cnpy-seg-btn" data-act="maintAssignSection" data-arg="decisions" aria-pressed="false">Decisions</button></div></div>
@@ -534,13 +534,13 @@ exports[`field absent — each screen renders exactly what it did before Phase C
         </div>
         <div class="cnpy-md cnpy-td-body" style="font-size:13.5px;line-height:1.65;color:var(--fg-70);max-width:640px"><div class="mock-live-md">Since this morning the login page is blank on Safari 18. Chrome works.</div></div>
         <div style="display:flex;align-items:baseline;gap:10px;margin-top:26px">
-      <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap;flex:none">Linked work</div>
+      <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap;flex:none">Linked work</div>
     </div><div style="display:flex;gap:8px;margin-top:10px">
         <input data-act="ticketLinkDraft" data-field="ticketLinkDraft" value="" placeholder="Paste a GitHub or Figma URL, or #issue — it links on paste or Enter" style="flex:1;height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:transparent;color:var(--fg);font-size:12.5px;font-family:var(--label);outline:none" />
         <button data-act="ticketLinkAdd" class="cnpy-outlinebtn" style="padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:all .12s ease">Link</button>
       </div>
         <div data-screen-label="Attached artifacts" style="display:flex;align-items:baseline;gap:10px;margin-top:26px">
-      <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);flex:none">Artifacts</div>
+      <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);flex:none">Artifacts</div>
       <span style="font-family:var(--label);font-size:10.5px;font-weight:600;color:var(--fg-40)">–</span>
     </div><div class="cnpy-skel" data-skel="ticket-artifacts" aria-busy="true" style="margin-top:10px"><span class="cnpy-sr" role="status">Loading artifacts&hellip;</span><div class="cnpy-skel-in" aria-hidden="true"><span class="cnpy-skl" style="height:18px"><span class="cnpy-sk" style="width:220px;height:9px"></span></span></div></div>
         <div style="display:flex;flex-direction:column;flex:1;min-height:0">
@@ -566,7 +566,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
       </div>
       <div style="border-left:1px solid var(--border);padding-left:26px;display:flex;flex-direction:column;gap:26px">
         <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px;margin-bottom:6px"><div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap">Properties</div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px;margin-bottom:6px"><div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap">Properties</div></div>
           <div style="display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;height:30px"><div style="font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)">STATUS</div><div style="min-width:0"><div style="position:relative;display:inline-flex">
     <button data-act="ticketStatusMenu" data-arg="rail" title="Set status" aria-haspopup="menu" aria-expanded="false" class="cnpy-statusbtn" style="display:inline-flex;align-items:center;gap:6px;margin:-4px 0 -4px -6px;padding:4px 6px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--fg);white-space:nowrap;cursor:pointer">
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex:none;display:block;color:var(--fg-55)" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 1.9"/></svg>Triage
@@ -581,7 +581,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
         </div>
         <div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px;margin-bottom:6px">
-      <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap">Assignees</div>
+      <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap">Assignees</div>
       <div style="position:relative;display:flex;align-items:center"><button data-act="ticketAsgMenu" title="Add assignee" class="cnpy-iconbtn" style="width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--fg-40);transition:all .12s ease"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg></button></div>
     </div><div style="display:flex;align-items:center;gap:10px;height:34px">
         <div style="width:24px;height:24px;border-radius:50%;border:1px dashed var(--border-strong);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--fg-40);flex:none">–</div>
@@ -590,7 +590,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
   </div>
         <div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px;margin-bottom:6px">
-      <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap">Sprint</div>
+      <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap">Sprint</div>
       <div style="position:relative;display:flex;align-items:center">
         <button data-act="ticketSprintMenu" title="Change sprint" class="cnpy-iconbtn" style="width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--fg-40);transition:all .12s ease"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"></path><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L13 14l-4 1 1-4z"></path></svg></button>
       </div>
@@ -606,7 +606,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
   </div>
         <div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px;margin-bottom:6px">
-      <div style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap">Relations</div>
+      <div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap">Relations</div>
       <div style="position:relative;display:flex;align-items:center"></div>
     </div><div style="display:flex;align-items:center;gap:10px;height:34px">
         <div style="width:24px;height:24px;border-radius:6px;border:1px dashed var(--border-strong);display:grid;place-items:center;font-size:11px;color:var(--fg-40);flex:none">↳</div>

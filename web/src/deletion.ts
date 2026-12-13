@@ -28,7 +28,7 @@ export interface DeleteUi<P> {
 }
 export const initialDeleteUi = <P>(): DeleteUi<P> => ({ preview: { status: "idle", data: null }, open: false, typed: "", busy: false, error: null });
 
-const LABEL = "font-size:11px;font-weight:600;font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40);margin-bottom:10px";
+const LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px";
 const TEXT = "font-size:12.5px;line-height:1.55;color:var(--fg-55)";
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 const names = (xs: { name: string }[]): string => {

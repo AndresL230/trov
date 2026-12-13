@@ -24,7 +24,7 @@ import { markShape, stateMark } from "./marks";
 import { emptyLayout } from "./skeleton";
 import { compactNumber, errorRateTone, formatBytes, formatMemory, gapPath, neverReadLine, type RepoHostingTools } from "./repo-hosting";
 
-const LABEL_SM = "font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const LABEL_SM = "font-family:var(--label);font-size:11.5px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
 const QUIET = "font-size:11.5px;color:var(--fg-40)";
 const TOP = "border-top:1px solid var(--border)";

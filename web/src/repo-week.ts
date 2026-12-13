@@ -34,7 +34,7 @@ export function weekTile(w: FactsWeekFigure, f: Pick<RepoFacts, "connect" | "par
   return { key: w.key, label: WEEK_LABEL[w.key], value: w.value === null ? "—" : String(w.value), delta, tone, vs };
 }
 
-const LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 
 export const weekBlock: OverviewBlock = (f: RepoFacts, _x: OverviewCtx): string => {
   if (!f.week.length) return "";

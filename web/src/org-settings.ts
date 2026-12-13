@@ -231,7 +231,7 @@ export function reposTab(org: MyOrg, ui: OrgUi): string {
     // The primary can only be removed last (the API's `primary_repo`): say so instead of offering a button that fails.
     const locked = r.is_primary && repos.length > 1;
     const hook = admin && r.webhook_url && !through ? `<div style="margin-top:10px">
-        <span style="${O_LABEL};font-size:10px">Webhook URL</span>
+        <span style="${O_LABEL};font-size:11.5px">Webhook URL</span>
         <code class="cnpy-org-code">${esc(r.webhook_url)}</code>
         <span style="display:block;font-size:12px;color:var(--fg-40)">${r.webhook_secret_configured ? "The payload URL of this repository's GitHub webhook. Deliveries are checked against the secret set in Integrations." : "Deliveries to this URL are rejected until its webhook secret is set in Integrations. Set the secret first, then add the webhook on GitHub."}</span>
       </div>` : "";

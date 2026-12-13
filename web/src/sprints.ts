@@ -310,7 +310,7 @@ const PROP_LABEL = "font-family:var(--label);font-size:10px;font-weight:600;lett
 /** A property's value: plain text, no box. */
 const PROP_VALUE = "font-size:12.5px;color:var(--fg-70);white-space:nowrap";
 const RAIL_EYEBROW =
-  "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)";
+  "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 
 /** The resource-chip icons — the SAME three the ticket detail's linked-work chips use. */
 const RESOURCE_ICON: Record<string, string> = {

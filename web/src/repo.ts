@@ -92,7 +92,7 @@ export interface RepoProps {
 
 
 // ── design tokens (verbatim from the .dc.html) ───────────────────────────────
-const LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const LABEL_SM = LABEL.replace("10.5px", "10px");
 const FRAME = "max-width:var(--frame-dash);margin:0 auto;padding:22px 32px 36px";
 /** The dashboard's one panel: a surface card (`.cnpy-surface`) — its layout only here. */

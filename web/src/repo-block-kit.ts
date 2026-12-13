@@ -52,7 +52,7 @@ export function repoShape(key: RepoMarkKey, size = 9): string {
   return pulse(key, `<span role="img" aria-label="${attr(m.word)}" data-mtip="${attr(`${m.word}. ${m.tip}`)}" style="display:inline-flex;flex:none">${markShape(m.shape, m.tone, size)}</span>`);
 }
 
-export const LABEL = "font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+export const LABEL = "font-family:var(--label);font-size:11.5px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 export const TOP = "border-top:1px solid var(--border)";
 const SHA = "font-family:var(--label);font-size:12.5px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 5px;line-height:18px;white-space:nowrap";
 

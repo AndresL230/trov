@@ -1899,7 +1899,7 @@ function roadmapSprintGroups(s: AppState): string {
   // No sprint at all: the group a new sprint lands in (Upcoming — it is created unscheduled and
   // inactive), its heading in a neutral tone, and its cards drawn empty.
   if (sprints.length === 0) {
-    return `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="font-size:11px;font-weight:600;font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40)">Sprints</span><div style="flex:1;height:1px;background:var(--border)"></div></div>${
+    return `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40)">Sprints</span><div style="flex:1;height:1px;background:var(--border)"></div></div>${
       emptyLayout("roadmap-sprints", { text: ROADMAP_EMPTY.sprints, action: { label: "New sprint", act: "nsToggle" }, sayStyle: "margin-bottom:10px", shapes: skList(2, sprintCardShape) })}`;
   }
   const isDone = (sp: SprintView) => sp.status === "done" || !!s.confirmedSprints[String(sp.id)];
@@ -1911,7 +1911,7 @@ function roadmapSprintGroups(s: AppState): string {
   const nextId = nextSprintId(sprints, s.confirmedSprints, now);
 
   const sectionHeading = (label: string, color: string): string =>
-    `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="width:7px;height:7px;border-radius:50%;flex:none;background:${color}"></span><span style="font-size:11px;font-weight:600;font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;color:${color}">${label}</span><div style="flex:1;height:1px;background:var(--border)"></div></div>`;
+    `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="width:7px;height:7px;border-radius:50%;flex:none;background:${color}"></span><span style="font-size:12.5px;font-weight:500;font-family:var(--label);color:${color}">${label}</span><div style="flex:1;height:1px;background:var(--border)"></div></div>`;
 
   const renderGroup = (items: SprintView[], heading: string, color: string): string =>
     items.length === 0
@@ -2214,7 +2214,7 @@ function searchView(s: AppState): string {
       : "";
     const pointerBlock = pointers.length
       ? `<div style="margin-top:22px">
-           <div style="font-size:11px;font-weight:600;font-family:var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--fg-40);margin-bottom:10px">More pointers</div>
+           <div style="font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px">More pointers</div>
            ${pointers.map((r) => pointerRow(r, sq)).join("")}
          </div>`
       : "";
@@ -2284,7 +2284,7 @@ function guideView(s: AppState): string {
   const gP = "font-size:14.5px;line-height:1.8;color:var(--fg-70);margin:0 0 4px";
   const gH2 = "font-size:22px;font-weight:600;letter-spacing:-0.02em;margin:8px 0 10px";
   const gH3 = "font-size:17px;font-weight:600;letter-spacing:-0.01em;margin:34px 0 10px";
-  const gEyebrow = "font-family:var(--label);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.11em;color:var(--fg-40);margin:52px 0 2px";
+  const gEyebrow = "font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--fg-40);margin:52px 0 2px";
   const gList = "font-size:14.5px;line-height:1.8;color:var(--fg-70);margin:10px 0 0;padding-left:22px";
   const gStrong = (t: string) => `<strong style="color:var(--fg);font-weight:600">${t}</strong>`;
   const gEm = (t: string) => `<strong style="color:var(--fg-55)">${t}</strong>`;
@@ -2480,7 +2480,7 @@ function guideView(s: AppState): string {
 }
 
 // ── settings ─────────────────────────────────────────────────────────────────
-const SECTION_LABEL = "font-size:11px;font-weight:600;font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40);margin-bottom:14px";
+const SECTION_LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:14px";
 
 /** Handle-check status wording, shared with onboarding's STATUS map (people.ts) —
  *  "same" (draft equals the current handle) and "idle" both render blank. */

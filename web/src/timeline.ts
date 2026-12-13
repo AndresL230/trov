@@ -284,7 +284,7 @@ function buildAxis(from: number, to: number): Axis {
 
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 
-const LABEL_FACE = "font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase";
+const LABEL_FACE = "font-family:var(--label);font-size:11.5px;font-weight:500";
 
 function personOf(persons: PersonSummary[], handle: string): PersonSummary | null {
   return persons.find((p) => p.handle.toLowerCase() === handle.toLowerCase()) ?? null;
@@ -392,7 +392,7 @@ function legend(): string {
 
 function summaryStrip(sum: TimelineSummary): string {
   const cell = (n: number, label: string, color: string) =>
-    `<div style="min-width:0"><div style="font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.1;color:${color}">${n}</div><div style="${LABEL_FACE};font-size:9.5px;line-height:1.3;color:var(--fg-40);margin-top:4px">${esc(label)}</div></div>`;
+    `<div style="min-width:0"><div style="font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.1;color:${color}">${n}</div><div style="${LABEL_FACE};font-size:11px;line-height:1.3;color:var(--fg-40);margin-top:4px">${esc(label)}</div></div>`;
   const counts = `<div class="tl-sum-cell">
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
         ${cell(sum.inProgress, "In progress", "var(--fg)")}
@@ -408,13 +408,13 @@ function summaryStrip(sum: TimelineSummary): string {
         <div style="font-size:12.5px;color:var(--fg-70);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sum.next.label)}</div>
       </button>`
     : `<div style="font-size:13px;color:var(--fg-40);margin-top:2px">Nothing due ahead</div>`;
-  const next = `<div class="tl-sum-cell"><div style="${LABEL_FACE};font-size:9.5px;color:var(--fg-40);margin-bottom:6px">Next due</div>${nextBody}</div>`;
+  const next = `<div class="tl-sum-cell"><div style="${LABEL_FACE};font-size:11px;color:var(--fg-40);margin-bottom:6px">Next due</div>${nextBody}</div>`;
   const t = sum.tickets;
   const ticketBody = t.total > 0
     ? `<div style="font-size:18px;font-weight:600;letter-spacing:-0.015em;color:var(--fg)">${t.closed}/${t.total} <span style="font-size:12.5px;font-weight:500;color:var(--fg-55)">${t.pct}%</span></div>
        <div style="height:4px;border-radius:2px;background:var(--hover);overflow:hidden;margin-top:8px"><div class="tl-sumfill" style="height:100%;width:${t.pct}%;background:var(--accent)"></div></div>`
     : `<div style="font-size:13px;color:var(--fg-40);margin-top:2px">No tickets in a scheduled sprint yet</div>`;
-  const tickets = `<div class="tl-sum-cell"><div style="${LABEL_FACE};font-size:9.5px;color:var(--fg-40);margin-bottom:6px">Tickets done · scheduled sprints</div>${ticketBody}</div>`;
+  const tickets = `<div class="tl-sum-cell"><div style="${LABEL_FACE};font-size:11px;color:var(--fg-40);margin-bottom:6px">Tickets done · scheduled sprints</div>${ticketBody}</div>`;
   return `<div class="tl-sum" style="border:1px solid var(--border);border-radius:8px">${counts}${next}${tickets}</div>`;
 }
 

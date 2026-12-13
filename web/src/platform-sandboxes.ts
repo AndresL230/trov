@@ -12,12 +12,12 @@ import {
 import { esc, attr, relTime, surface } from "./ui";
 import { kindMark } from "./marks";
 import { segmented } from "./segmented";
-import { tabLead } from "./org-ui";
+import { O_HEAD, tabLead } from "./org-ui";
 import { skeleton, skBar, skBox, skCard, skLine, skList, skRows } from "./skeleton";
 import { orgTile } from "./org-logo";
 import { sparkline, tiles } from "./platform-usage";
 
-const LABEL = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
 const QUIET = "font-size:11.5px;color:var(--fg-40)";
 const TROV_COLOR = "var(--accent)";
@@ -100,7 +100,7 @@ function topRow(t: SandboxCostTop): string {
 }
 
 const section = (title: string, aside: string): string =>
-  `<div class="cnpy-sechead"><h2 style="${LABEL};margin:0">${esc(title)}</h2>${aside ? `<span class="cnpy-sechead-a">${aside}</span>` : ""}</div>`;
+  `<div class="cnpy-sechead"><h2 style="${O_HEAD};margin:0">${esc(title)}</h2>${aside ? `<span class="cnpy-sechead-a">${aside}</span>` : ""}</div>`;
 
 const dashed = (title: string, sub: string): string =>
   `<div style="border:1px dashed var(--border-strong);border-radius:11px;padding:22px 24px;text-align:center"><div style="font-size:13.5px;font-weight:600;color:var(--fg-70)">${esc(title)}</div><div style="font-size:12.5px;color:var(--fg-40);margin-top:4px;line-height:1.5">${esc(sub)}</div></div>`;

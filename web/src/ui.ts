@@ -15,9 +15,9 @@ export function attr(v: string): string {
   return esc(v);
 }
 
-/** The uppercase label-face eyebrow/label style used across both surfaces. */
+/** The label-face eyebrow/label style used across both surfaces: sentence case, never capitals. */
 export const MONO_LABEL =
-  "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)";
+  "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 
 /** The surface card's class (trov.css `.cnpy-surface`): background, hairline border, 10px
  *  radius and small shadow, defined ONCE there. */

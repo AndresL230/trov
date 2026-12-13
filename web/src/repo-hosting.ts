@@ -32,7 +32,7 @@ export interface RepoHostingTools {
   sparkPoints(values: number[]): string;
 }
 
-const LABEL_SM = "font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const LABEL_SM = "font-family:var(--label);font-size:11.5px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
 const TONE: Record<RepoTone, string> = { neutral: "var(--fg-40)", good: "var(--green)", warn: "var(--amber)", bad: "var(--red)" };
 const TONE_WORD: Record<RepoTone, string> = { neutral: "no signal", good: "healthy", warn: "needs a look", bad: "failing" };

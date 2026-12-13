@@ -26,7 +26,7 @@ const personOf = (persons: PersonSummary[], h: string): PersonSummary | null =>
   persons.find((p) => p.handle.toLowerCase() === h.toLowerCase()) ?? null;
 const nameOf = (persons: PersonSummary[], h: string): string => personOf(persons, h)?.name || h;
 
-const MONO_EYEBROW = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const MONO_EYEBROW = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 
 /** The fixed "Copy as prompt" text for a handoff — what a claiming session is given. A claim's
  *  reading list (#167), when it has items, goes last under the same heading MCP uses. */

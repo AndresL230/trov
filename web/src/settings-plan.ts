@@ -13,15 +13,13 @@ import { LISTED_LIMIT_KEYS, LIMITS, PLANS, UPGRADE_PLAN, capReached, formatLimit
 import { PRICING, canPurchasePlan, formatPrice } from "@shared/pricing";
 import type { MyOrg, MyOrgsResponse, OrgRole } from "@shared/orgs";
 import { attr, esc } from "./ui";
-import { O_ERR, goLink, quietBtn, type OrgSlice } from "./org-ui";
+import { O_ERR, O_HEAD, goLink, quietBtn, type OrgSlice } from "./org-ui";
 import { planParts, initialOrgBillingUi, upgradeLine, type OrgBillingUi } from "./org-plan";
 import { FREE_TAKEN_SENTENCE } from "./org-picker";
 import { orgHref } from "./org-context";
 import { orgTile } from "./org-logo";
 import { skBar, skBox, skLine, skList, skW, skeleton } from "./skeleton";
 
-/** The Settings tiles' eyebrow (render.ts `SECTION_LABEL`). */
-const LABEL = "font-size:11px;font-weight:600;font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;color:var(--fg-40)";
 const NOTE = "font-size:12.5px;line-height:1.55;color:var(--fg-55)";
 const FINE = "font-size:11.5px;line-height:1.5;color:var(--fg-40)";
 const ROLE_WORD: Record<OrgRole, string> = { owner: "Owner", admin: "Admin", member: "Member" };
@@ -39,7 +37,7 @@ export interface SettingsPlanProps {
 }
 
 const head = (title: string, id: string, aside = ""): string =>
-  `<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin-bottom:14px"><h2 id="${id}" style="${LABEL};margin:0">${title}</h2>${aside}</div>`;
+  `<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin-bottom:14px"><h2 id="${id}" style="${O_HEAD};margin:0">${title}</h2>${aside}</div>`;
 
 /** A read that failed, as a sentence and a way to ask again — never a broken tile. */
 const failed = (what: string, act: string): string =>

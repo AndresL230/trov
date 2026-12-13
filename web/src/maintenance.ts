@@ -120,7 +120,7 @@ export interface MaintenanceProps {
 }
 
 // ── shared atoms ─────────────────────────────────────────────────────────────
-export const EYEBROW = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+export const EYEBROW = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 
 const person = (people: Person[], id: string | null | undefined): Person | null =>
   id ? people.find((p) => p.id.toLowerCase() === id.toLowerCase()) ?? null : null;

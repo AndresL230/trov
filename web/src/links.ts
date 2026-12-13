@@ -813,7 +813,7 @@ export interface LinkDetailProps {
 
 const OUTLINE = "padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap";
 const ACCENT = "background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:8px 18px;font-size:12.5px;font-weight:600;white-space:nowrap";
-const EYEBROW = "font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40);white-space:nowrap";
+const EYEBROW = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 
 /** The step buttons. Accept, Decline, Send, a draft's Cancel and Close act at once; Cancel on a SENT request asks
  *  first (`linkCancelModal`), since the other person has it in front of them. */

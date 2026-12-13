@@ -189,12 +189,12 @@ export function integrationRow(i: IntegrationDTO, o: RowOpts): string {
   const hook = i.kind !== "github_webhook" || !i.webhook_url ? ""
     : WEBHOOKS_LIVE
     ? `<div data-org-hookurl style="margin-top:10px">
-        <span style="${O_LABEL};font-size:10px">Webhook URL</span>
+        <span style="${O_LABEL};font-size:11.5px">Webhook URL</span>
         <code class="cnpy-org-code">${esc(i.webhook_url)}</code>
         <span style="display:block;font-size:12px;color:var(--fg-40)">${i.configured ? "The Payload URL of this repository's webhook on GitHub. Every delivery must be signed with this secret; anything else is rejected." : "Set the secret first, then add a webhook on GitHub with this Payload URL and the same secret. Until then deliveries to it are rejected."}</span>
       </div>`
     : `<div style="margin-top:10px">
-        <span style="${O_LABEL};font-size:10px">Webhook URL &middot; available soon</span>
+        <span style="${O_LABEL};font-size:11.5px">Webhook URL &middot; available soon</span>
         <code class="cnpy-org-code">${esc(i.webhook_url)}</code>
         <span style="display:block;font-size:12px;color:var(--fg-40)">Per-repository webhooks are not live yet. You can save the secret now; leave your GitHub webhook as it is.</span>
       </div>`;

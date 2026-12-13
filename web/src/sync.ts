@@ -180,7 +180,7 @@ const T = "font-size:12.5px;line-height:1.55";
 const P_MAIN = `${T};color:var(--fg);margin:0`;
 const P_QUIET = `${T};color:var(--fg-70);margin:0`;
 const P_FAINT = "font-size:12px;line-height:1.5;color:var(--fg-40);margin:0";
-const EYEBROW = "font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-40)";
+const EYEBROW = "font-size:12px;font-weight:500;color:var(--fg-40)";
 
 const fact = (label: string, body: string): string =>
   `<div class="sync-fact"><dt style="${EYEBROW}">${esc(label)}</dt><dd style="${P_QUIET};min-width:0;overflow-wrap:anywhere">${body}</dd></div>`;

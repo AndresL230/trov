@@ -17,6 +17,7 @@ import {
   type SecretFormState,
 } from "../web/src/integrations";
 import { render, initialState, type AppState } from "../web/src/render";
+import { O_HEAD } from "../web/src/org-ui";
 import { sidebarView, navKeyOf, NAV_CLOSED } from "../web/src/sidebar";
 import { parseHash, hashForRoute } from "../web/src/hash";
 import type { IntegrationDTO, IntegrationKind, OrgEnvironmentDTO, OrgRepoDTO, OrgAuditDTO } from "@shared/integrations";
@@ -829,11 +830,11 @@ describe("the hierarchy every tab keeps (org-ui.ts)", () => {
       expect(body.match(/class="cnpy-lead"/g)?.length, tab).toBe(1);
     }
   });
-  it("has ONE heading level inside a tab: the eyebrow", () => {
+  it("has ONE heading level inside a tab: the sentence-case section head", () => {
     for (const tab of TABS) {
       const body = panel(page(tab));
       const heads = body.match(/<h2[^>]*>/g) ?? [];
-      for (const h of heads) expect(h, tab).toContain("text-transform:uppercase");
+      for (const h of heads) expect(h, tab).toContain(O_HEAD);
       expect(body, tab).not.toMatch(/<h[13456]/);
     }
   });

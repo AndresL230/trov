@@ -195,6 +195,7 @@ export const RELEASES: Release[] = [
       changed: [
         "A file artifact keeps its type only for common text, document and archive types (#235)",
         "Someone continuing a shared Ask Trov thread no longer gets the owner's link notes (#235)",
+        "Labels are in sentence case instead of capitals: the sidebar's sections, section headings, field labels and table headers",
       ],
       fixed: [
         "Text written by an agent can't carry Trov's own buttons, styles or forms, in docs, proposals, tickets and SVG artifacts (#235)",
