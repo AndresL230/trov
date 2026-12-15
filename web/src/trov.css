@@ -154,51 +154,117 @@ input, select { font-family: inherit; }
 .rm-trov-dlg { width:min(720px, 100%); }
 .rm-trov-body { display:flex; flex-direction:column; margin-top:14px; max-height:min(560px, calc(70 * var(--vh))); overflow-y:auto; }
 .rm-drift { display:flex; flex-direction:column; gap:7px; min-width:0; padding:12px 14px; border:1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); background:color-mix(in srgb, var(--accent) 5%, var(--surface)); }
-/* Relay › Overview (relay.ts): the lead, two cards (a drawing, the counts, the tab), Your connections. */
+/* Relay › Overview (relay.ts): the status line, the sessions line (you, a station per client, link arcs above, people
+   and their wires below), then Handoffs and Links as lists of passes. Stage geometry is relay.ts's (x in percent,
+   y in px); no radius is declared here (the chips' and icons' are inline, the photos personChip's). */
 .cnpy-relay-shell { width:100%; max-width:var(--frame-work); margin:0 auto; padding:26px clamp(20px,2.6 * var(--vw),46px) 100px; }
 .cnpy-relay { padding-top:2px; }
-.cnpy-relay-lead { margin:4px 0 22px; max-width:640px; font-size:14px; line-height:1.6; color:var(--fg-70); }
-.cnpy-relay-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-.cnpy-relay-card { display:flex; flex-direction:column; min-width:0; overflow:hidden; text-align:center; transition:border-color .14s ease, transform .14s ease; }
-.cnpy-relay-card:hover { border-color:var(--border-strong); transform:translateY(-1px); }
-.cnpy-relay-band { display:grid; place-items:center; height:104px; background:color-mix(in srgb, var(--accent) 7%, transparent); border-bottom:1px solid var(--border); color:var(--accent); }
-.cnpy-relay-art { display:block; width:168px; height:62px; }
-.cnpy-relay-dot { animation:cnpy-relay-flow 2.4s linear infinite; }
-.cnpy-relay-dot.is-b { animation-delay:-.8s; }
-.cnpy-relay-dot.is-c { animation-delay:-1.6s; }
-@keyframes cnpy-relay-flow { 0% { transform:translateX(-18px); opacity:0; } 20% { opacity:1; } 80% { opacity:1; } 100% { transform:translateX(26px); opacity:0; } }
-.cnpy-relay-body { flex:1 0 auto; display:flex; flex-direction:column; align-items:center; padding:18px 26px 4px; }
-.cnpy-relay-h { margin:0; font-size:17px; font-weight:600; letter-spacing:-0.01em; color:var(--fg); }
-.cnpy-relay-what { flex:1 0 auto; margin:6px 0 0; max-width:400px; font-size:13px; line-height:1.55; color:var(--fg-55); }
-.cnpy-relay-stats { display:grid; grid-template-columns:1fr 1fr; width:100%; max-width:360px; margin-top:16px; }
-.cnpy-relay-stat { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; padding:4px 8px; }
-.cnpy-relay-stat + .cnpy-relay-stat { border-left:1px solid var(--border); }
-.cnpy-relay-n { font-size:26px; font-weight:600; letter-spacing:-0.02em; color:var(--fg); font-variant-numeric:tabular-nums; line-height:1.15; }
-.cnpy-relay-n.is-hot { color:var(--accent); }
-.cnpy-relay-w { font-size:12px; color:var(--fg-55); }
-.cnpy-relay-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; padding:12px 18px; border-top:1px solid var(--border); }
-.cnpy-relay-new { position:relative; padding:6px 12px; border:1px solid var(--border-strong); background:var(--surface); font-size:12.5px; font-weight:500; color:var(--fg-70); white-space:nowrap; }
-.cnpy-relay-new:hover { color:var(--fg); border-color:var(--fg-40); }
-.cnpy-relay-go { font-size:12.5px; font-weight:500; color:var(--accent); white-space:nowrap; }
-.cnpy-relay-go span { display:inline-block; transition:transform .14s ease; }
-.cnpy-relay-card:hover .cnpy-relay-go span { transform:translateX(3px); }
-.cnpy-relay-conns { margin-top:34px; }
-.cnpy-relay-ch { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:0 2px; }
-.cnpy-relay-ch h2 { margin:0; font-family:var(--label); font-size:12.5px; font-weight:500; color:var(--fg-55); }
-.cnpy-relay-manage { padding:0; font-size:12.5px; font-weight:500; color:var(--fg-55); }
-.cnpy-relay-clist { list-style:none; margin:10px 0 0; padding:0; overflow:hidden; }
-.cnpy-relay-conn { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); }
-.cnpy-relay-conn:last-child { border-bottom:0; }
-.cnpy-relay-conn.is-off { opacity:.62; }
-.cnpy-relay-ci { display:grid; place-items:center; width:30px; height:30px; flex:none; background:var(--hover); color:var(--fg-70); }
-.cnpy-relay-cn { display:flex; flex-direction:column; gap:1px; min-width:0; flex:1; }
-.cnpy-relay-cname { font-size:13.5px; font-weight:500; color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.cnpy-relay-chow { font-size:12px; color:var(--fg-55); }
-.cnpy-relay-cwhen { flex:none; font-size:12px; color:var(--fg-40); white-space:nowrap; }
-.cnpy-relay-connect { flex:none; padding:7px 14px; background:var(--accent); color:var(--accent-fg); font-size:12.5px; font-weight:600; white-space:nowrap; }
-.cnpy-relay-note { margin:10px 2px 0; font-size:12px; color:var(--fg-40); }
-@media (max-width:720px) { .cnpy-relay-cards { grid-template-columns:minmax(0,1fr); } .cnpy-relay-cwhen { display:none; } }
-@media (prefers-reduced-motion: reduce) { .cnpy-relay-dot { animation:none; } .cnpy-relay-card, .cnpy-relay-go span { transition:none; } .cnpy-relay-card:hover { transform:none; } }
+.cnpy-relay-status { margin:2px 0 0; font-size:22px; font-weight:600; letter-spacing:-0.02em; line-height:1.25; color:var(--fg); text-wrap:balance; }
+.cnpy-relay-status .is-quiet { color:var(--fg-55); }
+.cnpy-relay-lead { margin:6px 0 0; max-width:640px; font-size:13.5px; line-height:1.6; color:var(--fg-55); }
+.cnpy-relay-map { margin-top:18px; overflow:hidden; }
+.cnpy-relay-scroll { overflow-x:auto; }
+.cnpy-relay-stage { position:relative; min-width:760px; }
+.cnpy-relay-wires { position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none; }
+.cnpy-relay-wire { fill:none; stroke:var(--fg-40); stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.cnpy-relay-wire.is-base { stroke:var(--border-strong); stroke-dasharray:2 5; stroke-linecap:round; }
+.cnpy-relay-wire.is-link { stroke:var(--accent); stroke-width:2.4; stroke-dasharray:.1 7.9; stroke-linecap:round; }
+.cnpy-relay-wire.is-link.is-live { animation:cnpy-relay-flow 1.6s linear infinite; }
+.cnpy-relay-wire.is-link.is-wait { opacity:.45; }
+.cnpy-relay-wire.is-link.is-wait.is-hot { opacity:1; }
+.cnpy-relay-wire.is-handoff { stroke-dasharray:6 4; }
+.cnpy-relay-wire.is-handoff.is-hot { stroke:var(--accent); }
+@keyframes cnpy-relay-flow { to { stroke-dashoffset:-16; } }
+.cnpy-relay-hub { position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center; z-index:1; }
+.cnpy-relay-you { position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(-50%); font-size:11.5px; font-weight:600; color:var(--fg-55); white-space:nowrap; }
+.cnpy-relay-st { position:absolute; transform:translate(-19px,-50%); display:flex; align-items:center; gap:9px; padding:0; text-align:left; z-index:1; }
+.cnpy-relay-st-ico { display:grid; place-items:center; flex:none; width:38px; height:38px; background:var(--surface); border:1.5px solid var(--accent); color:var(--accent); }
+.cnpy-relay-st-ico svg { width:18px; height:18px; }
+.cnpy-relay-st-txt { display:flex; flex-direction:column; gap:1px; padding:3px 8px 3px 0; background:var(--surface); white-space:nowrap; }
+.cnpy-relay-st-name { font-size:13px; font-weight:600; color:var(--fg); }
+.cnpy-relay-st-sub { max-width:150px; overflow:hidden; text-overflow:ellipsis; font-size:12px; color:var(--fg-55); }
+.cnpy-relay-st.is-off .cnpy-relay-st-ico, .cnpy-relay-st.is-unknown .cnpy-relay-st-ico { border:1.5px dashed var(--border-strong); color:var(--fg-40); }
+.cnpy-relay-st.is-off .cnpy-relay-st-name, .cnpy-relay-st.is-unknown .cnpy-relay-st-name { color:var(--fg-55); }
+button.cnpy-relay-st:hover .cnpy-relay-st-ico { border-color:var(--accent); color:var(--accent); }
+button.cnpy-relay-st:hover .cnpy-relay-st-name { color:var(--fg); }
+button.cnpy-relay-st:focus-visible, .cnpy-relay-chip:focus-visible, .cnpy-relay-peer:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.cnpy-relay-chip { position:absolute; transform:translate(-50%,-50%); display:inline-flex; align-items:center; gap:7px; padding:5px 10px; background:var(--surface); border:1px solid var(--border-strong); font-size:12px; font-weight:500; color:var(--fg-70); white-space:nowrap; text-decoration:none; z-index:2; transition:border-color .12s ease, color .12s ease; }
+.cnpy-relay-chip:hover { border-color:var(--accent); color:var(--fg); }
+.cnpy-relay-chip.is-hot { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); font-weight:600; }
+.cnpy-relay-chip.is-hot:hover { color:var(--accent-fg); filter:brightness(1.06); }
+.cnpy-relay-chip.is-hot .cnpy-relay-num { color:inherit; }
+.cnpy-relay-chip-q { color:var(--fg-55); }
+.cnpy-relay-num { font-family:var(--label); font-size:11.5px; font-weight:600; color:var(--fg-55); font-variant-numeric:tabular-nums; }
+.cnpy-relay-code { font-family:var(--code); font-size:11.5px; color:var(--fg-70); }
+.cnpy-relay-peer { position:absolute; transform:translate(-50%,-14px); display:flex; flex-direction:column; align-items:center; gap:3px; width:112px; text-align:center; text-decoration:none; z-index:1; }
+.cnpy-relay-peer > .cnpy-av { transition:transform .14s ease; }
+.cnpy-relay-peer:hover > .cnpy-av { transform:scale(1.08); }
+.cnpy-relay-peer-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px; font-weight:600; color:var(--fg); }
+.cnpy-relay-peer-what { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--fg-55); }
+.cnpy-relay-peer.is-hot .cnpy-relay-peer-what { color:var(--accent); font-weight:600; }
+.cnpy-relay-peer-more { color:var(--fg-55); font-weight:500; }
+.cnpy-relay-st-hold { max-width:150px; overflow:hidden; text-overflow:ellipsis; font-size:11.5px; font-weight:500; color:var(--accent); }
+.cnpy-relay-holds { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 16px; border-top:1px solid var(--border); }
+.cnpy-relay-holds-h { font-size:12.5px; font-weight:600; color:var(--fg); white-space:nowrap; }
+.cnpy-relay-holds-list { display:flex; flex-wrap:wrap; gap:6px 8px; flex:1 1 320px; min-width:0; }
+.cnpy-relay-holds-none { flex:1 1 auto; font-size:12.5px; color:var(--fg-55); }
+.cnpy-relay-holds > .cnpy-relay-manage { margin-left:auto; }
+.cnpy-relay-hold { display:inline-flex; align-items:center; gap:7px; max-width:100%; padding:4px 10px; border:1px solid var(--border-strong); background:var(--surface); font-size:12px; color:var(--fg-70); text-decoration:none; white-space:nowrap; transition:border-color .12s ease; }
+.cnpy-relay-hold:hover { border-color:var(--fg-40); }
+.cnpy-relay-hold:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.cnpy-relay-hold.is-hot { border-color:var(--accent); }
+.cnpy-relay-hold-ico { flex:none; color:var(--fg-55); }
+.cnpy-relay-hold.is-hot .cnpy-relay-hold-ico { color:var(--accent); }
+.cnpy-relay-hold-scope { color:var(--fg-55); }
+.cnpy-relay-hold-q { min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--fg-55); }
+.cnpy-relay-asks { display:flex; flex-direction:column; border-top:1px solid var(--border); }
+.cnpy-relay-ask { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 16px; background:color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.cnpy-relay-ask + .cnpy-relay-ask { border-top:1px solid var(--border); }
+.cnpy-relay-ask-t { flex:1 1 240px; min-width:0; font-size:13px; color:var(--fg-70); }
+.cnpy-relay-ask-t b { font-weight:600; color:var(--fg); }
+.cnpy-relay-ask-why { display:block; font-size:12px; color:var(--fg-55); }
+.cnpy-relay-ask-acts, .cnpy-relay-acts { display:flex; gap:6px; flex:none; }
+.cnpy-relay-mapfoot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 18px; padding:10px 16px; border-top:1px solid var(--border); font-size:12px; color:var(--fg-55); }
+.cnpy-relay-legend { display:flex; flex-wrap:wrap; gap:6px 18px; }
+.cnpy-relay-legend > span { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+.cnpy-relay-key { flex:none; overflow:visible; }
+.cnpy-relay-conn { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
+.cnpy-relay-manage { padding:0; font-size:12px; font-weight:500; color:var(--fg-70); }
+.cnpy-relay-none { flex:1 1 320px; min-width:0; font-size:13px; line-height:1.5; color:var(--fg-55); }
+.cnpy-relay-none b { font-weight:600; color:var(--fg); }
+.cnpy-relay-cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; margin-top:16px; }
+.cnpy-relay-col { display:flex; flex-direction:column; min-width:0; overflow:hidden; }
+.cnpy-relay-colh { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px 12px; }
+.cnpy-relay-colt { min-width:0; }
+.cnpy-relay-colt h2 { margin:0; font-size:15px; font-weight:600; letter-spacing:-0.01em; color:var(--fg); }
+.cnpy-relay-colt p { margin:2px 0 0; font-size:12.5px; color:var(--fg-55); }
+.cnpy-relay-new:hover { color:var(--fg); border-color:var(--fg-40) !important; }
+.cnpy-relay-rows { display:flex; flex-direction:column; }
+.cnpy-relay-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:start; padding:12px 16px; border-top:1px solid var(--border); transition:background .12s ease; }
+.cnpy-relay-row.cnpy-hitbox:hover { background:var(--hover); }
+.cnpy-relay-row.is-hot { background:color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.cnpy-relay-row.is-hot.cnpy-hitbox:hover { background:color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.cnpy-relay-pass { display:inline-flex; align-items:center; gap:5px; padding-top:1px; color:var(--fg-40); }
+.cnpy-relay-pass-to { flex:none; }
+.cnpy-relay-pass-to.is-live { color:var(--accent); }
+.cnpy-relay-pass .cnpy-lcard-ico { width:20px; height:20px; }
+.cnpy-relay-pass .cnpy-lcard-ico svg { width:12px; height:12px; }
+.cnpy-relay-rmain { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.cnpy-relay-rtitle { font-size:13.5px; font-weight:600; letter-spacing:-0.005em; line-height:1.4; color:var(--fg); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.cnpy-relay-rmeta { font-size:12px; line-height:1.5; color:var(--fg-55); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cnpy-relay-rnote { font-size:12.5px; line-height:1.5; color:var(--fg-70); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cnpy-relay-rnote b { font-weight:600; color:var(--fg-55); }
+.cnpy-relay-when { color:var(--fg-40); }
+.cnpy-relay-shared { font-size:12px; font-weight:500; color:var(--accent); }
+.cnpy-relay-rside { display:flex; align-items:center; min-height:20px; font-size:12px; color:var(--fg-55); white-space:nowrap; }
+.cnpy-relay-for { font-weight:600; color:var(--accent); }
+.cnpy-relay-empty { padding:22px 16px; border-top:1px solid var(--border); font-size:12.5px; line-height:1.55; color:var(--fg-55); }
+.cnpy-relay-more { display:flex; align-items:center; gap:5px; padding:11px 16px; border-top:1px solid var(--border); font-size:12.5px; font-weight:500; color:var(--accent); text-align:left; }
+.cnpy-relay-more span { display:inline-block; transition:transform .14s ease; }
+.cnpy-relay-more:hover span { transform:translateX(3px); }
+.cnpy-relay-more:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+@media (max-width:860px) { .cnpy-relay-cols { grid-template-columns:minmax(0,1fr); } .cnpy-relay-status { font-size:19px; } }
+@media (prefers-reduced-motion: reduce) { .cnpy-relay-wire.is-live { animation:none; } .cnpy-relay-chip, .cnpy-relay-hold, .cnpy-relay-row, .cnpy-relay-more span, .cnpy-relay-peer > .cnpy-av { transition:none; } .cnpy-relay-peer:hover > .cnpy-av { transform:none; } }
 /* A link row (links.ts `linkRow`): the still glyph, the topic over its reason, who, the mark, Accept / Decline on a
    request waiting for me, when. On a phone who and when give way (the grid is inline, hence !important). */
 .cnpy-hitbox .cnpy-lrow-acts { position:relative; z-index:2; }
@@ -5276,8 +5342,6 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 [data-cnpy-theme] .rm-drift,
 [data-cnpy-theme] .repo-st-lane,
 [data-cnpy-theme] .repo-st-item,
-[data-cnpy-theme] .cnpy-relay-connect,
-[data-cnpy-theme] .cnpy-relay-ci,
 [data-cnpy-theme] .cnpy-dp-row,
 [data-cnpy-theme] .cnpy-dp-row::before,
 [data-cnpy-theme] .cnpy-dp-menu,

@@ -1905,8 +1905,9 @@ function loadMcpTokens(): void {
       rerenderSoon();
     });
 }
-// Relay › Overview (relay.ts): both halves' lists for the cards' counts, and Your connections — the person's OAuth
-// connections and access tokens (Settings › MCP access's reads) and Ask's on/off for the org.
+// Relay › Overview (relay.ts): both halves' lists for the status line, the sessions line and the two lists, and the
+// stations' connections — the person's OAuth connections and access tokens (Settings › MCP access's reads) and Ask's
+// on/off for the org.
 function loadRelay(): void {
   loadHandoffs();
   loadLinks();

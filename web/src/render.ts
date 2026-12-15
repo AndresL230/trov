@@ -403,7 +403,7 @@ export interface AppState {
   grantsAll: boolean;
   /** Settings › MCP access: MY personal access tokens for the org on screen (older setups; revoke only). */
   mcpTokens: Loadable<McpTokenSummary[]>;
-  /** Relay › Overview: Ask's on/off for the org (`GET /ask/state`'s enabled and eligibility), for Your connections. */
+  /** Relay › Overview: Ask's on/off for the org (`GET /ask/state`'s enabled and eligibility), for its station. */
   relayAsk: Loadable<{ enabled: boolean; eligibility: AskState["eligibility"] } | null>;
   tokenRevokeArm: number | null;
   /** Settings › MCP access's "Set it up without the plugin" modal is open (`mcpSetupModal`, at the app root). */
@@ -2398,7 +2398,7 @@ function guideView(s: AppState): string {
     ${sub("Relay")}
     <p style="${gP}">A handoff is a note from one session to the next: the task, what's done, what's next, the files that matter, and optionally a ready-to-run prompt. Your agent leaves one with the ${gStrong("handoff")} skill, addressed to you, a teammate, or anyone. At the start of your next session, load-context lists the ones waiting and claims only the one you pick. Unclaimed handoffs expire after 7 days. The sidebar count is what's waiting for you.</p>
     <p style="${gP};margin-top:14px">${gStrong("Links")} let two sessions whose work overlaps leave each other short notes: two of yours (a coding agent, a web chat, an Ask thread), or yours and a teammate's. A link is one-to-one and short-lived. A person starts every link: one between your own sessions opens at once, and a teammate accepts or declines one you send. A note reaches the other side when it next checks: a Claude Code agent with the plugin at each prompt, after each commit or push, and as it finishes a reply, a chat when you ask. When the work lands, either side closes the link, and its thread stays readable. You can have at most ${LINK_LIVE_MAX} links sent or open at a time.</p>
-    ${gFig("handoffs", `${gEm("Relay")}: a landing page with a card for each half and the agents you have connected. Handoffs lists pending ones first, then claimed and expired history; Links lists requests waiting for you, open links, yours and closed ones.`)}
+    ${gFig("handoffs", `${gEm("Relay")}: its first page draws the work moving between your sessions: you, your agents, the links between them and the people you share work with, over the handoffs and links in flight. Handoffs lists pending ones first, then claimed and expired history; Links lists requests waiting for you, open links, yours and closed ones.`)}
 
     ${sub("Repo")}
     <p style="${gP}">A dashboard over the product repo in five tabs: ${gStrong("Overview")} (each environment's deploys, checks, health, and drift), ${gStrong("Code")}, ${gStrong("CI &amp; Deploys")}, ${gStrong("Usage")}, and ${gStrong("Team &amp; Planning")}. It reads only what Trov has captured from the GitHub webhook and scheduled polls. A section with nothing yet reads ${gStrong("not connected")} and names what it's waiting on, never a made-up zero. ${gStrong("Preview with sample data")} shows the full layout with labelled placeholder numbers. Admins also get ${gStrong("Poll now")}.</p>
@@ -3277,7 +3277,7 @@ function screenBody(s: AppState): string {
     case "artifacts":
     case "artifactnew":
     case "artifact": return artifactsView(artProps(s, s.screen));
-    case "relay": return relayView({ me: s.me?.handle ?? "", orgSlug: s.orgSlug ?? "", handoffs: s.handoffs, links: s.links, holds: s.holds, grants: s.grants, tokens: s.mcpTokens, ask: s.relayAsk });
+    case "relay": return relayView({ me: s.me?.handle ?? "", orgSlug: s.orgSlug ?? "", handoffs: s.handoffs, links: s.links, holds: s.holds, grants: s.grants, tokens: s.mcpTokens, ask: s.relayAsk, persons: s.persons.data, busy: s.linkBusy, now: Date.now() });
     case "handoffs": return handoffsView({ status: s.handoffs.status, handoffs: s.handoffs.data, me: s.me?.handle ?? "", persons: s.persons.data });
     case "holds": return holdsView({ status: s.holds.status, board: s.holds.data, me: s.me?.handle ?? "", admin: orgRoleOf(s) === "admin" || orgRoleOf(s) === "owner", persons: s.persons.data, busy: s.holdBusy, now: Date.now() });
     case "links": return linksView({ status: s.links.status, boxes: s.links.data, me: s.me?.handle ?? "", persons: s.persons.data, start: s.linkStart, pastAll: s.linksPastAll, busy: s.linkBusy });
