@@ -262,18 +262,82 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
 
 ### Web (Relay › Overview, `web/src/relay.ts`)
 
-- **The landing page** (`#relay`, screen `relay`; the sidebar's Relay opens it, `goRelay`): one sentence on what
-  Relay is (`RELAY_LEAD`), then two cards balanced on their middle — **Handoffs** and **Links** — each a drawing in a
-  tinted band (a note waiting between two sessions; a line whose dots flow, still under reduced motion), its name
-  and what it is, two counts side by side (`relayCounts`: handoffs waiting for me — My Work's `handoffsForMe` — and
-  sent but not picked up; link requests asking me and OPEN links), then New handoff / Start a link at the left and
-  "Open … →" at the right. The whole card is a `hitArea` (`goHandoffs` / `goLinks`); the New button sits above it.
-  A count whose read is out is "—", never 0.
-- **Your connections**: the person's OAuth connections that act in this org (`grantsHere`: manual ones listing it,
-  or repo-following ones), their access tokens for it, then Ask Trov (on / off for the org / not set up on this
-  server, from `GET /ask/state`), each with when it was last used; none → "Connect an agent" (Settings). Reads:
-  `loadRelay` in main.ts — handoffs, links, grants, tokens and Ask's state, the same routes Settings › MCP access
-  and Ask use. Test: `test/render.relay.test.ts`.
+The landing page (`#relay`, screen `relay`; the sidebar's Relay opens it, `goRelay`) shows the work moving between
+your sessions: a status line, ONE picture, then two lists. It was a brochure until 2026-12 (a sentence on what Relay
+is, a card per half with four counts, a connections list); the owner's call was to show the work itself. Reads:
+`loadRelay` in main.ts — handoffs, links, holds (`GET /holds`), grants, tokens and Ask's state, the same routes
+Relay › Holds, Settings › MCP access and Ask use; `persons` (names and photos) and `linkBusy` come from state.
+Nothing here is a new read or a new route.
+
+- **The status line** (`relayStatusWords`): "2 things need you. 3 more are in flight." Needs you = handoffs addressed
+  to you (`handoffsForMe`, My Work's and the badge's rule) + link requests waiting for your answer. In flight = your
+  other live links (open, requested by you, drafts) + pending handoffs you left for someone else. With nothing at
+  all it says so and adds the one sentence on what Relay is (`RELAY_LEAD`). While handoffs OR links are still read
+  it is a skeleton — never a guessed 0 (`relayModel(...).needs === null`).
+- **The sessions line** (`relayModel` is the pure model the tests read; `relayMap` draws it). Geometry is x in
+  PERCENT of the stage and y in px; the wires are one SVG stretched over the stage (`viewBox` 1000 wide,
+  `preserveAspectRatio="none"`, `vector-effect:non-scaling-stroke`), everything else is placed over it by the same
+  numbers. The stage has a 760px minimum and scrolls sideways inside its card on a phone; its height follows what
+  is drawn (`baseY`: `BASE_Y.none` / `.near` / `.far` by how high the arcs rise; `STAGE_TAIL` with or without people).
+  - **You** at the left (`HUB_X`), then a **station per client, always all three** in `KIND_ORDER` (`STATION_X`):
+    Claude Code, Web chat, Ask Trov. So the line is also "your connections": a station is ON when an OAuth
+    connection of that kind acts in this org (`grantsHere`: manual ones listing it, or repo-following ones; a client
+    named "…Code…" is Claude Code, any other a chat) or a session of that kind is on a live link; its line says when
+    it was last used, or which branch its linked session is on. OFF (connections read, none of that kind) is a
+    dashed station that opens Settings; UNKNOWN (still reading) is dashed with "—". Ask Trov is on / "Off for this
+    organization" / "Not set up on this server" from `GET /ask/state`, and opens Ask when on. Access tokens have no
+    kind, so they are counted in the foot beside **Manage connections**. No connection of any kind: the foot says
+    what connecting gives and offers **Connect an agent** (`data-relay-noconn`).
+  - **Above the line**: a link between two of your OWN joined sessions is an arc of dots between their stations
+    (`heroModel`'s self lines, one per pair of kinds; a small loop over one station when both sides are one kind),
+    moving while a link on it is open, still under reduced motion. At the top of the arc a chip: `#n`, the topic,
+    "6 notes, 2 new" (several links on one arc: "3 links"); it opens the link. A side no session has joined draws
+    nothing — that link is only in the list, as on Links.
+  - **On the line**: a handoff you left for yourself (sender and recipient both you) waits between you and the
+    first station — "Handoff #18 is waiting" — for your next session.
+  - **Below the line**: the people you share work with (`RelayPeer`, `PEER_MAX`; "+N more in the lists below"), and
+    "Anyone" for a handoff you left open. A teammate on a live link hangs from the station of YOUR session on it
+    (from you when no session has joined); a person at the other end of a pending handoff hangs from you. The wire
+    says what it is — dots for a link (moving when open, faint while requested), dashes for a handoff, in the accent
+    when it waits on you (`peerWire`) — and the words under the name say the most pressing thing first, "+N" for
+    the rest (`peerWhat`): "Asks to link", "#16 for you", "Link #9", "Link #15 requested", "#17 not picked up".
+    People are ordered by where their wire leaves from (you, then the stations left to right), so wires from
+    different origins never cross. Someone else's handoff for anyone is not between you and them: it is only in
+    the list.
+  - **A request waiting for you** has its Accept / Decline in a row under the picture (`linkAccept` / `linkDecline`,
+    the Links page's acts; disabled while `linkBusy`), never on it.
+  - **Held now** (`relayHoldsStrip`, `relayHeld`): a strip inside the picture's card, under the line — what agent
+    sessions hold right now (Resource holds, above). A hold is not a pass between sessions and a person starts
+    none, so it is neither a wire nor a list. One chip per resource with something live on it (a hold, or a wait
+    of yours), yours first, then the organization's, most held first, at most `HOLD_CHIPS` then "+N more": the
+    key, "shared" for the org's, who holds it ("your session", "2 of your sessions", "Jose and 1 more"), "2 of 2"
+    when its capacity is over 1, when the first lease ends (`holdEndsIn`, against `now`), "you wait" (the chip in
+    the accent while it is held) and how many others wait. Each chip opens `#holds`; "Open holds" sits at the
+    right. Nothing held says so; the org's switch off adds "Agents can't take holds in this organization."; an
+    unread board is "—". Holds never enter the status line's counts, so they don't shift when the holds read lands.
+    A hold carries its session id but not its client, so a hold is placed on a STATION only when it is yours and
+    its session is one of yours on a live link: that station adds "Holds `mbp/heavy-job`" (another person's hold
+    never lands on a station).
+  - Map nodes are real `<a href>`s (`#links/<n>`, `#handoffs/<id>`) with aria-labels, as on the Links diagram; the
+    section's own aria-label says the whole picture in a sentence and the SVG is `aria-hidden`.
+- **Handoffs and Links** (`relayLists`): two cards side by side (one column under 860px), each a list of PASSES and
+  the way into its page — its New button (New handoff / Start a link) in the head, "All handoffs and history →" /
+  "All links and past links →" at the foot. At most `RELAY_ROWS` rows, then "N more."; a read still out is three
+  skeleton rows; empty says what would show (`RELAY_EMPTY`). Relay has NO tab bar: these lists are the way in.
+  - A handoff row (`relayHandoffRows`: pending only — for you, then for anyone, then the ones you left; newest
+    first in each): sender → recipient faces with a dashed arrow, `#n` and its first line, who it is between, its
+    branch, when, "with a prompt", the first of its `context.next` as **Next**, and "For you" / "Open to anyone" /
+    "Not picked up" at the right. The row is a `hitArea` that opens the handoff (Claim stays on its page: a claim
+    is permanent, so it is never one click from a list).
+  - A link row (`liveCardOrder`, the Links cards' order): the two sides as clients (`sideAsClient`) with dots
+    between, `#n` and what it is about, both sides in words (a side of yours with no session reads "a session of
+    yours, not joined yet"), the reason, the newest note, and at the right Accept / Decline (above the hit), "N new",
+    or its mark (nothing for an open link).
+  - **Shared work** (`relayBranches`): a pending handoff and an OPEN link on the same branch (a handoff's
+    `context.branch`; a link's branch topic or either side's branch; case-insensitive) name each other — "Link #12
+    is live on this branch" under the handoff, "2 handoffs wait on this branch" under the link (a link not open yet
+    still names the handoffs; no handoff names it).
+- Test: `test/render.relay.test.ts`.
 
 ### Web (Relay › Links, `web/src/links.ts`)
 
@@ -413,7 +477,7 @@ Built on the agent links' plumbing: the agent session id, `link_inbox` and its h
   the organization": a card per resource (key, waiting count, capacity with − / + for whoever may set it), a row
   per hold (whose session, the note, repo, since, how long it still runs, Release where allowed) and the viewer's
   own waits (Stop waiting). Acts: `goHolds`, `holdRelease`, `holdCapacity`, `holdsAgents` (`runHoldWrite`). The
-  Relay overview has a Holds row under the two cards (`holdsBlock`: the count of live holds, "—" while unread).
+  Relay overview shows what is held now in a strip under its sessions line (› Relay › Overview › Held now).
 - **Known gaps** (the spec's list): a personal hold lives in the org the call acted in; cooperative only; the hook
   checks but never takes or releases a hold.
 - Tests: `test/holds.test.ts` (the domain), `test/mcp.holds.test.ts` (the tools, the notices and `hold_check` in

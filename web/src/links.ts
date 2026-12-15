@@ -399,7 +399,7 @@ export function liveLinks(b: LinkBoxes): LinkView[] {
 const LIVE = new Set<LinkState>(["draft", "requested", "open"]);
 
 /** Whether this live link is a request waiting for the viewer's answer. */
-const waitsForMe = (l: LinkView, me: string): boolean => l.state === "requested" && !l.self && same(l.recipient.handle, me);
+export const waitsForMe = (l: LinkView, me: string): boolean => l.state === "requested" && !l.self && same(l.recipient.handle, me);
 
 export type ClientKind = "code" | "chat" | "ask";
 /** Stations go left to right in this order (only the kinds you have). */
@@ -644,7 +644,7 @@ export function liveCardOrder(b: LinkBoxes, me: string): LinkView[] {
 
 /** One side of a link as a client, for a card's strip: a small icon or photo, and its words (plain text too, for the
  *  strip's title). */
-function sideAsClient(l: LinkView, side: LinkSideName, me: string, persons: PersonSummary[]): { face: string; html: string; text: string } {
+export function sideAsClient(l: LinkView, side: LinkSideName, me: string, persons: PersonSummary[]): { face: string; html: string; text: string } {
   const s = l[side];
   const ico = (k: ClientKind | null) => `<span class="cnpy-lcard-ico" style="border-radius:50%">${clientIcon(k)}</span>`;
   if (same(s.handle, me)) {
@@ -663,7 +663,7 @@ function sideAsClient(l: LinkView, side: LinkSideName, me: string, persons: Pers
 }
 
 /** Who wrote a note, in a few words: "Jose's agent", "your Ask thread", "you". */
-function noteWho(last: NonNullable<LinkPreview["last"]>, me: string, persons: PersonSummary[]): string {
+export function noteWho(last: NonNullable<LinkPreview["last"]>, me: string, persons: PersonSummary[]): string {
   const mine = same(last.author, me);
   const who = mine ? "your" : `${nameOf(persons, last.author).split(" ")[0]}'s`;
   if (last.author_kind === "agent") return `${who} agent`;
