@@ -134,11 +134,13 @@ export const RELEASES: Release[] = [
         "Relay \u203a Holds: an admin's switch for whether agents take holds on their own (#245)",
         "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
       ],
-      changed: [],
+      changed: [
+        "Relay opens on a picture of the work moving between your sessions: links, handoffs and what is held now (#244)",
+      ],
       fixed: [],
       removed: [],
     },
-    prs: [245],
+    prs: [244, 245],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {
