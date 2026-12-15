@@ -133,7 +133,14 @@ export type TenantFilter =
   | { kind: "repo"; repo: string }
   /** The organizations holding an OPEN agent link with this person's side bound to `session`
    *  (0078_agent_links) — how `link_inbox` finds its org with no `repo` (./bearer.ts `resolveLinkSession`). */
-  | { kind: "link_session"; session: string };
+  | { kind: "link_session"; session: string }
+  /** The organizations where `session` has something of this person's to hear about a resource hold
+   *  (0095_resource_holds): a hold or a wait still to answer, or a lease that ran out untold — how `link_inbox`
+   *  finds the one with no `repo` (./bearer.ts `resolveHoldSession`). */
+  | { kind: "hold_session"; session: string }
+  /** The organizations where this person has a PERSONAL hold in force — where the pre-command check looks
+   *  (./bearer.ts `resolveHolderOrg`). `now` is an ISO time. */
+  | { kind: "hold_person"; now: string };
 
 /**
  * A bearer connection's reach (./bearer.ts, 0051): the organizations `userId` is a LIVE member of and
@@ -154,7 +161,16 @@ export async function liveTenants(env: Env, userId: string, filter: TenantFilter
         ? env.DB.prepare(`${base} AND EXISTS (SELECT 1 FROM agent_links l WHERE l.org_id = o.id AND l.state = 'open'
             AND ((l.requester = ?1 COLLATE NOCASE AND l.requester_agent_session = ?2) OR (l.recipient = ?1 COLLATE NOCASE AND l.recipient_agent_session = ?2)))
             ORDER BY o.slug`).bind(userId, filter.session)
-        : env.DB.prepare(`${base} ORDER BY o.slug`).bind(userId);
+        : filter.kind === "hold_session"
+          // `holder` is a handle, like `m.user_id`. A hold or a wait not yet ended (its time may be up: that is the
+          // news), or an ended hold whose session was never told.
+          ? env.DB.prepare(`${base} AND EXISTS (SELECT 1 FROM resource_holds h WHERE h.org_id = o.id AND h.holder = ?1 COLLATE NOCASE
+              AND h.agent_session = ?2 AND (h.state IN ('held', 'waiting') OR (h.state = 'expired' AND h.told_at IS NULL)))
+              ORDER BY o.slug`).bind(userId, filter.session)
+          : filter.kind === "hold_person"
+            ? env.DB.prepare(`${base} AND EXISTS (SELECT 1 FROM resource_holds h WHERE h.org_id = o.id AND h.holder = ?1 COLLATE NOCASE
+                AND h.scope = 'personal' AND h.state = 'held' AND h.expires_at > ?2) ORDER BY o.slug`).bind(userId, filter.now)
+            : env.DB.prepare(`${base} ORDER BY o.slug`).bind(userId);
   const { results } = await q.all<{ id: string; slug: string; name: string; role: OrgRole }>();
   return results.map((r) => ({ ctx: tenant(env, r.id, userId, r.role, "bearer"), slug: r.slug, name: r.name }));
 }

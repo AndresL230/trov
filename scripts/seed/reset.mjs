@@ -126,6 +126,10 @@ export const RESET_STATEMENTS = [
   // org_counters above, so link numbers restart at 1.
   "DELETE FROM agent_link_notes",
   "DELETE FROM agent_links",
+  // Resource holds (0095): no FKs between them; and every org back to its default switch (agents may hold).
+  "DELETE FROM resource_holds",
+  "DELETE FROM resource_capacities",
+  "UPDATE orgs SET agent_holds = 1",
   "DELETE FROM prompt_versions",
   "DELETE FROM prompts",
   "DELETE FROM pr_summaries",

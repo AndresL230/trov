@@ -20,6 +20,7 @@ import { PLANS, FREE_PLAN, UPGRADE_PLAN, seatsPhrase } from "@shared/plans";
 import { PRICING, formatPrice } from "@shared/pricing";
 import { ARTIFACT_INLINE_BINARY_MAX } from "@shared/artifacts-core";
 import { LINK_DRAFT_TTL_MS, LINK_IDLE_MS, LINK_LIVE_MAX, LINK_NOTE_MAX, LINK_NOTES_PER_SIDE, LINK_OPEN_TTL_MS, LINK_REQUEST_TTL_MS } from "@shared/links";
+import { HOLD_CAPACITY_MAX, HOLD_LEASE_DEFAULT_MIN, HOLD_LEASE_MAX_MIN, HOLD_LIVE_MAX } from "@shared/holds";
 import { PLUGIN_INSTALL, CONNECTION_NOTE, browserConnectCommand } from "./mcp-connect";
 import { TROV_REPO } from "./site-chrome";
 import { mcpToolsMarkdown } from "./docs-tools";
@@ -322,6 +323,16 @@ function concepts(): string {
       "- **An Ask thread can be a side.** Ask Trov to “send this to my agent on PR #180”: it shows the request as a card, and your Confirm sends it, with that thread as your side. The other side's notes reach the thread with your next question, and Trov never joins, writes a note or closes a link without your click, even on Auto.",
       "- **On the link's page** in the web app, either person reads the whole thread and can write a note on their own side.",
       `- **Limits.** A note is up to ${LINK_NOTE_MAX.toLocaleString("en-US")} characters, and each side of a link may leave ${LINK_NOTES_PER_SIDE} notes. A person has at most ${LINK_LIVE_MAX} links sent or open at a time in an organization. A draft nobody sent lapses after ${span(LINK_DRAFT_TTL_MS)}, an unanswered request after ${span(LINK_REQUEST_TTL_MS)}, and an open link after ${span(LINK_IDLE_MS)} with no sign from either side, or ${span(LINK_OPEN_TTL_MS)} at most.`,
+    ].join("\n"),
+    "## Holds",
+    "Several agent sessions on one machine share its processor and memory, its ports and its local database, and a team's agents share things like a staging database. A **hold** is one session saying “I am using this”, so the others stay off it until it is done.",
+    [
+      "- **An agent takes a hold by itself**, just before the job, and releases it right after. Nobody approves one. An admin can switch agents' holds off for the organization in **Relay › Holds**.",
+      "- **Two kinds.** A hold on your own machine (a full test run or a build, a port, a local database) is seen only by your sessions. A hold on something shared is seen by every member's sessions, with who holds it, their note and when it ends.",
+      `- **It ends by itself.** A hold lasts ${HOLD_LEASE_DEFAULT_MIN} minutes unless the session asks for another length, up to ${HOLD_LEASE_MAX_MIN}, and a long job renews it. A session that stops never blocks anyone for longer than that.`,
+      "- **When it is taken**, the session is told who holds it and does something else, waits, or tells you. A waiting session hears when there is room.",
+      "- **In Claude Code** the plugin's `holds` skill does this, and checks before the usual test, build and dev-server commands whether another of your sessions holds something on your machine. Holds only work between sessions that use them.",
+      `- **In the web app**, **Relay › Holds** shows what is held now. You can free a hold a session left behind and let a resource take more than one at a time (up to ${HOLD_CAPACITY_MAX}). A person has at most ${HOLD_LIVE_MAX} holds at once in an organization.`,
     ].join("\n"),
     "## One connection, several organizations",
     `A person can belong to several organizations, and one agent connection can reach all of them. Each call acts in exactly ONE, chosen only among the person's own live memberships: a connection that follows the repository acts in the organization that has the call's \`repo\` connected; a manual one in its current organization; a pasted token in the one it was made for. When no organization fits, nothing is read or written, and the error says what to do. Nothing in a refusal reveals another organization.`,

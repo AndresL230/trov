@@ -293,6 +293,8 @@
   an org's admin typed receives only that org's mail — `notifications.md` › Address].
   Then `0094_org_archive` [`orgs.archived_at` / `archived_by`: an owner archived the org — read-only, no agents, out
   of the switcher, reversible — `organizations.md` › 5b].
+  Then `0095_resource_holds` [`resource_holds` (one session's lease on a machine or team resource, and the waits),
+  `resource_capacities`, `orgs.agent_holds` (may an agent take a hold by itself) — `handoffs-prompts.md` › Resource holds].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),

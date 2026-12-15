@@ -124,6 +124,8 @@ export const ORG_AUDIT_ACTIONS = [
   "repo.settings",
   // Sandboxes (0090_sandbox_monitor, Org settings › Sandboxes): the org's rules changed; a profile saved or deleted.
   "sandbox.rules", "sandbox.profile_set", "sandbox.profile_delete",
+  // Resource holds (0095_resource_holds, Relay › Holds): an admin let agents take holds by themselves, or stopped it.
+  "org.agent_holds",
 ] as const;
 export type OrgAuditAction = (typeof ORG_AUDIT_ACTIONS)[number];
 

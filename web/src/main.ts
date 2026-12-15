@@ -43,12 +43,14 @@ import {
   listArtifacts, getArtifact, getArtifactDiff, createArtifact, patchArtifact, ratifyArtifact, deleteArtifact, restoreArtifact, addArtifactLink, addArtifactVersion, fetchArtifactUrl,
   listHandoffs, getHandoff, listPrompts, getPrompt, getPromptVersions,
   listLinks, getLink, linkStep, closeLinkWeb, addLinkNote, startLink,
+  getHolds, releaseHoldApi, setHoldCapacityApi, setHoldAgentsApi,
   createHandoff, claimHandoff, expireHandoff, savePrompt, setPromptTags, publishPrompt, deletePrompt, restorePrompt,
   Unauthorized, NotFound, ApiError,
 } from "./api";
 import { handoffAsPrompt, blankHandoff, docDraftFromHandoff, type NewHandoffDraft } from "./handoffs";
 import { linkJoinPhrase, blankLinkStart, linkStartTarget, linkStartReady, linkStartRefusal, type LinkStartKind } from "./links";
 import { LINK_NOTE_MAX, type LinkView } from "@shared/links";
+import type { HoldsBoard } from "@shared/holds";
 import { normalizeTags, type HandoffView } from "@shared/handoffs";
 import { selectedUnplacedId, effectivePicks, UNPLACED_EXIT_MS, type UnplacedVerdict } from "./maintenance";
 import { ASSIGN_OPTIONS } from "./triage-map";
@@ -1036,6 +1038,7 @@ function startScreenLoads(screen: Screen): void {
     case "handoff": if (state.handoffId) openHandoff(state.handoffId); else rerender(); break;
     case "newhandoff": state.nh = blankHandoff(primaryRepoName()); loadPersons(); break;
     case "links": loadLinks(); break;
+    case "holds": loadHolds(); break;
     case "link": if (state.linkId) openLinkPage(state.linkId); else rerender(); break;
     case "prompts": loadPrompts(); break;
     case "prompt": if (state.promptSlug) openPrompt(state.promptSlug); else rerender(); break;
@@ -1117,6 +1120,29 @@ function loadLinks(): void {
       rerenderSoon();
     })
     .catch((e) => { if (e instanceof Unauthorized) { unauth(e); return; } state.links = { status: "error", data: state.links.data, error: String(e) }; rerender(); });
+}
+// ── Relay › Holds ─────────────────────────────────────────────────────────
+/** The Holds page's one read (`GET /holds`); what is on screen stays while a fresh read is out. */
+function loadHolds(): void {
+  state.holds = { status: "loading", data: state.holds.data };
+  rerender();
+  getHolds()
+    .then((b) => { state.holds = { status: "ok", data: b }; rerenderSoon(); })
+    .catch((e) => { if (e instanceof Unauthorized) { unauth(e); return; } state.holds = { status: "error", data: state.holds.data, error: String(e) }; rerender(); });
+}
+/** A person's write on the Holds page (release, capacity, the switch): each answers the refreshed board. A refusal
+ *  usually means the hold already ended, so the page is re-read either way. */
+function runHoldWrite(write: () => Promise<HoldsBoard>, done: string, fallback: string): void {
+  if (state.holdBusy) return;
+  state.holdBusy = true;
+  rerender();
+  write()
+    .then((b) => { state.holdBusy = false; state.holds = { status: "ok", data: b }; flash(done); })
+    .catch((e) => {
+      state.holdBusy = false;
+      linkErr(e, fallback);
+      if (!(e instanceof Unauthorized)) loadHolds();
+    });
 }
 function openLinkPage(id: number): void {
   if (state.linkId !== id) { state.linkCancelArm = false; state.linkCancelBusy = false; state.linkNoteSide = "requester"; }
@@ -1884,6 +1910,7 @@ function loadMcpTokens(): void {
 function loadRelay(): void {
   loadHandoffs();
   loadLinks();
+  loadHolds();
   loadGrants();
   loadMcpTokens();
   loadRelayAsk();
@@ -4364,6 +4391,18 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     // ── Handoffs ─────────────────────────────────────────────────────────────
     case "goRelay": state.screen = "relay"; state.handoffId = null; state.linkId = null; loadRelay(); return;
     case "goHandoffs": state.screen = "handoffs"; state.handoffId = null; loadHandoffs(); return;
+    // ── Relay › Holds (holds.ts): free a hold, a resource's capacity, the org's switch ──
+    case "goHolds": state.screen = "holds"; state.handoffId = null; state.linkId = null; loadHolds(); return;
+    case "holdRelease": { const id = arg ?? ""; if (/^[0-9a-f]{1,64}$/.test(id)) runHoldWrite(() => releaseHoldApi(id), "Released", "Couldn't release this hold"); return; }
+    case "holdCapacity": {
+      let b: { scope?: unknown; resource?: unknown; capacity?: unknown };
+      try { b = JSON.parse(arg ?? "") as typeof b; } catch { return; }
+      if ((b.scope !== "personal" && b.scope !== "shared") || typeof b.resource !== "string" || typeof b.capacity !== "number") return;
+      const body: { scope: "personal" | "shared"; resource: string; capacity: number } = { scope: b.scope, resource: b.resource, capacity: b.capacity };
+      runHoldWrite(() => setHoldCapacityApi(body), `${body.resource}: ${body.capacity} at a time`, "Couldn't change the capacity");
+      return;
+    }
+    case "holdsAgents": if (arg === "on" || arg === "off") runHoldWrite(() => setHoldAgentsApi(arg === "on"), arg === "on" ? "Agents can take holds" : "Agents' holds are off", "Couldn't change the setting"); return;
     // ── Relay › Links ─────────────────────────────────────────────────────
     case "goLinks": state.screen = "links"; state.linkId = null; loadLinks(); return;
     case "openLink": {

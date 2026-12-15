@@ -26,6 +26,7 @@ import { create_ticket, add_ticket_comment, set_ticket_parent, set_ticket_sprint
 import { create_sprint, add_sprint_resource } from "../src/tools/sprints";
 import { createHandoff } from "../src/tools/handoffs";
 import { acceptLink, createRequestFromWeb, sendLinkNote } from "../src/tools/links";
+import { holdResource } from "../src/tools/holds";
 import { savePrompt } from "../src/tools/prompts";
 import { createPage, sha256Hex } from "../src/tools/artifacts";
 import { putSuggestion, recordFeedback } from "../src/data/ai";
@@ -49,7 +50,7 @@ interface Fx {
   cookies: Record<Who, string>;
   alice: string; ownerA: string;
   docSlug: string; promptSlug: string; artifactSlug: string;
-  adrId: number; triageId: number; ticketId: number; subTicketId: number; linkId: number; sprintId: number; handoffId: number; agentLinkId: number;
+  adrId: number; triageId: number; ticketId: number; subTicketId: number; linkId: number; sprintId: number; handoffId: number; agentLinkId: number; holdId: string;
   inviteId: number; hookId: string; envKey: string; imgSha: string; login: string; tokenId: number;
   bTicketId: number; suggestionId: number;
   askThreadId: number; askMessageId: number; askActionId: number; importId: number;
@@ -108,6 +109,10 @@ async function seed(): Promise<Fx> {
   const agentLinkId = (await createRequestFromWeb(A(), ALICE, { target: { person: OWNER_A }, reason: `${CANARY} link reason` })).id;
   await acceptLink(A(), OWNER_A, agentLinkId);
   await sendLinkNote(A(), platformCtx(), ALICE, { id: agentLinkId, body: `${CANARY} link note` }, "web");
+  // A resource hold (0095): Alice's session holds A's SHARED staging database, its note the canary; and A raised its capacity.
+  const held = await holdResource(A(), platformCtx(), ALICE, { resource: "staging-db", scope: "shared", session: "iso-hold", note: `${CANARY} hold note`, minutes: 60 });
+  if (!held.held) throw new Error("fixture: the hold was not taken");
+  const holdId = held.hold.id;
   await savePrompt(A(), ALICE, { slug: "iso-prompt", title: `${CANARY} prompt`, body: `${CANARY} prompt body`, tags: ["review"], status: "published" }, "human");
   const artifactSlug = (await createPage(A(), { title: `${CANARY} artifact`, kind: "markdown", area: "auth", content: `# ${CANARY} artifact content` }, ALICE)).slug;
 
@@ -161,7 +166,7 @@ async function seed(): Promise<Fx> {
 
   return {
     cookies, alice: await cookieFor(ALICE), ownerA,
-    docSlug: "iso-doc", promptSlug: "iso-prompt", artifactSlug, adrId, triageId, ticketId, subTicketId, linkId, sprintId, handoffId, agentLinkId,
+    docSlug: "iso-doc", promptSlug: "iso-prompt", artifactSlug, adrId, triageId, ticketId, subTicketId, linkId, sprintId, handoffId, agentLinkId, holdId,
     inviteId, hookId, envKey, imgSha, login, tokenId, bTicketId, suggestionId, askThreadId, askMessageId, askActionId, importId,
   };
 }
@@ -221,7 +226,7 @@ function paramValue(suffix: string, name: string, fx: Fx): string {
   switch (name) {
     case "slug": return under("/doc") ? fx.docSlug : under("/prompts") ? fx.promptSlug : under("/spaces") ? "canary-space" : fx.artifactSlug;
     case "id": return String(
-      under("/tickets") ? fx.ticketId : under("/sprints") ? fx.sprintId : under("/handoffs") ? fx.handoffId : under("/links") ? fx.agentLinkId : under("/adr") ? fx.adrId
+      under("/holds") ? fx.holdId : under("/tickets") ? fx.ticketId : under("/sprints") ? fx.sprintId : under("/handoffs") ? fx.handoffId : under("/links") ? fx.agentLinkId : under("/adr") ? fx.adrId
         : under("/needs-triage") ? fx.triageId : under("/invites") ? fx.inviteId : under("/mcp-tokens") ? fx.tokenId
         : under("/ai") ? fx.suggestionId : under("/ask/threads") ? fx.askThreadId : under("/ask/messages") ? fx.askMessageId
         : under("/ask/actions") ? fx.askActionId : under("/imports") ? fx.importId : fx.hookId);
@@ -314,6 +319,10 @@ const TENANT: Record<string, Row> = {
   "GET /links": { query: "?box=open" }, "GET /links/:id": {}, "POST /links": J({ target: { person: ALICE }, reason: "to an A-only person" }),
   "POST /links/:id/send": J({}), "POST /links/:id/accept": J({}), "POST /links/:id/decline": J({}), "POST /links/:id/cancel": J({}),
   "POST /links/:id/close": J({ reason: "hijacked" }), "POST /links/:id/notes": J({ body: "hijack" }),
+  // Resource holds (0095): B's board never carries A's hold; A's hold id is no hold of B's (404, nothing released);
+  // a capacity and the switch are written in B alone.
+  "GET /holds": {}, "POST /holds/:id/release": J({}),
+  "PUT /holds/capacity": J({ scope: "shared", resource: "staging-db", capacity: 2 }), "PUT /holds/settings": J({ agents: false }),
   "GET /prompts": {}, "GET /prompts/:slug": {}, "GET /prompts/:slug/versions": {}, "POST /prompts": J({ slug: "matrix-prompt", title: "t", body: "b" }),
   "POST /prompts/:slug/tags": J({ tags: ["review"] }), "POST /prompts/:slug/used": J({}), "POST /prompts/:slug/publish": J({ version: 1 }),
   "POST /prompts/:slug/delete": J({}), "POST /prompts/:slug/restore": J({}),
@@ -598,7 +607,7 @@ describe("controls", () => {
     }
     expect(seen).toEqual(expect.arrayContaining([
       "/img/:sha", "/docs", "/doc/:slug", "/doc/:slug/versions/:version", "/feed", "/search", "/search/quick", "/needs-triage", "/adrs", "/proposals", "/identity-tasks",
-      "/persons", "/tickets", "/tickets/:id", "/sprints", "/sprints/:id", "/artifacts", "/artifacts/:slug", "/handoffs", "/handoffs/:id", "/links", "/links/:id",
+      "/persons", "/tickets", "/tickets/:id", "/sprints", "/sprints/:id", "/artifacts", "/artifacts/:slug", "/handoffs", "/handoffs/:id", "/links", "/links/:id", "/holds",
       "/prompts", "/prompts/:slug", "/prompts/:slug/versions", "/people/:handle", "/members", "/repos", "/environments", "/me",
       "/projects", "/projects/:project", "/ask/threads/:id",
     ]));

@@ -453,8 +453,9 @@ describe("a manual connection", () => {
     expect(names.filter((x) => /grant|allow|connect_org|add_org|set_mode/.test(x))).toEqual([]);
     // Every org tool takes the two optional scope arguments; neither is ever required. `link_inbox` takes neither:
     // it finds its org by session, among those the connection reaches (`resolveLinkSession`; test/mcp.links.test.ts).
+    // Nor does `hold_check`, the pre-command hook's question (`resolveHolderOrg`; test/mcp.holds.test.ts).
     for (const t of list.tools) {
-      if (t.name === "link_inbox") {
+      if (t.name === "link_inbox" || t.name === "hold_check") {
         expect(Object.keys(t.inputSchema.properties).sort()).toEqual(["event", "session"]);
         continue;
       }

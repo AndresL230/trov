@@ -41,6 +41,9 @@ export const LIMITS = {
   ai_filter: { max: 60, window: "hour" },
   /** A note on an agent link (src/tools/links.ts) — an agent's, an Ask thread's or the person's own, one allowance. */
   link_note: { max: 60, window: "hour" },
+  /** Taking or renewing a resource hold (src/tools/holds.ts `holdResource`): a long job renews every few minutes, in
+   *  several sessions at once. */
+  hold: { max: 240, window: "hour" },
 } as const satisfies Record<string, Limit>;
 
 export type LimitedAction = keyof typeof LIMITS;

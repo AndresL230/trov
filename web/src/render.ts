@@ -54,6 +54,8 @@ import { maintenanceView, maintenanceSkeleton, unplacedSpaceDropdown, effectiveP
 import type { IdentityProps } from "./identity";
 import { linksView, linkDetailView, linkCancelModal, NO_LINK_BOXES, type LinkBoxes, type LinkStart } from "./links";
 import { relayView } from "./relay";
+import { holdsView } from "./holds";
+import type { HoldsBoard } from "@shared/holds";
 import { brandBanner } from "./brand-banner";
 import type { AskState } from "@shared/ai-ask-core";
 import type { LinkDetail, LinkSideName } from "@shared/links";
@@ -146,6 +148,8 @@ export type Screen =
   | "relay" | "handoffs" | "handoff" | "newhandoff"
   // Relay › Links (the screen's second tab, `#links`) and one agent link's page (`#links/<n>`, web/src/links.ts).
   | "links" | "link"
+  // Relay › Holds (`#holds`, web/src/holds.ts): what agent sessions hold right now (0095_resource_holds).
+  | "holds"
   // Prompt Library (Knowledge): the library, one prompt, the editor (new / edit / new version).
   | "prompts" | "prompt" | "promptedit"
   // The Docs Library: its home (`#library`), a space's home (`#library/<space>`); a doc (`#doc/<slug>`, the
@@ -535,6 +539,10 @@ export interface AppState {
   // ── Relay › Links (web/src/links.ts) ──────────────────────────────────────
   /** The Links tab's four boxes (`GET /links?box=…`). */
   links: Loadable<LinkBoxes>;
+  /** Relay › Holds: `GET /holds` (the viewer's own machine resources, the org's shared ones, the switch). */
+  holds: Loadable<HoldsBoard | null>;
+  /** A release, a capacity change or the switch in flight: every Holds button waits. */
+  holdBusy: boolean;
   linkDetail: Loadable<LinkDetail | null>;
   linkId: number | null;
   /** The composer's unsent note, for the link it was typed on. */
@@ -748,6 +756,7 @@ export function initialState(): AppState {
     handoffId: null, handoffExpireArm: false, handoffPromptOpen: false, handoffReading: null,
     nh: blankHandoff(),
     links: { status: "idle", data: NO_LINK_BOXES },
+    holds: { status: "idle", data: null }, holdBusy: false,
     linkDetail: { status: "idle", data: null },
     linkId: null, linkNote: null, linkNoteSide: "requester", linkBusy: false, linkStart: null, linksPastAll: false, linkCancelId: null, linkCancelArm: false, linkCancelBusy: false,
     promptList: { status: "idle", data: [] },
@@ -1119,6 +1128,7 @@ function headerCrumb(s: AppState): string {
   if (s.screen === "handoff") return s.handoffDetail.data ? firstLine(s.handoffDetail.data.body) : "";
   if (s.screen === "handoffs") return "Handoffs";
   if (s.screen === "links") return "Links";
+  if (s.screen === "holds") return "Holds";
   if (s.screen === "newhandoff") return "New handoff";
   if (s.screen === "link") {
     const l = s.linkDetail.data;
@@ -1175,7 +1185,7 @@ function header(s: AppState): string {
     repo: "Repo",
     artifacts: "Artifacts", artifactnew: "Artifacts", artifact: "Artifacts",
     // Relay is the landing page (relay.ts); Handoffs and Links are its pages, each the parent of its own items.
-    relay: "Relay", handoffs: "Relay", handoff: "Handoffs", newhandoff: "Handoffs", links: "Relay", link: "Links",
+    relay: "Relay", handoffs: "Relay", handoff: "Handoffs", newhandoff: "Handoffs", links: "Relay", link: "Links", holds: "Relay",
     prompts: "Prompt Library", prompt: "Prompt Library", promptedit: "Prompt Library",
     newdoc: "Library", import: "Library", imports: "Library",
     releases: "What's new",
@@ -1259,11 +1269,11 @@ function header(s: AppState): string {
   // `ticketsBack` resolves to Tickets, or Roadmap from a sprint (one act, like
   // the design's single `back` handler).
   const child = s.screen === "ticketdetail" || s.screen === "newticket" || s.screen === "sprint"
-    || s.screen === "handoffs" || s.screen === "links" || s.screen === "handoff" || s.screen === "newhandoff" || s.screen === "link" || s.screen === "prompt" || s.screen === "promptedit" || s.screen === "newdoc"
+    || s.screen === "handoffs" || s.screen === "links" || s.screen === "holds" || s.screen === "handoff" || s.screen === "newhandoff" || s.screen === "link" || s.screen === "prompt" || s.screen === "promptedit" || s.screen === "newdoc"
     || s.screen === "space" || s.screen === "docs" || s.screen === "import" || s.screen === "imports"
     || (s.screen === "releases" && s.releaseVersion !== null) || s.screen === "platformorg" || s.screen === "tag" || s.screen === "project";
   // The act the title's back button fires: each child screen returns to its own parent.
-  const backAct = s.screen === "handoffs" || s.screen === "links" ? "goRelay"
+  const backAct = s.screen === "handoffs" || s.screen === "links" || s.screen === "holds" ? "goRelay"
     : s.screen === "handoff" || s.screen === "newhandoff" ? "goHandoffs"
     : s.screen === "link" ? "goLinks"
     : s.screen === "prompt" ? "goPrompts"
@@ -3267,8 +3277,9 @@ function screenBody(s: AppState): string {
     case "artifacts":
     case "artifactnew":
     case "artifact": return artifactsView(artProps(s, s.screen));
-    case "relay": return relayView({ me: s.me?.handle ?? "", orgSlug: s.orgSlug ?? "", handoffs: s.handoffs, links: s.links, grants: s.grants, tokens: s.mcpTokens, ask: s.relayAsk });
+    case "relay": return relayView({ me: s.me?.handle ?? "", orgSlug: s.orgSlug ?? "", handoffs: s.handoffs, links: s.links, holds: s.holds, grants: s.grants, tokens: s.mcpTokens, ask: s.relayAsk });
     case "handoffs": return handoffsView({ status: s.handoffs.status, handoffs: s.handoffs.data, me: s.me?.handle ?? "", persons: s.persons.data });
+    case "holds": return holdsView({ status: s.holds.status, board: s.holds.data, me: s.me?.handle ?? "", admin: orgRoleOf(s) === "admin" || orgRoleOf(s) === "owner", persons: s.persons.data, busy: s.holdBusy, now: Date.now() });
     case "links": return linksView({ status: s.links.status, boxes: s.links.data, me: s.me?.handle ?? "", persons: s.persons.data, start: s.linkStart, pastAll: s.linksPastAll, busy: s.linkBusy });
     case "link": return linkDetailView({
       status: s.linkDetail.status, link: s.linkDetail.data, me: s.me?.handle ?? "", persons: s.persons.data,

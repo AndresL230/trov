@@ -20,9 +20,10 @@ describe("the MCP parity", () => {
     expect(neither, "an MCP tool is neither wired into Ask nor in ASK_EXCLUDED_TOOLS").toEqual([]);
     expect(both).toEqual([]);
     // The design's exclusions, the one this build adds (a delete is a person's step), and `link_inbox`: an Ask thread
-    // is a side of an agent link, and reads its notes in its own turn (the other five link tools are wired).
+    // is a side of an agent link, and reads its notes in its own turn (the other five link tools are wired). And the
+    // four resource-hold tools (0095): a hold is taken around a command, and an Ask thread runs none.
     expect(Object.keys(ASK_EXCLUDED_TOOLS).sort()).toEqual([
-      "delete_sprint", "get_connection", "link_inbox", "record_session", "switch_org", "upload_asset",
+      "delete_sprint", "get_connection", "hold_check", "hold_resource", "link_inbox", "list_holds", "record_session", "release_hold", "switch_org", "upload_asset",
     ]);
     expect(ASK_EXCLUDED_TOOLS.link_inbox).toBe("Ask reads link notes in its own turn.");
     for (const n of ["request_link", "join_link", "send_link_note", "close_link", "list_links"]) expect(n in ASK_TOOLS, n).toBe(true);

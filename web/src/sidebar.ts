@@ -40,7 +40,7 @@ const NAV_OF: Record<string, NavKey> = {
   review: "review", guide: "guide", releases: "releases",
   tickets: "tickets", ticketdetail: "tickets", newticket: "tickets",
   artifacts: "artifacts", artifactnew: "artifacts", artifact: "artifacts",
-  relay: "handoffs", handoffs: "handoffs", handoff: "handoffs", newhandoff: "handoffs", links: "handoffs", link: "handoffs",
+  relay: "handoffs", handoffs: "handoffs", handoff: "handoffs", newhandoff: "handoffs", links: "handoffs", link: "handoffs", holds: "handoffs",
   prompts: "prompts", prompt: "prompts", promptedit: "prompts",
   // The Library: its home, a space's home, a doc (the reader), New page, the import wizard and Imports history.
   library: "library", space: "library", docs: "library", newdoc: "library", import: "library", imports: "library",

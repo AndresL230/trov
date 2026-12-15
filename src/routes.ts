@@ -47,6 +47,7 @@ import {
   LinkError, LINK_ERROR_STATUS, type LinkCloseInput, type LinkNoteInput, type LinkWebRequestInput,
 } from "./tools/links";
 import { LINK_BOXES, type LinkBox, type LinkView } from "@shared/links";
+import { HoldError, HOLD_ERROR_STATUS, holdsBoard, releaseHoldById, setAgentHolds, setHoldCapacity, type HoldCapacityInput } from "./tools/holds";
 import { listPrompts, getPrompt, recordPromptUse, listPromptVersions, savePrompt, setPromptTags, publishPrompt, deletePrompt, restorePrompt, PromptSaveInput, PromptError, PROMPT_ERROR_STATUS } from "./tools/prompts";
 import { isSection } from "@shared/vocabulary";
 import { HANDOFF_BOXES, type HandoffBox, type HandoffClaimResult } from "@shared/handoffs";
@@ -594,6 +595,47 @@ tenant.post("/links/:id/notes", async (c) => {
     const link = await getLink(c.var.ctx, me, id);
     return link ? c.json({ link: linkForViewer(link, me) }) : c.json({ error: "not_found" }, 404);
   } catch (e) { return linkFail(c, e); }
+});
+
+// ── Resource holds (0095_resource_holds; docs/architecture/handoffs-prompts.md › Resource holds) — the PERSON side ──
+// An agent takes and releases its own holds over MCP. Here a person SEES what is held (their own machine's
+// resources and the organization's shared ones), frees a hold a session left behind, sets how many holds a
+// resource takes at once, and — an admin — turns agents' holds on or off for the organization. None of these has
+// an MCP tool. Every rule is src/tools/holds.ts's; a route only names the actor (always the session's person) and
+// maps a HoldError to `{ error: <code>, message }` with its status. Anything else is a 503, never a 500.
+const holdFail = (c: Context<AppEnv>, e: unknown): Response => {
+  if (e instanceof HoldError) return c.json({ error: e.code, message: e.message }, HOLD_ERROR_STATUS[e.code]);
+  console.error("holds failed", e instanceof Error ? e.message : String(e));
+  return c.json({ error: "holds unavailable", degraded: true }, 503);
+};
+const holdsOr503 = async (c: Context<AppEnv>): Promise<Response> => {
+  try { return c.json(await holdsBoard(c.var.ctx, c.get("principal").handle)); }
+  catch (e) { return holdFail(c, e); }
+};
+tenant.get("/holds", holdsOr503);
+// Free one hold or wait by its id: your own, or (a shared one) as an admin. Answers the refreshed board.
+tenant.post("/holds/:id/release", async (c) => {
+  const id = c.req.param("id");
+  if (!/^[0-9a-f]{1,64}$/.test(id)) return c.json({ error: "not_found" }, 404);
+  try { await releaseHoldById(c.var.ctx, c.get("principal").handle, id); }
+  catch (e) { return holdFail(c, e); }
+  return holdsOr503(c);
+});
+// `{ scope, resource, capacity }`: your own for a personal resource, an admin's for a shared one.
+tenant.put("/holds/capacity", async (c) => {
+  const b = await linkBody(c);
+  try { await setHoldCapacity(c.var.ctx, c.get("principal").handle, { scope: b.scope, resource: b.resource, capacity: b.capacity } as HoldCapacityInput); }
+  catch (e) { return holdFail(c, e); }
+  return holdsOr503(c);
+});
+// `{ agents: true | false }`, admin+: may an agent take a hold by itself here (`orgs.agent_holds`, audited).
+tenant.put("/holds/settings", async (c) => {
+  if (!hasRole(c.var.ctx, "admin")) return c.json({ error: "forbidden" }, 403);
+  const b = await linkBody(c);
+  if (typeof b.agents !== "boolean") return c.json({ error: "bad_request", message: "Send { agents: true | false }." }, 400);
+  try { await setAgentHolds(c.var.ctx, b.agents); }
+  catch (e) { return holdFail(c, e); }
+  return holdsOr503(c);
 });
 
 tenant.get("/prompts", async (c) => {

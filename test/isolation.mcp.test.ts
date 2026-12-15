@@ -93,6 +93,8 @@ interface Fixture {
   doc: string; prompt: string;
   /** An OPEN agent link dana → ONLY[org], dana's side bound to `linkSession`, with an undelivered note to it. */
   link: number; linkSession: string;
+  /** dana's session holding the SHARED `staging-db` and her own `mbp/heavy-job` in this org, each note a canary. */
+  holdSession: string;
 }
 
 const canary = (tag: Tag, what: string) => `CANARY_${tag}_${what}`;
@@ -147,6 +149,9 @@ async function seedOrg(org: Org): Promise<Fixture> {
     const artifact = (await ok<{ slug: string }>("upload_asset", { title: c("artifact"), kind: "markdown", area: "api", repo: "", visibility: "org", content: c("artifact_body"), summary: c("artifact_summary"), links: [{ target_type: "ticket", target_ref: String(ticket) }] })).slug;
     await ok("update_plan", { ...narr(c("narrative")), sprints: [] });
     const link = (await ok<{ id: number }>("request_link", { target: { person: ONLY[org] }, reason: c("link_reason"), session: `iso-link-${tag}` })).id;
+    // Resource holds (0095): the same two keys in both orgs — each org's are its own.
+    await ok("hold_resource", { resource: "staging-db", scope: "shared", session: `iso-hold-${tag}`, note: c("hold_shared"), minutes: 60 });
+    await ok("hold_resource", { resource: "mbp/heavy-job", session: `iso-hold-${tag}`, note: c("hold_personal"), minutes: 60 });
     return { sprint, ticket, child, handoff, artifact, link };
   });
   // The person steps have no tool: sent, accepted and joined through the domain layer; ONLY[org]'s note waits for dana.
@@ -155,7 +160,7 @@ async function seedOrg(org: Org): Promise<Fixture> {
   await acceptLink(await as(ONLY[org]), ONLY[org], ids.link);
   await joinLink(await as(ONLY[org]), ONLY[org], { id: ids.link, session: `iso-only-${tag}` }, "mcp");
   await sendLinkNote(await as(ONLY[org]), platformCtx(), ONLY[org], { id: ids.link, session: `iso-only-${tag}`, body: c("link_note") }, "mcp");
-  return { org, tag, token, ...ids, linkSession: `iso-link-${tag}`, doc: `only-${tag.toLowerCase()}-doc`, prompt: `only-${tag.toLowerCase()}-prompt` };
+  return { org, tag, token, ...ids, linkSession: `iso-link-${tag}`, holdSession: `iso-hold-${tag}`, doc: `only-${tag.toLowerCase()}-doc`, prompt: `only-${tag.toLowerCase()}-prompt` };
 }
 
 let FX: Record<Org, Fixture>;
@@ -289,6 +294,19 @@ const MATRIX: Record<string, Entry> = {
   close_link: (o) => [refused({ id: o.link, session: o.linkSession })],
   list_links: () => [read()],
   link_inbox: (o) => [{ args: { session: o.linkSession }, expect: "inert" }, { args: { session: o.linkSession, event: "UserPromptSubmit" }, expect: "inert" }],
+  // resource holds (0095): a key is each org's own. With the other org's session the caller holds nothing here, so
+  // the key is simply taken (by this org's own holder, whose note is this org's); a wait is written in the caller's
+  // org only; the other org's session releases nothing; and `hold_check` looks only where the token can reach.
+  hold_resource: (o) => [
+    { args: { resource: "staging-db", scope: "shared", session: o.holdSession }, expect: "inert" },
+    { args: { resource: "staging-db", scope: "shared", session: "iso-session", wait: true }, expect: "own" },
+  ],
+  release_hold: (o) => [
+    { args: { resource: "staging-db", scope: "shared", session: o.holdSession }, expect: "inert" },
+    { args: { resource: "mbp/heavy-job", session: o.holdSession }, expect: "inert" },
+  ],
+  list_holds: () => [read()],
+  hold_check: (o) => [{ args: { session: o.holdSession }, expect: "inert" }, { args: { session: o.holdSession, event: "PreToolUse" }, expect: "inert" }],
   // The connection's own tools (0051): a token is bound to ONE org — it can be told where it is, and
   // can neither be asked about nor moved to the other one.
   get_connection: (o) => [{ args: {}, expect: "inert" }, { args: { org: SLUG[o.org] }, expect: "inert" }, { args: { repo: `canary-${o.tag.toLowerCase()}/${canary(o.tag, "repo")}` }, expect: "inert" }],

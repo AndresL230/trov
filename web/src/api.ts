@@ -35,6 +35,7 @@ import type {
   HandoffView, HandoffBox, HandoffCreate, PromptSummary, PromptDetail, PromptVersion, PromptSort, PromptSave, DocProposeBody, HandoffClaimResult,
 } from "@shared/handoffs";
 import type { LinkBox, LinkView, LinkDetail, LinkTargetBody } from "@shared/links";
+import type { HoldsBoard, HoldScope } from "@shared/holds";
 
 export class Unauthorized extends Error {
   constructor() { super("unauthorized"); }
@@ -1086,6 +1087,24 @@ export type { DashboardData };
 export type { PrefsView, PolicyKindView, Cadence, NotificationOutboxRow, NotificationSettingsRow };
 export type { PersonColor };
 export type { PersonSummary, PersonProfile };
+
+// ── Resource holds (Relay › Holds; src/routes.ts) ──────────────────────────
+/** The viewer's own machine resources, the organization's shared ones, and whether agents may take holds here. */
+export async function getHolds(): Promise<HoldsBoard> {
+  return getJson<HoldsBoard>("/api/holds");
+}
+/** Free one hold or wait by its id (your own; a shared one also as an admin). Answers the refreshed board. */
+export async function releaseHoldApi(id: string): Promise<HoldsBoard> {
+  return sendJson<HoldsBoard>("POST", `/api/holds/${encodeURIComponent(id)}/release`, {});
+}
+/** How many holds a resource takes at once (1 to 8). Answers the refreshed board. */
+export async function setHoldCapacityApi(body: { scope: HoldScope; resource: string; capacity: number }): Promise<HoldsBoard> {
+  return sendJson<HoldsBoard>("PUT", "/api/holds/capacity", body);
+}
+/** Admin: may an agent take a hold by itself in this organization. Answers the refreshed board. */
+export async function setHoldAgentsApi(agents: boolean): Promise<HoldsBoard> {
+  return sendJson<HoldsBoard>("PUT", "/api/holds/settings", { agents });
+}
 
 // ── Agent links (Relay › Links; src/routes.ts) ─────────────────────────────
 /** One box of the caller's links: waiting (sent to me) · mine (my drafts and sent requests) · open · unbound · closed. */
