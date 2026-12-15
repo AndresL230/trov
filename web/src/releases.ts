@@ -105,7 +105,7 @@ export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
   // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md): the working tree's batch. The PR that
-  // merges it cuts it to the next 0.N and adds its number to the lines below and to `prs`.
+  // merges it cuts it to the next 0.N.
   {
     version: "Unreleased",
     date: "2026-12-15",
@@ -128,17 +128,17 @@ export const RELEASES: Release[] = [
     ],
     patches: {
       added: [
-        "Holds: an agent session takes a short lease on a machine or team resource, and others are told it is taken",
-        "Holds: a waiting session hears when the resource has room, and a session hears when its own hold ran out",
-        "Relay \u203a Holds: see what is held, free a hold, set how many a resource takes at once",
-        "Relay \u203a Holds: an admin's switch for whether agents take holds on their own",
-        "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command",
+        "Holds: an agent session takes a short lease on a machine or team resource, and others are told it is taken (#245)",
+        "Holds: a waiting session hears when the resource has room, and a session hears when its own hold ran out (#245)",
+        "Relay \u203a Holds: see what is held, free a hold, set how many a resource takes at once (#245)",
+        "Relay \u203a Holds: an admin's switch for whether agents take holds on their own (#245)",
+        "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
       ],
       changed: [],
       fixed: [],
       removed: [],
     },
-    prs: [],
+    prs: [245],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {
