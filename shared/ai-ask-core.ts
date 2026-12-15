@@ -606,6 +606,12 @@ export const ASK_EXCLUDED_TOOLS: Record<string, string> = {
   // Agent links (0078): an Ask thread is a side — request_link / join_link / send_link_note / close_link are its
   // Confirm-only cards and list_links a read (src/ai/ask/actions.ts, tools.ts). Its notes reach it in the turn.
   link_inbox: "Ask reads link notes in its own turn.",
+  // Resource holds (0095): a lease on a machine's or the team's resource while an agent runs something. An Ask
+  // thread runs nothing, so it is not a side; people see and release holds in Relay › Holds.
+  hold_resource: "Ask runs no commands, so it has nothing to hold",
+  release_hold: "Ask holds nothing to release",
+  list_holds: "holds are on the web, in Relay › Holds",
+  hold_check: "a coding session's pre-command hook asks it",
 };
 
 /** Ask's own tools, on top of the MCP catalog. */

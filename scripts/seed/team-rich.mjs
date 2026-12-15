@@ -136,6 +136,9 @@ export function deleteStatements() {
     // agent links (0078): the notes first — they reference their link by (org_id, number)
     `DELETE FROM agent_link_notes WHERE org_id = ${O} AND id ${BLOCK}`,
     `DELETE FROM agent_links WHERE org_id = ${O} AND id ${BLOCK}`,
+    // resource holds (0095): the seed's own rows, by their `seed-` ids, and the capacity it raised
+    `DELETE FROM resource_holds WHERE org_id = ${O} AND id LIKE 'seed-%'`,
+    `DELETE FROM resource_capacities WHERE org_id = ${O} AND set_by = 'seed'`,
     // knowledge
     `DELETE FROM entry_tags WHERE org_id = ${O} AND ((entry_type = 'feed' AND CAST(entry_id AS INTEGER) ${BLOCK}) OR (entry_type = 'doc' AND entry_id IN ${inList(DOC_SLUGS)}) OR (entry_type = 'adr' AND CAST(entry_id AS INTEGER) BETWEEN 7 AND 10) OR tag IN (SELECT name FROM org_tags WHERE org_id = ${O} AND id ${BLOCK}))`,
     `DELETE FROM feed WHERE org_id = ${O} AND id ${BLOCK}`,
@@ -271,6 +274,19 @@ function workStatements(c) {
     s.push(insert("agent_link_notes", { id: 7000 + id, org_id: ORG, link_number: n, side, author, author_kind: kind, author_agent_session: session, body, created_at: c.days(d), delivered_at: delivered == null ? null : c.days(delivered) }));
   }
   s.push(`INSERT INTO org_counters (org_id, name, value) VALUES (${q(ORG)}, 'link', (SELECT COALESCE(MAX(number), 0) FROM agent_links WHERE org_id = ${q(ORG)})) ON CONFLICT(org_id, name) DO UPDATE SET value = MAX(org_counters.value, excluded.value)`);
+  // Resource holds (0095_resource_holds): what Relay › Holds shows. Your two coding sessions on your machine's build
+  // slot (which you let take two at a time) with a third waiting, your dev server's port, and Jose's session on the
+  // shared staging database with Mei's waiting for it. Leases here run for hours, not minutes, so a seeded app still
+  // shows them after a while; a real one is 60 minutes at most.
+  const until = (hours) => new Date(Date.parse(c.days(0)) + hours * 3_600_000).toISOString();
+  const hold = (id, row) => insert("resource_holds", { org_id: ORG, id: `seed-${id}`, scope: "personal", state: "held", note: "", repo: REPO, ended_at: null, ended_by: null, told_at: null, ...row });
+  s.push(insert("resource_capacities", { org_id: ORG, scope: "personal", owner: ME, resource: "mbp/heavy-job", capacity: 2, set_by: "seed", set_at: c.days(2) }));
+  s.push(hold("heavy-1", { resource: "mbp/heavy-job", holder: ME, agent_session: "seed-session-andres", note: "Full test suite on feat/stream-export", created_at: c.days(0.003), expires_at: until(5) }));
+  s.push(hold("heavy-2", { resource: "mbp/heavy-job", holder: ME, agent_session: "seed-session-andres-2", note: "Production build for the landing page", created_at: c.days(0.001), expires_at: until(6) }));
+  s.push(hold("heavy-wait", { resource: "mbp/heavy-job", holder: ME, agent_session: "seed-session-andres-3", state: "waiting", repo: null, created_at: c.days(0.0005), expires_at: until(1) }));
+  s.push(hold("port", { resource: "mbp/port:3000", holder: ME, agent_session: "seed-session-andres", note: "Dev server", created_at: c.days(0.02), expires_at: until(8) }));
+  s.push(hold("staging", { scope: "shared", resource: "staging-db", holder: JOSE, agent_session: "seed-session-jose", note: "Running the mastery migration against staging", created_at: c.days(0.004), expires_at: until(4) }));
+  s.push(hold("staging-wait", { scope: "shared", resource: "staging-db", holder: MEI, agent_session: "seed-session-mei", state: "waiting", repo: null, created_at: c.days(0.002), expires_at: until(1) }));
   return s;
 }
 

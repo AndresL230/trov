@@ -63,6 +63,11 @@ export const MCP_TOOL_GROUPS: readonly McpToolGroup[] = [
     tools: ["request_link", "join_link", "send_link_note", "close_link", "list_links", "link_inbox"],
   },
   {
+    key: "holds", label: "Holds",
+    blurb: "A short lease an agent session takes on something other sessions also use: a build slot or a port on its person's machine, or the team's staging database. An agent takes and releases holds by itself; a lease that runs out frees the resource.",
+    tools: ["hold_resource", "release_hold", "list_holds", "hold_check"],
+  },
+  {
     key: "artifacts", label: "Artifacts and doc images",
     blurb: "Versioned pages and files the team keeps, and the images a doc embeds. Only a person ratifies an artifact.",
     tools: ["upload_asset", "artifact_update", "artifact_get", "artifact_list"],

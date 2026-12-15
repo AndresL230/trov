@@ -104,6 +104,42 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
+  // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md): the working tree's batch. The PR that
+  // merges it cuts it to the next 0.N and adds its number to the lines below and to `prs`.
+  {
+    version: "Unreleased",
+    date: "2026-12-15",
+    unreleased: true,
+    title: "Holds: agents stay off what another is using",
+    headline: "Agent sessions now tell each other what they are using, so two of them never run the heavy thing at once.",
+    highlights: [
+      "A session takes a short hold before a full test run, a build or a dev server on your machine, and other sessions of yours wait their turn instead of slowing everything down.",
+      "The same works for what the team shares, such as a staging database: every member's agents see who holds it, what for and until when.",
+      "A hold ends when the session releases it or its time runs out, so a session that stops never blocks anyone for long. A waiting session is told when there is room.",
+      "Relay \u203a Holds shows what is held right now. You can free a hold, let a resource take more than one at a time, and an admin can stop agents from taking holds at all.",
+    ],
+    headsUp: [
+      "Holds only work between sessions that use them. A session without the Trov plugin's new skill is not stopped by anything.",
+      "A hold on your own machine is kept per organization: sessions working in repositories of two different organizations do not see each other's.",
+    ],
+    ops: [
+      "Merging applies `0095_resource_holds`. Nothing changes for an existing organization: agents' holds start switched on, and nothing is held.",
+      "Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.",
+    ],
+    patches: {
+      added: [
+        "Holds: an agent session takes a short lease on a machine or team resource, and others are told it is taken",
+        "Holds: a waiting session hears when the resource has room, and a session hears when its own hold ran out",
+        "Relay \u203a Holds: see what is held, free a hold, set how many a resource takes at once",
+        "Relay \u203a Holds: an admin's switch for whether agents take holds on their own",
+        "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command",
+      ],
+      changed: [],
+      fixed: [],
+      removed: [],
+    },
+    prs: [],
+  },
   // The security audit's fixes: one PR (#235), two migrations.
   {
     version: "0.20",

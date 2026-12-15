@@ -216,6 +216,10 @@ async function seedEveryHandleColumn(handle: string): Promise<void> {
     VALUES (?, 'closed', 'person', ?, 'r', ?, ?, ?, ?, ?, ?)`, org, handle, handle, handle, nowIso(), nowIso(), nowIso(), handle);
   await run(env.DB, `INSERT INTO agent_link_notes (org_id, link_number, side, author, author_kind, body, created_at)
     SELECT org_id, number, 'requester', ?, 'person', 'hi', ? FROM agent_links WHERE org_id = ? AND requester = ?`, handle, nowIso(), org, handle);
+  // 0095_resource_holds: a hold the person took and released, and a personal capacity they raised.
+  await run(env.DB, `INSERT INTO resource_holds (org_id, id, scope, resource, holder, agent_session, state, created_at, expires_at, ended_at, ended_by)
+    VALUES (?, ?, 'personal', 'mbp/heavy-job', ?, 's-rename', 'released', ?, ?, ?, ?)`, org, `hold-${handle}`.toLowerCase(), handle, nowIso(), nowIso(), nowIso(), handle);
+  await run(env.DB, `INSERT INTO resource_capacities (org_id, scope, owner, resource, capacity, set_by, set_at) VALUES (?, 'personal', ?, 'mbp/heavy-job', 2, ?, ?)`, org, handle, handle, nowIso());
   // 0086_projects: a project the person owns and archived, one they are a member of (added by them), a pin they made.
   const project = Number((await run(env.DB, `INSERT INTO projects (org_id, slug, name, icon, color, visibility, owner, archived_at, archived_by, created_at, updated_at)
     VALUES (?, ?, 'Rename', 'book', '#525cc3', 'members', ?, ?, ?, ?, ?)`, org, `rename-${handle}`, handle, nowIso(), handle, nowIso(), nowIso())).meta.last_row_id);

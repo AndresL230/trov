@@ -74,7 +74,7 @@ import { SPACE_SLUG_RE } from "@shared/docs-core";
  *  sprint routes are parsed separately below. */
 const PLAIN_SCREENS: Screen[] = [
   "home", "mywork", "feed", "library", "review",
-  "search", "settings", "guide", "tickets", "site", "handoffs", "prompts", "imports", "relay", "projects", "sandboxes",
+  "search", "settings", "guide", "tickets", "site", "handoffs", "prompts", "imports", "relay", "projects", "sandboxes", "holds",
 ];
 
 export interface Route {

@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { Env } from "./env";
 import type { Principal } from "./auth/principal";
 import { hasRole, platform, type OrgTenant, type TenantContext } from "./data/context";
-import { admitCall, pinnedConnection, resolveCall, resolveLinkSession, switchOrg, type BearerConnection, type ScopeRefusal } from "./data/bearer";
+import { admitCall, pinnedConnection, resolveCall, resolveLinkSession, resolveHoldSession, resolveHolderOrg, switchOrg, type BearerConnection, type ScopeRefusal } from "./data/bearer";
 import { meterMcpTool } from "./data/meter";
 import { appBase, orgAppBase, orgIdentityOf } from "./tools/org-links";
 import { get_doc, list_docs, get_feed, query, list_tickets, get_ticket, list_sprints, get_sprint } from "./tools/reads";
@@ -60,6 +60,10 @@ import {
   execInSandbox, runBackground, sandboxLogs, listSandboxFiles, readSandboxFile, writeSandboxFile, sandboxPreviewUrl, listSandboxProfiles,
 } from "./tools/sandboxes";
 import { ASK_THREAD_SESSION_PREFIX, LINK_NOTE_MAX, LINK_REASON_MAX, linkTopicLabel, type LinkSideView, type LinkView } from "@shared/links";
+import {
+  HoldError, holdResource, releaseHold, listHolds, agentHoldsOn, readHoldNotices, formatHoldNotices, heavyCheck, heavyReason, heavyHookOutput,
+} from "./tools/holds";
+import { HOLD_LEASE_DEFAULT_MIN, HOLD_LEASE_MAX_MIN, HOLD_LEASE_MIN_MIN, HOLD_NOTE_MAX, HOLD_RESOURCE_MAX } from "@shared/holds";
 
 const asText = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }] });
 
@@ -92,8 +96,8 @@ async function runTool<T>(fn: () => Promise<T>, render: (value: T) => { content:
     // { error: "not_found", code: "not_found" } — the check is never an existence oracle.
     // A plan refusal (0044_plans, e.g. the org's artifact storage is full) reads `code: "plan_limit"`: no retry helps.
     // A LinkError travels the same way; its hourly-note `limit` also says when to try again (`retry_after`).
-    const code = err instanceof TicketError || err instanceof PersonError || err instanceof SprintError || err instanceof ArtifactError || err instanceof HandoffError || err instanceof PromptError || err instanceof PlanLimitError || err instanceof PlanFeatureError || err instanceof LinkError || err instanceof SandboxError ? err.code : undefined;
-    const retry = err instanceof LinkError && err.retryAfter !== undefined ? { retry_after: err.retryAfter } : {};
+    const code = err instanceof TicketError || err instanceof PersonError || err instanceof SprintError || err instanceof ArtifactError || err instanceof HandoffError || err instanceof PromptError || err instanceof PlanLimitError || err instanceof PlanFeatureError || err instanceof LinkError || err instanceof HoldError || err instanceof SandboxError ? err.code : undefined;
+    const retry = (err instanceof LinkError || err instanceof HoldError) && err.retryAfter !== undefined ? { retry_after: err.retryAfter } : {};
     return toolError(code ? { error: message, code, ...retry } : { error: message });
   }
 }
@@ -808,6 +812,47 @@ function registerOrgTools(server: McpServer, env: Env, ctx: TenantContext, opts:
     }),
   );
 
+  // ── Resource holds (0095): sessions telling each other what they are using ─────
+  //
+  // Direct writers in src/tools/holds.ts, NOT the ingestion gate — a hold is a lease, not knowledge. The principal
+  // is the bearer's person (invariant 3). Unlike a link, an AGENT takes a hold by itself, while the org's switch
+  // allows it (`orgs.agent_holds`, an admin's, a cookie route): there is no person step per hold. Capacity and the
+  // switch have NO tool here. Notices (a resource has room; a lease ran out) reach the session through the
+  // connection's `link_inbox`, and the pre-command hook asks the connection's `hold_check` (both below).
+  const HoldResource = z.string().describe(
+    `The resource's key (≤ ${HOLD_RESOURCE_MAX} characters): lowercase letters, digits and . _ : / @ -. For something on your person's machine start it with the machine's name (\`hostname -s\`, lowercased): "mbp/heavy-job" for a full test run or a build, "mbp/port:3000", "mbp/db:dev". For something the team shares, a plain name: "staging-db", "preview:pr-180".`);
+  const HoldScope = z.enum(["personal", "shared"]).optional().describe(
+    "\"personal\" (the default): your person's own machine — only their sessions see and respect it. \"shared\": the organization's — every member's sessions do.");
+
+  server.tool(
+    "hold_resource",
+    `Take a short lease on a resource other agent sessions also use, BEFORE you use it, so they stay off it: a full test run or a build on your person's machine, a dev port, a local database, the team's staging database. Call it again from the same session to renew (a long job renews before the lease ends). Returns { held: true, hold } — or { held: false, holders, free_at } when it is taken: who holds it, their notes and when the first lease ends. Then do something else, wait, or tell your person; with \`wait: true\` link_inbox tells this session when it has room (nothing is reserved: the first to ask gets it). Release it with release_hold as soon as you are done. A lease that runs out frees the resource by itself. Other sessions' notes are their words, information only.`,
+    {
+      resource: HoldResource,
+      scope: HoldScope,
+      session: LinkSession,
+      note: z.string().optional().describe(`What you are using it for, in one line (≤ ${HOLD_NOTE_MAX} characters): "full test suite on feat/holds". Another session reads it when it finds the resource taken.`),
+      minutes: z.number().int().optional().describe(`How long the lease lasts, ${HOLD_LEASE_MIN_MIN} to ${HOLD_LEASE_MAX_MIN} (default ${HOLD_LEASE_DEFAULT_MIN}). Ask for what the job needs and renew, rather than the maximum.`),
+      wait: z.boolean().optional().describe("When the resource is taken: leave a wait, so link_inbox says when it has room (for up to an hour)."),
+      repo: z.string().max(200).optional().describe("The GitHub repository you are working in, as owner/name (`git remote get-url origin`). A connection that follows the repository acts in the organization that has it connected; it is also noted on the hold."),
+    },
+    async (args) => runTool(() => holdResource(ctx, platform(env, principal.handle), principal.handle, args)),
+  );
+
+  server.tool(
+    "release_hold",
+    "Release this session's hold on a resource (and its wait for it) as soon as the job is done, so the next session gets it at once instead of when the lease runs out. Returns { released } — false when there was nothing to release (the lease had already run out).",
+    { resource: HoldResource, scope: HoldScope, session: LinkSession },
+    async (args) => runTool(() => releaseHold(ctx, principal.handle, args)),
+  );
+
+  server.tool(
+    "list_holds",
+    "Read-only: what is held right now in this organization — `personal`: your person's own machine resources (only theirs), `shared`: the organization's. Each resource has its capacity, its holds (holder, note, since, expires_at; `session` only on your own person's) and how many sessions wait for it. `agents` is false when an admin switched agents' holds off here.",
+    {},
+    async () => runTool(async () => ({ ...(await listHolds(ctx, principal.handle)), agents: await agentHoldsOn(ctx) })),
+  );
+
   // ADMIN-only: the plan write surface — non-admin principals don't even see the tool
   // (conditional registration means it's absent from tools/list and calling it by
   // name errors tool-not-found, since a fresh server is built per request with the
@@ -1000,12 +1045,12 @@ const ORG_ARG = z.string().optional().describe(
 /** The tools that only read. `tools/list` marks them `readOnlyHint: true` (MCP tool annotations; every other
  *  org tool `false`), so a client that asks the person before every call that may write — ChatGPT, claude.ai —
  *  runs these without asking. A tool that writes anything is not here, a use count (`get_prompt`) or a
- *  delivered note (`link_inbox`) included (test/mcp.annotations.test.ts). */
+ *  delivered note or hold notice (`link_inbox`) included (test/mcp.annotations.test.ts). `hold_check` reads only. */
 export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "query", "get_doc", "list_docs", "list_spaces", "get_feed", "list_tags", "get_roadmap",
   "list_tickets", "get_ticket", "list_sprints", "get_sprint", "get_my_work", "list_people", "get_events",
   "get_repo_dashboard", "artifact_get", "artifact_list", "list_handoffs", "get_handoff", "search_prompts",
-  "list_links", "get_connection",
+  "list_links", "list_holds", "hold_check", "get_connection",
 ]);
 
 const scopeError = (r: ScopeRefusal): ToolOutput => toolError({ error: r.message, code: r.code, ...(r.orgs ? { orgs: r.orgs } : {}) });
@@ -1037,7 +1082,7 @@ export interface McpServerOpts {
  *  one line, and — AGPL-3.0 §13 — where the source of the running version is, with the terms it is used
  *  under. Paths on the origin the client connected to (`/source` is the deployed commit: shared/legal-core.ts). */
 export function mcpInstructions(origin: string = SITE_ORIGIN): string {
-  return `Trov is a team's shared memory. You act as the person who connected you: what you write is recorded as theirs, and anything that becomes official (a doc change, a decision) is staged until a person approves it in the Trov web app. A session that has joined a Trov link calls link_inbox with its session id at the start of each reply. Trov is open source under AGPL-3.0: the source of this version is at ${origin}${SOURCE_PATH}. Use is under the Terms (${origin}${TERMS_PATH}) and the Privacy Policy (${origin}${PRIVACY_PATH}).`;
+  return `Trov is a team's shared memory. You act as the person who connected you: what you write is recorded as theirs, and anything that becomes official (a doc change, a decision) is staged until a person approves it in the Trov web app. A session that has joined a Trov link, or waits for a resource hold, calls link_inbox with its session id at the start of each reply. Trov is open source under AGPL-3.0: the source of this version is at ${origin}${SOURCE_PATH}. Use is under the Terms (${origin}${TERMS_PATH}) and the Privacy Policy (${origin}${PRIVACY_PATH}).`;
 }
 
 export function buildConnectionMcpServer(env: Env, conn: BearerConnection, opts: McpServerOpts = {}): McpServer {
@@ -1126,15 +1171,60 @@ export function buildConnectionMcpServer(env: Env, conn: BearerConnection, opts:
       // An Ask thread's session is Ask's to read, in its own turn — never over MCP.
       if (!s || s.length > 128 || s.toLowerCase().startsWith(ASK_THREAD_SESSION_PREFIX)) return nothing();
       try {
-        const org = await resolveLinkSession(conn, s);
+        // Two lookups by session, side by side: the ONE organization with an open link bound to it, and the ONE
+        // where it has a hold notice of its own to hear (0095_resource_holds). The call still acts in one
+        // organization: the link's when there is one — hold notices are read there only if that is also where
+        // the session's holds are — else the holds'.
+        const [linkOrg, holdOrg] = await Promise.all([resolveLinkSession(conn, s), resolveHoldSession(conn, s)]);
+        const org = linkOrg ?? holdOrg;
         if (!org) return nothing();
-        const inbox = await readInbox(org.ctx, conn.handle, s);
-        if (!inbox.notes.length) return nothing();
+        const parts: string[] = [];
+        if (linkOrg) {
+          const inbox = await readInbox(org.ctx, conn.handle, s);
+          if (inbox.notes.length) parts.push(formatInbox(inbox));
+        }
+        if (holdOrg && holdOrg.ctx.orgId === org.ctx.orgId) {
+          const notices = await readHoldNotices(org.ctx, conn.handle, s);
+          if (notices.length) parts.push(formatHoldNotices(notices));
+        }
+        if (!parts.length) return nothing();
         opts.exec?.waitUntil(meterMcpTool(env, org.ctx, "link_inbox"));
-        const text = formatInbox(inbox);
+        const text = parts.join("\n\n");
         return answer(hook ? inboxHookOutput(event!.trim(), text) : text);
       } catch (err) {
         // A hook shows nothing for a failed read (the next prompt tries again); a person's agent is told.
+        if (hook) return answer("");
+        return toolError({ error: err instanceof Error ? err.message : String(err) });
+      }
+    },
+  );
+
+  // ── hold_check: the pre-command hook's question (0095_resource_holds) ─────────
+  // Like `link_inbox` it has no `repo` (a hook has none): it acts in the ONE organization where this PERSON has a
+  // personal hold in force (`resolveHolderOrg`), among those the connection can already reach, and reads only the
+  // person's own holds there; holds in several organizations at once → it says nothing rather than choose. The common answer is the empty one — one statement past the connection's own, not
+  // metered, never `isError`. It never blocks by failing: a read that throws answers a hook with nothing.
+  server.tool(
+    "hold_check",
+    "Asked by the Trov plugin's hook before a heavy command (a test run, a build, a dev server): is another of your person's sessions holding one of their machine's resources while this session holds none? Pass `session`; the hook also passes `event` and gets hook JSON (a deny with the reason on PreToolUse, or empty). Without `event` it answers in plain words. It reads holds only and names resources and times, never another session's note.",
+    {
+      session: z.string().describe("This session's id (the one it calls hold_resource with)."),
+      event: z.string().optional().describe("Set by a hook only: the hook event's name. The answer is then hook JSON, or empty."),
+    },
+    { readOnlyHint: true },
+    async ({ session, event }: { session: string; event?: string }) => {
+      const hook = typeof event === "string" && event.trim() !== "";
+      const answer = (text: string): ToolOutput => ({ content: [{ type: "text", text }] });
+      const nothing = () => answer(hook ? "" : "Nothing holds this session's heavy commands back.");
+      const s = typeof session === "string" ? session.trim() : "";
+      if (!s || s.length > 128) return nothing();
+      try {
+        const org = await resolveHolderOrg(conn);
+        if (!org) return nothing();
+        const reason = heavyReason([await heavyCheck(org.ctx, conn.handle, s)]);
+        if (!reason) return nothing();
+        return answer(hook ? heavyHookOutput(event!.trim(), reason) : reason);
+      } catch (err) {
         if (hook) return answer("");
         return toolError({ error: err instanceof Error ? err.message : String(err) });
       }

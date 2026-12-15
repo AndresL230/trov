@@ -12,6 +12,7 @@ import {
 } from "../repo/store";
 import { SYNC_RUN_RETENTION_DAYS } from "@shared/sync";
 import { LINK_IDLE_MS, LINK_LIVE_SQL, linkIdleSql } from "@shared/links";
+import { HOLD_RETENTION_MS } from "@shared/holds";
 import { COMMIT_PATHS_RETENTION_DAYS } from "../repo/commit-paths";
 
 /** Every pending handoff, in any org but a Sample workspace (0087_sample_orgs: its handoff stays waiting to be tried),
@@ -33,6 +34,28 @@ export async function expireDueLinks(p: PlatformContext, nowMs: number): Promise
     `UPDATE agent_links SET state = 'expired', closed_at = ?1
       WHERE (agent_links.state IN ${LINK_LIVE_SQL} AND agent_links.expires_at < ?1) OR ${linkIdleSql("agent_links", "?2")}`,
     new Date(nowMs).toISOString(), new Date(nowMs - LINK_IDLE_MS).toISOString());
+  return res.meta.changes ?? 0;
+}
+
+/**
+ * Resource holds (0095_resource_holds), in any org: a hold whose lease ran out becomes `expired` and a wait past its
+ * hour `dropped`. Readers and writers already treat both as ended (`holdLiveSql` / `waitLiveSql`); this only
+ * catches the rows up. `told_at` is left alone: the hold's session still hears it ran out, at its next inbox
+ * read. Returns how many flipped.
+ */
+export async function expireDueHolds(p: PlatformContext, nowMs: number): Promise<number> {
+  const res = await run(p,
+    `UPDATE resource_holds SET state = CASE WHEN state = 'held' THEN 'expired' ELSE 'dropped' END, ended_at = ?1
+      WHERE state IN ('held', 'waiting') AND expires_at <= ?1`,
+    new Date(nowMs).toISOString());
+  return res.meta.changes ?? 0;
+}
+
+/** Ended holds and waits, in any org, `HOLD_RETENTION_MS` after they ended: a hold is a lease, not a record. */
+export async function pruneEndedHolds(p: PlatformContext, nowMs: number): Promise<number> {
+  const res = await run(p,
+    `DELETE FROM resource_holds WHERE state NOT IN ('held', 'waiting') AND ended_at < ?`,
+    new Date(nowMs - HOLD_RETENTION_MS).toISOString());
   return res.meta.changes ?? 0;
 }
 

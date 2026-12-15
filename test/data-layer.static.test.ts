@@ -65,6 +65,8 @@ const PLATFORM_ALLOW: Allow[] = [
   { file: "src/platform/sweeps.ts", fn: "pruneRepoCapture", tables: ["repo_events", "repo_metrics", "hosting_deploys", "commit_paths", "pr_files", "pr_file_reads"], why: "retention sweep, cross-org and write-only" },
   { file: "src/platform/sweeps.ts", fn: "expireDueHandoffs", tables: ["handoffs"], why: "retention sweep, cross-org and write-only (§4.4)" },
   { file: "src/platform/sweeps.ts", fn: "expireDueLinks", tables: ["agent_links"], why: "expiry sweep, cross-org and write-only, like the handoffs' (0078_agent_links)" },
+  { file: "src/platform/sweeps.ts", fn: "expireDueHolds", tables: ["resource_holds"], why: "expiry sweep, cross-org and write-only, like the links' (0095_resource_holds)" },
+  { file: "src/platform/sweeps.ts", fn: "pruneEndedHolds", tables: ["resource_holds"], why: "retention sweep, cross-org and write-only: ended holds past 7 days (0095_resource_holds)" },
   { file: "src/platform/sweeps.ts", fn: "pruneHandoffUploadTokens", tables: ["handoff_upload_tokens"], why: "retention sweep, cross-org and write-only: handoff upload tokens past their 5 minutes" },
   // Profile boots (0090_sandbox_monitor, src/sandboxes/boot.ts): which sandboxes wait for their boot — ids only; each is
   // then claimed and booted as its own org's system tenant.
