@@ -11,7 +11,7 @@ import { run, nowIso } from "./helpers/db";
 import { sessionGate, type AppEnv } from "../src/auth/principal";
 import { sha256Hex } from "../src/tools/artifacts";
 import { createArtifactsApp } from "../src/artifacts/routes";
-import { RAW_CSP_ACTIVE, RAW_CSP_PASSIVE, RAW_IMMUTABLE, HEIGHT_SCRIPT, injectHeightScript } from "../src/artifacts/raw";
+import { RAW_CSP_ACTIVE, RAW_CSP_PASSIVE, RAW_IMMUTABLE, HEIGHT_SCRIPT, injectHeightScript, rawExtension, rawFilename } from "../src/artifacts/raw";
 import { checkFetchUrl, expandIpv6, fetchArtifactUrl, FetchUrlError, inferFetchedKind } from "../src/artifacts/fetch-url";
 import { ARTIFACT_BINARY_CAP, ARTIFACT_TEXT_CAP, type ArtifactDetailDTO } from "@shared/artifacts";
 import { cookieFor } from "./helpers/persons";
@@ -328,6 +328,14 @@ describe("raw route", () => {
     expect(rf.headers.get("content-security-policy")).toBe(RAW_CSP_PASSIVE);
     await rf.arrayBuffer();
 
+    // An office `file` keeps its type and downloads under its own extension, never `.bin`.
+    const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    await req("/api/o/saplinglearn/artifacts", { method: "POST", headers: { cookie: me }, body: multipart({ title: "Brag sheet", kind: "file", area: "data" }, { bytes: bytesOf("PK http-test-xlsx"), name: "brag.xlsx", type: XLSX }) });
+    const rx = await req("/api/o/saplinglearn/raw/a/brag-sheet", { headers: { cookie: me } });
+    expect(rx.headers.get("content-type")).toBe(XLSX);
+    expect(rx.headers.get("content-disposition")).toBe(`attachment; filename="brag-sheet-v1.xlsx"`);
+    await rx.arrayBuffer();
+
     // A binary version over multipart.
     const png2 = bytesOf("\x89PNG http-test-image-2");
     const v2 = await req("/api/o/saplinglearn/artifacts/screenshot/versions", { method: "POST", headers: { cookie: me }, body: multipart({ summary: "retake" }, { bytes: png2, name: "shot2.png", type: "image/png" }) });
@@ -337,6 +345,23 @@ describe("raw route", () => {
     expect(new Uint8Array(await r2.arrayBuffer())).toEqual(png2);
     // The JSON text path on a binary page is 400.
     expect((await req("/api/o/saplinglearn/artifacts/screenshot/versions", json("POST", { content: "x" }, me))).status).toBe(400);
+  });
+
+  it("rawExtension: a file stored WITHOUT a filename takes its extension from its content type; then the filename's; then bin", () => {
+    const file = (content_type: string, filename: string | null = null) => ({ kind: "file" as const, content_type, filename });
+    expect(rawExtension(file("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))).toBe("xlsx");
+    expect(rawExtension(file("application/vnd.openxmlformats-officedocument.wordprocessingml.document"))).toBe("docx");
+    expect(rawExtension(file("application/vnd.openxmlformats-officedocument.presentationml.presentation"))).toBe("pptx");
+    expect(rawExtension(file("application/msword"))).toBe("doc");
+    expect(rawExtension(file("application/vnd.ms-powerpoint"))).toBe("ppt");
+    expect(rawExtension(file("application/x-tar"))).toBe("tar");
+    expect(rawExtension(file("application/x-zip-compressed"))).toBe("zip");
+    expect(rawExtension(file("text/markdown; charset=utf-8"))).toBe("md");
+    expect(rawExtension(file("application/octet-stream", "notes.ODS"))).toBe("ods");
+    expect(rawExtension(file("application/octet-stream"))).toBe("bin");
+    expect(rawExtension({ kind: "markdown", content_type: "text/markdown", filename: null })).toBe("md");
+    expect(rawFilename({ slug: "brag-sheet-proto", version_no: 1, ...file("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") }))
+      .toBe("brag-sheet-proto-v1.xlsx");
   });
 
   it("multipart refusals: no file (400), empty (400), a declared length over the cap (413), bad links (400)", async () => {

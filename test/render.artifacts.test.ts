@@ -257,13 +257,25 @@ describe("artifacts — viewer per kind", () => {
     const f = detail("bundle", "file");
     f.version = ver(3, { content_type: "application/zip", size_bytes: 3 * 1024 * 1024 });
     const file = artifactsView(viewer(f));
-    expect(file).toContain("bundle-v3.bin");
+    expect(file).toContain("bundle-v3.zip");
     expect(file).toContain("3.00 MB · application/zip");
     expect(file).toContain('data-act="artDownload"');
     // A stored filename wins when the API sends one.
     expect(artFileName("bundle", "file", { ...ver(2), filename: "report.zip" } as ArtifactVersionDTO)).toBe("report.zip");
     expect(artFileName("rfc", "pdf", ver(2, { content_type: "application/pdf" }))).toBe("rfc-v2.pdf");
     expect(artFileName("page", "html", ver(4))).toBe("page-v4.html");
+  });
+
+  it("a file with no stored filename takes its extension from the content type (office, archives, markdown), else .bin", () => {
+    const f = (content_type: string): string => artFileName("brag-sheet-proto", "file", ver(1, { content_type }));
+    expect(f("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).toBe("brag-sheet-proto-v1.xlsx");
+    expect(f("application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe("brag-sheet-proto-v1.docx");
+    expect(f("application/vnd.openxmlformats-officedocument.presentationml.presentation")).toBe("brag-sheet-proto-v1.pptx");
+    expect(f("application/vnd.ms-excel")).toBe("brag-sheet-proto-v1.xls");
+    expect(f("application/gzip")).toBe("brag-sheet-proto-v1.gz");
+    expect(f("text/markdown; charset=utf-8")).toBe("brag-sheet-proto-v1.md");
+    expect(f("Application/ZIP")).toBe("brag-sheet-proto-v1.zip");
+    expect(f("application/octet-stream")).toBe("brag-sheet-proto-v1.bin");
   });
 });
 

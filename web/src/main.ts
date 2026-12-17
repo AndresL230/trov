@@ -111,6 +111,7 @@ import {
   renderPendingMermaid, renderPendingPdfThumbs, setArtFrameHeight, detailKey, diffKey, initialArtCreate, ART_ROUTE_NONE, ART_FILTER_KEYS,
   type ArtScreen, type ArtRoute, type ArtFilterKey, type ArtFile,
 } from "./artifacts-state";
+import { renderPendingFilePreviews } from "./file-preview";
 import type { ArtEffect, ArtWrite } from "./artifacts";
 import { artifactsChunk } from "./artifacts-lazy";
 import { kindForFilename, isBinaryKind } from "@shared/artifacts-core";
@@ -759,6 +760,7 @@ function paintApp(): void {
   updateGuideToc();
   renderPendingMermaid(mount);
   renderPendingPdfThumbs(mount);
+  renderPendingFilePreviews(mount);
   // Reflect the current route in the URL hash so a reload restores it. The ticket
   // and sprint screens carry an id, so this is hashForRoute, not `#${screen}`.
   if (state.view === "app" || state.view === "platform") {
