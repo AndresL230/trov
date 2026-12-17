@@ -15,7 +15,8 @@
 //   • markdown → renderMarkdown (marked + DOMPurify).
 //   • mermaid  → the pinned `mermaid` package (a lazy chunk), rendered post-paint and cached per version + theme.
 //   • image → <img>; pdf → an UNsandboxed <iframe> (see the pdf case); file → a card with Download, or — a
-//             text-like file ≤ 2 MB — the file escaped as text / a CSV table, drawn post-paint (file-preview.ts).
+//             text-like file ≤ 2 MB, or an .xlsx / .docx ≤ 10 MB — the file escaped as text / a CSV table / its
+//             sheets as tables / its document as sanitized prose, drawn post-paint (file-preview.ts).
 //
 // Shape: pure views over props (render.ts calls them), plus ONE reducer,
 // `artifactsAct`, that main.ts hands every `art*` act to. The reducer never
@@ -494,7 +495,7 @@ function contentBlock(p: ArtProps, d: ArtifactDetailDTO): string {
       const name = artFileName(d.slug, d.kind, ver);
       const about = `<span style="flex:1;min-width:0"><span style="display:block;font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:11.5px;color:var(--fg-40);margin-top:2px">${esc(fmtKB(ver.size_bytes))}${ver.content_type ? ` · ${esc(ver.content_type)}` : ""}</span></span>`;
       const download = `<button data-act="artDownload" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;${ACCENT_BTN};flex:none">${I.download()}Download</button>`;
-      // A text-like file small enough to fetch is shown in the page (file-preview.ts, drawn post-paint), under a
+      // A text-like or office file small enough to fetch is shown in the page (file-preview.ts, drawn post-paint), under a
       // bar that keeps its Download; anything else is the download card alone.
       const preview = d.kind === "file" ? filePreviewFor({ content_type: ver.content_type, filename: name, size_bytes: ver.size_bytes }) : null;
       if (preview) {

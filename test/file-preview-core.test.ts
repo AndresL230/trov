@@ -5,8 +5,9 @@
 import { describe, it, expect } from "vitest";
 import {
   filePreviewKind, filePreviewFor, fileExtension, parseDelimited, sniffDelimiter, decodeFileText, looksBinary, capText,
-  prettyJson, FILE_PREVIEW_FETCH_MAX,
+  prettyJson, FILE_PREVIEW_FETCH_MAX, isCompoundFile, zipInflatedSize, sheetCellText, sheetRowsEach, FILE_PREVIEW_ROWS_MAX,
 } from "@shared/file-preview-core";
+import { storedZip } from "./helpers/office-files";
 
 describe("file preview — which files are shown", () => {
   it("by the stored content type: text, markdown, CSV and JSON", () => {
@@ -39,8 +40,32 @@ describe("file preview — which files are shown", () => {
     expect(filePreviewKind("application/octet-stream", null)).toBeNull();
     expect(filePreviewKind("application/zip", "a.zip")).toBeNull();
     expect(filePreviewKind("application/zip", "a.csv")).toBeNull();
-    expect(filePreviewKind("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "a.xlsx")).toBeNull();
+    expect(filePreviewKind("application/vnd.openxmlformats-officedocument.presentationml.presentation", "a.pptx")).toBeNull();
+    expect(filePreviewKind("application/octet-stream", "a.pptx")).toBeNull();
     expect(filePreviewKind("application/pdf", "a.txt")).toBeNull();
+  });
+
+  it("an Excel workbook and a Word document: by their type, or by name when stored as octet-stream — never the legacy formats", () => {
+    const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    expect(filePreviewKind(XLSX, "book.xlsx")).toBe("xlsx");
+    expect(filePreviewKind(XLSX, null)).toBe("xlsx");
+    expect(filePreviewKind(DOCX, "spec.docx")).toBe("docx");
+    expect(filePreviewKind(DOCX.toUpperCase(), null)).toBe("docx");
+    expect(filePreviewKind("application/octet-stream", "Book.XLSX")).toBe("xlsx");
+    expect(filePreviewKind("application/octet-stream", "spec.docx")).toBe("docx");
+    expect(filePreviewKind("", "spec.docx")).toBe("docx");
+    for (const n of ["old.xls", "old.doc", "deck.ppt", "deck.pptx", "macro.xlsm"]) expect(filePreviewKind("application/octet-stream", n), n).toBeNull();
+    expect(filePreviewKind("application/vnd.ms-excel", "old.xls")).toBeNull();
+    expect(filePreviewKind("application/msword", "old.doc")).toBeNull();
+    // Text that is NAMED like an office file is text: the stored bytes are what is shown.
+    expect(filePreviewKind("text/plain", "fake.xlsx")).toBe("text");
+    expect(filePreviewKind("text/csv", "fake.docx")).toBe("csv");
+    expect(filePreviewKind("text/html", "fake.docx")).toBe("text");
+    // The binary kinds' cap (10 MB).
+    expect(FILE_PREVIEW_FETCH_MAX.xlsx).toBe(10 * 1024 * 1024);
+    expect(filePreviewFor({ content_type: XLSX, filename: "a.xlsx", size_bytes: FILE_PREVIEW_FETCH_MAX.xlsx })).toBe("xlsx");
+    expect(filePreviewFor({ content_type: DOCX, filename: "a.docx", size_bytes: FILE_PREVIEW_FETCH_MAX.docx + 1 })).toBeNull();
   });
 
   it("the extension: the last path segment's, lowercased; Dockerfile and Makefile by name", () => {
@@ -135,5 +160,51 @@ describe("file preview — bytes and text", () => {
     expect(prettyJson("42")).toBe("42");
     expect(prettyJson("{not json")).toBeNull();
     expect(prettyJson('{"a":1}\n{"a":2}')).toBeNull();
+  });
+});
+
+describe("file preview — office files", () => {
+  it("an OLE compound file (an encrypted package, a legacy .xls / .doc) by its signature", () => {
+    expect(isCompoundFile(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0]))).toBe(true);
+    expect(isCompoundFile(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]))).toBe(false);
+    expect(isCompoundFile(new Uint8Array([0xd0, 0xcf]))).toBe(false);
+  });
+
+  it("what a zip's directory says it inflates to: summed, filtered, Infinity for a ZIP64 entry, null for a non-zip", () => {
+    const z = storedZip({ "xl/workbook.xml": "abcd", "xl/media/pic.png": "0123456789" });
+    expect(zipInflatedSize(z)).toBe(14);
+    expect(zipInflatedSize(new Uint8Array(z), (n) => n.endsWith(".xml"))).toBe(4);
+    expect(zipInflatedSize(storedZip({ "a.xml": "x" }, { "a.xml": 3_000_000_000 }))).toBe(3_000_000_000);
+    expect(zipInflatedSize(storedZip({ "a.xml": "x" }, { "a.xml": 0xffffffff }))).toBe(Infinity);
+    expect(zipInflatedSize(new TextEncoder().encode("not a zip"))).toBeNull();
+    expect(zipInflatedSize(new Uint8Array(0))).toBeNull();
+    // A directory that points past the end is not readable.
+    const cut = new Uint8Array(z);
+    new DataView(cut.buffer).setUint32(cut.length - 22 + 16, cut.length, true);
+    expect(zipInflatedSize(cut)).toBeNull();
+  });
+
+  it("a cell's text: as written, numbers as JavaScript writes them, booleans as Excel does, dates as their ISO day", () => {
+    expect(sheetCellText("<b>x</b>")).toBe("<b>x</b>");
+    expect(sheetCellText(12.5)).toBe("12.5");
+    expect(sheetCellText(0)).toBe("0");
+    expect(sheetCellText(NaN)).toBe("");
+    expect(sheetCellText(true)).toBe("TRUE");
+    expect(sheetCellText(false)).toBe("FALSE");
+    expect(sheetCellText(null)).toBe("");
+    expect(sheetCellText(undefined)).toBe("");
+    expect(sheetCellText(new Date("2026-03-04T00:00:00Z"))).toBe("2026-03-04");
+    expect(sheetCellText(new Date("2026-03-04T14:05:00Z"))).toBe("2026-03-04 14:05");
+    expect(sheetCellText(new Date("2026-03-04T14:05:09Z"))).toBe("2026-03-04 14:05:09");
+    expect(sheetCellText(new Date(NaN))).toBe("");
+  });
+
+  it("the rows cap, shared among sheets: all of it for one, an even share for several, never below the 50-sheet share", () => {
+    expect(sheetRowsEach(1)).toBe(FILE_PREVIEW_ROWS_MAX);
+    expect(sheetRowsEach(2)).toBe(500);
+    expect(sheetRowsEach(3)).toBe(333);
+    expect(sheetRowsEach(50)).toBe(20);
+    expect(sheetRowsEach(500)).toBe(20);
+    expect(sheetRowsEach(0)).toBe(FILE_PREVIEW_ROWS_MAX);
   });
 });

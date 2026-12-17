@@ -133,12 +133,13 @@ export const RELEASES: Release[] = [
         "Relay \u203a Holds: see what is held, free a hold, set how many a resource takes at once (#245)",
         "Relay \u203a Holds: an admin's switch for whether agents take holds on their own (#245)",
         "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
+        "Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension (#246)",
       ],
       changed: [],
       fixed: [],
       removed: [],
     },
-    prs: [245],
+    prs: [245, 246],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {
