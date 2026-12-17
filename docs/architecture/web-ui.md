@@ -281,6 +281,8 @@ Org settings 62, Repo 43, Platform 30, the landing 26, Artifacts 20, What's new 
   | the Repo screen (`repo.ts` + its blocks) | `repo-lazy.ts` | `repo-core.ts`: the poll's lifetime, the updated label, the count-up, `ALL_APPS` |
   | marked + DOMPurify (`markdown-lib.ts`) | `markdown.ts` / `markdown-load.ts` | the renderers and their LRU |
   | pdf.js for the PDF cards (`pdf-thumb-lib.ts` + its worker, ~146 kB gzip) | `artifacts-state.ts` (`renderPendingPdfThumbs`, a plain `import()`) | the post-paint pass and its cache |
+  | read-excel-file for spreadsheet previews (`xlsx-lib.ts`, ~15 kB gzip) | `file-preview.ts` (a plain `import()`) | `file-preview.ts`: the post-paint pass (`renderPendingFilePreviews`), its LRU, the text / JSON / CSV renderers |
+  | mammoth for Word previews (`docx-lib.ts`, ~100 kB gzip) | `file-preview.ts` (a plain `import()`) | the same |
   | What's new (`releases.ts`) | `releases-lazy.ts` | `release-latest.ts` |
 
   The heavy module re-exports its eager part unchanged, so its importers and the tests that import it are

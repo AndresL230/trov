@@ -14,7 +14,9 @@
 //   • svg   → inline, only after DOMPurify's svg profile (sanitizeSvg).
 //   • markdown → renderMarkdown (marked + DOMPurify).
 //   • mermaid  → the pinned `mermaid` package (a lazy chunk), rendered post-paint and cached per version + theme.
-//   • image → <img>; pdf → an UNsandboxed <iframe> (see the pdf case); file → a card with Download.
+//   • image → <img>; pdf → an UNsandboxed <iframe> (see the pdf case); file → a card with Download, or — a
+//             text-like file ≤ 2 MB, or an .xlsx / .docx ≤ 10 MB — the file escaped as text / a CSV table / its
+//             sheets as tables / its document as sanitized prose, drawn post-paint (file-preview.ts).
 //
 // Shape: pure views over props (render.ts calls them), plus ONE reducer,
 // `artifactsAct`, that main.ts hands every `art*` act to. The reducer never
@@ -29,13 +31,15 @@ import { segmented } from "./segmented";
 import { confirmModal } from "./confirm";
 import { renderMarkdown, sanitizeSvg } from "./markdown";
 import { collapsedLineDiff } from "./diff";
+import { filePreviewBox } from "./file-preview";
+import { filePreviewFor } from "@shared/file-preview-core";
 import { emptyLayout, skeleton, skBar, skBox, skLine, skLines, skList, skW, skCard } from "./skeleton";
 import { ticketStatusMark, stateMark, tagWords } from "./marks";
 import { TICKET_STATUSES, TICKET_STATUS_LABEL, type TicketStatus } from "@shared/tickets-core";
 import type { PersonColor } from "@shared/rows";
 import {
   ARTIFACT_KINDS, ARTIFACT_AREAS, ARTIFACT_STATUSES, ARTIFACT_TEXT_EXT, ARTIFACT_SUMMARY_MAX, artifactKindLabel,
-  artifactCap, isBinaryKind, isTextKind, kindForFilename, claudeOnlyHits, isBundledExport, canRatify, parseSlugVersion,
+  artifactCap, extForContentType, isBinaryKind, isTextKind, kindForFilename, claudeOnlyHits, isBundledExport, canRatify, parseSlugVersion,
   type ArtifactKind, type ArtifactStatus, type ArtifactVisibility, type ArtifactLinkType,
   type ArtifactSummaryDTO, type ArtifactDetailDTO, type ArtifactVersionDTO,
 } from "@shared/artifacts-core";
@@ -63,8 +67,6 @@ export const artifactRepoOptions = (repos: readonly string[], current: string): 
   current && !repos.includes(current) ? [...repos, current] : [...repos];
 
 // ── constants (the design's) ─────────────────────────────────────────────────
-
-const BINARY_EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "application/pdf": "pdf" };
 
 /** Metadata beside a title (an area, a kind): muted text, no box. */
 const metaText = (text: string, size = 12): string => `<span style="font-size:${size}px;color:var(--fg-55);white-space:nowrap;flex:none">${esc(text)}</span>`;
@@ -148,7 +150,7 @@ const av = (w: Who, size: number): string =>
 export function artFileName(slug: string, kind: ArtifactKind, v: ArtifactVersionDTO): string {
   const stored = (v as ArtifactVersionDTO & { filename?: string | null }).filename;
   if (typeof stored === "string" && stored.trim()) return stored;
-  const ext = isTextKind(kind) ? ARTIFACT_TEXT_EXT[kind] : BINARY_EXT[v.content_type.split(";")[0].trim().toLowerCase()] ?? "bin";
+  const ext = isTextKind(kind) ? ARTIFACT_TEXT_EXT[kind] : extForContentType(v.content_type) ?? "bin";
   return `${slug}-v${v.version_no}.${ext}`;
 }
 const withDownload = (u: string): string => `${u}${u.includes("?") ? "&" : "?"}download=1`;
@@ -491,11 +493,23 @@ function contentBlock(p: ArtProps, d: ArtifactDetailDTO): string {
       </div>`;
     default: {
       const name = artFileName(d.slug, d.kind, ver);
+      const about = `<span style="flex:1;min-width:0"><span style="display:block;font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:11.5px;color:var(--fg-40);margin-top:2px">${esc(fmtKB(ver.size_bytes))}${ver.content_type ? ` · ${esc(ver.content_type)}` : ""}</span></span>`;
+      const download = `<button data-act="artDownload" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;${ACCENT_BTN};flex:none">${I.download()}Download</button>`;
+      // A text-like or office file small enough to fetch is shown in the page (file-preview.ts, drawn post-paint), under a
+      // bar that keeps its Download; anything else is the download card alone.
+      const preview = d.kind === "file" ? filePreviewFor({ content_type: ver.content_type, filename: name, size_bytes: ver.size_bytes }) : null;
+      if (preview) {
+        return `<div style="background:var(--bg)">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border)">
+            <span style="display:grid;place-items:center;color:var(--fg-55);flex:none">${I.kind(d.kind, 16)}</span>${about}${download}
+          </div>
+          ${filePreviewBox(preview, raw)}
+        </div>`;
+      }
       return `<div style="display:grid;place-items:center;padding:48px 24px;background:var(--bg)">
         <div style="display:flex;align-items:center;gap:14px;width:min(480px,100%);padding:14px 16px;border:1px solid var(--border);border-radius:10px">
           <span style="width:36px;height:36px;border-radius:8px;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55);flex:none">${I.kind(d.kind, 16)}</span>
-          <span style="flex:1;min-width:0"><span style="display:block;font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:11.5px;color:var(--fg-40);margin-top:2px">${esc(fmtKB(ver.size_bytes))}${ver.content_type ? ` · ${esc(ver.content_type)}` : ""}</span></span>
-          <button data-act="artDownload" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;${ACCENT_BTN};flex:none">${I.download()}Download</button>
+          ${about}${download}
         </div>
       </div>`;
     }

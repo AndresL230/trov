@@ -89,6 +89,21 @@ export const ARTIFACT_TEXT_CONTENT_TYPE: Record<ArtifactTextKind, string> = {
 };
 /** Extension used for `?download=1` filenames (`<slug>-v<n>.<ext>`). Binary kinds derive it from content_type. */
 export const ARTIFACT_TEXT_EXT: Record<ArtifactTextKind, string> = { html: "html", markdown: "md", svg: "svg", mermaid: "mmd" };
+/** Content type → download extension for the BINARY kinds: every type an image / pdf / file may keep (a
+ *  `file`'s allowlist is FILE_TYPES in src/tools/artifacts.ts). ONE map for the raw route's `rawExtension`
+ *  and the SPA's `artFileName`; a type added to FILE_TYPES gets its line here. */
+export const ARTIFACT_TYPE_EXT: Readonly<Record<string, string>> = {
+  "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "application/pdf": "pdf",
+  "text/plain": "txt", "text/csv": "csv", "application/json": "json", "text/markdown": "md",
+  "application/zip": "zip", "application/x-zip-compressed": "zip", "application/gzip": "gz", "application/x-tar": "tar",
+  "application/msword": "doc", "application/vnd.ms-excel": "xls", "application/vnd.ms-powerpoint": "ppt",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+};
+/** The extension for a content type (parameters dropped, case ignored), or null when it has none. */
+export const extForContentType = (contentType: string | null | undefined): string | null =>
+  ARTIFACT_TYPE_EXT[(contentType ?? "").split(";")[0].trim().toLowerCase()] ?? null;
 
 // ── status rules (ONE definition; the repository layer enforces them) ────────
 //

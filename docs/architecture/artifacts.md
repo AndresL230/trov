@@ -136,6 +136,33 @@ agents is `docs/artifact-contract.md` (referenced by `AGENTS.md` and the `trov` 
   The card shows the icon until then, and for good if the file can't be drawn (`pdfThumbFailed`). The PDF's
   bytes are parsed by pdf.js in Trov's origin (the viewer itself still frames the raw route), so keep the pin
   current with pdf.js's security releases.
+- **A `file` in the viewer.** The raw route always serves a `file` as an attachment, but a same-origin `fetch()`
+  still reads it, so the viewer previews the ones it can read and keeps Download beside them. Which ones is
+  `filePreviewFor` (`shared/file-preview-core.ts`): by the stored content type (text/plain and text/markdown →
+  text, text/csv → table, application/json → pretty JSON), else — for octet-stream, or a `text/plain` named
+  `.csv` / `.tsv` / `.json` (Ask's attachments) — by the filename's extension; anything else, or a file over its
+  kind's byte cap (`FILE_PREVIEW_FETCH_MAX`), keeps the download card. The bytes are fetched post-paint by
+  `renderPendingFilePreviews` (`web/src/file-preview.ts`, called from main.ts beside the Mermaid and PDF passes;
+  never on the render path), one file at a time, into a small LRU keyed by kind + numbered raw URL; a renderer per
+  kind (`FILE_RENDERERS`) returns the HTML. Every byte of a file reaches the DOM through `esc` (text, JSON, every
+  table cell) — never as markup. A preview is cut (~1 MB of text, 1,000 rows, 60 columns) with a sentence saying
+  so; bytes that aren't text (a NUL in the first 8 KB) say so and point to Download.
+  **Office files** (`.xlsx`, `.docx`; up to 10 MB) parse in the browser with two libraries at EXACT versions, each
+  behind a wrapper loaded only by `import()` (its own chunk, on Trov's origin): `read-excel-file`
+  (`/universal-single-thread` — no `blob:` workers; `web/src/xlsx-lib.ts`) and `mammoth` (`web/src/docx-lib.ts`).
+  A workbook's sheets are STACKED under their names (no switcher: the preview is one cached HTML string), the
+  1,000-row cap shared between them, at most 50 sheets; every cell goes through `esc` like a CSV's. A Word
+  document's HTML is mammoth's, and it reaches the DOM ONLY through the app's one sanitizer config
+  (`lib.DOMPurify.sanitize(html, lib.SANITIZE)` via `loadMarkdownLib`) — fail-closed when DOMPurify can't run;
+  embedded images survive as `data:` URIs; `#…` links lose their `href` (the hash router). Before any parser runs,
+  `officeGate` refuses an OLE file (encrypted, or a renamed legacy `.xls`/`.doc`) and a zip whose directory
+  declares over 100 MB inflated (`FILE_PREVIEW_UNZIP_MAX`). That bound holds for xlsx (fflate allocates the
+  declared size); for docx JSZip checks only after inflating, so a forged header can still cost the tab memory —
+  never more than a crashed tab. `.xls`, `.doc`, `.ppt`, `.pptx` keep the download card. Keep both pins current
+  with their security releases: they parse untrusted bytes in Trov's origin.
+- **Download names.** `<slug>-v<n>.<ext>` takes `<ext>` from ONE content-type map, `ARTIFACT_TYPE_EXT` /
+  `extForContentType` in `shared/artifacts-core.ts`, used by the raw route (`rawExtension`) and the SPA
+  (`artFileName`) alike; a type added to `FILE_TYPES` needs a line there too, or it downloads as `.bin`.
 - **MCP** (every principal, `src/tools/artifacts-agent.ts`): `artifact_list`, `artifact_get` (text content inline
   up to `ARTIFACT_INLINE_MAX` = 64 KB — over it `content: null` + `content_omitted: true` unless
   `include_content: true`, and `query`'s assembled body is a one-line pointer instead; `warnings` still see
