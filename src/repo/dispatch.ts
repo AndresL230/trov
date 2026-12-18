@@ -16,6 +16,20 @@ import { readCursor, writeCursor } from "../platform/jobs";
  * ./cron.ts.
  */
 export const CRON_SUBREQUEST_BUDGET = 900;
+/** The fewest a deployment may set: one health unit and the AI pass's first call still fit. */
+export const CRON_SUBREQUEST_BUDGET_MIN = 10;
+
+/**
+ * THIS deployment's budget: `TROV_CRON_SUBREQUEST_BUDGET` (docs/architecture/env.md › This instance), for a
+ * self-hosted instance on a Workers plan with a different per-invocation limit (Workers Free allows 50: set 45),
+ * else `CRON_SUBREQUEST_BUDGET`. Anything but a whole number from `CRON_SUBREQUEST_BUDGET_MIN` up is ignored.
+ */
+export function cronSubrequestBudget(env: { TROV_CRON_SUBREQUEST_BUDGET?: string }): number {
+  const raw = (env.TROV_CRON_SUBREQUEST_BUDGET ?? "").trim();
+  if (!/^\d+$/.test(raw)) return CRON_SUBREQUEST_BUDGET;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n >= CRON_SUBREQUEST_BUDGET_MIN ? n : CRON_SUBREQUEST_BUDGET;
+}
 /** Wall clock one invocation may spend serving units: every fetch is bounded (8–15 s) but units run
  *  one after another, and the next tick is ten minutes away. */
 export const CRON_WALL_BUDGET_MS = 8 * 60_000;

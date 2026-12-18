@@ -3,7 +3,7 @@
  *
  * Trov cannot compute active users; only Sapling's database knows. The repo
  * cron's minute-0 tick asks each environment's backend
- * (`GET {apiUrl}/api/internal/metrics`, a bearer token) and `pollSaplingMetrics`
+ * (`GET {apiUrl}/api/internal/metrics`, a bearer token) and `pollMetricsEndpoint`
  * stores the three windows as hourly GAUGES — `active_users_24h` / `_7d` /
  * `_30d`, `env` = the config key, `part` = "". The whole response is validated
  * or NOTHING is written; the token goes to one https URL and never follows a
@@ -16,7 +16,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { env } from "cloudflare:test";
 import { all } from "./helpers/db";
-import { pollSaplingMetrics } from "../src/repo/poll";
+import { pollMetricsEndpoint } from "../src/repo/poll";
 import { putMetric } from "../src/repo/store";
 import { getRepoDashboard } from "../src/tools/repo";
 import { ENVS, LONG_TOKEN, leakedFragments } from "./helpers/repo";
@@ -40,7 +40,7 @@ const quietly = async (fn: () => Promise<unknown>) => {
   try { await fn(); return spy.mock.calls.slice(); } finally { spy.mockRestore(); }
 };
 
-describe("pollSaplingMetrics", () => {
+describe("pollMetricsEndpoint", () => {
   it("stores the three windows per environment at the hour, with the bearer token", async () => {
     const seen: { url: string; auth: string | null; agent: string | null; redirect?: string; method?: string }[] = [];
     const fetchImpl = (async (u: RequestInfo | URL, init?: RequestInit) => {
@@ -50,7 +50,7 @@ describe("pollSaplingMetrics", () => {
         ? json(users(6, 9, 9))
         : new Response("nope", { status: 404 });
     }) as typeof fetch;
-    await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
+    await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
     expect(await stored()).toEqual([
       { metric: "active_users_24h", env: "staging", part: "", value: 6, at: AT },
       { metric: "active_users_30d", env: "staging", part: "", value: 9, at: AT },
@@ -66,7 +66,7 @@ describe("pollSaplingMetrics", () => {
   it("joins the path without a double slash when apiUrl ends in one", async () => {
     const calls: string[] = [];
     const fetchImpl = (async (u: RequestInfo | URL) => { calls.push(String(u)); return json(users(1, 2, 3)); }) as typeof fetch;
-    await pollSaplingMetrics(systemCtx(), "s3cret", [{ ...ENVS[0], apiUrl: "https://api.staging.saplinglearn.com//" }], NOW, fetchImpl);
+    await pollMetricsEndpoint(systemCtx(), "s3cret", [{ ...ENVS[0], apiUrl: "https://api.staging.saplinglearn.com//" }], NOW, fetchImpl);
     expect(calls).toEqual([STAGING_URL]);
     expect(await stored()).toHaveLength(3);
   });
@@ -77,7 +77,7 @@ describe("pollSaplingMetrics", () => {
       calls.push(String(u));
       return new Response(null, { status: 302, headers: { location: "https://elsewhere.example/api/internal/metrics" } });
     }) as typeof fetch;
-    await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
+    await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
     expect(calls).toEqual([STAGING_URL, PRODUCTION_URL]); // one each, and nothing to elsewhere.example
     expect(await stored()).toEqual([]);
   });
@@ -86,7 +86,7 @@ describe("pollSaplingMetrics", () => {
     const calls: string[] = [];
     const fetchImpl = (async (u: RequestInfo | URL) => { calls.push(String(u)); return json(users(1, 2, 3)); }) as typeof fetch;
     const envs = [{ ...ENVS[0], apiUrl: "http://api.staging.saplinglearn.com" }, ENVS[1]];
-    const logged = await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", envs, NOW, fetchImpl));
+    const logged = await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", envs, NOW, fetchImpl));
     expect(calls).toEqual([PRODUCTION_URL]);
     expect((await stored()).map((r) => r.env)).toEqual(["production", "production", "production"]);
     expect(JSON.stringify(logged)).toContain("staging");
@@ -95,20 +95,20 @@ describe("pollSaplingMetrics", () => {
   it("an apiUrl that is not a URL at all is skipped without throwing", async () => {
     const calls: string[] = [];
     const fetchImpl = (async (u: RequestInfo | URL) => { calls.push(String(u)); return json(users(1, 2, 3)); }) as typeof fetch;
-    await expect(quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", [{ ...ENVS[0], apiUrl: "" }, { ...ENVS[1], apiUrl: "not a url" }], NOW, fetchImpl))).resolves.toBeDefined();
+    await expect(quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", [{ ...ENVS[0], apiUrl: "" }, { ...ENVS[1], apiUrl: "not a url" }], NOW, fetchImpl))).resolves.toBeDefined();
     expect(calls).toEqual([]);
     expect(await stored()).toEqual([]);
   });
 
   it.each([401, 403, 404, 500, 503, 201, 204])("HTTP %i writes nothing — only a 200 is an answer", async (status) => {
     const body = status === 204 ? null : JSON.stringify(users(6, 9, 9));
-    await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, (async () => new Response(body, { status })) as typeof fetch));
+    await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, (async () => new Response(body, { status })) as typeof fetch));
     expect(await stored()).toEqual([]);
   });
 
   it("a thrown fetch writes nothing and does not throw", async () => {
     const fetchImpl = (async () => { throw new Error("connect timeout"); }) as typeof fetch;
-    await expect(quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, fetchImpl))).resolves.toBeDefined();
+    await expect(quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, fetchImpl))).resolves.toBeDefined();
     expect(await stored()).toEqual([]);
   });
 
@@ -133,27 +133,27 @@ describe("pollSaplingMetrics", () => {
       ["JSON null", null],
     ];
     it.each(REJECTED)("%s → zero rows", async (_name, body) => {
-      const logged = await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => json(body))));
+      const logged = await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => json(body))));
       expect(await stored()).toEqual([]);
       expect(JSON.stringify(logged)).toContain("staging"); // says WHICH environment
     });
 
     it("NaN / a body that is not JSON → zero rows", async () => {
       for (const text of ['{"active_users":{"24h":NaN,"7d":9,"30d":9}}', "<html>502 Bad Gateway</html>", ""]) {
-        await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => new Response(text, { status: 200 }))));
+        await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => new Response(text, { status: 200 }))));
       }
       expect(await stored()).toEqual([]);
     });
 
     it("never logs more than ~80 characters of a body it rejected", async () => {
       const long = "x".repeat(5_000);
-      const logged = await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => new Response(long, { status: 200 }))));
+      const logged = await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => new Response(long, { status: 200 }))));
       expect(JSON.stringify(logged)).not.toContain("x".repeat(81));
     });
 
     it("a bad environment never costs the good one beside it", async () => {
       const fetchImpl = (async (u: RequestInfo | URL) => json(String(u) === STAGING_URL ? users(10, 9, 12) : users(74, 318, 318))) as typeof fetch;
-      await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
+      await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
       expect((await stored()).map((r) => [r.env, r.metric, r.value])).toEqual([
         ["production", "active_users_24h", 74], ["production", "active_users_30d", 318], ["production", "active_users_7d", 318],
       ]);
@@ -161,17 +161,17 @@ describe("pollSaplingMetrics", () => {
 
     it("accepts the edges: zeros, equal windows, and exactly the ceiling", async () => {
       const fetchImpl = (async (u: RequestInfo | URL) => json(String(u) === STAGING_URL ? users(0, 0, 0) : users(10_000_000, 10_000_000, 10_000_000))) as typeof fetch;
-      await pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, fetchImpl);
+      await pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, fetchImpl);
       expect((await stored()).map((r) => r.value)).toEqual([10_000_000, 10_000_000, 10_000_000, 0, 0, 0]);
     });
   });
 
   it("keeps the FIRST reading of an hour: a second poll inside it writes nothing new", async () => {
-    await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => json(users(6, 9, 9)))));
-    await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW + 20 * 60_000, stagingAnswers(() => json(users(7, 10, 10)))));
+    await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, stagingAnswers(() => json(users(6, 9, 9)))));
+    await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW + 20 * 60_000, stagingAnswers(() => json(users(7, 10, 10)))));
     expect((await stored()).map((r) => r.value)).toEqual([6, 9, 9]);
     // The next hour is its own point.
-    await quietly(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW + HOUR, stagingAnswers(() => json(users(7, 10, 10)))));
+    await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW + HOUR, stagingAnswers(() => json(users(7, 10, 10)))));
     expect(await stored()).toHaveLength(6);
   });
 
@@ -182,16 +182,16 @@ describe("pollSaplingMetrics", () => {
     try {
       // The worst cases: the failure quotes the request back; the body echoes the header —
       // at the start, and straddling the 80-character excerpt cut and the 200-character message cut.
-      await pollSaplingMetrics(systemCtx(), LONG_TOKEN, ENVS, NOW, (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      await pollMetricsEndpoint(systemCtx(), LONG_TOKEN, ENVS, NOW, (async (_u: RequestInfo | URL, init?: RequestInit) => {
         throw new Error(`request failed: ${JSON.stringify(init?.headers)}`);
       }) as typeof fetch);
-      await pollSaplingMetrics(systemCtx(), LONG_TOKEN, ENVS, NOW, (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      await pollMetricsEndpoint(systemCtx(), LONG_TOKEN, ENVS, NOW, (async (_u: RequestInfo | URL, init?: RequestInit) => {
         throw new Error(`${"p".repeat(170)}${JSON.stringify(init?.headers)}`);
       }) as typeof fetch);
-      await pollSaplingMetrics(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response(`bad token: Bearer ${LONG_TOKEN}`, { status: 200 })) as typeof fetch);
-      await pollSaplingMetrics(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response(`${"p".repeat(50)}${LONG_TOKEN}`, { status: 200 })) as typeof fetch);
-      await pollSaplingMetrics(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response(`{"active_users":null,"echo":"${"p".repeat(30)}${LONG_TOKEN}"}`, { status: 200 })) as typeof fetch);
-      await pollSaplingMetrics(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response("no", { status: 401 })) as typeof fetch);
+      await pollMetricsEndpoint(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response(`bad token: Bearer ${LONG_TOKEN}`, { status: 200 })) as typeof fetch);
+      await pollMetricsEndpoint(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response(`${"p".repeat(50)}${LONG_TOKEN}`, { status: 200 })) as typeof fetch);
+      await pollMetricsEndpoint(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response(`{"active_users":null,"echo":"${"p".repeat(30)}${LONG_TOKEN}"}`, { status: 200 })) as typeof fetch);
+      await pollMetricsEndpoint(systemCtx(), LONG_TOKEN, ENVS, NOW, (async () => new Response("no", { status: 401 })) as typeof fetch);
       expect(spy).toHaveBeenCalled();
       const logged = JSON.stringify(spy.mock.calls.map((c) => c.map((a) => (a instanceof Error ? `${a.message} ${a.stack}` : a))));
       expect(logged).toContain("[redacted]");
@@ -203,27 +203,27 @@ describe("pollSaplingMetrics", () => {
 });
 
 // ── outcomes ("Poll usage now") ──────────────────────────────────────────────
-describe("pollSaplingMetrics — outcomes", () => {
+describe("pollMetricsEndpoint — outcomes", () => {
   /** Run quietly, handing back BOTH the outcomes and what was logged. */
-  const run = async (fn: () => ReturnType<typeof pollSaplingMetrics>) => {
+  const run = async (fn: () => ReturnType<typeof pollMetricsEndpoint>) => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try { return { out: await fn(), logged: spy.mock.calls.slice() }; } finally { spy.mockRestore(); }
   };
 
   it("ok with the NEW rows written, ok with 0 inside the same hour, and failed on a non-200", async () => {
     const fetchImpl = stagingAnswers(() => json(users(6, 9, 9)));
-    const first = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
+    const first = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, fetchImpl));
     expect(first.out).toEqual([
       { env: "staging", status: "ok", written: 3 },
       { env: "production", status: "failed", written: 0, detail: "HTTP 404" },
     ]);
-    expect(first.logged).toEqual([["pollSaplingMetrics", "production", "HTTP 404"]]);
-    const again = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW + 20 * 60_000, fetchImpl));
+    expect(first.logged).toEqual([["pollMetricsEndpoint", "production", "HTTP 404"]]);
+    const again = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW + 20 * 60_000, fetchImpl));
     expect(again.out).toEqual([{ env: "staging", status: "ok", written: 0 }]);
   });
 
   it("failed on a refused 200 body — the detail is the logged, scrubbed message", async () => {
-    const { out, logged } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW,
+    const { out, logged } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW,
       (async () => new Response(`{"active_users":null,"echo":"s3cret"}`, { status: 200 })) as typeof fetch));
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ env: "staging", status: "failed", written: 0 });
@@ -236,7 +236,7 @@ describe("pollSaplingMetrics — outcomes", () => {
     let calls = 0;
     const fetchImpl = (async () => { calls++; return json(users(6, 9, 9)); }) as typeof fetch;
     const envs = [{ ...ENVS[0], apiUrl: "http://api.staging.saplinglearn.com" }, ENVS[1]];
-    const { out } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", envs, NOW, fetchImpl));
+    const { out } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", envs, NOW, fetchImpl));
     expect(out).toEqual([
       { env: "staging", status: "skipped", written: 0, detail: "apiUrl is not https" },
       { env: "production", status: "ok", written: 3 },
@@ -394,7 +394,7 @@ describe("getRepoDashboard — active users from active_users_* gauges", () => {
 
   it("what the poller writes is what the screen reads", async () => {
     const fetchImpl = (async (u: RequestInfo | URL) => json(String(u) === STAGING_URL ? users(74, 318, 1204) : users(1, 2, 3))) as typeof fetch;
-    await pollSaplingMetrics(systemCtx(), "s3cret", ENVS, NOW, fetchImpl);
+    await pollMetricsEndpoint(systemCtx(), "s3cret", ENVS, NOW, fetchImpl);
     const u = ok((await getRepoDashboard(systemCtx(), "o/r", NOW, ENVS)).usage);
     expect([u["24h"][0].users?.value, u["7d"][0].users?.value, u["30d"][0].users?.value]).toEqual(["74", "318", "1.2K"]);
     expect([u["24h"][1].users?.value, u["7d"][1].users?.value, u["30d"][1].users?.value]).toEqual(["1", "2", "3"]);

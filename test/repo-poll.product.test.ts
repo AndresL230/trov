@@ -3,9 +3,9 @@
  *
  * Sapling's metrics endpoint grows from three active-user numbers to a generic
  * set: `counts` (windowed `{24h,7d,30d}` integers) and `totals` (point-in-time
- * integers). `saplingProductMetrics` is the pure, per-key validator of
+ * integers). `endpointProductMetrics` is the pure, per-key validator of
  * docs/superpowers/specs/2026-09-21-sapling-product-metrics.md §3;
- * `pollSaplingMetrics` stores what survives as hourly gauges —
+ * `pollMetricsEndpoint` stores what survives as hourly gauges —
  * `sap_c_<key>_<window>` / `sap_t_<key>` — in ONE batch per environment
  * (`putMetrics`), beside the unchanged whole-or-nothing `active_users_*`.
  * The fetch is stubbed at the Response level; every assertion is on D1 rows.
@@ -13,7 +13,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { env } from "cloudflare:test";
 import { all } from "./helpers/db";
-import { pollSaplingMetrics, saplingProductMetrics } from "../src/repo/poll";
+import { pollMetricsEndpoint, endpointProductMetrics } from "../src/repo/poll";
 import { putMetrics, putMetric } from "../src/repo/store";
 import { ENVS, LONG_TOKEN, leakedFragments } from "./helpers/repo";
 
@@ -32,19 +32,19 @@ const stored = (like = "sap_%") => all<{ metric: string; env: string; part: stri
   `SELECT metric, env, part, value, at FROM repo_metrics WHERE metric LIKE ? ORDER BY env, metric, at`, like);
 const stagingAnswers = (respond: () => Response) => (async (u: RequestInfo | URL) =>
   String(u) === STAGING_URL ? respond() : new Response("nope", { status: 404 })) as typeof fetch;
-const run = async (fn: () => ReturnType<typeof pollSaplingMetrics>) => {
+const run = async (fn: () => ReturnType<typeof pollMetricsEndpoint>) => {
   const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
   try { return { out: await fn(), logged: spy.mock.calls.slice() }; } finally { spy.mockRestore(); }
 };
 
 // ── the validator (pure) ─────────────────────────────────────────────────────
-describe("saplingProductMetrics — spec §3, per key", () => {
-  const plain = (r: ReturnType<typeof saplingProductMetrics>) => ({
+describe("endpointProductMetrics — spec §3, per key", () => {
+  const plain = (r: ReturnType<typeof endpointProductMetrics>) => ({
     counts: { ...r.counts }, totals: { ...r.totals }, dropped: r.dropped, droppedCount: r.droppedCount,
   });
 
   it("keeps valid counts and totals", () => {
-    expect(plain(saplingProductMetrics({ ...USERS, counts: { signups: w(3, 21, 96), llm_cost_cents: w(412, 2961, 11830) }, totals: { users: 1204, users_pending: 7 } }))).toEqual({
+    expect(plain(endpointProductMetrics({ ...USERS, counts: { signups: w(3, 21, 96), llm_cost_cents: w(412, 2961, 11830) }, totals: { users: 1204, users_pending: 7 } }))).toEqual({
       counts: { signups: { h24: 3, d7: 21, d30: 96 }, llm_cost_cents: { h24: 412, d7: 2961, d30: 11830 } },
       totals: { users: 1204, users_pending: 7 },
       dropped: [], droppedCount: 0,
@@ -52,32 +52,32 @@ describe("saplingProductMetrics — spec §3, per key", () => {
   });
 
   it("a v1 body — no counts, no totals — is simply empty, nothing dropped", () => {
-    expect(plain(saplingProductMetrics(USERS))).toEqual({ counts: {}, totals: {}, dropped: [], droppedCount: 0 });
-    expect(plain(saplingProductMetrics({ counts: {}, totals: {} }))).toEqual({ counts: {}, totals: {}, dropped: [], droppedCount: 0 });
+    expect(plain(endpointProductMetrics(USERS))).toEqual({ counts: {}, totals: {}, dropped: [], droppedCount: 0 });
+    expect(plain(endpointProductMetrics({ counts: {}, totals: {} }))).toEqual({ counts: {}, totals: {}, dropped: [], droppedCount: 0 });
   });
 
   it.each([["a scalar", 7], ["null", null], ["a string", "x"], ["an array", [1]], ["undefined", undefined]])("a body that is %s → empty, never a throw", (_n, body) => {
-    expect(plain(saplingProductMetrics(body))).toEqual({ counts: {}, totals: {}, dropped: [], droppedCount: 0 });
+    expect(plain(endpointProductMetrics(body))).toEqual({ counts: {}, totals: {}, dropped: [], droppedCount: 0 });
   });
 
   it.each([["null", null], ["an array", [w(1, 2, 3)]], ["a number", 3], ["a string", "signups"], ["a boolean", true]])("a section that is %s is ignored whole — and named", (_n, section) => {
-    const r = saplingProductMetrics({ counts: section, totals: section });
+    const r = endpointProductMetrics({ counts: section, totals: section });
     expect(plain(r)).toEqual({ counts: {}, totals: {}, dropped: ["counts.*", "totals.*"], droppedCount: 2 });
   });
 
   it("the key caps: 48 counts / 24 totals pass, one more ignores THAT section only", () => {
     const counts = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`c${i}`, w(1, 2, 3)]));
     const totals = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`t${i}`, i]));
-    const atCap = saplingProductMetrics({ counts: counts(48), totals: totals(24) });
+    const atCap = endpointProductMetrics({ counts: counts(48), totals: totals(24) });
     expect(Object.keys(atCap.counts)).toHaveLength(48);
     expect(Object.keys(atCap.totals)).toHaveLength(24);
     expect(atCap.dropped).toEqual([]);
-    const over = saplingProductMetrics({ counts: counts(49), totals: totals(24) });
+    const over = endpointProductMetrics({ counts: counts(49), totals: totals(24) });
     expect(Object.keys(over.counts)).toHaveLength(0);
     expect(Object.keys(over.totals)).toHaveLength(24);
     expect(over.dropped).toEqual(["counts.*"]);
     expect(over.droppedCount).toBe(49); // every key the ignored section held, not "1"
-    const overTotals = saplingProductMetrics({ counts: counts(2), totals: totals(25) });
+    const overTotals = endpointProductMetrics({ counts: counts(2), totals: totals(25) });
     expect(Object.keys(overTotals.counts)).toHaveLength(2);
     expect(Object.keys(overTotals.totals)).toHaveLength(0);
     expect(overTotals.dropped).toEqual(["totals.*"]);
@@ -86,19 +86,19 @@ describe("saplingProductMetrics — spec §3, per key", () => {
 
   it("an ignored section counts EVERY key it held — 60 counts read as 60 dropped, named once", () => {
     const counts = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`c${i}`, w(1, 2, 3)]));
-    const r = saplingProductMetrics({ counts, totals: { Bad: 1, fine: 2 } });
+    const r = endpointProductMetrics({ counts, totals: { Bad: 1, fine: 2 } });
     expect(r.dropped).toEqual(["counts.*", "totals.Bad"]);
     expect(r.droppedCount).toBe(61);
     // a section that is not an object held no keys to count: it is one refusal
-    expect(saplingProductMetrics({ counts: "nope" }).droppedCount).toBe(1);
-    expect(saplingProductMetrics({ counts: [w(1, 2, 3), w(1, 2, 3)] }).droppedCount).toBe(1);
+    expect(endpointProductMetrics({ counts: "nope" }).droppedCount).toBe(1);
+    expect(endpointProductMetrics({ counts: [w(1, 2, 3), w(1, 2, 3)] }).droppedCount).toBe(1);
   });
 
   it("`clean` runs on a rejected name BEFORE it is cut to 40 characters — and defaults to identity", () => {
     const secret = "S".repeat(64);
     const redact = (s: string) => s.split(secret).join("[redacted]");
-    expect(saplingProductMetrics({ totals: { [secret]: 1 } }).dropped).toEqual([`totals.${"S".repeat(40)}`]);
-    expect(saplingProductMetrics({ totals: { [secret]: 1 }, counts: { [`key_${secret}`]: w(1, 2, 3) } }, redact).dropped)
+    expect(endpointProductMetrics({ totals: { [secret]: 1 } }).dropped).toEqual([`totals.${"S".repeat(40)}`]);
+    expect(endpointProductMetrics({ totals: { [secret]: 1 }, counts: { [`key_${secret}`]: w(1, 2, 3) } }, redact).dropped)
       .toEqual(["counts.key_[redacted]", "totals.[redacted]"]);
   });
 
@@ -106,7 +106,7 @@ describe("saplingProductMetrics — spec §3, per key", () => {
   it.each(BAD_KEYS)("the key %j is dropped — and never costs the key beside it", (key) => {
     const counts = JSON.parse(`{${JSON.stringify(key)}:{"24h":1,"7d":2,"30d":3},"ok_key":{"24h":1,"7d":2,"30d":3}}`);
     const totals = JSON.parse(`{${JSON.stringify(key)}:5,"ok_key":5}`);
-    const r = saplingProductMetrics({ counts, totals });
+    const r = endpointProductMetrics({ counts, totals });
     expect(plain(r).counts).toEqual({ ok_key: { h24: 1, d7: 2, d30: 3 } });
     expect(plain(r).totals).toEqual({ ok_key: 5 });
     expect(r.droppedCount).toBe(2);
@@ -114,14 +114,14 @@ describe("saplingProductMetrics — spec §3, per key", () => {
 
   it("accepts the longest and the shortest key", () => {
     const long = `a${"0".repeat(39)}`;
-    const r = saplingProductMetrics({ totals: { a: 1, [long]: 2 } });
+    const r = endpointProductMetrics({ totals: { a: 1, [long]: 2 } });
     expect(plain(r).totals).toEqual({ a: 1, [long]: 2 });
   });
 
   it("prototype-named keys cannot poison the result: valid ones are plain own entries, `__proto__` is dropped", () => {
     // JSON.parse makes `__proto__` an OWN key; an object literal would set the prototype instead.
     const body = JSON.parse(`{"counts":{"__proto__":{"24h":1,"7d":2,"30d":3},"constructor":{"24h":1,"7d":2,"30d":3},"tostring":{"24h":4,"7d":5,"30d":6}},"totals":{"__proto__":9,"constructor":3,"hasownproperty":4,"valueof":5}}`);
-    const r = saplingProductMetrics(body);
+    const r = endpointProductMetrics(body);
     expect(Object.keys(r.counts).sort()).toEqual(["constructor", "tostring"]);
     expect(Object.keys(r.totals).sort()).toEqual(["constructor", "hasownproperty", "valueof"]);
     expect(r.totals.constructor).toBe(3);
@@ -133,7 +133,7 @@ describe("saplingProductMetrics — spec §3, per key", () => {
 
   it("a prototype-inherited window is not a window", () => {
     const entry = Object.create({ "24h": 1, "7d": 2, "30d": 3 }) as Record<string, unknown>;
-    expect(plain(saplingProductMetrics({ counts: { inherited: entry } })).counts).toEqual({});
+    expect(plain(endpointProductMetrics({ counts: { inherited: entry } })).counts).toEqual({});
   });
 
   const BAD_VALUES: [string, unknown][] = [
@@ -141,20 +141,20 @@ describe("saplingProductMetrics — spec §3, per key", () => {
     ["past the ceiling", 1_000_000_000_001], ["an exponent far past it", 1e21], ["an object", { n: 1 }], ["an array", [1]],
   ];
   it.each(BAD_VALUES)("a total that is %s is dropped", (_n, v) => {
-    const r = saplingProductMetrics({ totals: { bad: v, good: 1 } });
+    const r = endpointProductMetrics({ totals: { bad: v, good: 1 } });
     expect(plain(r).totals).toEqual({ good: 1 });
     expect(r.dropped).toEqual(["totals.bad"]);
   });
   it.each(BAD_VALUES)("a count with a window that is %s is dropped whole", (_n, v) => {
     for (const entry of [w(v, 2, 3), w(1, v, 3), w(1, 2, v)]) {
-      const r = saplingProductMetrics({ counts: { bad: entry, good: w(1, 2, 3) } });
+      const r = endpointProductMetrics({ counts: { bad: entry, good: w(1, 2, 3) } });
       expect(plain(r).counts).toEqual({ good: { h24: 1, d7: 2, d30: 3 } });
       expect(r.dropped).toEqual(["counts.bad"]);
     }
   });
 
   it("the boundaries: 0, equal windows and exactly 1e12 pass", () => {
-    const r = saplingProductMetrics({ counts: { zeros: w(0, 0, 0), equal: w(5, 5, 5), top: w(1e12, 1e12, 1e12) }, totals: { zero: 0, top: 1_000_000_000_000 } });
+    const r = endpointProductMetrics({ counts: { zeros: w(0, 0, 0), equal: w(5, 5, 5), top: w(1e12, 1e12, 1e12) }, totals: { zero: 0, top: 1_000_000_000_000 } });
     expect(plain(r)).toMatchObject({
       counts: { zeros: { h24: 0, d7: 0, d30: 0 }, equal: { h24: 5, d7: 5, d30: 5 }, top: { h24: 1e12, d7: 1e12, d30: 1e12 } },
       totals: { zero: 0, top: 1e12 }, dropped: [],
@@ -165,18 +165,18 @@ describe("saplingProductMetrics — spec §3, per key", () => {
     ["a missing window", { "24h": 1, "7d": 2 }], ["an extra window", { "24h": 1, "7d": 2, "30d": 3, "90d": 4 }],
     ["a bare number", 3], ["null", null], ["an array", [1, 2, 3]], ["24h above 7d", w(3, 2, 5)], ["7d above 30d", w(1, 6, 5)],
   ])("a count that is %s is dropped", (_n, entry) => {
-    const r = saplingProductMetrics({ counts: { bad: entry, good: w(1, 2, 3) } });
+    const r = endpointProductMetrics({ counts: { bad: entry, good: w(1, 2, 3) } });
     expect(Object.keys(r.counts)).toEqual(["good"]);
     expect(r.dropped).toEqual(["counts.bad"]);
   });
 
   it("names at most 20 dropped keys, counts them all, and never quotes a hostile name at length", () => {
     const totals = Object.fromEntries(Array.from({ length: 23 }, (_, i) => [`BAD${i}`, 1]));
-    const r = saplingProductMetrics({ totals: { ...totals, ["X".repeat(5_000)]: 1 } });
+    const r = endpointProductMetrics({ totals: { ...totals, ["X".repeat(5_000)]: 1 } });
     expect(r.droppedCount).toBe(24);
     expect(r.dropped).toHaveLength(20);
     expect(r.dropped[0]).toBe("totals.BAD0");
-    const hostile = saplingProductMetrics({ totals: { [`<img src=x onerror=1>\n${"y".repeat(500)}`]: 1 } });
+    const hostile = endpointProductMetrics({ totals: { [`<img src=x onerror=1>\n${"y".repeat(500)}`]: 1 } });
     expect(hostile.dropped[0].length).toBeLessThanOrEqual("totals.".length + 40);
     expect(hostile.dropped[0]).not.toContain("\n");
   });
@@ -211,18 +211,18 @@ describe("putMetrics", () => {
 });
 
 // ── the poller ───────────────────────────────────────────────────────────────
-describe("pollSaplingMetrics — product metrics", () => {
+describe("pollMetricsEndpoint — product metrics", () => {
   const V2 = { ...USERS, counts: { signups: w(3, 21, 96), llm_cost_cents: w(412, 2961, 11830) }, totals: { users: 1204, users_pending: 7 } };
 
   it("a v1 body is still ok, and stores the three active-user rows only", async () => {
-    const { out } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(USERS))));
+    const { out } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(USERS))));
     expect(out).toEqual([{ env: "staging", status: "ok", written: 3 }]);
     expect(await stored()).toEqual([]);
     expect(await stored("active_users_%")).toHaveLength(3);
   });
 
   it("a v2 body stores exactly the expected rows at the hour floor", async () => {
-    const { out, logged } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(V2))));
+    const { out, logged } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(V2))));
     expect(out).toEqual([{ env: "staging", status: "ok", written: 11 }]);
     expect(logged).toEqual([]);
     const row = (metric: string, value: number) => ({ metric, env: "staging", part: "", value, at: AT });
@@ -236,35 +236,35 @@ describe("pollSaplingMetrics — product metrics", () => {
 
   it("a repeat poll inside the hour writes 0 new rows; the next hour is its own reading", async () => {
     const fetchImpl = stagingAnswers(() => json(V2));
-    await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, fetchImpl));
-    const again = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW + 20 * 60_000, stagingAnswers(() => json({ ...V2, totals: { users: 9999 } }))));
+    await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, fetchImpl));
+    const again = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW + 20 * 60_000, stagingAnswers(() => json({ ...V2, totals: { users: 9999 } }))));
     expect(again.out).toEqual([{ env: "staging", status: "ok", written: 0 }]);
     expect((await stored("sap_t_users")).map((r) => r.value)).toEqual([1204]); // first write of the hour wins
-    const next = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW + HOUR, fetchImpl));
+    const next = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW + HOUR, fetchImpl));
     expect(next.out).toEqual([{ env: "staging", status: "ok", written: 11 }]);
   });
 
   it("dropped keys are reported BY NAME — in the outcome and once in the log — and never cost the valid ones", async () => {
     const body = { ...USERS, counts: { signups: w(3, 21, 96), foo: w(9, 2, 3) }, totals: { users: 1204, bar: "12", Baz: 1 } };
-    const { out, logged } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(body))));
+    const { out, logged } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(body))));
     expect(out).toEqual([{ env: "staging", status: "ok", written: 7, detail: "3 keys dropped: counts.foo, totals.bar, totals.Baz" }]);
-    expect(logged).toEqual([["pollSaplingMetrics", "staging", "3 keys dropped: counts.foo, totals.bar, totals.Baz"]]);
+    expect(logged).toEqual([["pollMetricsEndpoint", "staging", "3 keys dropped: counts.foo, totals.bar, totals.Baz"]]);
     expect((await stored()).map((r) => r.metric)).toEqual(["sap_c_signups_24h", "sap_c_signups_30d", "sap_c_signups_7d", "sap_t_users"]);
     expect(JSON.stringify(logged)).not.toContain("12"); // names only, never a value
   });
 
   it("one dropped key reads in the singular; more than 20 are counted, not all named", async () => {
-    const one = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json({ ...USERS, totals: { Bad: 1 } }))));
+    const one = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json({ ...USERS, totals: { Bad: 1 } }))));
     expect(one.out[0].detail).toBe("1 key dropped: totals.Bad");
     const many = Object.fromEntries(Array.from({ length: 22 }, (_, i) => [`B${i}`, 1]));
-    const lots = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW + HOUR, stagingAnswers(() => json({ ...USERS, totals: many }))));
+    const lots = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW + HOUR, stagingAnswers(() => json({ ...USERS, totals: many }))));
     expect(lots.out[0].detail).toMatch(/^22 keys dropped: totals\.B0, /);
     expect(lots.out[0].detail!.length).toBeLessThanOrEqual(200);
   });
 
   it("active_users refused but counts/totals valid → the product rows ARE stored, and the environment still reads failed", async () => {
     const body = { active_users: w(10, 9, 12), counts: { signups: w(3, 21, 96) }, totals: { users: 1204 } };
-    const { out, logged } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(body))));
+    const { out, logged } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json(body))));
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ env: "staging", status: "failed", written: 4 });
     expect(out[0].detail).toContain("the windows do not nest");
@@ -280,7 +280,7 @@ describe("pollSaplingMetrics — product metrics", () => {
     const totals = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`t${i}`, i]));
     const batch = vi.spyOn(env.DB, "batch");
     try {
-      const { out } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json({ ...USERS, counts, totals }))));
+      const { out } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json({ ...USERS, counts, totals }))));
       expect(out).toEqual([{ env: "staging", status: "ok", written: 171 }]);
       expect(batch.mock.calls.map((c) => c[0].length)).toEqual([50, 50, 50, 21]);
     } finally { batch.mockRestore(); }
@@ -289,29 +289,29 @@ describe("pollSaplingMetrics — product metrics", () => {
 
   it("a non-200, a redirect and a non-JSON body still write nothing at all", async () => {
     for (const res of [() => new Response("no", { status: 500 }), () => new Response(null, { status: 302, headers: { location: "https://x.example" } }), () => new Response("<html>", { status: 200 })]) {
-      await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(res)));
+      await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(res)));
     }
     expect(await stored("%")).toEqual([]);
   });
 
   it("an over-cap section reports how many keys were ignored, not 1", async () => {
     const counts = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`c${i}`, w(1, 2, 3)]));
-    const { out } = await run(() => pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json({ ...USERS, counts, totals: { users: 5 } }))));
+    const { out } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, stagingAnswers(() => json({ ...USERS, counts, totals: { users: 5 } }))));
     expect(out).toEqual([{ env: "staging", status: "ok", written: 4, detail: "60 keys dropped: counts.*" }]);
   });
 
   it("active_users refused AND product keys dropped → the failed outcome's detail carries both", async () => {
     const body = { active_users: w(10, 9, 12), counts: { signups: w(3, 21, 96), foo: w(9, 2, 3) }, totals: { users: 1204, Baz: 1 } };
-    const { out, logged } = await run(() => pollSaplingMetrics(systemCtx(), LONG_TOKEN, [ENVS[0]], NOW, stagingAnswers(() => json(body))));
+    const { out, logged } = await run(() => pollMetricsEndpoint(systemCtx(), LONG_TOKEN, [ENVS[0]], NOW, stagingAnswers(() => json(body))));
     expect(out[0]).toMatchObject({ env: "staging", status: "failed", written: 4 });
     expect(out[0].detail).toMatch(/^the windows do not nest \(24h ≤ 7d ≤ 30d\) · 2 keys dropped: counts\.foo, totals\.Baz: /);
     expect(out[0].detail!.length).toBeLessThanOrEqual(200);
-    expect(logged).toEqual([["pollSaplingMetrics", "staging", out[0].detail]]); // ONE line: the refusal carries the note
+    expect(logged).toEqual([["pollMetricsEndpoint", "staging", out[0].detail]]); // ONE line: the refusal carries the note
   });
 
   it("the refusal + dropped note stays inside the detail cap, and is scrubbed, even with 20 long hostile names", async () => {
     const totals = Object.fromEntries(Array.from({ length: 22 }, (_, i) => [`${LONG_TOKEN}-${i}`, 1]));
-    const { out, logged } = await run(() => pollSaplingMetrics(systemCtx(), LONG_TOKEN, [ENVS[0]], NOW, stagingAnswers(() => json({ active_users: null, totals }))));
+    const { out, logged } = await run(() => pollMetricsEndpoint(systemCtx(), LONG_TOKEN, [ENVS[0]], NOW, stagingAnswers(() => json({ active_users: null, totals }))));
     expect(out[0].status).toBe("failed");
     expect(out[0].detail).toMatch(/^no active_users object · 22 keys dropped: totals\.\[redacted\]-0, /);
     expect(out[0].detail!.length).toBeLessThanOrEqual(200);
@@ -328,7 +328,7 @@ describe("pollSaplingMetrics — product metrics", () => {
     ["both sections, with active_users refused as well", (t: string) => ({ active_users: null, counts: { [t]: w(1, 2, 3) }, totals: { [t]: 1 } })],
   ])("never lets ANY 8-character piece of a 64-character token out — echoed as %s", async (_n, body) => {
     expect(LONG_TOKEN).toHaveLength(64);
-    const { out, logged } = await run(() => pollSaplingMetrics(systemCtx(), LONG_TOKEN, [ENVS[0]], NOW, stagingAnswers(() => json(body(LONG_TOKEN)))));
+    const { out, logged } = await run(() => pollMetricsEndpoint(systemCtx(), LONG_TOKEN, [ENVS[0]], NOW, stagingAnswers(() => json(body(LONG_TOKEN)))));
     expect(logged.length).toBeGreaterThan(0);
     expect(JSON.stringify(out)).toContain("[redacted]");
     expect(leakedFragments(JSON.stringify(out), LONG_TOKEN)).toEqual([]);

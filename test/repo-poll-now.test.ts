@@ -3,7 +3,7 @@
  *
  * `runUsagePolls` (src/repo/cron.ts) is the ONE function behind both the repo
  * cron's minute-0 tick and the admin-only `POST /api/o/<slug>/admin/poll-usage`: it runs
- * `pollSaplingMetrics` (the app's own metrics endpoint) in a guarded arm and
+ * `pollMetricsEndpoint` (the app's own metrics endpoint) in a guarded arm and
  * reports a `PollOutcome[]` — or `"not_configured"` when its secret is absent.
  * A host's usage (Cloudflare, Railway, …) is not here: every host is a hosting
  * provider, polled per part (test/hosting.cron.test.ts). The response carries

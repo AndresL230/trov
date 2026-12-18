@@ -47,8 +47,8 @@ plus the transient `refresh_lock`, which is "Poll now"'s lock and feeds no secti
 | `ciFailures` | `run` rows (by app: the run's workflow file and head commit's `commit_paths`, Phase E) | webhook `workflow_run` (+ `fillFailedJob`); reconcile `runs` + `job_titles` arms |
 | `coverage`, `bundle` (CI); `todos` (Planning) | metrics `coverage` / `bundle_kb` / `todo_count` | a `canopy/*` commit status the target repo's CI posts — webhook `status`; reconcile `statuses` arm |
 | `activity` | PR closes + issue moves from `events`; webhook `push` rows, `review` rows, landed deploys | the captures above |
-| `usage` (Usage) | each environment's WEB parts' `hx_requests` / `hx_errors` summed (requests, error rate; covered intervals from `hosting_poll_state`) and `active_users_*` — on screen only the active users (on the environment's first web target) | cron `:40` — `pollPart`; cron `:00` — `pollSaplingMetrics` |
-| `product` (Usage) | metrics `sap_c_<key>_<24h\|7d\|30d>` / `sap_t_<key>` — whatever keys the app reports; contract v3's self-description is the `app_metrics:<env>` snapshot | cron `:00` — `pollSaplingMetrics` (the same response as active users) |
+| `usage` (Usage) | each environment's WEB parts' `hx_requests` / `hx_errors` summed (requests, error rate; covered intervals from `hosting_poll_state`) and `active_users_*` — on screen only the active users (on the environment's first web target) | cron `:40` — `pollPart`; cron `:00` — `pollMetricsEndpoint` |
+| `product` (Usage) | metrics `sap_c_<key>_<24h\|7d\|30d>` / `sap_t_<key>` — whatever keys the app reports; contract v3's self-description is the `app_metrics:<env>` snapshot | cron `:00` — `pollMetricsEndpoint` (the same response as active users) |
 | `providers` (Usage — the targets, the extra families and the Hosting section: `web/src/repo-usage.ts`, `web/src/repo-hosting.ts`) | every part of every environment, provider-neutral (Cloudflare and Railway like the rest): `hx_*` metrics (the extra families' `hx_outcome_*` / `hx_subrequests` / `hx_cpu_time_*` / `hx_wall_time_*` / `hx_d1_*` / `hx_cron_*` / `hx_r2_*` in one more read), `hosting_deploys`, `hosting_poll_state` | cron `:40` — `pollPart` per part |
 | `release` (Overview R3), `unseen.tags`, week `releases` | `releases` (0074): `readRelease` / `readTags` / `releaseWeekFigure`, `src/repo/releases.ts`; `since` / `waiting` from `repo_events` `push` / `pr` | webhook `release` / `create` (gate: `ingestRepoRelease`); reconcile `releases` arm |
 | `sprint`, `labels`, `contributors` (Planning) | live D1: the sprint a person marked `active` (the Roadmap's `sprintProgress`); open-issue snapshots; webhook pushes · merged PRs · `review` rows this week | none / webhook `issues` / `push`, `pull_request`, `pull_request_review`; reconcile `reviews` arm |
@@ -119,7 +119,7 @@ on. An org with no environment and no primary repository has no unit and costs n
 - **every tick** — `health`: `pingHealth`, 2 requests per (org, environment) — plus at most 3 redirect hops each —, no credential. Also two D1-only
   cross-org sweeps: `expireDueHandoffs` and `expireGifts` (a lapsed gifted plan moves to Free).
 - **`:00`, every hour** — `usage` and no other heavy job: per (org, environment) the app's own metrics
-  endpoint (`usageForEnv` → `pollSaplingMetrics`, 1 GET, `redirect: "manual"` so never a second hop), in a
+  endpoint (`usageForEnv` → `pollMetricsEndpoint`, 1 GET, `redirect: "manual"` so never a second hop), in a
   guarded arm and skipped entirely when THAT org has no `metrics_endpoint` token for that environment. With
   the tick's own pings that is **3 requests per environment** (`HEALTH_COST` 2 + `USAGE_COST` 1); worst case
   ≈ 16 s of wall clock per environment, all I/O wait. The cron ignores the outcomes (the poller logs its own
@@ -146,7 +146,11 @@ on. An org with no environment and no primary repository has no unit and costs n
   mark nothing: a session is about a live burst.
 
 **The budget.** One invocation may spend `CRON_SUBREQUEST_BUDGET` = **900** outbound requests (Workers Paid
-allows 1,000 an invocation; D1 does not count) and `CRON_WALL_BUDGET_MS` = 8 minutes of wall clock. `health`
+allows 1,000 an invocation; D1 does not count) and `CRON_WALL_BUDGET_MS` = 8 minutes of wall clock. A deployment on
+another Workers plan sets its own with the var `TROV_CRON_SUBREQUEST_BUDGET` (`cronSubrequestBudget`,
+`src/repo/dispatch.ts`; a whole number from 10 up, anything else reads as 900): **45** on Workers Free, whose limit is
+50 — fewer environments are then served per tick and the rotation takes longer, nothing else changes. "Poll now"'s
+`SUBREQUEST_CAP` below is not affected by it. `health`
 goes first and, on a tick that also has a heavy job, may use at most HALF, so neither starves the other. A
 unit is started only while its worst-case cost still fits, what it really spent is counted through the
 budget's own `fetch`, and each job resumes after the unit its previous invocation stopped at (`cron_cursor`)
@@ -530,7 +534,7 @@ silent for longer reads "not connected" per metric again while the section-level
 says `empty` — whose copy is "No current usage reading — the hourly polls have gone quiet." Tests:
 `test/repo-dashboard.usage.test.ts`.
 
-**Active users come from Sapling's own backend** — the one number Trov CANNOT compute. `pollSaplingMetrics`
+**Active users come from Sapling's own backend** — the one number Trov CANNOT compute. `pollMetricsEndpoint`
 sends `GET {cfg.apiUrl}/api/internal/metrics` with `Authorization: Bearer <token>` — the org's
 `metrics_endpoint` secret stored for that environment (set from a part's editor — opened from Org settings ›
 Repositories › a repo › Apps, or Hosting's checklist — since repo-setups Phase 0) —
@@ -539,7 +543,7 @@ Repositories › a repo › Apps, or Hosting's checklist — since repo-setups P
 trailing slashes are normalised, and `redirect: "manual"` + "only a 200 is an answer" means a 3xx is a
 failure, never a hop that carries the header elsewhere. The token, headers and request init are never logged
 — only `cfg.key` and a short message, scrubbed BEFORE it is cut, quoting ≤ 80 characters of a refused body.
-**Validation is the whole response or nothing** (`saplingActiveUsers`): each window a non-negative INTEGER ≤
+**Validation is the whole response or nothing** (`endpointActiveUsers`): each window a non-negative INTEGER ≤
 10,000,000 AND `24h ≤ 7d ≤ 30d`, else NOTHING is written for that environment that tick. Stored as hourly
 `active_users_24h` / `_7d` / `_30d` (`part = ''`), `at` = the CURRENT hour's floor with NO lag — a
 point-in-time GAUGE is whole the moment it is read; `INSERT OR IGNORE` keeps the first reading of each hour.
@@ -553,7 +557,7 @@ current users reading makes `usage` `ok` on its own; readings all gone stale lea
 
 **Product metrics ride that SAME response** (contract v2,
 `docs/superpowers/specs/2026-09-21-sapling-product-metrics.md`): optional `counts` (windowed `{24h,7d,30d}`
-integers) and `totals` (point-in-time integers). `saplingProductMetrics` (`src/repo/poll.ts`, pure) validates
+integers) and `totals` (point-in-time integers). `endpointProductMetrics` (`src/repo/poll.ts`, pure) validates
 them **per key** — key `^[a-z][a-z0-9_]{0,39}$`, JSON integers `0..1e12`, a count's windows exactly three and
 nesting; a section that is not an object or holds more than 48 / 24 keys is ignored whole — reading OWN keys
 only into prototype-less objects. Trov is **generic over keys**: every valid key is stored, as

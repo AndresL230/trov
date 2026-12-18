@@ -2,7 +2,7 @@
  * Product metrics (contract v2) — the PROJECTION side.
  *
  * `getRepoDashboard`'s `product` section, read back from the `sap_c_*` /
- * `sap_t_*` gauges `pollSaplingMetrics` stores: per environment, `counts`
+ * `sap_t_*` gauges `pollMetricsEndpoint` stores: per environment, `counts`
  * grouped (Growth / Learning activity / … / Other) with one figure per range,
  * `totals` on their own. Never guessed: a figure shows only while its latest
  * reading is ≤ 3 hours old; the trend is the 00:00 UTC readings of the last 30
@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { env } from "cloudflare:test";
-import { pollSaplingMetrics } from "../src/repo/poll";
+import { pollMetricsEndpoint } from "../src/repo/poll";
 import { putMetrics } from "../src/repo/store";
 import { productKeyInfo } from "../src/repo/product";
 import { getRepoDashboard, emptyRepoDashboard } from "../src/tools/repo";
@@ -243,7 +243,7 @@ describe("getRepoDashboard — product metrics", () => {
 
   it("what the poller writes is what the screen reads", async () => {
     const body = { active_users: { "24h": 6, "7d": 9, "30d": 9 }, counts: { signups: { "24h": 3, "7d": 21, "30d": 96 }, new_thing: { "24h": 1, "7d": 1, "30d": 2 } }, totals: { users: 1204 } };
-    await pollSaplingMetrics(systemCtx(), "s3cret", [ENVS[0]], NOW, (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch);
+    await pollMetricsEndpoint(systemCtx(), "s3cret", [ENVS[0]], NOW, (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch);
     const [staging] = await product();
     expect(staging.groups.map((g) => [g.id, g.metrics.map((m) => [m.key, m.values["7d"]])])).toEqual([["growth", [["signups", "21"]]], ["other", [["new_thing", "1"]]]]);
     expect(staging.totals.map((t) => [t.key, t.value])).toEqual([["users", "1.2K"]]);

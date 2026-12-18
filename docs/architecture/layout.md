@@ -86,7 +86,7 @@
   non-decisive-conclusion policy at `foldResult`/`checkState`), `github.ts` (GitHub reads with the token its caller resolved for the org —
   `ghJson` / `ghGraphql`, `reconcileRepo` with its drift and branches arms, `refreshDrift`, `fillFailedJob` —
   never on the render path), `poll.ts` (the two scheduled pulls, neither of which may throw: `pingHealth` every
-  tick, and the hourly usage poller `pollSaplingMetrics`, returning a `PollOutcome` per environment — a host's
+  tick, and the hourly usage poller `pollMetricsEndpoint`, returning a `PollOutcome` per environment — a host's
   usage is the hosting providers', `src/hosting/`), and `cron.ts`
   (`handleRepoCron` — the repo trigger's one dispatcher, ONE heavy job per invocation, each job run for every
   org by ROTATION (`dispatch.ts`: units, budget, `cron_cursor`), the subrequest budget stated at the
