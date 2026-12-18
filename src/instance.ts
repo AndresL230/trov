@@ -1,0 +1,105 @@
+// THIS deployment's own identity, from its vars (docs/architecture/env.md › This instance): is it a self-hosted
+// copy, what is its public origin, where is its source, who runs it, which address it sends from. Every Worker
+// surface that names one of these asks here, and each falls back to the hosted service's value (trov.dev,
+// shared/instance-config.ts `HOSTED_INSTANCE_CONFIG`), so a deployment that sets none of the vars answers
+// exactly as trov.dev always has.
+//
+// Nothing here reads a secret's VALUE: a sign-in provider is reported configured or not, never its id. Nothing
+// here imports billing, AI or the GitHub App, so src/mcp.ts may import it (test/secrets.mcp.test.ts).
+import type { Env } from "./env";
+import { SITE_ORIGIN } from "@shared/site-pages";
+import { LEGAL_ENTITY, SOURCE_PATH, TROV_SOURCE_REPO } from "@shared/legal-core";
+import { PLATFORM_FROM_ADDRESS, PLATFORM_SENDER_NAME } from "@shared/sender";
+import type { InstanceConfig } from "@shared/instance-config";
+
+export type InstanceEnv = Pick<Env,
+  "TROV_SELF_HOSTED" | "PUBLIC_ORIGIN" | "TROV_SOURCE_REPO" | "LEGAL_ENTITY" | "MAIL_FROM" | "SUPPORT_NOTIFY_EMAIL"
+  | "GITHUB_CLIENT_ID" | "GITHUB_CLIENT_SECRET" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "TROV_SIGNUP_ALLOW" | "SANDBOX">;
+
+/** `TROV_SELF_HOSTED`: on for "true" (any case, spaces trimmed) and nothing else, so a typo is the hosted default. */
+export const selfHosted = (env: Pick<Env, "TROV_SELF_HOSTED">): boolean => (env.TROV_SELF_HOSTED ?? "").trim().toLowerCase() === "true";
+
+/** An http(s) origin from a var, no trailing slash, or null for an empty or malformed one. */
+function originOf(v: string | undefined): string | null {
+  if (!v || !v.trim()) return null;
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === "https:" || u.protocol === "http:" ? u.origin : null;
+  } catch { return null; }
+}
+
+/** The instance's public origin: `PUBLIC_ORIGIN`, else `fallback` (a request's own origin), else trov.dev's. */
+export const publicOrigin = (env: Pick<Env, "PUBLIC_ORIGIN">, fallback?: string | null): string =>
+  originOf(env.PUBLIC_ORIGIN) ?? originOf(fallback ?? undefined) ?? SITE_ORIGIN;
+
+/** An http(s) URL from a var with no trailing slash, or null. */
+function urlOf(v: string | undefined): string | null {
+  if (!v || !v.trim()) return null;
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString().replace(/\/+$/, "") : null;
+  } catch { return null; }
+}
+
+/** The repository this instance is built from (AGPL-3.0 §13): `TROV_SOURCE_REPO`, else the upstream one. */
+export const sourceRepo = (env: Pick<Env, "TROV_SOURCE_REPO">): string => urlOf(env.TROV_SOURCE_REPO) ?? TROV_SOURCE_REPO;
+
+/** Where a connecting client is told the source is. Unset: the instance's own `/source` (the build's redirect to the
+ *  deployed commit, as trov.dev). Set: that repository itself, since a fork's build may still redirect `/source`
+ *  upstream. */
+export const sourceLink = (env: Pick<Env, "TROV_SOURCE_REPO">, origin: string): string =>
+  urlOf(env.TROV_SOURCE_REPO) ?? `${origin}${SOURCE_PATH}`;
+
+/** Who runs the instance: `LEGAL_ENTITY`, else the hosted service's company, except on a self-hosted instance,
+ *  which names nobody it did not set (null). */
+export function legalEntity(env: Pick<Env, "LEGAL_ENTITY" | "TROV_SELF_HOSTED">): string | null {
+  const v = (env.LEGAL_ENTITY ?? "").trim();
+  if (v) return v;
+  return selfHosted(env) ? null : LEGAL_ENTITY;
+}
+
+const EMAIL = /^[^\s<>@",;:]+@[^\s<>@",;:]+\.[^\s<>@",;:]+$/;
+
+/** The address mail is sent from: `MAIL_FROM` (a bare address; a `Name <addr>` value gives its address), else
+ *  hello@trov.dev. A value that is not an address is ignored. The display NAME is still the org's setting
+ *  (src/notifications/resend.ts `platformFrom`). */
+export function mailFromAddress(env: Pick<Env, "MAIL_FROM">): string {
+  const raw = (env.MAIL_FROM ?? "").trim();
+  const m = raw.match(/<([^>]+)>/);
+  const addr = (m ? m[1] : raw).trim();
+  return EMAIL.test(addr) ? addr : PLATFORM_FROM_ADDRESS;
+}
+
+/** The platform's own From header (mail that belongs to no org): `Trov <address>`. */
+export const platformFromHeader = (env: Pick<Env, "MAIL_FROM">): string => `${PLATFORM_SENDER_NAME} <${mailFromAddress(env)}>`;
+
+/** Where a person writes to (the billing notice, the support form's fallback): `SUPPORT_NOTIFY_EMAIL`, else the
+ *  sending address. On trov.dev both are hello@trov.dev. */
+export function contactEmail(env: Pick<Env, "SUPPORT_NOTIFY_EMAIL" | "MAIL_FROM">): string {
+  const s = (env.SUPPORT_NOTIFY_EMAIL ?? "").trim();
+  return EMAIL.test(s) ? s : mailFromAddress(env);
+}
+
+/** Which sign-in providers work: both halves of the client must be set. */
+export function signInProviders(env: Pick<Env, "GITHUB_CLIENT_ID" | "GITHUB_CLIENT_SECRET" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">): { github: boolean; google: boolean } {
+  return {
+    github: !!env.GITHUB_CLIENT_ID?.trim() && !!env.GITHUB_CLIENT_SECRET?.trim(),
+    google: !!env.GOOGLE_CLIENT_ID?.trim() && !!env.GOOGLE_CLIENT_SECRET?.trim(),
+  };
+}
+
+/** `GET /api/instance` (src/routes.ts). `billing` is the caller's (src/billing/config.ts is the only reader of the
+ *  Stripe vars); `requestOrigin` is the fallback for an unset `PUBLIC_ORIGIN`. */
+export function instanceConfig(env: InstanceEnv, o: { billing: boolean; requestOrigin: string }): InstanceConfig {
+  return {
+    selfHosted: selfHosted(env),
+    signIn: signInProviders(env),
+    signup: (env.TROV_SIGNUP_ALLOW ?? "").trim() ? "restricted" : "open",
+    billing: o.billing,
+    sandboxes: !!env.SANDBOX,
+    publicOrigin: publicOrigin(env, o.requestOrigin),
+    sourceRepo: sourceRepo(env),
+    legalEntity: legalEntity(env),
+    contactEmail: contactEmail(env),
+  };
+}

@@ -4,6 +4,7 @@
 import type { Env } from "../env";
 import { orgLive } from "./suspension";
 import { orgActive } from "./archive";
+import { selfHosted } from "../instance";
 
 /** The D1 binding's type, for `Env` — the one place outside this directory that has to name it. */
 export type Database = D1Database;
@@ -50,6 +51,10 @@ export const kekOf = (ctx: TenantContext): Pick<Env, "TROV_KEK" | "TROV_KEK_PREV
  *  surface (src/plans/gate.ts `aiShown`; docs/architecture/ai.md › The read rule): no key reads exactly like the
  *  org's switch off. MCP's reads reach it, and it hands them that one bit and nothing else. */
 export const aiKeySet = (ctx: TenantContext): boolean => !!ctx[ENV].ANTHROPIC_API_KEY;
+
+/** Whether this deployment is a self-hosted copy (`TROV_SELF_HOSTED`, src/instance.ts) — a BOOLEAN, never the Env —
+ *  for the plan read (src/plans/state.ts `planOf`): on one, every org's plan reads as Enterprise. */
+export const selfHostedOf = (ctx: TenantContext | PlatformContext): boolean => selfHosted(ctx[ENV]);
 
 // A context holds the Env and reads `env.DB` at each use, as the code it replaces did: building one
 // costs nothing and cannot throw, so a broken binding still fails inside the caller's own guarded read.

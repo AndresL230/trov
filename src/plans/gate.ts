@@ -6,7 +6,7 @@
 // current use and throws `PlanLimitError` when shared/plans.ts `planRefusal` says no. A CAPABILITY a plan
 // may not include is the other question, `requireFeature(ctx, feature)` — `PlanFeatureError` when no.
 import { type TenantContext, first, run } from "../data/sql";
-import { aiKeySet } from "../data/context";
+import { aiKeySet, selfHostedOf } from "../data/context";
 import { FREE_PLAN, LIMIT_KEYS, monthStartDay, planRefusal, overLimits, planDef, planFeatureRefusal, resolveEntitlements, type FeatureKey, type LimitKey, type OrgPlanView } from "@shared/plans";
 import { AI_RUN_METRIC_GLOB, METRIC_AI_CHAT, METRIC_AI_SUGGEST, METRIC_SUMMARY } from "../data/meter";
 import { PLAN_COLS, PlanFeatureError, PlanLimitError, assertWithinPlan, planOf, type OrgPlan, type OrgPlanRow } from "./state";
@@ -17,7 +17,7 @@ export type TenantLimit = Exclude<LimitKey, "seats">;
 
 /** The org's plan, read through the caller's context (`orgs` is global: the row is the context's own org). */
 export async function planFor(ctx: TenantContext): Promise<OrgPlan> {
-  return planOf(await first<OrgPlanRow>(ctx, `SELECT ${PLAN_COLS} FROM orgs WHERE id = ?`, ctx.orgId));
+  return planOf(await first<OrgPlanRow>(ctx, `SELECT ${PLAN_COLS} FROM orgs WHERE id = ?`, ctx.orgId), undefined, { selfHosted: selfHostedOf(ctx) });
 }
 
 /** How long a `sandbox_create`'s reservation counts (0092_sandbox_reservations). A create asks Daytona and has its
@@ -85,7 +85,7 @@ export const summariesUsed = (ctx: TenantContext, now: Date = new Date()): Promi
 export async function planAndSummaries(ctx: TenantContext, now: Date = new Date()): Promise<{ plan: OrgPlan; enabled: boolean; used: number }> {
   const row = await first<OrgPlanRow & { ai_automation: number; used: number }>(ctx,
     `SELECT ${PLAN_COLS}, ai_automation, (${SUMMARIES_USED}) AS used FROM orgs WHERE id = ?1`, ctx.orgId, monthStartDay(now));
-  return { plan: planOf(row), enabled: !!row && Number(row.ai_automation) !== 0, used: Number(row?.used ?? 0) };
+  return { plan: planOf(row, undefined, { selfHosted: selfHostedOf(ctx) }), enabled: !!row && Number(row.ai_automation) !== 0, used: Number(row?.used ?? 0) };
 }
 
 /** `ai_run:*` since the 1st — the same range read, for the AI pass's allowance. */
@@ -100,7 +100,7 @@ export const aiRunsUsed = (ctx: TenantContext, now: Date = new Date()): Promise<
 export async function planAndAiRuns(ctx: TenantContext, now: Date = new Date()): Promise<{ plan: OrgPlan; enabled: boolean; used: number }> {
   const row = await first<OrgPlanRow & { ai_automation: number; used: number }>(ctx,
     `SELECT ${PLAN_COLS}, ai_automation, (${AI_RUNS_USED}) AS used FROM orgs WHERE id = ?1`, ctx.orgId, monthStartDay(now));
-  return { plan: planOf(row), enabled: !!row && Number(row.ai_automation) !== 0, used: Number(row?.used ?? 0) };
+  return { plan: planOf(row, undefined, { selfHosted: selfHostedOf(ctx) }), enabled: !!row && Number(row.ai_automation) !== 0, used: Number(row?.used ?? 0) };
 }
 
 /** What THE read rule answers for one org (`aiShown`). `shown` false = every computed AI field is ABSENT (never an
@@ -150,7 +150,7 @@ export async function planAndAiSettings(ctx: TenantContext, now: Date = new Date
        FROM orgs WHERE id = ?1`, ctx.orgId, monthStartDay(now));
   const n = (v: unknown): number => Number(v ?? 0);
   return {
-    plan: planOf(row), enabled: !!row && n(row.ai_automation) !== 0, chatAuto: !!row && n(row.ai_chat_auto) !== 0,
+    plan: planOf(row, undefined, { selfHosted: selfHostedOf(ctx) }), enabled: !!row && n(row.ai_automation) !== 0, chatAuto: !!row && n(row.ai_chat_auto) !== 0,
     chatGithub: !!row && n(row.ai_chat_github) !== 0,
     used: { ai_summaries: n(row?.s), ai_runs: n(row?.r), jev_checks: n(row?.j), ai_chat: n(row?.c) },
   };

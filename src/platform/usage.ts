@@ -16,6 +16,8 @@ import {
 import { acceptRate, type AiKindRate, type AiUsage } from "@shared/ai-core";
 import { orgLogoSrc, type OrgUsage, type PlatformUsageResponse, type UsageActivity, type UsageCreated, type UsageDay, type UsageSizes, type UsageSummaries } from "@shared/orgs";
 import { monthStartDay, resolveEntitlements, storedOverrides } from "@shared/plans";
+import { SELF_HOSTED_PLAN } from "../plans/state";
+import { selfHostedOf } from "../data/context";
 
 export const USAGE_DEFAULT_DAYS = 30;
 export const USAGE_MAX_DAYS = USAGE_RETENTION_DAYS;
@@ -172,8 +174,9 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
   const created = new Map(createdKeys.map((k, i) => [k, byOrg(rows<N>(8 + sizeKeys.length + i))]));
   const tail = 8 + sizeKeys.length + createdKeys.length;
   const monthUsed = byOrg(rows<N>(tail));
+  const selfHosted = selfHostedOf(p); // every org reads as Enterprise there (src/plans/state.ts `planOf`)
   const caps = new Map(rows<{ org_id: string; plan: string; plan_overrides: string }>(tail + 1)
-    .map((r) => [r.org_id, resolveEntitlements(r.plan, storedOverrides(r.plan_overrides)).ai_summaries]));
+    .map((r) => [r.org_id, resolveEntitlements(selfHosted ? SELF_HOSTED_PLAN : r.plan, storedOverrides(r.plan_overrides)).ai_summaries]));
   const kindRates = aiKindRates(rows<{ kind: string; state: string; n: number }>(tail + 2));
 
   const out: OrgUsage[] = orgs.map((o) => {

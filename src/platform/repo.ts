@@ -10,7 +10,8 @@ import {
 } from "../orgs/repo";
 import { orgLogoSrc } from "@shared/orgs";
 import { resolveEntitlements, storedOverrides, planDef, PLAN_STATUSES, PLAN_SOURCES, type PlatformOrgPlan } from "@shared/plans";
-import { seatGate, SEAT_FREE, cleanPlan, cleanOverrides } from "../plans/state";
+import { seatGate, SEAT_FREE, cleanPlan, cleanOverrides, SELF_HOSTED_PLAN } from "../plans/state";
+import { selfHostedOf } from "../data/context";
 import type {
   AdminAssignment, PlatformAdmin, PlatformAuditRow, PlatformOrgMember, PlatformOrgOwner, PlatformOrgRow, OrgInvite,
 } from "@shared/orgs";
@@ -137,20 +138,21 @@ type ListedOrg = OrgRow & {
   plan: string; plan_overrides: string; plan_source: string | null; plan_status: string; plan_gift_until: string | null;
 };
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : null);
-/** The org's plan beside its row (0044_plans): what it is on, its limits, and the seats it uses. */
-const planOfRow = (o: ListedOrg, members: number, invites: number): PlatformOrgPlan => {
-  const plan = planDef(o.plan).id, overrides = storedOverrides(o.plan_overrides);
-  return { plan, overrides, status: oneOf(PLAN_STATUSES, o.plan_status) ?? "active", source: oneOf(PLAN_SOURCES, o.plan_source), entitlements: resolveEntitlements(plan, overrides), seats_used: members + invites,
+/** The org's plan beside its row (0044_plans): what it is on, its limits, and the seats it uses. On a self-hosted
+ *  instance, the plan every gate reads (Enterprise, active, no gift: src/plans/state.ts `planOf`). */
+const planOfRow = (o: ListedOrg, members: number, invites: number, selfHosted: boolean): PlatformOrgPlan => {
+  const plan = selfHosted ? SELF_HOSTED_PLAN : planDef(o.plan).id, overrides = storedOverrides(o.plan_overrides);
+  return { plan, overrides, status: selfHosted ? "active" : oneOf(PLAN_STATUSES, o.plan_status) ?? "active", source: oneOf(PLAN_SOURCES, o.plan_source), entitlements: resolveEntitlements(plan, overrides), seats_used: members + invites,
     // A gift (0048_plan_gifts): the plan ends by itself at `until` and the org moves to Free.
-    gift: o.plan_gift_until ? { until: o.plan_gift_until } : null,
+    gift: o.plan_gift_until && !selfHosted ? { until: o.plan_gift_until } : null,
   };
 };
 
-const toRow = (o: ListedOrg, x: { owners: PlatformOrgOwner[]; members: number; invites: number; last: string | null; github: string | null }): PlatformOrgRow => ({
+const toRow = (o: ListedOrg, x: { owners: PlatformOrgOwner[]; members: number; invites: number; last: string | null; github: string | null; selfHosted: boolean }): PlatformOrgRow => ({
   slug: o.slug, name: o.name, logo_url: orgLogoSrc(o), status: o.suspended_at ? "suspended" : o.archived_at ? "archived" : "active", created_at: o.created_at, created_by: o.created_by,
   suspended_at: o.suspended_at, suspended_by: o.suspended_by, archived_at: o.archived_at, archived_by: o.archived_by,
   owners: x.owners, member_count: x.members, pending_invites: x.invites, last_activity_at: x.last, github_account: x.github,
-  plan: planOfRow(o, x.members, x.invites),
+  plan: planOfRow(o, x.members, x.invites, x.selfHosted),
 });
 
 /** Every org, suspended ones included, newest first. `slug` narrows to one. */
@@ -168,12 +170,13 @@ export async function listPlatformOrgs(p: PlatformContext, slug?: string): Promi
     all<{ org_id: string; account_login: string }>(p, `SELECT org_id, account_login FROM org_github_installations WHERE removed_at IS NULL`),
   ]);
   const count = (rows: { org_id: string; n: number }[], id: string) => rows.find((r) => r.org_id === id)?.n ?? 0;
+  const selfHosted = selfHostedOf(p);
   return orgs.map((o) => ({
     id: o.id,
     ...toRow(o, {
       owners: owners.filter((r) => r.org_id === o.id).map(({ handle, name }) => ({ handle, name })),
       members: count(members, o.id), invites: count(invites, o.id), last: last.find((r) => r.org_id === o.id)?.at ?? null,
-      github: github.find((r) => r.org_id === o.id)?.account_login ?? null,
+      github: github.find((r) => r.org_id === o.id)?.account_login ?? null, selfHosted,
     }),
   }));
 }
