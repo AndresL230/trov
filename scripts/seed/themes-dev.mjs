@@ -5,7 +5,7 @@
 // the shared seed — never part of the test reset. Times are relative to the clock at seed time.
 //
 // The themes belong to the org's PRIMARY repository; when the seed org has none (the reset clears org_repos), the
-// repository its events came from (`SaplingLearn/sapling`) is made primary.
+// repository its events came from (`Mossgrove/mossgrove`) is made primary.
 
 const q = (v) => (v === null || v === undefined ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
 const DAY_MS = 86_400_000;
@@ -17,15 +17,15 @@ export function themesDevStatements(fx, now = new Date()) {
   const s = [];
   const iso = (daysAgo) => new Date(now.getTime() - daysAgo * DAY_MS).toISOString();
   s.push(`INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by)
-    SELECT 'hook_saplinglearn_sapling', '${ORG}', 'SaplingLearn/sapling', 1, ${q(iso(90))}, 'seed'
+    SELECT 'hook_saplinglearn_sapling', '${ORG}', 'Mossgrove/mossgrove', 1, ${q(iso(90))}, 'seed'
     WHERE NOT EXISTS (SELECT 1 FROM org_repos WHERE org_id = '${ORG}' AND is_primary = 1)`);
 
   for (const p of fx.prs ?? []) {
     const at = iso(p.days_ago);
     const key = `gh:pr:${p.number}:merged`;
-    const raw = { pr: { number: p.number, title: p.title, html_url: `https://github.com/AndresL230/trov/pull/${p.number}`, merged: true, merged_at: at, base: { ref: "main" }, user: { login: "AndresL230" } } };
+    const raw = { pr: { number: p.number, title: p.title, html_url: `https://github.com/AndresL230/trov/pull/${p.number}`, merged: true, merged_at: at, base: { ref: "main" }, user: { login: "AnyaL512" } } };
     s.push(`INSERT OR IGNORE INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-      VALUES ('${ORG}', ${q(key)}, 'pr_merged', ${Number(p.number)}, 'AndresL230', ${q(JSON.stringify(raw))}, 'backfill', ${q(at)}, ${q(at)}, 'github-webhook')`);
+      VALUES ('${ORG}', ${q(key)}, 'pr_merged', ${Number(p.number)}, 'AnyaL512', ${q(JSON.stringify(raw))}, 'backfill', ${q(at)}, ${q(at)}, 'github-webhook')`);
     s.push(`INSERT OR REPLACE INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what, why, impact)
       VALUES ('${ORG}', ${q(key)}, ${Number(p.number)}, 'claude-haiku-5-5', ${q(at)}, ${q(p.title)}, ${q(p.what)}, NULL, NULL)`);
   }
@@ -34,7 +34,7 @@ export function themesDevStatements(fx, now = new Date()) {
     const proposed = t.status === "proposed";
     s.push(`INSERT INTO repo_themes (org_id, repo, name, description, color_key, status, position, seed_prs, model, prompt_version, created_by, created_at, decided_by, decided_at)
       SELECT '${ORG}', ${REPO_SQL}, ${q(t.name)}, ${q(t.description)}, ${q(t.color)}, ${q(t.status)}, ${i}, ${q(JSON.stringify(t.seed_prs ?? []))},
-             'claude-haiku-5-5', 'propose-1', 'trov', ${q(iso(proposed ? 2 : 60))}, ${proposed ? "NULL" : "'AndresL230'"}, ${proposed ? "NULL" : q(iso(59))}`);
+             'claude-haiku-5-5', 'propose-1', 'trov', ${q(iso(proposed ? 2 : 60))}, ${proposed ? "NULL" : "'AnyaL512'"}, ${proposed ? "NULL" : q(iso(59))}`);
     if (proposed) {
       s.push(`INSERT INTO ai_suggestions (org_id, item_type, item_ref, kind, value_json, confidence, reason, cites_json, model, prompt_version, state, created_at)
         SELECT '${ORG}', 'theme', ${REPO_SQL} || '#' || ${themeId(t.name)}, 'themes.propose', ${q(JSON.stringify({ name: t.name, description: t.description }))},

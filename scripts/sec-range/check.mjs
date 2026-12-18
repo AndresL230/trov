@@ -142,7 +142,7 @@ for (const who of ["outsider", "rival_member"]) {
   const left = await mcp(tokenOf("removed", V), "tools/list");
   record("oracle", "a token whose person is no longer a member is refused (the leftover token)", left.status === 401, `status ${left.status}`);
   const two = await tool(tokenOf("victim_admin", orgs.team), "list_tickets", { org: V });
-  record("oracle", "a person in two orgs: the token minted for one org does not read the other", !leaks(two.raw), "the SaplingLearn token returned Northwind's canary");
+  record("oracle", "a person in two orgs: the token minted for one org does not read the other", !leaks(two.raw), "the Mossgrove token returned Northwind's canary");
 }
 
 // ── oracles: sandboxes, across the two Workers ───────────────────────────────────────────────────────────────

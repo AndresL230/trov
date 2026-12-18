@@ -5,15 +5,15 @@
 // 30 minutes reads as stale by design.
 //
 // Fixtures (all data obviously fake: test- prefixes, example.com / example.test URLs, made-up shas):
-//   sapling-live   org_saplinglearn — repo SaplingLearn/sapling; Staging (main) + Production (production); apps
+//   mossgrove-live   org_saplinglearn — repo Mossgrove/mossgrove; Staging (main) + Production (production); apps
 //                  frontend (Worker, Cloudflare) and backend (Service, Railway) in both; deploys incl. a failed
 //                  Production backend deploy with a reason and a rolled-back Production frontend deploy; a preview on
 //                  an open PR; fresh health; passing checks; Cloudflare connected org-wide; Railway NOT connected,
-//                  with two old per-environment project tokens (leftovers). Owner AndresL230, member meilin.
+//                  with two old per-environment project tokens (leftovers). Owner AnyaL512, member melina.
 //   new-org-found  org_b (Acme) — repo acme/new-thing, no environment, no app; a scan with 3 pending suggestions and a
-//                  seen Vercel deployment name → the Overview opens on the found-apps card (R1). AndresL230 is admin.
+//                  seen Vercel deployment name → the Overview opens on the found-apps card (R1). AnyaL512 is admin.
 //   unseen-org     org_test_unseen ("Test Unseen", slug test-unseen) — repo acme/mobile, a scan that found nothing,
-//                  tags read → the "Trov does not see deploys" card (R2). AndresL230 is owner.
+//                  tags read → the "Trov does not see deploys" card (R2). AnyaL512 is owner.
 //
 // The secrets are DUMMY rows (metadata only — never a real token, never decryptable): Trov reads only their
 // presence / scope for status, so nothing here may be "tested" against a real host.
@@ -46,7 +46,7 @@ const row = (table, obj) => {
 };
 
 const SAP = "org_saplinglearn", ACME = "org_b", UNSEEN = "org_test_unseen";
-const S_REPO = "SaplingLearn/sapling", A_REPO = "acme/new-thing", U_REPO = "acme/mobile";
+const S_REPO = "Mossgrove/mossgrove", A_REPO = "acme/new-thing", U_REPO = "acme/mobile";
 const sha = (n) => (n.repeat(40)).slice(0, 40);
 const SHA = { a: "3e9a1f2" + sha("a").slice(7), b: "b4c21de" + sha("b").slice(7), c: "c41e7d9" + sha("c").slice(7), d: "d94ea08" + sha("d").slice(7), e: "e07b3a2" + sha("e").slice(7), f: "71f0e3a" + sha("f").slice(7) };
 
@@ -62,33 +62,33 @@ for (const org of [SAP, ACME, UNSEEN]) {
   s.push(`DELETE FROM org_repos WHERE org_id = ${q(org)}`);
 }
 s.push(`DELETE FROM memberships WHERE org_id = ${q(UNSEEN)}`);
-s.push(`DELETE FROM memberships WHERE org_id = ${q(ACME)} AND user_id = 'AndresL230'`);
+s.push(`DELETE FROM memberships WHERE org_id = ${q(ACME)} AND user_id = 'AnyaL512'`);
 
 // ── orgs, memberships, keys ─────────────────────────────────────────────────────────────────────────────────────
 // The org row stays across runs (other tables point at it); only its content is reset.
-s.push(row("orgs", { id: UNSEEN, slug: "test-unseen", name: "Test Unseen", created_at: ago(2 * DAY), created_by: "AndresL230", plan: "enterprise" }).replace(/^INSERT INTO/, "INSERT OR IGNORE INTO"));
-s.push(row("memberships", { org_id: UNSEEN, user_id: "AndresL230", role: "owner", title: null, responsibilities: null, created_at: ago(2 * DAY), created_by: "AndresL230" }));
-s.push(row("memberships", { org_id: ACME, user_id: "AndresL230", role: "admin", title: null, responsibilities: null, created_at: ago(2 * DAY), created_by: "sanaok" }));
+s.push(row("orgs", { id: UNSEEN, slug: "test-unseen", name: "Test Unseen", created_at: ago(2 * DAY), created_by: "AnyaL512", plan: "enterprise" }).replace(/^INSERT INTO/, "INSERT OR IGNORE INTO"));
+s.push(row("memberships", { org_id: UNSEEN, user_id: "AnyaL512", role: "owner", title: null, responsibilities: null, created_at: ago(2 * DAY), created_by: "AnyaL512" }));
+s.push(row("memberships", { org_id: ACME, user_id: "AnyaL512", role: "admin", title: null, responsibilities: null, created_at: ago(2 * DAY), created_by: "sanneo" }));
 for (const org of [SAP, ACME, UNSEEN]) s.push(`INSERT OR IGNORE INTO org_keys (org_id, key_version, wrapped_key, wrap_iv, kek_fingerprint, created_at) VALUES (${q(org)}, 1, 'test-not-a-key', 'test-iv', 'test-e2e', ${q(ago(DAY))})`);
 
 // ── repositories ────────────────────────────────────────────────────────────────────────────────────────────────
-s.push(row("org_repos", { id: "hook_test_sapling", org_id: SAP, repo_full_name: S_REPO, is_primary: 1, created_at: ago(30 * DAY), created_by: "AndresL230" }));
-s.push(row("org_repos", { id: "hook_test_acme", org_id: ACME, repo_full_name: A_REPO, is_primary: 1, created_at: ago(DAY), created_by: "sanaok" }));
-s.push(row("org_repos", { id: "hook_test_unseen", org_id: UNSEEN, repo_full_name: U_REPO, is_primary: 1, created_at: ago(DAY), created_by: "AndresL230" }));
+s.push(row("org_repos", { id: "hook_test_mossgrove", org_id: SAP, repo_full_name: S_REPO, is_primary: 1, created_at: ago(30 * DAY), created_by: "AnyaL512" }));
+s.push(row("org_repos", { id: "hook_test_acme", org_id: ACME, repo_full_name: A_REPO, is_primary: 1, created_at: ago(DAY), created_by: "sanneo" }));
+s.push(row("org_repos", { id: "hook_test_unseen", org_id: UNSEEN, repo_full_name: U_REPO, is_primary: 1, created_at: ago(DAY), created_by: "AnyaL512" }));
 
-// ── sapling-live: environments, apps, parts ─────────────────────────────────────────────────────────────────────
-const env = (key, position, label, branch, fe, api) => row("org_environments", { org_id: SAP, key, position, label, note: null, branch, frontend_url: fe, api_url: api, health_path: "/health", created_at: ago(30 * DAY), updated_at: ago(30 * DAY), updated_by: "AndresL230" });
+// ── mossgrove-live: environments, apps, parts ─────────────────────────────────────────────────────────────────────
+const env = (key, position, label, branch, fe, api) => row("org_environments", { org_id: SAP, key, position, label, note: null, branch, frontend_url: fe, api_url: api, health_path: "/health", created_at: ago(30 * DAY), updated_at: ago(30 * DAY), updated_by: "AnyaL512" });
 s.push(env("staging", 0, "Staging", "main", "https://staging.example.test", "https://api.staging.example.test"));
 s.push(env("production", 1, "Production", "production", "https://app.example.test", "https://api.example.test"));
 const app = (key, label, kind, position) => row("repo_apps", { org_id: SAP, key, repo: S_REPO, label, folder: "/", kind, watch: '["/"]', release_signal: null, source: "migrated", position, created_at: ago(DAY), created_by: "migration", updated_at: ago(DAY), updated_by: "migration" });
 s.push(app("frontend", "Frontend", "Worker", 0), app("backend", "Backend", "Service", 1));
-const part = (env_key, part_key, position, label, role, provider, settings) => row("org_environment_parts", { org_id: SAP, env_key, part_key, position, label, role, provider, settings: JSON.stringify(settings), created_at: ago(DAY), updated_at: ago(DAY), updated_by: "AndresL230" });
-s.push(part("staging", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "test-sapling-staging" }));
+const part = (env_key, part_key, position, label, role, provider, settings) => row("org_environment_parts", { org_id: SAP, env_key, part_key, position, label, role, provider, settings: JSON.stringify(settings), created_at: ago(DAY), updated_at: ago(DAY), updated_by: "AnyaL512" });
+s.push(part("staging", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "test-mossgrove-staging" }));
 s.push(part("staging", "backend", 1, "Backend", "service", "railway", { project_id: "test-project", environment_id: "test-env-staging", service_id: "test-service" }));
-s.push(part("production", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "test-sapling" }));
+s.push(part("production", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "test-mossgrove" }));
 s.push(part("production", "backend", 1, "Backend", "service", "railway", { project_id: "test-project", environment_id: "test-env-production", service_id: "test-service" }));
 
-// ── sapling-live: deploys ───────────────────────────────────────────────────────────────────────────────────────
+// ── mossgrove-live: deploys ───────────────────────────────────────────────────────────────────────────────────────
 let did = 0;
 const deploy = (o) => row("hosting_deploys", {
   org_id: SAP, env: o.env, part: o.part, provider: o.provider, deploy_id: `test-${++did}`, state: o.state, target: o.target ?? "production",
@@ -101,21 +101,21 @@ for (let i = 9; i >= 1; i--) s.push(deploy({ env: "staging", part: "frontend", p
 s.push(deploy({ env: "staging", part: "backend", provider: "railway", state: "ready", sha: SHA.d, branch: "main", by: "dev-raj", at: 21 * HOUR }));
 s.push(deploy({ env: "staging", part: "backend", provider: "railway", state: "ready", sha: SHA.a, branch: "main", by: "dev-raj", at: 28 * MIN }));
 // Production frontend: e07b3a2 shipped, then a rollback to c41e7d9.
-s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", sha: SHA.c, branch: "production", by: "andres", at: 2 * DAY }));
-s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", sha: SHA.e, branch: "production", by: "andres", at: 40 * MIN }));
-s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", sha: SHA.c, branch: "production", by: "andres", at: 8 * MIN, rolledBackFrom: SHA.e }));
+s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", sha: SHA.c, branch: "production", by: "anya", at: 2 * DAY }));
+s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", sha: SHA.e, branch: "production", by: "anya", at: 40 * MIN }));
+s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", sha: SHA.c, branch: "production", by: "anya", at: 8 * MIN, rolledBackFrom: SHA.e }));
 // Production backend: b4c21de serving, then a failed deploy with a reason.
-s.push(deploy({ env: "production", part: "backend", provider: "railway", state: "ready", sha: SHA.b, branch: "production", by: "jose-a", at: 2 * HOUR }));
-s.push(deploy({ env: "production", part: "backend", provider: "railway", state: "error", sha: SHA.f, branch: "production", by: "meilin", at: 12 * MIN, reason: "Build failed: test-e2e tsc found 2 errors", log: "https://example.test/test-logs/1" }));
+s.push(deploy({ env: "production", part: "backend", provider: "railway", state: "ready", sha: SHA.b, branch: "production", by: "joel-a", at: 2 * HOUR }));
+s.push(deploy({ env: "production", part: "backend", provider: "railway", state: "error", sha: SHA.f, branch: "production", by: "melina", at: 12 * MIN, reason: "Build failed: test-e2e tsc found 2 errors", log: "https://example.test/test-logs/1" }));
 // A preview of the frontend on the open PR's branch.
-s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", target: "preview", sha: sha("9"), branch: "test-repo-apps", by: "andres", at: 40 * MIN, url: "https://test-repo-apps.example.test" }));
+s.push(deploy({ env: "production", part: "frontend", provider: "cloudflare", state: "ready", target: "preview", sha: sha("9"), branch: "test-repo-apps", by: "anya", at: 40 * MIN, url: "https://test-repo-apps.example.test" }));
 // Poll state: every part polled a few minutes ago.
 for (const [e, p, prov] of [["staging", "frontend", "cloudflare"], ["staging", "backend", "railway"], ["production", "frontend", "cloudflare"], ["production", "backend", "railway"]]) {
   const ok = prov === "cloudflare";
   s.push(row("hosting_poll_state", { org_id: SAP, env: e, part: p, provider: prov, polled_at: ago(5 * MIN), status: ok ? "ok" : "skipped", detail: ok ? null : "no credential", last_ok_at: ok ? ago(5 * MIN) : null, covered_from: ok ? ago(3 * HOUR + 40 * MIN) : null, covered_to: ok ? ago(40 * MIN) : null, unavailable: "[]" }));
 }
 
-// ── sapling-live: health (fresh), checks, PRs ───────────────────────────────────────────────────────────────────
+// ── mossgrove-live: health (fresh), checks, PRs ───────────────────────────────────────────────────────────────────
 const tick = new Date(Math.floor((NOW - 3 * MIN) / (10 * MIN)) * 10 * MIN).toISOString();
 for (const [e, p, up, ms] of [["staging", "frontend", 1, 142], ["staging", "backend", 1, 88], ["production", "frontend", 1, 131], ["production", "backend", 1, 94]]) {
   s.push(row("repo_metrics", { org_id: SAP, metric: "health_up", env: e, part: p, value: up, at: tick }));
@@ -127,19 +127,19 @@ for (const [branch, head] of [["main", SHA.a], ["production", SHA.c]]) {
   s.push(event({ kind: "push", ref: branch, sha: head, by: "dev-raj", count: 1, at: 30 * MIN, raw: { before: sha("0") } }));
   for (let i = 0; i < 3; i++) s.push(event({ kind: "check", ref: branch, sha: head, number: 9000 + ev, name: `test-check-${i}`, state: "success", at: 25 * MIN, raw: { app: "github-actions", status: "completed" } }));
 }
-s.push(event({ kind: "pr", number: 318, state: "review", ref: "test-repo-apps", sha: sha("9"), by: "AndresL230", title: "test: Repo screen apps and targets", url: "https://example.test/pr/318", at: 40 * MIN, raw: { action: "opened", base: "main", draft: false, labels: [] } }));
+s.push(event({ kind: "pr", number: 318, state: "review", ref: "test-repo-apps", sha: sha("9"), by: "AnyaL512", title: "test: Repo screen apps and targets", url: "https://example.test/pr/318", at: 40 * MIN, raw: { action: "opened", base: "main", draft: false, labels: [] } }));
 s.push(event({ kind: "pr", number: 314, state: "merged", ref: "test-quiz-timer", sha: sha("8"), by: "dev-raj", title: "test: Quiz timer drifts when the tab is hidden", url: "https://example.test/pr/314", at: DAY, raw: { action: "closed", base: "main", draft: false, labels: [] } }));
 // Signals for the Apps tab's deploy-signal picker (A13): a Vercel deployment and a deploy workflow seen recently,
 // and one deployment last seen 40 days ago that must NOT be offered (the picker's window is 30 days).
-for (let i = 0; i < 3; i++) s.push(event({ kind: "deploy", sha: SHA.a, ref: SHA.a, number: 8100 + i, state: "success", name: "Production – sapling-docs", by: "vercel[bot]", title: "Deployment has completed", url: "https://example.test/vercel/docs", at: (i + 1) * 5 * HOUR, raw: { signal: "deployment", environment: "Production – sapling-docs" } }));
+for (let i = 0; i < 3; i++) s.push(event({ kind: "deploy", sha: SHA.a, ref: SHA.a, number: 8100 + i, state: "success", name: "Production – mossgrove-docs", by: "vercel[bot]", title: "Deployment has completed", url: "https://example.test/vercel/docs", at: (i + 1) * 5 * HOUR, raw: { signal: "deployment", environment: "Production – mossgrove-docs" } }));
 s.push(event({ kind: "run", ref: "main", sha: SHA.a, number: 8200, state: "success", name: "Deploy docs", by: "dev-raj", url: "https://example.test/runs/8200", count: 1, at: 3 * HOUR, raw: { event: "push", path: ".github/workflows/deploy-docs.yml" } }));
 s.push(event({ kind: "deploy", sha: SHA.d, ref: SHA.d, number: 8300, state: "success", name: "Preview – stale-thing", by: "vercel[bot]", title: "Deployment has completed", url: "https://example.test/vercel/stale", at: 40 * DAY, raw: { signal: "deployment", environment: "Preview – stale-thing" } }));
 // The open-PR list has been read (the Code tab's `prs_reconciled` marker), so the PR figures and list are captured ones.
 s.push(row("repo_snapshots", { org_id: SAP, kind: "prs_reconciled", json: JSON.stringify({ at: ago(20 * MIN) }), computed_at: ago(20 * MIN) }));
 s.push(row("repo_snapshots", { org_id: SAP, kind: "env_heads", json: JSON.stringify({ main: SHA.a, production: SHA.c }), computed_at: ago(20 * MIN) }));
 
-// ── sapling-live: credentials (DUMMY metadata) ──────────────────────────────────────────────────────────────────
-const secret = (org, kind, scope, last4) => row("org_secrets", { org_id: org, kind, scope, ciphertext: "test-not-a-secret", iv: "test-iv", key_version: 1, hint_last4: last4, created_by: "AndresL230", created_at: ago(20 * DAY), rotated_at: null, last_used_at: null, last_error: null });
+// ── mossgrove-live: credentials (DUMMY metadata) ──────────────────────────────────────────────────────────────────
+const secret = (org, kind, scope, last4) => row("org_secrets", { org_id: org, kind, scope, ciphertext: "test-not-a-secret", iv: "test-iv", key_version: 1, hint_last4: last4, created_by: "AnyaL512", created_at: ago(20 * DAY), rotated_at: null, last_used_at: null, last_error: null });
 s.push(secret(SAP, "cloudflare_analytics", "", "c0f1"));
 s.push(secret(SAP, "railway", "staging", "5024"), secret(SAP, "railway", "production", "51b1"));
 
@@ -169,4 +169,4 @@ for (let i = 0; i < s.length; i += CHUNK) {
   writeFileSync(file, s.slice(i, i + CHUNK).map((x) => x + ";").join("\n"), "utf8");
   execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", `--file=${file}`], { stdio: ["ignore", "ignore", "inherit"] });
 }
-console.log("repo-setups seed: done — fixtures sapling-live (org saplinglearn), new-org-found (acme), unseen-org (test-unseen). DEV_LOGIN=AndresL230 (owner/admin of all three) or meilin (member of saplinglearn).");
+console.log("repo-setups seed: done — fixtures mossgrove-live (org mossgrove), new-org-found (acme), unseen-org (test-unseen). DEV_LOGIN=AnyaL512 (owner/admin of all three) or melina (member of mossgrove).");
