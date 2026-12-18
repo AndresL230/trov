@@ -1,6 +1,10 @@
 import { defineConfig } from "vite";
 import path from "node:path";
 import { siteInputs, sitePages } from "./site-build";
+import { instanceConstants, instanceDefine, instanceFromEnv } from "./instance-build";
+
+// The instance this build is for (web/instance-build.ts): none of its variables set is trov.dev.
+const instance = instanceFromEnv();
 
 export default defineConfig({
   root: __dirname,
@@ -12,7 +16,8 @@ export default defineConfig({
     // shell (app.html). None is a file in web/: site-build.ts writes each, prerendered.
     rollupOptions: { input: siteInputs() },
   },
-  plugins: [sitePages()],
+  plugins: [instanceConstants(instance), sitePages(instance)],
+  define: instanceDefine(instance),
   resolve: {
     alias: { "@shared": path.join(__dirname, "..", "shared") },
   },
