@@ -136,13 +136,17 @@ export function errorPage(message: string): string {
     + `<div class="foot">You can close this tab.</div>`);
 }
 
-export function signInPage(clientName: string): string {
+/** `providers`: which sign-in providers this deployment has configured (src/instance.ts `signInProviders`); only
+ *  those are offered. Both, by default (trov.dev). */
+export function signInPage(clientName: string, providers: { github: boolean; google: boolean } = { github: true, google: true }): string {
+  const buttons = [
+    providers.github ? `<a class="btn primary" href="/auth/login">${GITHUB}Sign in with GitHub</a>` : "",
+    providers.google ? `<a class="btn${providers.github ? "" : " primary"}" href="/auth/google/login">${GOOGLE}Continue with Google</a>` : "",
+  ].filter(Boolean);
   return shell("Sign in", head("Sign in to Trov")
     + `<p class="lede">to connect <strong>${esc(clientName)}</strong></p>`
     + `<div class="stack">`
-    + `<a class="btn primary" href="/auth/login">${GITHUB}Sign in with GitHub</a>`
-    + `<div class="or"><span></span>or<span></span></div>`
-    + `<a class="btn" href="/auth/google/login">${GOOGLE}Continue with Google</a>`
+    + (buttons.length ? buttons.join(`<div class="or"><span></span>or<span></span></div>`) : `<div class="err" role="alert">No sign-in provider is configured on this Trov instance. Ask its operator.</div>`)
     + `</div>`
     // Signing in here can create the account (onboarding follows, with its own checkbox): say what it agrees to.
     + `<p class="consent" data-consent>${consentHtml()}</p>`

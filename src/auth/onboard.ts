@@ -15,7 +15,8 @@ export const ONBOARD_COOKIE = "onboard";
 // reaches onboarding.
 export const ONBOARD_TTL_S = 600;
 
-export type ForkResult = { kind: "session"; handle: string } | { kind: "onboard"; payload: OnboardPayload } | { kind: "denied" };
+/** `denied` with `reason: "signup"`: a NEW person this instance's `TROV_SIGNUP_ALLOW` does not let in (src/auth/signup.ts). */
+export type ForkResult = { kind: "session"; handle: string } | { kind: "onboard"; payload: OnboardPayload } | { kind: "denied"; reason?: "signup" };
 
 /** github → login lowercased; otherwise the email local part squeezed into the handle alphabet. */
 export function suggestHandle(p: ProviderProfile): string {
@@ -61,7 +62,7 @@ const uidMismatch = (known: IdentityRow, profile: ProviderProfile): boolean =>
  * 1 known identity → session.
  * 2 the provider-verified email is another identity's verified email → link + session.
  * 3 otherwise → onboard: any GitHub account, any Google account (its address is verified — the contract
- *   below; an unverified one never reaches this function).
+ *   below; an unverified one never reaches this function) — unless `opts.mayCreate` says no (`TROV_SIGNUP_ALLOW`).
  * The one refusal left is in branch 1: a login on file under a DIFFERENT provider account id.
  * Onboarding creates a PERSON (and their Sample workspace — POST /auth/onboard), never a membership of a real
  * org: a new person is in none until they accept an invite or create one. (The legacy invite that once joined
@@ -75,7 +76,7 @@ const uidMismatch = (known: IdentityRow, profile: ProviderProfile): boolean =>
  * address. For the same reason branch 2 matches `identities.verified_email` — what a
  * provider asserted at an earlier sign-in — and never `persons.email`, which is editable.
  */
-export async function completeSignIn(p: PlatformContext, profile: ProviderProfile): Promise<ForkResult> {
+export async function completeSignIn(p: PlatformContext, profile: ProviderProfile, opts: { mayCreate?: (profile: ProviderProfile) => Promise<boolean> } = {}): Promise<ForkResult> {
   const known = await findIdentity(p, profile.provider, profile.subject);
   if (known) {
     // The login is on file — but is it the same ACCOUNT? A GitHub login that was renamed away and
@@ -94,6 +95,9 @@ export async function completeSignIn(p: PlatformContext, profile: ProviderProfil
       return { kind: "session", handle: byEmail.handle };
     }
   }
+  // A NEW account. With `TROV_SIGNUP_ALLOW` set, the caller hands its rule in (src/auth/signup.ts): no onboarding
+  // cookie is sealed for someone it refuses, so nothing is written for them.
+  if (opts.mayCreate && !(await opts.mayCreate(profile))) return { kind: "denied", reason: "signup" };
   return { kind: "onboard", payload: { ...profile, name: profile.name ?? null, suggested_handle: suggestHandle(profile) } };
 }
 

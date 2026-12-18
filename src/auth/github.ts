@@ -8,14 +8,18 @@ export function buildAuthorizeUrl(opts: {
   redirectUri: string;
   state: string;
   challenge: string;
+  /** Ask for `read:org` too: only while `TROV_SIGNUP_ALLOW` names a GitHub organization (src/auth/signup.ts), so a
+   *  PRIVATE member of it can be recognised. */
+  readOrg?: boolean;
 }): string {
   const u = new URL("https://github.com/login/oauth/authorize");
   u.searchParams.set("client_id", opts.clientId);
   u.searchParams.set("redirect_uri", opts.redirectUri);
   // user:email: the teammate email is seeded from GET /user/emails at first login
   // (canopy-email.md §7) — the profile email is unreliable (private / noreply). No
-  // `read:org`: sign-in is not tied to any GitHub org's membership (§5.1).
-  u.searchParams.set("scope", "read:user user:email");
+  // `read:org`: sign-in is not tied to any GitHub org's membership (§5.1) — except on an instance whose sign-up
+  // is limited to a GitHub organization's members (`readOrg`).
+  u.searchParams.set("scope", opts.readOrg ? "read:user user:email read:org" : "read:user user:email");
   u.searchParams.set("state", opts.state);
   u.searchParams.set("code_challenge", opts.challenge);
   u.searchParams.set("code_challenge_method", "S256");

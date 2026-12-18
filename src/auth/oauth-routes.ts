@@ -16,6 +16,7 @@ import { readSessionCookie, getSessionUser, deleteSession, clearSessionCookie } 
 import { devLogin } from "./dev-signin";
 import { getPerson } from "./persons";
 import { hmacSeal, hmacUnseal, b64uEncode, b64uDecode } from "./crypto";
+import { signInProviders } from "../instance";
 import { errorPage, signInPage, consentPage, noOrgPage, defaultConsentChoice, type ConsentChoice } from "./oauth-pages";
 import { platformContext } from "../data/gate";
 import { resolveSoleTenant, resolveTenant, type TenantContext } from "../data/context";
@@ -254,7 +255,7 @@ export function buildOAuthApp(deps: OAuthDeps = {}): Hono<AppEnv> {
       const s = await consentSession(c);
       if (!s) {
         await setOAuthPending(c, q, now());
-        return page(c, signInPage(check.client.client_name), 200);
+        return page(c, signInPage(check.client.client_name, signInProviders(c.env)), 200);
       }
       // A connection acts inside the person's orgs (0051): the page asks how it picks one — follow the
       // repository, or manual with the orgs they tick — and with no org there is nothing to connect
