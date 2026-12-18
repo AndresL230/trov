@@ -1,0 +1,202 @@
+# Self-hosting Trov
+
+Trov runs on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. There is
+no server to look after. With an account ready, setup takes about 15 minutes, most of it creating the sign-in app
+on GitHub or Google.
+
+trov.dev is the hosted version of this same code. On your instance there are no plan limits and nothing to buy.
+The rest of the differences are listed under [How it differs from trov.dev](#how-it-differs-from-trovdev).
+
+## Requirements
+
+- A Cloudflare account. In the dashboard, open **Workers & Pages** once to pick your `workers.dev` subdomain, and
+  turn on **R2**. R2 has a free tier, but turning it on asks for a payment method.
+- **Workers Paid ($5 a month) is recommended.** Each run of the repo dashboard's cron can use up to 900 subrequests.
+  The Free plan allows 50 per run. On Free, pass `--free-plan` to setup (it sets `TROV_CRON_SUBREQUEST_BUDGET` to
+  45): everything works, but repo data refreshes more slowly.
+- Node 22 or later, pnpm 10, git.
+- A GitHub account (for GitHub sign-in) or a Google Cloud project (for Google sign-in). You need at least one.
+
+## The one-command path
+
+```sh
+git clone https://github.com/AndresL230/trov && cd trov
+pnpm install
+pnpm exec wrangler login
+pnpm run setup
+```
+
+`pnpm run setup` asks for:
+
+- **Worker name.** The default is `trov`.
+- **Public address.** Leave it blank to use `https://trov.<your-subdomain>.workers.dev`. To use a custom domain
+  such as `https://trov.example.com`, its DNS zone must be on the same Cloudflare account. The deploy attaches it.
+- **Sign-in provider.** `github`, `google` or `both`.
+- **Your GitHub login or email address.** That person becomes the instance admin and gets the Platform area.
+- **Who may create an account.** Leave it blank to let anyone in, or give `@example.com` and/or
+  `github-org:<org>` entries. People you invite can always join.
+
+Then it:
+
+1. writes `wrangler.self-host.toml` (git-ignored) from `wrangler.example.toml`,
+2. creates the D1 database `trov` and the R2 bucket `trov-artifacts` if they do not exist,
+3. applies the migrations to the new database, then removes the demo rows they seed
+   (`scripts/self-host/clean-seed.sql`, only on a database this run created),
+4. generates `COOKIE_SECRET` and `TROV_KEK` and builds and deploys the Worker with them,
+5. prints the OAuth callback URL, asks for the client id and secret, and stores them as Worker secrets.
+
+**Save the `TROV_KEK` it prints** in a password manager. Cloudflare will never show it again. If you lose it, you
+lose every credential your organizations store in Trov (GitHub tokens, hosting provider keys).
+
+While setup waits for the client id, create the sign-in app:
+
+- **GitHub:** go to <https://github.com/settings/applications/new>. Use your instance's address as the Homepage URL
+  and `https://<your host>/auth/callback` as the Authorization callback URL. Then generate a client secret.
+- **Google:** go to <https://console.cloud.google.com/apis/credentials> and create an OAuth client of type
+  **Web application** with `https://<your host>/auth/google/callback` as an authorized redirect URI.
+
+Setup never sends a secret on the command line. To run it with no prompts, put the secrets in the environment:
+
+```sh
+GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... \
+  pnpm run setup -- --yes --origin https://trov.example.com --sign-in github --admin your-github-login
+```
+
+`pnpm run setup -- --help` lists every option. Running setup again is safe. It reuses the database and the bucket,
+keeps your edits to `wrangler.self-host.toml`, and never replaces a secret the Worker already has.
+
+### After setup
+
+1. Open your instance and sign in as the admin you named. Your first sign-in creates your account.
+2. Create your organization and invite your team.
+3. Connect your coding agent:
+
+   ```sh
+   claude mcp add --transport http trov https://<your host>/mcp
+   ```
+
+   The first call opens your browser to approve the connection. Other clients are covered on your instance at
+   `/docs/connect`. The Claude Code plugin in `plugins/trov` is set up for trov.dev, so connect with the command
+   above rather than through the plugin.
+
+## The manual path
+
+Everything setup does, by hand. Pass `-c wrangler.self-host.toml` to every wrangler command. Without it, wrangler
+reads `wrangler.toml`, which is trov.dev's own config.
+
+```sh
+cp wrangler.example.toml wrangler.self-host.toml
+pnpm exec wrangler d1 create trov                 # paste the database_id it prints into the config
+pnpm exec wrangler r2 bucket create trov-artifacts
+# edit wrangler.self-host.toml: PUBLIC_ORIGIN, TROV_ADMINS and any other [vars] below
+pnpm exec wrangler d1 migrations apply DB --remote -c wrangler.self-host.toml
+pnpm exec wrangler d1 execute DB --remote --file scripts/self-host/clean-seed.sql -c wrangler.self-host.toml
+pnpm exec wrangler secret put COOKIE_SECRET -c wrangler.self-host.toml        # openssl rand -hex 32
+pnpm exec wrangler secret put TROV_KEK -c wrangler.self-host.toml             # openssl rand -base64 32
+pnpm exec wrangler secret put GITHUB_CLIENT_ID -c wrangler.self-host.toml
+pnpm exec wrangler secret put GITHUB_CLIENT_SECRET -c wrangler.self-host.toml
+TROV_SELF_HOSTED=true TROV_PUBLIC_ORIGIN=https://trov.example.com pnpm run build:web
+pnpm exec wrangler deploy -c wrangler.self-host.toml
+```
+
+Run the clean-seed step before the first deploy. Until it runs, the cron pings the demo organization's URLs.
+
+The web build reads its settings from the environment: `TROV_SELF_HOSTED`, `TROV_PUBLIC_ORIGIN`, `TROV_SOURCE_REPO`,
+`TROV_LEGAL_ENTITY`, `TROV_CONTACT_EMAIL` and `TROV_SIGN_IN` (`github`, `google` or `github,google`). With none
+set, it builds trov.dev's pages. `pnpm run self-host:upgrade` sets them for you from the config.
+
+## Configuration
+
+### Vars (`[vars]` in `wrangler.self-host.toml`)
+
+A deploy sets vars from the file. A value you change only in the Cloudflare dashboard is put back by the next deploy.
+
+| Var | What it does |
+| --- | --- |
+| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. |
+| `TROV_SELF_HOSTED` | `"true"`: no plan limits (every organization reads as Enterprise), anyone may create organizations, and no pricing, billing or trov.dev marketing pages. |
+| `TROV_ADMINS` | GitHub logins or verified email addresses, comma-separated. Each becomes an instance admin when they sign in. Removing a name does not take admin away; do that in Platform. |
+| `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` and `github-org:<org>` entries, comma-separated. Existing accounts and invited people always get in. |
+| `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. |
+| `MAIL_FROM` | The address mail is sent from, on a domain you verified with Resend. |
+| `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. |
+| `LEGAL_ENTITY` | Who runs the instance, shown in the footer. Empty: no company line. |
+| `TROV_SOURCE_REPO` | Where your instance's source code is. `/source` and the MCP server point to it. If you changed the code, point it at your fork (AGPL-3.0 section 13). |
+| `TROV_CRON_SUBREQUEST_BUDGET` | Subrequests each run of the repo cron may use. `900` on Workers Paid, `45` on Free. |
+| `GITHUB_APP_SLUG` | Your GitHub App's URL name, if you register one (see below). Empty: organizations connect a repository with a pasted token. |
+| `STRIPE_*` | Billing, for trov.dev. Leave them empty. |
+
+### Secrets
+
+Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`. A secret never appears in the repo.
+
+| Secret | Needed | What it does |
+| --- | --- | --- |
+| `COOKIE_SECRET` | yes | Signs sessions and sealed cookies. Any long random string. |
+| `TROV_KEK` | strongly recommended | 32 random bytes, base64. Encrypts each organization's stored credentials. Without it, connecting a repository with a token or adding a hosting provider fails. Back it up. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | one provider | GitHub sign-in. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | one provider | Google sign-in. |
+| `RESEND_API_KEY` | with `NOTIFICATIONS_MODE = "resend"` | Sends mail. |
+| `ANTHROPIC_API_KEY` | optional | AI summaries, briefs and Ask Trov. |
+| `TYPESAFE_API_KEY` | optional | Tag suggestions for existing items. |
+| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET` | optional | Your GitHub App, with `GITHUB_APP_SLUG`. |
+
+`docs/architecture/env.md` has the full list, including the hosting providers' optional install apps.
+
+## Optional features
+
+- **Email.** Make a [Resend](https://resend.com) account and verify a sending domain. Set
+  `NOTIFICATIONS_MODE = "resend"` and `MAIL_FROM = "trov@your-domain"`, then set the `RESEND_API_KEY` secret and
+  deploy. Without email, invitations still work: an invitation waits for the person in Trov, so tell them your
+  instance's address and they see it when they sign in.
+- **AI.** Set `ANTHROPIC_API_KEY`. This turns on summaries on captured pull requests and issues, the My Work brief,
+  roadmap themes and Ask Trov. Your key pays for them. Without it, those features stay off.
+- **GitHub App (repo signals without pasted tokens).** Register a GitHub App with the callback URL
+  `https://<your host>/auth/callback` and the webhook URL `https://<your host>/webhook/github/app`.
+  `docs/architecture/github-app.md` lists its permissions and events. Set `GITHUB_APP_SLUG` and the three
+  `GITHUB_APP_*` secrets. Its client id and secret can be your GitHub sign-in credentials.
+- **Sandboxes.** The `sandbox_*` MCP tools run on a second Worker, `trov-sandbox` (`workers/sandbox`), with your own
+  [Daytona](https://daytona.io) key. Deploy that Worker first, then turn on the binding:
+
+  ```sh
+  pnpm run deploy:sandbox
+  pnpm exec wrangler secret put DAYTONA_API_KEY -c workers/sandbox/wrangler.toml
+  ```
+
+  Uncomment the `[[services]]` block in `wrangler.self-host.toml` and run `pnpm run self-host:upgrade`. Keep that
+  block commented out until `trov-sandbox` exists, or the deploy fails.
+
+## Upgrading
+
+```sh
+git pull
+pnpm install
+pnpm run self-host:upgrade
+```
+
+The upgrade applies new migrations, rebuilds the web app with your instance's settings and deploys. It never
+changes a secret. Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in
+the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<time> -c wrangler.self-host.toml`).
+
+## How it differs from trov.dev
+
+- **No plans.** Every organization has Enterprise limits: unlimited seats and AI use, and 10 repositories and 10
+  environments per organization, which keep the cron within its budget. There is no pricing, checkout or billing.
+- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up. `/pricing`,
+  `/terms`, `/privacy` and `/refunds` go to `/`. You are the operator, so TrovLabs' terms do not apply. Publish your
+  own if your users need them. The public docs at `/docs` still describe trov.dev's plans.
+- **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their
+  providers bill you directly.
+- **You run it.** Backups (D1 Time Travel), the `TROV_KEK` copy, upgrades and the admin list are yours to manage.
+- **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev.
+
+## Troubleshooting
+
+- **"wrangler is not logged in"**: run `pnpm exec wrangler login`. If your login has several accounts, pass
+  `--account-id`.
+- **The deploy asks for a workers.dev subdomain**: open Workers & Pages in the dashboard once, or pass `--origin`
+  with a custom domain.
+- **Sign-in sends you to an error page**: check that the callback URL on the OAuth app matches `PUBLIC_ORIGIN`
+  exactly, including `https://`.
+- **Nobody can open Platform**: set `TROV_ADMINS` to your GitHub login or email, run
+  `pnpm run self-host:upgrade`, and sign in again.
