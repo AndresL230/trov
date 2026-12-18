@@ -1,8 +1,8 @@
 # Data layer — tenant and platform contexts
 
-Spec: `canopy-multitenancy.md` §4–§8. Code: `src/data/`, `src/routes.ts`. Phases 3–5 are complete: every statement in `src/` runs
+Spec: `docs/history/canopy-multitenancy.md` §4–§8. Code: `src/data/`, `src/routes.ts`. Phases 3–5 are complete: every statement in `src/` runs
 through a context, every tenant statement names its org, and `test/data-layer.static.test.ts` enforces both.
-The Phase 7 cleanup is done: no code names an org, and nothing answers an org route outside `/api/o/:slug` ("Routes and gates" below). The deploy runbook: `HANDOFF.md`. Rate limits and mail: `abuse-limits.md`.
+The Phase 7 cleanup is done: no code names an org, and nothing answers an org route outside `/api/o/:slug` ("Routes and gates" below). The deploy runbook: `docs/deploying.md`. Rate limits and mail: `abuse-limits.md`.
 The flow a human operator follows — add an org, name its admin, set it up, invite the team: `organizations.md`.
 
 ## The two contexts

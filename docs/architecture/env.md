@@ -8,7 +8,7 @@
 is set with `wrangler secret put <NAME>` (local: `.dev.vars`, see `.dev.vars.example`) and never appears in
 the repo, a log or a response. A **var** is a plain value in `wrangler.toml` `[vars]`, and a deploy sets it
 from THERE — a value changed only in the Cloudflare dashboard is put back by the next deploy. **Changing a
-secret creates a new deployment at once** (`HANDOFF.md` › Secrets). A var and a secret must never share a
+secret creates a new deployment at once** (`docs/deploying.md` › Secrets). A var and a secret must never share a
 name: the deploy fails.
 
 Per-organization credentials are NOT here. An organization's GitHub access is its App installation or its
@@ -204,7 +204,7 @@ deploy:preview` — never the production command**: Cloudflare refuses `wrangler
 but it does NOT refuse `wrangler d1 migrations apply trov --remote`, which applies an unreviewed branch's
 migration to production. Build command for both: `pnpm run build:web`. **This is a dashboard setting, not
 something the repo can enforce, and as of 2026-10-09 it is not set this way**: a push of any branch applies
-that branch's new migrations to the PRODUCTION database (and does not deploy the Worker). `HANDOFF.md` ›
+that branch's new migrations to the PRODUCTION database (and does not deploy the Worker). `docs/deploying.md` ›
 "A push of any other branch" says how to check and what to do until it is changed.
 
 ## Cron triggers
@@ -214,4 +214,4 @@ subrequest budget are described ONCE, under "The repo cron" in `repo-dashboard.m
 digest candidates, `0 * * * *` and `0 * * * SUN,MON` (`notifications.md`). `REPO_CRON` in `src/repo/cron.ts`
 and the expression in `wrangler.toml` must stay identical (pinned by a test), Cloudflare cron weekdays are
 1–7 or SUN–SAT (never 0), and a change to this list needs `wrangler triggers deploy` after the merge — a
-Workers Builds deploy does not update the schedule (`HANDOFF.md`).
+Workers Builds deploy does not update the schedule (`docs/deploying.md`).

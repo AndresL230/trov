@@ -485,7 +485,7 @@ script then takes over the SAME markup. Everything else is the app, and is never
   `/index.html`, `/<page>.html` and `/<page>/` to the page for good (301) — the binding's own html handling would
   answer 307. The Worker 301s `www.` and plain http on the public host to `https://` + the public host for what it
   serves (`canonicalRedirect`); the binding takes relative rules only, so the static files on www / http are the
-  zone's to redirect (a Redirect Rule and "Always Use HTTPS" — `HANDOFF.md`).
+  zone's to redirect (a Redirect Rule and "Always Use HTTPS" — `docs/deploying.md`).
 - **`noindex`** (`X-Robots-Tag`): every GET / HEAD the Worker answers except `/robots.txt`, `/sitemap.xml` and
   the landing — the API, sign-in, OAuth, MCP, the signed links, every app shell, every redirect; a POST is left
   alone (a webhook's bare 401 stays bare). On a host that is not PUBLIC_ORIGIN's (a Preview) the Worker tags
@@ -513,7 +513,7 @@ script then takes over the SAME markup. Everything else is the app, and is never
   same rules as everyone, `"disallow"` gives them `Disallow: /` and leaves search untouched. Flipping it is a
   one-line change and a deploy. The file's comments point at the docs and `/llms.txt`.
   What can still block a crawler outside the repo (Cloudflare's AI Crawl Control, its managed robots.txt, Bot
-  Fight Mode, WAF rules) is `HANDOFF.md` › 10.
+  Fight Mode, WAF rules) is `docs/deploying.md` › 10.
 - **404.** An address no route answers is the built not-found page (`web/src/not-found.ts`, no script), status
   404, `noindex` — JSON `{ error: "not_found" }` under `/api` or for any other method — decided in
   `src/index.ts` BEFORE the session gate by `isAppRoute` (`src/routes.ts`: every handler of the Hono app by

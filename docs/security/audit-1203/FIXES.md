@@ -22,7 +22,7 @@ the fixes are proved by the vitest suite only, so every "needs the range" item i
 3. **Redeploy the sandbox Worker (`pnpm run deploy:sandbox`).** `workers/sandbox/src/ops.ts` changed and a merge
    does not deploy it. With the new main Worker and the old runner, a private repository's boot clones with no
    credential and fails; public repositories are unaffected. The other order is safe.
-4. **Pushing this branch may already have applied both migrations to production** (`HANDOFF.md`, "A push of any
+4. **Pushing this branch may already have applied both migrations to production** (`docs/deploying.md`, "A push of any
    other branch"). Both are additive and `main`'s Worker reads neither. Check `d1_migrations`; do not rename or
    edit either file.
 5. **The repository is public.** The audit branch, with the write-ups of both high findings, has been readable
