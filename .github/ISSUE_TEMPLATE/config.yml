@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/AndresL230/trov/security/advisories/new
+    about: Report security problems privately, never in a public issue. See SECURITY.md.
+  - name: Trov documentation
+    url: https://trov.dev/docs
+    about: Setup, connecting agents, and every MCP tool.
