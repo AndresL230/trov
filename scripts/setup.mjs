@@ -27,6 +27,7 @@ function exec(cmd, args, { input, env, show = false } = {}) {
       cwd: ROOT,
       env: { ...process.env, WRANGLER_SEND_METRICS: "false", ...(env ?? {}) },
       stdio: ["pipe", "pipe", "pipe"],
+      shell: process.platform === "win32", // node_modules/.bin/wrangler and pnpm are .cmd shims there
     });
     let stdout = "", stderr = "";
     child.stdout.on("data", (d) => { stdout += d; if (show) process.stdout.write(d); });
