@@ -16,6 +16,7 @@ import { morph } from "./morph";
 import { syncSegments } from "./segmented";
 import { initialSupport, supportDialog, supportProblem, type SupportContext, type SupportDraft } from "./support";
 import { SUPPORT_FALLBACK_EMAIL, SUPPORT_HONEYPOT, isSupportKind, type SupportKind } from "@shared/support-core";
+import { getInstanceConfig, isSelfHosted } from "./instance";
 
 export interface SupportHost {
   state: { support: SupportDraft };
@@ -28,14 +29,17 @@ export interface SupportHost {
   context(): SupportContext;
 }
 
+/** Where to write instead: trov.dev's address, or someone's own instance's (instance.ts). */
+const fallbackEmail = (): string => (isSelfHosted() ? getInstanceConfig().contactEmail : SUPPORT_FALLBACK_EMAIL);
+
 /** What a failed send says. What the person wrote is never touched: only this sentence changes. */
 export function supportFailure(e: unknown, anonymous = false): string {
   const code = e instanceof ApiError ? e.message : "";
   // The day's cap on signed-out reports is spent: the form cannot take it, the address can.
-  if (code === "support_closed") return `We can't take messages through this form right now. Email ${SUPPORT_FALLBACK_EMAIL} instead. What you wrote is still here to copy.`;
+  if (code === "support_closed") return `We can't take messages through this form right now. Email ${fallbackEmail()} instead. What you wrote is still here to copy.`;
   if (code === "too_fast") return "That was quick. Give it a moment, then send again.";
   const limited = rateLimitText(e);
-  if (limited) return anonymous ? `${limited.replace("for this", "for messages from this form")} Or email ${SUPPORT_FALLBACK_EMAIL}.` : limited.replace("for this", "for messages to support");
+  if (limited) return anonymous ? `${limited.replace("for this", "for messages from this form")} Or email ${fallbackEmail()}.` : limited.replace("for this", "for messages to support");
   if (e instanceof ApiError && e.status === 400) return anonymous ? "That couldn't be accepted. Check the email address, shorten the message if it is long, and try again." : "That message couldn't be accepted. Shorten it and try again.";
   return "Your message wasn't sent. Check your connection and try again. What you wrote is still here.";
 }

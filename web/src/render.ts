@@ -18,7 +18,8 @@ import { roadmapTimeline, timelineShapes } from "./timeline";
 import type { SprintUrgency, SprintDomain } from "@shared/sprints";
 import { initialOnboard, onboardView, personChip, personLink, personAvatarLink, handleTag, handleLink, swatches, type OnboardState } from "./people";
 import { skipLink } from "./site-chrome";
-import { LEGAL_LINKS, NOTICES_PATH, consentHtml } from "@shared/legal-core";
+import { LEGAL_LINKS, NOTICES_PATH, SOURCE_PATH, consentHtml } from "@shared/legal-core";
+import { getInstanceConfig, isSelfHosted, showsLegalPages, signInProviders } from "./instance";
 import { personCardModal } from "./profile";
 import { AVATAR_TYPES } from "@shared/people";
 import type { DashboardData, MyWorkTicket } from "@shared/dashboard";
@@ -185,7 +186,7 @@ export interface AppState {
   /** `nonmember` = a GitHub sign-in that was refused; `unverified` = a Google account whose address Google has not verified;
    *  `unreachable` = the boot's `/auth/me` did not answer (offline, a 5xx: nothing is known about the session, so it is
    *  not "signed out"); `failed` = opening the app threw (main.ts `showBootFailed`). */
-  authStep: "login" | "verifying" | "nonmember" | "unverified" | "onboard" | "unreachable" | "failed";
+  authStep: "login" | "verifying" | "nonmember" | "unverified" | "signupDenied" | "onboard" | "unreachable" | "failed";
   /** The landing page's sign-in dialog (authStep "login" only). */
   signInOpen: boolean;
   /** Which button opened it (landing.ts `SignInMode`): the dialog's title and foot follow. */
@@ -987,7 +988,9 @@ function notice(text: string): string {
 
 // ── auth states ──────────────────────────────────────────────────────────────
 function authView(s: AppState): string {
-  // Signed out → the landing page; its Sign in opens the provider dialog.
+  // Signed out → the landing page; its Sign in opens the provider dialog. On someone's own instance
+  // (instance.ts) there is no trov.dev landing: the sign-in card, with the providers it has.
+  if (s.authStep === "login" && isSelfHosted()) return authWrap(selfHostedSignInCard());
   if (s.authStep === "login") return landingView({ dark: resolved(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, menuOpen: s.siteMenu });
   // Onboarding is a form: `data-morph` patches it in place per keystroke (morph.ts `paint`) instead of
   // rebuilding the card and the backdrop behind it. The other auth cards have nothing to type in.
@@ -996,15 +999,69 @@ function authView(s: AppState): string {
   return `<div role="main" class="cnpy-authwrap"${s.authStep === "onboard" ? ' data-morph="onboard"' : ""} style="min-height:calc(100 * var(--vh));display:flex;align-items:center;justify-content:center;padding:32px">
     ${s.authStep === "nonmember" ? nonmemberCard() : ""}
     ${s.authStep === "unverified" ? unverifiedCard(s.deniedEmail) : ""}
+    ${s.authStep === "signupDenied" ? signupDeniedCard() : ""}
     ${s.authStep === "verifying" ? verifyingCard() : ""}
     ${s.authStep === "unreachable" || s.authStep === "failed" ? bootFailedCard(s.authStep) : ""}
     ${s.authStep === "onboard" ? onboardView(s.onboard, firstRunBackdrop()) : ""}
   </div>`;
 }
 
+/** The page's main landmark around one auth card. */
+const authWrap = (card: string): string =>
+  `<div role="main" class="cnpy-authwrap" style="min-height:calc(100 * var(--vh));display:flex;align-items:center;justify-content:center;padding:32px">${card}</div>`;
+
+const AUTH_GH = `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.21 11.16.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.05-3.34.72-4.04-1.61-4.04-1.61-.55-1.38-1.34-1.75-1.34-1.75-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.83 2.81 1.3 3.49.99.11-.77.42-1.3.76-1.6-2.67-.3-5.47-1.32-5.47-5.87 0-1.3.47-2.36 1.23-3.19-.12-.3-.53-1.51.12-3.15 0 0 1.01-.32 3.3 1.22a11.5 11.5 0 0 1 6 0c2.29-1.54 3.3-1.22 3.3-1.22.65 1.64.24 2.85.12 3.15.77.83 1.23 1.89 1.23 3.19 0 4.56-2.81 5.57-5.49 5.86.43.37.81 1.1.81 2.22 0 1.6-.01 2.89-.01 3.29 0 .32.22.7.83.58A12.01 12.01 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z"></path></svg>`;
+const AUTH_GOOGLE = `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.5-1.5-.5-3.1 0-4.6V6.6H1.2c-1.6 3.3-1.6 7.3 0 10.6l4.1-2.9z"/><path fill="#EA4335" d="M12 4.7c1.7 0 3.3.6 4.5 1.7l3.4-3.4C17.9 1.1 15.1 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4.1 3.1c.9-2.9 3.6-5 6.7-5z"/></svg>`;
+
+/** Signed out on someone's own instance: its name, and a button per sign-in provider it has. No plans, no trov.dev
+ *  terms (this instance's operator is not TrovLabs), and the source link AGPL-3.0 asks for. */
+export function selfHostedSignInCard(): string {
+  const cfg = getInstanceConfig();
+  const providers = signInProviders();
+  const btn = (p: "github" | "google", first: boolean): string => p === "github"
+    ? `<button data-act="signIn" data-signin-provider="github" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:13.5px;font-weight:600">${AUTH_GH}Continue with GitHub</button>`
+    : `<button data-act="signInGoogle" data-signin-provider="google" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:13.5px;font-weight:600">${AUTH_GOOGLE}Continue with Google</button>`;
+  const restricted = cfg.signup === "restricted"
+    ? `<p data-signup-restricted style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">New accounts need the operator's approval or an invitation.</p>` : "";
+  const by = cfg.legalEntity ? `Run by ${esc(cfg.legalEntity)} · ` : "";
+  return `<div style="width:380px;max-width:100%" data-selfhost-signin>
+    <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
+      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div>
+        <h1 style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">Sign in</h1>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Shared memory for your team and its coding agents. Your first sign-in creates your account.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%">${providers.map((p, i) => btn(p, i === 0)).join("")}</div>
+      ${restricted}
+      <p style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-40)">${by}<a href="${SOURCE_PATH}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">Source code (AGPL-3.0)</a></p>
+    </div>
+  </div>`;
+}
+
+/** A new person this instance does not let in (TROV_SIGNUP_ALLOW; the Worker sends `/?denied=signup`). */
+function signupDeniedCard(): string {
+  const contact = getInstanceConfig().contactEmail;
+  return `<div style="width:400px;max-width:100%" data-signup-denied>
+    <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
+      ${DENIED_SEAL}
+      <div>
+        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">This instance isn't open to new accounts.</div>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. Ask them for an invitation${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
+      </div>
+      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
+    </div>
+  </div>`;
+}
+
 const DENIED_SEAL = `<div class="cnpy-seal" style="width:52px;height:52px;border-radius:50%;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55)">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
       </div>`;
+
+/** Where people write: trov.dev's address, or the instance's (instance.ts `contactEmail`). */
+const contactLink = (): string => {
+  const to = getInstanceConfig().contactEmail;
+  return `<a href="mailto:${attr(to)}" style="color:var(--fg-70)">${esc(to)}</a>`;
+};
 
 /** A GitHub sign-in that was refused. Any GitHub account can sign in, so this is the one case left:
  *  the login belongs to a Trov account, but under a different GitHub account id (the login was
@@ -1015,7 +1072,7 @@ function nonmemberCard(): string {
       ${DENIED_SEAL}
       <div>
         <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">That GitHub account couldn't sign in.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to <a href="mailto:hello@trov.dev" style="color:var(--fg-70)">hello@trov.dev</a>.</div>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to ${contactLink()}.</div>
       </div>
       <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
     </div>
@@ -1037,10 +1094,10 @@ function unverifiedCard(email: string | null): string {
         <div style="text-align:left;line-height:1.25;min-width:0"><div style="font-size:12.5px;font-weight:500">Signed in with Google as</div><div style="font-size:11.5px;color:var(--fg-55);font-family:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email ?? "unknown")}</div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;width:100%">
-        <button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Sign in with GitHub</button>
+        ${signInProviders().includes("github") ? `<button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Sign in with GitHub</button>` : ""}
         <button data-act="signInGoogleSwitch" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Try a different Google account</button>
       </div>
-      <p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>
+      ${!showsLegalPages() ? "" : `<p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>`}
     </div>
   </div>`;
 }
@@ -1050,7 +1107,7 @@ function unverifiedCard(email: string | null): string {
 export function bootFailedCard(step: "unreachable" | "failed"): string {
   const [title, body] = step === "unreachable"
     ? ["Trov couldn't be reached.", "Nothing answered just now, so Trov can't tell whether you're signed in. Check your connection and try again."]
-    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, write to <a href="mailto:hello@trov.dev" style="color:var(--fg-70)">hello@trov.dev</a>.`];
+    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, write to ${contactLink()}.`];
   return `<div style="width:400px;max-width:100%" role="alert" data-boot-failed="${step}">
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
@@ -2587,6 +2644,8 @@ export function accountSection(s: AppState): string {
   const last = (me?.identities.length ?? 0) <= 1;
   const provRow = (p: "github" | "google", label: string) => {
     const id = me?.identities.find((i) => i.provider === p);
+    // A provider this deployment has no credentials for (instance.ts) cannot be linked: no row for it.
+    if (!id && !signInProviders().includes(p)) return "";
     const btn = id
       ? `<button data-act="unlinkProvider" data-arg="${p}" class="cnpy-ghostbtn" ${last ? `disabled title="Link another sign-in method before unlinking this one" ` : ""}style="font-size:12px;color:var(--fg-40);padding:4px 10px;border-radius:6px;border:1px solid var(--border);${last ? "opacity:.45;cursor:default" : ""}">Unlink</button>`
       : `<button data-act="linkProvider" data-arg="${p}" class="cnpy-ghostbtn" style="font-size:12px;color:var(--fg-70);padding:4px 10px;border-radius:6px;border:1px solid var(--border-strong)">Link ${label}</button>`;
@@ -2619,7 +2678,9 @@ export function helpSection(): string {
 /** The legal pages, the source of the version running (AGPL-3.0 §13: `/source`, the deployed commit) and the
  *  third-party notices — in Settings › Help and on Help › What's new. Static pages, so they open beside the app. */
 export function legalLinksRow(): string {
-  const links = [...LEGAL_LINKS, { label: "Third-party notices", path: NOTICES_PATH }]
+  // A deployment trov.dev's terms do not cover (instance.ts `legalPages`): only the source and the notices.
+  const legal = showsLegalPages() ? LEGAL_LINKS : LEGAL_LINKS.filter((l) => l.path === SOURCE_PATH);
+  const links = [...legal, { label: "Third-party notices", path: NOTICES_PATH }]
     .map((l) => `<a href="${l.path}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">${esc(l.label)}</a>`)
     .join(`<span aria-hidden="true"> · </span>`);
   return `<nav class="cnpy-legal-links" aria-label="Legal and source" data-legal-links style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.7;color:var(--fg-40)">${links}</nav>`;
@@ -2912,9 +2973,9 @@ function settingsView(s: AppState): string {
 
     ${accountSection(s)}
 
-    ${settingsPlanTile(plan)}
+    ${isSelfHosted() ? "" : settingsPlanTile(plan)}
 
-    ${settingsLimitsTile(plan)}
+    ${settingsLimitsTile(plan, { wide: isSelfHosted() })}
 
     ${settingsOrgsTile({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], status: s.myOrgs.status, current: s.orgSlug })}
 

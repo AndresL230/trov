@@ -1,0 +1,104 @@
+# Trov, self-hosted: the template for running your own copy on your own Cloudflare account.
+# SELF_HOSTING.md walks through it. `pnpm run setup` fills it in for you and writes the result to
+# wrangler.self-host.toml (git-ignored); to do it by hand, copy this file there, replace every REPLACE_ME, and
+# pass `-c wrangler.self-host.toml` to each wrangler command.
+#
+# wrangler.toml (beside this file) is the config of the hosted service at trov.dev. Leave it alone.
+#
+# No account_id: wrangler uses the account you are logged in to (`pnpm exec wrangler login`).
+
+name = "trov"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+minify = true
+upload_source_maps = true
+# A custom domain (optional): its zone must be on this Cloudflare account. The deploy attaches it.
+# Without one, Trov answers at https://trov.<your-subdomain>.workers.dev.
+# routes = [{ pattern = "trov.example.com", custom_domain = true }]
+
+# The built web app (`pnpm run build:web`). `/` goes to the Worker first: the sign-in screen signed out,
+# the app with a session.
+[assets]
+directory = "./web/dist"
+binding = "ASSETS"
+run_worker_first = ["/"]
+
+# D1. Create it with `pnpm exec wrangler d1 create trov` and paste the id it prints.
+[[d1_databases]]
+binding = "DB"
+database_name = "trov"
+database_id = "REPLACE_ME"
+
+# R2: artifact files, doc images and avatars. Create it with `pnpm exec wrangler r2 bucket create trov-artifacts`
+# before the first deploy, or the deploy fails.
+[[r2_buckets]]
+binding = "ARTIFACTS_BUCKET"
+bucket_name = "trov-artifacts"
+
+# Sandboxes (optional). The `sandbox_*` MCP tools run on a second Worker, trov-sandbox (workers/sandbox), with
+# your own Daytona key. Leave this commented out unless you deploy that Worker first
+# (`pnpm run deploy:sandbox`): a binding to a Worker that does not exist fails the deploy. Without it, Trov
+# simply lists no sandbox tools.
+# [[services]]
+# binding = "SANDBOX"
+# service = "trov-sandbox"
+
+[vars]
+# The address people use to reach this instance, no trailing slash: your custom domain, or the
+# https://trov.<your-subdomain>.workers.dev address wrangler prints after the first deploy. Links in
+# mail, MCP results and the OAuth callbacks are built from it.
+PUBLIC_ORIGIN = "https://REPLACE_ME"
+# Self-hosted mode: no plan limits, and no pricing, billing or trov.dev marketing pages.
+TROV_SELF_HOSTED = "true"
+# Who may use Platform (instance admin): GitHub logins or verified email addresses, comma-separated. Each
+# becomes an admin when they sign in. Removing a name here does not take admin away (do that in Platform).
+TROV_ADMINS = ""
+# Who may create an account. Empty: anyone who can reach the instance. Otherwise a comma-separated list of
+# `@example.com` (a verified email at that domain) and `github-org:<org>` (a member of that GitHub organization).
+# People who already have an account, and anyone with a pending invitation, are always let in.
+TROV_SIGNUP_ALLOW = ""
+# Email. "local" sends nothing (mail bodies are kept in the database). "resend" sends through Resend with
+# the RESEND_API_KEY secret, from MAIL_FROM (an address on a domain you verified with Resend).
+NOTIFICATIONS_MODE = "local"
+MAIL_FROM = ""
+# Where bug reports and support messages are mailed. Empty: they are kept in Platform › Support only.
+SUPPORT_NOTIFY_EMAIL = ""
+# Who runs this instance, for the footer. Empty: no company line.
+LEGAL_ENTITY = ""
+# Where the source of what you run lives (AGPL-3.0 section 13). Point it at your fork if you changed the code.
+TROV_SOURCE_REPO = "https://github.com/AndresL230/trov"
+# The repo dashboard's cron spends up to this many subrequests per run. 900 fits Workers Paid; on the
+# Workers Free plan (50 subrequests per invocation) set 45.
+TROV_CRON_SUBREQUEST_BUDGET = "900"
+# The GitHub App's URL name (https://github.com/apps/<slug>), if you register one for repo signals. Empty:
+# organizations connect a repository with a pasted token instead.
+GITHUB_APP_SLUG = ""
+# Billing is for trov.dev. Leave these empty: billing stays off and nothing asks anyone to pay.
+STRIPE_PRICE_TEAM = ""
+STRIPE_PRICE_TEAM_YEARLY = ""
+STRIPE_TAX = ""
+STRIPE_PUBLISHABLE_KEY = ""
+
+# Secrets are never in this file. Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`:
+#   COOKIE_SECRET          required. A long random string (openssl rand -hex 32).
+#   TROV_KEK               strongly recommended. 32 random bytes, base64 (openssl rand -base64 32). Encrypts
+#                          each organization's stored credentials. Back it up: losing it loses them.
+#   GITHUB_CLIENT_ID       GitHub sign-in (an OAuth App or a GitHub App), callback <PUBLIC_ORIGIN>/auth/callback
+#   GITHUB_CLIENT_SECRET
+#   GOOGLE_CLIENT_ID       Google sign-in, redirect URI <PUBLIC_ORIGIN>/auth/google/callback
+#   GOOGLE_CLIENT_SECRET
+#   (at least one of GitHub or Google)
+#   RESEND_API_KEY         optional, with NOTIFICATIONS_MODE = "resend"
+#   ANTHROPIC_API_KEY      optional: AI summaries, briefs and Ask Trov
+#   GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, GITHUB_APP_WEBHOOK_SECRET   optional, with GITHUB_APP_SLUG
+
+[observability]
+enabled = true
+
+[placement]
+mode = "smart"
+
+# Cron triggers (src/index.ts scheduled()): the repo dashboard every 10 minutes, the daily and weekly digests.
+[triggers]
+crons = ["*/10 * * * *", "0 * * * *", "0 * * * SUN,MON"]

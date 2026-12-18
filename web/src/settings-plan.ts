@@ -155,9 +155,10 @@ function meterRow(v: OrgPlanView, key: LimitKey): string {
 }
 
 /** Settings › Limits: every limit of the plan with the use of it — the org's, and (agent connections) mine. */
-export function settingsLimitsTile(p: SettingsPlanProps): string {
+export function settingsLimitsTile(p: SettingsPlanProps, o: { wide?: boolean } = {}): string {
   const top = head("Limits", "set-limits-t", p.org ? `<span style="${FINE};overflow-wrap:anywhere">${esc(p.org.name)}</span>` : "");
-  const open = `<section class="cnpy-tile cnpy-surface cnpy-set-limits" aria-labelledby="set-limits-t"`;
+  // `wide`: the row to itself, on someone's own instance, where there is no Plan tile beside it (render.ts).
+  const open = `<section class="cnpy-tile cnpy-surface cnpy-set-limits${o.wide ? " cnpy-set-limits-wide" : ""}" aria-labelledby="set-limits-t"`;
   const v = p.plan.data;
   if (!p.org) return `${open}>${top}<div style="${NOTE}">Open an organization to see its limits.</div></section>`;
   if (!v) {

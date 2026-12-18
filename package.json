@@ -10,6 +10,8 @@
     "watch:web": "vite build --config web/vite.config.ts --watch --emptyOutDir false",
     "deploy": "pnpm run build:web && wrangler deploy",
     "deploy:sandbox": "wrangler deploy -c workers/sandbox/wrangler.toml",
+    "setup": "node scripts/setup.mjs",
+    "self-host:upgrade": "node scripts/setup.mjs upgrade",
     "deploy:preview": "wrangler d1 migrations apply trov-preview --remote --env preview && wrangler preview",
     "pretest": "mkdir -p web/dist",
     "test": "vitest run",
