@@ -62,7 +62,7 @@ const uidMismatch = (known: IdentityRow, profile: ProviderProfile): boolean =>
  * 1 known identity → session.
  * 2 the provider-verified email is another identity's verified email → link + session.
  * 3 otherwise → onboard: any GitHub account, any Google account (its address is verified — the contract
- *   below; an unverified one never reaches this function) — unless `opts.mayCreate` says no (`TROV_SIGNUP_ALLOW`).
+ *   below; an unverified one never reaches this function), unless `opts.mayCreate` says no (`TROV_SIGNUP_ALLOW`).
  * The one refusal left is in branch 1: a login on file under a DIFFERENT provider account id.
  * Onboarding creates a PERSON (and their Sample workspace — POST /auth/onboard), never a membership of a real
  * org: a new person is in none until they accept an invite or create one. (The legacy invite that once joined

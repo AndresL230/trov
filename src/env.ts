@@ -33,7 +33,7 @@ export interface Env {
   NOTIFICATIONS_MODE?: "local" | "resend"; // delivery gate; absent → local (bodies to the dev table, Resend never called)
   RESEND_API_KEY?: string; // Resend API key; required only when NOTIFICATIONS_MODE = "resend"
   SUPPORT_NOTIFY_EMAIL?: string; // VAR (wrangler.toml) — where each bug report / support message is mailed (the operator's inbox). Empty or absent → the report is stored and NOT mailed (mail outcome `skipped`)
-  MAIL_FROM?: string; // VAR — the address every mail is sent from (src/instance.ts `mailFromAddress`); the display name stays the org's setting. Absent or not an address → hello@trov.dev
+  MAIL_FROM?: string; // VAR: the address every mail is sent from (src/instance.ts `mailFromAddress`); the display name stays the org's setting. Absent or not an address → hello@trov.dev
   // THIS INSTANCE (src/instance.ts; docs/architecture/env.md › This instance). All VARS, all optional: absent, each is
   // trov.dev's own value, so the hosted service is unchanged.
   TROV_SELF_HOSTED?: string;  // "true" → a self-hosted copy: every org's plan reads as Enterprise (src/plans/state.ts `planOf`) and a person may create any number of orgs; anything else → the hosted plans

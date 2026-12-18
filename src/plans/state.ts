@@ -76,7 +76,7 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (t
  *  (`orgPlan(…, { stored: true })`): extending a gift that lapsed a minute ago, or auditing what it was. */
 export function planOf(r: OrgPlanRow | null, now: string | null = nowIso(), o: { selfHosted?: boolean } = {}): OrgPlan {
   // A SELF-HOSTED instance (`TROV_SELF_HOSTED`, src/instance.ts) has no plans to sell: every org reads as
-  // Enterprise, active, with no gift — whatever its row says — so every gate (`planRefusal` through
+  // Enterprise, active, with no gift, whatever its row says, so every gate (`planRefusal` through
   // `requirePlan`, `seatGate`, `sandboxAccess`, the AI allowances) answers as for Enterprise. The org's own
   // overrides still apply: that is how the instance's superadmin lifts Enterprise's repository and environment
   // caps (the repo cron's budget) or turns sandboxes off (`sandboxes: 0`). A stored read (`now` null, what a

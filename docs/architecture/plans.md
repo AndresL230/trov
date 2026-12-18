@@ -410,7 +410,7 @@ What bounds it (`abuse-limits.md`): one owned Free org per account, Free's own l
 
 A self-hosted copy has no plans to sell. With `TROV_SELF_HOSTED = "true"` (`env.md` › This instance) the ONE plan
 read, `planOf` (`src/plans/state.ts`, behind `planFor`, `orgPlan`, `planAndSummaries`, `planAndAiRuns`,
-`planAndAiSettings`), answers **Enterprise, `active`, no gift** for every org, whatever its row stores — so every
+`planAndAiSettings`), answers **Enterprise, `active`, no gift** for every org, whatever its row stores, so every
 enforcement point (`requirePlan`, `seatGate`, `reserveSandboxSlot`, `takeAiChat`, `sandboxAccess`, the AI
 allowances, the Plan block) answers as for Enterprise without a change of its own. The org's own overrides still
 apply: that is how the instance's superadmin lifts Enterprise's 10 repositories / 10 environments (kept: they guard

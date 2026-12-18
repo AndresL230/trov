@@ -1,4 +1,4 @@
-// Scheduled pulls for the repo dashboard — health pings, and an app's own METRICS
+// Scheduled pulls for the repo dashboard: health pings, and an app's own METRICS
 // ENDPOINT: its active users and product metrics (ONE request answers both). The
 // endpoint's contract was first written for SaplingLearn's backend
 // (docs/superpowers/specs/2026-09-20-sapling-metrics-endpoint.md); any app that

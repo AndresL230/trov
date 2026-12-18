@@ -149,7 +149,7 @@ on. An org with no environment and no primary repository has no unit and costs n
 allows 1,000 an invocation; D1 does not count) and `CRON_WALL_BUDGET_MS` = 8 minutes of wall clock. A deployment on
 another Workers plan sets its own with the var `TROV_CRON_SUBREQUEST_BUDGET` (`cronSubrequestBudget`,
 `src/repo/dispatch.ts`; a whole number from 10 up, anything else reads as 900): **45** on Workers Free, whose limit is
-50 — fewer environments are then served per tick and the rotation takes longer, nothing else changes. "Poll now"'s
+50; fewer environments are then served per tick and the rotation takes longer, nothing else changes. "Poll now"'s
 `SUBREQUEST_CAP` below is not affected by it. `health`
 goes first and, on a tick that also has a heavy job, may use at most HALF, so neither starves the other. A
 unit is started only while its worst-case cost still fits, what it really spent is counted through the

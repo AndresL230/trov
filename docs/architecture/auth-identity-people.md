@@ -6,7 +6,7 @@
 
 Anyone with a GitHub account, or a Google account whose address Google has verified, can sign in and so
 create an account (no org gate since multitenancy, no invitation gate on Google since open sign-up — what
-that person can then do is `abuse-limits.md` and `organizations.md`) — unless the deployment limits sign-up
+that person can then do is `abuse-limits.md` and `organizations.md`), unless the deployment limits sign-up
 (`TROV_SIGNUP_ALLOW`, below). A provider is offered only when both its client id and secret are set
 (`signInProviders`, `src/instance.ts`): otherwise its `/auth/…/login` answers 503 `signin_unavailable`, the MCP
 sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). Three
@@ -178,7 +178,7 @@ The superadmin role is the `platform_admins` table (Platform › Admins grants a
 no row, so a deployment names its first operators in `TROV_ADMINS`: comma-separated GitHub logins and/or email
 addresses. After every sign-in that resolves to a person (`finish` in `src/auth/routes.ts`) and after onboarding
 creates one (`POST /auth/onboard`), `ensureEnvAdmin` inserts the person when the sign-in's GitHub login (case
-ignored, a leading `@` dropped) or its provider-VERIFIED email is listed — never by Trov handle, which anyone picks at
+ignored, a leading `@` dropped) or its provider-VERIFIED email is listed, never by Trov handle, which anyone picks at
 onboarding. `INSERT OR IGNORE`, audited `platform.admin.grant` with actor `TROV_ADMINS` only when it wrote, and
 logged. It never removes anyone: take a name off the list and revoke them in Platform; an admin revoked in Platform
 while still listed is granted again at their next sign-in. A failure is logged and the sign-in carries on.

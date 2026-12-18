@@ -1,7 +1,7 @@
 // Who may create a NEW account on this instance (`TROV_SIGNUP_ALLOW`; docs/architecture/auth-identity-people.md ›
 // Who may sign up). Unset: anyone, as on trov.dev. Set: a comma-separated list of
-//   • `@acme.com`        — a person whose provider-VERIFIED email is at exactly that domain (not a subdomain);
-//   • `github-org:acme`  — a person signing in with GitHub who is a member of that GitHub organization.
+//   • `@acme.com`        : a person whose provider-VERIFIED email is at exactly that domain (not a subdomain);
+//   • `github-org:acme`  : a person signing in with GitHub who is a member of that GitHub organization.
 // A person who already has an account signs in whatever the list says (`completeSignIn` answers them before it
 // gets here), and so does anyone with a PENDING invitation addressed to their verified email or GitHub login.
 // Anyone else is refused at the sign-in fork (`/?denied=signup`) and nothing is written.

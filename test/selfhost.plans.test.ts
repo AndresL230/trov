@@ -1,6 +1,6 @@
 // A self-hosted instance (`TROV_SELF_HOSTED = "true"`, src/instance.ts; docs/architecture/plans.md › Self-hosted):
-// every org's plan reads as Enterprise through the ONE plan read (`planOf`, src/plans/state.ts), so every gate —
-// `requirePlan`, `seatGate`, `sandboxAccess`, the Plan block — answers as for Enterprise; the org's own overrides
+// every org's plan reads as Enterprise through the ONE plan read (`planOf`, src/plans/state.ts), so every gate
+// (`requirePlan`, `seatGate`, `sandboxAccess`, the Plan block) answers as for Enterprise; the org's own overrides
 // still apply; a stored read is untouched; and a person may make more than one organization. Unset (trov.dev):
 // nothing changes.
 import { describe, it, expect } from "vitest";

@@ -1,7 +1,7 @@
 // The instance's first superadmins, from config (`TROV_ADMINS`; docs/architecture/auth-identity-people.md ›
 // Superadmins from config): a comma-separated list of GitHub logins and/or email addresses. At each sign-in a
-// person who matches is ensured a row in `platform_admins` (0042_organizations) — the same row Platform › Admins
-// grants — so a fresh self-hosted instance gets its operator without any SQL.
+// person who matches is ensured a row in `platform_admins` (0042_organizations), the same row Platform › Admins
+// grants, so a fresh self-hosted instance gets its operator without any SQL.
 //
 // What matches is what the PROVIDER vouched for at this sign-in, never a Trov handle (anyone picks their handle at
 // onboarding, so `andres` in the list would go to whoever took it first):

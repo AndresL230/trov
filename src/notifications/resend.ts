@@ -35,7 +35,7 @@ export {
  * The From header for an org's mail: its display name, the platform's address (`address`: `MAIL_FROM`,
  * src/instance.ts `mailFromAddress`; hello@trov.dev by default). Whatever address the stored value carries is
  * dropped, and a name that fails `senderNameProblem` (a row written before the settings route checked it) falls
- * back to the platform's — so the header is always one of a fixed shape: `<safe name> <platform address>`.
+ * back to the platform's, so the header is always one of a fixed shape: `<safe name> <platform address>`.
  */
 export function platformFrom(orgFrom: string, address: string = PLATFORM_FROM_ADDRESS): string {
   const name = senderNamePart(orgFrom).replace(/\s+/g, " ");

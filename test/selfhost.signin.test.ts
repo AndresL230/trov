@@ -1,6 +1,6 @@
 // Sign-in on a self-hosted instance (docs/architecture/auth-identity-people.md › Who may sign up, › Superadmins
 // from config; docs/architecture/env.md › This instance):
-//   • a provider with no client id or secret answers 503 `signin_unavailable` — never a redirect with an empty id;
+//   • a provider with no client id or secret answers 503 `signin_unavailable`, never a redirect with an empty id;
 //   • `TROV_SIGNUP_ALLOW` lets a NEW person in only by verified email domain, GitHub organization or a pending
 //     invitation; existing people always sign in; unset is open sign-up;
 //   • `TROV_ADMINS` makes a matching GitHub login or verified email a superadmin at sign-in, once, and never removes one;

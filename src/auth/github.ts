@@ -17,7 +17,7 @@ export function buildAuthorizeUrl(opts: {
   u.searchParams.set("redirect_uri", opts.redirectUri);
   // user:email: the teammate email is seeded from GET /user/emails at first login
   // (canopy-email.md §7) — the profile email is unreliable (private / noreply). No
-  // `read:org`: sign-in is not tied to any GitHub org's membership (§5.1) — except on an instance whose sign-up
+  // `read:org`: sign-in is not tied to any GitHub org's membership (§5.1), except on an instance whose sign-up
   // is limited to a GitHub organization's members (`readOrg`).
   u.searchParams.set("scope", opts.readOrg ? "read:user user:email read:org" : "read:user user:email");
   u.searchParams.set("state", opts.state);

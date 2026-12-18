@@ -36,7 +36,7 @@ export interface AuthDeps { fetchImpl?: typeof fetch; now?: () => number }
 export const SIGNUP_DENIED = "/?denied=signup";
 
 const PROVIDER_NAME = { github: "GitHub", google: "Google" } as const;
-/** A sign-in provider this deployment has not configured (no client id or secret — src/instance.ts
+/** A sign-in provider this deployment has not configured (no client id or secret: src/instance.ts
  *  `signInProviders`): a clear 503, never a redirect to the provider with an empty client id. */
 const signInUnavailable = (c: Context<AppEnv>, provider: keyof typeof PROVIDER_NAME) =>
   c.json({ error: "signin_unavailable", provider, message: `${PROVIDER_NAME[provider]} sign-in is not configured on this Trov instance.` }, 503);

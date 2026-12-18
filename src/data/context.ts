@@ -52,7 +52,7 @@ export const kekOf = (ctx: TenantContext): Pick<Env, "TROV_KEK" | "TROV_KEK_PREV
  *  org's switch off. MCP's reads reach it, and it hands them that one bit and nothing else. */
 export const aiKeySet = (ctx: TenantContext): boolean => !!ctx[ENV].ANTHROPIC_API_KEY;
 
-/** Whether this deployment is a self-hosted copy (`TROV_SELF_HOSTED`, src/instance.ts) — a BOOLEAN, never the Env —
+/** Whether this deployment is a self-hosted copy (`TROV_SELF_HOSTED`, src/instance.ts): a BOOLEAN, never the Env,
  *  for the plan read (src/plans/state.ts `planOf`): on one, every org's plan reads as Enterprise. */
 export const selfHostedOf = (ctx: TenantContext | PlatformContext): boolean => selfHosted(ctx[ENV]);
 

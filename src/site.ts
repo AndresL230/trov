@@ -176,7 +176,7 @@ export async function sitePublic(request: Request, env: Env, url: URL): Promise<
     return canonical ? res : noindex(res);
   }
   // `/source` (AGPL-3.0 §13): the assets binding's `_redirects` sends it to the deployed commit before this
-  // Worker runs. Should that rule be missing, it still goes somewhere true — the repository (`TROV_SOURCE_REPO` on
+  // Worker runs. Should that rule be missing, it still goes somewhere true: the repository (`TROV_SOURCE_REPO` on
   // an instance built from another one, src/instance.ts `sourceRepo`).
   if (url.pathname === SOURCE_PATH) return noindex(new Response(null, { status: 302, headers: { Location: sourceRepo(env), "Cache-Control": "no-store" } }));
   if (url.pathname !== "/") return null;
