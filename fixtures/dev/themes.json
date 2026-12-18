@@ -37,7 +37,7 @@
     { "number": 130, "days_ago": 26, "title": "Emails: fit a phone (the card is fluid, not 680px)", "what": "Emails fit a phone: the card is fluid up to 680px.", "theme": null },
     { "number": 136, "days_ago": 15, "title": "Embedded checkout: pay for Pro inside Trov (off by default)", "what": "Pro can be bought on a Trov page with Stripe's embedded form; it ships switched off.", "theme": "Billing and plans" },
     { "number": 168, "days_ago": 5, "title": "Fix: a new account that signed up to buy Pro goes on to checkout", "what": "A new account that chose Pro now reaches checkout after signing up.", "theme": "Billing and plans" },
-    { "number": 171, "days_ago": 3, "title": "One GitHub account, several orgs; connect with what you can read", "what": "Several orgs may share one GitHub App installation and connect the repositories they can read.", "theme": "Organizations and sign-in", "person": "AndresL230" },
+    { "number": 171, "days_ago": 3, "title": "One GitHub account, several orgs; connect with what you can read", "what": "Several orgs may share one GitHub App installation and connect the repositories they can read.", "theme": "Organizations and sign-in", "person": "AnyaL512" },
     { "number": 185, "days_ago": 0, "title": "Hosting providers: Vercel, Render, Netlify, Fly.io", "what": "One provider interface for hosting, with Org settings › Hosting and Repo › Hosting.", "theme": "Repo dashboard" }
   ]
 }
