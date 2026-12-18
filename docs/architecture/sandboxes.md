@@ -30,6 +30,11 @@ its plan. `sandboxAccess` (src/plans/gate.ts) answers the three cases the screen
 - the org is not a Sample workspace (`orgs.sample`), and
 - `sandboxAccess` reads `on`.
 
+On a **self-hosted** copy (`TROV_SELF_HOSTED`, `plans.md` › Self-hosted) every org reads as Enterprise, so
+`sandboxAccess` is `on` with no limit and sandboxes work exactly when the `SANDBOX` binding is configured: the
+operator deploys trov-sandbox with their own `DAYTONA_API_KEY` (below) and keeps the `[[services]]` block, or drops
+the block and nothing sandbox-related is listed. An override of 0 still turns them off for one org.
+
 Otherwise **every** sandbox tool is refused `not_enabled` before anything is asked of the runner, its message naming
 the plan when that is why — turning them off cuts off the org's existing sandboxes too (they then stop and delete on
 their own: below). A profile boot still `pending` is refused the same way: `drainBoots` settles it `failed` ("Sandboxes
