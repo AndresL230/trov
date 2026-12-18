@@ -11,7 +11,7 @@
 //     index is derived from the handoff's content (`contentIndex`), so a session
 //     may send as many handoffs as it likes and only an identical retry replays.
 //
-// A handoff's two ids (canopy-multitenancy.md §12 Q2), as for a ticket (./tickets.ts): `number` is
+// A handoff's two ids (docs/history/canopy-multitenancy.md §12 Q2), as for a ticket (./tickets.ts): `number` is
 // the per-org number (0042_organizations — allocated by the insert trigger) and it is what every function here
 // takes and returns: the wire's `id`, `#12`, a link, the feed line. The row `id` is internal and
 // never leaves this file. Another org's number is simply not there.

@@ -3,7 +3,7 @@
 An organization's agents can create and drive **sandboxes** over MCP: cloud Linux VMs (Daytona) to clone a repo
 into, install, run tests, start a dev server and open it in a browser. Trov does the deciding (who is calling,
 which org, whether the org has sandboxes on, whether a sandbox is the org's); a second Worker in this repo,
-**trov-sandbox** (`workers/sandbox/`), does the running. It holds the Daytona API key, so no MCP path in Trov reads a secret (canopy-multitenancy.md D14,
+**trov-sandbox** (`workers/sandbox/`), does the running. It holds the Daytona API key, so no MCP path in Trov reads a secret (docs/history/canopy-multitenancy.md D14,
 `test/secrets.mcp.test.ts` unchanged).
 
 Code: `src/tools/sandboxes.ts` (the switch, ownership, names, the record, the runner call, reading boots), the

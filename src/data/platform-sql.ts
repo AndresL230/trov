@@ -1,4 +1,4 @@
-// The platform query surface (canopy-multitenancy.md §4.1, §4.2): the same helpers as ./sql.ts, for the
+// The platform query surface (docs/history/canopy-multitenancy.md §4.1, §4.2): the same helpers as ./sql.ts, for the
 // GLOBAL tables — persons, identities, sessions, tokens, oauth, orgs, memberships. A statement run
 // through here names no tenant table (the §4.4 static test holds the few declared exceptions).
 import { d1Of, type PlatformContext } from "./context";

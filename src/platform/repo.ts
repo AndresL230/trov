@@ -1,4 +1,4 @@
-// The superadmin's writes and reads over the GLOBAL tables (canopy-multitenancy.md §5.4): take on an
+// The superadmin's writes and reads over the GLOBAL tables (docs/history/canopy-multitenancy.md §5.4): take on an
 // org and name its admin, suspend / restore it, the superadmin list, the audit trail. (Who else may
 // create an org — a person holding a grant — and an org's plan are src/plans.) Every caller is behind `requireSuperadmin` (src/platform/routes.ts). Nothing here makes the
 // superadmin a member of anything — no backdoor into an org's content. The cross-org usage reads over

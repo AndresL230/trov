@@ -1,4 +1,4 @@
-// Test connection (canopy-multitenancy.md §8.7.4, D18): ONE outbound request per kind, shaped like the
+// Test connection (docs/history/canopy-multitenancy.md §8.7.4, D18): ONE outbound request per kind, shaped like the
 // poller's own, that writes no metric — only the integration's `last_error` (cleared on success).
 //
 // The GitHub probe IS the pollers' reader (`ghJson`, which takes its token as a parameter). The app's

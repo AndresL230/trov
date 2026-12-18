@@ -1,4 +1,4 @@
-// The GitHub webhook's ENTRY POINT (canopy-multitenancy.md §8.5, D10): which org a delivery belongs
+// The GitHub webhook's ENTRY POINT (docs/history/canopy-multitenancy.md §8.5, D10): which org a delivery belongs
 // to, and whether it is authentic. The capture that follows is src/webhook.ts (`captureDelivery`).
 //
 //   POST /webhook/github/:hookId   `hookId` = `org_repos.id`. The HMAC is verified against THAT

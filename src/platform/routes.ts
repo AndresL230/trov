@@ -1,4 +1,4 @@
-// The SUPERADMIN surface, /api/platform/* (canopy-multitenancy.md §5.4). Session cookie only, never MCP.
+// The SUPERADMIN surface, /api/platform/* (docs/history/canopy-multitenancy.md §5.4). Session cookie only, never MCP.
 //
 // Every route is behind `requireSuperadmin`, and a caller who is not one gets 404 `not_found` on EVERY
 // path under the prefix — existing or not — so the surface is not discoverable. A superadmin whose

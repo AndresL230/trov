@@ -1,4 +1,4 @@
-// What Org settings › Integrations lists (canopy-multitenancy.md §8.7.2, §8.7.3): every kind, the
+// What Org settings › Integrations lists (docs/history/canopy-multitenancy.md §8.7.2, §8.7.3): every kind, the
 // words the page shows for each (a hosting provider's from the provider itself), and the org's EXPECTED integrations — one row per kind and scope its
 // environments and repos call for, `configured: false` until an admin sets it. Metadata only: this
 // module never touches a secret's value.

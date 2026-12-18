@@ -1,4 +1,4 @@
-// Orgs, memberships and org invites (canopy-multitenancy.md §5.3). A PLATFORM module: `orgs`,
+// Orgs, memberships and org invites (docs/history/canopy-multitenancy.md §5.3). A PLATFORM module: `orgs`,
 // `memberships`, `org_invites` and `org_admin_audit` are global tables, read and written through a
 // PlatformContext. A function that acts INSIDE one org also takes the caller's TenantContext — the org
 // it names and the role it checks come from the membership the gate already resolved, never a request value.

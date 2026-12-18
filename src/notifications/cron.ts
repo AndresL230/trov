@@ -3,7 +3,7 @@
 // lives in notification_settings and is read at fire time. A trigger "is due"
 // only when the org-local hour equals send_hour on the right weekday.
 //
-// The cron runs for EVERY active org (canopy-multitenancy.md §8.4): each on its own
+// The cron runs for EVERY active org (docs/history/canopy-multitenancy.md §8.4): each on its own
 // send_hour + timezone, with its own policy, members and content. A person in two
 // orgs gets one digest per org; the unsubscribe is global (one click stops all mail).
 import { orgAppBase } from "../tools/org-links";

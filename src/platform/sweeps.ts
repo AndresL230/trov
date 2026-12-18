@@ -1,4 +1,4 @@
-// The cross-org retention sweeps (canopy-multitenancy.md §4.4). Each is a WRITE-ONLY statement bounded
+// The cross-org retention sweeps (docs/history/canopy-multitenancy.md §4.4). Each is a WRITE-ONLY statement bounded
 // by age alone, run by the cron for every org at once — which is why they take the PlatformContext and
 // name tenant tables without an `org_id`: there is no org to scope to, and nothing is read back. They
 // are the only platform statements that touch tenant CONTENT tables, and each is declared by name in
