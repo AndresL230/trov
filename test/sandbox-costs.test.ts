@@ -2,7 +2,7 @@
 // account-wide `usage` and `fleet` ops into D1, Platform › Sandboxes' read and route, Monitor's running time and the
 // size a create and a Refresh note. The runner is a stand-in Fetcher (the ops themselves: test/sandbox-runner.test.ts).
 import { env } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/routes";
 import type { Env } from "../src/env";
 import { daysToRead, syncSandboxCosts } from "../src/sandboxes/costs";
@@ -196,7 +196,16 @@ describe("Platform › Sandboxes", () => {
 describe("Monitor › Sandboxes: running time, never a price", () => {
   it("each sandbox's running time and this month's, null where a size is unknown", async () => {
     await seedBill();
-    const res = await app.request(`/api/o/saplinglearn${SANDBOXES_ROUTE}`, { headers: { cookie: await cookieFor(FIXTURE_ADMIN) } }, withRunner(fakeRunner()));
+    // The page lists a deleted sandbox only for a week after its delete, counted from the clock: pin it to the
+    // day the bill is seeded for, or sb-a2 (deleted then) drops out once the real date moves on.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    let res: Response;
+    try {
+      res = await app.request(`/api/o/saplinglearn${SANDBOXES_ROUTE}`, { headers: { cookie: await cookieFor(FIXTURE_ADMIN) } }, withRunner(fakeRunner()));
+    } finally {
+      vi.useRealTimers();
+    }
     expect(res.status).toBe(200);
     const page = (await res.json()) as SandboxesPage;
     expect(page.compute.synced_at).not.toBeNull();
