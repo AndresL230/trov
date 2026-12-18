@@ -95,7 +95,7 @@ describe("mail", () => {
   });
   it("Org settings › Notifications: the sender is stored with the instance's address; the SPA's default address is accepted", async () => {
     const cookie = await cookieFor("admin-user");
-    const put = (from_address: string) => app.request("/api/o/saplinglearn/notifications/settings", {
+    const put = (from_address: string) => app.request("/api/o/mossgrove/notifications/settings", {
       method: "PUT", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ from_address }),
     }, ACME);
     expect((await put("Acme Digest <hello@trov.dev>")).status).toBe(200);

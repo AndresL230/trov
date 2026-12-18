@@ -128,13 +128,13 @@ describe("TROV_SIGNUP_ALLOW", () => {
     expect((await github(RESTRICTED, "otherdev", [], ["not-acme"])).headers.get("location")).toBe(SIGNUP_DENIED);
   });
   it("lets in an invitee: a pending invite to their verified email or their GitHub login", async () => {
-    await run(env.DB, `INSERT INTO org_invites (org_id, github_login, email, role, invited_by, status, created_at) VALUES (?, NULL, 'guest@elsewhere.test', 'member', 'AndresL230', 'pending', '2026-12-01T00:00:00Z')`, ORG_B);
-    await run(env.DB, `INSERT INTO org_invites (org_id, github_login, email, role, invited_by, status, created_at) VALUES (?, 'InvitedDev', NULL, 'member', 'AndresL230', 'pending', '2026-12-01T00:00:00Z')`, ORG_B);
+    await run(env.DB, `INSERT INTO org_invites (org_id, github_login, email, role, invited_by, status, created_at) VALUES (?, NULL, 'guest@elsewhere.test', 'member', 'AnyaL512', 'pending', '2026-12-01T00:00:00Z')`, ORG_B);
+    await run(env.DB, `INSERT INTO org_invites (org_id, github_login, email, role, invited_by, status, created_at) VALUES (?, 'InvitedDev', NULL, 'member', 'AnyaL512', 'pending', '2026-12-01T00:00:00Z')`, ORG_B);
     expect((await google(RESTRICTED, { email: "guest@elsewhere.test", sub: "g-new-3" })).headers.get("location")).toBe("/#onboard");
     expect((await github(RESTRICTED, "inviteddev", VERIFIED("i@elsewhere.test"))).headers.get("location")).toBe("/#onboard");
   });
   it("an existing person always signs in, whatever the list says", async () => {
-    const res = await github(RESTRICTED, "AndresL230", VERIFIED("andres@saplinglearn.org"));
+    const res = await github(RESTRICTED, "AnyaL512", VERIFIED("anya@example.net"));
     expect([res.status, res.headers.get("location")]).toEqual([302, "/"]);
     expect(cookieOf(res, "session")).not.toBeNull();
   });
@@ -148,18 +148,18 @@ describe("TROV_ADMINS", () => {
   });
 
   it("unset: signing in grants nothing", async () => {
-    const res = await github(e, "lpcooper-arch", VERIFIED("luke@x.test"));
+    const res = await github(e, "lmhart-dev", VERIFIED("leah@x.test"));
     expect(res.headers.get("location")).toBe("/");
-    expect(await isAdmin("lpcooper-arch")).toBe(false);
+    expect(await isAdmin("lmhart-dev")).toBe(false);
   });
 
   it("an existing person whose GitHub login is listed becomes a superadmin at sign-in, once, audited and idempotent", async () => {
-    const ADMINS: Env = { ...e, TROV_ADMINS: "LPCooper-Arch" };
-    expect(await isAdmin("lpcooper-arch")).toBe(false);
-    await github(ADMINS, "lpcooper-arch", VERIFIED("luke@x.test"));
-    expect(await first(env.DB, `SELECT person, granted_by FROM platform_admins WHERE person = 'lpcooper-arch'`)).toEqual({ person: "lpcooper-arch", granted_by: ENV_ADMIN_GRANTOR });
-    await github(ADMINS, "lpcooper-arch", VERIFIED("luke@x.test"));
-    expect(await all(env.DB, `SELECT actor, target FROM org_admin_audit WHERE action = 'platform.admin.grant' AND target = 'lpcooper-arch'`)).toEqual([{ actor: ENV_ADMIN_GRANTOR, target: "lpcooper-arch" }]);
+    const ADMINS: Env = { ...e, TROV_ADMINS: "LMHart-Dev" };
+    expect(await isAdmin("lmhart-dev")).toBe(false);
+    await github(ADMINS, "lmhart-dev", VERIFIED("leah@x.test"));
+    expect(await first(env.DB, `SELECT person, granted_by FROM platform_admins WHERE person = 'lmhart-dev'`)).toEqual({ person: "lmhart-dev", granted_by: ENV_ADMIN_GRANTOR });
+    await github(ADMINS, "lmhart-dev", VERIFIED("leah@x.test"));
+    expect(await all(env.DB, `SELECT actor, target FROM org_admin_audit WHERE action = 'platform.admin.grant' AND target = 'lmhart-dev'`)).toEqual([{ actor: ENV_ADMIN_GRANTOR, target: "lmhart-dev" }]);
   });
 
   it("a new person matched by verified email becomes a superadmin when onboarding creates them", async () => {
@@ -178,9 +178,9 @@ describe("TROV_ADMINS", () => {
   });
 
   it("taking a name off the list removes nobody", async () => {
-    await run(env.DB, `INSERT OR IGNORE INTO platform_admins (person, granted_at, granted_by) VALUES ('lpcooper-arch', '2026-12-01T00:00:00Z', 'TROV_ADMINS')`);
-    await github({ ...e, TROV_ADMINS: "someone-else" }, "lpcooper-arch", VERIFIED("luke@x.test"));
-    expect(await isAdmin("lpcooper-arch")).toBe(true);
+    await run(env.DB, `INSERT OR IGNORE INTO platform_admins (person, granted_at, granted_by) VALUES ('lmhart-dev', '2026-12-01T00:00:00Z', 'TROV_ADMINS')`);
+    await github({ ...e, TROV_ADMINS: "someone-else" }, "lmhart-dev", VERIFIED("leah@x.test"));
+    expect(await isAdmin("lmhart-dev")).toBe(true);
   });
 });
 

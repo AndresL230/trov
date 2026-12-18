@@ -265,7 +265,8 @@ describe("the SPA sends nothing around the prefix", () => {
   it("only api.ts calls fetch — its sender, and the membership probe (and the public docs page's own pages)", () => {
     // docs-page.ts is the public docs page's script, not the SPA: its one call fetches another docs page's
     // prerendered HTML (`/docs/<page>`) to switch tabs in place — never an /api/ route.
-    const allowed: Record<string, number> = { "api.ts": 2, "docs-page.ts": 1 };
+    // instance.ts reads the public, unprefixed GET /api/instance once at boot, before any org is known.
+    const allowed: Record<string, number> = { "api.ts": 2, "docs-page.ts": 1, "instance.ts": 1 };
     for (const f of files) {
       // A call, not a declaration (`fetch(q: string, …)` in an interface is a dependency's name).
       const calls = f.src.match(/(?<![.\w])fetch\((?!\w+: )/g) ?? [];
