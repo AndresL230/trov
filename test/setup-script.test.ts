@@ -48,6 +48,8 @@ describe("parseArgs", () => {
     expect(errors).toHaveLength(5);
     expect(errors.join("\n")).toMatch(/never on the command line/);
     expect(parseArgs(["--admin"]).errors).toEqual(["--admin needs a value"]);
+    expect(parseArgs(["--signup-allow", "@acme.com, github-org:acme"]).errors).toEqual([]);
+    expect(parseArgs(["--signup-allow", "acme.com"]).errors[0]).toMatch(/--signup-allow/);
   });
   it("normalizes origins and providers", () => {
     expect(normalizeOrigin("https://Trov.Example.com/")).toBe("https://trov.example.com");
@@ -63,13 +65,13 @@ describe("renderToml", () => {
   it("fills the template and leaves the rest of it alone", () => {
     const out = renderToml(EXAMPLE, {
       name: "team-trov", accountId: "abc123", origin: "https://trov.example.com", dbName: "trov", databaseId: DB_ID,
-      bucket: "trov-artifacts", selfHosted: true, admins: "octocat", signupAllow: "example.com", cronBudget: "45",
+      bucket: "trov-artifacts", selfHosted: true, admins: "octocat", signupAllow: "@example.com", cronBudget: "45",
     });
     expect(out).toMatch(/^name = "team-trov"\naccount_id = "abc123"$/m);
     expect(readTomlString(out, "database_id")).toBe(DB_ID);
     expect(readTomlString(out, "PUBLIC_ORIGIN")).toBe("https://trov.example.com");
     expect(readTomlString(out, "TROV_ADMINS")).toBe("octocat");
-    expect(readTomlString(out, "TROV_SIGNUP_ALLOW")).toBe("example.com");
+    expect(readTomlString(out, "TROV_SIGNUP_ALLOW")).toBe("@example.com");
     expect(readTomlString(out, "TROV_CRON_SUBREQUEST_BUDGET")).toBe("45");
     expect(out).toMatch(/^routes = \[\{ pattern = "trov\.example\.com", custom_domain = true \}\]$/m);
     expect(out.split("\n").filter((l) => !l.startsWith("#")).join("\n")).not.toContain("REPLACE_ME");

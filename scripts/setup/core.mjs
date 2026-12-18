@@ -37,7 +37,8 @@ Options:
   --origin <url>             Public origin, e.g. https://trov.example.com. Omit to use the workers.dev address.
   --sign-in <github|google|both>   Sign-in provider(s) (default: github)
   --admin <who>              First instance admin: a GitHub handle or an email address (comma-separate several)
-  --signup-allow <list>      Only these email domains or addresses may sign up (default: anyone)
+  --signup-allow <list>      Who may create an account: @example.com and/or github-org:<org>, comma-separated
+                             (default: anyone; invited people are always let in)
   --account-id <id>          Cloudflare account, when your login has several
   --db-name <name>           D1 database name (default: trov)
   --bucket <name>            R2 bucket name (default: trov-artifacts)
@@ -95,8 +96,13 @@ export function parseArgs(argv) {
   if (opts.name !== undefined && !isWorkerName(opts.name)) errors.push(`--name must be lowercase letters, digits and dashes (got "${opts.name}")`);
   if (opts.location !== undefined && !LOCATIONS.includes(opts.location)) errors.push(`--location must be one of ${LOCATIONS.join(", ")}`);
   if (opts.sourceRepo !== undefined && !/^https:\/\/\S+$/.test(opts.sourceRepo)) errors.push("--source-repo must be an https URL");
+  if (opts.signupAllow !== undefined && !isSignupAllow(opts.signupAllow)) errors.push(`--signup-allow takes @example.com and github-org:<org> entries (got "${opts.signupAllow}")`);
   return { command, opts, errors };
 }
+
+/** TROV_SIGNUP_ALLOW (src/auth/signup.ts): blank, or `@domain` and `github-org:<org>` entries. */
+export const isSignupAllow = (s) => String(s).split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
+  .every((e) => /^@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e) || /^github-org:[a-z0-9](?:[a-z0-9-]{0,38})$/.test(e));
 
 export const isWorkerName = (s) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s);
 
@@ -318,7 +324,7 @@ export async function runSetup(opts, deps) {
   const providers = opts.signIn ? parseProviders(opts.signIn) : parseProviders(await askValid(ask, "Sign-in with github, google or both", "github", (s) => parseProviders(s) !== null, "github, google or both", log));
   const admins = opts.admin ?? (await ask("Your GitHub handle or email address (becomes the instance admin)", was("TROV_ADMINS") ?? ""));
   if (!admins) log("No admin given: nobody will reach Platform until you set TROV_ADMINS in the config and deploy again.");
-  const signupAllow = opts.signupAllow ?? (existing ? undefined : await ask("Who may sign up? Email domains or addresses, comma-separated (blank: anyone who can reach it)", ""));
+  const signupAllow = opts.signupAllow ?? (existing ? undefined : await askValid(ask, "Who may create an account? @example.com and/or github-org:<org>, comma-separated (blank: anyone who can reach it)", "", isSignupAllow, "entries like @example.com or github-org:acme", log, true));
   const dbName = opts.dbName ?? was("database_name") ?? "trov";
   const bucket = opts.bucket ?? was("bucket_name") ?? "trov-artifacts";
 

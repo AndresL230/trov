@@ -51,11 +51,12 @@ bucket_name = "trov-artifacts"
 PUBLIC_ORIGIN = "https://REPLACE_ME"
 # Self-hosted mode: no plan limits, and no pricing, billing or trov.dev marketing pages.
 TROV_SELF_HOSTED = "true"
-# Who may use Platform (instance admin): GitHub handles or email addresses, comma-separated. Each gets
-# admin when they sign in.
+# Who may use Platform (instance admin): GitHub logins or verified email addresses, comma-separated. Each
+# becomes an admin when they sign in. Removing a name here does not take admin away (do that in Platform).
 TROV_ADMINS = ""
-# Who may sign up. Empty: anyone who can reach the instance. Otherwise a comma-separated list of email
-# domains (example.com) or addresses. People with an invitation are always let in.
+# Who may create an account. Empty: anyone who can reach the instance. Otherwise a comma-separated list of
+# `@example.com` (a verified email at that domain) and `github-org:<org>` (a member of that GitHub organization).
+# People who already have an account, and anyone with a pending invitation, are always let in.
 TROV_SIGNUP_ALLOW = ""
 # Email. "local" sends nothing (mail bodies are kept in the database). "resend" sends through Resend with
 # the RESEND_API_KEY secret, from MAIL_FROM (an address on a domain you verified with Resend).

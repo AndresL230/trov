@@ -15,6 +15,7 @@ export interface SetupOptions {
 }
 export function parseArgs(argv: string[]): { command: "setup" | "upgrade"; opts: SetupOptions; errors: string[] };
 export function isWorkerName(s: string): boolean;
+export function isSignupAllow(s: string): boolean;
 export function parseProviders(s: string): ("github" | "google")[] | null;
 export function normalizeOrigin(s: string): string | null;
 export function isWorkersDev(origin: string): boolean;
