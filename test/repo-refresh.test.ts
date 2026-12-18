@@ -429,7 +429,7 @@ describe("POST /api/o/:slug/admin/poll (session- + admin-gated, never MCP)", () 
     return seen;
   };
   const post = async (who: string | null, e: Env) =>
-    app.request("/api/o/saplinglearn/admin/poll", { method: "POST", headers: who ? { cookie: await cookieFor(who) } : {} }, await forgetSecrets().then(() => syncOrgConfig(e)));
+    app.request("/api/o/mossgrove/admin/poll", { method: "POST", headers: who ? { cookie: await cookieFor(who) } : {} }, await forgetSecrets().then(() => syncOrgConfig(e)));
 
   it("401s without a session, and nothing runs", async () => {
     const seen = stubFetch(world().fetchImpl);

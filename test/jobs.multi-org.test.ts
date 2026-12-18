@@ -50,7 +50,7 @@ const everySecret = (f: OrgFixture): string[] => Object.values(f.secrets);
 
 /** The org's repo, its one environment and its GitHub and app-metrics credentials — STORED, as an admin enters them. */
 async function configure(f: OrgFixture): Promise<void> {
-  const admin = f.org === ORG_A ? await tenantCtx("AndresL230") : await tenantCtx("bob", "admin", { orgId: f.org });
+  const admin = f.org === ORG_A ? await tenantCtx("AnyaL512") : await tenantCtx("bob", "admin", { orgId: f.org });
   await addOrgRepo(f.repo, f.org);
   await setOrgEnvironments([f.cfg], f.org);
   await setSecret(admin, "github_token", "", f.secrets.gh);
@@ -126,7 +126,7 @@ describe("the hourly tick, two orgs", () => {
   it("one org's upstreams failing — each echoing its request back — never stops the other, and no credential reaches a log line or a last_error", async () => {
     await configure(A);
     await configure(B);
-    // ORG_B sorts first, so its failures happen BEFORE SaplingLearn's units are served.
+    // ORG_B sorts first, so its failures happen BEFORE Mossgrove's units are served.
     const w = world((s) => {
       const beta = s.url.includes("beta.example.test");
       if (!beta || s.url === B.cfg.frontendUrl) return undefined;
@@ -136,7 +136,7 @@ describe("the hourly tick, two orgs", () => {
     });
     const { logged } = await captured(() => handleRepoCron(e, HOURLY, w.fetchImpl));
 
-    // SaplingLearn's tick is whole.
+    // Mossgrove's tick is whole.
     expect((await metricsOf(ORG_A)).map((r) => r.metric)).toEqual([
       "active_users_24h", "active_users_30d", "active_users_7d", "health_ms", "health_ms", "health_up", "health_up",
     ]);
@@ -163,7 +163,7 @@ describe("the hourly tick, two orgs", () => {
   it("a SUSPENDED org is skipped entirely; lifting the suspension brings it back", async () => {
     await configure(A);
     await configure(B);
-    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AndresL230' WHERE id = ?`, nowIso(), ORG_B);
+    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AnyaL512' WHERE id = ?`, nowIso(), ORG_B);
     const w = world();
     await handleRepoCron(e, HOURLY, w.fetchImpl);
     expect(w.seen).toHaveLength(3);
@@ -204,7 +204,7 @@ describe("an org with nothing configured", () => {
     expect(await all(env.DB, `SELECT 1 FROM repo_metrics`)).toEqual([]); // an unconfigured target is unknown, never "down"
   });
 
-  it("the old Worker secrets answer for NO org — SaplingLearn included: each gets its health pings and nothing else", async () => {
+  it("the old Worker secrets answer for NO org — Mossgrove included: each gets its health pings and nothing else", async () => {
     const legacy = {
       ...e, GITHUB_SERVICE_TOKEN: "legacy-github-token-000000", CF_ANALYTICS_TOKEN: "legacy-cf-token-0000000", CF_ANALYTICS_ACCOUNT_ID: "legacy-account",
       SAPLING_METRICS_TOKEN: "legacy-metrics-token-000",
@@ -227,7 +227,7 @@ describe("an org with nothing configured", () => {
 
 describe("the 6-hourly GitHub jobs, two orgs", () => {
   const sprint = (org: string) => run(env.DB,
-    `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES (?, ?, '2026-10-01', 'in_progress', '[1]', ?, 'andres')`, org, `M ${org}`, nowIso());
+    `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES (?, ?, '2026-10-01', 'in_progress', '[1]', ?, 'anya')`, org, `M ${org}`, nowIso());
 
   it(":20 reconciles each org's OWN repo with its OWN token, into its own rows", async () => {
     await configure(A);
@@ -421,11 +421,11 @@ describe("on demand, for the caller's org", () => {
 
   it("a bearer (MCP) context can run none of them", async () => {
     await configure(A);
-    const mcp = await bearerCtx("AndresL230");
+    const mcp = await bearerCtx("AnyaL512");
     const w = world();
     await expect(runUsagePolls(e, mcp, HOURLY, w.fetchImpl)).rejects.toBeInstanceOf(JobAccessError);
     await expect(runReconcileJob(e, mcp, HOURLY, { fetchImpl: w.fetchImpl })).rejects.toBeInstanceOf(JobAccessError);
-    await expect(runBackfill(e, mcp, "AndresL230", { fetchImpl: w.fetchImpl })).rejects.toBeInstanceOf(JobAccessError);
+    await expect(runBackfill(e, mcp, "AnyaL512", { fetchImpl: w.fetchImpl })).rejects.toBeInstanceOf(JobAccessError);
     expect(w.seen).toEqual([]);
   });
 
@@ -435,7 +435,7 @@ describe("on demand, for the caller's org", () => {
     await run(env.DB, `INSERT INTO repo_snapshots (org_id, kind, json, computed_at) VALUES (?, 'refresh_lock', '{}', ?)`, ORG_A, new Date(HOURLY).toISOString());
     const { runLockedRepoRefresh } = await import("../src/repo/cron");
     const w = world();
-    expect((await runLockedRepoRefresh(e, systemCtx(ORG_A), "andres", HOURLY + 1000, w.fetchImpl)).ok).toBe(false);
+    expect((await runLockedRepoRefresh(e, systemCtx(ORG_A), "anya", HOURLY + 1000, w.fetchImpl)).ok).toBe(false);
     expect((await captured(() => runLockedRepoRefresh(e, systemCtx(ORG_B), "bob", HOURLY + 1000, w.fetchImpl))).out.ok).toBe(true);
     expect(await first(env.DB, `SELECT 1 AS held FROM repo_snapshots WHERE org_id = ? AND kind = 'refresh_lock'`, ORG_A)).toEqual({ held: 1 });
   });
@@ -447,7 +447,7 @@ describe("on demand, for the caller's org", () => {
 describe("POST …/admin/{backfill,poll,poll-usage}: an admin acts on THEIR org only", () => {
   const ROUTES = ["/admin/backfill", "/admin/poll", "/admin/poll-usage"] as const;
   const NOT = "not_configured";
-  /** SaplingLearn's old Worker secrets, all set on the Env: `resolveCredential` falls back to none of them. */
+  /** Mossgrove's old Worker secrets, all set on the Env: `resolveCredential` falls back to none of them. */
   const LEGACY = {
     GITHUB_SERVICE_TOKEN: "legacy-github-token-000000", CF_ANALYTICS_TOKEN: "legacy-cf-token-0000000", CF_ANALYTICS_ACCOUNT_ID: "legacy-account-0000",
     SAPLING_METRICS_TOKEN: "legacy-metrics-token-000",
@@ -479,7 +479,7 @@ describe("POST …/admin/{backfill,poll,poll-usage}: an admin acts on THEIR org 
   const boss = async () => { await ensureMember("boss", "owner", ORG_B); return cookieFor("boss", { member: false }); };
   const carries = (s: Seen, secrets: string[]) => secrets.filter((x) => JSON.stringify(s).includes(x));
 
-  it("an org with nothing configured: a clean not-configured answer and NO outbound request — whatever SaplingLearn and the Worker hold", async () => {
+  it("an org with nothing configured: a clean not-configured answer and NO outbound request — whatever Mossgrove and the Worker hold", async () => {
     await configure(A);
     const before = await rowsOf(ORG_A);
     const cookie = await boss();
@@ -520,8 +520,8 @@ describe("POST …/admin/{backfill,poll,poll-usage}: an admin acts on THEIR org 
   it("both orgs configured: each admin's run carries ITS org's stored credentials to ITS repo and environments, and writes only ITS rows", async () => {
     await configure(A);
     await configure(B);
-    const admins: Record<string, string> = { [ORG_A]: await cookieFor("AndresL230"), [ORG_B]: await boss() };
-    for (const [f, other, slug] of [[B, A, "acme"], [A, B, "saplinglearn"]] as const) {
+    const admins: Record<string, string> = { [ORG_A]: await cookieFor("AnyaL512"), [ORG_B]: await boss() };
+    for (const [f, other, slug] of [[B, A, "acme"], [A, B, "mossgrove"]] as const) {
       const before = await rowsOf(other.org);
       const { out, seen } = await stubbed(async () => {
         const got = [];

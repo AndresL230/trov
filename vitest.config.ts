@@ -60,18 +60,18 @@ export default defineConfig({
           GITHUB_APP_PRIVATE_KEY: testAppKey.privateKey.export({ type: "pkcs1", format: "pem" }) as string,
           TEST_GITHUB_APP_PKCS8: testAppKey.privateKey.export({ type: "pkcs8", format: "pem" }) as string,
           TEST_GITHUB_APP_PUBLIC_JWK: JSON.stringify(testAppKey.publicKey.export({ format: "jwk" })),
-          // SaplingLearn's repository and environments as they were when they lived in wrangler.toml [vars].
+          // Mossgrove's repository and environments as they were when they lived in wrangler.toml [vars].
           // The Worker reads neither any more (`org_repos` / `org_environments`); the one-org suites copy
           // them into its rows (test/helpers/org-config.ts `syncOrgConfig`).
-          GITHUB_REPO: "SaplingLearn/sapling",
-          REPO_ENVIRONMENTS: "[{\"key\":\"staging\",\"label\":\"staging\",\"note\":\"main\",\"branch\":\"main\",\"frontendUrl\":\"https://staging.saplinglearn.com\",\"apiUrl\":\"https://api.staging.saplinglearn.com\",\"healthPath\":\"/api/health\"},{\"key\":\"production\",\"label\":\"production\",\"note\":\"production\",\"branch\":\"production\",\"frontendUrl\":\"https://saplinglearn.com\",\"apiUrl\":\"https://api.saplinglearn.com\",\"healthPath\":\"/api/health\"}]",
+          GITHUB_REPO: "Mossgrove/mossgrove",
+          REPO_ENVIRONMENTS: "[{\"key\":\"staging\",\"label\":\"staging\",\"note\":\"main\",\"branch\":\"main\",\"frontendUrl\":\"https://staging.mossgrove.example.com\",\"apiUrl\":\"https://api.staging.mossgrove.example.com\",\"healthPath\":\"/api/health\"},{\"key\":\"production\",\"label\":\"production\",\"note\":\"production\",\"branch\":\"production\",\"frontendUrl\":\"https://mossgrove.example.com\",\"apiUrl\":\"https://api.mossgrove.example.com\",\"healthPath\":\"/api/health\"}]",
           DEV_LOGIN: "", // override .dev.vars: tests exercise REAL auth, never the dev bypass
           NOTIFICATIONS_MODE: "", // override wrangler.toml [vars]: tests always run email in LOCAL mode
           SUPPORT_NOTIFY_EMAIL: "", // no operator inbox by default (a support report's mail is `skipped`); a test that mails passes its own
           // The pool loads `.dev.vars` through the wrangler config, so every secret
           // a developer keeps there would reach the tests — and each of these makes
           // the code under test resolve a REAL network client (Claude summaries,
-          // GitHub service reads, Resend, the Cloudflare provider / Sapling
+          // GitHub service reads, Resend, the Cloudflare provider / app metrics
           // pollers). Blanked here so the POOL default is "unset": the suite stays
           // hermetic and fixture text never leaves the machine. A test that needs
           // one passes its own value through a per-test env object.

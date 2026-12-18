@@ -19,8 +19,8 @@ import { ownerCookie, roleCookie, seedOrgSettings } from "./helpers/integrations
 import { send } from "./helpers/hosting-setup";
 import { ORG_A } from "./helpers/tenant";
 
-const A = "/api/o/saplinglearn";
-const REPO = `${A}/repos/SaplingLearn/sapling`;
+const A = "/api/o/mossgrove";
+const REPO = `${A}/repos/Mossgrove/mossgrove`;
 
 const sig = (o: Partial<SeenSignal> & Pick<SeenSignal, "kind" | "name">): SeenSignal =>
   ({ provider: null, count: 3, lastAt: "2026-10-14T10:00:00Z", source: null, ...o });
@@ -55,11 +55,11 @@ describe("GET /repos/:owner/:name/apps", () => {
     expect((await send(app, "GET", `${REPO}/apps`, member)).status).toBe(403);
     const me = await ownerCookie();
     expect((await send(app, "GET", `${A}/repos/acme/other/apps`, me)).status).toBe(404);
-    expect((await send(app, "GET", `${A}/repos/SaplingLearn/sapling/apps`, me, undefined, undefined, { authorization: "Bearer trov_mcp_x" })).status).toBe(403);
+    expect((await send(app, "GET", `${A}/repos/Mossgrove/mossgrove/apps`, me, undefined, undefined, { authorization: "Bearer trov_mcp_x" })).status).toBe(403);
     // GitHub compares names case-insensitively: the canonical name comes back.
-    const ok = await send(app, "GET", `${A}/repos/saplinglearn/SAPLING/apps`, me);
+    const ok = await send(app, "GET", `${A}/repos/mossgrove/MOSSGROVE/apps`, me);
     expect(ok.status).toBe(200);
-    expect((ok.json as unknown as RepoAppsSetupDTO).repo).toBe("SaplingLearn/sapling");
+    expect((ok.json as unknown as RepoAppsSetupDTO).repo).toBe("Mossgrove/mossgrove");
   });
 
   it("answers the apps with their parts per environment, the environments, the provider words — null-safe when the scan has nothing", async () => {
@@ -81,17 +81,17 @@ describe("GET /repos/:owner/:name/apps", () => {
     expect(d.degraded).toBeUndefined();
     // The picker's source: exactly the signals seen in the last 30 days, of this repository.
     expect(calls.sinceDays).toEqual([30]);
-    expect(calls.repos).toEqual(["SaplingLearn/sapling"]);
+    expect(calls.repos).toEqual(["Mossgrove/mossgrove"]);
   });
 
   it("answers the tags this repository holds (releases, Phase F) for the release-signal choice — only this org's, only this repo's", async () => {
     await seedOrgSettings();
     const ins = (org: string, repo: string, tag: string, at: string) => run(env.DB, `INSERT INTO releases (org_id, repo, tag, published_at, source, content_hash, captured_at)
       VALUES (?, ?, ?, ?, 'tag', 'h', ?)`, org, repo, tag, at, at);
-    await ins(ORG_A, "SaplingLearn/sapling", "v1.7.0", "2026-10-01T00:00:00Z");
-    await ins(ORG_A, "SaplingLearn/sapling", "v1.8.0", "2026-10-09T00:00:00Z");
-    await ins(ORG_A, "SaplingLearn/other", "v9.0.0", "2026-10-12T00:00:00Z");
-    await ins("org_b", "SaplingLearn/sapling", "v99", "2026-10-13T00:00:00Z");
+    await ins(ORG_A, "Mossgrove/mossgrove", "v1.7.0", "2026-10-01T00:00:00Z");
+    await ins(ORG_A, "Mossgrove/mossgrove", "v1.8.0", "2026-10-09T00:00:00Z");
+    await ins(ORG_A, "Mossgrove/other", "v9.0.0", "2026-10-12T00:00:00Z");
+    await ins("org_b", "Mossgrove/mossgrove", "v99", "2026-10-13T00:00:00Z");
     const { app } = testApp({ readTags: APPS_SETUP_DEPS.readTags });
     const d = (await send(app, "GET", `${REPO}/apps`, await ownerCookie())).json as unknown as RepoAppsSetupDTO;
     expect(d.tags).toEqual({ count: 2, latest: { tag: "v1.8.0", at: "2026-10-09T00:00:00Z" } });
@@ -112,9 +112,9 @@ describe("GET /repos/:owner/:name/apps", () => {
 
   it("lists as unassigned only the deploy names no github part names and no pending suggestion carries", async () => {
     await seedOrgSettings();
-    await addGithubPart("production", "web", { environment: "Production – sapling-web" });
+    await addGithubPart("production", "web", { environment: "Production – mossgrove-web" });
     const signals = [
-      sig({ kind: "deployment", name: "Production – sapling-web", provider: "vercel", count: 31 }), // named by the part
+      sig({ kind: "deployment", name: "Production – mossgrove-web", provider: "vercel", count: 31 }), // named by the part
       sig({ kind: "deployment", name: "Production – storefront-admin", provider: "vercel", count: 8 }), // unassigned
       sig({ kind: "deployment", name: "Production – storefront-api", provider: "render", count: 14 }), // a pending suggestion carries it
       sig({ kind: "check", name: "test", provider: null, source: "github-actions" }), // a plain CI check: not a deploy name
@@ -140,28 +140,28 @@ describe("PUT / DELETE /repos/:owner/:name/apps/:key", () => {
     const me = await ownerCookie();
     const made = await send(app, "PUT", `${REPO}/apps/docs`, me, { kind: "Site", label: "Docs", folder: "apps/docs/", watch: ["apps/docs/**", "packages/ui/**"] });
     expect(made.status).toBe(201);
-    expect(made.json).toMatchObject({ created: true, app: { key: "docs", repo: "SaplingLearn/sapling", folder: "apps/docs", kind: "Site", source: "manual", watch: ["apps/docs/**", "packages/ui/**"] } });
+    expect(made.json).toMatchObject({ created: true, app: { key: "docs", repo: "Mossgrove/mossgrove", folder: "apps/docs", kind: "Site", source: "manual", watch: ["apps/docs/**", "packages/ui/**"] } });
     const changed = await send(app, "PUT", `${REPO}/apps/docs`, me, { kind: "Package", release_signal: "tag:v*" });
     expect(changed.status).toBe(200);
     expect(changed.json).toMatchObject({ created: false, app: { kind: "Package", releaseSignal: "tag:v*" } });
     const audit = await adminAudit("app.set");
-    expect(audit.map((a) => [a.actor, a.target, JSON.parse(a.detail).created])).toEqual([["AndresL230", "docs", true], ["AndresL230", "docs", false]]);
+    expect(audit.map((a) => [a.actor, a.target, JSON.parse(a.detail).created])).toEqual([["AnyaL512", "docs", true], ["AnyaL512", "docs", false]]);
   });
 
   it("refuses a body field an app does not have (repo, source), a member, an unconnected repository and another repository's key", async () => {
     await seedOrgSettings();
-    await run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('r2', ?, 'SaplingLearn/docs', 0, '2026-10-01T00:00:00Z', 'test')`, ORG_A);
+    await run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('r2', ?, 'Mossgrove/docs', 0, '2026-10-01T00:00:00Z', 'test')`, ORG_A);
     const { app } = testApp();
     const me = await ownerCookie();
     expect((await send(app, "PUT", `${REPO}/apps/x`, me, { kind: "Site", repo: "acme/elsewhere" })).status).toBe(400);
     expect((await send(app, "PUT", `${REPO}/apps/x`, me, { kind: "Site", source: "suggested" })).status).toBe(400);
     expect((await send(app, "PUT", `${REPO}/apps/x`, await roleCookie("shiva", "member"), { kind: "Site" })).status).toBe(403);
     expect((await send(app, "PUT", `${A}/repos/acme/nope/apps/x`, me, { kind: "Site" })).status).toBe(404);
-    // `frontend` is SaplingLearn/sapling's: a write addressed to SaplingLearn/docs never moves it.
-    const taken = await send(app, "PUT", `${A}/repos/SaplingLearn/docs/apps/frontend`, me, { kind: "Site" });
+    // `frontend` is Mossgrove/mossgrove's: a write addressed to Mossgrove/docs never moves it.
+    const taken = await send(app, "PUT", `${A}/repos/Mossgrove/docs/apps/frontend`, me, { kind: "Site" });
     expect(taken.status).toBe(409);
     expect(taken.json).toMatchObject({ error: "app_conflict", field: "key" });
-    expect((await all<{ repo: string }>(env.DB, `SELECT repo FROM repo_apps WHERE org_id = ? AND key = 'frontend'`, ORG_A))[0].repo).toBe("SaplingLearn/sapling");
+    expect((await all<{ repo: string }>(env.DB, `SELECT repo FROM repo_apps WHERE org_id = ? AND key = 'frontend'`, ORG_A))[0].repo).toBe("Mossgrove/mossgrove");
   });
 
   it("removes an app, keeping its parts by default — or with them, each audited", async () => {

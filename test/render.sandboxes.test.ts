@@ -36,7 +36,7 @@ const ev = (o: Partial<SandboxEventView>): SandboxEventView => ({
 });
 const EVENTS: SandboxEventView[] = [
   ev({ tool: "sandbox_create", subject: "from api", exit_code: null, at: at(40) }),
-  ev({ source: "boot", tool: "boot_step", subject: "clone sapling/api@main", at: at(39), ms: 3000 }),
+  ev({ source: "boot", tool: "boot_step", subject: "clone mossgrove/api@main", at: at(39), ms: 3000 }),
   ev({ source: "boot", tool: "boot_step", subject: "npm ci", at: at(39), ms: 41_000 }),
   ev({ subject: "npm test", exit_code: 1, failed: true, output: "2 failing\n  auth › refreshes an expired token", at: at(30) }),
   ev({ tool: "sandbox_write_file", subject: "src/auth/token.ts", exit_code: null, result: "2100 bytes", at: at(29) }),
@@ -50,10 +50,10 @@ const PAGE = (o: Partial<SandboxesPage> = {}): SandboxesPage => ({
   access: { status: "on", cap: 3, plan: "team" }, used: 2, rules: { members_act: true, public_previews: false }, can_act: true, is_admin: true,
   sandboxes: [ROW(), ROW({ id: "sbx_7f2a90c3", name: "web-preview", profile: null, created_by: "leo", boot_state: "failed", activity: new Array(12).fill(0), stories: [], event_count: 0 })],
   history: [ROW({ id: "sbx_19ac03d2", name: "landing-preview", deleted_at: at(600), deleted_by: "ana" })],
-  profiles: [{ key: "api", name: "API", repo: "sapling/api" }], runner: true,
+  profiles: [{ key: "api", name: "API", repo: "mossgrove/api" }], runner: true,
   compute: { synced_at: null, month_run_s: 0, month_sandboxes: 0, by_sandbox: {} }, ...o,
 });
-const ui = (o: Partial<SandboxesUi> = {}): SandboxesUi => ({ ...initialSandboxesUi(), slug: "saplinglearn", page: { status: "ok", data: PAGE() }, ...o });
+const ui = (o: Partial<SandboxesUi> = {}): SandboxesUi => ({ ...initialSandboxesUi(), slug: "mossgrove", page: { status: "ok", data: PAGE() }, ...o });
 const view = (u: SandboxesUi, role: SandboxesProps["role"] = "owner") => sandboxesView({ ui: u, role, now: NOW, person });
 const LIVE = {
   at: at(1), live: {
@@ -168,12 +168,12 @@ describe("Monitor › Sandboxes", () => {
 });
 
 const PROFILE: SandboxProfileView = {
-  key: "api", name: "API", description: "sapling/api, migrated, dev server on 8000.", repo: "sapling/api", branch: "main", size: "small", image: null,
+  key: "api", name: "API", description: "mossgrove/api, migrated, dev server on 8000.", repo: "mossgrove/api", branch: "main", size: "small", image: null,
   setup: ["npm ci", "npm run db:migrate:local"], start_cmd: "npm run dev", port: 8000, env: { NODE_ENV: "development" }, auto_stop: 60, delete_days: 7,
   created_by: "ana", created_at: at(5000), updated_by: "ana", updated_at: at(5000),
   boots: [{ id: "sbx_3c9e41a7", name: "api-tests", at: at(40), by: "ana", boot_state: "ready" }],
 };
-const SETTINGS: SandboxSettingsPage = { access: { status: "on", cap: 3, plan: "team" }, rules: { members_act: true, public_previews: false }, profiles: [PROFILE], repos: ["sapling/api", "sapling/web"] };
+const SETTINGS: SandboxSettingsPage = { access: { status: "on", cap: 3, plan: "team" }, rules: { members_act: true, public_previews: false }, profiles: [PROFILE], repos: ["mossgrove/api", "mossgrove/web"] };
 const sprops = (u: Partial<SandboxesUi> = {}, role: SandboxSettingsProps["role"] = "owner"): SandboxSettingsProps =>
   ({ ui: ui({ settings: { status: "ok", data: SETTINGS }, ...u }), role, now: NOW, person, dd: initialDropdownUi() });
 
@@ -181,7 +181,7 @@ describe("Org settings › Sandboxes", () => {
   it("lists the profiles with what they boot, and the rules an admin can change", () => {
     const h = sandboxSettingsTab(sprops());
     expect(h).toContain('profile: "api"');
-    expect(h).toContain("sapling/api</span> @ main · Small · 2 setup steps · opens :8000");
+    expect(h).toContain("mossgrove/api</span> @ main · Small · 2 setup steps · opens :8000");
     expect(h).toContain("Last boot Today");
     expect(h).toContain('data-act="sbxProfileNew"');
     expect(h).toContain('data-act="sbxRuleAct"');
@@ -219,7 +219,7 @@ describe("Org settings › Sandboxes", () => {
     const body = draftBody(draftOf(PROFILE, SETTINGS.repos));
     const check = checkSandboxProfile({ ...body, key: "api" });
     expect(check.ok).toBe(true);
-    if (check.ok) expect(check.profile).toMatchObject({ repo: "sapling/api", setup: ["npm ci", "npm run db:migrate:local"], port: 8000, env: { NODE_ENV: "development" } });
+    if (check.ok) expect(check.profile).toMatchObject({ repo: "mossgrove/api", setup: ["npm ci", "npm run db:migrate:local"], port: 8000, env: { NODE_ENV: "development" } });
     // A port with no start command is refused in words.
     const bad = checkSandboxProfile({ ...body, key: "api", start_cmd: null });
     expect(bad.ok).toBe(false);
@@ -235,8 +235,8 @@ describe("the route, the sidebar, the org tab", () => {
 
   it("renders in the app under Monitor, lit, with Refresh in the header and the page patched in place", () => {
     const s: AppState = initialState();
-    s.view = "app"; s.screen = "sandboxes"; s.orgSlug = "saplinglearn";
-    (s as { me: unknown }).me = { handle: "ana", name: "Ana", avatar_url: null, color: "fern", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner", plan: "team" }], superadmin: false, pending_invites: 0 };
+    s.view = "app"; s.screen = "sandboxes"; s.orgSlug = "mossgrove";
+    (s as { me: unknown }).me = { handle: "ana", name: "Ana", avatar_url: null, color: "fern", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner", plan: "team" }], superadmin: false, pending_invites: 0 };
     s.sandboxes = ui();
     const h = render(s);
     expect(h).toContain('data-act="goSandboxes"');
@@ -267,16 +267,16 @@ describe("costs (0091_sandbox_costs)", () => {
   const COSTS = (o: Partial<PlatformSandboxCosts> = {}): PlatformSandboxCosts => ({
     days: 7, since: "2026-11-25", until: "2026-12-01", synced_at: at(12),
     account_usd: 3.2, trov_usd: 1.25, trov_sandboxes: 3, other_usd: 1.95,
-    running: [{ org_slug: "saplinglearn", org_name: "SaplingLearn", id: "sbx_3c9e41a7", name: "api-tests", created_by: "ana", profile: "api", created_at: at(90), size: { cpu: 2, memory_gib: 4, disk_gib: 8 }, usd_h: 0.1665, cost_usd: 0.42, run_s: 5400, seen_at: at(12) }],
+    running: [{ org_slug: "mossgrove", org_name: "Mossgrove", id: "sbx_3c9e41a7", name: "api-tests", created_by: "ana", profile: "api", created_at: at(90), size: { cpu: 2, memory_gib: 4, disk_gib: 8 }, usd_h: 0.1665, cost_usd: 0.42, run_s: 5400, seen_at: at(12) }],
     running_usd_h: 0.1665,
     series: Array.from({ length: 7 }, (_, i) => ({ day: `2026-11-${25 + i}`.replace("2026-11-31", "2026-12-01"), trov_usd: i === 6 ? 0.8 : 0.05, account_usd: i === 2 ? null : 0.5 })),
     orgs: [
-      { slug: "saplinglearn", name: "SaplingLearn", logo_url: null, cost_usd: 1.1, sandboxes: 2, run_s: null, running: 1, running_usd_h: 0.1665 },
+      { slug: "mossgrove", name: "Mossgrove", logo_url: null, cost_usd: 1.1, sandboxes: 2, run_s: null, running: 1, running_usd_h: 0.1665 },
       { slug: "acme", name: "Acme", logo_url: null, cost_usd: 0.15, sandboxes: 1, run_s: 1800, running: 0, running_usd_h: 0 },
     ],
     top: [
-      { org_slug: "saplinglearn", org_name: "SaplingLearn", id: "sbx_3c9e41a7", name: "api-tests", created_by: "ana", profile: "api", deleted: false, cost_usd: 0.42, run_s: 5400 },
-      { org_slug: "saplinglearn", org_name: "SaplingLearn", id: "sbx_19ac03d2", name: "landing-preview", created_by: "leo", profile: null, deleted: true, cost_usd: 0.3, run_s: null },
+      { org_slug: "mossgrove", org_name: "Mossgrove", id: "sbx_3c9e41a7", name: "api-tests", created_by: "ana", profile: "api", deleted: false, cost_usd: 0.42, run_s: 5400 },
+      { org_slug: "mossgrove", org_name: "Mossgrove", id: "sbx_19ac03d2", name: "landing-preview", created_by: "leo", profile: null, deleted: true, cost_usd: 0.3, run_s: null },
     ],
     ...o,
   });
@@ -316,7 +316,7 @@ describe("costs (0091_sandbox_costs)", () => {
 
   it("Platform has a Sandboxes tab that renders the view", () => {
     const p: PlatState = { ...initialPlat(), superadmin: true, tab: "sandboxes", sandboxCosts: { status: "ok", data: COSTS() }, sandboxCostDays: 7 };
-    const h = platformView(p, "AndresL230");
+    const h = platformView(p, "AnyaL512");
     expect(h).toContain(">Sandboxes<");
     expect(h).toContain("Most expensive sandboxes");
   });

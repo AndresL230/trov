@@ -116,11 +116,11 @@ describe("after a poll", () => {
   });
 
   async function setup() {
-    await addOrgRepo("SaplingLearn/sapling", ORG_A);
+    await addOrgRepo("Mossgrove/mossgrove", ORG_A);
     await setOrgEnvironments(ENVS, ORG_A);
     await env.DB.prepare(`INSERT INTO org_environment_parts (org_id, env_key, part_key, position, label, role, provider, settings, created_at, updated_at, updated_by)
       VALUES (?, 'staging', 'web', 0, 'Web', 'web', 'cloudflare', '{}', 'x', 'x', 'test')`).bind(ORG_A).run();
-    const admin = await tenantCtx("AndresL230");
+    const admin = await tenantCtx("AnyaL512");
     await setSecret(admin, "cloudflare_analytics", "", LONG_TOKEN);
     await setSecret(admin, "github_token", "", "ghp_" + "a".repeat(36));
     return (await listAllParts(systemCtx(ORG_A)))[0];
@@ -136,7 +136,7 @@ describe("after a poll", () => {
     const out = await pollPart(e, systemCtx(ORG_A), part, NOW, fetchImpl, { cloudflare: fake([{ ...nullShaDeploy("cf-1"), inspectUrl: null }]) } as ProviderMap);
     expect(out.status).toBe("ok");
     expect(await row("cf-1")).toEqual({ sha: SHA1, sha_source: "joined" });
-    expect(calls).toEqual([`https://api.github.com/repos/SaplingLearn/sapling/compare/${SHA2}...${SHA1}?per_page=1`]);
+    expect(calls).toEqual([`https://api.github.com/repos/Mossgrove/mossgrove/compare/${SHA2}...${SHA1}?per_page=1`]);
     expect((await first<{ rolled_back_from: string | null }>(env.DB, `SELECT rolled_back_from FROM hosting_deploys WHERE org_id = ? AND deploy_id = 'cf-1'`, ORG_A))?.rolled_back_from).toBe(SHA2);
     const st = await first<{ detail: string }>(env.DB, `SELECT detail FROM hosting_poll_state WHERE org_id = ?`, ORG_A);
     expect(st?.detail).toContain("1 commit joined from GitHub");

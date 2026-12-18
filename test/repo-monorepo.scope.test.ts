@@ -25,7 +25,7 @@ import { ENVS, seedOrgRepoConfig } from "./helpers/repo";
 import { addPart } from "./helpers/dashboard-hosting";
 import { ORG_A, systemCtx } from "./helpers/tenant";
 
-const REPO = "SaplingLearn/sapling";
+const REPO = "Mossgrove/mossgrove";
 const NOW = Date.parse("2026-10-15T12:00:00Z");
 const ago = (mins: number) => new Date(NOW - mins * 60_000).toISOString();
 const sha = (n: number) => n.toString(16).padStart(40, "c");

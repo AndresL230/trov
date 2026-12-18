@@ -31,11 +31,11 @@ import { askRepoFacts, type RefView } from "@shared/ai-ask-core";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
 const HQ = "What's blocking the hosting work? This is what I see in CI.";
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 
 function base(plan: "pro" | "free" = "pro"): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.ask.vw = 1440;
   s.ask.state = { status: "ok", data: askStateFixture(plan, NOW) };
@@ -939,7 +939,7 @@ describe("one item — the single item card (ask-one.ts)", () => {
     expect(labels(html)).toEqual(["Status", "Owner", "Space", "Version"]);
     expect(facts(html)[3]).toEqual(["Version", "v4"]);
     expect(words(html)).toMatch(/^An org connects a hosting account once/);
-    expect(words(one("doc:hosting-connections", { extra: { ...V["doc:hosting-connections"].extra, excerpt: "**Sapling** is `fast`, see [the doc](https://x.y)." } }))).toBe("Sapling is fast, see the doc.");
+    expect(words(one("doc:hosting-connections", { extra: { ...V["doc:hosting-connections"].extra, excerpt: "**Mossgrove** is `fast`, see [the doc](https://x.y)." } }))).toBe("Mossgrove is fast, see the doc.");
   });
 
   it("decision: status, author, when it was proposed; the decision", () => {

@@ -19,16 +19,16 @@ import { bearerCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 // REFUSAL WRITES NOTHING.
 //
 // The D6 exception reads the ORG role off the context (§5.2): `admin-user` is seeded as an org admin
-// (test/helpers/persons.ts), andres/beatrix are plain members — and a system context is never an admin.
+// (test/helpers/persons.ts), anya/beatrix are plain members — and a system context is never an admin.
 
 const ENV = env as unknown as Env;
-const ISSUE_214 = "https://github.com/SaplingLearn/sapling/issues/214";
+const ISSUE_214 = "https://github.com/Mossgrove/mossgrove/issues/214";
 
 async function seedSprint(title: string): Promise<number> {
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, '2026-09-01', 'upcoming', ?, 'andres', ?)`,
+    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, '2026-09-01', 'upcoming', ?, 'anya', ?)`,
     title, now, now
   );
   return res.meta.last_row_id as number;
@@ -70,10 +70,10 @@ async function refusesAndWritesNothing(id: number, code: string, fn: () => Promi
 
 describe("assertTicketWritable — the lane rule", () => {
   it("permits an assignee and refuses a non-assignee", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     await seedPerson("beatrix");
 
-    await expect(assertTicketWritable(systemCtx(), ENV, id, "andres", "transition_ticket")).resolves.toBeUndefined();
+    await expect(assertTicketWritable(systemCtx(), ENV, id, "anya", "transition_ticket")).resolves.toBeUndefined();
 
     const err = await assertTicketWritable(systemCtx(), ENV, id, "beatrix", "transition_ticket").catch((e) => e);
     expect(err).toBeInstanceOf(TicketError);
@@ -91,14 +91,14 @@ describe("assertTicketWritable — the lane rule", () => {
   });
 
   it("matches handles COLLATE NOCASE, like persons.handle", async () => {
-    const id = await ticketFor("andres", ["andres"]);
-    await expect(assertTicketWritable(systemCtx(), ENV, id, "Andres", "add_ticket_comment")).resolves.toBeUndefined();
-    await expect(assertTicketWritable(systemCtx(), ENV, id, "ANDRES", "add_ticket_comment")).resolves.toBeUndefined();
+    const id = await ticketFor("anya", ["anya"]);
+    await expect(assertTicketWritable(systemCtx(), ENV, id, "Anya", "add_ticket_comment")).resolves.toBeUndefined();
+    await expect(assertTicketWritable(systemCtx(), ENV, id, "ANYA", "add_ticket_comment")).resolves.toBeUndefined();
   });
 
   it("an unassigned ticket is nobody's lane", async () => {
-    const id = await ticketFor("andres", []);
-    const err = await assertTicketWritable(systemCtx(), ENV, id, "andres", "transition_ticket").catch((e) => e);
+    const id = await ticketFor("anya", []);
+    const err = await assertTicketWritable(systemCtx(), ENV, id, "anya", "transition_ticket").catch((e) => e);
     // Even the REQUESTER is refused: the lane is assignment, not authorship.
     expect(err.code).toBe("forbidden");
   });
@@ -106,8 +106,8 @@ describe("assertTicketWritable — the lane rule", () => {
 
 describe("every refusal leaves D1 untouched", () => {
   it("refuses each scoped verb for a non-assignee and writes nothing", async () => {
-    const id = await ticketFor("andres", ["andres"], "not beatrix's");
-    const other = await ticketFor("andres", ["andres"], "also not beatrix's");
+    const id = await ticketFor("anya", ["anya"], "not beatrix's");
+    const other = await ticketFor("anya", ["anya"], "also not beatrix's");
     const sprint = await seedSprint("Sprint A");
     await seedPerson("beatrix");
 
@@ -119,23 +119,23 @@ describe("every refusal leaves D1 untouched", () => {
   });
 
   it("an assignee's ILLEGAL move is still a conflict that writes nothing", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     // submitted → submitted is not in the table; the shared rule still bites on this path.
-    await refusesAndWritesNothing(id, "conflict", () => agentTransitionTicket(systemCtx(), ENV, id, "submitted", "andres"));
+    await refusesAndWritesNothing(id, "conflict", () => agentTransitionTicket(systemCtx(), ENV, id, "submitted", "anya"));
   });
 });
 
 describe("the six wrappers inside the lane", () => {
   it("an assignee may do everything the ticket screen offers — done included", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const sprint = await seedSprint("Sprint B");
 
-    await agentTransitionTicket(systemCtx(), ENV, id, "in_progress", "andres");
-    await agentAddTicketComment(systemCtx(), ENV, id, "picked this up", "andres");
-    await agentAddTicketLink(systemCtx(), ENV, id, ISSUE_214, "andres");
-    await agentSetTicketSprint(systemCtx(), ENV, id, sprint, "andres");
+    await agentTransitionTicket(systemCtx(), ENV, id, "in_progress", "anya");
+    await agentAddTicketComment(systemCtx(), ENV, id, "picked this up", "anya");
+    await agentAddTicketLink(systemCtx(), ENV, id, ISSUE_214, "anya");
+    await agentSetTicketSprint(systemCtx(), ENV, id, sprint, "anya");
     // D1: the bearer token IS the person, so the resolving move is in the lane.
-    await agentTransitionTicket(systemCtx(), ENV, id, "done", "andres");
+    await agentTransitionTicket(systemCtx(), ENV, id, "done", "anya");
 
     const row = await first<TicketRow>(env.DB, `SELECT * FROM tickets WHERE id = ?`, id);
     expect(row!.status).toBe("done");
@@ -145,38 +145,38 @@ describe("the six wrappers inside the lane", () => {
     );
     // opening + in_progress + done, every one attributed to the person (no provenance — D4).
     expect(events.map((e) => e.to_status)).toEqual(["submitted", "in_progress", "done"]);
-    expect(events.every((e) => e.actor === "andres")).toBe(true);
+    expect(events.every((e) => e.actor === "anya")).toBe(true);
   });
 });
 
 describe("set_ticket_parent needs the lane on BOTH ids", () => {
   it("refuses when the actor is an assignee of only one of the two", async () => {
-    const parent = await ticketFor("andres", ["andres"], "parent");
-    const child = await ticketFor("andres", ["beatrix"], "child");
+    const parent = await ticketFor("anya", ["anya"], "parent");
+    const child = await ticketFor("anya", ["beatrix"], "child");
 
-    // andres owns the parent but not the child — the child's row is what changes.
-    await refusesAndWritesNothing(child, "forbidden", () => agentSetTicketParent(systemCtx(), ENV, parent, child, "andres"));
+    // anya owns the parent but not the child — the child's row is what changes.
+    await refusesAndWritesNothing(child, "forbidden", () => agentSetTicketParent(systemCtx(), ENV, parent, child, "anya"));
     // beatrix owns the child but not the parent — the parent's updated_at changes too.
     await refusesAndWritesNothing(parent, "forbidden", () => agentSetTicketParent(systemCtx(), ENV, parent, child, "beatrix"));
   });
 
   it("permits it when the actor owns both, subject to the existing nesting rules", async () => {
-    const parent = await ticketFor("andres", ["andres"], "parent");
-    const child = await ticketFor("andres", ["andres"], "child");
-    await agentSetTicketParent(systemCtx(), ENV, parent, child, "andres");
+    const parent = await ticketFor("anya", ["anya"], "parent");
+    const child = await ticketFor("anya", ["anya"], "child");
+    await agentSetTicketParent(systemCtx(), ENV, parent, child, "anya");
     const row = await first<TicketRow>(env.DB, `SELECT * FROM tickets WHERE id = ?`, child);
     expect(row!.parent_id).toBe(parent);
 
     // …and the one-level rule still fires on this path, as a conflict.
-    const grandchild = await ticketFor("andres", ["andres"], "grandchild");
-    await refusesAndWritesNothing(grandchild, "conflict", () => agentSetTicketParent(systemCtx(), ENV, child, grandchild, "andres"));
+    const grandchild = await ticketFor("anya", ["anya"], "grandchild");
+    await refusesAndWritesNothing(grandchild, "conflict", () => agentSetTicketParent(systemCtx(), ENV, child, grandchild, "anya"));
   });
 });
 
 describe("D6 — the admin's set_ticket_sprint exception", () => {
   it("lets an admin re-home a ticket they are not assigned to", async () => {
     const admin = await tenantCtx("admin-user", "admin", { via: "bearer" });
-    const id = await ticketFor("andres", ["andres"], "someone else's");
+    const id = await ticketFor("anya", ["anya"], "someone else's");
     const sprint = await seedSprint("Sprint C");
 
     await agentSetTicketSprint(admin, ENV, id, sprint, "admin-user");
@@ -186,8 +186,8 @@ describe("D6 — the admin's set_ticket_sprint exception", () => {
 
   it("does NOT spread to any other verb", async () => {
     const admin = await tenantCtx("admin-user", "admin", { via: "bearer" });
-    const id = await ticketFor("andres", ["andres"], "someone else's");
-    const other = await ticketFor("andres", ["andres"], "another");
+    const id = await ticketFor("anya", ["anya"], "someone else's");
+    const other = await ticketFor("anya", ["anya"], "another");
 
     await refusesAndWritesNothing(id, "forbidden", () => agentTransitionTicket(admin, ENV, id, "in_progress", "admin-user"));
     await refusesAndWritesNothing(id, "forbidden", () => agentAddTicketComment(admin, ENV, id, "hi", "admin-user"));
@@ -196,7 +196,7 @@ describe("D6 — the admin's set_ticket_sprint exception", () => {
   });
 
   it("is admin-only — a non-admin still cannot re-home a ticket outside their lane", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const sprint = await seedSprint("Sprint D");
     await seedPerson("beatrix");
     await refusesAndWritesNothing(id, "forbidden", () => agentSetTicketSprint(systemCtx(), ENV, id, sprint, "beatrix"));

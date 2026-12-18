@@ -20,7 +20,7 @@ import { withoutAiKey, useAiKey } from "./helpers/ai-key";
 
 useAiKey();
 
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const ctx = () => systemCtx(ORG_A);
 
 async function seed(): Promise<{ trov: number; rated: number }> {
@@ -40,7 +40,7 @@ async function seed(): Promise<{ trov: number; rated: number }> {
 }
 
 async function webFeed(): Promise<FeedRow[]> {
-  const res = await app.request("/api/o/saplinglearn/feed", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
+  const res = await app.request("/api/o/mossgrove/feed", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
   expect(res.status).toBe(200);
   return ((await res.json()) as { feed: FeedRow[] }).feed;
 }
@@ -66,14 +66,14 @@ describe("records stay records with AI off (Q29 / Q32)", () => {
   it("the org's switch off: the same — and `GET /ai/settings` says off, for the web's one-time note", async () => {
     await run(env.DB, `UPDATE orgs SET ai_automation = 0 WHERE id = ?`, ORG_A);
     await check();
-    const res = await app.request("/api/o/saplinglearn/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
+    const res = await app.request("/api/o/mossgrove/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
     expect(await res.json()).toMatchObject({ enabled: false, eligibility: "off" });
   });
 
   it("no Anthropic key: the same — and `GET /ai/settings` says no_key", async () => {
     await withoutAiKey(async () => {
       await check();
-      const res = await app.request("/api/o/saplinglearn/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
+      const res = await app.request("/api/o/mossgrove/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
       expect(await res.json()).toMatchObject({ enabled: true, eligibility: "no_key" });
     });
   });

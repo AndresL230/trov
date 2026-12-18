@@ -1,7 +1,7 @@
 /**
  * Product metrics (contract v2) — the POLL side.
  *
- * Sapling's metrics endpoint grows from three active-user numbers to a generic
+ * Mossgrove's metrics endpoint grows from three active-user numbers to a generic
  * set: `counts` (windowed `{24h,7d,30d}` integers) and `totals` (point-in-time
  * integers). `endpointProductMetrics` is the pure, per-key validator of
  * docs/superpowers/specs/2026-09-21-sapling-product-metrics.md §3;
@@ -23,7 +23,7 @@ const NOW = Date.parse("2026-09-20T12:05:00Z");
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const AT = "2026-09-20T12:00:00.000Z";
-const STAGING_URL = "https://api.staging.saplinglearn.com/api/internal/metrics";
+const STAGING_URL = "https://api.staging.mossgrove.example.com/api/internal/metrics";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const w = (a: unknown, b: unknown, c: unknown) => ({ "24h": a, "7d": b, "30d": c });

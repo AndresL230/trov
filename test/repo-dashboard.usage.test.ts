@@ -48,7 +48,7 @@ describe("usage — requests and error rate from the web parts' hx_* points", ()
     await point("staging", hoursBack(3), 1000, 30);
     await point("staging", hoursBack(1), 500, 0);
     const [staging, production] = ok((await dash()).usage)["24h"];
-    expect(staging).toMatchObject({ name: "staging", host: "staging.saplinglearn.com", users: null });
+    expect(staging).toMatchObject({ name: "staging", host: "staging.mossgrove.example.com", users: null });
     expect(staging.requests).toMatchObject({ value: "1.5K", tone: "neutral" });
     expect(staging.errorRate).toMatchObject({ value: "2.00%", tone: "warn" });
     // Never guess: production has no point in ANY range — null, not "0".

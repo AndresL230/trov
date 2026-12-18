@@ -10,7 +10,7 @@ const ev = (over: Partial<CapturedEvent> = {}): CapturedEvent => ({
   semantic_key: "gh:pr:42:merged",
   event_type: "pr_merged",
   ref_number: 42,
-  subject_login: "AndresL230",
+  subject_login: "AnyaL512",
   raw: JSON.stringify({ pr: { number: 42, title: "t", body: "b" } }),
   provenance: "webhook",
   occurred_at: "2026-07-01T10:00:00Z",
@@ -23,7 +23,7 @@ describe("ingestEvent gate arm", () => {
     expect((await ingestEvent(systemCtx(), platformCtx(), ev(), "github-webhook")).outcome).toBe("unchanged");
     const rows = await all<EventRow>(env.DB, `SELECT * FROM events`);
     expect(rows.length).toBe(1);
-    expect(rows[0].subject_login).toBe("AndresL230");   // subject preserved
+    expect(rows[0].subject_login).toBe("AnyaL512");   // subject preserved
     expect(rows[0].recorded_by).toBe("github-webhook"); // writer = principal
   });
 
@@ -56,7 +56,7 @@ describe("ingestEvent gate arm", () => {
     const parsed = IngestPayload.parse(structuredClone(payloadWithEvents));
     expect(parsed).not.toHaveProperty("events");
 
-    const result = await consume(systemCtx(), parsed, { handle: "AndresL230" });
+    const result = await consume(systemCtx(), parsed, { handle: "AnyaL512" });
     expect(result).not.toHaveProperty("events");
     expect((await all<EventRow>(env.DB, `SELECT * FROM events`)).length).toBe(0);
   });

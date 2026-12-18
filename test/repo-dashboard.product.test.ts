@@ -98,10 +98,10 @@ describe("getRepoDashboard — product metrics", () => {
     expect(staging.totals.map((t) => t.label)).toEqual(["Users", "Rooms", "Mystery total"]);
   });
 
-  // What Sapling actually serves (SaplingLearn/Sapling#654): `study_guides` is
+  // What Mossgrove actually serves (Mossgrove/Mossgrove#654): `study_guides` is
   // omitted (that table is a cache), three keys are new, and two labels / two
   // notes say what the number really is.
-  describe("the registry matches what Sapling serves", () => {
+  describe("the registry matches what Mossgrove serves", () => {
     it.each([
       ["logins", "growth", "Logins", undefined],
       ["quiz_context_write_failed", "reliability", "Quiz context write failed", undefined],

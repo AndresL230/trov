@@ -63,7 +63,7 @@ async function addPart(orgId: string, envKey: string, key: string, provider = "v
   ).bind(orgId, envKey, key, position, key, provider).run();
 }
 async function connect(orgId: string, token: string): Promise<void> {
-  const admin = orgId === ORG_A ? await tenantCtx("AndresL230") : await tenantCtx("bob", "admin", { orgId });
+  const admin = orgId === ORG_A ? await tenantCtx("AnyaL512") : await tenantCtx("bob", "admin", { orgId });
   await setSecret(admin, "vercel", "", token);
 }
 const quiet = async <T>(fn: () => Promise<T>): Promise<T> => {

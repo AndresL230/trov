@@ -204,17 +204,17 @@ describe("Unplaced — a card that leaves (placed or discarded)", () => {
 });
 
 describe("Unplaced — the screen", () => {
-  const me = { handle: "andres", name: null, avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "admin" as const }], superadmin: false, pending_invites: 0 };
+  const me = { handle: "anya", name: null, avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "admin" as const }], superadmin: false, pending_invites: 0 };
   const row: NeedsTriageRow = { id: 4, raw: JSON.stringify({ slug: "deploy", section: "reference", title: "Deploy", body: "b", change_summary: "s", confidence: "low" }), reason: "low confidence doc proposal", source_author: "maya-k", resolved: 0, created_at: "2026-10-18T00:00:00Z", resolved_at: null, resolved_by: null, resolution: null, assigned_ref: null };
 
   it("is patched in place (data-morph), so a card can leave with its animation", () => {
-    const html = render({ ...initialState(), view: "app", screen: "review", reviewView: "unplaced", orgSlug: "saplinglearn", me, needsTriage: { status: "ok", data: [row] } });
+    const html = render({ ...initialState(), view: "app", screen: "review", reviewView: "unplaced", orgSlug: "mossgrove", me, needsTriage: { status: "ok", data: [row] } });
     expect(html).toContain('<main data-morph="review"');
     expect(html).toContain('data-morph-key="up:4"');
   });
 
   it("is ONE screen with To review: the same page key, the header patched, only the two columns (keyed by view) replaced", () => {
-    const base = { ...initialState(), view: "app" as const, screen: "review" as const, orgSlug: "saplinglearn", me, needsTriage: { status: "ok" as const, data: [row] }, proposals: { status: "ok" as const, data: [] }, draftAdrs: { status: "ok" as const, data: [] } };
+    const base = { ...initialState(), view: "app" as const, screen: "review" as const, orgSlug: "mossgrove", me, needsTriage: { status: "ok" as const, data: [row] }, proposals: { status: "ok" as const, data: [] }, draftAdrs: { status: "ok" as const, data: [] } };
     const queue = render({ ...base, reviewView: "queue" });
     const un = render({ ...base, reviewView: "unplaced" });
     for (const h of [queue, un]) {

@@ -28,15 +28,15 @@ const links = (m: { html: string; text: string }): string[] =>
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("renderInviteEmail — the generalised copy", () => {
-  const base = { inviteeName: "Priya", inviterName: "Andres", orgName: "Acme Robotics", email: "priya@x.io", signInUrl: "https://trov.test/", host: "trov.test" };
+  const base = { inviteeName: "Priya", inviterName: "Anya", orgName: "Acme Robotics", email: "priya@x.io", signInUrl: "https://trov.test/", host: "trov.test" };
 
-  it("names the org, the inviter and the role; never 'Sapling'; the only link is the site root", () => {
+  it("names the org, the inviter and the role; never 'Mossgrove'; the only link is the site root", () => {
     for (const role of ["member", "admin"] as const) {
       const m = renderInviteEmail({ ...base, role });
-      expect(m.subject).toBe("Andres invited you to Acme Robotics on Trov");
-      expect(m.html).toContain(`Andres invited you to join Acme Robotics as ${role === "admin" ? "an admin" : "a member"}.`);
+      expect(m.subject).toBe("Anya invited you to Acme Robotics on Trov");
+      expect(m.html).toContain(`Anya invited you to join Acme Robotics as ${role === "admin" ? "an admin" : "a member"}.`);
       expect(m.text).toContain(`as ${role === "admin" ? "an admin" : "a member"}`);
-      expect(m.html + m.text).not.toMatch(/sapling/i);
+      expect(m.html + m.text).not.toMatch(/mossgrove/i);
       expect(new Set(links(m))).toEqual(new Set(["https://trov.test/"]));
       expect(m.html).toContain('data-mark="trov"'); // the same banner as before
     }
@@ -45,7 +45,7 @@ describe("renderInviteEmail — the generalised copy", () => {
   it("an owner invite is worded 'you have been made the owner of <org> on Trov'", () => {
     const m = renderInviteEmail({ ...base, role: "owner" });
     expect(m.subject).toBe("You have been made the owner of Acme Robotics on Trov");
-    expect(m.html).toContain("Andres added Acme Robotics to Trov and named you its owner.");
+    expect(m.html).toContain("Anya added Acme Robotics to Trov and named you its owner.");
     expect(new Set(links(m))).toEqual(new Set(["https://trov.test/"]));
   });
 
@@ -68,7 +68,7 @@ describe("POST /api/o/:slug/invites — an e-mail invite is mailed", () => {
     expect(sent[0]).toMatchObject({ org_id: ORG_B, to_address: "new.hire@x.io", subject: "Bo Boss invited you to Acme on Trov" });
     expect(sent[0].html).toContain("Hi Nia Hire,");
     expect(sent[0].html).toContain("as an admin");
-    expect(sent[0].html + sent[0].text).not.toMatch(/sapling/i);
+    expect(sent[0].html + sent[0].text).not.toMatch(/mossgrove/i);
     // The list carries the same fields.
     const list = await call<{ invites: OrgInvite[] }>("GET", "/api/o/acme/invites", await acmeBoss());
     expect(list.json.invites).toEqual([expect.objectContaining({ id: r.json.invite.id, name: "Nia Hire", mail_status: "sent" })]);
@@ -95,7 +95,7 @@ describe("POST /api/o/:slug/invites — an e-mail invite is mailed", () => {
     expect(out[0].body.to).toEqual(["hire@x.io"]);
     expect(out[0].body.from).toBe("Acme Robotics <hello@trov.dev>");
     expect(out[0].body.subject).toBe("Bo Boss invited you to Acme on Trov");
-    expect(out[0].body.html + out[0].body.text).not.toMatch(/sapling/i);
+    expect(out[0].body.html + out[0].body.text).not.toMatch(/mossgrove/i);
     const all = links(out[0].body);
     expect(new Set(all)).toEqual(new Set(["https://trov.test/"])); // the site root: no path, no query, no id, no token
     expect(out[0].body.html + out[0].body.text).not.toContain(`invite:${invite.id}`);
@@ -147,7 +147,7 @@ describe("POST /api/o/:slug/invites/:id/resend", () => {
 
   it("404 for another org's invite, an answered or revoked one and an unknown id; 409 `no_address` for a GitHub-login invite — nothing sent", async () => {
     const boss = await acmeBoss();
-    const theirs = (await call<{ invite: OrgInvite }>("POST", "/api/o/saplinglearn/invites", await admin(), { email: "a-only@x.io" })).json.invite;
+    const theirs = (await call<{ invite: OrgInvite }>("POST", "/api/o/mossgrove/invites", await admin(), { email: "a-only@x.io" })).json.invite;
     const login = (await call<{ invite: OrgInvite }>("POST", "/api/o/acme/invites", boss, { github_login: "octo-hire" })).json.invite;
     const gone = (await call<{ invite: OrgInvite }>("POST", "/api/o/acme/invites", boss, { email: "gone@x.io" })).json.invite;
     await call("POST", `/api/o/acme/invites/${gone.id}/revoke`, boss);
@@ -176,7 +176,7 @@ describe("POST /api/o/:slug/invites/:id/resend", () => {
 
 describe("the superadmin's owner invite", () => {
   it("POST /api/platform/orgs with { email } mails 'you have been made the owner of <org> on Trov' under the new org", async () => {
-    const r = await call<{ ok: true; admin: { status: string; invite_id: number } }>("POST", "/api/platform/orgs", await cookieFor(SUPERADMIN, { name: "Andres" }),
+    const r = await call<{ ok: true; admin: { status: string; invite_id: number } }>("POST", "/api/platform/orgs", await cookieFor(SUPERADMIN, { name: "Anya" }),
       { slug: "nova", name: "Nova Labs", admin: { email: "founder@nova.io" } });
     expect(r.status).toBe(201);
     expect(r.json.admin.status).toBe("invited");
@@ -185,18 +185,18 @@ describe("the superadmin's owner invite", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ org_id: novaId, to_address: "founder@nova.io", subject: "You have been made the owner of Nova Labs on Trov" });
     expect(sent[0].html).toContain("named you its owner");
-    expect(sent[0].html + sent[0].text).not.toMatch(/sapling/i);
+    expect(sent[0].html + sent[0].text).not.toMatch(/mossgrove/i);
     expect(await one(`SELECT mail_status, as_owner FROM org_invites WHERE id = ?`, r.json.admin.invite_id)).toEqual({ mail_status: "sent", as_owner: 1 });
   });
 
   it("POST …/orgs/:slug/admin with { email } mails the same; a GitHub login mails nothing; an existing person gets no invite mail", async () => {
-    const boss = await cookieFor(SUPERADMIN, { name: "Andres" });
+    const boss = await cookieFor(SUPERADMIN, { name: "Anya" });
     expect((await call("POST", "/api/platform/orgs/acme/admin", boss, { email: "rescue@acme.io" })).status).toBe(200);
     let sent = await bodies();
     expect(sent.map((m) => [m.org_id, m.to_address, m.subject])).toEqual([[ORG_B, "rescue@acme.io", "You have been made the owner of Acme on Trov"]]);
     expect((await call("POST", "/api/platform/orgs/acme/admin", boss, { github_login: "octo-owner" })).status).toBe(200);
-    await cookieFor("meilin"); // a SaplingLearn member already: made owner at once, and not for the first time anywhere
-    expect((await call("POST", "/api/platform/orgs/acme/admin", boss, { handle: "meilin" })).status).toBe(200);
+    await cookieFor("melina"); // a Mossgrove member already: made owner at once, and not for the first time anywhere
+    expect((await call("POST", "/api/platform/orgs/acme/admin", boss, { handle: "melina" })).status).toBe(200);
     sent = await bodies();
     expect(sent).toHaveLength(1);
   });
@@ -209,7 +209,7 @@ describe("the welcome mail — a person's FIRST membership of any org", () => {
     const me = await newcomer("newc", "newc@x.io");
     const boss = await acmeBoss();
     const first = (await call<{ invite: OrgInvite }>("POST", "/api/o/acme/invites", boss, { email: "newc@x.io" })).json.invite;
-    const second = (await call<{ invite: OrgInvite }>("POST", "/api/o/saplinglearn/invites", await admin(), { email: "newc@x.io" })).json.invite;
+    const second = (await call<{ invite: OrgInvite }>("POST", "/api/o/mossgrove/invites", await admin(), { email: "newc@x.io" })).json.invite;
     await exec(`DELETE FROM notification_outbox_bodies`); // drop the two invitation mails
     const accepted = await call<Record<string, unknown>>("POST", `/api/invites/${first.id}/accept`, me);
     expect(accepted.status).toBe(200);
@@ -220,7 +220,7 @@ describe("the welcome mail — a person's FIRST membership of any org", () => {
     expect(sent[0].html).toContain("You have joined Acme.");
     expect(sent[0].html).toContain("@newc");
     expect(sent[0].html).toContain('href="https://trov.test/acme/#welcome"');
-    expect(sent[0].html + sent[0].text).not.toMatch(/sapling/i);
+    expect(sent[0].html + sent[0].text).not.toMatch(/mossgrove/i);
     expect((await call("POST", `/api/invites/${second.id}/accept`, me)).status).toBe(200);
     sent = await bodies();
     expect(sent).toHaveLength(1); // already a member somewhere: no second welcome
@@ -271,11 +271,11 @@ describe("the welcome mail — a person's FIRST membership of any org", () => {
 
 describe("isolation — one org's invite mail never touches another's", () => {
   it("org B's invite for an address org A also invited: two rows, two outboxes, each stamped alone", async () => {
-    const a = (await call<{ invite: OrgInvite }>("POST", "/api/o/saplinglearn/invites", await admin(), { email: "both@x.io", name: "A's name" })).json.invite;
+    const a = (await call<{ invite: OrgInvite }>("POST", "/api/o/mossgrove/invites", await admin(), { email: "both@x.io", name: "A's name" })).json.invite;
     const b = (await call<{ invite: OrgInvite }>("POST", "/api/o/acme/invites", await acmeBoss(), { email: "both@x.io", name: "B's name" })).json.invite;
     expect(a.id).not.toBe(b.id);
     const sent = await bodies();
-    expect(sent.map((m) => [m.org_id, m.subject])).toEqual([[ORG_A, "Ada Admin invited you to SaplingLearn on Trov"], [ORG_B, "Bo Boss invited you to Acme on Trov"]]);
+    expect(sent.map((m) => [m.org_id, m.subject])).toEqual([[ORG_A, "Ada Admin invited you to Mossgrove on Trov"], [ORG_B, "Bo Boss invited you to Acme on Trov"]]);
     expect(sent[0].html).toContain("A's name".replace("'", "&#39;"));
     expect(sent[1].html).not.toContain("A&#39;s name");
     const listB = (await call<{ invites: OrgInvite[] }>("GET", "/api/o/acme/invites", await acmeBoss())).json.invites;

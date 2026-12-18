@@ -26,15 +26,15 @@ import css from "../web/src/trov.css?raw";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
 const AT = "2026-10-15T11:00:00Z";
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 const PERSONS: PersonSummary[] = [
-  { handle: "andres", name: "Andres Lopez", color: "moss", avatar_url: null, role: null },
-  { handle: "meilin", name: "Mei Lin", color: "sky", avatar_url: "/api/avatars/meilin.png", role: null },
+  { handle: "anya", name: "Anya Lowe", color: "moss", avatar_url: null, role: null },
+  { handle: "melina", name: "Mei Lin", color: "sky", avatar_url: "/api/avatars/melina.png", role: null },
 ];
 
 function base(): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.persons = { status: "ok", data: PERSONS } as AppState["persons"];
   s.ask.vw = 1440;
@@ -79,15 +79,15 @@ function opened(thread: Partial<AskThreadSummary>): AppState {
   s.ask.page = { ...convoFromDetail(detail(thread)), uid: "c1" };
   return s;
 }
-const VIEWER = { viewer: true, owner: "meilin", shared: true, access: "read", direct: false } as const;
-const CONTINUE = { viewer: true, owner: "meilin", shared: false, access: "continue", direct: true } as const;
+const VIEWER = { viewer: true, owner: "melina", shared: true, access: "read", direct: false } as const;
+const CONTINUE = { viewer: true, owner: "melina", shared: false, access: "continue", direct: true } as const;
 
 /** A thread with a second turn after the fixture's exchange, asked by `by` (with a file and a proposed card). */
 function twoAskers(thread: Partial<AskThreadSummary>, first: string, by: string): AppState {
   const d = detail(thread);
   d.messages = d.messages.map((m) => ({ ...m, askedBy: first }));
   d.messages.push(
-    msg({ id: 3, role: "user", text: "Who owns it?", askedBy: by, attachments: [{ id: 6, slug: by === "andres" ? "log-txt" : "", title: "log.txt", kind: "text", contentType: "text/plain", size: 1024, sha256: "" }] }),
+    msg({ id: 3, role: "user", text: "Who owns it?", askedBy: by, attachments: [{ id: 6, slug: by === "anya" ? "log-txt" : "", title: "log.txt", kind: "text", contentType: "text/plain", size: 1024, sha256: "" }] }),
     msg({ id: 4, role: "assistant", text: "Mei Lin does.", askedBy: by, model: "claude-sonnet-5-5", units: 1, followups: ["What next?"], actions: [card({ id: 21 }), card({ id: 22, state: "confirmed", ref: "ticket:15", undo: false, editable: [], decidedAt: AT, result: { id: 15 } })] }),
   );
   const s = base();
@@ -139,8 +139,8 @@ describe("someone else's shared conversation reads read-only", () => {
     const s = opened(VIEWER);
     const bar = composerView(askView(s));
     expect(bar).toContain("ask-composer--shared");
-    expect(bar).toMatch(/<button data-act="openPerson" data-arg="meilin" class="cnpy-personchip"[\s\S]*?\/api\/avatars\/meilin\.png[\s\S]*?Mei Lin/);
-    expect(bar).toContain("shared this conversation with SaplingLearn. You can read it, not continue it.");
+    expect(bar).toMatch(/<button data-act="openPerson" data-arg="melina" class="cnpy-personchip"[\s\S]*?\/api\/avatars\/melina\.png[\s\S]*?Mei Lin/);
+    expect(bar).toContain("shared this conversation with Mossgrove. You can read it, not continue it.");
     expect(bar).not.toContain("data-ask-input");
     expect(bar).not.toContain("ask-co-file");
     const page = render(s);
@@ -154,11 +154,11 @@ describe("someone else's shared conversation reads read-only", () => {
   it("the header says it is shared, and by whom; the owner's says it too, and a private thread says nothing", () => {
     const viewer = askHeader(opened(VIEWER)).crumb;
     expect(viewer).toContain("Release blockers");
-    expect(viewer).toMatch(/data-mtip="Mei Lin shared this with SaplingLearn\. Everyone there can read it\."[^>]*>[\s\S]*?Shared/);
+    expect(viewer).toMatch(/data-mtip="Mei Lin shared this with Mossgrove\. Everyone there can read it\."[^>]*>[\s\S]*?Shared/);
     expect(askHeader(opened({ ...VIEWER, direct: true })).crumb).toContain("Mei Lin shared this with you. You can read it.");
     expect(askHeader(opened(CONTINUE)).crumb).toContain("Mei Lin shared this with you. You can read it and continue it.");
-    expect(askHeader(opened({ shared: true })).crumb).toContain(`data-mtip="Shared with SaplingLearn."`);
-    expect(askHeader(opened({ shared: false, people: [{ handle: "meilin", access: "continue" }] })).crumb).toContain(`data-mtip="Shared with Mei Lin."`);
+    expect(askHeader(opened({ shared: true })).crumb).toContain(`data-mtip="Shared with Mossgrove."`);
+    expect(askHeader(opened({ shared: false, people: [{ handle: "melina", access: "continue" }] })).crumb).toContain(`data-mtip="Shared with Mei Lin."`);
     expect(askHeader(opened({ shared: false })).crumb).not.toContain("Shared");
   });
 
@@ -185,13 +185,13 @@ describe("someone else's shared conversation reads read-only", () => {
 
 describe("shared with a person by name: Can continue gives them the composer, and every turn is its asker's", () => {
   it("a person who can continue gets the box and a note whose it is; their own turn has Edit and Regenerate, the owner's does not", () => {
-    const s = twoAskers(CONTINUE, "meilin", "andres");
+    const s = twoAskers(CONTINUE, "melina", "anya");
     const v = askView(s);
     expect(readOnly(v)).toBe(false);
     const bar = composerView(v);
     expect(bar).toContain(`data-ask-input="page"`);
     expect(bar).not.toContain("ask-composer--shared");
-    expect(bar).toMatch(/class="ask-co-note ask-co-shared"[\s\S]*?data-act="openPerson" data-arg="meilin"[\s\S]*?shared this with you\. You can continue it: your questions are asked as you\./);
+    expect(bar).toMatch(/class="ask-co-note ask-co-shared"[\s\S]*?data-act="openPerson" data-arg="melina"[\s\S]*?shared this with you\. You can continue it: your questions are asked as you\./);
     const html = conversationView(v);
     const mine = part(html, "a:m4"), theirs = part(html, "a:m2");
     expect(part(html, "q:m3")).toContain(`data-act="askCvEdit"`);
@@ -212,7 +212,7 @@ describe("shared with a person by name: Can continue gives them the composer, an
   });
 
   it("the owner's last turn in a conversation shared with you is not yours to edit or regenerate", () => {
-    const s = twoAskers(CONTINUE, "andres", "meilin");
+    const s = twoAskers(CONTINUE, "anya", "melina");
     const html = conversationView(askView(s));
     expect(part(html, "q:m3")).not.toContain(`data-act="askCvEdit"`);
     expect(part(html, "a:m4")).not.toContain(`data-act="askCvRegen"`);
@@ -225,11 +225,11 @@ describe("shared with a person by name: Can continue gives them the composer, an
   });
 
   it("turned from Can continue to Can read: your own waiting card says it waits for you and that you can only read now (Q-1)", () => {
-    const s = twoAskers({ ...CONTINUE, access: "read" }, "meilin", "andres");
+    const s = twoAskers({ ...CONTINUE, access: "read" }, "melina", "anya");
     const html = conversationView(askView(s));
     const mine = part(html, "a:m4");
     expect(mine).toContain("Waiting for you — you can read this conversation now, not act in it.");
-    expect(mine).not.toContain("Waiting for Andres Lopez");
+    expect(mine).not.toContain("Waiting for Anya Lowe");
     for (const act of ["askAcConfirm", "askAcCancel", "askAcUndo"]) expect(mine, act).not.toContain(`data-act="${act}"`);
     // Someone else's card still waits for them by name.
     expect(conversationView(askView(opened(VIEWER)))).toContain("Waiting for Mei Lin to confirm it.");
@@ -243,7 +243,7 @@ describe("shared with a person by name: Can continue gives them the composer, an
   });
 
   it("the owner reads a collaborator's turn as it was answered: no Edit, Regenerate or Undo, their file closed, their card waits for them", () => {
-    const s = twoAskers({ shared: false, people: [{ handle: "meilin", access: "continue" }] }, "andres", "meilin");
+    const s = twoAskers({ shared: false, people: [{ handle: "melina", access: "continue" }] }, "anya", "melina");
     const html = conversationView(askView(s));
     expect(part(html, "q:m3")).not.toContain(`data-act="askCvEdit"`);
     expect(part(html, "q:m3")).toMatch(/<span class="ask-co-chip ask-q-chip is-closed" data-mtip="Private to Mei Lin: you can see its name, not what is in it\.">/);
@@ -264,7 +264,7 @@ describe("shared with a person by name: Can continue gives them the composer, an
 
   it("a collaborator who deleted their account reads as Deleted user — never their deleted-… handle (e2e C59)", () => {
     const gone = "deleted-hav45t72pi";
-    const s = twoAskers({ shared: false }, "andres", gone);
+    const s = twoAskers({ shared: false }, "anya", gone);
     const html = conversationView(askView(s));
     expect(html).not.toContain(gone);
     expect(part(html, "q:m3")).toContain("Deleted user");
@@ -275,7 +275,7 @@ describe("shared with a person by name: Can continue gives them the composer, an
   it("who asked shows under each question in any shared conversation — never in one only the owner can see", () => {
     expect(conversationView(askView(opened({ shared: false })))).not.toContain("ask-q-who");
     // The owner's, once shared (with the org or by name): their own questions say You, under the bubble.
-    for (const t of [{ shared: true }, { shared: false, people: [{ handle: "meilin", access: "read" as const }] }]) {
+    for (const t of [{ shared: true }, { shared: false, people: [{ handle: "melina", access: "read" as const }] }]) {
       const html = conversationView(askView(opened(t)));
       expect(html).toMatch(/<div class="ask-q-bubble">[^<]*<\/div>(<div class="ask-q-att">[\s\S]*?<\/div>)?<div class="ask-q-who">You<\/div>/);
     }
@@ -288,8 +288,8 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
   it("the owner's ⋯ menu offers Share…, and Stop sharing once shared with anyone; the mark's tooltip says with whom", () => {
     const s = base();
     const [a, b, c] = s.ask.threads.data;
-    s.ask.threads.data = s.ask.threads.data.map((t) => (t.id === b.id ? { ...t, shared: true, people: [{ handle: "meilin", access: "read" as const }] }
-      : t.id === c.id ? { ...t, people: [{ handle: "meilin", access: "continue" as const }] } : t));
+    s.ask.threads.data = s.ask.threads.data.map((t) => (t.id === b.id ? { ...t, shared: true, people: [{ handle: "melina", access: "read" as const }] }
+      : t.id === c.id ? { ...t, people: [{ handle: "melina", access: "continue" as const }] } : t));
     s.ask.threadMenu = a.id;
     const html = threadsView(askView(s));
     expect(html).toMatch(new RegExp(`data-act="askThShare" data-arg="${a.id}"[^>]*>[\\s\\S]*?Share…`));
@@ -300,7 +300,7 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
     }
     s.ask.threadMenu = null;
     const rowOf = (id: number) => threadsView(askView(s)).split(`data-morph-key="th:${id}"`)[1].split(`data-morph-key="th:`)[0];
-    expect(rowOf(b.id)).toMatch(/<span class="ask-th-mark"><svg[^>]*role="img" aria-label="Shared"[^>]*data-mtip="Shared with SaplingLearn and 1 person\."/);
+    expect(rowOf(b.id)).toMatch(/<span class="ask-th-mark"><svg[^>]*role="img" aria-label="Shared"[^>]*data-mtip="Shared with Mossgrove and 1 person\."/);
     expect(rowOf(c.id)).toContain(`data-mtip="Shared with Mei Lin."`);
     expect(rowOf(a.id)).not.toContain("ask-th-mark");
   });
@@ -329,7 +329,7 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
     expect(row(78)).toContain(`aria-label="Billing plan, shared by Mei Lin, you can continue it"`);
     expect(row(79)).not.toContain("ask-th-can");
     expect(row(77)).toMatch(/^[^]*?<button type="button" class="ask-th-b ask-th-b--hit ask-th-b--shared is-on" data-act="askThOpen" data-arg="77" aria-current="page" aria-label="Release blockers, shared by Mei Lin">/);
-    expect(row(77)).toContain("/api/avatars/meilin.png");
+    expect(row(77)).toContain("/api/avatars/melina.png");
     expect(row(77)).toContain(`<span class="ask-th-owner-n">Mei Lin</span>`);
     expect(row(77)).not.toContain("askThMore");
     expect(row(77).split("</button>")[0]).not.toMatch(/<button[\s\S]*<button/);
@@ -375,7 +375,7 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
     const root = render(s);
     expect(root).toMatch(/data-overlay="ask-th-share" class="cnpy-cmodal"[\s\S]*?role="dialog" aria-modal="true" aria-labelledby="ask-th-share-t"/);
     expect(root).toContain(`Share “${t.title}”`);
-    expect(root).toContain(`aria-label="Everyone in SaplingLearn"`);
+    expect(root).toContain(`aria-label="Everyone in Mossgrove"`);
     expect(root).toMatch(/data-seg="ask-share-org"[\s\S]*?class="cnpy-seg-btn is-on"[^>]*>No access/);
     // It opens on Share with org; Share with a teammate opens the bigger half — the people and Add a person.
     expect(root).toMatch(/data-seg="ask-share-tab"[\s\S]*?class="cnpy-seg-btn is-on"[^>]*>Share with org/);
@@ -397,12 +397,12 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
     expect(root).not.toContain("<select");
     // Add a person offers the org's members but never the owner.
     const add = shareDropdowns(s).find((d) => d.id === "ask-share-add")!;
-    expect(add.options.map((o) => o.value)).toEqual(["meilin"]);
+    expect(add.options.map((o) => o.value)).toEqual(["melina"]);
     threadsPart.act!(ctx, "askThShareOrg", `${t.id}|read`, null);
-    threadsPart.act!(ctx, "askThShareAdd", String(t.id), "meilin");
+    threadsPart.act!(ctx, "askThShareAdd", String(t.id), "melina");
     expect(s.ask.threadShare?.org).toBe(true);
-    expect(s.ask.threadShare?.people).toEqual([{ handle: "meilin", access: "read" }]);
-    expect(render(s)).toMatch(/data-dd="ask-share-p-meilin"[\s\S]*?Can read/);
+    expect(s.ask.threadShare?.people).toEqual([{ handle: "melina", access: "read" }]);
+    expect(render(s)).toMatch(/data-dd="ask-share-p-melina"[\s\S]*?Can read/);
     expect(shareDropdowns(s).find((d) => d.id === "ask-share-add")!.options).toEqual([]);
     threadsPart.act!(ctx, "askThShareCancel", String(t.id), null);
     expect(s.ask.threadShare).toBeNull();
@@ -414,20 +414,20 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
     const t = s.ask.threads.data[0];
     const { ctx, patched, flashes } = shareCtx(s);
     threadsPart.act!(ctx, "askThShare", String(t.id), null);
-    threadsPart.act!(ctx, "askThShareAdd", String(t.id), "meilin");
-    threadsPart.act!(ctx, "askThSharePerson", "meilin", "continue");
-    expect(s.ask.threadShare?.people).toEqual([{ handle: "meilin", access: "continue" }]);
+    threadsPart.act!(ctx, "askThShareAdd", String(t.id), "melina");
+    threadsPart.act!(ctx, "askThSharePerson", "melina", "continue");
+    expect(s.ask.threadShare?.people).toEqual([{ handle: "melina", access: "continue" }]);
     threadsPart.act!(ctx, "askThShareOrg", `${t.id}|read`, null);
     threadsPart.act!(ctx, "askThShareGo", String(t.id), null);
     await new Promise((r) => setTimeout(r, 0));
-    expect(patched).toEqual([[t.id, { shared: true, people: [{ handle: "meilin", access: "continue" }] }]]);
+    expect(patched).toEqual([[t.id, { shared: true, people: [{ handle: "melina", access: "continue" }] }]]);
     expect(s.ask.threadShare).toBeNull();
-    expect(s.ask.threads.data.find((x) => x.id === t.id)).toMatchObject({ shared: true, people: [{ handle: "meilin", access: "continue" }] });
-    expect(flashes.at(-1)).toBe("Shared with SaplingLearn and 1 person");
+    expect(s.ask.threads.data.find((x) => x.id === t.id)).toMatchObject({ shared: true, people: [{ handle: "melina", access: "continue" }] });
+    expect(flashes.at(-1)).toBe("Shared with Mossgrove and 1 person");
     // Reopened, it shows what is shared; Remove takes the person off, and Save sends the shorter list.
     threadsPart.act!(ctx, "askThShare", String(t.id), null);
-    expect(s.ask.threadShare).toMatchObject({ org: true, people: [{ handle: "meilin", access: "continue" }] });
-    threadsPart.act!(ctx, "askThShareRemove", "meilin", null);
+    expect(s.ask.threadShare).toMatchObject({ org: true, people: [{ handle: "melina", access: "continue" }] });
+    threadsPart.act!(ctx, "askThShareRemove", "melina", null);
     threadsPart.act!(ctx, "askThShareOrg", `${t.id}|off`, null);
     threadsPart.act!(ctx, "askThShareGo", String(t.id), null);
     await new Promise((r) => setTimeout(r, 0));
@@ -440,7 +440,7 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
     const s = base();
     const t = s.ask.threads.data[0];
     const { ctx, patched, flashes } = shareCtx(s);
-    s.ask.threads.data = s.ask.threads.data.map((x) => (x.id === t.id ? { ...x, shared: true, people: [{ handle: "meilin", access: "read" as const }] } : x));
+    s.ask.threads.data = s.ask.threads.data.map((x) => (x.id === t.id ? { ...x, shared: true, people: [{ handle: "melina", access: "read" as const }] } : x));
     const bad = { ...ctx, api: { patchThread: async () => { throw new Error("nope"); } } } as unknown as AskCtx;
     threadsPart.act!(bad, "askThShare", String(t.id), null);
     threadsPart.act!(bad, "askThShareGo", String(t.id), null);
@@ -473,11 +473,11 @@ describe("the thread list: Share…, Stop sharing, Shared with you and Organizat
   });
 
   it("Delete on a shared conversation says it goes for everyone it is shared with; a private one does not", () => {
-    const shared = threadDeleteModal({ threadDelete: { id: 7, title: "Deploys", shared: true }, closing: {} }, "SaplingLearn");
-    expect(shared).toContain("It is shared with SaplingLearn, so it goes for everyone there too.");
-    const people = threadDeleteModal({ threadDelete: { id: 7, title: "Deploys", shared: false, who: "Mei Lin" }, closing: {} }, "SaplingLearn");
+    const shared = threadDeleteModal({ threadDelete: { id: 7, title: "Deploys", shared: true }, closing: {} }, "Mossgrove");
+    expect(shared).toContain("It is shared with Mossgrove, so it goes for everyone there too.");
+    const people = threadDeleteModal({ threadDelete: { id: 7, title: "Deploys", shared: false, who: "Mei Lin" }, closing: {} }, "Mossgrove");
     expect(people).toContain("It is shared with Mei Lin, so it goes for them too.");
-    const own = threadDeleteModal({ threadDelete: { id: 7, title: "Deploys", shared: false }, closing: {} }, "SaplingLearn");
+    const own = threadDeleteModal({ threadDelete: { id: 7, title: "Deploys", shared: false }, closing: {} }, "Mossgrove");
     expect(own).toContain("The conversation and the files attached to it are deleted for good. A file");
     expect(own).not.toContain("shared with");
     expect(threadShareModal(base())).toBe("");

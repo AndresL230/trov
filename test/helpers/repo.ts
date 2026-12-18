@@ -1,8 +1,8 @@
 import type { RepoEnvConfig } from "../../src/repo/config";
 
 export const ENVS: RepoEnvConfig[] = [
-  { key: "staging", label: "staging", note: "main", branch: "main", frontendUrl: "https://staging.saplinglearn.com", apiUrl: "https://api.staging.saplinglearn.com", healthPath: "/api/health" },
-  { key: "production", label: "production", note: "production", branch: "production", frontendUrl: "https://saplinglearn.com", apiUrl: "https://api.saplinglearn.com", healthPath: "/api/health" },
+  { key: "staging", label: "staging", note: "main", branch: "main", frontendUrl: "https://staging.mossgrove.example.com", apiUrl: "https://api.staging.mossgrove.example.com", healthPath: "/api/health" },
+  { key: "production", label: "production", note: "production", branch: "production", frontendUrl: "https://mossgrove.example.com", apiUrl: "https://api.mossgrove.example.com", healthPath: "/api/health" },
 ];
 
 /** A 64-character stand-in for a real `SAPLING_METRICS_TOKEN` — the length
@@ -69,7 +69,7 @@ export function fakeGithub(routes: Record<string, unknown>): { fetchImpl: typeof
 }
 
 /** Give `orgId` a primary repository and `envs` as its environments — the `org_repos` / `org_environments`
- *  rows an org's dashboard is configured by (what 0042_organizations wrote for SaplingLearn; the per-test reset clears them). */
+ *  rows an org's dashboard is configured by (what 0042_organizations wrote for Mossgrove; the per-test reset clears them). */
 export async function seedOrgRepoConfig(db: D1Database, orgId: string, repo: string, envs: RepoEnvConfig[] = ENVS): Promise<void> {
   const at = "2026-10-06T00:00:00.000Z";
   await db.batch([

@@ -281,8 +281,8 @@ describe("it is inert", () => {
   });
 
   it("a real org's Poll now is not refused", async () => {
-    const cookie = await cookieFor("AndresL230");
-    const res = await request("POST", "/api/o/saplinglearn/admin/poll-usage", cookie);
+    const cookie = await cookieFor("AnyaL512");
+    const res = await request("POST", "/api/o/mossgrove/admin/poll-usage", cookie);
     expect(res.status).not.toBe(409);
   });
 });

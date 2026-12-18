@@ -102,12 +102,12 @@ describe("mcp tokens", () => {
 });
 
 describe("GET|POST /api/o/:slug/mcp-tokens · POST …/:id/revoke", () => {
-  const base = (slug = "saplinglearn") => `/api/o/${slug}`;
+  const base = (slug = "mossgrove") => `/api/o/${slug}`;
   const get = (cookie: string) => app.request(`${base()}/mcp-tokens`, { headers: { cookie } }, env);
   const post = (path: string, cookie: string) => app.request(path, { method: "POST", headers: { cookie } }, env);
 
   it("lists the caller's tokens, revokes one, 404s on another person's id and a junk id, 401s signed out", async () => {
-    const me = await cookieFor("AndresL230");
+    const me = await cookieFor("AnyaL512");
     const other = await cookieFor("priya");
     const { token } = await (await post(`${base()}/mcp-tokens`, me)).json() as { token: string };
     await post(`${base()}/mcp-tokens`, other);
@@ -119,7 +119,7 @@ describe("GET|POST /api/o/:slug/mcp-tokens · POST …/:id/revoke", () => {
 
     expect((await post(`${base()}/mcp-tokens/${tokens[0].id}/revoke`, other)).status).toBe(404);
     expect((await post(`${base()}/mcp-tokens/nope/revoke`, me)).status).toBe(404);
-    expect(await resolveToken(platformCtx(), token)).toEqual({ handle: "AndresL230", orgId: ORG_A });
+    expect(await resolveToken(platformCtx(), token)).toEqual({ handle: "AnyaL512", orgId: ORG_A });
 
     expect((await post(`${base()}/mcp-tokens/${tokens[0].id}/revoke`, me)).status).toBe(200);
     expect(await resolveToken(platformCtx(), token)).toBeNull();

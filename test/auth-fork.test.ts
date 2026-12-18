@@ -8,7 +8,7 @@ import type { IdentityRow, PersonRow } from "@shared/rows";
 
 import { platformCtx } from "./helpers/tenant";
 const google = (over: Partial<ProviderProfile> = {}): ProviderProfile => ({
-  provider: "google", subject: "g-123", label: "priya.n@gmail.com", email: "priya.n@gmail.com", name: "Priya Natarajan", avatar_url: "https://lh3/p.png", ...over,
+  provider: "google", subject: "g-123", label: "priya.n@example.net", email: "priya.n@example.net", name: "Priya Natarajan", avatar_url: "https://lh3/p.png", ...over,
 });
 const github = (over: Partial<ProviderProfile> = {}): ProviderProfile => ({
   provider: "github", subject: "newdev", label: "newdev", email: "newdev@example.com", name: "New Dev", avatar_url: null, ...over,
@@ -16,14 +16,14 @@ const github = (over: Partial<ProviderProfile> = {}): ProviderProfile => ({
 
 describe("completeSignIn — the fork", () => {
   it("1. known identity → session; the name kept, email COALESCEd", async () => {
-    const r = await completeSignIn(platformCtx(), github({ subject: "AndresL230", label: "AndresL230", name: "Andrés L", email: "x@y.z" }));
-    expect(r).toEqual({ kind: "session", handle: "AndresL230" });
-    const p = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'AndresL230'`))!;
-    expect(p.name).toBe("Andres"); // a sign-in never writes the name (0036 PART B)
+    const r = await completeSignIn(platformCtx(), github({ subject: "AnyaL512", label: "AnyaL512", name: "Andrés L", email: "x@y.z" }));
+    expect(r).toEqual({ kind: "session", handle: "AnyaL512" });
+    const p = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'AnyaL512'`))!;
+    expect(p.name).toBe("Anya"); // a sign-in never writes the name (0036 PART B)
     expect(p.email).toBe("x@y.z"); // was NULL in the seed → filled
   });
   it("2. unknown identity, verified email matches a person → linked + session, no onboarding", async () => {
-    await seedPerson("priya", { email: "priya.n@gmail.com", github: true, verified: true }); // GitHub vouched for the address
+    await seedPerson("priya", { email: "priya.n@example.net", github: true, verified: true }); // GitHub vouched for the address
     const r = await completeSignIn(platformCtx(), google());
     expect(r).toEqual({ kind: "session", handle: "priya" });
     const id = await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE provider = 'google' AND subject = 'g-123'`);
@@ -33,7 +33,7 @@ describe("completeSignIn — the fork", () => {
   // Phase 4 (§5.1): with sign-in open to anyone, the link matches what a PROVIDER verified — never
   // `persons.email`, which the person (or their org's admin) can type anything into.
   it("2b. an address that is only on persons.email is NOT a match: no link, no session as that person", async () => {
-    await seedPerson("priya", { email: "priya.n@gmail.com" });
+    await seedPerson("priya", { email: "priya.n@example.net" });
     expect((await completeSignIn(platformCtx(), google())).kind).toBe("onboard"); // a NEW account, never priya's
     expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE subject = 'g-123'`)).toBeNull();
   });
@@ -56,8 +56,8 @@ describe("completeSignIn — the fork", () => {
     expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE person = 'priya' AND provider = 'google'`)).toBeNull();
   });
   it("5. two persons already share an email (ambiguous) → a new account, never auto-linked to either", async () => {
-    await seedPerson("priya", { email: "priya.n@gmail.com", verified: true });
-    await seedPerson("priyb", { email: "priya.n@gmail.com", verified: true });
+    await seedPerson("priya", { email: "priya.n@example.net", verified: true });
+    await seedPerson("priyb", { email: "priya.n@example.net", verified: true });
     expect((await completeSignIn(platformCtx(), google())).kind).toBe("onboard");
     expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE subject = 'g-123'`)).toBeNull();
   });
@@ -66,15 +66,15 @@ describe("completeSignIn — the fork", () => {
 describe("linkSignIn", () => {
   it("attaches a free identity to the caller; refuses one that belongs to someone else", async () => {
     await seedPerson("priya");
-    expect(await linkSignIn(platformCtx(), "AndresL230", google())).toBe("linked");
-    expect((await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'g-123'`))?.person).toBe("AndresL230");
+    expect(await linkSignIn(platformCtx(), "AnyaL512", google())).toBe("linked");
+    expect((await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'g-123'`))?.person).toBe("AnyaL512");
     expect(await linkSignIn(platformCtx(), "priya", google())).toBe("belongs_to_other");
   });
   it("refuses a second identity of the same provider on one person, without writing", async () => {
-    // AndresL230 already has a github identity (seeded). A second github identity for
+    // AnyaL512 already has a github identity (seeded). A second github identity for
     // the same person must be refused — one identity per provider, or unlinkIdentity
     // could never disambiguate which to remove.
-    const r = await linkSignIn(platformCtx(), "AndresL230", github({ subject: "alt-login", label: "alt-login" }));
+    const r = await linkSignIn(platformCtx(), "AnyaL512", github({ subject: "alt-login", label: "alt-login" }));
     expect(r).toBe("provider_already_linked");
     expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE subject = 'alt-login'`)).toBeNull();
   });
@@ -83,24 +83,24 @@ describe("linkSignIn", () => {
 describe("suggestHandle + onboard cookie", () => {
   it("github → the login lowercased; google → local part in the handle alphabet", () => {
     expect(suggestHandle(github({ subject: "NewDev" }))).toBe("newdev");
-    expect(suggestHandle(google({ email: "Priya.N+x@gmail.com" }))).toBe("priya-n-x");
+    expect(suggestHandle(google({ email: "Priya.N+x@example.net" }))).toBe("priya-n-x");
     expect(suggestHandle(google({ email: "9lives@x.io" }))).toBe("p-9lives");
   });
   it("seal/open round-trips (plus a server-added exp) and rejects tampering", async () => {
-    const payload = { ...google(), suggested_handle: "priya-n", invite_email: "priya.n@gmail.com" };
+    const payload = { ...google(), suggested_handle: "priya-n", invite_email: "priya.n@example.net" };
     const sealed = await sealOnboard(payload, "s");
     expect(await openOnboard(sealed, "s")).toMatchObject(payload);
     expect(await openOnboard(sealed + "x", "s")).toBeNull();
     expect(await openOnboard(sealed, "other")).toBeNull();
   });
   it("rejects an expired payload", async () => {
-    const payload = { ...google(), suggested_handle: "priya-n", invite_email: "priya.n@gmail.com" };
+    const payload = { ...google(), suggested_handle: "priya-n", invite_email: "priya.n@example.net" };
     const sealed = await sealOnboard(payload, "s");
     // 10 minutes + 1s past the seal time — past ONBOARD_TTL_S.
     expect(await openOnboard(sealed, "s", () => Date.now() + 601_000)).toBeNull();
   });
   it("rejects a sealed value with no exp field (bypassing sealOnboard)", async () => {
-    const payload = { ...google(), suggested_handle: "priya-n", invite_email: "priya.n@gmail.com" };
+    const payload = { ...google(), suggested_handle: "priya-n", invite_email: "priya.n@example.net" };
     const rawSealed = await hmacSeal(b64uEncode(JSON.stringify(payload)), "onboard:s");
     expect(await openOnboard(rawSealed, "s")).toBeNull();
   });

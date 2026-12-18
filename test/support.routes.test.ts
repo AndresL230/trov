@@ -28,7 +28,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 const boss = () => cookieFor(SUPERADMIN);
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/141.0 Safari/537.36";
-const BODY = { kind: "bug", subject: "Board drag drops the card", message: "Dragging a ticket to Testing snaps it back.\nSecond line.", route: "#tickets", org: "saplinglearn", app_version: "0.25", user_agent: UA };
+const BODY = { kind: "bug", subject: "Board drag drops the card", message: "Dragging a ticket to Testing snaps it back.\nSecond line.", route: "#tickets", org: "mossgrove", app_version: "0.25", user_agent: UA };
 interface Stored {
   id: number; kind: string; subject: string; message: string; reporter: string | null; contact_email: string | null; from_org: string | null; from_org_slug: string | null;
   route: string | null; app_version: string | null; user_agent: string | null; status: string; resolved_by: string | null; resolved_at: string | null;
@@ -52,18 +52,18 @@ describe("POST /api/support — who may send", () => {
   });
 
   it("refuses a request that carries an Authorization header, even beside a session cookie", async () => {
-    const r = await submit(await cookieFor("meilin"), BODY, { headers: { authorization: "Bearer canopy_mcp_anything" } });
+    const r = await submit(await cookieFor("melina"), BODY, { headers: { authorization: "Bearer canopy_mcp_anything" } });
     expect([r.status, r.json.error]).toEqual([403, "forbidden"]);
     expect(await stored()).toEqual([]);
   });
 
   it("a member's report is stored with what they typed, the four attached values and their own handle", async () => {
-    const r = await submit(await cookieFor("meilin"));
+    const r = await submit(await cookieFor("melina"));
     expect(r.status).toBe(201);
-    expect(r.json).toEqual({ ok: true, id: expect.any(Number), reply_to: "meilin@saplinglearn.org" });
+    expect(r.json).toEqual({ ok: true, id: expect.any(Number), reply_to: "melina@mossgrove.example.org" });
     expect(await stored()).toEqual([expect.objectContaining({
-      id: r.json.id, kind: "bug", subject: "Board drag drops the card", message: BODY.message, reporter: "meilin",
-      from_org: ORG_A, from_org_slug: "saplinglearn", route: "#tickets", app_version: "0.25", user_agent: UA,
+      id: r.json.id, kind: "bug", subject: "Board drag drops the card", message: BODY.message, reporter: "melina",
+      from_org: ORG_A, from_org_slug: "mossgrove", route: "#tickets", app_version: "0.25", user_agent: UA,
       status: "open", resolved_by: null, resolved_at: null, mail_status: "skipped", mail_error: null,
     })]);
   });
@@ -76,14 +76,14 @@ describe("POST /api/support — who may send", () => {
   });
 
   it("and for a person in several", async () => {
-    await ensureMember("meilin", "member", ORG_B);
-    const r = await submit(await cookieFor("meilin"), { ...BODY, org: "acme" });
+    await ensureMember("melina", "member", ORG_B);
+    const r = await submit(await cookieFor("melina"), { ...BODY, org: "acme" });
     expect(r.status).toBe(201);
     expect(await stored()).toEqual([expect.objectContaining({ from_org: ORG_B, from_org_slug: "acme" })]);
   });
 
   it("keeps the organization only if the caller is a member of it: another org's slug, an unknown one and a suspended one are all 'no organization'", async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     expect((await submit(cookie, { ...BODY, org: "acme" })).status).toBe(201);          // exists; not a member
     expect((await submit(cookie, { ...BODY, org: "no-such-org" })).status).toBe(201);
     expect((await submit(cookie, { ...BODY, org: "Not A Slug!" })).status).toBe(201);
@@ -93,10 +93,10 @@ describe("POST /api/support — who may send", () => {
   });
 
   it("the author is the authenticated principal: a client-supplied one is ignored", async () => {
-    const r = await submit(await cookieFor("meilin"), { ...BODY, reporter: SUPERADMIN, author: SUPERADMIN, handle: SUPERADMIN, status: "resolved", resolved_by: SUPERADMIN, id: 999, created_at: "2000-01-01T00:00:00.000Z" });
+    const r = await submit(await cookieFor("melina"), { ...BODY, reporter: SUPERADMIN, author: SUPERADMIN, handle: SUPERADMIN, status: "resolved", resolved_by: SUPERADMIN, id: 999, created_at: "2000-01-01T00:00:00.000Z" });
     expect(r.status).toBe(201);
     const [row] = await stored();
-    expect(row).toMatchObject({ reporter: "meilin", status: "open", resolved_by: null });
+    expect(row).toMatchObject({ reporter: "melina", status: "open", resolved_by: null });
     expect(row.id).not.toBe(999);
     expect(row.created_at.startsWith("2000")).toBe(false);
   });
@@ -104,7 +104,7 @@ describe("POST /api/support — who may send", () => {
 
 describe("POST /api/support — validation", () => {
   it("refuses a missing or blank message, an unknown kind, a body that is not an object, and text past its cap", async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     for (const bad of [
       null, [], "text", {},
       { kind: "bug" }, { kind: "bug", message: "" }, { kind: "bug", message: "   \n  " }, { kind: "bug", message: 7 },
@@ -122,7 +122,7 @@ describe("POST /api/support — validation", () => {
   });
 
   it("accepts text exactly at its cap, trims it, and files a report with no subject under its message's first line", async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     expect((await submit(cookie, { kind: "feedback", message: "m".repeat(SUPPORT_MESSAGE_MAX), subject: "s".repeat(SUPPORT_SUBJECT_MAX) })).status).toBe(201);
     expect((await submit(cookie, { kind: "feedback", message: "  The timeline is lovely.\r\nMore of that.  ", subject: "   " })).status).toBe(201);
     const [, second] = await stored();
@@ -133,7 +133,7 @@ describe("POST /api/support — validation", () => {
   });
 
   it("cuts the attached context to its cap instead of refusing, and flattens it to one line", async () => {
-    const r = await submit(await cookieFor("meilin"), { ...BODY, user_agent: `UA\r\nInjected: 1 ${"a".repeat(SUPPORT_USER_AGENT_MAX)}`, route: " #tickets/7\n", app_version: "" });
+    const r = await submit(await cookieFor("melina"), { ...BODY, user_agent: `UA\r\nInjected: 1 ${"a".repeat(SUPPORT_USER_AGENT_MAX)}`, route: " #tickets/7\n", app_version: "" });
     expect(r.status).toBe(201);
     const [row] = await stored();
     expect(row.user_agent).toHaveLength(SUPPORT_USER_AGENT_MAX);
@@ -144,11 +144,11 @@ describe("POST /api/support — validation", () => {
 
 describe("POST /api/support — the per-person limit", () => {
   it(`takes one unit a report; past ${LIMITS.support.max} a day it is 429 with Retry-After and writes nothing`, async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     const bucket = new Date().toISOString().slice(0, 10);
     expect((await submit(cookie)).status).toBe(201);
-    expect(await one(`SELECT count FROM abuse_counters WHERE subject = 'meilin' AND action = 'support' AND bucket = ?`, bucket)).toEqual({ count: 1 });
-    await exec(`UPDATE abuse_counters SET count = ? WHERE subject = 'meilin' AND action = 'support'`, LIMITS.support.max);
+    expect(await one(`SELECT count FROM abuse_counters WHERE subject = 'melina' AND action = 'support' AND bucket = ?`, bucket)).toEqual({ count: 1 });
+    await exec(`UPDATE abuse_counters SET count = ? WHERE subject = 'melina' AND action = 'support'`, LIMITS.support.max);
     const res = await app.request("/api/support", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(BODY) }, env);
     expect(res.status).toBe(429);
     const body = (await res.json()) as { error: string; retry_after: number };
@@ -157,7 +157,7 @@ describe("POST /api/support — the per-person limit", () => {
     expect(res.headers.get("retry-after")).toBe(String(body.retry_after));
     expect(await stored()).toHaveLength(1);
     // Someone else's allowance is their own.
-    expect((await submit(await cookieFor("sanaok"))).status).toBe(201);
+    expect((await submit(await cookieFor("sanneo"))).status).toBe(201);
   });
 });
 
@@ -166,7 +166,7 @@ describe("the mail to the operator", () => {
     let called = 0;
     vi.stubGlobal("fetch", (async () => { called++; return new Response("{}", { status: 200 }); }) as typeof fetch);
     for (const over of [{}, { SUPPORT_NOTIFY_EMAIL: "   " }, { SUPPORT_NOTIFY_EMAIL: "", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_test" }]) {
-      expect((await submitWith(over, await cookieFor("meilin"))).status).toBe(201);
+      expect((await submitWith(over, await cookieFor("melina"))).status).toBe(201);
     }
     expect(called).toBe(0);
     expect(await platformBodies()).toEqual([]);
@@ -174,12 +174,12 @@ describe("the mail to the operator", () => {
   });
 
   it("local mode: the rendered mail goes to the platform's bodies table, addressed to the operator", async () => {
-    const r = await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test" }, await cookieFor("meilin"));
+    const r = await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test" }, await cookieFor("melina"));
     expect(r.status).toBe(201);
     const sent = await platformBodies();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to_address: "owner@trov.test", subject: "[Trov bug] Board drag drops the card" });
-    for (const part of ["Dragging a ticket to Testing snaps it back.", "Meilin Zhao (@meilin)", "meilin@saplinglearn.org", "SaplingLearn (saplinglearn)", "#tickets", "0.25", "Chrome/141.0", supportReportUrl("https://trov.test", r.json.id)]) {
+    for (const part of ["Dragging a ticket to Testing snaps it back.", "Melina Zorn (@melina)", "melina@mossgrove.example.org", "Mossgrove (mossgrove)", "#tickets", "0.25", "Chrome/141.0", supportReportUrl("https://trov.test", r.json.id)]) {
       expect(sent[0].text, part).toContain(part);
     }
     expect(sent[0].html).toContain(`href="https://trov.test/platform/#platform/support/${r.json.id}"`);
@@ -193,16 +193,16 @@ describe("the mail to the operator", () => {
       return new Response(JSON.stringify({ id: "em_1" }), { status: 200 });
     }) as typeof fetch);
     // The editable notification address is NOT where a reply goes: only what a provider verified is.
-    await exec(`UPDATE persons SET email = 'someone-else@evil.test' WHERE handle = 'meilin'`);
-    const r = await submitWith({ SUPPORT_NOTIFY_EMAIL: " owner@trov.test ", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_test" }, await cookieFor("meilin"), { ...BODY, kind: "question", subject: "Line one\r\nBcc: victim@x.io" });
+    await exec(`UPDATE persons SET email = 'someone-else@evil.test' WHERE handle = 'melina'`);
+    const r = await submitWith({ SUPPORT_NOTIFY_EMAIL: " owner@trov.test ", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_test" }, await cookieFor("melina"), { ...BODY, kind: "question", subject: "Line one\r\nBcc: victim@x.io" });
     expect(r.status).toBe(201);
-    expect(r.json.reply_to).toBe("meilin@saplinglearn.org");
+    expect(r.json.reply_to).toBe("melina@mossgrove.example.org");
     expect(out).toHaveLength(1);
     expect(out[0].url).toBe("https://api.resend.com/emails");
     expect(out[0].auth).toBe("Bearer re_test");
     expect(out[0].body.to).toEqual(["owner@trov.test"]);
     expect(out[0].body.from).toBe("Trov <hello@trov.dev>");
-    expect(out[0].body.reply_to).toBe("meilin@saplinglearn.org");
+    expect(out[0].body.reply_to).toBe("melina@mossgrove.example.org");
     expect(out[0].body.subject).toBe("[Trov question] Line one Bcc: victim@x.io"); // one line: no header can be smuggled in
     expect(out[0].body.headers).toBeUndefined(); // transactional: no List-Unsubscribe
     expect(out[0].body.html + out[0].body.text).not.toContain("someone-else@evil.test");
@@ -223,7 +223,7 @@ describe("the mail to the operator", () => {
 
   it("failed: a provider refusal is recorded on the row, scrubbed of the key, and the submission still succeeds", async () => {
     vi.stubGlobal("fetch", (async () => new Response(JSON.stringify({ message: "bad key re_live_SECRET123 for domain" }), { status: 403 })) as typeof fetch);
-    const r = await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_live_SECRET123" }, await cookieFor("meilin"));
+    const r = await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_live_SECRET123" }, await cookieFor("melina"));
     expect(r.status).toBe(201);
     expect(JSON.stringify(r.json)).not.toContain("SECRET123");
     const [row] = await stored();
@@ -233,9 +233,9 @@ describe("the mail to the operator", () => {
 
   it("failed: a thrown fetch and a misconfigured mode (resend without its key) cost nothing either", async () => {
     vi.stubGlobal("fetch", (async () => { throw new Error("connect ECONNRESET with Bearer re_live_SECRET123"); }) as typeof fetch);
-    const meilin = await cookieFor("meilin");
-    expect((await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_live_SECRET123" }, meilin)).status).toBe(201);
-    expect((await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "" }, meilin)).status).toBe(201);
+    const melina = await cookieFor("melina");
+    expect((await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_live_SECRET123" }, melina)).status).toBe(201);
+    expect((await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "" }, melina)).status).toBe(201);
     const all = await stored();
     expect(all.map((s) => s.mail_status)).toEqual(["failed", "failed"]);
     expect(all[0].mail_error).toBe("connect ECONNRESET with Bearer [redacted]");
@@ -248,7 +248,7 @@ describe("the mail to the operator", () => {
   it("everything a person typed is escaped in the HTML", () => {
     const m = renderSupportEmail({
       id: 7, kind: "bug", subject: `<img src=x onerror=alert(1)>`, message: `<script>alert("x")</script>\nline two & more`,
-      reporter: { handle: "meilin", name: `<b>Mei</b>`, email: "m@x.io" }, org: { slug: "acme", name: `Acme <Robotics>` },
+      reporter: { handle: "melina", name: `<b>Mei</b>`, email: "m@x.io" }, org: { slug: "acme", name: `Acme <Robotics>` },
       route: `#tickets"><script>`, appVersion: "0.25", userAgent: `UA <x>`, reportUrl: "https://trov.test/platform/#platform/support/7", host: "trov.test",
     });
     expect(m.subject).toBe("[Trov bug] <img src=x onerror=alert(1)>");
@@ -269,12 +269,12 @@ describe("/api/platform/support — the superadmin's side", () => {
   ];
 
   it("401s signed out; 404s every route for anyone who is not a superadmin — the reporter and an org owner included — and changes nothing", async () => {
-    const meilin = await cookieFor("meilin");
-    const { json: { id } } = await submit(meilin);
+    const melina = await cookieFor("melina");
+    const { json: { id } } = await submit(melina);
     await ensureMember("olive", "owner", ORG_B);
     for (const [method, path] of adminRoutes(id)) {
       expect((await call(method, path, "")).status, `${method} ${path} signed out`).toBe(401);
-      for (const cookie of [meilin, await cookieFor("olive", { member: false }), await cookieFor("nobody", { member: false })]) {
+      for (const cookie of [melina, await cookieFor("olive", { member: false }), await cookieFor("nobody", { member: false })]) {
         const r = await call(method, path, cookie);
         expect([r.status, r.json], `${method} ${path}`).toEqual([404, { error: "not_found" }]);
       }
@@ -285,9 +285,9 @@ describe("/api/platform/support — the superadmin's side", () => {
   });
 
   it("lists newest first with the reporter's name and verified address and the org's name; filters by status and kind; counts the open ones", async () => {
-    const meilin = await cookieFor("meilin");
-    const a = (await submit(meilin, { ...BODY, kind: "bug", subject: "A" })).json.id;
-    const b = (await submit(meilin, { ...BODY, kind: "question", subject: "B", org: null })).json.id;
+    const melina = await cookieFor("melina");
+    const a = (await submit(melina, { ...BODY, kind: "bug", subject: "A" })).json.id;
+    const b = (await submit(melina, { ...BODY, kind: "question", subject: "B", org: null })).json.id;
     const c = (await submit(await cookieFor("loner", { member: false }), { kind: "feedback", message: "C", subject: "C" })).json.id;
     const cookie = await boss();
     const all = await call<SupportListResponse>("GET", "/api/platform/support", cookie);
@@ -296,8 +296,8 @@ describe("/api/platform/support — the superadmin's side", () => {
     expect(all.json).toMatchObject({ open: 3, next_before: null });
     expect(all.json.reports[2]).toEqual({
       id: a, kind: "bug", subject: "A", message: BODY.message,
-      reporter: { handle: "meilin", name: "Meilin Zhao", email: "meilin@saplinglearn.org" }, contact_email: null,
-      org: { slug: "saplinglearn", name: "SaplingLearn" },
+      reporter: { handle: "melina", name: "Melina Zorn", email: "melina@mossgrove.example.org" }, contact_email: null,
+      org: { slug: "mossgrove", name: "Mossgrove" },
       route: "#tickets", app_version: "0.25", user_agent: UA,
       status: "open", resolved_by: null, resolved_at: null, created_at: expect.stringMatching(/^\d{4}-/),
       mail: { status: "skipped", at: expect.stringMatching(/^\d{4}-/), error: null },
@@ -319,10 +319,10 @@ describe("/api/platform/support — the superadmin's side", () => {
   });
 
   it("pages with `before`: each page continues where the last ended, and the last one says so", async () => {
-    const meilin = await cookieFor("meilin");
+    const melina = await cookieFor("melina");
     await exec(`DELETE FROM abuse_counters`);
     const made: number[] = [];
-    for (let i = 0; i < 5; i++) made.push((await submit(meilin, { kind: "bug", message: `report ${i}` })).json.id);
+    for (let i = 0; i < 5; i++) made.push((await submit(melina, { kind: "bug", message: `report ${i}` })).json.id);
     const cookie = await boss();
     const p1 = await call<SupportListResponse>("GET", "/api/platform/support?limit=2", cookie);
     expect(p1.json.reports.map((r) => r.id)).toEqual([made[4], made[3]]);
@@ -337,7 +337,7 @@ describe("/api/platform/support — the superadmin's side", () => {
   });
 
   it("reads one; resolve stamps who and when, reopen clears both; an unknown id is 404", async () => {
-    const { json: { id } } = await submit(await cookieFor("meilin"));
+    const { json: { id } } = await submit(await cookieFor("melina"));
     const cookie = await boss();
     const got = await call<{ report: SupportReport }>("GET", `/api/platform/support/${id}`, cookie);
     expect(got.json.report).toMatchObject({ id, subject: BODY.subject, message: BODY.message, status: "open" });
@@ -360,15 +360,15 @@ describe("/api/platform/support — the superadmin's side", () => {
   });
 
   it("a superadmin gets no way into the organization a report came from: the row holds the slug and the route, nothing read from the org", async () => {
-    const { json: { id } } = await submit(await cookieFor("meilin"));
-    await exec(`INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES (?, 'meilin', 'CANARY-SECRET-FEED', 'CANARY-SECRET-BODY', NULL, '2026-10-08T00:00:00.000Z')`, ORG_A);
+    const { json: { id } } = await submit(await cookieFor("melina"));
+    await exec(`INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES (?, 'melina', 'CANARY-SECRET-FEED', 'CANARY-SECRET-BODY', NULL, '2026-10-08T00:00:00.000Z')`, ORG_A);
     const cookie = await cookieFor("root-admin", { member: false });
     await exec(`INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('root-admin', '2026-10-08T00:00:00.000Z', 'seed')`);
     const got = await call<{ report: SupportReport }>("GET", `/api/platform/support/${id}`, cookie);
     expect(got.status).toBe(200);
     expect(Object.keys(got.json.report).sort()).toEqual(["app_version", "contact_email", "created_at", "id", "kind", "mail", "message", "org", "reporter", "resolved_at", "resolved_by", "route", "status", "subject", "user_agent"]);
     expect(JSON.stringify((await call("GET", "/api/platform/support", cookie)).json)).not.toContain("CANARY");
-    expect((await call("GET", "/api/o/saplinglearn/feed", cookie)).status).toBe(404);
+    expect((await call("GET", "/api/o/mossgrove/feed", cookie)).status).toBe(404);
   });
 });
 
@@ -484,7 +484,7 @@ describe("POST /api/support/public — the signed-out form", () => {
     expect(await stored()).toHaveLength(1);
     expect(called).toBe(0);
     // Signed-in people are not behind that cap: theirs is the per-person limit.
-    expect((await submit(await cookieFor("meilin"))).status).toBe(201);
+    expect((await submit(await cookieFor("melina"))).status).toBe(201);
   });
 
   it("header-derived and attached values are cut before they are stored, and flattened to one line", async () => {
@@ -548,16 +548,16 @@ describe("POST /api/support/public — the signed-out form", () => {
   it("a session cookie present: the PRINCIPAL is the reporter and the typed address is ignored — the signed-in path, its limit and all", async () => {
     const out: { reply_to?: string; text: string }[] = [];
     vi.stubGlobal("fetch", (async (_i: RequestInfo | URL, init?: RequestInit) => { out.push(JSON.parse(String(init?.body))); return new Response(JSON.stringify({ id: "em_s" }), { status: 200 }); }) as typeof fetch);
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     // Even with the honeypot filled and no timing: those are the anonymous form's checks.
     const r = await pub({ ...PUB, email: "attacker@evil.test", website: "x", elapsed_ms: 0 }, { cookie, env: { SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_test" } });
     expect(r.status).toBe(201);
-    expect(r.json).toEqual({ ok: true, reply_to: "meilin@saplinglearn.org" });
-    expect(await stored()).toEqual([expect.objectContaining({ reporter: "meilin", contact_email: null, route: "/pricing", from_org: null })]);
-    expect(out[0].reply_to).toBe("meilin@saplinglearn.org");
+    expect(r.json).toEqual({ ok: true, reply_to: "melina@mossgrove.example.org" });
+    expect(await stored()).toEqual([expect.objectContaining({ reporter: "melina", contact_email: null, route: "/pricing", from_org: null })]);
+    expect(out[0].reply_to).toBe("melina@mossgrove.example.org");
     expect(JSON.stringify(out) + JSON.stringify(await stored())).not.toContain("attacker@evil.test");
-    expect((await anonCounters()).map((c) => [c.subject, c.action, c.count])).toEqual([["meilin", "support", 1]]);
-    await exec(`UPDATE abuse_counters SET count = ? WHERE subject = 'meilin' AND action = 'support'`, LIMITS.support.max);
+    expect((await anonCounters()).map((c) => [c.subject, c.action, c.count])).toEqual([["melina", "support", 1]]);
+    await exec(`UPDATE abuse_counters SET count = ? WHERE subject = 'melina' AND action = 'support'`, LIMITS.support.max);
     expect((await pub(PUB, { cookie })).status).toBe(429);
     // A cookie that is not a session is nobody: the anonymous path.
     expect((await pub(PUB, { cookie: "session=forged.signature", ip: "192.0.2.77" })).status).toBe(201);
@@ -573,7 +573,7 @@ describe("POST /api/support/public — the signed-out form", () => {
     expect((await call<{ report: SupportReport }>("POST", `/api/platform/support/${r.id}/resolve`, cookie)).json.report).toMatchObject({ status: "resolved", resolved_by: SUPERADMIN, reporter: null });
     // A row is one or the other, never both and never neither (the table's CHECK).
     await expect(exec(`INSERT INTO support_reports (kind, subject, message, created_at) VALUES ('bug', 's', 'm', '2026-10-09T00:00:00.000Z')`)).rejects.toThrow();
-    await expect(exec(`INSERT INTO support_reports (kind, subject, message, reporter, contact_email, created_at) VALUES ('bug', 's', 'm', 'meilin', 'a@b.co', '2026-10-09T00:00:00.000Z')`)).rejects.toThrow();
+    await expect(exec(`INSERT INTO support_reports (kind, subject, message, reporter, contact_email, created_at) VALUES ('bug', 's', 'm', 'melina', 'a@b.co', '2026-10-09T00:00:00.000Z')`)).rejects.toThrow();
   });
 });
 
@@ -583,14 +583,14 @@ describe("a handle rename", () => {
       expect(HANDLE_COLUMNS.some(([t, c]) => t === "support_reports" && c === column), `support_reports.${column} missing from HANDLE_COLUMNS`).toBe(true);
     }
     const mine = (await submit(await cookieFor("old-me"))).json.id;
-    const theirs = (await submit(await cookieFor("meilin"))).json.id;
+    const theirs = (await submit(await cookieFor("melina"))).json.id;
     await exec(`INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('old-me', '2026-10-08T00:00:00.000Z', 'seed')`);
     expect((await call("POST", `/api/platform/support/${theirs}/resolve`, await cookieFor("old-me"))).status).toBe(200);
 
     expect(await renamePerson(platformCtx(), "old-me", "new-me")).toEqual({ ok: true });
 
     expect(await one(`SELECT reporter FROM support_reports WHERE id = ?`, mine)).toEqual({ reporter: "new-me" });
-    expect(await one(`SELECT reporter, resolved_by FROM support_reports WHERE id = ?`, theirs)).toEqual({ reporter: "meilin", resolved_by: "new-me" });
+    expect(await one(`SELECT reporter, resolved_by FROM support_reports WHERE id = ?`, theirs)).toEqual({ reporter: "melina", resolved_by: "new-me" });
     expect(await one(`SELECT COUNT(*) AS n FROM support_reports WHERE reporter = 'old-me' OR resolved_by = 'old-me'`)).toEqual({ n: 0 });
     // The day's allowance followed the person too.
     expect(await one(`SELECT subject FROM abuse_counters WHERE action = 'support' AND subject IN ('old-me', 'new-me')`)).toEqual({ subject: "new-me" });

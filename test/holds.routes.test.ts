@@ -12,9 +12,9 @@ import { cookieFor } from "./helpers/persons";
 import { first } from "./helpers/db";
 import { ensureMember, platformCtx, tenantCtx, ORG_A, ORG_B } from "./helpers/tenant";
 
-const A = "AndresL230", J = "Jose-Gael-Cruz-Lopez", L = "lpcooper-arch";
+const A = "AnyaL512", J = "Joel-Amaro-Ruiz-Lara", L = "lmhart-dev";
 
-async function call(who: string, method: "GET" | "POST" | "PUT", path: string, body?: unknown, slug = "saplinglearn"): Promise<Response> {
+async function call(who: string, method: "GET" | "POST" | "PUT", path: string, body?: unknown, slug = "mossgrove"): Promise<Response> {
   const headers: Record<string, string> = { cookie: await cookieFor(who) };
   if (body !== undefined) headers["content-type"] = "application/json";
   return app.request(`/api/o/${slug}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, env);
@@ -40,13 +40,13 @@ async function held(who: string, input: HoldInput, orgId = ORG_A): Promise<strin
 describe("GET /holds", () => {
   it("your own machine's resources, the organization's shared ones and the switch — never another person's own", async () => {
     await held(A, { resource: "mbp/heavy-job", session: "a1", note: "full test suite" });
-    await held(J, { resource: "mbp/heavy-job", session: "j1", note: "jose's own" });
+    await held(J, { resource: "mbp/heavy-job", session: "j1", note: "joel's own" });
     await held(J, { resource: "staging-db", scope: "shared", session: "j1", note: "migrating" });
     const b = await board(A);
     expect(b.agents).toBe(true);
     expect(b.personal.map((r) => [r.resource, r.capacity, r.holds.map((h) => [h.holder, h.note, h.session])])).toEqual([["mbp/heavy-job", 1, [[A, "full test suite", "a1"]]]]);
     expect(b.shared.map((r) => [r.resource, r.holds.map((h) => [h.holder, h.note, h.mine, h.session])])).toEqual([["staging-db", [[J, "migrating", false, null]]]]);
-    expect(JSON.stringify(b)).not.toContain("jose's own");
+    expect(JSON.stringify(b)).not.toContain("joel's own");
   });
 
   it("one organization never sees another's", async () => {

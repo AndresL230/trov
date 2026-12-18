@@ -23,7 +23,7 @@ import { weekScopeKey } from "@shared/ai-core";
 import { TicketCreate } from "@shared/tickets";
 import type { CapturedEvent } from "@shared/contract";
 import { all, first, run } from "./helpers/db";
-import { ORG_A, ORG_B, platformCtx, systemCtx } from "./helpers/tenant";
+import { DEFAULT_EVENT_REPO, ORG_A, ORG_B, platformCtx, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { keyedEnv, markRow, stubProviders, succeededLine, type Stub } from "./helpers/ai-pass";
 import { useAiKey, withoutAiKey } from "./helpers/ai-key";
@@ -33,9 +33,9 @@ import { storedHighlights } from "../src/notifications/renderers/week-recap";
 // fake one on the pool's env (the pass is handed its own keyed env and stub providers).
 useAiKey();
 
-const REPO = "SaplingLearn/sapling";
+const REPO = DEFAULT_EVENT_REPO; // the events column DEFAULT the captured rows land under
 const TZ = "America/New_York";
-/** Monday 2026-09-14, 08:00 in New York: SaplingLearn's weekly send. Its window is the 7 days before. */
+/** Monday 2026-09-14, 08:00 in New York: Mossgrove's weekly send. Its window is the 7 days before. */
 const SEND = new Date("2026-09-14T12:00:00.000Z");
 const WEEK_ID = computeWindow("weekly", SEND, TZ).id; // 2026-W38
 const KEY = weekScopeKey(WEEK_ID, SEND);
@@ -46,13 +46,13 @@ const pass = (s: Stub, now: Date, jobs: readonly AiJob[] = [weekJob]) =>
 const count = async (sql: string, ...p: unknown[]) => (await first<{ n: number }>(env.DB, sql, ...p))!.n;
 
 const prEvent = (n: number, at: string, title: string): CapturedEvent => ({
-  semantic_key: `gh:pr:${n}:merged`, event_type: "pr_merged", ref_number: n, subject_login: "AndresL230",
-  raw: JSON.stringify({ pr: { number: n, title, body: "b", html_url: `https://github.com/${REPO}/pull/${n}`, merged: true, merged_at: at, user: { login: "AndresL230" }, base: { ref: "main" } } }),
+  semantic_key: `gh:pr:${n}:merged`, event_type: "pr_merged", ref_number: n, subject_login: "AnyaL512",
+  raw: JSON.stringify({ pr: { number: n, title, body: "b", html_url: `https://github.com/${REPO}/pull/${n}`, merged: true, merged_at: at, user: { login: "AnyaL512" }, base: { ref: "main" } } }),
   provenance: "webhook", occurred_at: at,
 });
 const summarizer = (s: PrSummary): Summarizer<PrSummary> => ({ model: "stub", summarize: async () => s });
 
-/** SaplingLearn's week, through the real writers: two merged PRs (one Sift rated breaking), a notable session note,
+/** Mossgrove's week, through the real writers: two merged PRs (one Sift rated breaking), a notable session note,
  *  a ticket a person marked done. Returns the note's feed id. */
 async function seedWeek(): Promise<number> {
   const ctx = systemCtx(ORG_A);
@@ -62,11 +62,11 @@ async function seedWeek(): Promise<number> {
     await storePrSummary(ctx, summarizer({ title, what: `${title}: what changed.`, why: "y", impact: "i" }), { semantic_key: `gh:pr:${n}:merged`, pr_number: n, title, body: "b" });
     await run(env.DB, `UPDATE pr_summaries SET importance = ? WHERE semantic_key = ?`, importance, `gh:pr:${n}:merged`);
   }
-  await run(env.DB, `INSERT INTO feed (org_id, author, summary, brief, artifacts, created_at, importance) VALUES (?, 'AndresL230', 'Hosting deploys now poll every hour', 'The :40 job reads each provider.', '{}', '2026-09-12T10:00:00Z', 'notable')`, ORG_A);
+  await run(env.DB, `INSERT INTO feed (org_id, author, summary, brief, artifacts, created_at, importance) VALUES (?, 'AnyaL512', 'Hosting deploys now poll every hour', 'The :40 job reads each provider.', '{}', '2026-09-12T10:00:00Z', 'notable')`, ORG_A);
   const feedId = (await first<{ id: number }>(env.DB, `SELECT MAX(id) AS id FROM feed WHERE org_id = ?`, ORG_A))!.id;
-  const t = await create_ticket(ctx, TicketCreate.parse({ title: "Provider connection card", assignees: ["AndresL230"] }), "AndresL230");
-  await transition_ticket(ctx, t, "in_progress", "AndresL230");
-  await transition_ticket(ctx, t, "done", "AndresL230");
+  const t = await create_ticket(ctx, TicketCreate.parse({ title: "Provider connection card", assignees: ["AnyaL512"] }), "AnyaL512");
+  await transition_ticket(ctx, t, "in_progress", "AnyaL512");
+  await transition_ticket(ctx, t, "done", "AnyaL512");
   await run(env.DB, `UPDATE ticket_events SET created_at = '2026-09-12T16:00:00Z' WHERE org_id = ?`, ORG_A);
   // The pass's own work on these writes (Sift, cards) is not under test: start from a clean queue.
   await run(env.DB, `DELETE FROM ai_dirty`);
@@ -157,8 +157,8 @@ describe("digest.week — one Batch API request per org per week, its cites chec
 
     // THE WEEKLY E-MAIL, through the real renderers and reads: the brief, This week (the stored highlights with their
     // cites linked), the server's numbers line.
-    await run(env.DB, `UPDATE persons SET email = 'andres@example.com', email_unsubscribed = 0 WHERE handle = 'AndresL230'`);
-    await run(env.DB, `UPDATE persons SET email = NULL WHERE handle != 'AndresL230'`);
+    await run(env.DB, `UPDATE persons SET email = 'anya@example.com', email_unsubscribed = 0 WHERE handle = 'AnyaL512'`);
+    await run(env.DB, `UPDATE persons SET email = NULL WHERE handle != 'AnyaL512'`);
     await runDigest(systemCtx(ORG_A), platformCtx(), "weekly", SEND, { delivery: localDelivery(systemCtx(ORG_A)), origin: "https://trov.dev" });
     const [body] = await all<{ subject: string; html: string; text: string }>(env.DB, `SELECT subject, html, text FROM notification_outbox_bodies`);
     expect(body.subject).toBe("Trov weekly, Sep 7 to 11");
@@ -176,8 +176,8 @@ describe("digest.week — one Batch API request per org per week, its cites chec
     await run(env.DB, `INSERT INTO digest_highlights (org_id, week_id, generated_at, model, prompt_version, highlights_json) VALUES (?, ?, 'x', 'm', 'week.1', ?)`,
       ORG_A, WEEK_ID, JSON.stringify([{ text: "Stored before the switch went off.", cites: [{ ref: "pr:301", label: "#301", href: null }] }]));
     await run(env.DB, `UPDATE orgs SET ai_automation = 0 WHERE id = ?`, ORG_A);
-    await run(env.DB, `UPDATE persons SET email = 'andres@example.com', email_unsubscribed = 0 WHERE handle = 'AndresL230'`);
-    await run(env.DB, `UPDATE persons SET email = NULL WHERE handle != 'AndresL230'`);
+    await run(env.DB, `UPDATE persons SET email = 'anya@example.com', email_unsubscribed = 0 WHERE handle = 'AnyaL512'`);
+    await run(env.DB, `UPDATE persons SET email = NULL WHERE handle != 'AnyaL512'`);
     await runDigest(systemCtx(ORG_A), platformCtx(), "weekly", SEND, { delivery: localDelivery(systemCtx(ORG_A)) });
     const [body] = await all<{ html: string; text: string }>(env.DB, `SELECT html, text FROM notification_outbox_bodies`);
     expect(body.html).toContain("This week");

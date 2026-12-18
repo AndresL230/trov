@@ -19,25 +19,25 @@ import { AVATAR_TYPES, AVATAR_MAX_BYTES, type PersonProfile } from "@shared/peop
 import type { Me } from "../web/src/api";
 
 const persons = [
-  { handle: "AndresL230", name: "Andres", color: "moss" as const, avatar_url: null, role: null },
+  { handle: "AnyaL512", name: "Anya", color: "moss" as const, avatar_url: null, role: null },
   { handle: "priya", name: "Priya Natarajan", color: "plum" as const, avatar_url: "https://a/p.png", role: null },
 ];
 // The people directory is Org settings › Members (it was Maintenance › People until 2026-10-06).
 // Everything that page showed a person about the people in their org is on this one.
 const orgMember = (o: Partial<OrgMember> & { handle: string }): OrgMember => ({ name: null, color: "moss", avatar_url: null, role: "member", title: null, joined_at: "2026-10-01T10:00:00.000Z", ...o });
 const directory = [
-  orgMember({ handle: "AndresL230", name: "Andres", role: "owner" }),
+  orgMember({ handle: "AnyaL512", name: "Anya", role: "owner" }),
   orgMember({ handle: "priya", name: "Priya Natarajan", color: "plum", avatar_url: "https://a/p.png" }),
 ];
 const membersUi = (members: OrgMember[], over: Partial<OrgUi> = {}): OrgUi => ({ ...initialOrgUi(), slug: "acme", members: { status: "ok", data: members }, invites: { status: "ok", data: [] }, ...over });
-const asMember = (members = directory, over: Partial<OrgUi> = {}) => membersTab({ slug: "acme", name: "Acme", role: "member" }, membersUi(members, over), "AndresL230");
-const asAdmin = (members = directory, over: Partial<OrgUi> = {}) => membersTab({ slug: "acme", name: "Acme", role: "admin" }, membersUi(members, over), "AndresL230");
+const asMember = (members = directory, over: Partial<OrgUi> = {}) => membersTab({ slug: "acme", name: "Acme", role: "member" }, membersUi(members, over), "AnyaL512");
+const asAdmin = (members = directory, over: Partial<OrgUi> = {}) => membersTab({ slug: "acme", name: "Acme", role: "admin" }, membersUi(members, over), "AnyaL512");
 
 describe("Org settings › Members — the directory", () => {
   it("lists everyone in the org with colored chips; the viewer's row says (you)", () => {
     for (const html of [asMember(), asAdmin()]) {
       expect(html).toContain(">(you)<");
-      expect(html).toContain("@AndresL230");
+      expect(html).toContain("@AnyaL512");
       expect(html).toContain("var(--p-plum)");
       expect(html).toContain("Priya Natarajan");
       expect(html).toContain('data-act="openPerson" data-arg="priya"');
@@ -73,7 +73,7 @@ describe("peopleFromPersons", () => {
 
 // ── person profiles (0036) ───────────────────────────────────────────────────
 
-const ME = (over: Partial<Me> = {}): Me => ({ handle: "AndresL230", name: "Andres", avatar_url: null, color: "moss", identities: [{ provider: "github", label: "AndresL230", linked_at: "t" }], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0, ...over });
+const ME = (over: Partial<Me> = {}): Me => ({ handle: "AnyaL512", name: "Anya", avatar_url: null, color: "moss", identities: [{ provider: "github", label: "AnyaL512", linked_at: "t" }], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0, ...over });
 const SECRET = "Owns the ingest gate and every migration";
 const profile = (over: Partial<PersonProfile> = {}): PersonProfile => ({
   handle: "priya", name: "Priya Natarajan", color: "plum", avatar_url: "/avatar/abc", role: "Backend engineer",
@@ -125,7 +125,7 @@ describe("the person card (a click on a name — there is no People screen)", ()
     expect(html).toContain('href="https://github.com/priya-n"');
     expect(html).toContain(">Admin</span>");
     // A stale detail for someone else never decorates this card.
-    expect(card(profile({ handle: "meilin", admin: true }))).not.toContain(">Admin</span>");
+    expect(card(profile({ handle: "melina", admin: true }))).not.toContain(">Admin</span>");
   });
 
   it("NEVER renders responsibilities, and has no tickets, sessions, docs or role editor", () => {
@@ -168,7 +168,7 @@ describe("Settings › Profile — the photo; no role or responsibilities", () =
   const settings = (over: Partial<ReturnType<typeof initialState>> = {}) => {
     const s = initialState();
     s.me = ME();
-    s.displayName = "Andres";
+    s.displayName = "Anya";
     Object.assign(s, over);
     return s;
   };
@@ -257,7 +257,7 @@ describe("avatar prep (web/src/avatar.ts)", () => {
 
 describe("Org settings › Members — the directory shows each person's title", () => {
   const dir = [
-    orgMember({ handle: "AndresL230", name: "Andres", role: "owner", title: "Founder" }),
+    orgMember({ handle: "AnyaL512", name: "Anya", role: "owner", title: "Founder" }),
     orgMember({ handle: "priya", name: "Priya Natarajan", color: "plum" }),
   ];
   it("each row opens the person card and shows the title; only an admin gets the editor", () => {
@@ -266,6 +266,6 @@ describe("Org settings › Members — the directory shows each person's title",
     expect(html).toContain("Founder");
     expect(html).not.toContain("orgMemberEdit");
     expect(html).not.toContain("cnpy-roleedit");
-    expect(asAdmin(dir)).toContain('data-act="orgMemberEdit" data-arg="AndresL230"');
+    expect(asAdmin(dir)).toContain('data-act="orgMemberEdit" data-arg="AnyaL512"');
   });
 });

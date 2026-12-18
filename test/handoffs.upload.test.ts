@@ -19,7 +19,7 @@ import { cookieFor } from "./helpers/persons";
 import { ORG_A, ORG_B, bearerCtx, ensureMember, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 import { ask, eventsOf, fakeModel, withAsk, type StreamBlock } from "./helpers/ask";
 
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const ORIGIN = "https://trov.test"; // PUBLIC_ORIGIN in vitest.config.ts
 const ctx = { waitUntil() {}, passThroughException() {} } as unknown as ExecutionContext;
 type ToolRes = { content: Array<{ type: string; text: string }>; isError?: boolean };

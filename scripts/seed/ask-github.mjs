@@ -5,18 +5,18 @@
 // and writes them again — so it is also the reset between cases.
 //
 // Fixtures (all fake: test- prefixes, example.com addresses, the stand-in's made-up repositories):
-//   sap-repos        org_saplinglearn — connected SaplingLearn/sapling (primary; added only when the team scenario has
+//   sap-repos        org_saplinglearn — connected Mossgrove/mossgrove (primary; added only when the team scenario has
 //                    none) and test-e2e/docs-site (second). The GitHub lookups switch per --github (default on), the AI
 //                    switch per --ai (default on).
 //   other-org-repo   org_dev_northwind keeps its own northwind-academy/portal — another org's repository.
-//   test-gh-admin    admin of SaplingLearn, GitHub-linked (login test-gh-admin)         — the stand-in: read
+//   test-gh-admin    admin of Mossgrove, GitHub-linked (login test-gh-admin)         — the stand-in: read
 //   test-gh-reader   member, GitHub-linked (test-gh-reader)                             — read
 //   test-gh-noaccess member, GitHub-linked (test-gh-noaccess)                           — none
 //   test-gh-checkfail member, GitHub-linked (test-gh-checkfail)                         — the check answers 500
 //   test-gh-slow     member, GitHub-linked (test-gh-slow)                               — the check never answers in time
 //   test-gh-unlinked member, Google only (no GitHub identity)
 //
-// The GitHub credential is SaplingLearn's stored `github_token` (`resolveGithubCredential`) — after seeding, save a FAKE
+// The GitHub credential is Mossgrove's stored `github_token` (`resolveGithubCredential`) — after seeding, save a FAKE
 // value in Org settings › Integrations › GitHub token (it needs `TROV_KEK` in .dev.vars); GitHub and Anthropic are the loopback stand-in
 // scripts/dev/ask-github-stub.mjs (`LOCAL_UPSTREAM`). Nothing here reaches a network.
 //
@@ -78,7 +78,7 @@ for (const [handle, name, color, role, login] of PEOPLE) {
   s.push(row("memberships", { org_id: SAP, user_id: handle, role, title: null, responsibilities: null, created_at: NOW, created_by: "test-gh-admin" }));
 }
 // The primary: the team scenario's when it has one, else this one.
-s.push(`INSERT OR IGNORE INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) SELECT 'hook_test_gh_primary', ${q(SAP)}, 'SaplingLearn/sapling', ` +
+s.push(`INSERT OR IGNORE INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) SELECT 'hook_test_gh_primary', ${q(SAP)}, 'Mossgrove/mossgrove', ` +
   `CASE WHEN EXISTS (SELECT 1 FROM org_repos WHERE org_id = ${q(SAP)} AND is_primary = 1) THEN 0 ELSE 1 END, ${q(NOW)}, 'test-gh-admin'`);
 s.push(row("org_repos", { id: "hook_test_gh_docs", org_id: SAP, repo_full_name: "test-e2e/docs-site", is_primary: 0, created_at: NOW, created_by: "test-gh-admin" }, "INSERT OR IGNORE"));
 s.push(`UPDATE orgs SET ai_chat_github = ${GITHUB_ON ? 1 : 0}, ai_automation = ${AI_ON ? 1 : 0}, ai_chat_auto = 1 WHERE id = ${q(SAP)}`);

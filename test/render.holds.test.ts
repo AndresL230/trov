@@ -10,12 +10,12 @@ import mainSrc from "../web/src/main.ts?raw";
 
 const NOW = Date.parse("2026-12-15T12:00:00.000Z");
 const hold = (over: Partial<HoldView> = {}): HoldView => ({
-  id: "ab12", scope: "personal", resource: "mbp/heavy-job", state: "held", holder: "andres", mine: true, session: "3f2a91c04d77aa10", note: "full test suite",
+  id: "ab12", scope: "personal", resource: "mbp/heavy-job", state: "held", holder: "anya", mine: true, session: "3f2a91c04d77aa10", note: "full test suite",
   repo: "team/app", since: "2026-12-15T11:57:00.000Z", expires_at: "2026-12-15T12:07:00.000Z", ...over,
 });
 const res = (over: Partial<HoldResourceView> = {}): HoldResourceView => ({ scope: "personal", resource: "mbp/heavy-job", capacity: 1, holds: [hold()], waiting: 0, mine_waiting: [], ...over });
 const board = (over: Partial<HoldsBoard> = {}): HoldsBoard => ({ personal: [], shared: [], agents: true, ...over });
-const props = (over: Partial<HoldsProps> = {}): HoldsProps => ({ status: "ok", board: board(), me: "andres", admin: false, persons: [], busy: false, now: NOW, ...over });
+const props = (over: Partial<HoldsProps> = {}): HoldsProps => ({ status: "ok", board: board(), me: "anya", admin: false, persons: [], busy: false, now: NOW, ...over });
 const acts = (html: string): string[] => [...html.matchAll(/data-act="([^"]+)"/g)].map((m) => m[1]);
 
 describe("the Holds page", () => {
@@ -54,9 +54,9 @@ describe("the Holds page", () => {
   });
 
   it("a teammate's shared hold: their handle, no session, and Release only for an admin", () => {
-    const shared = res({ scope: "shared", resource: "staging-db", holds: [hold({ id: "cd34", scope: "shared", resource: "staging-db", holder: "jose", mine: false, session: null, note: "migrating" })] });
+    const shared = res({ scope: "shared", resource: "staging-db", holds: [hold({ id: "cd34", scope: "shared", resource: "staging-db", holder: "joel", mine: false, session: null, note: "migrating" })] });
     const member = holdsView(props({ board: board({ shared: [shared] }) }));
-    expect(member).toContain("@jose");
+    expect(member).toContain("@joel");
     expect(member).not.toContain("Your session");
     expect(acts(member)).toEqual([]);
     const admin = holdsView(props({ admin: true, board: board({ shared: [shared] }) }));

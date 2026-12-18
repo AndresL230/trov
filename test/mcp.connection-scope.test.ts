@@ -4,8 +4,8 @@
  * endpoint, `POST /mcp` on the Worker, and the Settings routes — so what is under test is the rule
  * itself (src/data/bearer.ts), not a re-implementation of it.
  *
- * The cast: `dana` — admin of SaplingLearn (A), member of Acme (B) and of a third org (C); `bob` — B only;
- * `meilin` — A only. Repositories: `team/app` in A, `dana/side` in B, `shared/both` in A and B,
+ * The cast: `dana` — admin of Mossgrove (A), member of Acme (B) and of a third org (C); `bob` — B only;
+ * `melina` — A only. Repositories: `team/app` in A, `dana/side` in B, `shared/both` in A and B,
  * `third/thing` in C.
  */
 import { describe, it, expect, beforeEach } from "vitest";
@@ -59,7 +59,7 @@ async function registered() {
 }
 const csrfOf = (html: string) => /name="csrf" value="([^"]+)"/.exec(html)?.[1] ?? "";
 const consentGet = (qs: URLSearchParams, cookie: string) => app.request(`/oauth/authorize?${qs}`, { headers: { cookie } }, env);
-/** POST the consent form with `fields` (a key may repeat: `[["org","acme"],["org","saplinglearn"]]`). */
+/** POST the consent form with `fields` (a key may repeat: `[["org","acme"],["org","mossgrove"]]`). */
 async function consentPost(qs: URLSearchParams, cookie: string, fields: [string, string][]): Promise<Response> {
   const body = new URLSearchParams(qs);
   body.set("csrf", csrfOf(await (await consentGet(qs, cookie)).text()));
@@ -163,14 +163,14 @@ describe("a grant made before 0051 (one organization) is unchanged", () => {
     // It cannot be pointed at an org it was never allowed — one dana IS a member of, one she is not, one that does not exist: all alike.
     const before = await written();
     const answers = [];
-    for (const org of ["saplinglearn", "third", "nowhere"]) {
+    for (const org of ["mossgrove", "third", "nowhere"]) {
       const r = await call(p.access_token, "list_tickets", { org });
       expect(r.isError).toBe(true);
       expect(r.json).toMatchObject({ code: "org_not_allowed", orgs: ["acme"] });
       answers.push(r.text.replaceAll(org, "X"));
     }
     expect(new Set(answers).size).toBe(1);
-    expect((await call(p.access_token, "switch_org", { org: "saplinglearn" })).json).toMatchObject({ code: "org_not_allowed" });
+    expect((await call(p.access_token, "switch_org", { org: "mossgrove" })).json).toMatchObject({ code: "org_not_allowed" });
     expect(await one(`SELECT org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ org_id: ORG_B });
     expect(await written()).toBe(before);
 
@@ -184,8 +184,8 @@ describe("a grant made before 0051 (one organization) is unchanged", () => {
   it("a pasted token is bound to its one org for good: no `org`, no switch", async () => {
     const { raw } = await mintTokenFor("dana", ORG_B);
     expect(await whereAmI(raw)).toMatchObject({ mode: "manual", organization: { slug: "acme" }, current: "acme", organizations: [{ slug: "acme" }] });
-    expect((await call(raw, "list_tickets", { org: "saplinglearn" })).json).toMatchObject({ code: "org_not_allowed" });
-    expect((await call(raw, "switch_org", { org: "saplinglearn" })).json).toMatchObject({ code: "org_not_allowed" });
+    expect((await call(raw, "list_tickets", { org: "mossgrove" })).json).toMatchObject({ code: "org_not_allowed" });
+    expect((await call(raw, "switch_org", { org: "mossgrove" })).json).toMatchObject({ code: "org_not_allowed" });
     expect((await call(raw, "list_tickets", { org: "acme", repo: "team/app" })).isError).toBe(false); // its own org, named: fine
   });
 });
@@ -203,13 +203,13 @@ describe("a connection that follows the repository", () => {
   it("resolves each call to the org that has the repository connected, with the role held THERE", async () => {
     const p = await followRepo("dana");
     expect(await whereAmI(p.access_token, { repo: "team/app" })).toMatchObject({
-      mode: "repo", organization: { slug: "saplinglearn", name: "SaplingLearn" }, role: "admin", current: null,
-      organizations: [{ slug: "acme", role: "member" }, { slug: "saplinglearn", role: "admin" }, { slug: "third", role: "member" }],
+      mode: "repo", organization: { slug: "mossgrove", name: "Mossgrove" }, role: "admin", current: null,
+      organizations: [{ slug: "acme", role: "member" }, { slug: "mossgrove", role: "admin" }, { slug: "third", role: "member" }],
     });
     expect(await whereAmI(p.access_token, { repo: "dana/side" })).toMatchObject({ organization: { slug: "acme" }, role: "member" });
     // However git spells it, and whatever its case.
     for (const repo of ["git@github.com:Team/App.git", "https://github.com/TEAM/app", "TEAM/APP"]) {
-      expect((await whereAmI(p.access_token, { repo })).organization, repo).toEqual({ slug: "saplinglearn", name: "SaplingLearn" });
+      expect((await whereAmI(p.access_token, { repo })).organization, repo).toEqual({ slug: "mossgrove", name: "Mossgrove" });
     }
     // The admin tool follows the role of the org the call lands in.
     const plan = { ...narr("ship.", "rest."), sprints: [] };
@@ -230,7 +230,7 @@ describe("a connection that follows the repository", () => {
     expect(t.json).toMatchObject({ requester: "dana" });
     expect(await rows(`SELECT org_id, requester FROM tickets`)).toEqual([{ org_id: ORG_B, requester: "dana" }]);
     const h = await call(p.access_token, "send_handoff", { body: "pick this up", repo: "team/app" });
-    expect(String(h.json?.url)).toContain("/saplinglearn/#handoffs/");
+    expect(String(h.json?.url)).toContain("/mossgrove/#handoffs/");
   });
 
   it("ticket writes are still lane-scoped in the resolved org: unknown is not_found, someone else's is forbidden", async () => {
@@ -262,12 +262,12 @@ describe("a connection that follows the repository", () => {
     const me = await whereAmI(p.access_token);
     expect(me.organization).toBeNull();
     expect(me.unresolved?.code).toBe("repo_required");
-    expect(me.organizations.map((o) => o.slug)).toEqual(["acme", "saplinglearn", "third"]);
+    expect(me.organizations.map((o) => o.slug)).toEqual(["acme", "mossgrove", "third"]);
   });
 
   it("a repository connected only in an org the person is NOT in is byte-identical to one connected nowhere", async () => {
-    // meilin is in A only; `dana/side` is connected in B.
-    const p = await followRepo("meilin");
+    // melina is in A only; `dana/side` is connected in B.
+    const p = await followRepo("melina");
     const before = await written();
     const elsewhere = await call(p.access_token, "list_tickets", { repo: "dana/side" });
     expect(elsewhere.isError).toBe(true);
@@ -331,13 +331,13 @@ describe("a connection that follows the repository", () => {
     const before = await written();
     const both = await call(p.access_token, "append_feed", { summary: "x", tags: ["api"], repo: "shared/both" });
     expect(both.isError).toBe(true);
-    expect(both.json).toMatchObject({ code: "ambiguous_org", orgs: ["acme", "saplinglearn"] });
+    expect(both.json).toMatchObject({ code: "ambiguous_org", orgs: ["acme", "mossgrove"] });
     expect(await written()).toBe(before);
     expect((await whereAmI(p.access_token, { repo: "shared/both" })).unresolved?.code).toBe("ambiguous_org");
 
     expect((await whereAmI(p.access_token, { repo: "shared/both", org: "acme" })).organization?.slug).toBe("acme");
     expect((await call(p.access_token, "append_feed", { summary: "in acme", tags: ["api"], repo: "shared/both", org: "acme" })).isError).toBe(false);
-    expect((await call(p.access_token, "append_feed", { summary: "in sapling", tags: ["api"], repo: "shared/both", org: "SaplingLearn" })).isError).toBe(false);
+    expect((await call(p.access_token, "append_feed", { summary: "in mossgrove", tags: ["api"], repo: "shared/both", org: "Mossgrove" })).isError).toBe(false);
     expect(await rows(`SELECT org_id FROM feed ORDER BY summary`)).toEqual([{ org_id: ORG_B }, { org_id: ORG_A }]);
 
     // `org` only chooses among the orgs that HAVE the repository: one of hers without it, and one that
@@ -407,25 +407,25 @@ describe("a connection that follows the repository", () => {
 
 describe("a manual connection", () => {
   it("acts in its current org; `org` picks another ALLOWED one for one call; switch_org moves it — for good, among the allowed", async () => {
-    const p = await manual("dana", ["acme", "saplinglearn"], "acme");
+    const p = await manual("dana", ["acme", "mossgrove"], "acme");
     expect(await one(`SELECT mode, org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ mode: "manual", org_id: ORG_B });
     expect((await rows<{ org_id: string }>(`SELECT org_id FROM oauth_grant_orgs WHERE grant_id = ? ORDER BY org_id`, p.grantId)).map((r) => r.org_id)).toEqual([ORG_B, ORG_A].sort());
     expect(await whereAmI(p.access_token)).toMatchObject({
       mode: "manual", organization: { slug: "acme" }, role: "member", current: "acme",
-      organizations: [{ slug: "acme", role: "member" }, { slug: "saplinglearn", role: "admin" }],
+      organizations: [{ slug: "acme", role: "member" }, { slug: "mossgrove", role: "admin" }],
     });
 
     expect((await call(p.access_token, "append_feed", { summary: "current", tags: ["api"], repo: "team/app" })).isError).toBe(false); // `repo` is ignored
-    expect((await call(p.access_token, "append_feed", { summary: "override", tags: ["api"], org: "saplinglearn" })).isError).toBe(false);
+    expect((await call(p.access_token, "append_feed", { summary: "override", tags: ["api"], org: "mossgrove" })).isError).toBe(false);
     expect((await call(p.access_token, "append_feed", { summary: "current again", tags: ["api"] })).isError).toBe(false);
     expect(await rows(`SELECT org_id, author, summary FROM feed ORDER BY id`)).toEqual([
       { org_id: ORG_B, author: "dana", summary: "current" }, { org_id: ORG_A, author: "dana", summary: "override" }, { org_id: ORG_B, author: "dana", summary: "current again" },
     ]);
     expect(await one(`SELECT org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ org_id: ORG_B }); // an override moves nothing
 
-    const sw = await call(p.access_token, "switch_org", { org: "saplinglearn" });
-    expect(sw.json).toMatchObject({ current: { slug: "saplinglearn", name: "SaplingLearn" } });
-    expect(await whereAmI(p.access_token)).toMatchObject({ organization: { slug: "saplinglearn" }, role: "admin", current: "saplinglearn" });
+    const sw = await call(p.access_token, "switch_org", { org: "mossgrove" });
+    expect(sw.json).toMatchObject({ current: { slug: "mossgrove", name: "Mossgrove" } });
+    expect(await whereAmI(p.access_token)).toMatchObject({ organization: { slug: "mossgrove" }, role: "admin", current: "mossgrove" });
     expect((await call(p.access_token, "append_feed", { summary: "after the switch", tags: ["api"] })).isError).toBe(false);
     expect(await one(`SELECT org_id FROM feed WHERE summary = 'after the switch'`)).toEqual({ org_id: ORG_A });
 
@@ -435,7 +435,7 @@ describe("a manual connection", () => {
     for (const org of ["third", "nowhere"]) {
       for (const tool of ["switch_org", "list_tickets"]) {
         const r = await call(p.access_token, tool, { org });
-        expect(r.json, `${tool} ${org}`).toMatchObject({ code: "org_not_allowed", orgs: ["acme", "saplinglearn"] });
+        expect(r.json, `${tool} ${org}`).toMatchObject({ code: "org_not_allowed", orgs: ["acme", "mossgrove"] });
         answers.push(r.text.replaceAll(org, "X"));
       }
     }
@@ -466,32 +466,32 @@ describe("a manual connection", () => {
       }
       expect(t.inputSchema.required ?? [], t.name).not.toContain("repo");
     }
-    expect((await call(p.access_token, "switch_org", { org: "saplinglearn" })).json).toMatchObject({ code: "org_not_allowed" });
+    expect((await call(p.access_token, "switch_org", { org: "mossgrove" })).json).toMatchObject({ code: "org_not_allowed" });
     expect(await rows(`SELECT org_id FROM oauth_grant_orgs WHERE grant_id = ?`, p.grantId)).toEqual([{ org_id: ORG_B }]);
   });
 
   it("when the current org drops out, calls are refused naming what is left — it never falls through to another", async () => {
-    const p = await manual("dana", ["acme", "saplinglearn"], "acme");
+    const p = await manual("dana", ["acme", "mossgrove"], "acme");
     await removeMember(platformCtx("dana"), await tenantCtx("dana", undefined, { orgId: ORG_B }), "dana");
     expect(await one(`SELECT revoked_at, org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ revoked_at: null, org_id: ORG_B }); // it still has A
     const before = await written();
     const r = await call(p.access_token, "append_feed", { summary: "where does this go", tags: ["api"] });
     expect(r.isError).toBe(true);
-    expect(r.json).toMatchObject({ code: "org_unavailable", orgs: ["saplinglearn"] });
+    expect(r.json).toMatchObject({ code: "org_unavailable", orgs: ["mossgrove"] });
     expect(await written()).toBe(before);
-    expect(await whereAmI(p.access_token)).toMatchObject({ organization: null, current: null, organizations: [{ slug: "saplinglearn" }], unresolved: { code: "org_unavailable" } });
+    expect(await whereAmI(p.access_token)).toMatchObject({ organization: null, current: null, organizations: [{ slug: "mossgrove" }], unresolved: { code: "org_unavailable" } });
     expect((await call(p.access_token, "list_tickets", { org: "acme" })).json).toMatchObject({ code: "org_not_allowed" }); // the one she left is not allowed any more
     // One call can still name the org that is left; switching settles it.
-    expect((await call(p.access_token, "list_tickets", { org: "saplinglearn" })).isError).toBe(false);
-    expect((await call(p.access_token, "switch_org", { org: "saplinglearn" })).isError).toBe(false);
+    expect((await call(p.access_token, "list_tickets", { org: "mossgrove" })).isError).toBe(false);
+    expect((await call(p.access_token, "switch_org", { org: "mossgrove" })).isError).toBe(false);
     expect((await call(p.access_token, "append_feed", { summary: "settled", tags: ["api"] })).isError).toBe(false);
     expect(await rows(`SELECT org_id FROM feed`)).toEqual([{ org_id: ORG_A }]);
   });
 
   it("a suspended current org refuses the same way, and comes back when the suspension is lifted", async () => {
-    const p = await manual("dana", ["acme", "saplinglearn"], "acme");
+    const p = await manual("dana", ["acme", "mossgrove"], "acme");
     await env.DB.prepare(`UPDATE orgs SET suspended_at = '2026-10-07T00:00:00Z' WHERE id = ?`).bind(ORG_B).run();
-    expect((await call(p.access_token, "list_tickets")).json).toMatchObject({ code: "org_unavailable", orgs: ["saplinglearn"] });
+    expect((await call(p.access_token, "list_tickets")).json).toMatchObject({ code: "org_unavailable", orgs: ["mossgrove"] });
     await env.DB.prepare(`UPDATE orgs SET suspended_at = '2026-10-07T00:00:00Z' WHERE id = ?`).bind(ORG_A).run();
     expect((await rpc(p.access_token, "tools/list", {})).status).toBe(401); // nowhere left
     expect((await refresh(p)).status).toBe(400);
@@ -503,12 +503,12 @@ describe("a manual connection", () => {
   it("counts once in EACH organization it is allowed, and consent is refused whole when one of them is full", async () => {
     const danaA = await tenantCtx("dana", undefined, { orgId: ORG_A });
     const danaB = await tenantCtx("dana", undefined, { orgId: ORG_B });
-    const p = await manual("dana", ["acme", "saplinglearn"], "saplinglearn");
+    const p = await manual("dana", ["acme", "mossgrove"], "mossgrove");
     expect([await limitUse(danaA, "agent_connections"), await limitUse(danaB, "agent_connections")]).toEqual([1, 1]);
 
     await env.DB.prepare(`UPDATE orgs SET plan_overrides = '{"agent_connections":1}' WHERE id = ?`).bind(ORG_B).run();
     const { qs } = await registered();
-    const full = await consentPost(qs, await cookieFor("dana", { member: false }), [["mode", "manual"], ["org", "saplinglearn"], ["org", "acme"], ["current", "saplinglearn"]]);
+    const full = await consentPost(qs, await cookieFor("dana", { member: false }), [["mode", "manual"], ["org", "mossgrove"], ["org", "acme"], ["current", "mossgrove"]]);
     expect(full.status).toBe(402);
     const fullHtml = await full.text();
     expect(fullHtml).toContain("agent connection");
@@ -533,25 +533,25 @@ describe("Settings: a connection's organizations, current organization and mode 
     const cookie = await cookieFor("dana", { member: false });
     const g = `/auth/oauth-grants/${p.grantId}`;
 
-    let r = await post(cookie, `${g}/orgs`, { org: "saplinglearn", on: true });
+    let r = await post(cookie, `${g}/orgs`, { org: "mossgrove", on: true });
     expect(r.status).toBe(200);
-    expect(shape(r.json.grants!.find((x) => x.id === p.grantId))).toEqual(["manual", "acme", ["acme", "saplinglearn"]]);
-    expect((await call(p.access_token, "list_tickets", { org: "saplinglearn" })).isError).toBe(false); // allowed now, without reconnecting
-    expect((await post(cookie, `${g}/orgs`, { org: "saplinglearn", on: true })).status).toBe(200); // idempotent
+    expect(shape(r.json.grants!.find((x) => x.id === p.grantId))).toEqual(["manual", "acme", ["acme", "mossgrove"]]);
+    expect((await call(p.access_token, "list_tickets", { org: "mossgrove" })).isError).toBe(false); // allowed now, without reconnecting
+    expect((await post(cookie, `${g}/orgs`, { org: "mossgrove", on: true })).status).toBe(200); // idempotent
     expect(await n(`SELECT COUNT(*) AS n FROM oauth_grant_orgs WHERE grant_id = ?`, p.grantId)).toBe(2);
 
     // The current org cannot be removed; switch first.
     r = await post(cookie, `${g}/orgs`, { org: "acme", on: false });
     expect([r.status, r.json.error]).toEqual([409, "current_org"]);
-    r = await post(cookie, `${g}/current`, { org: "saplinglearn" });
-    expect(shape(r.json.grants!.find((x) => x.id === p.grantId))).toEqual(["manual", "saplinglearn", ["acme", "saplinglearn"]]);
-    expect((await whereAmI(p.access_token)).current).toBe("saplinglearn");
+    r = await post(cookie, `${g}/current`, { org: "mossgrove" });
+    expect(shape(r.json.grants!.find((x) => x.id === p.grantId))).toEqual(["manual", "mossgrove", ["acme", "mossgrove"]]);
+    expect((await whereAmI(p.access_token)).current).toBe("mossgrove");
     r = await post(cookie, `${g}/orgs`, { org: "acme", on: false });
     expect(r.status).toBe(200);
     expect((await call(p.access_token, "list_tickets", { org: "acme" })).json).toMatchObject({ code: "org_not_allowed" });
     // …and the last one cannot either.
     await env.DB.prepare(`UPDATE oauth_grants SET org_id = ? WHERE id = ?`).bind(ORG_C, p.grantId).run(); // a dangling current, to reach the guard
-    r = await post(cookie, `${g}/orgs`, { org: "saplinglearn", on: false });
+    r = await post(cookie, `${g}/orgs`, { org: "mossgrove", on: false });
     expect([r.status, r.json.error]).toEqual([409, "last_org"]);
     await env.DB.prepare(`UPDATE oauth_grants SET org_id = ? WHERE id = ?`).bind(ORG_A, p.grantId).run();
 
@@ -565,7 +565,7 @@ describe("Settings: a connection's organizations, current organization and mode 
     const p = await manual("dana", ["acme"], "acme");
     const dana = await cookieFor("dana", { member: false });
     const bob = await cookieFor("bob", { member: false });
-    const meilin = await cookieFor("meilin");
+    const melina = await cookieFor("melina");
     const g = `/auth/oauth-grants/${p.grantId}`;
     await env.DB.prepare(`DELETE FROM memberships WHERE org_id = ? AND user_id = 'dana'`).bind(ORG_C).run();
     for (const [cookie, path, body] of [
@@ -576,7 +576,7 @@ describe("Settings: a connection's organizations, current organization and mode 
       [bob, `${g}/orgs`, { org: "acme", on: true }],            // bob IS in acme — but it is dana's connection
       [bob, `${g}/current`, { org: "acme" }],
       [bob, `${g}/mode`, { mode: "repo" }],
-      [meilin, `${g}/orgs`, { org: "saplinglearn", on: true }],
+      [melina, `${g}/orgs`, { org: "mossgrove", on: true }],
       [dana, `/auth/oauth-grants/999999/orgs`, { org: "acme", on: true }],
       [dana, `/auth/oauth-grants/999999/mode`, { mode: "repo" }],
     ] as const) {
@@ -586,7 +586,7 @@ describe("Settings: a connection's organizations, current organization and mode 
     expect(await one(`SELECT mode, org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ mode: "manual", org_id: ORG_B });
     expect(await rows(`SELECT org_id FROM oauth_grant_orgs`)).toEqual([{ org_id: ORG_B }]);
     // No session: no change (the routes are cookie-gated like the rest of /auth).
-    const anon = await app.request(`${g}/orgs`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${p.access_token}` }, body: JSON.stringify({ org: "saplinglearn", on: true }) }, env);
+    const anon = await app.request(`${g}/orgs`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${p.access_token}` }, body: JSON.stringify({ org: "mossgrove", on: true }) }, env);
     expect(anon.status).toBe(401);
     expect(await n(`SELECT COUNT(*) AS n FROM oauth_grant_orgs`)).toBe(1);
   });
@@ -596,15 +596,15 @@ describe("Settings: a connection's organizations, current organization and mode 
     await mintTokenFor("dana", ORG_A);
     await env.DB.prepare(`UPDATE orgs SET plan_overrides = '{"agent_connections":1}' WHERE id = ?`).bind(ORG_A).run();
     const cookie = await cookieFor("dana", { member: false });
-    const r = await app.request(`/auth/oauth-grants/${p.grantId}/orgs`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ org: "saplinglearn", on: true }) }, env);
+    const r = await app.request(`/auth/oauth-grants/${p.grantId}/orgs`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ org: "mossgrove", on: true }) }, env);
     expect(r.status).toBe(402);
     expect(await r.json()).toMatchObject({ error: "plan_limit", limit: "agent_connections", used: 1, cap: 1 });
     expect(await rows(`SELECT org_id FROM oauth_grant_orgs WHERE grant_id = ?`, p.grantId)).toEqual([{ org_id: ORG_B }]);
-    expect((await call(p.access_token, "list_tickets", { org: "saplinglearn" })).json).toMatchObject({ code: "org_not_allowed" });
+    expect((await call(p.access_token, "list_tickets", { org: "mossgrove" })).json).toMatchObject({ code: "org_not_allowed" });
   });
 
   it("changes mode both ways: to follow the repository (its org slots are freed), and back to manual in one org", async () => {
-    const p = await manual("dana", ["acme", "saplinglearn"], "acme");
+    const p = await manual("dana", ["acme", "mossgrove"], "acme");
     const cookie = await cookieFor("dana", { member: false });
     const g = `/auth/oauth-grants/${p.grantId}`;
     const danaB = await tenantCtx("dana", undefined, { orgId: ORG_B });
@@ -618,11 +618,11 @@ describe("Settings: a connection's organizations, current organization and mode 
     // A follow connection has no organizations to toggle.
     expect([(await post(cookie, `${g}/orgs`, { org: "acme", on: true })).json.error, (await post(cookie, `${g}/current`, { org: "acme" })).json.error]).toEqual(["not_manual", "not_allowed"]);
 
-    r = await post(cookie, `${g}/mode`, { mode: "manual", org: "saplinglearn" });
-    expect(shape(r.json.grants!.find((x) => x.id === p.grantId))).toEqual(["manual", "saplinglearn", ["saplinglearn"]]);
+    r = await post(cookie, `${g}/mode`, { mode: "manual", org: "mossgrove" });
+    expect(shape(r.json.grants!.find((x) => x.id === p.grantId))).toEqual(["manual", "mossgrove", ["mossgrove"]]);
     expect(await rows(`SELECT org_id FROM oauth_grant_orgs WHERE grant_id = ?`, p.grantId)).toEqual([{ org_id: ORG_A }]); // C's row (used there) is gone
     expect((await call(p.access_token, "list_tickets", { repo: "third/thing" })).isError).toBe(false); // …and `repo` is ignored again:
-    expect((await whereAmI(p.access_token, { repo: "third/thing" })).organization?.slug).toBe("saplinglearn");
+    expect((await whereAmI(p.access_token, { repo: "third/thing" })).organization?.slug).toBe("mossgrove");
     expect((await call(p.access_token, "list_tickets", { org: "third" })).json).toMatchObject({ code: "org_not_allowed" });
     expect((await post(cookie, `${g}/mode`, { mode: "everything" })).status).toBe(404);
   });
@@ -632,7 +632,7 @@ describe("Settings: a connection's organizations, current organization and mode 
 
 describe("the consent page — how the connection picks an organization", () => {
   const base: Parameters<typeof consentPage>[0] = { clientName: "Claude Code", redirectHost: "localhost", handle: "dana", hidden: { client_id: "c" }, csrf: "x", orgs: [] };
-  const three = [{ slug: "acme", name: "Acme" }, { slug: "saplinglearn", name: "SaplingLearn" }, { slug: "third", name: "Third" }];
+  const three = [{ slug: "acme", name: "Acme" }, { slug: "mossgrove", name: "Mossgrove" }, { slug: "third", name: "Third" }];
 
   it("several orgs: both choices in plain words, follow the repository recommended and preselected, every org ticked", () => {
     const html = consentPage({ ...base, orgs: three });
@@ -642,8 +642,8 @@ describe("the consent page — how the connection picks an organization", () => 
     expect(html).toContain(`<input type="radio" name="mode" value="repo" form="consent" checked>`);
     expect(html).toContain(`<input type="radio" name="mode" value="manual" form="consent">`);
     expect(html).toContain(`<span class="rec">Recommended</span>`);
-    expect([...html.matchAll(/<input type="checkbox" name="org" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["acme", true], ["saplinglearn", true], ["third", true]]);
-    expect([...html.matchAll(/<input type="radio" name="current" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["acme", true], ["saplinglearn", false], ["third", false]]);
+    expect([...html.matchAll(/<input type="checkbox" name="org" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["acme", true], ["mossgrove", true], ["third", true]]);
+    expect([...html.matchAll(/<input type="radio" name="current" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["acme", true], ["mossgrove", false], ["third", false]]);
     expect(html).not.toContain("<script");
     expect(html).not.toContain(`role="alert"`);
   });
@@ -651,11 +651,11 @@ describe("the consent page — how the connection picks an organization", () => 
   it("many orgs: only the first is ticked; one org: manual, nothing to tick, the org named", () => {
     const many = Array.from({ length: 6 }, (_, i) => ({ slug: `org-${i}`, name: `Org ${i}` }));
     expect(defaultConsentChoice(many)).toEqual({ mode: "repo", orgs: ["org-0"], current: "org-0" });
-    expect(defaultConsentChoice(three).orgs).toEqual(["acme", "saplinglearn", "third"]);
+    expect(defaultConsentChoice(three).orgs).toEqual(["acme", "mossgrove", "third"]);
     // An app in a browser tab (claude.ai, ChatGPT) is in no repository: Manual is preselected and recommended.
     expect([isWebClient("claude.ai"), isWebClient("Claude.com"), isWebClient("app.claude.ai"), isWebClient("localhost"), isWebClient("notclaude.ai")]).toEqual([true, true, true, false, false]);
     expect([isWebClient("chatgpt.com"), isWebClient("platform.openai.com"), isWebClient("chat.openai.com"), isWebClient("notchatgpt.com"), isWebClient("127.0.0.1")]).toEqual([true, true, true, false, false]);
-    expect(defaultConsentChoice(three, true)).toEqual({ mode: "manual", orgs: ["acme", "saplinglearn", "third"], current: "acme" });
+    expect(defaultConsentChoice(three, true)).toEqual({ mode: "manual", orgs: ["acme", "mossgrove", "third"], current: "acme" });
     const onWeb = consentPage({ ...base, redirectHost: "claude.ai", orgs: three });
     expect(onWeb).toMatch(/name="mode" value="manual" form="consent" checked/);
     expect(onWeb).not.toMatch(/name="mode" value="repo" form="consent" checked/);
@@ -671,11 +671,11 @@ describe("the consent page — how the connection picks an organization", () => 
   });
 
   it("comes back with what was chosen and why it could not be granted; every value is escaped", () => {
-    const html = consentPage({ ...base, orgs: [{ slug: "acme", name: `<b>"Acme"</b>` }, three[1]], choice: { mode: "manual", orgs: ["saplinglearn"], current: "saplinglearn" }, error: `Tick <one>` });
+    const html = consentPage({ ...base, orgs: [{ slug: "acme", name: `<b>"Acme"</b>` }, three[1]], choice: { mode: "manual", orgs: ["mossgrove"], current: "mossgrove" }, error: `Tick <one>` });
     expect(html).toContain(`<div class="err" role="alert">Tick &lt;one&gt;</div>`);
     expect(html).toContain(`<input type="radio" name="mode" value="manual" form="consent" checked>`);
     expect(html).toContain(`<input type="checkbox" name="org" value="acme" form="consent">`);
-    expect(html).toContain(`<input type="checkbox" name="org" value="saplinglearn" form="consent" checked>`);
+    expect(html).toContain(`<input type="checkbox" name="org" value="mossgrove" form="consent" checked>`);
     expect(html).toContain("&lt;b&gt;&quot;Acme&quot;&lt;/b&gt;");
     expect(html).not.toContain(`<b>"Acme"</b>`);
   });
@@ -689,18 +689,18 @@ describe("the consent page — how the connection picks an organization", () => 
     expect(noneHtml).toContain(`<form id="consent"`); // the page itself, to try again
     expect(noneHtml).toContain(`<input type="radio" name="mode" value="manual" form="consent" checked>`);
 
-    const start = await consentPost((await registered()).qs, cookie, [["mode", "manual"], ["org", "acme"], ["org", "saplinglearn"], ["current", "third"]]);
+    const start = await consentPost((await registered()).qs, cookie, [["mode", "manual"], ["org", "acme"], ["org", "mossgrove"], ["current", "third"]]);
     expect(start.status).toBe(400);
     expect(await start.text()).toContain("Choose which of the organizations you ticked this connection starts in.");
 
     await ensureMember("bob", "member", ORG_B);
-    const forged = await consentPost((await registered()).qs, await cookieFor("bob", { member: false }), [["mode", "manual"], ["org", "acme"], ["org", "saplinglearn"], ["current", "acme"]]);
-    expect(forged.status).toBe(403); // bob is not in SaplingLearn: the whole consent is refused
+    const forged = await consentPost((await registered()).qs, await cookieFor("bob", { member: false }), [["mode", "manual"], ["org", "acme"], ["org", "mossgrove"], ["current", "acme"]]);
+    expect(forged.status).toBe(403); // bob is not in Mossgrove: the whole consent is refused
     expect(await n(`SELECT COUNT(*) AS n FROM oauth_grants`)).toBe(0);
     expect(await n(`SELECT COUNT(*) AS n FROM oauth_grant_orgs`)).toBe(0);
 
     // One ticked org needs no start; a deny writes nothing.
-    const p = await connect("dana", [["mode", "manual"], ["org", "saplinglearn"]]);
+    const p = await connect("dana", [["mode", "manual"], ["org", "mossgrove"]]);
     expect(await one(`SELECT org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ org_id: ORG_A });
   });
 

@@ -43,12 +43,12 @@ import type { AskEvent } from "@shared/ai-ask-core";
 import css from "../web/src/trov.css?raw";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 
 /** A signed-in app on ticket #14 (the scenario's page), with Ask's reads in. */
 function ticketState(over: (s: AppState) => void = () => undefined): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ticketdetail"; s.ticketId = 14; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ticketdetail"; s.ticketId = 14; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.ask.vw = 1440;
   s.ask.state = { status: "ok", data: askStateFixture("pro", NOW) };

@@ -39,7 +39,7 @@ useAiKey();
 const e = env as unknown as Env;
 const HOUR = 3_600_000;
 const later = (ms: number) => new Date(Date.now() + ms);
-const BASE = "/api/o/saplinglearn";
+const BASE = "/api/o/mossgrove";
 const ctx = () => systemCtx();
 const count = async (sql: string, ...p: unknown[]) => (await first<{ n: number }>(env.DB, sql, ...p))!.n;
 
@@ -50,17 +50,17 @@ async function call<T = unknown>(method: string, path: string, cookie: string, b
 
 /** An ACTIVE sprint started 2026-10-01, due 2026-10-20, with five tickets — two closed — and a PR link on one. */
 async function activeSprint(): Promise<{ id: number; tickets: number[] }> {
-  const sp = await create_sprint(ctx(), { label: "Hosting", urgency: "normal", start: "2026-10-01", due: "2026-10-20" }, "AndresL230");
+  const sp = await create_sprint(ctx(), { label: "Hosting", urgency: "normal", start: "2026-10-01", due: "2026-10-20" }, "AnyaL512");
   await set_sprint_active(ctx(), sp.id, true);
   const tickets: number[] = [];
   for (let i = 1; i <= 5; i++) {
-    const n = await create_ticket(ctx(), { title: `Hosting task ${i}`, body: "", category: "request", priority: "normal", assignees: i === 3 ? ["AndresL230"] : [] }, "AndresL230");
+    const n = await create_ticket(ctx(), { title: `Hosting task ${i}`, body: "", category: "request", priority: "normal", assignees: i === 3 ? ["AnyaL512"] : [] }, "AnyaL512");
     await set_ticket_sprint(ctx(), n, sp.id);
     tickets.push(n);
   }
-  await transition_ticket(ctx(), tickets[0], "done", "AndresL230");
-  await transition_ticket(ctx(), tickets[1], "declined", "AndresL230");
-  await add_ticket_link(ctx(), tickets[2], "https://github.com/SaplingLearn/sapling/pull/173", "AndresL230");
+  await transition_ticket(ctx(), tickets[0], "done", "AnyaL512");
+  await transition_ticket(ctx(), tickets[1], "declined", "AnyaL512");
+  await add_ticket_link(ctx(), tickets[2], "https://github.com/Mossgrove/mossgrove/pull/173", "AnyaL512");
   return { id: sp.id, tickets };
 }
 
@@ -93,7 +93,7 @@ describe("the sprint forecast — math, computed on read (src/tools/sprints.ts)"
 
   it("every sprint read carries it (null when unknown) — list_sprints, get_sprint, get_plan — and no model is reached", async () => {
     const { id } = await activeSprint();
-    const upcoming = await create_sprint(ctx(), { label: "Later", urgency: "normal" }, "AndresL230");
+    const upcoming = await create_sprint(ctx(), { label: "Later", urgency: "normal" }, "AnyaL512");
     const s = stubProviders();
     const now = at("2026-10-10");
     const list = await list_sprints(ctx(), now);
@@ -147,7 +147,7 @@ describe("sprint notes — the org rollup's `sprint:<id>` (Haiku, ≤10 a call, 
     expect(rows).toHaveLength(1);
     const note = JSON.parse(rows[0].json);
     expect(note.cites.map((c: { ref: string }) => c.ref)).toEqual([`ticket:${tickets[2]}`, "pr:173"]); // ticket:9999 was never offered
-    expect(note.cites[1]).toEqual({ ref: "pr:173", label: "#173", href: "https://github.com/SaplingLearn/sapling/pull/173" });
+    expect(note.cites[1]).toEqual({ ref: "pr:173", label: "#173", href: "https://github.com/Mossgrove/mossgrove/pull/173" });
     const plan = await get_plan(ctx());
     expect(plan.sprints.find((x) => x.id === id)!.note).toMatchObject({ text: expect.stringContaining("Two of five"), model: "claude-haiku-5-5" });
     expect(await count(`SELECT COUNT(*) AS n FROM ai_dirty WHERE org_id = ? AND scope = 'sprint' AND (last_run_at IS NULL OR marked_at > last_run_at)`, ORG_A)).toBe(0);
@@ -171,7 +171,7 @@ describe("sprint notes — the org rollup's `sprint:<id>` (Haiku, ≤10 a call, 
   });
 
   it("an inactive sprint, or one with no ticket, makes no call (input null) and clears", async () => {
-    const sp = await create_sprint(ctx(), { label: "Not started", urgency: "normal" }, "AndresL230");
+    const sp = await create_sprint(ctx(), { label: "Not started", urgency: "normal" }, "AnyaL512");
     await markRow(ORG_A, "sprint", String(sp.id), new Date(Date.now() - 25 * HOUR).toISOString());
     const s = stubProviders({ claude: notesReply(() => ({ text: "x", cites: [] })) });
     await tick(s, [SPRINT_NOTE_JOB], later(0));
@@ -251,7 +251,7 @@ describe("plan drift — the SERVER counts the theme shares; the model only word
   });
 
   it("themeShares: the primary repo's merged PRs per active theme (the themes module's read), counted by the server; inSprint from the active sprints' PR links", async () => {
-    const R = "SaplingLearn/sapling";
+    const R = "Mossgrove/mossgrove";
     expect(await themeShares(ctx(), new Date())).toBeNull(); // no primary repository
     await addOrgRepo(R, ORG_A, { primary: true });
     expect(await themeShares(ctx(), new Date())).toBeNull(); // 0064 not here, or no active theme: says nothing
@@ -266,7 +266,7 @@ describe("plan drift — the SERVER counts the theme shares; the model only word
       await merge(5); // unthemed: counts in the total only
       await merge(6, new Date(Date.now() - 20 * 86_400_000)); await prTheme(ORG_A, R, 6, hosting); // outside the window
       const { tickets } = await activeSprint();
-      await add_ticket_link(ctx(), tickets[3], `https://github.com/${R}/pull/4`, "AndresL230");
+      await add_ticket_link(ctx(), tickets[3], `https://github.com/${R}/pull/4`, "AnyaL512");
       expect(await themeShares(ctx(), new Date())).toEqual([
         { themeId: String(billing), theme: "Billing", pct: 60, inSprint: false },
         { themeId: String(hosting), theme: "Hosting", pct: 20, inSprint: true },
@@ -288,7 +288,7 @@ describe("plan drift — the SERVER counts the theme shares; the model only word
 
 async function backlog(n: number): Promise<number[]> {
   const out: number[] = [];
-  for (let i = 1; i <= n; i++) out.push(await create_ticket(ctx(), { title: `Backlog item ${i}`, body: "", category: i % 2 ? "bug" : "request", priority: "normal", assignees: [] }, "AndresL230"));
+  for (let i = 1; i <= n; i++) out.push(await create_ticket(ctx(), { title: `Backlog item ${i}`, body: "", category: i % 2 ? "bug" : "request", priority: "normal", assignees: [] }, "AnyaL512"));
   return out;
 }
 
@@ -320,7 +320,7 @@ describe("sprint drafts — ≥8 open tickets outside any sprint and none active
     const a = await batchRound([SPRINT_DRAFT_JOB], {});
     expect(a.r1.batched).toBe(0);
     await backlog(1);
-    const sp = await create_sprint(ctx(), { label: "Running", urgency: "normal" }, "AndresL230");
+    const sp = await create_sprint(ctx(), { label: "Running", urgency: "normal" }, "AnyaL512");
     await set_sprint_active(ctx(), sp.id, true);
     expect((await batchRound([SPRINT_DRAFT_JOB], {})).r1.batched).toBe(0);
   });
@@ -347,7 +347,7 @@ describe("sprint drafts — ≥8 open tickets outside any sprint and none active
     await batchRound([SPRINT_DRAFT_JOB], { "roadmap.sprint_draft": DRAFT(t) });
     const id = (await first<{ id: number }>(env.DB, `SELECT id FROM ai_suggestions WHERE kind = 'sprint_draft'`))!.id;
     // A ticket closed since the draft is left where it is.
-    await transition_ticket(ctx(), t[4], "done", "AndresL230");
+    await transition_ticket(ctx(), t[4], "done", "AnyaL512");
     const member = await call<{ error: string }>("POST", `${BASE}${AI_ROUTES.accept(id)}`, await cookieFor("roadmap-member"));
     expect(member).toEqual({ status: 403, json: { error: "forbidden" } });
     expect(await count(`SELECT COUNT(*) AS n FROM sprints`)).toBe(0);

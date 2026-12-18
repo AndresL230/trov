@@ -96,7 +96,7 @@ describe("search triggers never touch another org's rows (audit F-1)", () => {
   });
 
   it("tickets_fts and feed_fts carry the row's org", async () => {
-    await run(env.DB, `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, 'quokka', 'meilin', ?, ?)`, B, T, T);
+    await run(env.DB, `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, 'quokka', 'melina', ?, ?)`, B, T, T);
     await run(env.DB, `INSERT INTO feed (org_id, author, summary, created_at) VALUES (?, 'x', 'wombat', ?)`, B, T);
     expect(await all(env.DB, `SELECT org_id FROM tickets_fts WHERE tickets_fts MATCH 'quokka'`)).toEqual([{ org_id: B }]);
     expect(await all(env.DB, `SELECT org_id FROM feed_fts WHERE feed_fts MATCH 'wombat'`)).toEqual([{ org_id: B }]);
@@ -106,7 +106,7 @@ describe("search triggers never touch another org's rows (audit F-1)", () => {
 describe("per-org display numbers (Q2)", () => {
   it("each org counts its own tickets and handoffs from 1; a deleted number is never reissued", async () => {
     const ticket = async (org: string, title: string) => {
-      await run(env.DB, `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, ?, 'meilin', ?, ?)`, org, title, T, T);
+      await run(env.DB, `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, ?, 'melina', ?, ?)`, org, title, T, T);
       return (await first<{ number: number }>(env.DB, `SELECT number FROM tickets WHERE org_id = ? AND title = ?`, org, title))!.number;
     };
     expect(await ticket(B, "b1")).toBe(1);
@@ -120,10 +120,10 @@ describe("per-org display numbers (Q2)", () => {
 });
 
 describe("the seed", () => {
-  it("SaplingLearn holds the six persons (AndresL230 owner) and org_b is empty", async () => {
+  it("Mossgrove holds the six persons (AnyaL512 owner) and org_b is empty", async () => {
     const m = await all<{ user_id: string; role: string }>(env.DB, `SELECT user_id, role FROM memberships WHERE org_id = ? ORDER BY user_id`, A);
     expect(m).toHaveLength(6);
-    expect(m.filter((x) => x.role === "owner").map((x) => x.user_id)).toEqual(["AndresL230"]);
+    expect(m.filter((x) => x.role === "owner").map((x) => x.user_id)).toEqual(["AnyaL512"]);
     expect(await all(env.DB, `SELECT * FROM memberships WHERE org_id = ?`, B)).toEqual([]);
   });
 });

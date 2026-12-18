@@ -25,11 +25,11 @@ import { askRefFixtures, askStateFixture, askThreadsFixture } from "@shared/ai-f
 import type { AskMessage, AskThreadDetail, RefView } from "@shared/ai-ask-core";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 
 function app(): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.ask.vw = 1440;
   s.ask.state = { status: "ok", data: askStateFixture("pro", NOW) };
@@ -203,7 +203,7 @@ describe("opening a thread from a list: what the list knows holds from the first
   it("its title is in the header and its sharing decides the composer while the thread read is still out", () => {
     const s = app();
     const own = askThreadsFixture(NOW)[0];
-    const theirs = { ...askThreadsFixture(NOW)[1], id: 77, title: "Their launch notes", owner: "jose", viewer: true, access: "read" as const, direct: true };
+    const theirs = { ...askThreadsFixture(NOW)[1], id: 77, title: "Their launch notes", owner: "joel", viewer: true, access: "read" as const, direct: true };
     s.ask.shared = { status: "ok", data: [theirs] };
     const ctl = controller(s);
     transport.handler = () => new Promise<Response>(() => undefined);     // the thread read never lands
@@ -211,7 +211,7 @@ describe("opening a thread from a list: what the list knows holds from the first
     expect(s.ask.page.status).toBe("loading");
     expect(askHeader(s).crumb).toContain(own.title);
     ctl.act("askThOpen", "77", null);
-    expect(s.ask.page).toMatchObject({ status: "loading", title: "Their launch notes", thread: { viewer: true, owner: "jose" } });
+    expect(s.ask.page).toMatchObject({ status: "loading", title: "Their launch notes", thread: { viewer: true, owner: "joel" } });
     expect(composerView(askView(s, "page"))).toContain("ask-composer--shared");
   });
 });

@@ -36,8 +36,8 @@ import { keyedEnv } from "./helpers/ai-pass";
 
 // After the real clock: the gate and the router stamp `marked_at` with it.
 const NOW = new Date(Date.now() + 60 * 60_000);
-const BASE = "/api/o/saplinglearn";
-const OWNER = "AndresL230";
+const BASE = "/api/o/mossgrove";
+const OWNER = "AnyaL512";
 
 /** Jev at the Response level: an `importance` question answers `choice(state)`; a tag question answers `fit(tag)`. */
 function jev(o: { choice?: (state: string) => { choice: string; confidence: number }; fit?: (tag: string) => number }) {
@@ -76,9 +76,9 @@ async function web(): Promise<Web> {
 function feedState({ initialState }: Web, rows: FeedRow[]): unknown {
   const s = initialState();
   return {
-    ...s, view: "app", screen: "feed", feedView: "agents", orgSlug: "saplinglearn",
-    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
-    persons: { status: "ok", data: [{ handle: OWNER, name: "Andres", color: "moss", avatar_url: null, role: null }] },
+    ...s, view: "app", screen: "feed", feedView: "agents", orgSlug: "mossgrove",
+    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
+    persons: { status: "ok", data: [{ handle: OWNER, name: "Anya", color: "moss", avatar_url: null, role: null }] },
     feed: { status: "ok", data: rows },
     feedAuthors: [...new Set(rows.map((r) => r.author))],
   };
@@ -176,7 +176,7 @@ describe("Sift on new items on a real promoted doc → /tags/:name and /doc → 
     const item = infra.json.items.doc.find((i) => i.id === "deploy-runbook")!;
     expect(item.jev).toMatchObject({ confidence: 0.92 });
     const { tagPageView } = await web();
-    const page = tagPageView({ name: "infra", page: { status: "ok", data: infra.json }, tab: "doc", orgName: "SaplingLearn", who: (h) => h });
+    const page = tagPageView({ name: "infra", page: { status: "ok", data: infra.json }, tab: "doc", orgName: "Mossgrove", who: (h) => h });
     const row = page.slice(page.indexOf(`data-tag-item="doc:deploy-runbook"`));
     expect(row.slice(0, row.indexOf("</li>"))).toMatch(/data-by-jev="1"[\s\S]*Added by Sift/);
 
@@ -184,7 +184,7 @@ describe("Sift on new items on a real promoted doc → /tags/:name and /doc → 
     const api = await call<TagPageDTO>("GET", `${BASE}/tags/api`, admin);
     expect(api.json.review.map((i) => `${i.type}:${i.id}`)).toContain("doc:deploy-runbook");
     expect(api.json.items.doc.some((i) => i.id === "deploy-runbook")).toBe(false);
-    const review = tagPageView({ name: "api", page: { status: "ok", data: api.json }, tab: "review", orgName: "SaplingLearn", who: (h) => h });
+    const review = tagPageView({ name: "api", page: { status: "ok", data: api.json }, tab: "review", orgName: "Mossgrove", who: (h) => h });
     expect(review).toContain(`data-tag-review="doc:deploy-runbook"`);
     expect(review).toContain("Sift is 70% sure");
   }, 30_000); // the real gate, pass, routes and renderers end to end: generous under a loaded full-suite run

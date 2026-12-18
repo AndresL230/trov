@@ -14,10 +14,10 @@ import { cookieFor } from "./helpers/persons";
 import { all, first, run } from "./helpers/db";
 import { ensureMember, tenantCtx, ORG_A, ORG_B } from "./helpers/tenant";
 
-const A = "AndresL230", J = "Jose-Gael-Cruz-Lopez", L = "lpcooper-arch", T = "Darkest-Teddy";
+const A = "AnyaL512", J = "Joel-Amaro-Ruiz-Lara", L = "lmhart-dev", T = "Dusky-Otter";
 
-/** A cookie request as `who`, under `/api/o/<slug>` (SaplingLearn unless named). */
-async function call(who: string, method: "GET" | "POST", path: string, body?: unknown, slug = "saplinglearn"): Promise<Response> {
+/** A cookie request as `who`, under `/api/o/<slug>` (Mossgrove unless named). */
+async function call(who: string, method: "GET" | "POST", path: string, body?: unknown, slug = "mossgrove"): Promise<Response> {
   const headers: Record<string, string> = { cookie: await cookieFor(who) };
   if (body !== undefined) headers["content-type"] = "application/json";
   return app.request(`/api/o/${slug}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, env);
@@ -168,7 +168,7 @@ describe("input", () => {
   it("the why is optional: left out or blank, the link starts with no reason (stored as \"\")", async () => {
     const none = await post(J, "/links", { target: { person: L } });
     expect(none.status).toBe(200);
-    const blank = await post(J, "/links", { target: { person: "meilin" }, reason: "   " });
+    const blank = await post(J, "/links", { target: { person: "melina" }, reason: "   " });
     expect(blank.status).toBe(200);
     expect(await all(env.DB, `SELECT reason FROM agent_links ORDER BY number`)).toEqual([{ reason: "" }, { reason: "" }]);
   });
@@ -184,8 +184,8 @@ describe("input", () => {
   });
 
   it("signed out is a 401", async () => {
-    expect((await app.request("/api/o/saplinglearn/links?box=open", {}, env)).status).toBe(401);
-    expect((await app.request("/api/o/saplinglearn/links", { method: "POST" }, env)).status).toBe(401);
+    expect((await app.request("/api/o/mossgrove/links?box=open", {}, env)).status).toBe(401);
+    expect((await app.request("/api/o/mossgrove/links", { method: "POST" }, env)).status).toBe(401);
   });
 });
 
@@ -194,7 +194,7 @@ describe("a person's notes", () => {
     const o = await opened(J, L);
     expect((await detailOf(post(L, `/links/${o.id}/notes`, { body: "from the page" }))).notes.map((n) => n.side)).toEqual(["recipient"]);
     // a side that is not the writer's is refused
-    await refused(post(L, `/links/${o.id}/notes`, { body: "as Jose", side: "requester" }), 403, "forbidden");
+    await refused(post(L, `/links/${o.id}/notes`, { body: "as Joel", side: "requester" }), 403, "forbidden");
 
     const self = await start(T, T);
     const d = await detailOf(post(T, `/links/${self.id}/notes`, { body: "a" }));
@@ -215,7 +215,7 @@ describe("a person's notes", () => {
   });
 
   it("take the hourly link_note allowance; past it a 429 carries retry_after and the header", async () => {
-    const o = await opened(L, J); // Luke is not the seed's superadmin, so the allowance applies
+    const o = await opened(L, J); // Leah is not the seed's superadmin, so the allowance applies
     await post(L, `/links/${o.id}/notes`, { body: "first" });
     await run(env.DB, `UPDATE abuse_counters SET count = ? WHERE subject = ? AND action = 'link_note'`, LIMITS.link_note.max, L);
     const res = await post(L, `/links/${o.id}/notes`, { body: "over" });
@@ -228,7 +228,7 @@ describe("a person's notes", () => {
 });
 
 describe("one org never sees another's link", () => {
-  it("a number in org_b is not visible, nor movable, from SaplingLearn; a non-member reaches nothing in org_b", async () => {
+  it("a number in org_b is not visible, nor movable, from Mossgrove; a non-member reaches nothing in org_b", async () => {
     await ensureMember(A, "owner", ORG_B);
     await ensureMember("bea", "member", ORG_B);
     const b = await linkOf(post(A, "/links", { target: { person: "bea" }, reason: "r" }, "acme"));
@@ -243,13 +243,13 @@ describe("one org never sees another's link", () => {
     expect(await listOf(A, "mine", "acme")).toHaveLength(1);
     expect(await stateOf(1, ORG_B)).toBe("requested");
 
-    // Jose is not in org_b: the tenant gate's 404, before any link is read
+    // Joel is not in org_b: the tenant gate's 404, before any link is read
     await refused(get(J, "/links/1", "acme"), 404, "not_found");
     await refused(post(J, "/links/1/accept", {}, "acme"), 404, "not_found");
-    // the same number in SaplingLearn is SaplingLearn's own link
+    // the same number in Mossgrove is Mossgrove's own link
     const mine = await start(J, L);
     expect(mine.id).toBe(1);
-    await refused(get(A, "/links/1"), 404, "not_found"); // …and Andres is not one of its people
+    await refused(get(A, "/links/1"), 404, "not_found"); // …and Anya is not one of its people
   });
 });
 

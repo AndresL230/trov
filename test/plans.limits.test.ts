@@ -860,7 +860,7 @@ describe("features — what a plan includes beyond its limits (none is gated yet
     });
     await cancelOrgPlan(platformCtx("billing"), "featpaid");
     expect(await refusedWith(await tenantCtx(paid.owner, undefined, { orgId: paid.id, via: "bearer" }))).toMatchObject({ status: "canceled", paid: true, message: expect.stringContaining("has ended") });
-    // SaplingLearn (Enterprise, granted) is refused too: no plan includes any feature yet.
+    // Mossgrove (Enterprise, granted) is refused too: no plan includes any feature yet.
     expect(await refusedWith(await tenantCtx())).toEqual({
       error: "plan_feature", feature: "automation", plan: "enterprise", status: "active", message: "This organization's Enterprise plan does not include this.",
     });

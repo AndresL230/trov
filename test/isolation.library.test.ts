@@ -44,8 +44,8 @@ const BOB = "iso-bob"; // acts in org B
 const exec = { waitUntil() {}, passThroughException() {} } as unknown as ExecutionContext;
 const wf = (path: string, init: RequestInit = {}) =>
   worker.fetch(new Request(`${ORIGIN}${path}`, init), env as unknown as Env, exec);
-/** Every org route answers only under its slug (test/helpers/tenant.ts): A is `saplinglearn`, B is `acme`. */
-const IN_A = "/api/o/saplinglearn";
+/** Every org route answers only under its slug (test/helpers/tenant.ts): A is `mossgrove`, B is `acme`. */
+const IN_A = "/api/o/mossgrove";
 const IN_B = "/api/o/acme";
 
 /** Session cookies for a member of A only and a member of B only; each asks under its own org's slug. */
@@ -213,8 +213,8 @@ describe("artifacts — text pages and versions", () => {
 
 describe("artifacts — links", () => {
   it("a ticket or sprint of the other org does not exist for a link, and never resolves a label", async () => {
-    await run(env.DB, `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, 'A-only ticket', 'meilin', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`, ORG_A);
-    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES (?, 'A-only sprint', '2026-09-01', 'upcoming', '2026-01-01T00:00:00Z', 'meilin', '2026-01-01T00:00:00Z')`, ORG_A);
+    await run(env.DB, `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, 'A-only ticket', 'melina', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`, ORG_A);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES (?, 'A-only sprint', '2026-09-01', 'upcoming', '2026-01-01T00:00:00Z', 'melina', '2026-01-01T00:00:00Z')`, ORG_A);
     const ticketId = (await first<{ id: number }>(env.DB, `SELECT id FROM tickets WHERE title = 'A-only ticket'`))!.id;
     const sprintId = (await first<{ id: number }>(env.DB, `SELECT id FROM sprints WHERE title = 'A-only sprint'`))!.id;
 

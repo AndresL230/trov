@@ -36,7 +36,7 @@ import migration0093 from "../migrations/0093_email_provenance.sql?raw";
 
 const e = env as unknown as Env;
 const ORIGIN = "https://trov.test";
-const OWNER_A = "AndresL230"; // the seed's owner of SaplingLearn (scripts/seed/reset.mjs)
+const OWNER_A = "AnyaL512"; // the seed's owner of Mossgrove (scripts/seed/reset.mjs)
 const T = "2026-09-19T12:00:00.000Z";
 const NOW = Date.parse("2026-09-20T12:00:00Z");
 const FRI = new Date("2026-09-11T12:00:00.000Z"); // Friday 08:00 ET: a daily digest's send time
@@ -64,7 +64,7 @@ describe("AUD-T3-01: a mapped login still names a current member", () => {
     const owner = await cookieFor(OWNER_A);
     await seedPerson("aud-f-stayer", { name: "Stays A Member" });
     await run(env.DB, `INSERT INTO identity_tasks (org_id, login, first_seen, status) VALUES (?, 'aud-f-stayer-alt', ?, 'pending')`, ORG_A, T);
-    expect((await send("POST", "/api/o/saplinglearn/identity-tasks/aud-f-stayer-alt/map", owner, { person: "aud-f-stayer" })).status).toBe(200);
+    expect((await send("POST", "/api/o/mossgrove/identity-tasks/aud-f-stayer-alt/map", owner, { person: "aud-f-stayer" })).status).toBe(200);
     await run(env.DB,
       `INSERT INTO repo_events (org_id, repo, semantic_key, kind, number, state, actor_login, title, raw, provenance, occurred_at, recorded_at)
        VALUES (?, ?, 'gh:prs:92:opened', 'pr', 92, 'review', 'aud-f-stayer-alt', 'By the stayer', '{}', 'webhook', ?, ?)`, ORG_A, REPO, T, T);
@@ -77,7 +77,7 @@ describe("AUD-T3-01: a mapped login still names a current member", () => {
     };
     expect(await author()).toBe("handle=aud-f-stayer name=Stays A Member");
 
-    expect((await send("DELETE", "/api/o/saplinglearn/members/aud-f-stayer", owner)).status).toBe(200);
+    expect((await send("DELETE", "/api/o/mossgrove/members/aud-f-stayer", owner)).status).toBe(200);
     expect(await author()).toBe("handle=null name=null");
     // Nothing was deleted: the org's own record of the mapping is still there, and it resolves again on rejoining.
     expect(await first(env.DB, `SELECT person FROM org_login_map WHERE org_id = ? AND github_login = 'aud-f-stayer-alt'`, ORG_A)).toEqual({ person: "aud-f-stayer" });
@@ -144,7 +144,7 @@ async function digestAddress(org: string, handle: string, title: string): Promis
   return mail?.to_address ?? null;
 }
 const adminTypes = async (handle: string, email: string) =>
-  send("PUT", `/api/o/saplinglearn/notifications/persons/${handle}`, await cookieFor(FIXTURE_ADMIN), { email });
+  send("PUT", `/api/o/mossgrove/notifications/persons/${handle}`, await cookieFor(FIXTURE_ADMIN), { email });
 
 describe("AUD-T3-03: an admin-typed address receives the mail of the org whose admin typed it", () => {
   it("the person's own org still gets its digest at the admin-set address; a second org's goes to their verified address", async () => {
@@ -160,7 +160,7 @@ describe("AUD-T3-03: an admin-typed address receives the mail of the org whose a
     expect(await provenance(WHO)).toEqual({ email: TYPED, email_set_by_org: ORG_A });
     // Settings shows each org the address ITS mail goes to.
     const me = await cookieFor(WHO);
-    expect((await send("GET", "/api/o/saplinglearn/notifications/prefs", me)).json.email).toBe(TYPED);
+    expect((await send("GET", "/api/o/mossgrove/notifications/prefs", me)).json.email).toBe(TYPED);
     expect((await send("GET", "/api/o/acme/notifications/prefs", me)).json.email).toBe(OWN);
     expect(await orgAddressOf(platformCtx(), "org_nowhere", WHO)).toBeNull(); // not a member: no address at all
   });
@@ -258,7 +258,7 @@ describe("AUD-T3-03: the admin-set address and the Sample workspace (the audit's
     const sample = await createSampleOrg(platformCtx(WHO), WHO);
     expect(await first(env.DB, `SELECT o.sample FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ? AND o.id = ?`, WHO, sample.id)).toEqual({ sample: 1 });
     const admin = await cookieFor(FIXTURE_ADMIN);
-    const set = await send("PUT", `/api/o/saplinglearn/notifications/persons/${WHO}`, admin, { email: "typed-for-sampled@first-org.example" });
+    const set = await send("PUT", `/api/o/mossgrove/notifications/persons/${WHO}`, admin, { email: "typed-for-sampled@first-org.example" });
     expect([set.status, set.json]).toEqual([200, { ok: true, handle: WHO, email: "typed-for-sampled@first-org.example" }]);
   });
 });
@@ -382,7 +382,7 @@ describe("AUD-T6-02: a mail failure is still recorded, useful, scrubbed, then cu
     const admin = await cookieFor(FIXTURE_ADMIN, { email: "admin@aud-f.example" });
     await run(env.DB, `UPDATE persons SET email = ? WHERE handle = ?`, "admin@aud-f.example", FIXTURE_ADMIN);
 
-    const sent = await send("POST", "/api/o/saplinglearn/notifications/test-send", admin, { cadence: "daily", sample: true }, resendEnv);
+    const sent = await send("POST", "/api/o/mossgrove/notifications/test-send", admin, { cadence: "daily", sample: true }, resendEnv);
     expect(sent.status).toBe(200);
     expect(sent.json).toMatchObject({ ok: false, status: "failed", mode: "resend", to: "admin@aud-f.example" });
     const stored = (await first<{ error: string }>(env.DB, `SELECT error FROM notification_outbox WHERE org_id = ? AND idempotency_key = ?`, ORG_A, sent.json.key))!.error;

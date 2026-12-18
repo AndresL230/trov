@@ -30,7 +30,7 @@ const check = (id: number, name: string, state: string, sha: string, mins: numbe
 const ok = <T>(s: { status: string; data?: T }): T => { expect(s.status).toBe("ok"); return (s as { data: T }).data; };
 const dash = () => getRepoDashboard(systemCtx(), "o/r", NOW, ENVS);
 
-/** SaplingLearn's stack, as 0057 moved it into parts: a Cloudflare Workers frontend and a Railway backend per environment. */
+/** Mossgrove's stack, as 0057 moved it into parts: a Cloudflare Workers frontend and a Railway backend per environment. */
 async function stack(): Promise<void> {
   await setOrgEnvironments(ENVS, ORG_A);
   for (const e of ["staging", "production"]) {
@@ -39,7 +39,7 @@ async function stack(): Promise<void> {
   }
 }
 /** A backend deploy of staging, created `mins` ago and (when settled) ready a minute later. */
-const backend = (id: string, state: string, sha: string | null, mins: number, actor: string | null = "jose-a") =>
+const backend = (id: string, state: string, sha: string | null, mins: number, actor: string | null = "joel-a") =>
   deployRow(ORG_A, "staging", "backend", "railway", id, state, at(mins), { sha, actor, readyAt: state === "ready" || state === "error" ? at(mins - 1) : null });
 
 describe("environment cards", () => {
@@ -53,20 +53,20 @@ describe("environment cards", () => {
     await stack();
     await addPart(ORG_A, "staging", "web", "vercel", "web", {}, 2, "Marketing site");
     await put([
-      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abcdef0123", actor_login: "AndresL230", count: 1, occurred_at: at(30) },
+      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abcdef0123", actor_login: "AnyaL512", count: 1, occurred_at: at(30) },
       check(11, "Backend (pytest)", "success", "abcdef0123", 24),
       check(12, "e2e", "failure", "abcdef0123", 20),
     ]);
     await backend("rw-1", "ready", "abcdef0123", 28);
     await deployRow(ORG_A, "staging", "frontend", "cloudflare", "cf-1", "ready", at(27), { sha: "abcdef0123", actor: null, readyAt: at(25) });
-    await deployRow(ORG_A, "staging", "web", "vercel", "dpl-1", "building", at(5), { sha: "fedcba9876", actor: "meilin" });
+    await deployRow(ORG_A, "staging", "web", "vercel", "dpl-1", "building", at(5), { sha: "fedcba9876", actor: "melina" });
     const [staging, production] = ok((await dash()).environments);
-    expect(staging).toMatchObject({ key: "staging", name: "staging", note: "main", pill: "DEGRADED", tone: "warn", ci: "1 of 2 checks failing — e2e", ciTone: "bad", url: "https://staging.saplinglearn.com" });
+    expect(staging).toMatchObject({ key: "staging", name: "staging", note: "main", pill: "DEGRADED", tone: "warn", ci: "1 of 2 checks failing — e2e", ciTone: "bad", url: "https://staging.mossgrove.example.com" });
     expect(staging.parts).toEqual([
       { part: "frontend", label: "Frontend", provider: "cloudflare", host: "Cloudflare Workers", sha: "abcdef0", deployedAt: at(25), deployedBy: null, result: "ok" },
-      { part: "backend", label: "Backend", provider: "railway", host: "Railway", sha: "abcdef0", deployedAt: at(27), deployedBy: "jose-a", result: "ok" },
+      { part: "backend", label: "Backend", provider: "railway", host: "Railway", sha: "abcdef0", deployedAt: at(27), deployedBy: "joel-a", result: "ok" },
       // In flight: the card says so; it is not a dot yet (below).
-      { part: "web", label: "Marketing site", provider: "vercel", host: "Vercel", sha: "fedcba9", deployedAt: at(5), deployedBy: "meilin", result: "running" },
+      { part: "web", label: "Marketing site", provider: "vercel", host: "Vercel", sha: "fedcba9", deployedAt: at(5), deployedBy: "melina", result: "running" },
     ]);
     // Production has no capture yet: the card exists, honestly empty — every part listed, nothing guessed.
     expect(production).toMatchObject({ pill: "UNKNOWN", tone: "neutral", ci: "No checks captured" });
@@ -85,9 +85,9 @@ describe("environment cards", () => {
     expect(rows.map((r) => `${r.env}:${r.part}`)).toEqual(["staging:backend"]);
     expect(rows[0].label).toBe("staging · Backend");
     expect(rows[0].deploys).toEqual([
-      { sha: "aaaaaaa", at: at(299), by: "jose-a", result: "ok" },
-      { sha: "bbbbbbb", at: at(190), by: "jose-a", result: "cancel" },   // canceled has no ready_at: its creation
-      { sha: "ccccccc", at: at(99), by: "jose-a", result: "fail" },
+      { sha: "aaaaaaa", at: at(299), by: "joel-a", result: "ok" },
+      { sha: "bbbbbbb", at: at(190), by: "joel-a", result: "cancel" },   // canceled has no ready_at: its creation
+      { sha: "ccccccc", at: at(99), by: "joel-a", result: "fail" },
       { sha: "ddddddd", at: at(9), by: "unknown", result: "ok" },         // the provider named nobody
     ]);
   });
@@ -114,7 +114,7 @@ describe("environment cards", () => {
     await stack();
     await pollState(ORG_A, "staging", "backend", "railway", NOW, { status: "failed", detail: "railway 401" });
     await put([
-      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AndresL230", count: 1, occurred_at: at(30) },
+      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AnyaL512", count: 1, occurred_at: at(30) },
       check(11, "Backend (pytest)", "success", "abc", 18),
     ]);
     const d = await dash();
@@ -138,7 +138,7 @@ describe("environment cards", () => {
     await deployRow(ORG_A, "staging", "frontend", "cloudflare", "y", "ready", at(20), { sha: null, readyAt: at(19) });
     const d = await dash();
     const [staging] = ok(d.environments);
-    expect(staging.parts[1]).toMatchObject({ sha: "abcdef1", deployedBy: "jose-a" });
+    expect(staging.parts[1]).toMatchObject({ sha: "abcdef1", deployedBy: "joel-a" });
     const lines = ok(d.activity).filter((a) => a.kind === "deploy").map((a) => a.text);
     expect(lines).toEqual(["a deploy landed on staging · Frontend", "abcdef1 deployed to staging · Backend"]);
   });
@@ -168,7 +168,7 @@ describe("the environment pill", () => {
   it("HEALTHY needs checks on the head, none failing and no failed part", async () => {
     await stack();
     await put([
-      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AndresL230", count: 1, occurred_at: at(30) },
+      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AnyaL512", count: 1, occurred_at: at(30) },
       check(11, "Backend (pytest)", "success", "abc", 18),
     ]);
     await backend("1", "ready", "abc", 20);
@@ -186,7 +186,7 @@ describe("the environment pill", () => {
 
   it("checks alone, with no deploy at all, still connect the section", async () => {
     await put([
-      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AndresL230", count: 1, occurred_at: at(30) },
+      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AnyaL512", count: 1, occurred_at: at(30) },
       check(11, "Backend (pytest)", "success", "abc", 18),
     ]);
     expect((await dash()).environments.status).toBe("ok");
@@ -315,9 +315,9 @@ describe("reviews", () => {
     ({ ...base, semantic_key: `gh:review:${id}:submitted`, kind: "review", number, state, actor_login: actor, url: `https://github.com/o/r/pull/${number}#r${id}`, occurred_at: at(mins) });
 
   it("counts this week's reviews per person and puts them in the feed", async () => {
-    await put([review(1, 7, "approved", "AndresL230", 30), review(2, 7, "commented", "meilin", 60)]);
+    await put([review(1, 7, "approved", "AnyaL512", 30), review(2, 7, "commented", "melina", 60)]);
     const d = await getRepoDashboard(systemCtx(), "o/r", NOW, ENVS);
-    expect(ok(d.contributors).map((c) => [c.person.login, c.reviews])).toEqual([["AndresL230", 1], ["meilin", 1]]);
+    expect(ok(d.contributors).map((c) => [c.person.login, c.reviews])).toEqual([["AnyaL512", 1], ["melina", 1]]);
     expect(ok(d.activity).map((a) => [a.kind, a.text])).toEqual([["review", "approved #7"], ["review", "commented on #7"]]);
   });
 });

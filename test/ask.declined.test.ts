@@ -18,7 +18,7 @@ describe("a ticket Ask created and the person undid is declined, and out of ever
   it("Ask's list_tickets, its starters, My Work and the queue's default leave it out; seg=closed still has it", async () => {
     await run(env.DB, `UPDATE orgs SET ai_chat_auto = 1 WHERE id = ?`, ORG_A);
     const cookie = await cookieFor(ME);
-    const open = await create_ticket(await tenantCtx("AndresL230"), { title: "Still open", body: "", category: "bug", priority: "normal", assignees: [ME] }, "AndresL230");
+    const open = await create_ticket(await tenantCtx("AnyaL512"), { title: "Still open", body: "", category: "bug", priority: "normal", assignees: [ME] }, "AnyaL512");
 
     // Ask files one in Auto, then the person presses Undo.
     const made = fakeModel([[{ type: "tool_use", name: "create_ticket", input: { title: "Undo me out", assignees: [ME] } }], [{ type: "text", text: `Filed.${final}` }]]);

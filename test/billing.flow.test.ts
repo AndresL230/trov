@@ -155,7 +155,7 @@ describe("billing not configured", () => {
     expect(page.text).toContain("Paid plans are not available yet");
     expect((await bcall("GET", "/api/billing/status?session_id=cs_test_1", cookie, undefined, { env: off })).json).toEqual(body);
     for (const path of ["/billing/portal", "/billing/upgrade"]) {
-      const r = await bcall("POST", `/api/o/saplinglearn${path}`, await cookieFor(SUPERADMIN), {}, { env: off });
+      const r = await bcall("POST", `/api/o/mossgrove${path}`, await cookieFor(SUPERADMIN), {}, { env: off });
       expect([r.status, r.json], path).toEqual([503, body]);
     }
     const cfg = await bcall<BillingConfigResponse>("GET", "/api/billing/config", "", undefined, { env: off });

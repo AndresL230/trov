@@ -19,7 +19,7 @@ import { dirtyRow, keyedEnv, markRow } from "./helpers/ai-pass";
 // a mark later than the pass's `now` is not due yet.
 const NOW = new Date(Math.max(Date.parse("2026-10-15T12:40:00.000Z"), Date.now() + 60 * 60_000));
 const BEFORE = "2026-10-15T12:00:00.000Z";
-const OWNER = "AndresL230";
+const OWNER = "AnyaL512";
 
 interface Sent { state: string; questions: Record<string, { type: string; instructions: string; criteria: { true: string; false: string } }> }
 /** A Jev stub: per request, each question's `noul` from `p(tagName)` (the tag read back from Sift's own question). */

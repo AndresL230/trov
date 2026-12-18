@@ -35,7 +35,7 @@ import { useAiKey, withoutAiKey } from "./helpers/ai-key";
 // THE read rule (src/plans/gate.ts `aiShown`): no Anthropic key reads like the switch off, so these tests hold a fake one.
 useAiKey();
 
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
@@ -60,9 +60,9 @@ beforeAll(async () => {
 function screen(data: DashboardData): string {
   const { render, initialState } = web;
   const s = {
-    ...initialState(), view: "app", orgSlug: "saplinglearn",
-    me: { handle: ME, name: "Andres", avatar_url: null, color: "sky", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "admin" }], superadmin: false, pending_invites: 0 },
-    persons: { status: "ok", data: [{ handle: ME, name: "Andres", color: "sky", avatar_url: null, role: null }] },
+    ...initialState(), view: "app", orgSlug: "mossgrove",
+    me: { handle: ME, name: "Anya", avatar_url: null, color: "sky", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "admin" }], superadmin: false, pending_invites: 0 },
+    persons: { status: "ok", data: [{ handle: ME, name: "Anya", color: "sky", avatar_url: null, role: null }] },
     screen: "mywork", mywork: { status: "ok", data },
   };
   return render(s);
@@ -70,20 +70,20 @@ function screen(data: DashboardData): string {
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
 
 async function dashboard(cookie: string): Promise<DashboardData> {
-  const res = await worker.request("/api/o/saplinglearn/me/dashboard", { headers: { cookie } }, env);
+  const res = await worker.request("/api/o/mossgrove/me/dashboard", { headers: { cookie } }, env);
   expect(res.status).toBe(200);
   return (await res.json()) as DashboardData;
 }
 
 beforeEach(async () => {
-  // The person's world, as real rows: their Status note, a ticket in an overdue sprint, a handoff from Jose.
+  // The person's world, as real rows: their Status note, a ticket in an overdue sprint, a handoff from Joel.
   await run(env.DB, `INSERT INTO feed (org_id, author, summary, brief, created_at) VALUES (?, ?, 'Status: hosting screens half done', NULL, ?)`, ORG_A, ME, iso(60 * MIN));
   await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (901, ?, 'Hosting', ?, 'in_progress', ?, ?)`,
     ORG_A, new Date(Date.now() - 3 * DAY).toISOString().slice(0, 10), iso(10 * DAY), ME);
   await run(env.DB, `INSERT INTO tickets (id, org_id, number, title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
-    VALUES (3, ?, 3, 'Netlify connect flow', '', 'other', 'normal', 'in_progress', 'meilin', 901, ?, ?)`, ORG_A, iso(5 * DAY), iso(MIN));
+    VALUES (3, ?, 3, 'Netlify connect flow', '', 'other', 'normal', 'in_progress', 'melina', 901, ?, ?)`, ORG_A, iso(5 * DAY), iso(MIN));
   await run(env.DB, `INSERT INTO ticket_assignees (org_id, ticket_id, login) VALUES (?, 3, ?)`, ORG_A, ME);
-  await run(env.DB, `INSERT INTO handoffs (org_id, number, sender, recipient, status, body, created_at, expires_at) VALUES (?, 7, 'Jose-Gael-Cruz-Lopez', ?, 'pending', 'Finish the Render provider\nmore', ?, ?)`,
+  await run(env.DB, `INSERT INTO handoffs (org_id, number, sender, recipient, status, body, created_at, expires_at) VALUES (?, 7, 'Joel-Amaro-Ruiz-Lara', ?, 'pending', 'Finish the Render provider\nmore', ?, ?)`,
     ORG_A, ME, iso(DAY), new Date(Date.now() + 3 * DAY).toISOString());
   await markMyWorkOpened(ctx(), ME);
 });
@@ -146,7 +146,7 @@ describe("My Work › Your brief, from a stored person_brief row through the rea
     const arg = /data-act="aiWrong" data-arg="([^"]+)"/.exec(tile)?.[1];
     const body = web.parseFeedbackArg(arg ? arg.replace(/&quot;/g, '"').replace(/&amp;/g, "&") : null);
     expect(body).toMatchObject({ itemType: "brief", itemRef: row.generated_at, kind: "brief", model: "claude-haiku-5-5" });
-    const res = await worker.request(`/api/o/saplinglearn${AI_ROUTES.feedback}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env);
+    const res = await worker.request(`/api/o/mossgrove${AI_ROUTES.feedback}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env);
     expect(res.status).toBe(200);
 
     // The next read leaves the field out (for this person), and the screen is the plain layout again.

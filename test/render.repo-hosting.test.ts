@@ -118,7 +118,7 @@ describe("a part's card", () => {
     const now = Date.now();
     const d: ProviderDeployDTO = {
       id: "dpl_1", state: "ready", target: "production", sha: "9b04e7f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7", branch: "main",
-      message: "sse: re-send bearer on reconnect\n\nlonger body", by: "jose-a", at: new Date(now - 2 * 3600_000).toISOString(),
+      message: "sse: re-send bearer on reconnect\n\nlonger body", by: "joel-a", at: new Date(now - 2 * 3600_000).toISOString(),
       ready_at: new Date(now - 2 * 3600_000 + 102_000).toISOString(), url: "https://acme.vercel.app", inspect_url: "https://vercel.com/acme/web/1",
     };
     const part = { ...find("staging/web"), deploys: [d, { ...d, id: "dpl_0", state: "error" as const, at: new Date(now - 5 * 3600_000).toISOString() }] };
@@ -130,7 +130,7 @@ describe("a part's card", () => {
     expect(c).toContain(">main<");
     expect(c).toContain(">sse: re-send bearer on reconnect<");
     expect(c).not.toContain("longer body");
-    expect(c).toContain("by jose-a");
+    expect(c).toContain("by joel-a");
     expect(c).toContain("2h ago");
     expect(c).toContain("ready in 1m 42s");
     expect(c).toMatch(/href="https:\/\/acme\.vercel\.app"[^>]*>Open</);

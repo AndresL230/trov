@@ -277,7 +277,7 @@ describe("Org settings › Tags", () => {
   it("the whole app renders the tab, morphed in place (typing in its fields never rebuilds the page)", () => {
     const s: AppState = initialState();
     s.view = "app"; s.screen = "org"; s.orgSlug = "acme"; s.org.tab = "tags";
-    s.me = { handle: "andres", name: "Andres", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
+    s.me = { handle: "anya", name: "Anya", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
     s.tags = { status: "ok", data: list() };
     const html = render(s);
     expect(html).toContain(`data-morph="org"`);
@@ -526,7 +526,7 @@ describe("one tag's page", () => {
   it("the tag page is morphed in place, by tag — so a To review row can play its exit and numbers tick, never rebuilt", () => {
     const st: AppState = initialState();
     st.view = "app"; st.screen = "tag"; st.tagName = "auth"; st.orgSlug = "acme";
-    st.me = { handle: "andres", name: "Andres", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
+    st.me = { handle: "anya", name: "Anya", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
     st.tagPage = { status: "ok", data: page() };
     expect(render(st)).toContain(`<main data-morph="tag:auth"`);
   });
@@ -723,7 +723,7 @@ describe("the confirmation's Undo run — a refusal ends it (tags-actions.ts `ru
     try {
       const s = initialState();
       s.view = "app"; s.orgSlug = "acme";
-      (s as { me: unknown }).me = { handle: "andres", name: "Andres", avatar_url: null, color: "moss", identities: [], orgs: [org("owner")], superadmin: false, pending_invites: 0 };
+      (s as { me: unknown }).me = { handle: "anya", name: "Anya", avatar_url: null, color: "moss", identities: [], orgs: [org("owner")], superadmin: false, pending_invites: 0 };
       s.tagsUi = { ...initialTagsUi(), confirm: { what: "undoRun", name: "auth", busy: false } };
       const flashes: string[] = [];
       const ctl = createTagsController({

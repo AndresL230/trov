@@ -31,7 +31,7 @@ import css from "../web/src/trov.css?raw";
 import mainSrc from "../web/src/main.ts?raw";
 
 const PERSONS = PROJECT_FIXTURE_PEOPLE as unknown as PersonSummary[];
-const opts = { org: "SaplingLearn", owner: true, limit: PROJECT_LIST.limit, plan: "Pro", role: "owner" as const };
+const opts = { org: "Mossgrove", owner: true, limit: PROJECT_LIST.limit, plan: "Pro", role: "owner" as const };
 
 describe("New project / Edit details", () => {
   it("has the New space dialog's fields, who can see it named with the org, the description and the plan line", () => {
@@ -42,8 +42,8 @@ describe("New project / Edit details", () => {
     expect(html).toContain('class="cnpy-libm-icons"');
     expect(html).toContain('class="cnpy-libm-sws"');
     expect(html).toContain('data-seg="pj-vis"');
-    for (const w of [">Private<", ">Members<", ">SaplingLearn<"]) expect(html).toContain(w);
-    expect(html).toContain(esc("Only the people you add. The rest of SaplingLearn won’t see it."));
+    for (const w of [">Private<", ">Members<", ">Mossgrove<"]) expect(html).toContain(w);
+    expect(html).toContain(esc("Only the people you add. The rest of Mossgrove won’t see it."));
     expect(html).toContain('id="pj-desc"');
     expect(html).toContain("Pro · unlimited projects");
     // No name yet: Create is disabled.
@@ -79,7 +79,7 @@ describe("Add to <project>", () => {
       { ref: "ticket:90", type: "ticket", title: "Docs: how to connect each hosting provider", status: "Triage" },
       { ref: "doc:hosting-connections", type: "doc", title: "Hosting connections", status: null },
       { ref: "artifact:railway-cold-start", type: "artifact", title: "Railway cold start notes", status: null },
-      { ref: "person:jack-he", type: "person", title: "Jack", status: null },
+      { ref: "person:jasper-o", type: "person", title: "Jasper", status: null },
     ],
     views: { "artifact:railway-cold-start": { ref: "artifact:railway-cold-start", type: "artifact", title: "Railway cold start notes", status: null, href: null, extra: { visibility: "private" } } },
     ...over,
@@ -93,7 +93,7 @@ describe("Add to <project>", () => {
     expect(html).toContain('data-seg="pj-pin-type"');
     for (const w of [">Tickets<", ">Docs<", ">Artifacts<"]) expect(html).toContain(w);
     // A person is not something a project pins.
-    expect(html).not.toContain("person:jack-he");
+    expect(html).not.toContain("person:jasper-o");
     expect(html).toMatch(/data-arg="ticket:87" checked disabled/);
     expect(html).toMatch(/data-arg="ticket:90" checked>/);
     expect(html).toContain("1 selected");
@@ -122,23 +122,23 @@ describe("Add to <project>", () => {
 });
 
 describe("Share and Delete", () => {
-  const share = (over: Partial<ShareDraft> = {}): ShareDraft => ({ visibility: "members", members: [{ handle: "Jose-Gael-Cruz-Lopez", role: "editor" }, { handle: "jack-he", role: "viewer" }], busy: false, error: null, ...over });
+  const share = (over: Partial<ShareDraft> = {}): ShareDraft => ({ visibility: "members", members: [{ handle: "Joel-Amaro-Ruiz-Lara", role: "editor" }, { handle: "jasper-o", role: "viewer" }], busy: false, error: null, ...over });
 
   it("Share: who can see it, add people, the owner and each member with a role, the note", () => {
-    const html = shareDialog(share(), HOSTING_DETAIL, { org: "SaplingLearn", persons: PERSONS, dd: initialDropdownUi(), owner: true });
+    const html = shareDialog(share(), HOSTING_DETAIL, { org: "Mossgrove", persons: PERSONS, dd: initialDropdownUi(), owner: true });
     expect(html).toContain(">Share Hosting providers<");
     expect(html).toContain('data-seg="pj-share-vis"');
     expect(html).toContain('id="pj-share-add"');
     expect(html).toContain("Add a person");
     expect(html).toContain(">Owner<");
-    expect(html).toContain('id="pj-role-jose-gael-cruz-lopez"');
+    expect(html).toContain('id="pj-role-joel-amaro-ruiz-lara"');
     expect(html).toContain(">Editor<");
     expect(html).toContain(">Viewer<");
     expect(html).toContain("Editors change instructions and Knowledge. Viewers read them and start their own chats. Chats stay with whoever started them.");
   });
 
   it("a private project's members are kept but cannot be changed, and it says so", () => {
-    const html = shareDialog(share({ visibility: "private" }), HOSTING_DETAIL, { org: "SaplingLearn", persons: PERSONS, dd: initialDropdownUi(), owner: true });
+    const html = shareDialog(share({ visibility: "private" }), HOSTING_DETAIL, { org: "Mossgrove", persons: PERSONS, dd: initialDropdownUi(), owner: true });
     expect(html).toContain("Only the owner can open a private project.");
     expect(html).toMatch(/id="pj-share-add"[^>]*disabled/);
   });
@@ -160,7 +160,7 @@ describe("Share and Delete", () => {
 
   it("the app draws the open dialog at its root", () => {
     const s = initialState();
-    s.view = "app"; s.screen = "project"; s.orgSlug = "saplinglearn";
+    s.view = "app"; s.screen = "project"; s.orgSlug = "mossgrove";
     s.projects = { ...s.projects, slug: "hosting-providers", detail: { status: "ok", data: HOSTING_DETAIL }, dialog: { kind: "delete", slug: "hosting-providers", busy: false, error: null } };
     expect(render(s)).toContain('id="pj-delete"');
   });
@@ -174,7 +174,7 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
   let answer: (c: Call) => { status: number; body: unknown } = () => ({ status: 200, body: {} });
   beforeEach(() => {
     calls = [];
-    setApiOrg("saplinglearn");
+    setApiOrg("mossgrove");
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
       const c = { method: (init.method ?? "GET").toUpperCase(), url, body: typeof init.body === "string" ? JSON.parse(init.body) : init.body ?? null };
       calls.push(c);
@@ -186,7 +186,7 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
 
   function make(role: "owner" | "admin" | "member" = "owner") {
     const state: AppState = initialState();
-    state.view = "app"; state.orgSlug = "saplinglearn";
+    state.view = "app"; state.orgSlug = "mossgrove";
     const flashes: { msg: string; action: unknown }[] = [];
     const mount = { querySelector: () => null } as unknown as HTMLElement;
     const ctl = createProjectsController({
@@ -208,13 +208,13 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
     ctl.act("projSave", null, null);
     await settle(); await settle();
     const post = calls.find((c) => c.method === "POST")!;
-    expect(post.url).toBe("/api/o/saplinglearn/projects");
+    expect(post.url).toBe("/api/o/mossgrove/projects");
     expect(post.body).toMatchObject({ name: "Spring rollout", visibility: "org", icon: "server", color: "#525cc3" });
     expect(state.screen).toBe("project");
     expect(state.projects.slug).toBe("spring-rollout");
     expect(state.projects.dialog).toBeNull();
     expect(flashes.map((f) => f.msg)).toContain("Project created");
-    expect(calls.some((c) => c.method === "GET" && c.url === "/api/o/saplinglearn/projects/spring-rollout")).toBe(true);
+    expect(calls.some((c) => c.method === "GET" && c.url === "/api/o/mossgrove/projects/spring-rollout")).toBe(true);
   });
 
   it("a 402 is the plan's one sentence, said to the owner", async () => {
@@ -241,7 +241,7 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
     ctl.act("projPinGo", null, null);
     await settle(); await settle();
     const post = calls.find((c) => c.method === "POST")!;
-    expect(post.url).toBe("/api/o/saplinglearn/projects/hosting-providers/pins");
+    expect(post.url).toBe("/api/o/mossgrove/projects/hosting-providers/pins");
     expect(post.body).toEqual({ refs: ["ticket:90", "doc:hosting-connections"] });
     const toast = flashes.at(-1)!;
     expect(toast.msg).toBe("Added 2 to Knowledge");
@@ -249,23 +249,23 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
     ctl.act("projUndo", (toast.action as { arg: string }).arg, null);
     await settle(); await settle(); await settle();
     const dels = calls.filter((c) => c.method === "DELETE").map((c) => c.url);
-    expect(dels).toEqual(["/api/o/saplinglearn/projects/hosting-providers/pins/ticket%3A90", "/api/o/saplinglearn/projects/hosting-providers/pins/doc%3Ahosting-connections"]);
+    expect(dels).toEqual(["/api/o/mossgrove/projects/hosting-providers/pins/ticket%3A90", "/api/o/mossgrove/projects/hosting-providers/pins/doc%3Ahosting-connections"]);
   });
 
   it("Archive goes back to Projects with a toast whose Undo restores it", async () => {
-    answer = (c) => ({ status: 200, body: c.url.endsWith("/archive") ? { ...PROJECT_HOSTING, archivedAt: "2026-11-05T22:40:00Z", archivedBy: "AndresL230" } : c.url.endsWith("/restore") ? PROJECT_HOSTING : PROJECT_LIST });
+    answer = (c) => ({ status: 200, body: c.url.endsWith("/archive") ? { ...PROJECT_HOSTING, archivedAt: "2026-11-05T22:40:00Z", archivedBy: "AnyaL512" } : c.url.endsWith("/restore") ? PROJECT_HOSTING : PROJECT_LIST });
     const { state, ctl, flashes } = make();
     state.screen = "project";
     state.projects = { ...state.projects, slug: "hosting-providers", list: { status: "ok", data: PROJECT_LIST }, detail: { status: "ok", data: HOSTING_DETAIL } };
     ctl.act("projArchive", "hosting-providers", null);
     await settle(); await settle();
-    expect(calls[0]).toMatchObject({ method: "POST", url: "/api/o/saplinglearn/projects/hosting-providers/archive" });
+    expect(calls[0]).toMatchObject({ method: "POST", url: "/api/o/mossgrove/projects/hosting-providers/archive" });
     expect(state.screen).toBe("projects");
     const toast = flashes.at(-1)!;
     expect(toast.msg).toBe("Hosting providers archived");
     ctl.act("projUndo", (toast.action as { arg: string }).arg, null);
     await settle(); await settle();
-    expect(calls.some((c) => c.method === "POST" && c.url === "/api/o/saplinglearn/projects/hosting-providers/restore")).toBe(true);
+    expect(calls.some((c) => c.method === "POST" && c.url === "/api/o/mossgrove/projects/hosting-providers/restore")).toBe(true);
   });
 
   it("Share saves who can see it first, then the whole member list", async () => {
@@ -275,16 +275,16 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
     state.projects = { ...state.projects, slug: "hosting-providers", detail: { status: "ok", data: HOSTING_DETAIL } };
     ctl.act("projShare", "hosting-providers", null);
     ctl.act("projShareVis", "org", null);
-    ctl.act("projShareAdd", null, "meilin");
-    ctl.act("projShareRole", "jack-he", "remove");
+    ctl.act("projShareAdd", null, "melina");
+    ctl.act("projShareRole", "jasper-o", "remove");
     ctl.act("projShareSave", null, null);
     await settle(); await settle(); await settle();
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
-      "PATCH /api/o/saplinglearn/projects/hosting-providers",
-      "PUT /api/o/saplinglearn/projects/hosting-providers/members",
+      "PATCH /api/o/mossgrove/projects/hosting-providers",
+      "PUT /api/o/mossgrove/projects/hosting-providers/members",
     ]);
     expect(calls[0].body).toEqual({ visibility: "org" });
-    expect(calls[1].body).toEqual({ members: [{ handle: "Jose-Gael-Cruz-Lopez", role: "editor" }, { handle: "meilin", role: "editor" }] });
+    expect(calls[1].body).toEqual({ members: [{ handle: "Joel-Amaro-Ruiz-Lara", role: "editor" }, { handle: "melina", role: "editor" }] });
   });
 
   it("a 403 says the server's own sentence; without one, the fixed one", () => {
@@ -300,13 +300,13 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
     ctl.act("projDelete", "hosting-providers", null);
     ctl.act("projDeleteGo", null, null);
     await settle(); await settle();
-    expect(calls[0]).toMatchObject({ method: "DELETE", url: "/api/o/saplinglearn/projects/hosting-providers" });
+    expect(calls[0]).toMatchObject({ method: "DELETE", url: "/api/o/mossgrove/projects/hosting-providers" });
     expect(flashes.map((f) => f.msg)).toContain("Hosting providers deleted, with its 5 chats");
   });
 
   it("Add to Knowledge past the project's pin room is refused in the dialog, and nothing is sent", async () => {
     const { state, ctl } = make();
-    state.me = { orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner", plan: "free" }] } as unknown as AppState["me"];
+    state.me = { orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner", plan: "free" }] } as unknown as AppState["me"];
     state.screen = "project";
     state.projects = { ...state.projects, slug: "hosting-providers", detail: { status: "ok", data: { ...HOSTING_DETAIL, pinLimit: { used: 19, cap: 20 } } } };
     ctl.act("projAdd", null, null);
@@ -353,7 +353,7 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
   it("Add to Knowledge opens on candidates before anything is typed (the project's candidates read), and a private draft among them warns once picked", async () => {
     const cands = { q: "", groups: [
       { type: "ticket", hits: [{ type: "ticket", id: "90", title: "Docs: how to connect each hosting provider", snippet: null, status: "submitted", by: null, at: null }] },
-      { type: "artifact", hits: [{ type: "artifact", id: "railway-cold-start", title: "Railway cold start notes", snippet: null, status: "markdown", by: "AndresL230", at: null }] },
+      { type: "artifact", hits: [{ type: "artifact", id: "railway-cold-start", title: "Railway cold start notes", snippet: null, status: "markdown", by: "AnyaL512", at: null }] },
     ] };
     const priv = { ref: "artifact:railway-cold-start", type: "artifact", title: "Railway cold start notes", status: null, href: null, extra: { visibility: "private" } };
     answer = (c) => (c.url.includes("/candidates") ? { status: 200, body: { result: cands } } : c.url.endsWith("/ask/peek") ? { status: 200, body: { items: [priv] } } : { status: 200, body: HOSTING_DETAIL });
@@ -362,7 +362,7 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
     state.projects = { ...state.projects, slug: "hosting-providers", detail: { status: "ok", data: HOSTING_DETAIL } };
     ctl.act("projAdd", null, null);
     await settle(); await settle(); await settle();
-    expect(calls[0]).toMatchObject({ method: "GET", url: "/api/o/saplinglearn/projects/hosting-providers/candidates?q=&type=all" });
+    expect(calls[0]).toMatchObject({ method: "GET", url: "/api/o/mossgrove/projects/hosting-providers/candidates?q=&type=all" });
     const d = state.projects.dialog!;
     expect(d.kind === "pin" && d.pick.status).toBe("ok");
     const html = pinDialog((d as { pick: PinPick }).pick, HOSTING_DETAIL);
@@ -372,12 +372,12 @@ describe("the controller — writes, the plan's sentence, Undo", () => {
     // The type switch asks again, for that type.
     ctl.act("projPinType", "ticket", null);
     await settle();
-    expect(calls.filter((c) => c.url.includes("/candidates")).at(-1)?.url).toBe("/api/o/saplinglearn/projects/hosting-providers/candidates?q=&type=ticket");
+    expect(calls.filter((c) => c.url.includes("/candidates")).at(-1)?.url).toBe("/api/o/mossgrove/projects/hosting-providers/candidates?q=&type=ticket");
   });
 
   it("opening a project from a scrolled list starts at its top", () => {
     const state: AppState = initialState();
-    state.view = "app"; state.orgSlug = "saplinglearn";
+    state.view = "app"; state.orgSlug = "mossgrove";
     const main = { scrollTo: vi.fn() };
     const mount = { querySelector: (sel: string) => (sel === "#cnpy-main" ? main : null) } as unknown as HTMLElement;
     const ctl = createProjectsController({

@@ -72,7 +72,7 @@ async function seedCapture(orgId: string): Promise<void> {
   await putEvent(orgId, ev({ semantic_key: "gh:prs:77:opened", kind: "pr", number: 77, state: "review", ref: "feat/acme", sha: SHA, actor_login: "acme-dev", title: "Acme-only change", url: "https://github.com/acme/widgets/pull/77", occurred_at: ago(2) }));
   await putEvent(orgId, ev({ semantic_key: "gh:review:9:submitted", kind: "review", number: 77, state: "approved", actor_login: "acme-lead", occurred_at: ago(1, 2) }));
   await putEvent(orgId, ev({ semantic_key: "gh:check:5:completed", kind: "check", number: 5, sha: SHA, ref: "main", name: "ci / test", state: "success", occurred_at: ago(1) }));
-  await putEvent(orgId, ev({ semantic_key: "gh:deploy:6:success", kind: "deploy", number: 6, env: "staging", part: "backend", sha: SHA, state: "success", name: "Sapling / staging", actor_login: "railway", occurred_at: ago(1) }));
+  await putEvent(orgId, ev({ semantic_key: "gh:deploy:6:success", kind: "deploy", number: 6, env: "staging", part: "backend", sha: SHA, state: "success", name: "Mossgrove / staging", actor_login: "railway", occurred_at: ago(1) }));
   await putEvent(orgId, ev({ semantic_key: "gh:run:8:1", kind: "run", number: 8, name: "CI", ref: "main", sha: SHA, state: "failure", count: 1, url: "https://github.com/acme/widgets/actions/runs/8", occurred_at: ago(1) }));
   await putSnapshot(ctx, "drift", DRIFT);
   await putSnapshot(ctx, "prs_reconciled", { at: ago(0, 1) }, ago(0, 1));
@@ -147,12 +147,12 @@ describe("repo capture is per org", () => {
   });
 
   it("the dashboard projection of one org does not move when the neighbour captures", async () => {
-    const before = await getRepoDashboard(A(), "SaplingLearn/sapling", NOW, ENVS);
+    const before = await getRepoDashboard(A(), "Mossgrove/mossgrove", NOW, ENVS);
     await seedCapture(ORG_B);
     // A native ticket filed and resolved in the neighbour: the Open tickets tile counts tickets and their moves.
-    const t = await env.DB.prepare(`INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, 'Acme-only ticket', 'meilin', ?, ?)`).bind(ORG_B, ago(1), ago(1)).run();
-    await env.DB.prepare(`INSERT INTO ticket_events (org_id, ticket_id, actor, from_status, to_status, created_at) VALUES (?, ?, 'meilin', 'submitted', 'done', ?)`).bind(ORG_B, t.meta.last_row_id, ago(1)).run();
-    expect(await getRepoDashboard(A(), "SaplingLearn/sapling", NOW, ENVS)).toEqual(before);
+    const t = await env.DB.prepare(`INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, 'Acme-only ticket', 'melina', ?, ?)`).bind(ORG_B, ago(1), ago(1)).run();
+    await env.DB.prepare(`INSERT INTO ticket_events (org_id, ticket_id, actor, from_status, to_status, created_at) VALUES (?, ?, 'melina', 'submitted', 'done', ?)`).bind(ORG_B, t.meta.last_row_id, ago(1)).run();
+    expect(await getRepoDashboard(A(), "Mossgrove/mossgrove", NOW, ENVS)).toEqual(before);
     expect(before.drift.status).not.toBe("ok");
 
     const theirs = await getRepoDashboard(B(), REPO, NOW, ENVS);
@@ -164,7 +164,7 @@ describe("repo capture is per org", () => {
   it("a GitHub login is attributed to a person only inside an org that person belongs to, or that mapped it", async () => {
     await seedPerson("acme-dev", { member: false }); // signs in with GitHub as `acme-dev`
     await ensureMember("acme-dev", "member", ORG_B);
-    await env.DB.prepare(`INSERT INTO org_login_map (org_id, github_login, person, mapped_at, mapped_by) VALUES (?, 'acme-lead', 'meilin', ?, 'seed')`).bind(ORG_A, ago(9)).run();
+    await env.DB.prepare(`INSERT INTO org_login_map (org_id, github_login, person, mapped_at, mapped_by) VALUES (?, 'acme-lead', 'melina', ?, 'seed')`).bind(ORG_A, ago(9)).run();
     for (const org of [ORG_A, ORG_B]) {
       await putEvent(org, ev({ semantic_key: "gh:prs:77:opened", kind: "pr", number: 77, state: "review", actor_login: "acme-dev", title: "By acme-dev", occurred_at: ago(2) }));
       await putEvent(org, ev({ semantic_key: "gh:prs:78:opened", kind: "pr", number: 78, state: "review", actor_login: "acme-lead", title: "By acme-lead", occurred_at: ago(1) }));
@@ -175,7 +175,7 @@ describe("repo capture is per org", () => {
       if (prs.status !== "ok") throw new Error("expected the PR list");
       return Object.fromEntries(prs.data.rows.map((r) => [r.author.login, r.author.handle]));
     };
-    expect(await authors(A())).toEqual({ "acme-dev": null, "acme-lead": "meilin" });
+    expect(await authors(A())).toEqual({ "acme-dev": null, "acme-lead": "melina" });
     expect(await authors(B())).toEqual({ "acme-dev": "acme-dev", "acme-lead": null });
   });
 
@@ -201,7 +201,7 @@ describe("repo capture is per org", () => {
     const mine = await tool("acme-dev", ORG_B);
     expect(mine.sections.drift?.status).toBe("ok");
     expect(JSON.stringify(mine)).toContain("Acme-only change");
-    const neighbour = await tool("meilin", ORG_A);
+    const neighbour = await tool("melina", ORG_A);
     expect(neighbour.sections.drift?.status).not.toBe("ok");
     expect(JSON.stringify(neighbour)).not.toContain("Acme-only");
 
@@ -236,14 +236,14 @@ describe("repo capture is per org", () => {
 });
 
 describe("people are an org's members", () => {
-  /** `acme-only` is a real person in Acme and nowhere else; `meilin` is in both, with a title in each. */
+  /** `acme-only` is a real person in Acme and nowhere else; `melina` is in both, with a title in each. */
   async function seedPeople(): Promise<void> {
     await seedPerson("acme-only", { name: "Acme Only", member: false });
     await ensureMember("acme-only", "member", ORG_B);
-    await ensureMember("meilin", "member", ORG_B);
+    await ensureMember("melina", "member", ORG_B);
     await env.DB.batch([
       env.DB.prepare(`UPDATE memberships SET title = 'Widget engineer', responsibilities = 'Widgets.' WHERE org_id = ? AND user_id = 'acme-only'`).bind(ORG_B),
-      env.DB.prepare(`UPDATE memberships SET title = 'Advisor', responsibilities = 'Acme strategy.' WHERE org_id = ? AND user_id = 'meilin'`).bind(ORG_B),
+      env.DB.prepare(`UPDATE memberships SET title = 'Advisor', responsibilities = 'Acme strategy.' WHERE org_id = ? AND user_id = 'melina'`).bind(ORG_B),
     ]);
   }
   const byHandle = (rows: PersonForAgents[], handle: string) => rows.find((r) => r.handle === handle);
@@ -253,36 +253,36 @@ describe("people are an org's members", () => {
     const a = await listPersons(A());
     const b = await listPersons(B());
     expect(a.map((p) => p.handle)).not.toContain("acme-only");
-    expect(a.map((p) => p.handle)).toContain("sanaok");
-    expect(b.map((p) => p.handle).sort()).toEqual(["acme-only", "meilin"]);
-    expect(a.find((p) => p.handle === "meilin")?.role).toBe("Product manager");
-    expect(b.find((p) => p.handle === "meilin")?.role).toBe("Advisor");
+    expect(a.map((p) => p.handle)).toContain("sanneo");
+    expect(b.map((p) => p.handle).sort()).toEqual(["acme-only", "melina"]);
+    expect(a.find((p) => p.handle === "melina")?.role).toBe("Product manager");
+    expect(b.find((p) => p.handle === "melina")?.role).toBe("Advisor");
 
     const forA = await listPeopleForAgents(A());
     const forB = await listPeopleForAgents(B());
     expect(byHandle(forA, "acme-only")).toBeUndefined();
-    expect(forB.map((p) => p.handle).sort()).toEqual(["acme-only", "meilin"]);
-    expect(byHandle(forA, "meilin")).toMatchObject({ role: "Product manager" });
-    expect(byHandle(forA, "meilin")?.responsibilities).toMatch(/roadmap/);
-    expect(byHandle(forB, "meilin")).toMatchObject({ role: "Advisor", responsibilities: "Acme strategy." });
+    expect(forB.map((p) => p.handle).sort()).toEqual(["acme-only", "melina"]);
+    expect(byHandle(forA, "melina")).toMatchObject({ role: "Product manager" });
+    expect(byHandle(forA, "melina")?.responsibilities).toMatch(/roadmap/);
+    expect(byHandle(forB, "melina")).toMatchObject({ role: "Advisor", responsibilities: "Acme strategy." });
     expect(JSON.stringify(forA)).not.toContain("Acme strategy");
   });
 
   it("a person card is not_found from an org they are not in, and a profile write lands on that org's membership", async () => {
     await seedPeople();
-    await expect(getPersonProfile(A(), "acme-only", "AndresL230")).rejects.toMatchObject({ code: "not_found" });
-    await expect(getPersonProfile(A(), "no-such-person", "AndresL230")).rejects.toMatchObject({ code: "not_found" });
-    // A profile write is a member edit (PUT /api/o/<slug>/members/:handle): even SaplingLearn's owner cannot reach
-    // a person who is not a member of SaplingLearn.
-    const ownerA = await tenantCtx("AndresL230");
+    await expect(getPersonProfile(A(), "acme-only", "AnyaL512")).rejects.toMatchObject({ code: "not_found" });
+    await expect(getPersonProfile(A(), "no-such-person", "AnyaL512")).rejects.toMatchObject({ code: "not_found" });
+    // A profile write is a member edit (PUT /api/o/<slug>/members/:handle): even Mossgrove's owner cannot reach
+    // a person who is not a member of Mossgrove.
+    const ownerA = await tenantCtx("AnyaL512");
     await expect(updateMember(platformCtx(), ownerA, "acme-only", { title: "Intruder" })).rejects.toMatchObject({ code: "not_found" });
     await expect(updateMember(platformCtx(), ownerA, "acme-only", { title: "Intruder" })).rejects.toBeInstanceOf(OrgError);
-    expect((await getPersonProfile(B(), "acme-only", "AndresL230")).role).toBe("Widget engineer");
+    expect((await getPersonProfile(B(), "acme-only", "AnyaL512")).role).toBe("Widget engineer");
 
     // The write takes an ADMIN of that org (the gate reads the context's role — §5.2), so a real membership.
-    await updateMember(platformCtx(), await tenantCtx("AndresL230", "admin", { orgId: ORG_B }), "meilin", { title: "Board member" });
-    expect((await getPersonProfile(B(), "meilin", "AndresL230")).role).toBe("Board member");
-    expect((await getPersonProfile(A(), "meilin", "AndresL230")).role).toBe("Product manager");
+    await updateMember(platformCtx(), await tenantCtx("AnyaL512", "admin", { orgId: ORG_B }), "melina", { title: "Board member" });
+    expect((await getPersonProfile(B(), "melina", "AnyaL512")).role).toBe("Board member");
+    expect((await getPersonProfile(A(), "melina", "AnyaL512")).role).toBe("Product manager");
   });
 
   it("requireMember: a real person from another org is refused exactly like a handle nobody has", async () => {
@@ -297,11 +297,11 @@ describe("people are an org's members", () => {
     expect(unknown).toEqual({ code: "bad_request", message: "no such person: <handle>" });
     expect(await refusal(A(), "acme-only")).toEqual(unknown);        // a real person, not a member here
     expect(await refusal(A(), "github-webhook")).toEqual(unknown);   // reserved: a system principal
-    expect(await refusal(B(), "sanaok")).toEqual(unknown);           // and the other way round
+    expect(await refusal(B(), "sanneo")).toEqual(unknown);           // and the other way round
 
     expect(await requireMember(B(), "ACME-ONLY")).toBe("acme-only"); // canonical spelling
-    expect(await requireMember(A(), "meilin")).toBe("meilin");
-    expect(await requireMember(B(), "meilin")).toBe("meilin");
+    expect(await requireMember(A(), "melina")).toBe("melina");
+    expect(await requireMember(B(), "melina")).toBe("melina");
     expect(await memberHandle(A(), "acme-only")).toBeNull();
   });
 });

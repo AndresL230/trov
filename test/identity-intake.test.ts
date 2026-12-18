@@ -43,7 +43,7 @@ describe("ingestEvent identity intake", () => {
   });
 
   it("a mapped login (0012 seed) raises nothing", async () => {
-    await ingestEvent(systemCtx(), platformCtx(), ev({ subject_login: "AndresL230" }), "github-webhook");
+    await ingestEvent(systemCtx(), platformCtx(), ev({ subject_login: "AnyaL512" }), "github-webhook");
     expect((await all<IdentityTaskRow>(env.DB, `SELECT * FROM identity_tasks`)).length).toBe(0);
     expect((await all<EventRow>(env.DB, `SELECT * FROM events`)).length).toBe(1); // event still captured
   });
@@ -58,7 +58,7 @@ describe("ingestEvent identity intake", () => {
 
   it("a resolved task is never re-raised by later events (PK guard)", async () => {
     await ingestEvent(systemCtx(), platformCtx(), ev(), "github-webhook");
-    await run(env.DB, `UPDATE identity_tasks SET status = 'resolved', resolved_at = '2026-07-02T00:00:00Z', resolved_by = 'andres' WHERE login = 'mystery-dev'`);
+    await run(env.DB, `UPDATE identity_tasks SET status = 'resolved', resolved_at = '2026-07-02T00:00:00Z', resolved_by = 'anya' WHERE login = 'mystery-dev'`);
     await ingestEvent(systemCtx(), platformCtx(), ev({ semantic_key: "gh:pr:99:merged", ref_number: 99 }), "github-webhook");
     const tasks = await all<IdentityTaskRow>(env.DB, `SELECT * FROM identity_tasks WHERE login = 'mystery-dev'`);
     expect(tasks.length).toBe(1);

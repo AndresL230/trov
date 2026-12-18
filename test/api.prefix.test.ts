@@ -213,7 +213,7 @@ describe("plans and grants (0044_plans)", () => {
 });
 
 describe("Sync GitHub (0046_sync_runs)", () => {
-  const RUN = { id: 9, repo: "acme/widgets", by: "andres", status: "running", batch: 1, batches: 3 };
+  const RUN = { id: 9, repo: "acme/widgets", by: "anya", status: "running", batch: 1, batches: 3 };
   it("the status is read under the org; the first batch STARTS a run, a later one names it", async () => {
     const sent: { method: string; url: string; body: string | null }[] = [];
     vi.stubGlobal("fetch", async (input: unknown, init?: RequestInit) => {

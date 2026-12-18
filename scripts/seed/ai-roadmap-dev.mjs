@@ -1,7 +1,7 @@
 // LOCAL dev seed — Phase D's Roadmap and doc-drift samples (fixtures/dev/ai-roadmap.json): what the AI pass would
 // have written, so the Roadmap (sprint notes, the drift line, an admin's suggestion cards) and Review (a Trov doc
 // proposal, low confidence) show them under `npm run dev` with no key. Run by scripts/seed-dev.mjs AFTER the main
-// seed (it needs the sprints, tickets and docs). Never remote. Every row is SaplingLearn's.
+// seed (it needs the sprints, tickets and docs). Never remote. Every row is Mossgrove's.
 const ORG = "org_saplinglearn";
 const q = (v) => (v === null || v === undefined ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
 const num = (v) => (v === null || v === undefined ? "NULL" : String(Number(v)));

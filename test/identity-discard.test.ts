@@ -13,8 +13,8 @@ import type { IdentityTaskWithSample, DiscardedIdentity } from "../src/tools/rea
 import type { IdentityTaskRow, EventRow } from "@shared/rows";
 import type { CapturedEvent } from "@shared/contract";
 
-// Every org route answers only under its slug; the suite's people are in SaplingLearn.
-const BASE = "/api/o/saplinglearn";
+// Every org route answers only under its slug; the suite's people are in Mossgrove.
+const BASE = "/api/o/mossgrove";
 const post = (path: string, cookie?: string, body?: unknown) =>
   app.request(
     BASE + path,
@@ -37,7 +37,7 @@ const prEvent = (n: number, login: string): CapturedEvent => ({
 
 describe("POST /identity-tasks/:login/discard", () => {
   it("is soft: the row stays, marked discarded with the audit columns, and leaves the pending list", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await ingestEvent(systemCtx(), platformCtx(), prEvent(1, "rando"), "github-webhook");
     expect((await list(cookie)).tasks.map((t) => t.login)).toEqual(["rando"]);
 
@@ -47,15 +47,15 @@ describe("POST /identity-tasks/:login/discard", () => {
 
     const row = await task("rando");
     expect(row?.status).toBe("discarded");
-    expect(row?.resolved_by).toBe("andres");
+    expect(row?.resolved_by).toBe("anya");
     expect(row?.resolved_at).toBeTruthy();
     const after = await list(cookie);
     expect(after.tasks).toEqual([]);
-    expect(after.discarded).toEqual([{ login: "rando", resolved_at: row?.resolved_at, resolved_by: "andres" }]);
+    expect(after.discarded).toEqual([{ login: "rando", resolved_at: row?.resolved_at, resolved_by: "anya" }]);
   });
 
   it("is sticky: a later event from the login raises NO new task, but the event is still captured", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await ingestEvent(systemCtx(), platformCtx(), prEvent(1, "rando"), "github-webhook");
     await post("/identity-tasks/rando/discard", cookie);
     const discardedAt = (await task("rando"))?.resolved_at;
@@ -71,7 +71,7 @@ describe("POST /identity-tasks/:login/discard", () => {
   });
 
   it("a second discard is an idempotent 200 that rewrites nothing", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await seedPerson("casey");
     const casey = await cookieFor("casey");
     await ingestEvent(systemCtx(), platformCtx(), prEvent(1, "rando"), "github-webhook");
@@ -80,12 +80,12 @@ describe("POST /identity-tasks/:login/discard", () => {
     const again = await post("/identity-tasks/rando/discard", casey);
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual({ ok: true, login: "rando", status: "discarded" });
-    expect(await task("rando")).toEqual(before); // still andres's discard
+    expect(await task("rando")).toEqual(before); // still anya's discard
   });
 
   it("404 for an unknown login; 409 for a mapped task (and it stays resolved)", async () => {
-    await ensureMember("andres", "admin"); // the map route is org admin+ (§6.3)
-    const cookie = await cookieFor("andres");
+    await ensureMember("anya", "admin"); // the map route is org admin+ (§6.3)
+    const cookie = await cookieFor("anya");
     await seedPerson("casey");
     const unknown = await post("/identity-tasks/nobody-here/discard", cookie);
     expect(unknown.status).toBe(404);
@@ -106,7 +106,7 @@ describe("POST /identity-tasks/:login/discard", () => {
 
 describe("POST /identity-tasks/:login/restore", () => {
   it("puts the task back in the list with the audit columns cleared, and lifts the stickiness", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await ingestEvent(systemCtx(), platformCtx(), prEvent(1, "rando"), "github-webhook");
     await post("/identity-tasks/rando/discard", cookie);
 
@@ -126,8 +126,8 @@ describe("POST /identity-tasks/:login/restore", () => {
   });
 
   it("a restored login can be mapped like any other", async () => {
-    await ensureMember("andres", "admin"); // the map route is org admin+ (§6.3)
-    const cookie = await cookieFor("andres");
+    await ensureMember("anya", "admin"); // the map route is org admin+ (§6.3)
+    const cookie = await cookieFor("anya");
     await seedPerson("casey");
     await ingestEvent(systemCtx(), platformCtx(), prEvent(1, "rando"), "github-webhook");
     await post("/identity-tasks/rando/discard", cookie);
@@ -137,8 +137,8 @@ describe("POST /identity-tasks/:login/restore", () => {
   });
 
   it("a restore of a pending task is an idempotent 200; unknown 404; mapped 409", async () => {
-    await ensureMember("andres", "admin"); // the map route is org admin+ (§6.3)
-    const cookie = await cookieFor("andres");
+    await ensureMember("anya", "admin"); // the map route is org admin+ (§6.3)
+    const cookie = await cookieFor("anya");
     await seedPerson("casey");
     await ingestEvent(systemCtx(), platformCtx(), prEvent(1, "rando"), "github-webhook");
     expect((await post("/identity-tasks/rando/restore", cookie)).status).toBe(200);
@@ -149,7 +149,7 @@ describe("POST /identity-tasks/:login/restore", () => {
   });
 
   it("a discarded login that has since been linked (a GitHub sign-in) leaves the discarded list and cannot be restored", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await ingestEvent(systemCtx(), platformCtx(), prEvent(1, "rando"), "github-webhook");
     await post("/identity-tasks/rando/discard", cookie);
     // They join after all: sign-in links the github identity (seedPerson writes that row).

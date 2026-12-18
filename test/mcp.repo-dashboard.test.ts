@@ -96,7 +96,7 @@ function trendPaths(v: unknown, path = "$", out: string[] = []): string[] {
  *  Deploys, branches, health, environments… are deliberately left uncaptured. */
 async function seedDashboard(): Promise<void> {
   // The dashboard reads the ORG's configuration (org_repos / org_environments), as 0042_organizations seeded it from these vars.
-  await seedOrgRepoConfig(env.DB, ORG_A, "SaplingLearn/sapling", JSON.parse((env as unknown as LegacyEnv).REPO_ENVIRONMENTS ?? "[]") as RepoEnvConfig[]);
+  await seedOrgRepoConfig(env.DB, ORG_A, "Mossgrove/mossgrove", JSON.parse((env as unknown as LegacyEnv).REPO_ENVIRONMENTS ?? "[]") as RepoEnvConfig[]);
   await addPart(ORG_A, "staging", "frontend", "cloudflare", "web", { worker: "frontend-staging" }, 0, "Frontend");
   const hourFloor = Math.floor(Date.now() / HOUR) * HOUR;
   const midnight = Math.floor(Date.now() / DAY) * DAY;
@@ -122,7 +122,7 @@ async function seedDashboard(): Promise<void> {
   const drift: RepoDrift = {
     head: "main", base: "production", ahead: 3, behind: 0,
     groups: [{
-      tag: "#482", kind: "pr", title: "Add the thing", meta: "jose-a · 3 commits",
+      tag: "#482", kind: "pr", title: "Add the thing", meta: "joel-a · 3 commits",
       commits: [1, 2, 3].map((n) => ({ sha: `abc000${n}`, msg: `commit ${n}`, at: iso(hourFloor - n * HOUR) })),
     }],
   };
@@ -160,7 +160,7 @@ describe("MCP get_repo_dashboard — the default call", () => {
     await seedDashboard();
     const v = await view();
 
-    expect(v.repo).toBe("SaplingLearn/sapling");
+    expect(v.repo).toBe("Mossgrove/mossgrove");
     expect(v.degraded).toBe(false);
     expect(v.tab).toBe("all");
     expect(v.range).toBe("7d");
@@ -206,7 +206,7 @@ describe("MCP get_repo_dashboard — the default call", () => {
     const big: RepoDrift = {
       head: "main", base: "production", ahead: 120, behind: 0,
       groups: Array.from({ length: 120 }, (_, g) => ({
-        tag: `#${600 - g}`, kind: "pr" as const, title: `Squash merge ${600 - g}`, meta: "jose-a · 1 commit",
+        tag: `#${600 - g}`, kind: "pr" as const, title: `Squash merge ${600 - g}`, meta: "joel-a · 1 commit",
         commits: [{ sha: `sha${g}`, msg: `Squash merge ${600 - g} (#${600 - g})`, at }],
       })),
     };
@@ -330,7 +330,7 @@ describe("MCP get_repo_dashboard — never an MCP error, never a secret", () => 
     expect(v.degraded).toBe(true);
     expect(v.tab).toBe("overview");
     expect(v.range).toBe("24h");
-    const empty = emptyRepoDashboard("SaplingLearn/sapling", true);
+    const empty = emptyRepoDashboard("Mossgrove/mossgrove", true);
     for (const name of REPO_TAB_SECTIONS.overview) expect(v.sections[name]).toEqual(empty[name]);
     expect(r.text).not.toContain("D1 is down");
   });
@@ -391,19 +391,19 @@ function richDashboard(): RepoDashboard {
   });
   const ok = <T>(data: T) => ({ status: "ok" as const, data });
   return {
-    repo: "SaplingLearn/sapling", generatedAt: at, degraded: false,
+    repo: "Mossgrove/mossgrove", generatedAt: at, degraded: false,
     environments: ok(["staging", "production"].map((key) => ({
       key, name: key, note: key, tone: "good" as const, pill: "HEALTHY", ci: "All 8 checks passing", ciTone: "good" as const, url: `https://${key}.example.com`,
       parts: (["backend", "frontend"] as const).map((part) => ({
         part, label: part === "backend" ? "Backend" : "Frontend", provider: part === "backend" ? "railway" as const : "cloudflare" as const,
-        host: part === "backend" ? "Railway" : "Cloudflare Workers", sha: "abc1234", deployedAt: at, deployedBy: "jose-a", result: "ok" as const,
+        host: part === "backend" ? "Railway" : "Cloudflare Workers", sha: "abc1234", deployedAt: at, deployedBy: "joel-a", result: "ok" as const,
       })),
     }))),
     drift: ok({
       // The compare cap in a squash-merge repo: 250 commits = 250 PRs = 250 groups.
       head: "main", base: "production", ahead: 250, behind: 40,
       groups: Array.from({ length: 250 }, (_, g) => ({
-        tag: `#${900 - g}`, kind: "pr" as const, title: `A pull request title of ordinary length, number ${g}`, meta: "jose-a · 1 commit",
+        tag: `#${900 - g}`, kind: "pr" as const, title: `A pull request title of ordinary length, number ${g}`, meta: "joel-a · 1 commit",
         commits: [{ sha: `deadbeef${g}`, msg: `A pull request title of ordinary length, number ${g} (#${900 - g})`, at }],
       })),
     }),
@@ -412,17 +412,17 @@ function richDashboard(): RepoDashboard {
     codeStats: ok(Array.from({ length: 4 }, (_, i) => ({ label: `Code stat ${i}`, value: 40, sub: "+12 vs last week", tone: "neutral" as const }))),
     bars: ok({ title: "Commits", note: "last 14 days", days: Array.from({ length: 14 }, (_, i) => ({ date: `2026-09-${String(7 + i).padStart(2, "0")}`, count: i })) }),
     prs: ok({ openCount: 23, rows: Array.from({ length: 8 }, (_, i) => ({
-      number: 480 + i, title: `A pull request title of ordinary length, number ${i}`, url: `https://github.com/SaplingLearn/sapling/pull/${480 + i}`,
-      author: person("jose-a"), branch: `feat/some-branch-${i}`, state: "review" as const, checks: "pass" as const, at,
+      number: 480 + i, title: `A pull request title of ordinary length, number ${i}`, url: `https://github.com/Mossgrove/mossgrove/pull/${480 + i}`,
+      author: person("joel-a"), branch: `feat/some-branch-${i}`, state: "review" as const, checks: "pass" as const, at,
     })) }),
     branches: ok({ active: 12, stale: 3, head: "main", rows: Array.from({ length: 8 }, (_, i) => ({ name: `feat/branch-${i}`, at, ahead: 3, behind: 1, stale: false })) }),
     deploys: ok(["staging", "production"].flatMap((e) => (["backend", "frontend"] as const).map((part) => ({
-      env: e, part, label: `${e} · ${part}`, deploys: Array.from({ length: 14 }, () => ({ sha: "abc1234", at, by: "jose-a", result: "ok" as const })),
+      env: e, part, label: `${e} · ${part}`, deploys: Array.from({ length: 14 }, () => ({ sha: "abc1234", at, by: "joel-a", result: "ok" as const })),
     })))),
-    ciFailures: ok({ rate: 4.2, trend: trend(7), total: 17, rows: Array.from({ length: 5 }, (_, i) => ({ workflow: "CI", branch: `feat/branch-${i}`, job: "e2e", at, url: "https://github.com/SaplingLearn/sapling/actions/runs/1" })) }),
+    ciFailures: ok({ rate: 4.2, trend: trend(7), total: 17, rows: Array.from({ length: 5 }, (_, i) => ({ workflow: "CI", branch: `feat/branch-${i}`, job: "e2e", at, url: "https://github.com/Mossgrove/mossgrove/actions/runs/1" })) }),
     coverage: ok({ value: "81.2%", trend: trend(10), delta: "+1.4", tone: "good" as const, note: "over 30 days" }),
     bundle: ok({ value: "412 KB", trend: trend(10), delta: "-8", tone: "good" as const, note: "over 30 days" }),
-    activity: ok(Array.from({ length: 20 }, (_, i) => ({ kind: "push" as const, actor: person("jose-a"), text: `pushed 3 commits to feat/branch-${i}`, url: "https://github.com/SaplingLearn/sapling/commit/abc", at }))),
+    activity: ok(Array.from({ length: 20 }, (_, i) => ({ kind: "push" as const, actor: person("joel-a"), text: `pushed 3 commits to feat/branch-${i}`, url: "https://github.com/Mossgrove/mossgrove/commit/abc", at }))),
     usage: ok(byRange(() => [usageEnv("staging"), usageEnv("production")])),
     // A web and a service part per environment, each with its full ten deploys and every figure known.
     providers: ok(["staging", "production"].flatMap((envKey) => (["web", "service"] as const).map((role) => ({
@@ -431,7 +431,7 @@ function richDashboard(): RepoDashboard {
       console_url: `https://vercel.com/acme/${envKey}`,
       deploys: Array.from({ length: 10 }, (_, i) => ({
         id: `dpl_${envKey}_${role}_${i}`, state: "ready" as const, target: "production" as const, sha: "abc1234def5678abc1234def5678abc1234def56",
-        branch: "main", message: `A commit message of ordinary length, number ${i}`, by: "jose-a", at, ready_at: at,
+        branch: "main", message: `A commit message of ordinary length, number ${i}`, by: "joel-a", at, ready_at: at,
         url: `https://app-${i}.vercel.app`, inspect_url: `https://vercel.com/acme/app/${i}`,
       })),
       traffic: role === "web" ? byRange((r) => ({
@@ -505,8 +505,8 @@ describe("get_repo_dashboard — size discipline", () => {
 describe("MCP get_repo_dashboard — the Overview's facts and layout (repo setups)", () => {
   async function seedFacts(): Promise<RepoEnvConfig[]> {
     const envs = JSON.parse((env as unknown as LegacyEnv).REPO_ENVIRONMENTS ?? "[]") as RepoEnvConfig[];
-    await seedOrgRepoConfig(env.DB, ORG_A, "SaplingLearn/sapling", envs);
-    await env.DB.prepare(`INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_docs', ?, 'SaplingLearn/docs', 0, '2026-10-06T00:00:00.000Z', 'seed')`).bind(ORG_A).run();
+    await seedOrgRepoConfig(env.DB, ORG_A, "Mossgrove/mossgrove", envs);
+    await env.DB.prepare(`INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_docs', ?, 'Mossgrove/docs', 0, '2026-10-06T00:00:00.000Z', 'seed')`).bind(ORG_A).run();
     for (const e of ["staging", "production"]) {
       await addPart(ORG_A, e, "frontend", "cloudflare", "web");
       await addPart(ORG_A, e, "backend", "railway", "service", {}, 1);
@@ -518,7 +518,7 @@ describe("MCP get_repo_dashboard — the Overview's facts and layout (repo setup
     const envs = await seedFacts();
     const v = await view();
     const facts = v.facts as RepoFacts;
-    const screen = (await getRepoDashboard(systemCtx(ORG_A), "SaplingLearn/sapling", Date.now(), envs.map((e) => ({ ...e }))))!.facts!;
+    const screen = (await getRepoDashboard(systemCtx(ORG_A), "Mossgrove/mossgrove", Date.now(), envs.map((e) => ({ ...e }))))!.facts!;
     expect(facts.parts.map((p) => `${p.app}@${p.env}`)).toEqual(screen.parts.map((p) => `${p.app}@${p.env}`));
     expect(v.layout).toEqual(layoutOf(layoutInputOf(screen), screen.groupDefault));
     expect(v.layout?.rule).toBe("envCards"); // two apps, both in the same two environments
@@ -533,11 +533,11 @@ describe("MCP get_repo_dashboard — the Overview's facts and layout (repo setup
     const one = await view({ app: "backend" });
     expect((one.facts as RepoFacts).apps.map((a) => a.key)).toEqual(["backend"]);
     expect(one.layout?.rule).toBe("chain"); // one app, two environments
-    const docs = await view({ repo: "saplinglearn/docs" });
-    expect(docs.repo).toBe("SaplingLearn/docs");
+    const docs = await view({ repo: "mossgrove/docs" });
+    expect(docs.repo).toBe("Mossgrove/docs");
     expect((docs.facts as RepoFacts).apps).toEqual([]);
     expect(docs.layout?.rule).toBe("unseen");
     const elsewhere = await view({ repo: "someone/else" });
-    expect(elsewhere.repo).toBe("SaplingLearn/sapling");
+    expect(elsewhere.repo).toBe("Mossgrove/mossgrove");
   });
 });

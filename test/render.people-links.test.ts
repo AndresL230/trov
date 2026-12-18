@@ -31,7 +31,7 @@ describe("people.ts — the link helpers", () => {
 describe("Settings › Session", () => {
   it("'Signed in as' is your own handle, opening your own card", () => {
     const s = initialState();
-    s.me = { handle: "AndresL230", name: "Andres", avatar_url: null, color: "moss", identities: [{ provider: "github", label: "AndresL230", linked_at: "t" }], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 };
-    expect(sessionSection(s)).toMatch(/Signed in as <button data-act="openPerson" data-arg="AndresL230" class="cnpy-personlink"/);
+    s.me = { handle: "AnyaL512", name: "Anya", avatar_url: null, color: "moss", identities: [{ provider: "github", label: "AnyaL512", linked_at: "t" }], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 };
+    expect(sessionSection(s)).toMatch(/Signed in as <button data-act="openPerson" data-arg="AnyaL512" class="cnpy-personlink"/);
   });
 });

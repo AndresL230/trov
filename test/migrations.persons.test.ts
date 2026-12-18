@@ -19,15 +19,15 @@ CREATE TABLE sessions (id TEXT PRIMARY KEY, user TEXT NOT NULL REFERENCES users(
 CREATE TABLE mcp_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT NOT NULL REFERENCES users(github_login), token_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, last_used_at TEXT, revoked INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE notification_outbox_bodies (idempotency_key TEXT PRIMARY KEY REFERENCES notification_outbox(idempotency_key), to_address TEXT NOT NULL, subject TEXT NOT NULL, html TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL);
 INSERT INTO users (github_login, name, created_at, avatar_url, email, email_unsubscribed) VALUES
-  ('AndresL230', 'Andres', '2026-01-01T00:00:00Z', 'https://a/andres.png', 'andres@example.com', 0),
-  ('Jose-Gael-Cruz-Lopez', 'Jose', '2026-01-02T00:00:00Z', NULL, NULL, 1);
+  ('AnyaL512', 'Anya', '2026-01-01T00:00:00Z', 'https://a/anya.png', 'anya@example.com', 0),
+  ('Joel-Amaro-Ruiz-Lara', 'Joel', '2026-01-02T00:00:00Z', NULL, NULL, 1);
 INSERT INTO people (login, person) VALUES
-  ('AndresL230', 'Andres'),
-  ('andres-alt', 'Andres'),
-  ('jose-bot-acct', 'Jose-Gael-Cruz-Lopez'),
-  ('lpcooper-arch', 'Luke');
-INSERT INTO sessions (id, user, created_at, expires_at) VALUES ('s1', 'AndresL230', '2026-01-03T00:00:00Z', '2099-01-01T00:00:00Z');
-INSERT INTO mcp_tokens (user, token_hash, created_at) VALUES ('AndresL230', 'hash1', '2026-01-03T00:00:00Z');
+  ('AnyaL512', 'Anya'),
+  ('anya-alt', 'Anya'),
+  ('joel-bot-acct', 'Joel-Amaro-Ruiz-Lara'),
+  ('lmhart-dev', 'Leah');
+INSERT INTO sessions (id, user, created_at, expires_at) VALUES ('s1', 'AnyaL512', '2026-01-03T00:00:00Z', '2099-01-01T00:00:00Z');
+INSERT INTO mcp_tokens (user, token_hash, created_at) VALUES ('AnyaL512', 'hash1', '2026-01-03T00:00:00Z');
 `;
 
 async function replay0023(): Promise<void> {
@@ -47,35 +47,35 @@ describe("0023_persons backfill", () => {
   beforeEach(replay0023);
 
   it("every users row becomes a person with handle = login and a github identity", async () => {
-    const andres = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'AndresL230'`))!;
-    expect(andres.name).toBe("Andres");
-    expect(andres.avatar_url).toBe("https://a/andres.png");
-    expect(andres.email).toBe("andres@example.com");
-    expect(andres.onboarded_at).toBe("2026-01-01T00:00:00Z");
-    expect(["moss","fern","sky","slate","plum","rose","rust","ochre","clay","stone"]).toContain(andres.color);
-    const jose = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'Jose-Gael-Cruz-Lopez'`))!;
-    expect(jose.email_unsubscribed).toBe(1);
-    const gh = await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE provider = 'github' AND subject = 'AndresL230'`);
-    expect(gh?.person).toBe("AndresL230");
-    expect(gh?.label).toBe("AndresL230");
+    const anya = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'AnyaL512'`))!;
+    expect(anya.name).toBe("Anya");
+    expect(anya.avatar_url).toBe("https://a/anya.png");
+    expect(anya.email).toBe("anya@example.com");
+    expect(anya.onboarded_at).toBe("2026-01-01T00:00:00Z");
+    expect(["moss","fern","sky","slate","plum","rose","rust","ochre","clay","stone"]).toContain(anya.color);
+    const joel = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'Joel-Amaro-Ruiz-Lara'`))!;
+    expect(joel.email_unsubscribed).toBe(1);
+    const gh = await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE provider = 'github' AND subject = 'AnyaL512'`);
+    expect(gh?.person).toBe("AnyaL512");
+    expect(gh?.label).toBe("AnyaL512");
     expect(gh?.linked_by).toBe("migration");
   });
 
   it("people rows map by login first, then by display name; unmatched raise an identity task", async () => {
-    const byLogin = await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'jose-bot-acct'`);
-    expect(byLogin?.person).toBe("Jose-Gael-Cruz-Lopez");
-    const byName = await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'andres-alt'`);
-    expect(byName?.person).toBe("AndresL230");
-    const task = await first<IdentityTaskRow>(env.DB, `SELECT * FROM identity_tasks WHERE login = 'lpcooper-arch'`);
+    const byLogin = await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'joel-bot-acct'`);
+    expect(byLogin?.person).toBe("Joel-Amaro-Ruiz-Lara");
+    const byName = await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'anya-alt'`);
+    expect(byName?.person).toBe("AnyaL512");
+    const task = await first<IdentityTaskRow>(env.DB, `SELECT * FROM identity_tasks WHERE login = 'lmhart-dev'`);
     expect(task?.status).toBe("pending");
-    expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE subject = 'lpcooper-arch'`)).toBeNull();
+    expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE subject = 'lmhart-dev'`)).toBeNull();
   });
 
   it("sessions and mcp_tokens are repointed to persons.handle and old tables are gone", async () => {
     const s = await first<{ person: string }>(env.DB, `SELECT person FROM sessions WHERE id = 's1'`);
-    expect(s?.person).toBe("AndresL230");
+    expect(s?.person).toBe("AnyaL512");
     const t = await first<{ person: string }>(env.DB, `SELECT person FROM mcp_tokens WHERE token_hash = 'hash1'`);
-    expect(t?.person).toBe("AndresL230");
+    expect(t?.person).toBe("AnyaL512");
     const tables = (await all<{ name: string }>(env.DB, `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users','people')`)).map((r) => r.name);
     expect(tables).toEqual([]);
   });

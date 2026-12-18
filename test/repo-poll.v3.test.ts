@@ -16,7 +16,7 @@ import { setOrgEnvironments } from "./helpers/org-config";
 import { ORG_A, systemCtx } from "./helpers/tenant";
 
 const NOW = Date.parse("2026-10-15T12:05:00Z");
-const STAGING_URL = "https://api.staging.saplinglearn.com/api/internal/metrics";
+const STAGING_URL = "https://api.staging.mossgrove.example.com/api/internal/metrics";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const w = (a: number, b: number, c: number) => ({ "24h": a, "7d": b, "30d": c });
 const answers = (body: unknown) => (async (u: RequestInfo | URL) => (String(u) === STAGING_URL ? json(body) : new Response("nope", { status: 404 }))) as typeof fetch;

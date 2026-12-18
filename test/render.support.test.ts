@@ -394,7 +394,7 @@ describe("Platform › Support — the list", () => {
     // The count shows on every tab, not only its own.
     const other = platformView({ ...plat({ open: 2 }), tab: "orgs", orgs: { status: "ok", data: [] } });
     expect(other).toMatch(/id="plat-tab-support"[^>]*>Support<span class="cnpy-badge" data-n="2"/);
-    expect(platformPage(plat(), "platform", "andres")).toContain(`data-morph="platform"`);
+    expect(platformPage(plat(), "platform", "anya")).toContain(`data-morph="platform"`);
   });
 
   it("loading is a skeleton of the table — never the empty state early", () => {
@@ -495,9 +495,9 @@ describe("Platform › Support — one report", () => {
     const o = open();
     expect(o).toMatch(/data-act="platSupportResolve"[^>]*class="cnpy-accentbtn"[^>]*>Resolve</);
     expect(o).not.toContain("platSupportReopen");
-    const done = open({ status: "resolved", resolved_by: "andres", resolved_at: "2026-10-09T11:00:00.000Z" });
+    const done = open({ status: "resolved", resolved_by: "anya", resolved_at: "2026-10-09T11:00:00.000Z" });
     expect(done).toMatch(/data-act="platSupportReopen"[^>]*>Reopen</);
-    expect(done).toContain("resolved by @andres");
+    expect(done).toContain("resolved by @anya");
     expect(done).toContain(">Resolved</span>");
     expect(open({}, { busy: true })).toMatch(/data-act="platSupportResolve"[^>]* disabled aria-busy="true"[^>]*>Resolving…</);
     expect(open({}, { actionError: "The report wasn't resolved. Check your connection and try again." })).toContain(`role="alert"`);

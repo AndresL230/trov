@@ -94,7 +94,7 @@ export function readSse(text: string): AskEventRead[] {
   });
 }
 
-export const BASE = "/api/o/saplinglearn";
+export const BASE = "/api/o/mossgrove";
 
 /** A cookie request to the app. */
 export async function call<T = any>(method: string, path: string, cookie: string, body?: unknown, e: Env = KEYED, headers: Record<string, string> = {}): Promise<{ status: number; json: T; text: string }> { // eslint-disable-line @typescript-eslint/no-explicit-any

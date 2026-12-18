@@ -127,7 +127,7 @@ const env = { DAYTONA_API_KEY: "dtn_test", DAYTONA_API_URL: API, DAYTONA_ANALYTI
 
 async function op(org: string, name: string, args: Record<string, unknown> = {}, e: any = env) {
   const res = await handle(
-    new Request("https://runner/op", { method: "POST", body: JSON.stringify({ org, actor: "andres", op: name, args }) }),
+    new Request("https://runner/op", { method: "POST", body: JSON.stringify({ org, actor: "anya", op: name, args }) }),
     e,
     fake.fetcher,
   );
@@ -160,10 +160,10 @@ describe("org isolation", () => {
     const r = await op("org_a", "create", { labels: { trov_org: "org_b", team: "web" } });
     expect(r.status).toBe(200);
     const sent = fake.calls.find((c) => c.method === "POST" && c.url === `${API}/sandbox`)!.body;
-    expect(sent.labels).toEqual({ team: "web", trov_org: "org_a", trov_created_by: "andres" });
+    expect(sent.labels).toEqual({ team: "web", trov_org: "org_a", trov_created_by: "anya" });
     expect(sent.autoStopInterval).toBe(60);
     expect(sent.autoDeleteInterval).toBe(10080);
-    expect(r.body.result).toMatchObject({ state: "started", created_by: "andres", public: false });
+    expect(r.body.result).toMatchObject({ state: "started", created_by: "anya", public: false });
   });
 
   it("another org's sandbox is not_found for every op, by id and by name, and list leaves it out", async () => {

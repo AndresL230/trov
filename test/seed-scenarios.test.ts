@@ -52,7 +52,7 @@ describe("the team scenario", () => {
     // Nothing planned reads as already started, and nothing open as months overdue.
     expect(await count(`SELECT COUNT(*) AS n FROM sprints WHERE org_id = 'org_saplinglearn' AND status = 'upcoming' AND start_date <= ?`, today)).toBe(0);
     // The showcase's brief makes no "overdue" claim about a sprint that is done.
-    const brief = await rows<{ brief_json: string }>(`SELECT brief_json FROM person_brief WHERE org_id = 'org_saplinglearn' AND handle = 'AndresL230' ORDER BY version DESC LIMIT 1`);
+    const brief = await rows<{ brief_json: string }>(`SELECT brief_json FROM person_brief WHERE org_id = 'org_saplinglearn' AND handle = 'AnyaL512' ORDER BY version DESC LIMIT 1`);
     expect(brief[0].brief_json).not.toContain("Token rotation");
   });
 
@@ -92,7 +92,7 @@ describe("the team scenario", () => {
 
 describe("a freshly migrated D1 (what `npm run seed` meets in a new worktree, #189)", () => {
   it("loads every scenario WITHOUT --reset, and again on top", async () => {
-    // A fresh D1 holds SaplingLearn alone (0042_organizations) and nobody in it: no Acme (`org_b` is the canonical
+    // A fresh D1 holds Mossgrove alone (0042_organizations) and nobody in it: no Acme (`org_b` is the canonical
     // reset's) and no memberships. Make the test D1 that.
     const tables = orgTablesInOrder((await db.query(ORG_TABLES_SQL))[0]);
     await db.apply("fresh", [...orgWipeStatements("org_b", tables), `DELETE FROM orgs WHERE id = 'org_b'`, `DELETE FROM memberships`]);
@@ -141,7 +141,7 @@ describe("every other scenario loads on its own", () => {
   it("pro: on Pro, inside its limits, with a person who is in two orgs", async () => {
     await loadScenarios(db, ["team", "pro"], { now: NOW });
     expect((await rows<{ plan: string }>(`SELECT plan FROM orgs WHERE id = 'org_dev_northwind'`))[0].plan).toBe("team");
-    expect((await rows<{ org_id: string }>(`SELECT org_id FROM memberships WHERE user_id = 'sanaok' ORDER BY org_id`)).map((r) => r.org_id)).toEqual(["org_dev_northwind", "org_saplinglearn"]);
+    expect((await rows<{ org_id: string }>(`SELECT org_id FROM memberships WHERE user_id = 'sanneo' ORDER BY org_id`)).map((r) => r.org_id)).toEqual(["org_dev_northwind", "org_saplinglearn"]);
   });
 
   it("hosting: parts in every connection state", async () => {
@@ -184,46 +184,46 @@ describe("the seeds never reach a remote database", () => {
 
 describe("the dev sign-in (src/auth/dev-signin.ts) is local only", () => {
   it("is allowed only with DEV_LOGIN set, on a loopback http origin, without a live Stripe key", () => {
-    expect(devSignInAllowed({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, "http://localhost:8787/auth/dev/as")).toBe(true);
-    expect(devSignInAllowed({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "sk_test_x" }, "http://127.0.0.1:8787/auth/dev/as")).toBe(true);
+    expect(devSignInAllowed({ DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, "http://localhost:8787/auth/dev/as")).toBe(true);
+    expect(devSignInAllowed({ DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "sk_test_x" }, "http://127.0.0.1:8787/auth/dev/as")).toBe(true);
     expect(devSignInAllowed({ DEV_LOGIN: "", STRIPE_SECRET_KEY: "" }, "http://localhost:8787/auth/dev/as")).toBe(false);
     expect(devSignInAllowed({ STRIPE_SECRET_KEY: "" }, "http://localhost:8787/auth/dev/as")).toBe(false);
-    expect(devSignInAllowed({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, "https://trov.dev/auth/dev/as")).toBe(false);
-    expect(devSignInAllowed({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, "https://localhost/auth/dev/as")).toBe(false);
-    expect(devSignInAllowed({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "sk_live_abc" }, "http://localhost:8787/auth/dev/as")).toBe(false);
+    expect(devSignInAllowed({ DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, "https://trov.dev/auth/dev/as")).toBe(false);
+    expect(devSignInAllowed({ DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, "https://localhost/auth/dev/as")).toBe(false);
+    expect(devSignInAllowed({ DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "sk_live_abc" }, "http://localhost:8787/auth/dev/as")).toBe(false);
   });
 
   it("makes an ordinary session for the person picked, which wins over DEV_LOGIN until /auth/dev/out", async () => {
-    await cookieFor("meilin");
-    const local = { ...env, DEV_LOGIN: "AndresL230" };
-    const res = await app.request("http://localhost:8787/auth/dev/as?handle=meilin", {}, local);
+    await cookieFor("melina");
+    const local = { ...env, DEV_LOGIN: "AnyaL512" };
+    const res = await app.request("http://localhost:8787/auth/dev/as?handle=melina", {}, local);
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/saplinglearn/");
+    expect(res.headers.get("location")).toBe("/mossgrove/");
     const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0];
     expect(cookie).toMatch(/^session=/);
     const me = await app.request("http://localhost:8787/auth/me", { headers: { cookie } }, local);
-    expect(((await me.json()) as { handle: string }).handle).toBe("meilin");
+    expect(((await me.json()) as { handle: string }).handle).toBe("melina");
     // Without the cookie, DEV_LOGIN's person, as before.
     const dev = await app.request("http://localhost:8787/auth/me", {}, local);
-    expect(((await dev.json()) as { handle: string }).handle).toBe("AndresL230");
+    expect(((await dev.json()) as { handle: string }).handle).toBe("AnyaL512");
     // Unknown people are refused; the people page lists who can be picked.
     expect((await app.request("http://localhost:8787/auth/dev/as?handle=nobody-here", {}, local)).status).toBe(404);
-    expect(await (await app.request("http://localhost:8787/auth/dev/as", {}, local)).text()).toContain("meilin");
+    expect(await (await app.request("http://localhost:8787/auth/dev/as", {}, local)).text()).toContain("melina");
   });
 
   it("is a bare 404 off loopback, beside a live Stripe key, and without DEV_LOGIN (the gate's 401)", async () => {
     // Off loopback or beside a live key DEV_LOGIN signs nobody in (`devLogin`, audit 1203 AUD-T2-01), so only a
     // person with a REAL session reaches the route there — and the route's own guard is the bare 404.
-    const cookie = await cookieFor("meilin");
-    const local = { ...env, DEV_LOGIN: "AndresL230" };
+    const cookie = await cookieFor("melina");
+    const local = { ...env, DEV_LOGIN: "AnyaL512" };
     for (const [url, e, headers, want] of [
-      ["https://trov.dev/auth/dev/as?handle=meilin", local, { cookie }, 404],
-      ["http://localhost:8787/auth/dev/as?handle=meilin", { ...local, STRIPE_SECRET_KEY: "sk_live_abc" }, { cookie }, 404],
+      ["https://trov.dev/auth/dev/as?handle=melina", local, { cookie }, 404],
+      ["http://localhost:8787/auth/dev/as?handle=melina", { ...local, STRIPE_SECRET_KEY: "sk_live_abc" }, { cookie }, 404],
       ["https://trov.dev/auth/dev/out", local, { cookie }, 404],
       // With no session the gate answers first, as it does for every cookie route: DEV_LOGIN is no way in there.
-      ["https://trov.dev/auth/dev/as?handle=meilin", local, {}, 401],
-      ["http://localhost:8787/auth/dev/as?handle=meilin", { ...local, STRIPE_SECRET_KEY: "sk_live_abc" }, {}, 401],
-      ["http://localhost:8787/auth/dev/as?handle=meilin", env, {}, 401],
+      ["https://trov.dev/auth/dev/as?handle=melina", local, {}, 401],
+      ["http://localhost:8787/auth/dev/as?handle=melina", { ...local, STRIPE_SECRET_KEY: "sk_live_abc" }, {}, 401],
+      ["http://localhost:8787/auth/dev/as?handle=melina", env, {}, 401],
     ] as const) {
       const res = await app.request(url, { headers }, e);
       expect(res.status, url).toBe(want);

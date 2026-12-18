@@ -35,7 +35,7 @@ const GOOGLE_SUB = "g-zed-sub";
 const T = "2026-10-01T00:00:00.000Z";
 const e = env as unknown as Env;
 
-/** zed: a GitHub and a Google sign-in, a notification address, a photo; a member of SaplingLearn and Acme. */
+/** zed: a GitHub and a Google sign-in, a notification address, a photo; a member of Mossgrove and Acme. */
 async function seedZed(): Promise<string> {
   await exec(`INSERT INTO persons (handle, name, color, email, created_at, onboarded_at, avatar_sha, avatar_url, avatar_source, role, responsibilities)
               VALUES (?, 'Zed Alice', 'plum', ?, ?, ?, ?, 'https://avatars.example/zed.png', 'github', 'Engineer', 'Everything')`, ZED, EMAILS[2], T, T, "1".repeat(64));
@@ -55,7 +55,7 @@ async function zedsWork(): Promise<number> {
   await append_feed(a, { author: ZED, summary: "Shipped the fix", body: "details", tags: ["infra"] });
   await propose_doc_update(a, { slug: "zed-runbook", section: "reference", title: "Runbook", body: "how to", change_summary: "first", confidence: "high" }, ZED);
   await createHandoff(a, ZED, { body: "Over to you", context: { task: "t" } });
-  await createHandoff(a, "AndresL230", { body: "For zed", recipient: ZED, context: { task: "t" } }); // "AndresL230 left a handoff for zed-alice: …"
+  await createHandoff(a, "AnyaL512", { body: "For zed", recipient: ZED, context: { task: "t" } }); // "AnyaL512 left a handoff for zed-alice: …"
   await savePrompt(a, ZED, { slug: "zed-prompt", title: "Prompt", body: "b", tags: ["review"], status: "published" }, "human");
   await createPage(a, { title: "Design", kind: "markdown", area: "auth", content: "# d" }, ZED);
   await append_feed(systemCtx(ORG_B), { author: ZED, summary: "Acme note", body: "b", tags: ["infra"] });
@@ -72,19 +72,19 @@ async function zedsWork(): Promise<number> {
   await exec(`INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at, org_id) VALUES (?, ?, 'daily', 'w', '[]', 'sent', ?, ?)`, `${ORG_A}:${ZED}:daily:w`, ZED, T, ORG_A);
   await exec(`INSERT INTO notification_outbox_bodies (idempotency_key, to_address, subject, html, text, created_at, org_id) VALUES (?, ?, 's', 'h', 't', ?, ?)`, `${ORG_A}:${ZED}:daily:w`, EMAILS[2], T, ORG_A);
   await exec(`INSERT INTO platform_outbox_bodies (idempotency_key, to_address, subject, html, text, created_at) VALUES ('pk', ?, 's', 'h', 't', ?)`, EMAILS[0], T);
-  await exec(`INSERT INTO org_login_map (org_id, github_login, person, mapped_at, mapped_by) VALUES (?, 'zed-old-login', ?, ?, 'AndresL230')`, ORG_A, ZED, T);
+  await exec(`INSERT INTO org_login_map (org_id, github_login, person, mapped_at, mapped_by) VALUES (?, 'zed-old-login', ?, ?, 'AnyaL512')`, ORG_A, ZED, T);
   await exec(`INSERT INTO org_usage_daily (org_id, day, metric, actor, count, last_at) VALUES (?, '2026-10-01', 'api_read', ?, 4, ?)`, ORG_A, ZED, T);
   await exec(`INSERT INTO abuse_counters (subject, action, bucket, count, last_at) VALUES (?, 'invite', '2026-10-01', 1, ?), (?, 'handle_check', '2026-10-01', 1, ?)`, ZED, T, `onboard:github:${LOGIN}`, T);
-  await exec(`INSERT INTO support_reports (kind, subject, message, reporter, from_org, from_org_slug, route, app_version, user_agent, status, created_at) VALUES ('question', 's', 'm', ?, ?, 'saplinglearn', '#', '0.29', 'ua', 'open', ?)`, ZED, ORG_A, T);
+  await exec(`INSERT INTO support_reports (kind, subject, message, reporter, from_org, from_org_slug, route, app_version, user_agent, status, created_at) VALUES ('question', 's', 'm', ?, ?, 'mossgrove', '#', '0.29', 'ua', 'open', ?)`, ZED, ORG_A, T);
   await exec(`INSERT INTO support_reports (kind, subject, message, contact_email, route, app_version, user_agent, status, created_at) VALUES ('question', 's', 'signed out', ?, '/', '0.29', 'ua', 'open', ?)`, EMAILS[1], T);
   // The audit trail names them: an invitation by GitHub login, accepted, and an admin's edit.
-  const owner = await cookieFor("AndresL230");
+  const owner = await cookieFor("AnyaL512");
   await exec(`DELETE FROM memberships WHERE org_id = ? AND user_id = ?`, ORG_A, ZED);
-  expect((await call("POST", "/api/o/saplinglearn/invites", owner, { github_login: LOGIN })).status).toBe(201);
+  expect((await call("POST", "/api/o/mossgrove/invites", owner, { github_login: LOGIN })).status).toBe(201);
   const inv = (await one<{ id: number }>(`SELECT id FROM org_invites WHERE github_login = ?`, LOGIN))!.id;
   expect((await call("POST", `/api/invites/${inv}/accept`, await cookieFor(ZED, { member: false }))).status).toBe(200);
-  expect((await call("PUT", `/api/o/saplinglearn/members/${ZED}`, owner, { title: "Engineer" })).status).toBe(200);
-  await exec(`INSERT INTO org_admin_audit (org_id, actor, action, target, detail, at) VALUES (?, 'AndresL230', 'invite.create', 'invite:99', ?, ?)`, ORG_A, JSON.stringify({ email: EMAILS[0], role: "member" }), T);
+  expect((await call("PUT", `/api/o/mossgrove/members/${ZED}`, owner, { title: "Engineer" })).status).toBe(200);
+  await exec(`INSERT INTO org_admin_audit (org_id, actor, action, target, detail, at) VALUES (?, 'AnyaL512', 'invite.create', 'invite:99', ?, ?)`, ORG_A, JSON.stringify({ email: EMAILS[0], role: "member" }), T);
   return ticket;
 }
 
@@ -119,7 +119,7 @@ describe("deleting your own account", () => {
     const preview = await call<AccountDeletionPreview>("GET", "/auth/me/deletion", cookie);
     expect(preview.status).toBe(200);
     expect(preview.json).toMatchObject({ handle: ZED, deletes: [], blockers: [], unused_paid: 0, confirm: ZED });
-    expect(preview.json.leaves.map((o) => o.slug).sort()).toEqual(["acme", "saplinglearn"]);
+    expect(preview.json.leaves.map((o) => o.slug).sort()).toEqual(["acme", "mossgrove"]);
 
     const res = await del(cookie);
     expect(res.status).toBe(200);
@@ -136,10 +136,10 @@ describe("deleting your own account", () => {
     expect(await one(`SELECT handle, name, email, avatar_url, avatar_sha, role, responsibilities, email_unsubscribed FROM persons WHERE handle = ?`, tomb))
       .toEqual({ handle: tomb, name: TOMBSTONE_NAME, email: null, avatar_url: null, avatar_sha: null, role: null, responsibilities: null, email_unsubscribed: 1 });
     expect(await one(`SELECT author FROM ticket_comments WHERE org_id = ?`, ORG_A)).toEqual({ author: tomb });
-    expect(new Set((await rows<{ author: string }>(`SELECT author FROM feed WHERE org_id IN (?, ?)`, ORG_A, ORG_B)).map((r) => r.author))).toEqual(new Set([tomb, "AndresL230"]));
+    expect(new Set((await rows<{ author: string }>(`SELECT author FROM feed WHERE org_id IN (?, ?)`, ORG_A, ORG_B)).map((r) => r.author))).toEqual(new Set([tomb, "AnyaL512"]));
     // The handoff sentence Trov wrote names the tombstone too — and so does its search row.
     expect((await rows<{ summary: string }>(`SELECT summary FROM feed WHERE summary LIKE '%left a handoff%' ORDER BY id`)).map((r) => r.summary.split(":")[0]))
-      .toEqual([`${tomb} left a handoff for anyone`, `AndresL230 left a handoff for ${tomb}`]);
+      .toEqual([`${tomb} left a handoff for anyone`, `AnyaL512 left a handoff for ${tomb}`]);
     expect(await one<{ n: number }>(`SELECT COUNT(*) AS n FROM feed_fts WHERE feed_fts MATCH ?`, `"${tomb}"`)).toEqual({ n: 2 });
     expect(await one(`SELECT login FROM ticket_assignees WHERE org_id = ?`, ORG_A)).toEqual({ login: tomb });
     // …and the tombstone is no one's: not a member, not listed, no sign-in, no session, no connection.
@@ -191,7 +191,7 @@ describe("deleting your own account", () => {
   });
 
   it("MCP has no way to delete anything but a sprint, and nothing it reaches imports the deletion core (test/secrets.mcp.test.ts)", async () => {
-    const server = buildTrovMcpServer(e, await tenantCtx("AndresL230")) as unknown as { _registeredTools: Record<string, unknown> };
+    const server = buildTrovMcpServer(e, await tenantCtx("AnyaL512")) as unknown as { _registeredTools: Record<string, unknown> };
     const names = Object.keys(server._registeredTools);
     expect(names.filter((n) => /delet|account|erase|purge/.test(n))).toEqual(["delete_sprint"]);
   });
@@ -233,10 +233,10 @@ describe("the guard rails", () => {
   });
 
   it("the platform's only superadmin is blocked", async () => {
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     const preview = (await call<AccountDeletionPreview>("GET", "/auth/me/deletion", cookie)).json;
     expect(preview.blockers.map((b) => b.code).sort()).toEqual(["last_owner", "last_superadmin"]);
-    expect((await del(cookie, "AndresL230")).status).toBe(409);
+    expect((await del(cookie, "AnyaL512")).status).toBe(409);
   });
 });
 
@@ -259,7 +259,7 @@ describe("the guard rails, again inside the batch", () => {
   it("the only other superadmin went meanwhile: blocked (`last_superadmin`)", async () => {
     await seedPerson("boss2", { member: false });
     await exec(`INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('boss2', ?, 'seed')`, T);
-    const e2 = racing(() => env.DB.prepare(`DELETE FROM platform_admins WHERE person = 'AndresL230'`).run());
+    const e2 = racing(() => env.DB.prepare(`DELETE FROM platform_admins WHERE person = 'AnyaL512'`).run());
     await expect(deleteAccount(e2, platformCtx("boss2", e2), "boss2", { by: "self", actor: "boss2" })).rejects.toMatchObject({ code: "blocked", blockers: [{ code: "last_superadmin" }] });
     expect(await rows(`SELECT person FROM platform_admins`)).toEqual([{ person: "boss2" }]);
   });

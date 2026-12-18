@@ -263,7 +263,7 @@ describe("reviewView — diff view modes", () => {
 describe("reviewDetail — restructured header", () => {
   const decision = () => makeItem({
     id: "d1", kind: "decision", eyebrow: "DECISION · ADR-005",
-    title: "Append-only feed as the record", agent: "AndresL230", time: "Jun 25",
+    title: "Append-only feed as the record", agent: "AnyaL512", time: "Jun 25",
     diff: undefined, adr: [{ h: "Context", p: "Why." }],
   });
 
@@ -273,7 +273,7 @@ describe("reviewDetail — restructured header", () => {
     expect(html).not.toContain("DECISION · ADR-005");
     // Title-cased record type, author, and date share the byline.
     expect(html).toContain(">Decision<");
-    expect(html).toContain("AndresL230");
+    expect(html).toContain("AnyaL512");
     expect(html).toContain("Jun 25");
     // The identifier reads as a reference: the label face.
     expect(html).toMatch(/font-family:var\(--label\)[^>]*>ADR-005</);
@@ -296,7 +296,7 @@ describe("reviewCard — restructured to match the detail header", () => {
   it("leads with the title, no state tag, folds type/id/author/date into one byline", () => {
     const html = reviewCard(makeItem({
       eyebrow: "DECISION · ADR-005",
-      title: "A decision card title", agent: "AndresL230", time: "Jun 25",
+      title: "A decision card title", agent: "AnyaL512", time: "Jun 25",
     }), false);
     // The uppercase eyebrow line above the title is gone.
     expect(html).not.toContain("DECISION · ADR-005");
@@ -306,17 +306,17 @@ describe("reviewCard — restructured to match the detail header", () => {
     // Byline folds type/id/author/date; identifier in the label face.
     expect(html).toContain(">Decision<");
     expect(html).toMatch(/font-family:var\(--label\)[^>]*>ADR-005</);
-    expect(html).toContain("AndresL230");
+    expect(html).toContain("AnyaL512");
     expect(html).toContain("Jun 25");
   });
 });
 
 describe("reviewView — agent handle carries the mapped person's color", () => {
   it("renders the agent's colored handle tag when agentColor is set, muted when it isn't", () => {
-    const colored = makeAdr({ agent: "AndresL230", agentColor: "sky" });
+    const colored = makeAdr({ agent: "AnyaL512", agentColor: "sky" });
     const html = reviewView(makeReviewProps({ items: [colored] }));
     expect(html).toContain("var(--p-sky)");
-    expect(html).toContain("@AndresL230");
+    expect(html).toContain("@AnyaL512");
 
     const uncolored = makeAdr();
     const plain = reviewView(makeReviewProps({ items: [uncolored] }));
@@ -489,7 +489,7 @@ describe("identitySection — the unmatched logins (Org settings › Members)", 
 
   it("no discarded logins → no discarded line; some → a quiet 'N discarded' toggle, Restore rows only when open", () => {
     expect(identitySection(makeIdentity())).not.toContain("identityToggleDiscarded");
-    const discarded = [{ login: "rando-1", meta: "discarded 2h ago by andres" }, { login: "rando-2", meta: "discarded 1d ago by andres" }];
+    const discarded = [{ login: "rando-1", meta: "discarded 2h ago by anya" }, { login: "rando-2", meta: "discarded 1d ago by anya" }];
     const closed = identitySection(makeIdentity({ discarded }));
     expect(closed).toContain('data-act="identityToggleDiscarded" aria-expanded="false"');
     expect(closed).toContain("2 discarded &middot; Show");
@@ -498,7 +498,7 @@ describe("identitySection — the unmatched logins (Org settings › Members)", 
     expect(open).toContain('aria-expanded="true"');
     expect(open).toContain('data-act="identityRestore" data-arg="rando-1"');
     expect(open).toContain('data-act="identityRestore" data-arg="rando-2"');
-    expect(open).toContain("discarded 2h ago by andres");
+    expect(open).toContain("discarded 2h ago by anya");
     // With nothing waiting, the discarded logins are still reachable, so the last one can be brought back.
     const empty = identitySection(makeIdentity({ groups: [], discarded, showDiscarded: true }));
     expect(empty).toContain('data-act="identityRestore" data-arg="rando-1"');
@@ -509,7 +509,7 @@ describe("identitySection — the unmatched logins (Org settings › Members)", 
   it("the discard toast carries the Undo that restores the login", () => {
     const html = render({
       ...initialState(), view: "app",
-      me: { handle: "andres", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+      me: { handle: "anya", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
       toast: "Discarded @rando-1", toastAction: { label: "Undo", act: "identityRestore", arg: "rando-1" }, toastAt: Date.now(), toastMs: 8000,
     });
     expect(html).toContain("Discarded @rando-1");
@@ -523,8 +523,8 @@ describe("Unplaced — one queue, where Maintenance and its tabs were", () => {
   const triage = (id: number) => ({ id, raw: "{}", reason: "low_confidence", source_author: null, resolved: 0, created_at: "2026-09-27T00:00:00Z", resolved_at: null, resolved_by: null, resolution: null, assigned_ref: null }) as never;
   const task = (login: string) => ({ login, first_seen: "2026-09-27T00:00:00Z", status: "pending", resolved_at: null, resolved_by: null, sample: [] }) as never;
   const app = (over: Partial<ReturnType<typeof initialState>> = {}, role: "admin" | "member" = "admin") => render({
-    ...initialState(), view: "app", screen: "review", reviewView: "unplaced", orgSlug: "saplinglearn",
-    me: { handle: "andres", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role }], superadmin: false, pending_invites: 0 },
+    ...initialState(), view: "app", screen: "review", reviewView: "unplaced", orgSlug: "mossgrove",
+    me: { handle: "anya", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role }], superadmin: false, pending_invites: 0 },
     needsTriage: { status: "ok", data: [triage(1), triage(2), triage(3)] },
     identityTasks: { status: "ok", data: [task("mk-dev2"), task("sky-42")] },
     ...over,
@@ -558,7 +558,7 @@ describe("Unplaced — one queue, where Maintenance and its tabs were", () => {
     const body = main(app());
     expect(body).toContain("Things an agent produced");
     expect(body).toContain('data-act="maintDiscard"');
-    for (const gone of ["Who is this?", "identityMap", "mk-dev2", "Unmatched logins", "policyToggle", "schedHour", "outboxToggle", "openPerson\" data-arg=\"andres"]) expect(body, gone).not.toContain(gone);
+    for (const gone of ["Who is this?", "identityMap", "mk-dev2", "Unmatched logins", "policyToggle", "schedHour", "outboxToggle", "openPerson\" data-arg=\"anya"]) expect(body, gone).not.toContain(gone);
   });
 
   it("has no sidebar entry of its own: Review is lit, and its count is Review's queue plus the 3 unplaced", () => {
@@ -1000,7 +1000,7 @@ describe("Review's Order menu", () => {
   // A staged proposal as the server returns it, carrying the one suggestion the Order menu needs to exist.
   const risky = [{
     slug: "auth-flow", version: 3, title: "Auth flow", section: "reference", space: "technical",
-    summary: "Sessions now last 30 days", author: "andres", confidence: "high", status: "staged",
+    summary: "Sessions now last 30 days", author: "anya", confidence: "high", status: "staged",
     change_kind: "edit" as const, low_confidence: 0, base_version: 2, current_version: 2,
     created_at: "2026-12-01T10:00:00.000Z", stagedBody: "# Auth flow\n\nnew\n", promotedBody: "# Auth flow\n\nold\n",
     parent_slug: null, import_id: null, import_path: null, import_file_name: null, import_by: null, import_at: null,

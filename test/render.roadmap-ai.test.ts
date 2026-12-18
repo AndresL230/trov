@@ -23,7 +23,7 @@ const NOW = new Date("2026-10-14T12:00:00.000Z");
 beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
 afterAll(() => { vi.useRealTimers(); });
 
-const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "admin" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "admin" as const }], superadmin: false, pending_invites: 0 };
 const sprint = (o: Partial<SprintView> = {}): SprintView => ({
   id: 1, label: "Hosting screens", summary: null, description: null, phase: null, dates: null, start: "2026-10-01", due: "2026-10-20",
   status: "in_progress", active: true, urgency: "normal", lead: null, domain: null, github_ref: null, created_at: "2026-09-30T10:00:00Z",
@@ -31,7 +31,7 @@ const sprint = (o: Partial<SprintView> = {}): SprintView => ({
 });
 const fx = roadmapFixture("ready", NOW)!;
 const app = (plan: PlanView): AppState => ({
-  ...initialState(), view: "app", me: ME, orgSlug: "saplinglearn", screen: "roadmap", roadmapTab: "narrative",
+  ...initialState(), view: "app", me: ME, orgSlug: "mossgrove", screen: "roadmap", roadmapTab: "narrative",
   roadmap: { status: "ok", data: plan }, roadmapFeed: { status: "ok", data: [] },
 });
 

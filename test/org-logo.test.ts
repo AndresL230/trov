@@ -29,7 +29,7 @@ const PNG = (seed = "a") => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 
 const JPEG = (seed = "a") => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new TextEncoder().encode(`org-jpeg-${seed}`)]);
 const SVG = () => new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>");
 
-/** Acme (org B): an owner, an admin and a member — none of them in SaplingLearn. */
+/** Acme (org B): an owner, an admin and a member — none of them in Mossgrove. */
 async function acme() {
   await ensureMember("olive", "owner", ORG_B);
   await ensureMember("adam", "admin", ORG_B);
@@ -132,7 +132,7 @@ describe("POST /api/o/:slug/logo", () => {
     expect((await remove("acme", outsider)).status).toBe(404);
     expect((await upload("nope", admin, PNG(), "image/png")).status).toBe(404);
     expect((await upload("acme", "", PNG(), "image/png")).status).toBe(401);
-    // A SaplingLearn admin is nobody in Acme.
+    // A Mossgrove admin is nobody in Acme.
     expect((await upload("acme", await cookieFor("admin-user"), PNG(), "image/png")).status).toBe(404);
     expect(await cols(ORG_B)).toEqual(before);
     expect((await audit(ORG_B)).map((a) => a.action)).toEqual(["org.logo.set"]);
@@ -304,7 +304,7 @@ describe("GET /org-logo/<sha>", () => {
     const form = new FormData();
     const mine = PNG("a-person");
     form.append("file", new File([mine], "me.png", { type: "image/png" }));
-    expect((await app.request("/api/o/saplinglearn/people/me/avatar", { method: "POST", headers: { cookie }, body: form }, env)).status).toBe(200);
+    expect((await app.request("/api/o/mossgrove/people/me/avatar", { method: "POST", headers: { cookie }, body: form }, env)).status).toBe(200);
     const personSha = await sha256Hex(mine);
     expect((await get(`/avatar/${personSha}`, cookie)).status).toBe(200);
     expect((await get(`/org-logo/${personSha}`, cookie)).status).toBe(404);
@@ -323,12 +323,12 @@ describe("every answer that carries an org carries its image", () => {
     const boss = await cookieFor(SUPERADMIN);
     const url = (await upload("acme", boss, PNG("shape"), "image/png")).json.logo.url!;
     const logoOf = (list: { slug: string; logo_url?: string | null }[]) => Object.fromEntries(list.map((o) => [o.slug, o.logo_url]));
-    const both = { acme: url, saplinglearn: null };
+    const both = { acme: url, mossgrove: null };
 
     expect(logoOf((await call<{ orgs: { slug: string; logo_url: string | null }[] }>("GET", "/auth/me", boss)).json.orgs)).toEqual(both);
     expect(logoOf((await call<MyOrgsResponse>("GET", "/api/orgs", boss)).json.orgs)).toEqual(both);
     expect((await call<OrgMeResponse>("GET", "/api/o/acme/me", boss)).json.org).toEqual({ slug: "acme", name: "Acme", logo_url: url });
-    expect((await call<OrgMeResponse>("GET", "/api/o/saplinglearn/me", boss)).json.org.logo_url).toBeNull();
+    expect((await call<OrgMeResponse>("GET", "/api/o/mossgrove/me", boss)).json.org.logo_url).toBeNull();
     const settings = (await call<{ org: OrgSettings }>("GET", "/api/o/acme/settings", boss)).json.org;
     expect(settings.logo).toEqual({ url, source: "upload", by: SUPERADMIN, from: null, at: expect.any(String) });
     // A plain member reads the same image and provenance (General shows it; only the control is an admin's).
@@ -513,9 +513,9 @@ describe("importOrgLogo — the rule: an upload is never replaced", () => {
 
 describe("importLogoForOrg — the org's own repository and token", () => {
   it("imports for ONE org with ITS repository and ITS token; the other org's row, token and repository are never touched", async () => {
-    await addOrgRepo("SaplingLearn/sapling", ORG_A);
+    await addOrgRepo("Mossgrove/mossgrove", ORG_A);
     await addOrgRepo("acme-co/widgets", ORG_B);
-    await setSecret(await tenantCtx("AndresL230"), "github_token", "", "ghp_sapling_token_0123456789");
+    await setSecret(await tenantCtx("AnyaL512"), "github_token", "", "ghp_mossgrove_token_0123456789");
     await setSecret(await tenantCtx("olive", "owner", { orgId: ORG_B }), "github_token", "", "ghp_acme_token_0123456789ab");
 
     const g = github({ bytes: PNG("acme-only") });
@@ -528,18 +528,18 @@ describe("importLogoForOrg — the org's own repository and token", () => {
 
     // …and the other way round, A's import leaves B's image alone.
     const before = await cols(ORG_B);
-    const ga = github({ bytes: PNG("sapling-only") });
-    expect((await importLogoForOrg(e, platformCtx("system"), await tenantCtx("AndresL230"), { fetchImpl: ga.fetchImpl })).status).toBe("imported");
-    expect(ga.seen[0]).toMatchObject({ url: "https://api.github.com/users/SaplingLearn", auth: "Bearer ghp_sapling_token_0123456789" });
-    expect(await cols(ORG_A)).toMatchObject({ logo_sha: await sha256Hex(PNG("sapling-only")), logo_from: "SaplingLearn" });
+    const ga = github({ bytes: PNG("mossgrove-only") });
+    expect((await importLogoForOrg(e, platformCtx("system"), await tenantCtx("AnyaL512"), { fetchImpl: ga.fetchImpl })).status).toBe("imported");
+    expect(ga.seen[0]).toMatchObject({ url: "https://api.github.com/users/Mossgrove", auth: "Bearer ghp_mossgrove_token_0123456789" });
+    expect(await cols(ORG_A)).toMatchObject({ logo_sha: await sha256Hex(PNG("mossgrove-only")), logo_from: "Mossgrove" });
     expect(await cols(ORG_B)).toEqual(before);
   });
 
   it("an org with no repository asks nothing; a bearer context is refused", async () => {
     const g = github();
     expect(await importLogoForOrg(e, platformCtx("system"), systemCtx(ORG_B), { fetchImpl: g.fetchImpl })).toEqual({ status: "no_repo" });
-    await addOrgRepo("SaplingLearn/sapling", ORG_A);
-    const { out } = await captured(async () => importLogoForOrg(e, platformCtx("system"), await bearerCtx("AndresL230"), { fetchImpl: g.fetchImpl }));
+    await addOrgRepo("Mossgrove/mossgrove", ORG_A);
+    const { out } = await captured(async () => importLogoForOrg(e, platformCtx("system"), await bearerCtx("AnyaL512"), { fetchImpl: g.fetchImpl }));
     expect(out.status).toBe("failed");
     expect(g.seen).toEqual([]);
     expect(await cols(ORG_A)).toEqual(NONE);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Local-only seed for the Docs Library end-to-end test (docs/testing/docs-library-test-log.md; area doc
-// docs/architecture/docs-library.md). It writes FOUR orgs of its own, so it never touches SaplingLearn or the dev
+// docs/architecture/docs-library.md). It writes FOUR orgs of its own, so it never touches Mossgrove or the dev
 // scenarios: every run wipes each of them whole (every table with an org_id column, children first, read from the
 // live schema — the dev scenarios' own wipe) and writes them again, stamped against NOW. Idempotent; run it before a
 // session and after any case that writes. LOCAL D1 only: it refuses --remote and every wrangler call is --local.

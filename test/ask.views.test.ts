@@ -22,24 +22,24 @@ const final = (title = "Views") => `\n<trov-meta>{"title": "${title}", "followup
 describe("peek and the inspector", () => {
   it("peek returns RefViews and hides what the person can't see — another's private artifact, an unknown id — the same way", async () => {
     const cookie = await cookieFor(ME);
-    const n = await create_ticket(await tenantCtx("AndresL230"), { title: "Peek me", body: "", category: "bug", priority: "high", assignees: [ME] }, "AndresL230");
-    const theirs = await createPage(await tenantCtx("AndresL230"), { title: "Their secret", kind: "markdown", area: "data", repo: "", visibility: "private", content: "x" }, "AndresL230");
-    const org = await createPage(await tenantCtx("AndresL230"), { title: "Org page", kind: "markdown", area: "data", repo: "", visibility: "org", content: "y" }, "AndresL230");
-    const r = await call("POST", `${BASE}/ask/peek`, cookie, { refs: [`ticket:${n}`, `artifact:${theirs.slug}`, `artifact:${org.slug}`, "ticket:9999", "person:AndresL230"] });
+    const n = await create_ticket(await tenantCtx("AnyaL512"), { title: "Peek me", body: "", category: "bug", priority: "high", assignees: [ME] }, "AnyaL512");
+    const theirs = await createPage(await tenantCtx("AnyaL512"), { title: "Their secret", kind: "markdown", area: "data", repo: "", visibility: "private", content: "x" }, "AnyaL512");
+    const org = await createPage(await tenantCtx("AnyaL512"), { title: "Org page", kind: "markdown", area: "data", repo: "", visibility: "org", content: "y" }, "AnyaL512");
+    const r = await call("POST", `${BASE}/ask/peek`, cookie, { refs: [`ticket:${n}`, `artifact:${theirs.slug}`, `artifact:${org.slug}`, "ticket:9999", "person:AnyaL512"] });
     expect(r.status).toBe(200);
     const [t, hidden, visible, unknown, person] = r.json.items;
     expect(RefViewSchema.parse(t)).toMatchObject({ type: "ticket", num: n, title: "Peek me", status: { word: "Triage", mark: "todo", tone: "muted" }, extra: { priority: "high", assignees: [ME] } });
     expect(hidden).toEqual({ ref: `artifact:${theirs.slug}`, hidden: true });
     expect(visible).toMatchObject({ type: "artifact", title: "Org page", status: { word: "Org" } });
     expect(unknown).toEqual({ ref: "ticket:9999", hidden: true });
-    expect(person).toMatchObject({ ref: "person:andresl230", type: "person" });
+    expect(person).toMatchObject({ ref: "person:anyal512", type: "person" });
     // The inspector read: the same rule.
     expect((await call("GET", `${BASE}/ask/item/${encodeURIComponent(`artifact:${theirs.slug}`)}`, cookie)).status).toBe(404);
     const item = await call("GET", `${BASE}/ask/item/${encodeURIComponent(`ticket:${n}`)}`, cookie);
     expect(item.json.view.ref).toBe(`ticket:${n}`);
     expect(item.json.detail.ticket.title).toBe("Peek me");
     // The owner sees their own private page.
-    const own = await call("POST", `${BASE}/ask/peek`, await cookieFor("AndresL230"), { refs: [`artifact:${theirs.slug}`] });
+    const own = await call("POST", `${BASE}/ask/peek`, await cookieFor("AnyaL512"), { refs: [`artifact:${theirs.slug}`] });
     expect(own.json.items[0]).toMatchObject({ title: "Their secret", status: { word: "Private" } });
   });
 });
@@ -47,17 +47,17 @@ describe("peek and the inspector", () => {
 describe("the single item card's words (#178): `extra.excerpt` and a person's open tickets, from the same reads", () => {
   it("a ticket's body, a PR's What, a decision, a sprint's summary, a prompt's description — the first paragraph; none is null", async () => {
     const cookie = await cookieFor(ME);
-    const ctx = await tenantCtx("AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
     const T0 = "2026-10-10T00:00:00Z";
-    const n = await create_ticket(ctx, { title: "With a body", body: "## Steps\n\nThe build fails at `tsc`.\nTwo errors.\n\nMore below.", category: "bug", priority: "normal", assignees: [ME] }, "AndresL230");
-    const bare = await create_ticket(ctx, { title: "No body", body: "", category: "bug", priority: "normal", assignees: [ME] }, "AndresL230");
+    const n = await create_ticket(ctx, { title: "With a body", body: "## Steps\n\nThe build fails at `tsc`.\nTwo errors.\n\nMore below.", category: "bug", priority: "normal", assignees: [ME] }, "AnyaL512");
+    const bare = await create_ticket(ctx, { title: "No body", body: "", category: "bug", priority: "normal", assignees: [ME] }, "AnyaL512");
     await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-      VALUES (?, 'gh:pr:901:merged', 'pr_merged', 901, 'AndresL230', '{}', 'webhook', ?, ?, 'github-webhook')`, ORG_A, T0, T0);
+      VALUES (?, 'gh:pr:901:merged', 'pr_merged', 901, 'AnyaL512', '{}', 'webhook', ?, ?, 'github-webhook')`, ORG_A, T0, T0);
     await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what) VALUES (?, 'gh:pr:901:merged', 901, 'm', ?, 'A PR', 'Sorts the queue by need.')`, ORG_A, T0);
-    await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, status, created_at, created_by) VALUES (?, 'One table', 'Tokens were everywhere.', NULL, 'draft', ?, 'AndresL230')`, ORG_A, T0);
+    await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, status, created_at, created_by) VALUES (?, 'One table', 'Tokens were everywhere.', NULL, 'draft', ?, 'AnyaL512')`, ORG_A, T0);
     const adr = await first<{ id: number }>(env.DB, `SELECT id FROM adrs WHERE org_id = ? AND title = 'One table'`, ORG_A);
-    await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, summary, description, created_at, created_by) VALUES (9901, ?, 'S', '2026-10-30', 'in_progress', '', 'From the description.', ?, 'AndresL230')`, ORG_A, T0);
-    await run(env.DB, `INSERT INTO prompts (org_id, slug, title, description, author, created_at, updated_at) VALUES (?, 'one-card', 'One card', 'Draws one item.', 'AndresL230', ?, ?)`, ORG_A, T0, T0);
+    await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, summary, description, created_at, created_by) VALUES (9901, ?, 'S', '2026-10-30', 'in_progress', '', 'From the description.', ?, 'AnyaL512')`, ORG_A, T0);
+    await run(env.DB, `INSERT INTO prompts (org_id, slug, title, description, author, created_at, updated_at) VALUES (?, 'one-card', 'One card', 'Draws one item.', 'AnyaL512', ?, ?)`, ORG_A, T0, T0);
     const r = await call("POST", `${BASE}/ask/peek`, cookie, { refs: [`ticket:${n}`, `ticket:${bare}`, "pr:901", `decision:${adr!.id}`, "sprint:9901", "prompt:one-card", `person:${ME}`] });
     expect(r.status).toBe(200);
     const [t, b, pr, d, sp, p, person] = r.json.items;
@@ -95,7 +95,7 @@ describe("a repo ref (#186) — the Repo Overview's facts, never a state of Ask'
 describe("\"Wrong?\" and Review's \"Flagged in Ask\"", () => {
   it("records the person's feedback with its detail; the first two reasons flag each cited item with the REASON ONLY", async () => {
     const cookie = await cookieFor(ME);
-    await ingestDocProposal(await tenantCtx("AndresL230"), { slug: "flag-doc", section: "reference", title: "Flag doc", body: "# Flag\n\nbody", change_summary: "new", confidence: "high" }, "AndresL230");
+    await ingestDocProposal(await tenantCtx("AnyaL512"), { slug: "flag-doc", section: "reference", title: "Flag doc", body: "# Flag\n\nbody", change_summary: "new", confidence: "high" }, "AnyaL512");
     const model = fakeModel([
       [{ type: "tool_use", name: "query", input: { q: "flag" } }],
       [{ type: "text", text: `The secret question answer cites [[doc:flag-doc]].${final()}` }],
@@ -114,7 +114,7 @@ describe("\"Wrong?\" and Review's \"Flagged in Ask\"", () => {
     expect(cols).toEqual(["created_at", "id", "item_ref", "org_id", "reason"]);
     expect(await all(env.DB, `SELECT item_ref, reason FROM ask_flags WHERE org_id = ?`, ORG_A)).toEqual([{ item_ref: "doc:flag-doc", reason: "source_wrong" }]);
     // Review shows it — the reason and a count, and nothing of the thread.
-    const review = await call("GET", `${BASE}/proposals`, await cookieFor("AndresL230"));
+    const review = await call("GET", `${BASE}/proposals`, await cookieFor("AnyaL512"));
     expect(review.json.askFlags).toEqual([{ ref: "doc:flag-doc", reason: "source_wrong", count: 1, lastAt: expect.any(String) }]);
     expect(review.text).not.toContain(QUESTION);
     expect(review.text).not.toContain("secret question answer");
@@ -160,7 +160,7 @@ describe("threads", () => {
 
   it("a ⌘J thread records its origin and the item it was opened on, and is listed like any other", async () => {
     const cookie = await cookieFor(ME);
-    const n = await create_ticket(await tenantCtx("AndresL230"), { title: "Panel ticket", body: "", category: "other", priority: "normal", assignees: [] }, "AndresL230");
+    const n = await create_ticket(await tenantCtx("AnyaL512"), { title: "Panel ticket", body: "", category: "other", priority: "normal", assignees: [] }, "AnyaL512");
     const r = await withAsk({ fetchImpl: fakeModel([[{ type: "text", text: `ok${final()}` }]]).fetchImpl }, () => ask(cookie, { text: "What's left?", origin: "panel", context: [`ticket:${n}`] }));
     expect(eventsOf(r.events, "thread")[0]).toMatchObject({ origin: "panel", contextRef: `ticket:${n}` });
     expect((await call("GET", `${BASE}/ask/threads`, cookie)).json.threads[0]).toMatchObject({ origin: "panel", contextRef: `ticket:${n}` });
@@ -168,7 +168,7 @@ describe("threads", () => {
 
   it("/search answers with item cards from Trov's own search — no model call, nothing counted", async () => {
     const cookie = await cookieFor(ME);
-    await create_ticket(await tenantCtx("AndresL230"), { title: "Hosting connections", body: "", category: "other", priority: "normal", assignees: [] }, "AndresL230");
+    await create_ticket(await tenantCtx("AnyaL512"), { title: "Hosting connections", body: "", category: "other", priority: "normal", assignees: [] }, "AnyaL512");
     const model = fakeModel([]);
     const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "hosting", command: "search" }));
     expect(model.sent).toHaveLength(0);
@@ -182,7 +182,7 @@ describe("threads", () => {
 describe("the composer's state and Settings › Trov", () => {
   it("state carries every limit and flag the UI needs, and starters from the person's own work", async () => {
     const cookie = await cookieFor(ME);
-    const n = await create_ticket(await tenantCtx("AndresL230"), { title: "Starter ticket", body: "", category: "other", priority: "high", assignees: [ME] }, "AndresL230");
+    const n = await create_ticket(await tenantCtx("AnyaL512"), { title: "Starter ticket", body: "", category: "other", priority: "high", assignees: [ME] }, "AnyaL512");
     const s = await call("GET", `${BASE}/ask/state`, cookie);
     const state = AskStateSchema.parse(s.json);
     expect(state).toMatchObject({ enabled: true, plan: "enterprise", defaultMode: "smart", autoAllowed: true, attach: { maxFiles: 5, maxBytes: 10 * 1024 * 1024, kinds: ["image", "pdf", "text"] } });
@@ -192,7 +192,7 @@ describe("the composer's state and Settings › Trov", () => {
   });
 
   it("the active sprint's starter says its name short: no trailing aside, cut at a word past 40 characters", async () => {
-    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES (?, 'RAG privacy + correctness (AI redesign #643, phases 0–1)', '2026-11-01', 'in_progress', '2026-10-01T00:00:00Z', 'AndresL230')`, ORG_A);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES (?, 'RAG privacy + correctness (AI redesign #643, phases 0–1)', '2026-11-01', 'in_progress', '2026-10-01T00:00:00Z', 'AnyaL512')`, ORG_A);
     const s = await call("GET", `${BASE}/ask/state`, await cookieFor(ME));
     expect(AskStateSchema.parse(s.json).starters).toContain("What's blocking the RAG privacy + correctness work?");
     expect(starterTopic("Hosting")).toBe("Hosting");

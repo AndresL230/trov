@@ -47,7 +47,7 @@ const unsubscribeHandle = async (m: { text: string }): Promise<string | null> =>
 };
 const UNSUB_LINK = />Unsubscribe<\/a>/;
 
-/** A member of SaplingLearn with a digest address and, when `off`, the flag set. */
+/** A member of Mossgrove with a digest address and, when `off`, the flag set. */
 async function member(handle: string, off: 0 | 1): Promise<string> {
   const email = `${handle}@x.io`;
   await seedPerson(handle, { name: handle, email, unsubscribed: off });
@@ -55,7 +55,7 @@ async function member(handle: string, off: 0 | 1): Promise<string> {
   return email;
 }
 const digestOpts = (delivery = localDelivery(systemCtx())) => ({
-  delivery, origin: ORIGIN, appBase: `${ORIGIN}/saplinglearn`, unsubscribeUrl: (l: string) => unsubscribeUrl(ORIGIN, l, SECRET),
+  delivery, origin: ORIGIN, appBase: `${ORIGIN}/mossgrove`, unsubscribeUrl: (l: string) => unsubscribeUrl(ORIGIN, l, SECRET),
 });
 
 describe("notifications respect the flag and carry the person's unsubscribe link", () => {
@@ -103,7 +103,7 @@ describe("transactional mail goes whatever the flag says, and carries no unsubsc
   it("an invitation to an unsubscribed person's address is still sent, and says why it came", async () => {
     await cookieFor("fay", { member: false, email: "fay@x.io", verified: true, unsubscribed: 1 });
     const admin = await cookieFor(FIXTURE_ADMIN, { name: "Ada Admin" });
-    expect((await call("POST", "/api/o/saplinglearn/invites", admin, { email: "fay@x.io" })).status).toBe(201);
+    expect((await call("POST", "/api/o/mossgrove/invites", admin, { email: "fay@x.io" })).status).toBe(201);
     const [invite] = to(await tenantBodies(), "fay@x.io");
     expect(invite.subject).toContain("invited you to");
     expect(invite.html + invite.text).not.toMatch(/unsubscribe/i);
@@ -122,7 +122,7 @@ describe("transactional mail goes whatever the flag says, and carries no unsubsc
   it("a test send is the admin's own request: it goes to an unsubscribed admin too, with the digest's link", async () => {
     const admin = await cookieFor(FIXTURE_ADMIN, { email: "admin@x.io" });
     await run(env.DB, `UPDATE persons SET email = 'admin@x.io', email_unsubscribed = 1 WHERE handle = ?`, FIXTURE_ADMIN);
-    const res = await call<{ ok: boolean }>("POST", "/api/o/saplinglearn/notifications/test-send", admin, { cadence: "daily", sample: true });
+    const res = await call<{ ok: boolean }>("POST", "/api/o/mossgrove/notifications/test-send", admin, { cadence: "daily", sample: true });
     expect(res.status).toBe(200);
     expect(res.json.ok).toBe(true);
     const [sent] = to(await tenantBodies(), "admin@x.io");
@@ -141,8 +141,8 @@ describe("the headers, as Resend is asked: List-Unsubscribe on notifications onl
     const on = await member("dee", 0);
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, digestOpts(deliveryFor(systemCtx(), resendEnv, { from: PLATFORM_FROM, fetchImpl })));
-    expect((await sendWelcome(resendEnv, systemCtx(), { email: "new@x.io", name: "New", handle: "newbie", orgName: "SaplingLearn", orgSlug: "saplinglearn", origin: ORIGIN, fetchImpl })).status).toBe("sent");
-    expect((await sendInvite(resendEnv, systemCtx(), platformCtx(FIXTURE_ADMIN), { inviteId: 999_999, email: "inv@x.io", inviteeName: null, inviterHandle: FIXTURE_ADMIN, orgName: "SaplingLearn", role: "member", origin: ORIGIN, fetchImpl })).status).toBe("sent");
+    expect((await sendWelcome(resendEnv, systemCtx(), { email: "new@x.io", name: "New", handle: "newbie", orgName: "Mossgrove", orgSlug: "mossgrove", origin: ORIGIN, fetchImpl })).status).toBe("sent");
+    expect((await sendInvite(resendEnv, systemCtx(), platformCtx(FIXTURE_ADMIN), { inviteId: 999_999, email: "inv@x.io", inviteeName: null, inviterHandle: FIXTURE_ADMIN, orgName: "Mossgrove", role: "member", origin: ORIGIN, fetchImpl })).status).toBe("sent");
     expect((await sendGrantNotice(resendEnv, platformCtx(), { grantId: 999_999, email: "grant@x.io", granterHandle: null, planName: "Pro", planDescription: "d", origin: ORIGIN, fetchImpl })).status).toBe("sent");
 
     const of = (address: string) => sent.find((m) => m.to[0] === address)!;
@@ -177,7 +177,7 @@ describe("no rendered email links a web font", () => {
       renderGrantEmail(grant),
       renderGrantEmail({ ...grant, giftDays: 30 }),
       renderGrantEmail({ ...grant, granterName: null, paid: true }),
-      renderSupportEmail({ ...support, reporter: { handle: "meilin", name: "Mei", email: "m@x.io" } }),
+      renderSupportEmail({ ...support, reporter: { handle: "melina", name: "Mei", email: "m@x.io" } }),
       renderSupportEmail({ ...support, reporter: null, contactEmail: "v@x.io" }),
     ];
     for (const m of rendered) {
@@ -190,7 +190,7 @@ describe("no rendered email links a web font", () => {
     await member("dee", 0);
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, digestOpts());
-    await sendWelcome(env as unknown as Env, systemCtx(), { email: "new@x.io", name: "New", handle: "newbie", orgName: "SaplingLearn", orgSlug: "saplinglearn", origin: ORIGIN });
+    await sendWelcome(env as unknown as Env, systemCtx(), { email: "new@x.io", name: "New", handle: "newbie", orgName: "Mossgrove", orgSlug: "mossgrove", origin: ORIGIN });
     await sendGrantNotice(env as unknown as Env, platformCtx(), { grantId: 1, email: "grant@x.io", granterHandle: null, planName: "Pro", planDescription: "d", origin: ORIGIN });
     const mails = [...(await tenantBodies()), ...(await platformBodies())];
     expect(mails.length).toBeGreaterThanOrEqual(3);

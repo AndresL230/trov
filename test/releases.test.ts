@@ -452,7 +452,7 @@ describe("the What's new screen in the app", () => {
   beforeAll(() => setReleasesModule(releasesModule));
   const app = (releaseVersion: string | null, releasePage: "notes" | "patches" = "notes") => render({
     ...initialState(), view: "app", screen: "releases", releaseVersion, releasePage,
-    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], org: "SaplingLearn", admin: false },
+    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], org: "Mossgrove", admin: false },
   } as unknown as ReturnType<typeof initialState>);
 
   it("the index: titled What's new, the featured release and the timeline, the sidebar entry lit, no switch", () => {

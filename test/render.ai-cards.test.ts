@@ -34,12 +34,12 @@ afterAll(() => { vi.useRealTimers(); });
 
 const iso = (msAgo: number): string => new Date(NOW.getTime() - msAgo).toISOString();
 const H = 3_600_000;
-const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "admin" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "admin" as const }], superadmin: false, pending_invites: 0 };
 
 export function app(o: Partial<AppState>): AppState {
   return {
-    ...initialState(), view: "app", me: ME, orgSlug: "saplinglearn",
-    persons: { status: "ok", data: [{ handle: "alice", name: "Alice", color: "moss", avatar_url: null, role: null }, { handle: "andres", name: "Andres", color: "sky", avatar_url: null, role: null }] },
+    ...initialState(), view: "app", me: ME, orgSlug: "mossgrove",
+    persons: { status: "ok", data: [{ handle: "alice", name: "Alice", color: "moss", avatar_url: null, role: null }, { handle: "anya", name: "Anya", color: "sky", avatar_url: null, role: null }] },
     ...o,
   };
 }
@@ -55,21 +55,21 @@ export const ticketDetail = (o: Partial<TicketDetail> = {}): TicketDetail => ({
 
 export const triageRow = (o: Partial<NeedsTriageRow> = {}): NeedsTriageRow => ({
   id: 7, raw: JSON.stringify({ slug: "deploy-checklist", section: "runbooks", title: "Deploy checklist", body: "Before a deploy, run the migrations, then check the health endpoint.", change_summary: "New checklist", confidence: "high" }),
-  reason: "section 'runbooks' is not in the vocabulary", source_author: "andres", resolved: 0, created_at: iso(3 * H),
+  reason: "section 'runbooks' is not in the vocabulary", source_author: "anya", resolved: 0, created_at: iso(3 * H),
   resolved_at: null, resolved_by: null, resolution: null, assigned_ref: null,
   ...o,
 });
 
 export const proposal = (o: Partial<StagedProposal> = {}): StagedProposal => ({
   slug: "auth-flow", version: 3, title: "Auth flow", section: "reference", space: "technical", summary: "Sessions now last 30 days",
-  author: "andres", confidence: "high", status: "staged", change_kind: "edit", low_confidence: 0, base_version: 2, current_version: 2,
+  author: "anya", confidence: "high", status: "staged", change_kind: "edit", low_confidence: 0, base_version: 2, current_version: 2,
   created_at: iso(4 * H), stagedBody: "# Auth flow\n\nA session lasts 30 days.\n", promotedBody: "# Auth flow\n\nA session lasts 7 days.\n", parent_slug: null, import_id: null, import_path: null, import_file_name: null, import_by: null, import_at: null, 
   ...o,
 });
 
 export const adr = (o: Partial<AdrRow> = {}): AdrRow => ({
   id: 5, title: "Use D1 for the search index", context: "Search needs an index.", decision: "Use D1's FTS5.", rationale: "One store.",
-  status: "draft", confidence: "high", created_at: iso(5 * H), created_by: "andres", content_hash: null,
+  status: "draft", confidence: "high", created_at: iso(5 * H), created_by: "anya", content_hash: null,
   ...o,
 });
 

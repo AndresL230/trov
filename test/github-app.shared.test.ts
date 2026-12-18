@@ -134,7 +134,7 @@ describe("the App webhook — routed by repository, to every org that tracks it"
     for (const org of [ORG_A, ORG_B]) {
       const audit = await all<{ actor: string; action: string; detail: string }>(env.DB, `SELECT actor, action, detail FROM org_admin_audit WHERE org_id = ? AND action LIKE 'github.%' ORDER BY id`, org);
       expect(audit.map((r) => [r.actor, r.action])).toEqual([["github-webhook", "github.suspend"], ["github-webhook", "github.uninstall"]]);
-      expect(audit.map((r) => r.detail).join()).not.toMatch(/org_|saplinglearn|acme/); // no row names another org
+      expect(audit.map((r) => r.detail).join()).not.toMatch(/org_|mossgrove|acme/); // no row names another org
     }
   });
 
@@ -175,7 +175,7 @@ describe("Org settings › Repositories — picking from a shared installation",
       { full_name: BETA, private: false, tracked: true, is_primary: true },
       { full_name: "solo/gamma", private: true, tracked: false, is_primary: false },
     ]);
-    expect(JSON.stringify(body)).not.toMatch(/saplinglearn|org_/i);
+    expect(JSON.stringify(body)).not.toMatch(/mossgrove|org_/i);
     expect((await call(admin, "/github/repositories", { slug: "acme", method: "POST", body: { repo_full_name: "Solo/Alpha" } })).status).toBe(201);
     expect((await marks(ORG_B)).map((r) => [r.repo_full_name, r.connection])).toEqual([[ALPHA, "app"], [BETA, "app"]]);
     expect(await marks(ORG_A)).toEqual([{ repo_full_name: ALPHA, connection: "app", lost: 0 }]); // A's is untouched

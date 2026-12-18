@@ -14,7 +14,7 @@ import { aiKindRates } from "../src/platform/usage";
 import { acceptRate } from "@shared/ai-core";
 import type { PlatformUsageResponse } from "@shared/orgs";
 
-const SUPERADMIN = "AndresL230";
+const SUPERADMIN = "AnyaL512";
 
 describe("acceptRate", () => {
   it("is the share of the DECIDED ones, and null when none are", () => {

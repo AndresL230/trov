@@ -180,7 +180,7 @@ describe("robots.txt: AI search and assistants by name, training crawlers behind
 
 describe("the docs' address: /docs and /docs/ are no route, so whoever types either is sent to the first page", () => {
   it("/docs and /docs/ go to the first docs page for anyone — signed in or out, a browser or a fetch, GET or HEAD", async () => {
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     for (const path of ["/docs", "/docs/"]) {
       for (const init of [{}, { headers: { cookie: "session=x" } }, { headers: { cookie } }, { headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8" } }, { headers: { accept: "*/*" } }, { method: "HEAD" }]) {
         const s = site();
@@ -195,11 +195,11 @@ describe("the docs' address: /docs and /docs/ are no route, so whoever types eit
   });
 
   it("an org's docs list is only the org-prefixed route: a fetch there without a session gets its 401, with a hint; signed in, its JSON", async () => {
-    const res = await get("/api/o/saplinglearn/docs", site().env, { headers: { accept: "*/*" } });
+    const res = await get("/api/o/mossgrove/docs", site().env, { headers: { accept: "*/*" } });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "unauthorized", hint: hintAt(apiErrorHint(401, "unauthorized")!, publicOrigin(site().env)) });
-    const cookie = await cookieFor("AndresL230");
-    const signedIn = await get("/api/o/saplinglearn/docs", site().env, { headers: { cookie } });
+    const cookie = await cookieFor("AnyaL512");
+    const signedIn = await get("/api/o/mossgrove/docs", site().env, { headers: { cookie } });
     expect(signedIn.status).toBe(200);
     expect(signedIn.headers.get("content-type")).toContain("application/json");
   });
@@ -219,7 +219,7 @@ describe("`/`: the landing page signed out, the app shell with a session", () =>
   });
 
   it("with a session (or a sign-up in progress, a refused sign-in, or the local DEV_LOGIN) is the app shell — never indexed", async () => {
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     const PUBLIC = "https://trov.test";
     for (const [name, origin, path, init, over] of [
       ["session", PUBLIC, "/", { headers: { cookie } }, {}],
@@ -227,8 +227,8 @@ describe("`/`: the landing page signed out, the app shell with a session", () =>
       ["onboard", PUBLIC, "/", { headers: { cookie: "onboard=sealed" } }, {}],
       ["denied", PUBLIC, "/?denied=1", {}, {}],
       // DEV_LOGIN signs a request in only where `wrangler dev` serves: a loopback http origin (src/auth/dev-signin.ts `devLogin`).
-      ["DEV_LOGIN", "http://localhost:8787", "/", {}, { DEV_LOGIN: "AndresL230" }],
-      ["DEV_LOGIN on 127.0.0.1", "http://127.0.0.1:8787", "/", {}, { DEV_LOGIN: "AndresL230" }],
+      ["DEV_LOGIN", "http://localhost:8787", "/", {}, { DEV_LOGIN: "AnyaL512" }],
+      ["DEV_LOGIN on 127.0.0.1", "http://127.0.0.1:8787", "/", {}, { DEV_LOGIN: "AnyaL512" }],
     ] as const) {
       const s = site(over as Partial<typeof env>);
       const res = await fetchAt(`${origin}${path}`, s.env, init as RequestInit);
@@ -243,11 +243,11 @@ describe("`/`: the landing page signed out, the app shell with a session", () =>
     expect(await (await get("/", s.env, { headers: { cookie: "mysession=1" } })).text()).toBe(LANDING);
     // …and DEV_LOGIN picks nothing on a deployed origin, or beside a live Stripe key: the landing page, indexable
     // on the public host (audit 1203, AUD-T2-01 — the session gate signs nobody in there either).
-    const deployed = site({ DEV_LOGIN: "AndresL230" } as Partial<typeof env>);
+    const deployed = site({ DEV_LOGIN: "AnyaL512" } as Partial<typeof env>);
     const landing = await get("/", deployed.env);
     expect(await landing.text()).toBe(LANDING);
     expect(landing.headers.get("x-robots-tag")).toBeNull();
-    const live = site({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "sk_live_abc" } as Partial<typeof env>);
+    const live = site({ DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "sk_live_abc" } as Partial<typeof env>);
     expect(await (await fetchAt("http://localhost:8787/", live.env)).text()).toBe(LANDING);
   });
 
@@ -349,7 +349,7 @@ describe("an address no route answers is a 404 — a real cookie route is still 
       expect(res.status, `${method} ${path}`).toBe(401);
     }
     // …and signed in, it answers.
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     expect((await get("/api/orgs", site().env, { headers: { cookie } })).status).toBe(200);
   });
 

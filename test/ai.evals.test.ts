@@ -45,14 +45,14 @@ describe("eval: feed.importance (test/ai-evals/feed.importance)", () => {
     const ids = new Map<string, number>();
     for (const c of importanceCases.cases) {
       if (c.kind === "feed") {
-        const r = await run(env.DB, `INSERT INTO feed (org_id, author, summary, brief, body, created_at) VALUES (?, 'andres', ?, ?, ?, ?)`, ORG_A, c.row.summary, c.row.brief, c.row.body, BEFORE);
+        const r = await run(env.DB, `INSERT INTO feed (org_id, author, summary, brief, body, created_at) VALUES (?, 'anya', ?, ?, ?, ?)`, ORG_A, c.row.summary, c.row.brief, c.row.body, BEFORE);
         const id = Number(r.meta.last_row_id);
         ids.set(c.id, id);
         await markRow(ORG_A, "card", `feed:${id}`, BEFORE);
       } else {
         const n = c.row.number!;
         const key = `gh:pr:${n}:merged`;
-        await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES (?, ?, 'pr_merged', ?, 'AndresL230', ?, 'backfill', ?, ?, 'test')`,
+        await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES (?, ?, 'pr_merged', ?, 'AnyaL512', ?, 'backfill', ?, ?, 'test')`,
           ORG_A, key, n, JSON.stringify({ pr: { number: n, title: c.row.title, body: c.row.body, html_url: `https://github.com/AndresL230/trov/pull/${n}`, merged: true } }), BEFORE, BEFORE);
         await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at) VALUES (?, ?, ?, 'excerpt', ?)`, ORG_A, key, n, BEFORE);
         await markRow(ORG_A, "card", `pr:${n}`, BEFORE);
@@ -81,7 +81,7 @@ describe("eval: feed.importance (test/ai-evals/feed.importance)", () => {
 describe("eval: tag.fit on new items (test/ai-evals/tag.fit)", () => {
   it(`replays ${tagFitCases.cases.length} real docs against the six starter tags: no clear non-fit is added or suggested`, async () => {
     expect(tagFitCases.cases.length).toBeGreaterThanOrEqual(15);
-    await setAiEnabled(await tenantCtx("AndresL230"), true);
+    await setAiEnabled(await tenantCtx("AnyaL512"), true);
     for (const c of tagFitCases.cases) {
       await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES (?, ?, 'reference', ?, ?, 1, ?, 'tester')`, ORG_A, c.item.id, c.item.title, c.item.body, BEFORE);
       await markRow(ORG_A, "card", `tagfit:doc:${c.item.id}`, BEFORE);

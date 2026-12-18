@@ -28,21 +28,21 @@ let n = 1;
 async function ticket(o: { status?: string; sprint?: number | null; assignee?: string; title?: string; created?: string; updated?: string; org?: string; source?: "canopy" | "github" } = {}): Promise<number> {
   const id = n++;
   const source = o.source ?? "canopy";
-  await q(`INSERT INTO tickets (id, org_id, number, title, status, requester, sprint_id, created_at, updated_at, source, source_ref) VALUES (?, ?, ?, ?, ?, 'AndresL230', ?, ?, ?, ?, ?)`,
+  await q(`INSERT INTO tickets (id, org_id, number, title, status, requester, sprint_id, created_at, updated_at, source, source_ref) VALUES (?, ?, ?, ?, ?, 'AnyaL512', ?, ?, ?, ?, ?)`,
     id, o.org ?? ORG, id, o.title ?? `Ticket ${id}`, o.status ?? "submitted", o.sprint ?? null, o.created ?? "2026-10-01T00:00:00.000Z", o.updated ?? "2026-10-01T00:00:00.000Z",
     source, source === "github" ? `acme/app#${id}` : null);
   if (o.assignee) await q(`INSERT INTO ticket_assignees (org_id, ticket_id, login) VALUES (?, ?, ?)`, o.org ?? ORG, id, o.assignee);
   return id;
 }
-const done = (ticketId: number, at: string, actor = "AndresL230", org = ORG) =>
+const done = (ticketId: number, at: string, actor = "AnyaL512", org = ORG) =>
   q(`INSERT INTO ticket_events (org_id, ticket_id, actor, from_status, to_status, created_at) VALUES (?, ?, ?, 'in_progress', 'done', ?)`, org, ticketId, actor, at);
-const handoff = (claimedAt: string | null, by = "meilin", org = ORG) =>
-  q(`INSERT INTO handoffs (org_id, number, sender, recipient, status, body, created_at, claimed_at, claimed_by, expires_at) VALUES (?, ?, 'AndresL230', 'meilin', ?, 'Do the thing', '2026-10-10T00:00:00.000Z', ?, ?, '2026-12-01T00:00:00.000Z')`,
+const handoff = (claimedAt: string | null, by = "melina", org = ORG) =>
+  q(`INSERT INTO handoffs (org_id, number, sender, recipient, status, body, created_at, claimed_at, claimed_by, expires_at) VALUES (?, ?, 'AnyaL512', 'melina', ?, 'Do the thing', '2026-10-10T00:00:00.000Z', ?, ?, '2026-12-01T00:00:00.000Z')`,
     org, n++, claimedAt ? "claimed" : "pending", claimedAt, claimedAt ? by : null);
 const feed = (author: string, at: string, origin: "agent" | "ai" = "agent", summary = "Shipped: a thing") =>
   q(`INSERT INTO feed (org_id, author, summary, created_at, origin) VALUES (?, ?, ?, ?, ?)`, ORG, author, summary, at, origin);
 const docRow = (slug: string) => q(`INSERT INTO docs (org_id, slug, section, title, body) VALUES (?, ?, 'reference', ?, 'b')`, ORG, slug, slug);
-const promoted = async (at: string, slug = `d${n++}`) => (await docRow(slug), q(`INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by, promoted_at) VALUES (?, ?, 1, 'b', 'promoted', ?, 'AndresL230', ?)`, ORG, slug, at, at));
+const promoted = async (at: string, slug = `d${n++}`) => (await docRow(slug), q(`INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by, promoted_at) VALUES (?, ?, 1, 'b', 'promoted', ?, 'AnyaL512', ?)`, ORG, slug, at, at));
 const timed = (at: string | null) => q(`UPDATE orgs SET promotions_timed_at = ? WHERE id = ?`, at, ORG);
 
 describe("homeData", () => {
@@ -56,7 +56,7 @@ describe("homeData", () => {
     await handoff("2026-10-16T12:00:00.000Z");
     await handoff(null); // pending: not claimed
     await promoted("2026-10-17T01:00:00.000Z");
-    await feed("meilin", "2026-10-17T08:00:00.000Z");
+    await feed("melina", "2026-10-17T08:00:00.000Z");
     await feed("trov", "2026-10-17T08:00:00.000Z", "ai"); // Trov's digest is not a session
     const h = await homeData(systemCtx(), { now: NOW });
     expect(h.days).toHaveLength(HOME_DAYS);
@@ -103,27 +103,27 @@ describe("homeData", () => {
   });
 
   it("the team: every member, what each is on (a ticket in progress first, else their newest entry) and when they were last seen", async () => {
-    await ticket({ status: "in_progress", assignee: "meilin", title: "Write the onboarding copy", updated: "2026-10-16T00:00:00.000Z" });
-    await ticket({ status: "submitted", assignee: "sanaok", title: "Not started" });
-    await feed("sanaok", "2026-10-15T08:00:00.000Z", "agent", "Decision: **Pricing** copy moves to the site");
-    await feed("sanaok", "2026-10-14T08:00:00.000Z", "agent", "Older entry");
+    await ticket({ status: "in_progress", assignee: "melina", title: "Write the onboarding copy", updated: "2026-10-16T00:00:00.000Z" });
+    await ticket({ status: "submitted", assignee: "sanneo", title: "Not started" });
+    await feed("sanneo", "2026-10-15T08:00:00.000Z", "agent", "Decision: **Pricing** copy moves to the site");
+    await feed("sanneo", "2026-10-14T08:00:00.000Z", "agent", "Older entry");
     const h = await homeData(systemCtx(), { now: NOW });
     const by = new Map(h.team.map((t) => [t.handle, t]));
-    expect([...by.keys()]).toContain("AndresL230");
+    expect([...by.keys()]).toContain("AnyaL512");
     expect(by.has("trov")).toBe(false); // reserved handles are not members
-    expect(by.get("meilin")?.on).toMatch(/^#\d+ Write the onboarding copy$/);
-    expect(by.get("sanaok")?.on).toBe("Decision: Pricing copy moves to the site");
-    expect(by.get("sanaok")?.at).toBe("2026-10-15T08:00:00.000Z");
-    expect(by.get("AndresL230")?.at).toBeNull();
+    expect(by.get("melina")?.on).toMatch(/^#\d+ Write the onboarding copy$/);
+    expect(by.get("sanneo")?.on).toBe("Decision: Pricing copy moves to the site");
+    expect(by.get("sanneo")?.at).toBe("2026-10-15T08:00:00.000Z");
+    expect(by.get("AnyaL512")?.at).toBeNull();
   });
 
   it("repositories with their last push (a push with no repository named is the primary's), backlog and Triage", async () => {
-    await q(`INSERT INTO org_repos (org_id, repo_full_name, is_primary, created_at, created_by) VALUES (?, 'acme/app', 1, '2026-10-01', 'AndresL230'), (?, 'acme/docs', 0, '2026-10-01', 'AndresL230')`, ORG, ORG);
+    await q(`INSERT INTO org_repos (org_id, repo_full_name, is_primary, created_at, created_by) VALUES (?, 'acme/app', 1, '2026-10-01', 'AnyaL512'), (?, 'acme/docs', 0, '2026-10-01', 'AnyaL512')`, ORG, ORG);
     await q(`INSERT INTO repo_events (org_id, repo, semantic_key, kind, raw, provenance, occurred_at, recorded_at) VALUES (?, '', 'p1', 'push', '{}', 'webhook', '2026-10-17T10:00:00.000Z', '2026-10-17T10:00:00.000Z')`, ORG);
     await ticket({ status: "in_progress", sprint: null });
     await ticket({ status: "done", sprint: null }); // closed: not backlog
     await ticket({ status: "submitted", created: "2026-10-02T00:00:00.000Z" });
-    await ticket({ status: "submitted", assignee: "meilin" }); // assigned: not waiting in Triage
+    await ticket({ status: "submitted", assignee: "melina" }); // assigned: not waiting in Triage
     await ticket({ status: "submitted", source: "github", sprint: 1 }); // mirrored: triaged on GitHub (UNPICKED_TICKET_SQL)
     await ticket({ status: "in_progress", sprint: 1 }); // unassigned, but out of Triage: picked up
     const h = await homeData(systemCtx(), { now: NOW });
@@ -137,8 +137,8 @@ describe("homeData", () => {
 
   it("reads only its own organization", async () => {
     const a = await ticket({ org: "org_b", status: "done" });
-    await done(a, "2026-10-17T09:00:00.000Z", "AndresL230", "org_b");
-    await handoff("2026-10-17T09:00:00.000Z", "meilin", "org_b");
+    await done(a, "2026-10-17T09:00:00.000Z", "AnyaL512", "org_b");
+    await handoff("2026-10-17T09:00:00.000Z", "melina", "org_b");
     const h = await homeData(systemCtx(), { now: NOW });
     expect(homeSum(h.days, "tickets", 7)).toBe(0);
     expect(homeSum(h.days, "handoffs", 7)).toBe(0);
@@ -149,8 +149,8 @@ describe("homeData", () => {
 describe("promote_doc times the promotion (0077_home)", () => {
   it("sets promoted_at when a staged version is promoted", async () => {
     await docRow("timed");
-    await q(`INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES (?, 'timed', 1, 'body', 'staged', '2026-10-01T00:00:00.000Z', 'AndresL230')`, ORG);
-    await promote_doc(systemCtx(), "timed", 1, "AndresL230");
+    await q(`INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES (?, 'timed', 1, 'body', 'staged', '2026-10-01T00:00:00.000Z', 'AnyaL512')`, ORG);
+    await promote_doc(systemCtx(), "timed", 1, "AnyaL512");
     const row = await env.DB.prepare(`SELECT status, promoted_at FROM doc_versions WHERE org_id = ? AND slug = 'timed'`).bind(ORG).first<{ status: string; promoted_at: string | null }>();
     expect(row?.status).toBe("promoted");
     expect(row?.promoted_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
@@ -159,29 +159,29 @@ describe("promote_doc times the promotion (0077_home)", () => {
 
 describe("GET /api/o/:slug/home", () => {
   it("needs a session", async () => {
-    expect((await app.request("/api/o/saplinglearn/home", {}, env)).status).toBe(401);
+    expect((await app.request("/api/o/mossgrove/home", {}, env)).status).toBe(401);
   });
 
   it("returns Home's shape for the signed-in member's org", async () => {
-    const res = await app.request("/api/o/saplinglearn/home?tz=-240", { headers: { cookie: await cookieFor("meilin") } }, env);
+    const res = await app.request("/api/o/mossgrove/home?tz=-240", { headers: { cookie: await cookieFor("melina") } }, env);
     expect(res.status).toBe(200);
     const body = await res.json() as HomeData;
     expect(body.days).toHaveLength(HOME_DAYS);
     expect(body).toMatchObject({ backlog: 0, triage: { count: 0, oldest: null }, repos: [] });
-    expect(body.team.map((t) => t.handle)).toContain("meilin");
+    expect(body.team.map((t) => t.handle)).toContain("melina");
   });
 
   it("refuses a bad tz with a 400 { error }", async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     for (const tz of ["900", "1.5", "x", "-841"]) {
-      const res = await app.request(`/api/o/saplinglearn/home?tz=${tz}`, { headers: { cookie } }, env);
+      const res = await app.request(`/api/o/mossgrove/home?tz=${tz}`, { headers: { cookie } }, env);
       expect(res.status, tz).toBe(400);
       expect(((await res.json()) as { error: string }).error).toBeTruthy();
     }
   });
 
   it("a failed read is a 503 { error }, never a 500", async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     const realPrepare = env.DB.prepare.bind(env.DB);
     const DB = new Proxy(env.DB, {
       get(target, prop) {
@@ -190,7 +190,7 @@ describe("GET /api/o/:slug/home", () => {
         return typeof v === "function" ? v.bind(target) : v;
       },
     });
-    const res = await app.request("/api/o/saplinglearn/home", { headers: { cookie } }, { ...env, DB });
+    const res = await app.request("/api/o/mossgrove/home", { headers: { cookie } }, { ...env, DB });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "Couldn't read Home" });
   });

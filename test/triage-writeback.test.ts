@@ -8,8 +8,8 @@ import { ingestDocProposal } from "../src/consumer";
 import { propose_doc_update, promote_doc, stage_adr, ratify_adr, route_triage } from "../src/tools/writes";
 import { cookieFor as authedCookie } from "./helpers/persons";
 
-// Every org route answers only under its slug; the suite's people are in SaplingLearn.
-const BASE = "/api/o/saplinglearn";
+// Every org route answers only under its slug; the suite's people are in Mossgrove.
+const BASE = "/api/o/mossgrove";
 const post = (path: string, cookie: string, body?: unknown) =>
   app.request(
     BASE + path,
@@ -24,13 +24,13 @@ const docBase = { section: "reference", change_summary: "s", confidence: "high" 
 // ── GET /proposals: server-joined queue ───────────────────────────────────────
 describe("GET /proposals", () => {
   it("returns staged versions newer than the live doc, joined with both bodies + reconciler metadata", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     // v1 promoted (live), v2 staged as a one-line edit on top (changed/max < 0.5).
     const v1Body = Array.from({ length: 10 }, (_, i) => `line ${i}`).join("\n");
     const v2Body = v1Body.replace("line 5", "line FIVE");
-    await ingestDocProposal(systemCtx(), { ...docBase, slug: "architecture", title: "Architecture", body: v1Body }, "andres");
-    await promote_doc(systemCtx(), "architecture", 1, "andres");
-    await ingestDocProposal(systemCtx(), { ...docBase, slug: "architecture", body: v2Body }, "andres");
+    await ingestDocProposal(systemCtx(), { ...docBase, slug: "architecture", title: "Architecture", body: v1Body }, "anya");
+    await promote_doc(systemCtx(), "architecture", 1, "anya");
+    await ingestDocProposal(systemCtx(), { ...docBase, slug: "architecture", body: v2Body }, "anya");
 
     const { proposals } = await getJson<{ proposals: Array<Record<string, unknown>> }>("/proposals", cookie);
     expect(proposals.length).toBe(1);
@@ -55,8 +55,8 @@ describe("GET /proposals", () => {
 // ── reject doc version ────────────────────────────────────────────────────────
 describe("POST /doc/:slug/reject", () => {
   it("flips a staged version to 'rejected', drops it from /proposals, and never deletes it", async () => {
-    const cookie = await authedCookie("andres");
-    await propose_doc_update(systemCtx(), { ...docBase, slug: "spec", title: "Spec", body: "# draft" }, "andres");
+    const cookie = await authedCookie("anya");
+    await propose_doc_update(systemCtx(), { ...docBase, slug: "spec", title: "Spec", body: "# draft" }, "anya");
 
     let proposals = (await getJson<{ proposals: unknown[] }>("/proposals", cookie)).proposals;
     expect(proposals.length).toBe(1);
@@ -76,8 +76,8 @@ describe("POST /doc/:slug/reject", () => {
   });
 
   it("double-reject is idempotent-safe (no error, still rejected)", async () => {
-    const cookie = await authedCookie("andres");
-    await propose_doc_update(systemCtx(), { ...docBase, slug: "idem", title: "Idem", body: "x" }, "andres");
+    const cookie = await authedCookie("anya");
+    await propose_doc_update(systemCtx(), { ...docBase, slug: "idem", title: "Idem", body: "x" }, "anya");
     expect((await post("/doc/idem/reject", cookie, { version: 1 })).status).toBe(200);
     const second = await post("/doc/idem/reject", cookie, { version: 1 });
     expect(second.status).toBe(200);
@@ -87,7 +87,7 @@ describe("POST /doc/:slug/reject", () => {
   });
 
   it("returns 401 without a session cookie (and does not mutate)", async () => {
-    await propose_doc_update(systemCtx(), { ...docBase, slug: "guarded", title: "G", body: "x" }, "andres");
+    await propose_doc_update(systemCtx(), { ...docBase, slug: "guarded", title: "G", body: "x" }, "anya");
     const res = await app.request(BASE + "/doc/guarded/reject", { method: "POST" }, env);
     expect(res.status).toBe(401);
     const v = await first<DocVersionRow>(env.DB, `SELECT * FROM doc_versions WHERE slug = 'guarded' AND version = 1`);
@@ -98,8 +98,8 @@ describe("POST /doc/:slug/reject", () => {
 // ── reject adr ────────────────────────────────────────────────────────────────
 describe("POST /adr/:id/reject", () => {
   it("flips a draft to 'rejected', drops it from the decisions queue, and never deletes it", async () => {
-    const cookie = await authedCookie("andres");
-    const id = await stage_adr(systemCtx(), { title: "Use X", context: "c", decision: "d", rationale: "r", confidence: "high" }, "andres");
+    const cookie = await authedCookie("anya");
+    const id = await stage_adr(systemCtx(), { title: "Use X", context: "c", decision: "d", rationale: "r", confidence: "high" }, "anya");
 
     let drafts = (await getJson<{ adrs: unknown[] }>("/adrs?status=draft", cookie)).adrs;
     expect(drafts.length).toBe(1);
@@ -116,12 +116,12 @@ describe("POST /adr/:id/reject", () => {
   });
 
   it("double-reject is idempotent-safe; cannot reject a ratified decision", async () => {
-    const cookie = await authedCookie("andres");
-    const id = await stage_adr(systemCtx(), { title: "T", context: "c", decision: "d", rationale: "r", confidence: "high" }, "andres");
+    const cookie = await authedCookie("anya");
+    const id = await stage_adr(systemCtx(), { title: "T", context: "c", decision: "d", rationale: "r", confidence: "high" }, "anya");
     expect((await post(`/adr/${id}/reject`, cookie)).status).toBe(200);
     expect((await post(`/adr/${id}/reject`, cookie)).status).toBe(200); // idempotent
 
-    const ratifiedId = await stage_adr(systemCtx(), { title: "R", context: "c", decision: "d", rationale: "r", confidence: "high" }, "andres");
+    const ratifiedId = await stage_adr(systemCtx(), { title: "R", context: "c", decision: "d", rationale: "r", confidence: "high" }, "anya");
     await ratify_adr(systemCtx(), ratifiedId);
     const res = await post(`/adr/${ratifiedId}/reject`, cookie);
     expect(res.status).toBe(400); // a ratified decision is not rejectable
@@ -130,7 +130,7 @@ describe("POST /adr/:id/reject", () => {
 
 describe("POST /needs-triage/:id/discard", () => {
   it("resolves the item (audit cols set), drops it from /needs-triage, and never deletes it", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     const id = await route_triage(systemCtx(), { raw: "some free text", reason: "out of vocab" });
 
     let items = (await getJson<{ items: unknown[] }>("/needs-triage", cookie)).items;
@@ -146,12 +146,12 @@ describe("POST /needs-triage/:id/discard", () => {
     const row = await first<NeedsTriageRow>(env.DB, `SELECT * FROM needs_triage WHERE id = ?`, id);
     expect(row?.resolved).toBe(1);
     expect(row?.resolution).toBe("discarded");
-    expect(row?.resolved_by).toBe("andres");
+    expect(row?.resolved_by).toBe("anya");
     expect(row?.resolved_at).toBeTruthy();
   });
 
   it("double-discard is idempotent-safe", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     const id = await route_triage(systemCtx(), { raw: "x", reason: "y" });
     expect((await post(`/needs-triage/${id}/discard`, cookie)).status).toBe(200);
     expect((await post(`/needs-triage/${id}/discard`, cookie)).status).toBe(200);
@@ -162,7 +162,7 @@ describe("POST /needs-triage/:id/discard", () => {
 
 describe("POST /needs-triage/:id/restore (Unplaced's Undo)", () => {
   it("puts a discarded item back exactly as it was; a placed one is 409, an unknown id 404, another org's 404", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     const id = await route_triage(systemCtx(), { raw: "loose", reason: "agent unsure", source_author: "agent-x" });
     expect((await post(`/needs-triage/${id}/discard`, cookie)).status).toBe(200);
     const res = await post(`/needs-triage/${id}/restore`, cookie);
@@ -192,7 +192,7 @@ describe("POST /needs-triage/:id/assign", () => {
   const held = (raw: Record<string, unknown>, reason: string) => route_triage(systemCtx(), { raw, reason, source_author: "agent-x" });
 
   it("materializes a REAL doc through the gate AND resolves with assigned_ref (out-of-vocab section, human supplies one)", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     const id = await held({ slug: "orphan", section: "made-up-section", title: "Orphan", body: "hello world", change_summary: "s", confidence: "high" }, "out-of-vocab section: made-up-section");
 
     const res = await post(`/needs-triage/${id}/assign`, cookie, { type: "doc", section: "reference" });
@@ -204,7 +204,7 @@ describe("POST /needs-triage/:id/assign", () => {
     const v = await first<DocVersionRow>(env.DB, `SELECT * FROM doc_versions WHERE slug = 'orphan'`);
     expect(v?.status).toBe("staged");
     expect(v?.change_kind).toBe("new");
-    expect(v?.created_by).toBe("andres"); // author = the authenticated principal, not the agent
+    expect(v?.created_by).toBe("anya"); // author = the authenticated principal, not the agent
 
     // The triage item is resolved (and not deleted).
     const row = await first<NeedsTriageRow>(env.DB, `SELECT * FROM needs_triage WHERE id = ?`, id);
@@ -214,7 +214,7 @@ describe("POST /needs-triage/:id/assign", () => {
   });
 
   it("a low-confidence-new doc assigns successfully (the human's assignment vouches for it)", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     const id = await held({ slug: "shy", section: "reference", body: "tentative", change_summary: "s", confidence: "low" }, "low confidence doc proposal");
 
     const res = await post(`/needs-triage/${id}/assign`, cookie, { type: "doc" }); // no section override; uses raw's valid one
@@ -224,7 +224,7 @@ describe("POST /needs-triage/:id/assign", () => {
   });
 
   it("double-assign is idempotent-safe: no second version is materialized", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     const id = await held({ slug: "twice", section: "bogus", body: "b", change_summary: "s", confidence: "high" }, "out-of-vocab section: bogus");
 
     expect((await post(`/needs-triage/${id}/assign`, cookie, { type: "doc", section: "reference" })).status).toBe(200);
@@ -234,7 +234,7 @@ describe("POST /needs-triage/:id/assign", () => {
   });
 
   it("refuses (400) to place a doc with no valid section, leaving no stray triage row and no doc", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     const id = await held({ slug: "nope", section: "still-bogus", body: "b", change_summary: "s", confidence: "high" }, "out-of-vocab section: still-bogus");
     const before = await all<NeedsTriageRow>(env.DB, `SELECT * FROM needs_triage`);
 
@@ -248,7 +248,7 @@ describe("POST /needs-triage/:id/assign", () => {
   });
 
   it("a placement the gate REFUSES (an archived space, an archived page) answers the person 400 with the reason; nothing resolved", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     await env.DB.prepare(`UPDATE doc_spaces SET archived_at = 't' WHERE org_id = ? AND slug = 'design'`).bind(ORG_A).run();
     const id = await held({ slug: "in-design", section: "reference", body: "b", change_summary: "s", confidence: "high" }, "unknown space: x");
     const res = await post(`/needs-triage/${id}/assign`, cookie, { type: "doc", space: "design" });
@@ -267,7 +267,7 @@ describe("POST /needs-triage/:id/assign", () => {
   });
 
   it("assign on an already-discarded item reports resolution:'discarded', not 'assigned'", async () => {
-    const cookie = await authedCookie("andres");
+    const cookie = await authedCookie("anya");
     // Triage a free-form item (cannot be placed via assign — but first we discard it).
     const id = await route_triage(systemCtx(), { raw: "some free text", reason: "out of vocab" });
 

@@ -80,7 +80,7 @@ describe("ChatGPT (an app in developer mode)", () => {
       code_challenge_method: "S256", state: "gpt-state", scope: "mcp", resource: RESOURCE,
     });
     const cookie = await cookieFor("gpt-user");
-    const { page, location } = await consent(`${meta.authorization_endpoint}?${q}`, cookie, { mode: "manual", org: ["saplinglearn", "acme"], current: "acme" });
+    const { page, location } = await consent(`${meta.authorization_endpoint}?${q}`, cookie, { mode: "manual", org: ["mossgrove", "acme"], current: "acme" });
     // A chat is in no repository: with two organizations, Manual is preselected all the same.
     expect(page).toContain("ChatGPT");
     expect(page).toMatch(/name="mode" value="manual" form="consent" checked/);

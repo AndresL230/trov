@@ -8,7 +8,7 @@
 //
 //   --persist-to <dir>  the local D1 state directory, passed to `wrangler d1 execute --local` (default: wrangler's
 //                       own, the `.wrangler/state` that `npm run dev` reads)
-//   --no-base           leave out the dev seed (fixtures/dev/*: SaplingLearn's content) and seed only the test fixtures
+//   --no-base           leave out the dev seed (fixtures/dev/*: Mossgrove's content) and seed only the test fixtures
 //   --list              print the sections and the fixtures, touch nothing
 //
 // IDEMPOTENT: every run starts from the canonical reset (scripts/seed/reset.mjs), then the dev seed, then the test
@@ -20,9 +20,9 @@
 // and the branch, and the rest still seeds — run it on `ai/screens` now and again after each merge.
 //
 // AFTER IT (default local state only — that seed has no --persist-to): `node scripts/seed/repo-setups.mjs` (PR #186,
-// on main) gives Repo › Overview real RepoFacts — sapling-live (org_saplinglearn, ≈ scenario A), new-org-found
+// on main) gives Repo › Overview real RepoFacts — mossgrove-live (org_saplinglearn, ≈ scenario A), new-org-found
 // (org_b, scenario L) and unseen-org (org_test_unseen, scenario M). The `repo-facts` section below puts Trov's State on
-// sapling-live's repository. Run this seed first: it resets everything, repo-setups only adds.
+// mossgrove-live's repository. Run this seed first: it resets everything, repo-setups only adds.
 //
 // SIGNING IN AS A FIXTURE PERSON. Every test person has a session row `test-session-<handle>`. With DEV_LOGIN UNSET
 // in .dev.vars (it overrides every cookie), print the cookie with `node scripts/dev-cookie.mjs test-session-<handle>`
@@ -148,7 +148,7 @@ export const SECTIONS = [
     needs: { org_insights: ["json"] } },
   { id: "phase-e-emails", title: "Phase E: \"Only when something needs me\" and the weekly \"This week\" highlights", branch: "ai/phase-e-emails", migration: "0067_digest_email",
     needs: { notification_person_prefs: ["only_when_needed"], digest_highlights: ["highlights_json"] } },
-  { id: "repo-facts", title: "Repo › Overview after PR #186 (RepoFacts): Trov's State over SaplingLearn/sapling — then run scripts/seed/repo-setups.mjs (scenarios sapling-live / new-org-found / unseen-org)", branch: "main (#186, 0070_repo_apps) + ai/phase-d-digests (0062_repo_state)", migration: "0070_repo_apps + 0062_repo_state",
+  { id: "repo-facts", title: "Repo › Overview after PR #186 (RepoFacts): Trov's State over Mossgrove/mossgrove — then run scripts/seed/repo-setups.mjs (scenarios mossgrove-live / new-org-found / unseen-org)", branch: "main (#186, 0070_repo_apps) + ai/phase-d-digests (0062_repo_state)", migration: "0070_repo_apps + 0062_repo_state",
     needs: { repo_apps: ["key", "kind"], repo_state: ["state_json"] } },
 ];
 
@@ -202,7 +202,7 @@ function contentFor(o, c, s, { rich }) {
     [5, "test-Netlify deploy preview is failing", "bug", "high", "done", [member], 1, "Fixed by the redirect change."],
     [6, "test-Add a dark mode to the docs reader", "request", "normal", "done", [member2], 1, "Done in the reader."],
     [7, "test-Export tickets to CSV", "request", "normal", "submitted", [], null, "A CSV export of the queue."],
-    [8, "test-Give the support team access to Review", "access", "normal", "submitted", [], null, "Sana's team needs to read Review."],
+    [8, "test-Give the support team access to Review", "access", "normal", "submitted", [], null, "Sanne's team needs to read Review."],
     [9, "test-Rate limit the public search", "request", "high", "submitted", [], null, "Search gets hammered by bots."],
     [10, "test-Show sprint burn-down on the Roadmap", "request", "low", "in_progress", [owner], null, "A small chart per sprint."],
     [11, "test-Typo on the pricing page", "bug", "low", "submitted", [], null, "\"recieve\" on /pricing."],
@@ -749,13 +749,13 @@ function buildPhaseE(c, s) {
   fixture("phase-e-emails", "week-highlights-none", "org-free: no highlights row (the weekly shows the numbers line only)", [`SELECT COUNT(*) AS n FROM orgs WHERE id = '${free.id}'`, 1]);
 }
 
-/** Trov's State on the repository #186's repo-setups seed fills with RepoFacts (sapling-live ≈ scenario A: a Worker and
+/** Trov's State on the repository #186's repo-setups seed fills with RepoFacts (mossgrove-live ≈ scenario A: a Worker and
  *  a Service, Staging + Production, a failed Production deploy). Needs the dev seed (org_saplinglearn); the RepoFacts
  *  rows themselves come from `node scripts/seed/repo-setups.mjs`, run AFTER this seed (default local state only). */
 function buildRepoFacts(c, s, { base }) {
   if (!base) return;
   const SAP = "org_saplinglearn";
-  const repo = "SaplingLearn/sapling";
+  const repo = "Mossgrove/mossgrove";
   const json = {
     headline: "test- Production backend's last deploy failed; Staging is ahead of Production by one change.",
     shipped: [{ text: "test- The redirect fix reached Staging.", cites: [{ ref: "pr:162", label: "#162", href: `https://github.com/${repo}/pull/162` }] }],
@@ -764,7 +764,7 @@ function buildRepoFacts(c, s, { base }) {
   };
   s.push(`DELETE FROM repo_state WHERE org_id = '${SAP}' AND repo = '${repo}'`);
   s.push(insert("repo_state", { org_id: SAP, repo, version: 1, generated_at: c.ago(40), basis_until: c.ago(40), model: "claude-haiku-5-5", prompt_version: "state-1", event_count: 9, state_json: json }));
-  fixture("repo-facts", "repo-state-over-repofacts", "org_saplinglearn / SaplingLearn/sapling: a State whose attention line cites a deploy by its PART LABEL (\"Production backend\"); run scripts/seed/repo-setups.mjs after for the Overview's RepoFacts (scenario A shape: R6 environment cards)",
+  fixture("repo-facts", "repo-state-over-repofacts", "org_saplinglearn / Mossgrove/mossgrove: a State whose attention line cites a deploy by its PART LABEL (\"Production backend\"); run scripts/seed/repo-setups.mjs after for the Overview's RepoFacts (scenario A shape: R6 environment cards)",
     [`SELECT COUNT(*) AS n FROM repo_state WHERE org_id = '${SAP}'`, 1]);
 }
 

@@ -63,7 +63,7 @@ describe("Platform › delete an account", () => {
     await exec(`INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES (?, 'gone-soon', 'hello', 'b', '[]', ?)`, ORG_A, T);
     const cookie = await root();
     const preview = await call<AccountDeletionPreview>("GET", "/api/platform/persons/gone-soon/deletion", cookie);
-    expect(preview.json).toMatchObject({ handle: "gone-soon", blockers: [], leaves: [{ slug: "saplinglearn", role: "member" }], confirm: "gone-soon" });
+    expect(preview.json).toMatchObject({ handle: "gone-soon", blockers: [], leaves: [{ slug: "mossgrove", role: "member" }], confirm: "gone-soon" });
     expect((await call("POST", "/api/platform/persons/gone-soon/delete", cookie, { confirm: "gone" })).status).toBe(400);
     const res = await call<{ ok: boolean; orgs_deleted: string[] }>("POST", "/api/platform/persons/gone-soon/delete", cookie, { confirm: "gone-soon" });
     expect(res).toEqual({ status: 200, json: { ok: true, orgs_deleted: [] } });

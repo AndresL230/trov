@@ -30,7 +30,7 @@ import { useAiKey, withoutAiKey } from "./helpers/ai-key";
 useAiKey();
 
 const REPO = "AndresL230/trov";
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const ctx = () => systemCtx(ORG_A);
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 const cite = { ref: "pr:12", label: "#12", href: null };
@@ -91,7 +91,7 @@ async function surfaces(sprint: number, ticket: number) {
 const NOTHING = { brief: null, state: undefined, themes: undefined, notes: [], oneNote: 0, drift: null, roadmap: 0, cards: 0 };
 
 async function post(path: string, cookie: string, body: unknown = {}): Promise<{ status: number; json: { error?: string } }> {
-  const res = await app.request(`/api/o/saplinglearn${path}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env as unknown as Env);
+  const res = await app.request(`/api/o/mossgrove${path}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env as unknown as Env);
   return { status: res.status, json: (await res.json()) as { error?: string } };
 }
 
@@ -124,7 +124,7 @@ describe("THE read rule: no key reads exactly like the switch off", () => {
     await run(env.DB, `UPDATE org_repos SET is_primary = 0 WHERE org_id = ?`, ORG_A);
     await addOrgRepo(REPO);
     const cookie = await cookieFor(ME);
-    const get = async (p: string) => (await (await app.request(`/api/o/saplinglearn${p}`, { headers: { cookie } }, env as unknown as Env)).json()) as Record<string, unknown>;
+    const get = async (p: string) => (await (await app.request(`/api/o/mossgrove${p}`, { headers: { cookie } }, env as unknown as Env)).json()) as Record<string, unknown>;
     const keyed = { roadmap: await get("/roadmap"), ticket: await get(`/tickets/${ids.ticket}`), me: await get("/me/dashboard") };
     expect(keyed.roadmap).toHaveProperty("drift");
     expect(keyed.roadmap).toHaveProperty("suggestions");
@@ -186,7 +186,7 @@ describe("LOCAL_AI_PREVIEW honours the switch and the key (Q13): the off state c
   const LOCAL = "http://localhost:8787";
   const preview = (): Env => ({ ...(env as unknown as Env), LOCAL_AI_PREVIEW: "ready" });
   async function read(path: string, e: Env): Promise<Record<string, unknown>> {
-    const res = await app.request(`${LOCAL}/api/o/saplinglearn${path}`, { headers: { cookie: await cookieFor(ME) } }, e);
+    const res = await app.request(`${LOCAL}/api/o/mossgrove${path}`, { headers: { cookie: await cookieFor(ME) } }, e);
     return (await res.json()) as Record<string, unknown>;
   }
   const trovRows = (feed: unknown) => (feed as { ai?: unknown }[]).filter((r) => r.ai);

@@ -25,7 +25,7 @@ import { dirtyRow, keyedEnv, markRow } from "./helpers/ai-pass";
 // a mark later than the pass's `now` is not due yet.
 const NOW = new Date(Math.max(Date.parse("2026-10-15T12:40:00.000Z"), Date.now() + 60 * 60_000));
 const BEFORE = "2026-10-15T12:00:00.000Z";
-const OWNER = "AndresL230";
+const OWNER = "AnyaL512";
 
 interface Sent { state: string; questions: Record<string, { type: string; instructions: string; criteria: Record<string, string> }> }
 type Answer = { choice: string; confidence: number } | { status: number } | { raw: unknown };
@@ -228,11 +228,11 @@ describe("feed.importance on the reads: absent when unknown", () => {
     await run(env.DB, `UPDATE feed SET importance = 'breaking' WHERE org_id = ? AND id = ?`, ORG_A, id);
     const cookie = await cookieFor(OWNER);
     const body = { itemType: "importance", itemRef: aiItemRef.importance(id), kind: "feed.importance", model: null, promptVersion: null };
-    const res = await app.request(`https://trov.dev/api/o/saplinglearn${AI_ROUTES.feedback}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env as unknown as Env);
+    const res = await app.request(`https://trov.dev/api/o/mossgrove${AI_ROUTES.feedback}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env as unknown as Env);
     expect(res.status).toBe(200);
     expect(await all(env.DB, `SELECT handle, item_type, item_ref, kind FROM ai_feedback WHERE org_id = ?`, ORG_A)).toEqual([{ handle: OWNER, item_type: "importance", item_ref: `feed:${id}`, kind: "feed.importance" }]);
     expect(await feedImportance(id)).toBe("breaking");
-    const page = await (await app.request("https://trov.dev/api/o/saplinglearn/feed", { headers: { cookie } }, env as unknown as Env)).json() as { feed: { id: number; importance?: string }[] };
+    const page = await (await app.request("https://trov.dev/api/o/mossgrove/feed", { headers: { cookie } }, env as unknown as Env)).json() as { feed: { id: number; importance?: string }[] };
     expect(page.feed.find((r) => r.id === id)?.importance).toBe("breaking");
   });
 

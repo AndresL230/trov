@@ -249,7 +249,7 @@ describe("repo: the Overview's facts (#186) — RepoFacts, its verdicts, stateMa
     expect(html).toContain(`href="#org/repos/AndresL230/trov"`);
   });
 
-  // e2e AU-26 (SaplingLearn/sapling, repo-setups' scenario A): a part named like its app read "Frontend · Frontend".
+  // e2e AU-26 (Mossgrove/mossgrove, repo-setups' scenario A): a part named like its app read "Frontend · Frontend".
   it("a monorepo's part named like its app is named once", () => {
     const many = SCENARIO_KEYS.map((k) => askRepoFacts(repoScenario(k, SCENARIO_VARIANTS[k][0], { now: NOW.getTime() }))).find((f) => f.apps.filter((a) => a.kind !== "Package").length > 1)!;
     const app = many.apps.find((a) => many.parts.some((p) => p.app === a.key))!;

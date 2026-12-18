@@ -22,7 +22,7 @@ const info = (installation_id: number, account = "acme") => ({
 });
 const insert = (org: string, id: number, o: { removed?: boolean; type?: string; selection?: string; reason?: string | null } = {}) => run(env.DB,
   `INSERT INTO org_github_installations (org_id, installation_id, account_login, account_id, account_type, repository_selection, connected_by, connected_at, removed_at, removed_reason)
-   VALUES (?, ?, 'acme', '77', ?, ?, 'AndresL230', '2026-10-07T00:00:00Z', ?, ?)`,
+   VALUES (?, ?, 'acme', '77', ?, ?, 'AnyaL512', '2026-10-07T00:00:00Z', ?, ?)`,
   org, id, o.type ?? "Organization", o.selection ?? "all", o.removed ? "2026-10-07T01:00:00Z" : null, o.reason === undefined ? (o.removed ? "disconnected" : null) : o.reason);
 
 describe("0043_github_app — the file", () => {
@@ -72,7 +72,7 @@ describe("0043_github_app — the rules the database keeps", () => {
 
 describe("0043_github_app — the code that goes with it", () => {
   it("replacing: a different installation ends the org's binding and takes its place, in one write", async () => {
-    const a = await tenantCtx("AndresL230");
+    const a = await tenantCtx("AnyaL512");
     await run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by, connection) VALUES ('hook_r', ?, 'acme/app', 1, '2026-10-06T00:00:00Z', 'seed', 'app')`, ORG_A);
     expect(await bindInstallation(a, info(501))).toBe("connected");
     const old = (await liveInstallation(a))!;
@@ -91,7 +91,7 @@ describe("0043_github_app — the code that goes with it", () => {
     expect(await all(env.DB, `SELECT action FROM org_admin_audit WHERE org_id = ? AND action LIKE 'github.%'`, ORG_A)).toHaveLength(3);
   });
   it("the binding's writers: a second installation for the org loses with a conflict and writes nothing; a second ORG gets its own row", async () => {
-    const a = await tenantCtx("AndresL230");
+    const a = await tenantCtx("AnyaL512");
     const b = await tenantCtx("bob", "admin", { orgId: ORG_B });
     expect(await bindInstallation(a, info(501))).toBe("connected");
     await expect(bindInstallation(a, info(502))).rejects.toBeInstanceOf(InstallationConflictError);
@@ -100,7 +100,7 @@ describe("0043_github_app — the code that goes with it", () => {
     expect(await all(env.DB, `SELECT action FROM org_admin_audit WHERE action LIKE 'github.%'`)).toEqual([{ action: "github.connect" }]); // one connect, no row for a refused one
     // Org B never reads org A's binding — before it binds the same installation, or after.
     expect(await liveInstallation(b)).toBeNull();
-    expect(await installationOrgs(platformCtx(), 501)).toEqual([{ org_id: ORG_A, org_slug: "saplinglearn", org_suspended: 0, org_archived: 0 }]);
+    expect(await installationOrgs(platformCtx(), 501)).toEqual([{ org_id: ORG_A, org_slug: "mossgrove", org_suspended: 0, org_archived: 0 }]);
     expect(await installationOrgs(platformCtx(), 999)).toEqual([]);
     expect(await bindInstallation(b, info(501))).toBe("connected");
     expect((await liveInstallation(b))!.connected_by).toBe("bob");
@@ -114,7 +114,7 @@ describe("0043_github_app — the code that goes with it", () => {
     await run(env.DB, `UPDATE org_repos SET connection = 'app', access_lost_at = '2026-10-06T00:00:00Z'`);
     await seedInstallation(ORG_A, 501, "acme");
     await seedInstallation(ORG_B, 502, "beta");
-    const a = await tenantCtx("AndresL230");
+    const a = await tenantCtx("AnyaL512");
     const row = (await liveInstallation(a))!;
     expect(await endInstallation(a, row, "disconnected")).toBe(true);
     expect(await endInstallation(a, row, "uninstalled")).toBe(false);

@@ -120,7 +120,7 @@ export function buildSeedStatements(fx) {
   //
   // `number` — the per-org number, which is what the app shows and addresses a ticket by
   // (`#12`, `/tickets/12`; src/tools/tickets.ts) — is written EQUAL to the fixture's id, as 0042_organizations
-  // backfilled it for SaplingLearn, and the org's counter is moved past the highest one below
+  // backfilled it for Mossgrove, and the org's counter is moved past the highest one below
   // (`counterStmt`), so the next ticket filed in the app continues the series.
   for (const t of fx.tickets?.tickets ?? []) {
     s.push(

@@ -13,7 +13,7 @@ import { ORG_A, platformCtx, tenantCtx } from "./helpers/tenant";
 import { BASE, ask, call, eventsOf, fakeModel, threadOf, withAsk, type SentRequest, type StreamBlock } from "./helpers/ask";
 
 const ME = "ask-linker";
-const J = "Jose-Gael-Cruz-Lopez";
+const J = "Joel-Amaro-Ruiz-Lara";
 const final = "\n<trov-meta>{\"title\": \"Links\", \"followups\": []}</trov-meta>";
 const answer = (text = "Done."): StreamBlock[] => [{ type: "text", text: `${text}${final}` }];
 const setAuto = (on: boolean) => run(env.DB, `UPDATE orgs SET ai_chat_auto = ? WHERE id = ?`, on ? 1 : 0, ORG_A);
@@ -24,15 +24,15 @@ const undelivered = async () => (await first<{ n: number }>(env.DB, `SELECT COUN
 const lastUser = (req: SentRequest): string => JSON.stringify(req.messages.at(-1)!.content);
 const allText = (req: SentRequest): string => JSON.stringify(req.messages);
 
-/** An OPEN link ME → J whose requester side is the Ask thread `threadId`; J's side is bound to `jose-s`. */
+/** An OPEN link ME → J whose requester side is the Ask thread `threadId`; J's side is bound to `joel-s`. */
 async function linkFromThread(threadId: number): Promise<number> {
   const l = await requestLinkFromAsk(await tenantCtx(ME), ME, threadId, { target: { person: J }, reason: "touching auth" });
   await acceptLink(await tenantCtx(J), J, l.id);
-  await joinLink(await tenantCtx(J), J, { id: l.id, session: "jose-s" }, "mcp");
+  await joinLink(await tenantCtx(J), J, { id: l.id, session: "joel-s" }, "mcp");
   return l.id;
 }
 const joseNote = async (id: number, body: string) =>
-  await sendLinkNote(await tenantCtx(J), platformCtx(), J, { id, session: "jose-s", body }, "mcp");
+  await sendLinkNote(await tenantCtx(J), platformCtx(), J, { id, session: "joel-s", body }, "mcp");
 
 describe("link cards never run under Auto", () => {
   it("each link write is Confirm-only, and autoAllowedFor refuses it even without its note (the second lock)", () => {
@@ -51,7 +51,7 @@ describe("link cards never run under Auto", () => {
     await setAuto(true);
     const cookie = await cookieFor(ME);
     const model = fakeModel([[{ type: "tool_use", name: "request_link", input: { target: { person: J }, reason: "both on auth" } }], answer("A card.")]);
-    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "send this to Jose's agent", auto: true }));
+    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "send this to Joel's agent", auto: true }));
     const card = eventsOf(r.events, "action")[0];
     expect(card).toMatchObject({ tool: "request_link", kind: "handoff", state: "waiting", note: "Sending a link request waits for you, even on Auto." });
     expect(card.preview.title).toBe(`Link request to @${J}`);
@@ -65,7 +65,7 @@ describe("Confirm on request_link is the Send, as the confirmer", () => {
   it("another person: sent at once (requested), the requester side bound to THIS thread as kind ask", async () => {
     const cookie = await cookieFor(ME);
     const model = fakeModel([[{ type: "tool_use", name: "request_link", input: { target: { person: J }, reason: "both on auth" } }], answer()]);
-    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "link me with Jose" }));
+    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "link me with Joel" }));
     const tid = eventsOf(r.events, "thread")[0].id as number;
     const card = eventsOf(r.events, "action")[0];
     expect(card.state).toBe("proposed");
@@ -103,7 +103,7 @@ describe("Confirm on request_link is the Send, as the confirmer", () => {
     const model = fakeModel([[{ type: "tool_use", name: "request_link", input: { target: { person: J }, reason: "x" } }], answer()]);
     const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "link" }));
     const card = eventsOf(r.events, "action")[0];
-    const other = await call("POST", `${BASE}/ask/actions/${card.id}/confirm`, await cookieFor("AndresL230"), {});
+    const other = await call("POST", `${BASE}/ask/actions/${card.id}/confirm`, await cookieFor("AnyaL512"), {});
     expect(other.status).toBe(404);
     expect(await links()).toEqual([]);
   });
@@ -122,12 +122,12 @@ describe("Confirm on request_link is the Send, as the confirmer", () => {
     const id = await linkFromThread(t1);
     const t2 = await threadOf(cookie);
     const model = fakeModel([[{ type: "tool_use", name: "send_link_note", input: { id, body: "merging tonight" } }], answer()]);
-    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { threadId: t2, text: "tell jose" }));
+    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { threadId: t2, text: "tell joel" }));
     expect(eventsOf(r.events, "action")).toEqual([]);
     expect(JSON.stringify(model.sent[1].messages.at(-1)!.content)).toContain("has not joined");
     // From the thread that IS the side: a card, and Confirm writes it as an Ask note.
     const m2 = fakeModel([[{ type: "tool_use", name: "send_link_note", input: { id, body: "merging tonight" } }], answer()]);
-    const r2 = await withAsk({ fetchImpl: m2.fetchImpl }, () => ask(cookie, { threadId: t1, text: "tell jose" }));
+    const r2 = await withAsk({ fetchImpl: m2.fetchImpl }, () => ask(cookie, { threadId: t1, text: "tell joel" }));
     const card = eventsOf(r2.events, "action")[0];
     expect(card).toMatchObject({ tool: "send_link_note", state: "proposed" });
     expect((await call("POST", `${BASE}/ask/actions/${card.id}/confirm`, cookie, {})).json.results[0].state).toBe("confirmed");
@@ -158,7 +158,7 @@ describe("delivery: each note once, only to the thread whose side it is", () => 
     expect(await undelivered()).toBe(1);
 
     // The bound thread's turn: in its own fence, labelled, and the answer may link the link.
-    const model = fakeModel([answer(`Jose says he is renaming it: [[link:${id}]].`), answer("Again.")]);
+    const model = fakeModel([answer(`Joel says he is renaming it: [[link:${id}]].`), answer("Again.")]);
     const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { threadId: t1, text: "anything new?" }));
     const sent = lastUser(model.sent[0]);
     const nonce = /<<trov-data ([0-9a-f]{18})>> Trov link #/.exec(sent)?.[1];
@@ -184,7 +184,7 @@ describe("delivery: each note once, only to the thread whose side it is", () => 
     const t1 = await threadOf(cookie);
     const id = await linkFromThread(t1);
     await joseNote(id, "for the Ask thread");
-    expect((await readInbox(await tenantCtx("AndresL230"), "AndresL230", askThreadSession(t1))).notes).toEqual([]);
+    expect((await readInbox(await tenantCtx("AnyaL512"), "AnyaL512", askThreadSession(t1))).notes).toEqual([]);
     expect(await undelivered()).toBe(1);
   });
 });
@@ -196,9 +196,9 @@ describe("the [[link:N]] ref", () => {
     const id = await linkFromThread(t1);
     const mine = await call("POST", `${BASE}/ask/peek`, cookie, { refs: [`link:${id}`] });
     expect(mine.json.items[0]).toMatchObject({ ref: `link:${id}`, type: "link", num: id, href: `#links/${id}`, title: `Link with @${J}`, status: null });
-    const jose = await call("POST", `${BASE}/ask/peek`, await cookieFor(J), { refs: [`link:${id}`] });
-    expect(jose.json.items[0]).toMatchObject({ ref: `link:${id}`, title: `Link with @${ME}` });
-    const other = await call("POST", `${BASE}/ask/peek`, await cookieFor("AndresL230"), { refs: [`link:${id}`] });
+    const joel = await call("POST", `${BASE}/ask/peek`, await cookieFor(J), { refs: [`link:${id}`] });
+    expect(joel.json.items[0]).toMatchObject({ ref: `link:${id}`, title: `Link with @${ME}` });
+    const other = await call("POST", `${BASE}/ask/peek`, await cookieFor("AnyaL512"), { refs: [`link:${id}`] });
     expect(other.json.items[0]).toEqual({ ref: `link:${id}`, hidden: true });
   });
 });
@@ -243,7 +243,7 @@ describe("deleting the thread unbinds its side", () => {
     expect((await call("DELETE", `${BASE}/ask/threads/${t1}`, cookie)).status).toBe(200);
     const [a, b] = await links();
     expect(a).toMatchObject({ number: id1, state: "open", requester: ME, requester_agent_session: null, requester_kind: null, requester_branch: null,
-      recipient_agent_session: "jose-s", recipient_kind: "chat" });
+      recipient_agent_session: "joel-s", recipient_kind: "chat" });
     expect(b).toMatchObject({ number: l2.id, requester_agent_session: askThreadSession(t2), requester_kind: "ask" });
     expect((await first<{ n: number }>(env.DB, `SELECT COUNT(*) AS n FROM agent_link_notes WHERE org_id = ? AND link_number = ?`, ORG_A, id1))!.n).toBe(1);
     // The side can be joined again from another thread.
@@ -256,14 +256,14 @@ describe("deleting the thread unbinds its side", () => {
 // notes waiting for it showed in that person's thread (the line) but never as the mark in their "Shared with you".
 describe("a shared thread's link notes show to the side's own person only", () => {
   it("GET /ask/shared carries the reader's waiting notes; the owner's list and read carry none", async () => {
-    const MEI = "meilin";
+    const MEI = "melina";
     const owner = await cookieFor(ME), mei = await cookieFor(MEI);
     const t = await threadOf(owner);
     expect((await call("PATCH", `${BASE}/ask/threads/${t}`, owner, { people: [{ handle: MEI, access: "continue" }] })).status).toBe(200);
-    // meilin's side, bound to the owner's thread (what her Confirm on a request card in it does).
+    // melina's side, bound to the owner's thread (what her Confirm on a request card in it does).
     const l = await requestLinkFromAsk(await tenantCtx(MEI), MEI, t, { target: { person: J }, reason: "the lookup" });
     await acceptLink(await tenantCtx(J), J, l.id);
-    await joinLink(await tenantCtx(J), J, { id: l.id, session: "jose-s" }, "mcp");
+    await joinLink(await tenantCtx(J), J, { id: l.id, session: "joel-s" }, "mcp");
     await joseNote(l.id, "the lookup retries once now");
 
     const shared = (await call("GET", `${BASE}/ask/shared`, mei)).json.threads as { id: number; links?: unknown }[];
@@ -280,7 +280,7 @@ describe("a shared thread's link notes show to the side's own person only", () =
 // for whoever asks NOW: a question's notes ride only in the turns of the person who asked it.
 describe("a thread shared to continue: each person's turns carry only their own link notes", () => {
   it("the owner keeps theirs in later turns; the person continuing never gets them, and keeps their own", async () => {
-    const MEI = "meilin";
+    const MEI = "melina";
     const owner = await cookieFor(ME), mei = await cookieFor(MEI);
     const t = await threadOf(owner);
     const mine = await linkFromThread(t);
@@ -297,13 +297,13 @@ describe("a thread shared to continue: each person's turns carry only their own 
     expect(allText(model.sent[1])).toContain("owner-note: the lookup key moves tonight");
     expect(allText(model.sent[1])).toMatch(new RegExp(`<<trov-data [0-9a-f]{18}>> Trov link #${mine} with @${J}`));
 
-    // Shared to continue: meilin's turn has the owner's questions (marked as someone else's), never the note.
+    // Shared to continue: melina's turn has the owner's questions (marked as someone else's), never the note.
     expect((await call("PATCH", `${BASE}/ask/threads/${t}`, owner, { people: [{ handle: MEI, access: "continue" }] })).status).toBe(200);
     // Her own side of her own link, bound to the same thread, with a note waiting for HER.
     const hers = await requestLinkFromAsk(await tenantCtx(MEI), MEI, t, { target: { person: J }, reason: "the retries" });
     await acceptLink(await tenantCtx(J), J, hers.id);
-    await joinLink(await tenantCtx(J), J, { id: hers.id, session: "jose-s2" }, "mcp");
-    await sendLinkNote(await tenantCtx(J), platformCtx(), J, { id: hers.id, session: "jose-s2", body: "mei-note: retries are capped at three" }, "mcp");
+    await joinLink(await tenantCtx(J), J, { id: hers.id, session: "joel-s2" }, "mcp");
+    await sendLinkNote(await tenantCtx(J), platformCtx(), J, { id: hers.id, session: "joel-s2", body: "mei-note: retries are capped at three" }, "mcp");
     expect((await turn(mei, "What did the other agent write on the link? Quote it.")).status).toBe(200);
     const meiFirst = allText(model.sent[2]);
     expect(meiFirst).not.toContain("owner-note");

@@ -20,11 +20,11 @@ describe("identities by person — the NOCASE index (0075_identities_person_noca
 
   // The readers of a person's identities, as src/ writes them (each compares the handle without case).
   const READS: [where: string, sql: string, params: unknown[]][] = [
-    ["listIdentities (/auth/me)", `SELECT * FROM identities WHERE person = ? COLLATE NOCASE ORDER BY linked_at ASC`, ["andresl230"]],
-    ["getPersonProfile's GitHub login", `SELECT subject FROM identities WHERE provider = 'github' AND person = ? COLLATE NOCASE ORDER BY linked_at ASC LIMIT 1`, ["andresl230"]],
-    ["the account deletion's preview", `SELECT provider, subject, label, verified_email FROM identities WHERE person = ? COLLATE NOCASE`, ["andresl230"]],
+    ["listIdentities (/auth/me)", `SELECT * FROM identities WHERE person = ? COLLATE NOCASE ORDER BY linked_at ASC`, ["anyal512"]],
+    ["getPersonProfile's GitHub login", `SELECT subject FROM identities WHERE provider = 'github' AND person = ? COLLATE NOCASE ORDER BY linked_at ASC LIMIT 1`, ["anyal512"]],
+    ["the account deletion's preview", `SELECT provider, subject, label, verified_email FROM identities WHERE person = ? COLLATE NOCASE`, ["anyal512"]],
     ["memberGithubLogins", `SELECT i.subject, i.linked_at AS at FROM identities i JOIN memberships m ON m.user_id = i.person AND m.org_id = ?
-      WHERE i.person = ? COLLATE NOCASE AND i.provider = 'github'`, ["org_saplinglearn", "andresl230"]],
+      WHERE i.person = ? COLLATE NOCASE AND i.provider = 'github'`, ["org_saplinglearn", "anyal512"]],
   ];
 
   for (const [where, sql, params] of READS) {
@@ -37,7 +37,7 @@ describe("identities by person — the NOCASE index (0075_identities_person_noca
   }
 
   it("and the answer is still case-insensitive", async () => {
-    const rows = await all<{ person: string }>(env.DB, `SELECT person FROM identities WHERE person = ? COLLATE NOCASE`, "ANDRESL230");
-    expect(rows.map((r) => r.person)).toEqual(["AndresL230"]);
+    const rows = await all<{ person: string }>(env.DB, `SELECT person FROM identities WHERE person = ? COLLATE NOCASE`, "ANYAL512");
+    expect(rows.map((r) => r.person)).toEqual(["AnyaL512"]);
   });
 });

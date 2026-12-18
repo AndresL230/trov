@@ -60,11 +60,11 @@ function sfbar(html: string): string | null {
 
 const T0 = "2026-09-20T10:00:00.000Z";
 function ver(n: number, over: Partial<ArtifactVersionDTO> = {}): ArtifactVersionDTO {
-  return { version_no: n, summary: `v${n} summary`, created_by: "AndresL230", created_at: T0, size_bytes: 1200, content_type: "text/html; charset=utf-8", sha256: "ab".repeat(32), ...over };
+  return { version_no: n, summary: `v${n} summary`, created_by: "AnyaL512", created_at: T0, size_bytes: 1200, content_type: "text/html; charset=utf-8", sha256: "ab".repeat(32), ...over };
 }
 function summary(slug: string, over: Partial<ArtifactSummaryDTO> = {}): ArtifactSummaryDTO {
   return {
-    id: 1, slug, title: slug.replace(/-/g, " "), kind: "html", area: "ui", repo: "AndresL230/trov", author_id: "AndresL230",
+    id: 1, slug, title: slug.replace(/-/g, " "), kind: "html", area: "ui", repo: "AndresL230/trov", author_id: "AnyaL512",
     status: "published", visibility: "org", current_version: 1, updated_at: T0, published_at: T0, size_bytes: 1200, excerpt: null,
     ticket_ids: [], sprint_ids: [], tags: [], ...over,
   };
@@ -79,7 +79,7 @@ function detail(slug: string, kind: ArtifactKind, over: Partial<ArtifactDetailDT
   };
 }
 const LIST: ArtifactSummaryDTO[] = [
-  summary("google-signin-design", { kind: "html", author_id: "Jose-Gael-Cruz-Lopez", ticket_ids: [10], sprint_ids: [14], updated_at: "2026-09-22T10:00:00.000Z", current_version: 3 }),
+  summary("google-signin-design", { kind: "html", author_id: "Joel-Amaro-Ruiz-Lara", ticket_ids: [10], sprint_ids: [14], updated_at: "2026-09-22T10:00:00.000Z", current_version: 3 }),
   summary("auth-audit-sep-2026", { kind: "markdown", area: "auth", ticket_ids: [9], excerpt: "# Auth audit\n\nFindings", updated_at: "2026-09-21T10:00:00.000Z" }),
   summary("session-flow", { kind: "mermaid", area: "architecture", status: "ratified", excerpt: "graph TD\n  A-->B", updated_at: "2026-09-19T10:00:00.000Z" }),
   summary("login-mock", { kind: "image", status: "draft", visibility: "private", updated_at: "2026-09-18T10:00:00.000Z" }),
@@ -92,7 +92,7 @@ function ui(over: Partial<ArtUi> = {}): ArtUi {
   return { ...initialArtUi(), list: { status: "ok", data: LIST.map((x) => ({ ...x })) }, ...over };
 }
 function props(screen: ArtScreen, route: ArtRoute = ART_ROUTE_NONE, over: Partial<ArtProps> = {}): ArtProps {
-  return { screen, route, ui: ui(), me: "AndresL230", admin: false, persons: [], host: "trov.test", theme: "dark", tickets: TICKETS, sprints: SPRINTS, ...over };
+  return { screen, route, ui: ui(), me: "AnyaL512", admin: false, persons: [], host: "trov.test", theme: "dark", tickets: TICKETS, sprints: SPRINTS, ...over };
 }
 const view = (slug: string, v: number | null = null): ArtRoute => ({ slug, v, diff: null });
 /** Props for the viewer with one detail loaded under the route's key. */
@@ -344,7 +344,7 @@ describe("artifacts — reducer", () => {
   });
 
   it("only the author may make an org artifact private; anyone who sees a private one may publish it", () => {
-    const theirs = viewer(detail("a", "html", { author_id: "Jose-Gael-Cruz-Lopez" }));
+    const theirs = viewer(detail("a", "html", { author_id: "Joel-Amaro-Ruiz-Lara" }));
     expect(artifactsAct(theirs.ui, ctx(theirs), "artVis", null, null)).toBeNull();
     const mine = viewer(detail("a", "html"));
     expect(artifactsAct(mine.ui, ctx(mine), "artVis", null, null)).toMatchObject({ write: { op: "patch", body: { visibility: "private" }, flash: expect.stringContaining("Only you can see this artifact."), flashMs: 3000 } });
@@ -383,12 +383,12 @@ describe("artifacts — delete", () => {
   const open = (p: ArtProps) => { artifactsAct(p.ui, ctx(p), "artDotMenu", null, null); return artifactsView(p); };
 
   it("offers Delete artifact in the … menu only to its author or an admin (case-insensitive)", () => {
-    const d = detail("a", "html", { author_id: "Jose-Gael-Cruz-Lopez" });
-    expect(canDeleteArtifact(d, "jose-gael-cruz-lopez", false)).toBe(true);
+    const d = detail("a", "html", { author_id: "Joel-Amaro-Ruiz-Lara" });
+    expect(canDeleteArtifact(d, "joel-amaro-ruiz-lara", false)).toBe(true);
     expect(canDeleteArtifact(d, "someone", true)).toBe(true);
     expect(canDeleteArtifact(d, "someone", false)).toBe(false);
     expect(canDeleteArtifact(d, "", false)).toBe(false);
-    expect(open(viewer(d))).not.toContain("artDeleteArm"); // AndresL230, not an admin
+    expect(open(viewer(d))).not.toContain("artDeleteArm"); // AnyaL512, not an admin
     expect(open(viewer(d, null, { admin: true }))).toContain('data-act="artDeleteArm"');
     const mine = open(viewer(detail("a", "html")));
     expect(mine).toContain('data-act="artDeleteArm"');
@@ -433,7 +433,7 @@ describe("artifacts — delete", () => {
     expect(artifactsAct(p.ui, ctx(p), "artDeleteCancel", null, null)).toEqual({ focus: "[data-confirm-trigger]" });
     expect(artifactsDialogs(p)).toBe("");
     // A stranger's viewer never renders it, even if armed by hand.
-    const theirs = viewer(detail("c", "html", { author_id: "Jose-Gael-Cruz-Lopez" }));
+    const theirs = viewer(detail("c", "html", { author_id: "Joel-Amaro-Ruiz-Lara" }));
     theirs.ui.deleteArm = true;
     expect(artifactsDialogs(theirs)).toBe("");
     for (const src of [artifactsSrc, mainSrc]) {
@@ -447,7 +447,7 @@ describe("artifacts — delete", () => {
     const p = props("artifacts");
     expect(artifactsAct(p.ui, ctx(p), "artRestore", "a", null)).toEqual({ write: { op: "restore", slug: "a" } });
     const html = render({
-      ...initialState(), view: "app", me: { handle: "alice", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+      ...initialState(), view: "app", me: { handle: "alice", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
       toast: "Deleted “Sign-in flow”", toastAction: { label: "Undo", act: "artRestore", arg: "sign-in-flow" }, toastAt: Date.now(), toastMs: 8000,
     });
     expect(html).toContain('data-act="artRestore" data-arg="sign-in-flow" class="cnpy-toast-act"');
@@ -561,7 +561,7 @@ describe("artifacts — new artifact", () => {
     expect(parseArtLink("Sprint 14", SPRINTS)).toMatchObject({ kind: "sprint", target_type: "sprint", target_ref: "14" });
     expect(parseArtLink("Sprint 99", SPRINTS)).toBeNull();
     expect(parseArtLink("https://github.com/AndresL230/trov/pull/212")).toMatchObject({ kind: "PR", target_type: "pr", target_ref: "AndresL230/trov#212" });
-    expect(parseArtLink("https://github.com/SaplingLearn/sapling/issues/9")).toMatchObject({ kind: "issue", target_ref: "SaplingLearn/sapling#9" });
+    expect(parseArtLink("https://github.com/Mossgrove/mossgrove/issues/9")).toMatchObject({ kind: "issue", target_ref: "Mossgrove/mossgrove#9" });
     expect(parseArtLink("pr 12")).toMatchObject({ target_type: "pr", target_ref: "#12" });
     expect(parseArtLink("hello")).toBeNull();
   });
@@ -651,7 +651,7 @@ describe("artifacts — on the ticket detail", () => {
   it("lists what's attached, or says how to attach one", () => {
     const html = ticketArtifactsBlock({ status: "ok", data: [LIST[0]] });
     expect(html).toContain('data-act="artOpen" data-arg="google-signin-design"');
-    expect(html).toContain("HTML · V3 · @JOSE-GAEL-CRUZ-LOPEZ");
+    expect(html).toContain("HTML · V3 · @JOEL-AMARO-RUIZ-LARA");
     expect(html).toContain(artifactStatusMark("published"));
     expect(ticketArtifactsBlock({ status: "ok", data: [] })).toContain("No artifacts attached.");
     expect(ticketArtifactsBlock(undefined)).toContain("Loading artifacts");
@@ -825,20 +825,20 @@ describe("artifacts — surface cards", () => {
 });
 
 describe("artifacts — people open their person card", () => {
-  const persons = [{ handle: "AndresL230", name: "Andres", color: "moss" as const, avatar_url: null, role: null }];
+  const persons = [{ handle: "AnyaL512", name: "Anya", color: "moss" as const, avatar_url: null, role: null }];
 
   it("a library card's author is one chip over the card's hit area; an unknown author is plain", () => {
     const html = artifactsView(props("artifacts", ART_ROUTE_NONE, { persons }));
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="AndresL230" class="cnpy-personchip"/);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="AnyaL512" class="cnpy-personchip"/);
     expect(html).toContain('<button data-act="artOpen" data-arg="rfc-pdf" class="cnpy-hit" aria-label="rfc pdf"></button>');
-    expect(html).not.toContain('data-act="openPerson" data-arg="Jose-Gael-Cruz-Lopez"');
+    expect(html).not.toContain('data-act="openPerson" data-arg="Joel-Amaro-Ruiz-Lara"');
   });
 
   it("the viewer's AUTHOR row is a chip, and UPDATED / RATIFIED name their person as a button", () => {
-    const d = detail("x", "html", { ratified_version: 3, ratified_by: "AndresL230", ratified_at: T0, status: "ratified" });
+    const d = detail("x", "html", { ratified_version: 3, ratified_by: "AnyaL512", ratified_at: T0, status: "ratified" });
     const html = artifactsView(viewer(d, null, { persons }));
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="AndresL230" class="cnpy-personchip"[^>]*>.*Andres <span[^>]*>@AndresL230<\/span>/s);
-    expect(html).toMatch(/by <button data-act="openPerson" data-arg="AndresL230" class="cnpy-personlink"[^>]*>@AndresL230<\/button><\/span>/);
-    expect((html.match(/class="cnpy-personlink"[^>]*>@AndresL230</g) ?? []).length).toBe(2);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="AnyaL512" class="cnpy-personchip"[^>]*>.*Anya <span[^>]*>@AnyaL512<\/span>/s);
+    expect(html).toMatch(/by <button data-act="openPerson" data-arg="AnyaL512" class="cnpy-personlink"[^>]*>@AnyaL512<\/button><\/span>/);
+    expect((html.match(/class="cnpy-personlink"[^>]*>@AnyaL512</g) ?? []).length).toBe(2);
   });
 });

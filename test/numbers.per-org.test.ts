@@ -23,7 +23,7 @@ import type { SprintDetail } from "@shared/sprints";
 import type { HandoffView } from "@shared/handoffs";
 import type { DashboardData } from "@shared/dashboard";
 
-const SLUG = { [ORG_A]: "saplinglearn", [ORG_B]: "acme" } as const;
+const SLUG = { [ORG_A]: "mossgrove", [ORG_B]: "acme" } as const;
 type Org = typeof ORG_A | typeof ORG_B;
 const FILL = "org_fill";
 const T = "2026-10-01T00:00:00.000Z";
@@ -333,7 +333,7 @@ describe("MCP tool results link into the token's org: <origin>/<slug>/#…", () 
   it("a handoff's url is the org's app address with the handoff's number", async () => {
     const a = (await mcp(ORG_A, "send_handoff", { body: "from A" })).body;
     const b = (await mcp(ORG_B, "send_handoff", { body: "from B" })).body;
-    expect(a).toEqual({ id: 1, url: `${ORIGIN}/saplinglearn/#handoffs/1` });
+    expect(a).toEqual({ id: 1, url: `${ORIGIN}/mossgrove/#handoffs/1` });
     expect(b).toEqual({ id: 1, url: `${ORIGIN}/acme/#handoffs/1` });
   });
 
@@ -342,7 +342,7 @@ describe("MCP tool results link into the token's org: <origin>/<slug>/#…", () 
     const a = await up(ORG_A, "<p>bytes of A</p>");
     const b = await up(ORG_B, "<p>bytes of B</p>");
     expect([a.slug, b.slug]).toEqual(["linked-page", "linked-page"]); // the same slug in each org
-    expect(a.url).toBe(`${ORIGIN}/saplinglearn/#artifacts/linked-page`);
+    expect(a.url).toBe(`${ORIGIN}/mossgrove/#artifacts/linked-page`);
     expect(b.url).toBe(`${ORIGIN}/acme/#artifacts/linked-page`);
     const got = (await mcp(ORG_B, "artifact_get", { slug: "linked-page" })).body;
     expect(got.url).toBe(`${ORIGIN}/acme/#artifacts/linked-page`);

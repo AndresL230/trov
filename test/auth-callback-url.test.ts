@@ -3,14 +3,14 @@ import { callbackUrl } from "../src/auth/routes";
 
 describe("callbackUrl", () => {
   it("forces https for a public host reached over http", () => {
-    expect(callbackUrl("http://canopy.saplinglearn.com/auth/login")).toBe(
-      "https://canopy.saplinglearn.com/auth/callback",
+    expect(callbackUrl("http://canopy.example.com/auth/login")).toBe(
+      "https://canopy.example.com/auth/callback",
     );
   });
 
   it("keeps https when already https", () => {
-    expect(callbackUrl("https://canopy.saplinglearn.com/auth/login")).toBe(
-      "https://canopy.saplinglearn.com/auth/callback",
+    expect(callbackUrl("https://canopy.example.com/auth/login")).toBe(
+      "https://canopy.example.com/auth/callback",
     );
   });
 

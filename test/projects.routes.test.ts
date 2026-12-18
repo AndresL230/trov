@@ -77,7 +77,7 @@ describe("who can do what (the spec's table, row by row)", () => {
     edit: (s: string, ck: string) => call("PATCH", `${P}/${s}`, ck, { description: "changed" }),
     visibility: (s: string, ck: string) => call("PATCH", `${P}/${s}`, ck, { visibility: "members" }),
     members: (s: string, ck: string) => call("PUT", `${P}/${s}/members`, ck, { members: [{ handle: EDITOR, role: "editor" }, { handle: VIEWER, role: "viewer" }] }),
-    pin: (s: string, ck: string) => call("POST", `${P}/${s}/pins`, ck, { refs: ["repo:SaplingLearn/sapling"] }),
+    pin: (s: string, ck: string) => call("POST", `${P}/${s}/pins`, ck, { refs: ["repo:Mossgrove/mossgrove"] }),
     archive: (s: string, ck: string) => call("POST", `${P}/${s}/archive`, ck),
     restore: (s: string, ck: string) => call("POST", `${P}/${s}/restore`, ck),
     delete: (s: string, ck: string) => call("DELETE", `${P}/${s}`, ck),
@@ -86,7 +86,7 @@ describe("who can do what (the spec's table, row by row)", () => {
 
   async function table(visibility: "members" | "org", expected: Record<Who, Record<Act, number>>) {
     const c = await cast();
-    await addOrgRepo("SaplingLearn/sapling");
+    await addOrgRepo("Mossgrove/mossgrove");
     for (const who of Object.keys(expected) as Who[]) {
       for (const act of Object.keys(acts) as Act[]) {
         // A fresh project for every act, so a delete or an archive never changes the next row.
@@ -226,7 +226,7 @@ describe("pins", () => {
   it("refuses a ref of a type a project can't pin, or one that names nothing the person can see — nothing is pinned", async () => {
     const c = await cast();
     const p = await newProject(c.owner);
-    for (const refs of [["person:pj-editor"], ["feed:1"], ["ticket:99999"], ["not a ref"], ["doc:missing", "repo:SaplingLearn/sapling"]]) {
+    for (const refs of [["person:pj-editor"], ["feed:1"], ["ticket:99999"], ["not a ref"], ["doc:missing", "repo:Mossgrove/mossgrove"]]) {
       const r = await call("POST", `${P}/${p.slug}/pins`, c.owner, { refs });
       expect([r.status, r.json.error], JSON.stringify(refs)).toEqual([400, "invalid"]);
     }
@@ -235,13 +235,13 @@ describe("pins", () => {
 
   it("a ref with a slash is removed by its URL-encoded form; sharing a project that pins a private artifact is refused", async () => {
     const c = await cast();
-    await addOrgRepo("SaplingLearn/sapling");
+    await addOrgRepo("Mossgrove/mossgrove");
     const priv = await newProject(c.owner, { visibility: "private" });
     const secret = await createPage(await tenantCtx(OWNER), { title: "Mine", kind: "markdown", area: "data", repo: "", visibility: "private", content: "x" }, OWNER);
-    expect((await call("POST", `${P}/${priv.slug}/pins`, c.owner, { refs: [`artifact:${secret.slug}`, "repo:SaplingLearn/sapling"] })).json.pins).toHaveLength(2);
+    expect((await call("POST", `${P}/${priv.slug}/pins`, c.owner, { refs: [`artifact:${secret.slug}`, "repo:Mossgrove/mossgrove"] })).json.pins).toHaveLength(2);
     const share = await call("PATCH", `${P}/${priv.slug}`, c.owner, { visibility: "org" });
     expect([share.status, share.json.error]).toEqual([400, "private_pin"]);
-    const gone = await call("DELETE", `${P}/${priv.slug}/pins/${encodeURIComponent("repo:SaplingLearn/sapling")}`, c.owner);
+    const gone = await call("DELETE", `${P}/${priv.slug}/pins/${encodeURIComponent("repo:Mossgrove/mossgrove")}`, c.owner);
     expect(gone.json.pins.map((x: { ref: string }) => x.ref)).toEqual([`artifact:${secret.slug}`]);
   });
 });

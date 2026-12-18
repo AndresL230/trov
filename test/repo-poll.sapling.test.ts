@@ -1,7 +1,7 @@
 /**
- * Task 18 — active users, from Sapling's own metrics endpoint (source M).
+ * Task 18 — active users, from Mossgrove's own metrics endpoint (source M).
  *
- * Trov cannot compute active users; only Sapling's database knows. The repo
+ * Trov cannot compute active users; only Mossgrove's database knows. The repo
  * cron's minute-0 tick asks each environment's backend
  * (`GET {apiUrl}/api/internal/metrics`, a bearer token) and `pollMetricsEndpoint`
  * stores the three windows as hourly GAUGES — `active_users_24h` / `_7d` /
@@ -25,8 +25,8 @@ import { ORG_A, systemCtx } from "./helpers/tenant";
 const NOW = Date.parse("2026-09-20T12:05:00Z");
 const HOUR = 3_600_000;
 const AT = "2026-09-20T12:00:00.000Z";
-const STAGING_URL = "https://api.staging.saplinglearn.com/api/internal/metrics";
-const PRODUCTION_URL = "https://api.saplinglearn.com/api/internal/metrics";
+const STAGING_URL = "https://api.staging.mossgrove.example.com/api/internal/metrics";
+const PRODUCTION_URL = "https://api.mossgrove.example.com/api/internal/metrics";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const users = (a: unknown, b: unknown, c: unknown) => ({ active_users: { "24h": a, "7d": b, "30d": c } });
@@ -66,7 +66,7 @@ describe("pollMetricsEndpoint", () => {
   it("joins the path without a double slash when apiUrl ends in one", async () => {
     const calls: string[] = [];
     const fetchImpl = (async (u: RequestInfo | URL) => { calls.push(String(u)); return json(users(1, 2, 3)); }) as typeof fetch;
-    await pollMetricsEndpoint(systemCtx(), "s3cret", [{ ...ENVS[0], apiUrl: "https://api.staging.saplinglearn.com//" }], NOW, fetchImpl);
+    await pollMetricsEndpoint(systemCtx(), "s3cret", [{ ...ENVS[0], apiUrl: "https://api.staging.mossgrove.example.com//" }], NOW, fetchImpl);
     expect(calls).toEqual([STAGING_URL]);
     expect(await stored()).toHaveLength(3);
   });
@@ -85,7 +85,7 @@ describe("pollMetricsEndpoint", () => {
   it("an http:// apiUrl is never fetched — a bearer token is not sent in clear — and the other environment still polls", async () => {
     const calls: string[] = [];
     const fetchImpl = (async (u: RequestInfo | URL) => { calls.push(String(u)); return json(users(1, 2, 3)); }) as typeof fetch;
-    const envs = [{ ...ENVS[0], apiUrl: "http://api.staging.saplinglearn.com" }, ENVS[1]];
+    const envs = [{ ...ENVS[0], apiUrl: "http://api.staging.mossgrove.example.com" }, ENVS[1]];
     const logged = await quietly(() => pollMetricsEndpoint(systemCtx(), "s3cret", envs, NOW, fetchImpl));
     expect(calls).toEqual([PRODUCTION_URL]);
     expect((await stored()).map((r) => r.env)).toEqual(["production", "production", "production"]);
@@ -235,7 +235,7 @@ describe("pollMetricsEndpoint — outcomes", () => {
   it("skipped — never fetched — for an apiUrl that is not https", async () => {
     let calls = 0;
     const fetchImpl = (async () => { calls++; return json(users(6, 9, 9)); }) as typeof fetch;
-    const envs = [{ ...ENVS[0], apiUrl: "http://api.staging.saplinglearn.com" }, ENVS[1]];
+    const envs = [{ ...ENVS[0], apiUrl: "http://api.staging.mossgrove.example.com" }, ENVS[1]];
     const { out } = await run(() => pollMetricsEndpoint(systemCtx(), "s3cret", envs, NOW, fetchImpl));
     expect(out).toEqual([
       { env: "staging", status: "skipped", written: 0, detail: "apiUrl is not https" },
@@ -357,7 +357,7 @@ describe("getRepoDashboard — active users from active_users_* gauges", () => {
     expect((await getRepoDashboard(systemCtx(), "o/r", NOW, ENVS)).usage.status).toBe("empty");
   });
 
-  // The designed state while Cloudflare is connected and Sapling's endpoint is
+  // The designed state while Cloudflare is connected and Mossgrove's endpoint is
   // not built yet: live requests, and `users: null` → "not connected" under
   // Active users. It is TRUE, so it stays.
   it("requests live, users null", async () => {

@@ -25,7 +25,7 @@ describe("GET /api/orgs — reachable with no org, and with several", () => {
     // Each org carries its plan and whether it PAYS for it (personal Settings' Organizations tile): both seed orgs are granted.
     expect(json.orgs).toEqual([
       { slug: "acme", name: "Acme", role: "admin", logo_url: null, plan: "enterprise", paid: false },
-      { slug: "saplinglearn", name: "SaplingLearn", role: "owner", logo_url: null, plan: "enterprise", paid: false },
+      { slug: "mossgrove", name: "Mossgrove", role: "owner", logo_url: null, plan: "enterprise", paid: false },
     ]);
     expect(json).toMatchObject({ superadmin: true, can_create: false, grants: [], free: { can_create: false, owned: null } }); // a superadmin adds orgs in Platform, not here
   });
@@ -38,7 +38,7 @@ describe("GET /api/orgs — reachable with no org, and with several", () => {
     try {
       // Pro through Stripe: paid. The other org (granted) is not.
       await exec(`UPDATE orgs SET plan = 'team', plan_source = 'billing', plan_status = 'active', billing_subscription_id = 'sub_t' WHERE id = ?`, ORG_B);
-      expect(await read()).toEqual({ acme: { plan: "team", paid: true }, saplinglearn: { plan: "enterprise", paid: false } });
+      expect(await read()).toEqual({ acme: { plan: "team", paid: true }, mossgrove: { plan: "enterprise", paid: false } });
       // Past due still pays (nothing changes while Stripe retries).
       await exec(`UPDATE orgs SET plan_status = 'past_due' WHERE id = ?`, ORG_B);
       expect((await read()).acme).toEqual({ plan: "team", paid: true });
@@ -132,14 +132,14 @@ describe("POST /api/orgs", () => {
     expect(id).toMatch(/^org_[a-z2-7]{26}$/);
     expect(await one(`SELECT created_by FROM orgs WHERE id = ?`, id)).toEqual({ created_by: "founder" });
     expect(await roleOf(id, "founder")).toBe("owner");
-    // The singletons 0042_organizations seeded for SaplingLearn: plan, notification settings + policy, both counters.
+    // The singletons 0042_organizations seeded for Mossgrove: plan, notification settings + policy, both counters.
     expect(await one(`SELECT narrative, current_version FROM plan WHERE org_id = ?`, id)).toEqual({ narrative: "", current_version: 0 });
     expect(await one(`SELECT send_hour, timezone, from_address FROM notification_settings WHERE org_id = ?`, id))
       .toEqual({ send_hour: 8, timezone: "America/New_York", from_address: "Trov <hello@trov.dev>" });
     expect((await rows<{ kind: string }>(`SELECT kind FROM notification_policy WHERE org_id = ? ORDER BY kind`, id)).map((r) => r.kind))
       .toEqual(REGISTRY.map((k) => k.id).sort());
     expect(await rows(`SELECT name, value FROM org_counters WHERE org_id = ? ORDER BY name`, id)).toEqual([{ name: "handoff", value: 0 }, { name: "link", value: 0 }, { name: "ticket", value: 0 }]);
-    // …so the new org's first ticket is #1, whatever SaplingLearn's counter says.
+    // …so the new org's first ticket is #1, whatever Mossgrove's counter says.
     await exec(`INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, 'first', 'founder', '2026-10-06T00:00:00Z', '2026-10-06T00:00:00Z')`, id);
     expect(await one(`SELECT number FROM tickets WHERE org_id = ?`, id)).toEqual({ number: 1 });
     expect(await audit(id)).toEqual([
@@ -207,14 +207,14 @@ describe("POST /api/orgs", () => {
 
 describe("invites — who may accept", () => {
   const invite = (o: { org?: string; github_login?: string; email?: string; role?: string; as_owner?: number }) =>
-    exec(`INSERT INTO org_invites (org_id, github_login, email, role, as_owner, invited_by, status, created_at) VALUES (?, ?, ?, ?, ?, 'AndresL230', 'pending', '2026-10-06T00:00:00Z')`,
+    exec(`INSERT INTO org_invites (org_id, github_login, email, role, as_owner, invited_by, status, created_at) VALUES (?, ?, ?, ?, ?, 'AnyaL512', 'pending', '2026-10-06T00:00:00Z')`,
       o.org ?? ORG_B, o.github_login ?? null, o.email ?? null, o.role ?? "member", o.as_owner ?? 0).then((r) => r.meta.last_row_id);
 
   it("a GitHub-login invite belongs to whoever holds that login (case-insensitively), and accepting joins the org", async () => {
     const id = await invite({ github_login: "Octo-Cat", role: "admin" });
     const cookie = await loner("octo-cat"); // seedPerson gives the github identity `octo-cat`
     const mine = await call<MyOrgsResponse>("GET", "/api/orgs", cookie);
-    expect(mine.json.invites).toEqual([{ id, org: { slug: "acme", name: "Acme", logo_url: null }, role: "admin", invited_by: "AndresL230", created_at: "2026-10-06T00:00:00Z", github_login: "Octo-Cat", email: null }]);
+    expect(mine.json.invites).toEqual([{ id, org: { slug: "acme", name: "Acme", logo_url: null }, role: "admin", invited_by: "AnyaL512", created_at: "2026-10-06T00:00:00Z", github_login: "Octo-Cat", email: null }]);
     expect((await call<{ invites: unknown[] }>("GET", "/api/invites", cookie)).json.invites).toHaveLength(1);
 
     const res = await call("POST", `/api/invites/${id}/accept`, cookie);
@@ -432,7 +432,7 @@ describe("/api/o/:slug — settings, members, invites", () => {
     ]);
     // Another org's admin cannot revoke it by id.
     await ensureMember("sap-admin", "admin", ORG_A);
-    expect((await call("POST", `/api/o/saplinglearn/invites/${byEmail.json.invite.id}/revoke`, await cookieFor("sap-admin"))).status).toBe(404);
+    expect((await call("POST", `/api/o/mossgrove/invites/${byEmail.json.invite.id}/revoke`, await cookieFor("sap-admin"))).status).toBe(404);
   });
 });
 

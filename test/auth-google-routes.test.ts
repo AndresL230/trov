@@ -52,12 +52,12 @@ describe("GET /auth/google/callback", () => {
     const keys = await makeGoogleKeys();
     const app = appWith(googleFetch(keys, { idToken: await signIdToken(keys, { ...CLAIMS, email_verified: false }) }).fetchImpl);
     const res = await app.request("/auth/google/callback?code=c&state=st", { headers: { cookie: await tx() } }, env);
-    expect(res.headers.get("location")).toBe("/?denied=unverified&email=priya.n%40gmail.com");
+    expect(res.headers.get("location")).toBe("/?denied=unverified&email=priya.n%40example.net");
     expect(res.headers.get("set-cookie") ?? "").not.toContain("onboard=");
   });
   it("known identity → session cookie + redirect /", async () => {
     await seedPerson("priya");
-    await env.DB.prepare(`INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('google', 'g-123', 'priya.n@gmail.com', 'priya', 't', 'priya')`).run();
+    await env.DB.prepare(`INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('google', 'g-123', 'priya.n@example.net', 'priya', 't', 'priya')`).run();
     const keys = await makeGoogleKeys();
     const app = appWith(googleFetch(keys, { idToken: await signIdToken(keys, CLAIMS) }).fetchImpl);
     const res = await app.request("/auth/google/callback?code=c&state=st", { headers: { cookie: await tx() } }, env);
@@ -73,18 +73,18 @@ describe("GET /auth/google/callback", () => {
   it("link mode with a session attaches Google to the caller; conflict redirects with ?link=conflict", async () => {
     const keys = await makeGoogleKeys();
     const app = appWith(googleFetch(keys, { idToken: await signIdToken(keys, CLAIMS) }).fetchImpl);
-    const session = await cookieFor("AndresL230");
+    const session = await cookieFor("AnyaL512");
     const res = await app.request("/auth/google/callback?code=c&state=st", { headers: { cookie: `${session}; ${await tx("link")}` } }, env);
     expect(res.headers.get("location")).toBe("/#settings");
-    expect((await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'g-123'`))?.person).toBe("AndresL230");
-    const other = await cookieFor("Jose-Gael-Cruz-Lopez");
+    expect((await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'g-123'`))?.person).toBe("AnyaL512");
+    const other = await cookieFor("Joel-Amaro-Ruiz-Lara");
     const res2 = await app.request("/auth/google/callback?code=c&state=st", { headers: { cookie: `${other}; ${await tx("link")}` } }, env);
     expect(res2.headers.get("location")).toBe("/?link=conflict#settings");
     // The conflict must be a no-op: still exactly one identities row for this
-    // Google subject, still owned by AndresL230, and Jose gets no google identity.
+    // Google subject, still owned by AnyaL512, and Joel gets no google identity.
     const rows = await all<IdentityRow>(env.DB, `SELECT * FROM identities WHERE provider = 'google' AND subject = 'g-123'`);
     expect(rows).toHaveLength(1);
-    expect(rows[0].person).toBe("AndresL230");
-    expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE provider = 'google' AND person = 'Jose-Gael-Cruz-Lopez'`)).toBeNull();
+    expect(rows[0].person).toBe("AnyaL512");
+    expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE provider = 'google' AND person = 'Joel-Amaro-Ruiz-Lara'`)).toBeNull();
   });
 });
