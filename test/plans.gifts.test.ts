@@ -73,7 +73,7 @@ describe("PUT /api/platform/orgs/:slug/plan { gift } — the superadmin gives a 
     // The list says so too; an org with no gift carries none.
     const list = (await call<{ orgs: PlatformOrgRow[] }>("GET", "/api/platform/orgs", await boss())).json.orgs;
     expect(list.find((o) => o.slug === "acme")!.plan!.gift).toEqual({ until: row.plan_gift_until });
-    expect(list.find((o) => o.slug === "saplinglearn")!.plan!.gift).toBeNull();
+    expect(list.find((o) => o.slug === "mossgrove")!.plan!.gift).toBeNull();
   });
 
   it("takes a date: the gift runs to the end of that day", async () => {
@@ -151,68 +151,68 @@ describe("extend and end now", () => {
   });
 
   it("end now moves the org to Free at once, deletes nothing, and can only be done once", async () => {
-    await gift("saplinglearn", { plan: "team", overrides: { seats: 20 }, gift: { days: 90 } });
+    await gift("mossgrove", { plan: "team", overrides: { seats: 20 }, gift: { days: 90 } });
     const members = await count(`SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?`, ORG_A);
-    const r = await end("saplinglearn");
+    const r = await end("mossgrove");
     expect(r.status).toBe(200);
     expect(r.json.org.plan).toMatchObject({ plan: "free", overrides: {}, status: "active", source: "granted", gift: null });
     expect(await count(`SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?`, ORG_A)).toBe(members);
-    expect((await audit("saplinglearn")).at(-1)).toEqual({ actor: SUPERADMIN, action: "plan.gift_end", detail: expect.stringContaining(`"from":"team","to":"free"`) });
-    expect((await audit("saplinglearn")).at(-1)!.detail).toContain(`"reason":"ended"`);
-    expect((await end("saplinglearn")).json).toMatchObject({ error: "not_gifted" });
+    expect((await audit("mossgrove")).at(-1)).toEqual({ actor: SUPERADMIN, action: "plan.gift_end", detail: expect.stringContaining(`"from":"team","to":"free"`) });
+    expect((await audit("mossgrove")).at(-1)!.detail).toContain(`"reason":"ended"`);
+    expect((await end("mossgrove")).json).toMatchObject({ error: "not_gifted" });
     expect((await end("acme")).status).toBe(409);
-    expect(await audit("saplinglearn")).toHaveLength(2);
+    expect(await audit("mossgrove")).toHaveLength(2);
   });
 });
 
 describe("expireGifts — the date passes", () => {
   it("moves a lapsed gift to Free exactly once; a second and a late run change nothing; a gift still running is left alone", async () => {
-    await gift("saplinglearn", { plan: "team", overrides: { seats: 20 }, gift: { days: 30 } });
+    await gift("mossgrove", { plan: "team", overrides: { seats: 20 }, gift: { days: 30 } });
     await gift("acme", { plan: "team", gift: { days: 30 } });
     const running = (await orgRow("acme"))!;
     const members = await count(`SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?`, ORG_A);
     expect(await sweep()).toEqual({ expired: 0, cleared: 0, failed: 0 }); // nothing is due yet
-    await lapse("saplinglearn");
-    const lapsed = (await orgRow("saplinglearn"))!.plan_gift_until;
+    await lapse("mossgrove");
+    const lapsed = (await orgRow("mossgrove"))!.plan_gift_until;
 
     expect(await sweep()).toEqual({ expired: 1, cleared: 0, failed: 0 });
-    expect(await orgRow("saplinglearn")).toEqual({ plan: "free", plan_overrides: "{}", plan_source: "granted", plan_status: "active", plan_gift_until: null, plan_changed_by: "system" });
+    expect(await orgRow("mossgrove")).toEqual({ plan: "free", plan_overrides: "{}", plan_source: "granted", plan_status: "active", plan_gift_until: null, plan_changed_by: "system" });
     expect(await orgRow("acme")).toEqual(running);
     // Nothing deleted, nobody removed.
     expect(await count(`SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?`, ORG_A)).toBe(members);
-    const ended = (await audit("saplinglearn")).filter((a) => a.action === "plan.gift_end");
+    const ended = (await audit("mossgrove")).filter((a) => a.action === "plan.gift_end");
     expect(ended).toEqual([{ actor: "system", action: "plan.gift_end", detail: JSON.stringify({ from: "team", to: "free", until: lapsed, reason: "expired" }) }]);
 
     expect(await sweep()).toEqual({ expired: 0, cleared: 0, failed: 0 });
     expect(await expireGifts(platformCtx("system"), Date.now() + 5 * DAY)).toEqual({ expired: 0, cleared: 0, failed: 0 });
-    expect((await audit("saplinglearn")).filter((a) => a.action === "plan.gift_end")).toHaveLength(1);
+    expect((await audit("mossgrove")).filter((a) => a.action === "plan.gift_end")).toHaveLength(1);
   });
 
   it("the over-limit rule is all that applies afterwards: everyone reads, an addition over a Free limit is refused", async () => {
-    await gift("saplinglearn", { plan: "team", gift: { days: 30 } });
-    await lapse("saplinglearn");
+    await gift("mossgrove", { plan: "team", gift: { days: 30 } });
+    await lapse("mossgrove");
     await sweep();
     const owner = await boss();
-    const view = (await call<OrgPlanView>("GET", "/api/o/saplinglearn/plan", owner)).json;
+    const view = (await call<OrgPlanView>("GET", "/api/o/mossgrove/plan", owner)).json;
     expect(view).toMatchObject({ plan: "free", status: "active", gift_until: null });
     expect(view.over).toContain("seats"); // six seeded people on Free's three seats: nobody was removed
-    const refused = await call<{ error: string; limit: string; next?: string }>("POST", "/api/o/saplinglearn/invites", owner, { email: "late@example.com", role: "member" });
+    const refused = await call<{ error: string; limit: string; next?: string }>("POST", "/api/o/mossgrove/invites", owner, { email: "late@example.com", role: "member" });
     expect([refused.status, refused.json.error, refused.json.limit, refused.json.next]).toEqual([402, "plan_limit", "seats", "upgrade"]);
   });
 
   it("the date is the rule: a lapsed gift reads as Free from the instant it ends, before the sweep has run — and can still be extended", async () => {
-    await gift("saplinglearn", { plan: "team", gift: { days: 30 } });
-    await lapse("saplinglearn");
-    expect(await orgRow("saplinglearn")).toMatchObject({ plan: "team", plan_gift_until: expect.any(String) }); // the row is not swept yet
+    await gift("mossgrove", { plan: "team", gift: { days: 30 } });
+    await lapse("mossgrove");
+    expect(await orgRow("mossgrove")).toMatchObject({ plan: "team", plan_gift_until: expect.any(String) }); // the row is not swept yet
     const owner = await boss();
-    const view = (await call<OrgPlanView>("GET", "/api/o/saplinglearn/plan", owner)).json;
+    const view = (await call<OrgPlanView>("GET", "/api/o/mossgrove/plan", owner)).json;
     expect(view).toMatchObject({ plan: "free", status: "active", gift_until: null });
     expect(view.entitlements.seats).toBe(3);
-    const refused = await call<{ error: string; limit: string; plan: string }>("POST", "/api/o/saplinglearn/invites", owner, { email: "late@example.com", role: "member" });
+    const refused = await call<{ error: string; limit: string; plan: string }>("POST", "/api/o/mossgrove/invites", owner, { email: "late@example.com", role: "member" });
     expect([refused.status, refused.json.error, refused.json.limit, refused.json.plan]).toEqual([402, "plan_limit", "seats", "free"]);
     // A superadmin may still extend it (a write reads the row as stored): the plan is back with its new end.
-    expect((await extend("saplinglearn", { days: 30 })).status).toBe(200);
-    expect((await call<OrgPlanView>("GET", "/api/o/saplinglearn/plan", owner)).json).toMatchObject({ plan: "team" });
+    expect((await extend("mossgrove", { days: 30 })).status).toBe(200);
+    expect((await call<OrgPlanView>("GET", "/api/o/mossgrove/plan", owner)).json).toMatchObject({ plan: "team" });
   });
 
   it("an org that pays through Stripe keeps its paid plan: the lapsed gift is only cleared", async () => {

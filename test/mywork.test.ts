@@ -87,13 +87,13 @@ function issueEvent(over: {
 describe("getMyWork — previous activity cap", () => {
   it("returns only the 6 most recent merged/closed PR events, with the stored structured columns joined", async () => {
     for (let n = 1; n <= 7; n++) {
-      await ingestEvent(systemCtx(), platformCtx(), prEvent({ number: n, login: "AndresL230", occurred_at: daysBefore(NOW, 7 - n) }), "github-webhook");
+      await ingestEvent(systemCtx(), platformCtx(), prEvent({ number: n, login: "AnyaL512", occurred_at: daysBefore(NOW, 7 - n) }), "github-webhook");
     }
     await storePrSummary(systemCtx(), null, { semantic_key: "gh:pr:7:merged", pr_number: 7, title: "PR 7", body: "some body" });
 
-    const work = await getMyWork(systemCtx(), "AndresL230");
+    const work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.degraded).toBe(false);
-    expect(work.person).toBe("Andres");
+    expect(work.person).toBe("Anya");
     expect(work.previousActivity.map((p) => p.number)).toEqual([7, 6, 5, 4, 3, 2]); // newest first, oldest one cut
     expect(work.previousActivity[0]).toMatchObject({
       number: 7,
@@ -110,12 +110,12 @@ describe("getMyWork — previous activity cap", () => {
   });
 
   it("does not surface another person's PR events", async () => {
-    const mine = prEvent({ number: 3, login: "AndresL230", occurred_at: daysBefore(NOW, 2) });
-    const theirs = prEvent({ number: 4, login: "Jose-Gael-Cruz-Lopez", occurred_at: daysBefore(NOW, 2) });
+    const mine = prEvent({ number: 3, login: "AnyaL512", occurred_at: daysBefore(NOW, 2) });
+    const theirs = prEvent({ number: 4, login: "Joel-Amaro-Ruiz-Lara", occurred_at: daysBefore(NOW, 2) });
     await ingestEvent(systemCtx(), platformCtx(), mine, "github-webhook");
     await ingestEvent(systemCtx(), platformCtx(), theirs, "github-webhook");
 
-    const work = await getMyWork(systemCtx(), "AndresL230");
+    const work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.previousActivity.map((p) => p.number)).toEqual([3]);
   });
 });
@@ -124,7 +124,7 @@ describe("getMyWork — todo latest-snapshot semantics", () => {
   it("reflects only the LATEST snapshot per issue: open→closed drops it, reopen brings it back", async () => {
     const opened = issueEvent({
       number: 7,
-      login: "AndresL230",
+      login: "AnyaL512",
       action: "opened",
       state: "open",
       updatedAt: "2026-07-01T10:00:00.000Z",
@@ -133,7 +133,7 @@ describe("getMyWork — todo latest-snapshot semantics", () => {
     });
     await ingestEvent(systemCtx(), platformCtx(), opened, "github-webhook");
 
-    let work = await getMyWork(systemCtx(), "AndresL230");
+    let work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.todo).toHaveLength(1);
     expect(work.todo[0]).toMatchObject({
       number: 7,
@@ -149,7 +149,7 @@ describe("getMyWork — todo latest-snapshot semantics", () => {
 
     const closed = issueEvent({
       number: 7,
-      login: "AndresL230",
+      login: "AnyaL512",
       action: "closed",
       state: "closed",
       updatedAt: "2026-07-02T10:00:00.000Z",
@@ -158,12 +158,12 @@ describe("getMyWork — todo latest-snapshot semantics", () => {
     });
     await ingestEvent(systemCtx(), platformCtx(), closed, "github-webhook");
 
-    work = await getMyWork(systemCtx(), "AndresL230");
+    work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.todo).toHaveLength(0);
 
     const reopened = issueEvent({
       number: 7,
-      login: "AndresL230",
+      login: "AnyaL512",
       action: "reopened",
       state: "open",
       updatedAt: "2026-07-03T10:00:00.000Z",
@@ -172,7 +172,7 @@ describe("getMyWork — todo latest-snapshot semantics", () => {
     });
     await ingestEvent(systemCtx(), platformCtx(), reopened, "github-webhook");
 
-    work = await getMyWork(systemCtx(), "AndresL230");
+    work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.todo).toHaveLength(1);
     expect(work.todo[0].number).toBe(7);
   });
@@ -181,7 +181,7 @@ describe("getMyWork — todo latest-snapshot semantics", () => {
 describe("listOpenAssignedIssues — the filter runs in D1, with the JS rule's exact answer", () => {
   /** One captured issue snapshot with a hand-written raw (assignees, action and state as given). */
   async function snapshot(number: number, at: string, issue: { state?: string; assignees?: string[]; action?: string | null }) {
-    const { state = "open", assignees = ["AndresL230"], action = "edited" } = issue;
+    const { state = "open", assignees = ["AnyaL512"], action = "edited" } = issue;
     const raw = JSON.stringify({
       ...(action === null ? {} : { action }),
       issue: {
@@ -197,13 +197,13 @@ describe("listOpenAssignedIssues — the filter runs in D1, with the JS rule's e
 
   it("open + not gone + assigned to one of the logins (exact spelling), on each issue's LATEST snapshot only", async () => {
     await snapshot(1, "2026-07-01T10:00:00Z", {});                                          // mine, open
-    await snapshot(2, "2026-07-02T10:00:00Z", { assignees: ["someone-else", "AndresL230"] }); // mine among others
+    await snapshot(2, "2026-07-02T10:00:00Z", { assignees: ["someone-else", "AnyaL512"] }); // mine among others
     await snapshot(3, "2026-07-03T10:00:00Z", { assignees: ["someone-else"] });             // someone else's
     await snapshot(4, "2026-07-04T10:00:00Z", { state: "closed" });                         // closed
     await snapshot(5, "2026-07-05T10:00:00Z", { action: "transferred" });                   // left the repo
     await snapshot(6, "2026-07-06T10:00:00Z", { action: "deleted" });                       // left the repo
     await snapshot(7, "2026-07-07T10:00:00Z", { action: null });                            // no action: not gone
-    await snapshot(8, "2026-07-08T10:00:00Z", { assignees: ["andresl230"] });               // another spelling: not mine
+    await snapshot(8, "2026-07-08T10:00:00Z", { assignees: ["anyal512"] });               // another spelling: not mine
     await snapshot(9, "2026-07-09T10:00:00Z", { assignees: [] });                           // nobody's
     await snapshot(10, "2026-07-10T10:00:00Z", { assignees: ["second-login"] });            // my OTHER login
     // An older snapshot never counts: 11 was mine, then reassigned; 12 was someone else's, then mine;
@@ -218,13 +218,13 @@ describe("listOpenAssignedIssues — the filter runs in D1, with the JS rule's e
     await snapshot(14, "2026-07-14T11:00:00Z", { state: "closed" });
 
     const numbers = async (logins: string[]) => (await listOpenAssignedIssues(systemCtx(), logins)).map((t) => t.number);
-    expect(await numbers(["AndresL230", "second-login"])).toEqual([13, 12, 10, 7, 2, 1]); // newest-updated first
-    expect(await numbers(["AndresL230"])).toEqual([13, 12, 7, 2, 1]);
+    expect(await numbers(["AnyaL512", "second-login"])).toEqual([13, 12, 10, 7, 2, 1]); // newest-updated first
+    expect(await numbers(["AnyaL512"])).toEqual([13, 12, 7, 2, 1]);
     expect(await numbers(["someone-else"])).toEqual([11, 3, 2]);
     expect(await numbers(["nobody"])).toEqual([]);
     expect(await numbers([])).toEqual([]);
     // Another org's events are never read.
-    expect(await listOpenAssignedIssues(systemCtx(ORG_B), ["AndresL230"])).toEqual([]);
+    expect(await listOpenAssignedIssues(systemCtx(ORG_B), ["AnyaL512"])).toEqual([]);
   });
 });
 
@@ -236,7 +236,7 @@ describe("getMyWork — todo cap", () => {
         platformCtx(),
         issueEvent({
           number: n,
-          login: "AndresL230",
+          login: "AnyaL512",
           action: "assigned",
           state: "open",
           updatedAt: daysBefore(NOW, 7 - n), // issue 7 is the freshest
@@ -245,7 +245,7 @@ describe("getMyWork — todo cap", () => {
       );
     }
 
-    const work = await getMyWork(systemCtx(), "AndresL230");
+    const work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.todo.map((t) => t.number)).toEqual([7, 6, 5, 4, 3, 2]); // newest first, oldest one cut — mirrors the PR cap
   });
 });
@@ -276,18 +276,18 @@ describe("getMyWork — todo carries the issue summary", () => {
   it("joins issue_summaries by issue number; null until a summary exists", async () => {
     const assigned = issueEvent({
       number: 8,
-      login: "AndresL230",
+      login: "AnyaL512",
       action: "assigned",
       state: "open",
       updatedAt: "2026-07-01T10:00:00.000Z",
     });
     await ingestEvent(systemCtx(), platformCtx(), assigned, "github-webhook");
 
-    let work = await getMyWork(systemCtx(), "AndresL230");
+    let work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.todo.find((t) => t.number === 8)?.summary).toBeNull();
 
     await storeIssueSummary(systemCtx(), null, { issue_number: 8, title: "Issue 8", body: "some body" });
-    work = await getMyWork(systemCtx(), "AndresL230");
+    work = await getMyWork(systemCtx(), "AnyaL512");
     expect(work.todo.find((t) => t.number === 8)?.summary).toBe("some body"); // excerpt fallback (no summarizer)
   });
 });
@@ -407,18 +407,18 @@ describe("getMyWork — tickets assigned to me", () => {
 
   it("lists MY open tickets and never anyone else's, with the requester and sprint", async () => {
     await seedPerson("dev", { name: "Dev" });
-    await seedPerson("meilin", { name: "Meilin Zhao", github: false });
+    await seedPerson("melina", { name: "Melina Zorn", github: false });
     const sprintId = await seedSprintRow("Sprint 13 — Tickets");
 
-    const mine = await create_ticket(systemCtx(), mk({ title: "Mine", body: "Please fix.", priority: "high", category: "bug", assignees: ["dev"], sprint_id: sprintId }), "meilin");
-    await create_ticket(systemCtx(), mk({ title: "Theirs", assignees: ["meilin"] }), "meilin");
-    await create_ticket(systemCtx(), mk({ title: "Nobody's" }), "meilin");
+    const mine = await create_ticket(systemCtx(), mk({ title: "Mine", body: "Please fix.", priority: "high", category: "bug", assignees: ["dev"], sprint_id: sprintId }), "melina");
+    await create_ticket(systemCtx(), mk({ title: "Theirs", assignees: ["melina"] }), "melina");
+    await create_ticket(systemCtx(), mk({ title: "Nobody's" }), "melina");
 
     const work = await getMyWork(systemCtx(), "dev");
     expect(work.tickets.map((t) => t.title)).toEqual(["Mine"]);
     expect(work.tickets[0]).toMatchObject({
       id: mine, title: "Mine", body: "Please fix.", category: "bug", priority: "high",
-      status: "submitted", requester: "meilin", sprint: { id: sprintId, label: "Sprint 13 — Tickets" },
+      status: "submitted", requester: "melina", sprint: { id: sprintId, label: "Sprint 13 — Tickets" },
     });
   });
 
@@ -472,11 +472,11 @@ describe("getMyWork — tickets assigned to me", () => {
 
   it("ticketsTotal counts only OPEN tickets assigned to me, and matches the list when uncapped", async () => {
     await seedPerson("dev", { name: "Dev" });
-    await seedPerson("meilin", { name: "Meilin Zhao", github: false });
+    await seedPerson("melina", { name: "Melina Zorn", github: false });
     await create_ticket(systemCtx(), mk({ title: "Open", assignees: ["dev"] }), "dev");
     const closed = await create_ticket(systemCtx(), mk({ title: "Closed", assignees: ["dev"] }), "dev");
     await transition_ticket(systemCtx(), closed, "declined", "dev");
-    await create_ticket(systemCtx(), mk({ title: "Theirs", assignees: ["meilin"] }), "meilin");
+    await create_ticket(systemCtx(), mk({ title: "Theirs", assignees: ["melina"] }), "melina");
     const work = await getMyWork(systemCtx(), "dev");
     expect(work.tickets.map((t) => t.title)).toEqual(["Open"]);
     expect(work.ticketsTotal).toBe(1);
@@ -499,10 +499,10 @@ describe("getMyWork — tickets assigned to me", () => {
   });
 
   it("a Google-only person (no github identity) still sees their tickets", async () => {
-    await seedPerson("sanaok", { name: "Sana Okafor", github: false });
-    await create_ticket(systemCtx(), mk({ title: "Access request", assignees: ["sanaok"] }), "sanaok");
-    const work = await getMyWork(systemCtx(), "sanaok");
-    expect(work.person).toBe("Sana Okafor");
+    await seedPerson("sanneo", { name: "Sanne Oberg", github: false });
+    await create_ticket(systemCtx(), mk({ title: "Access request", assignees: ["sanneo"] }), "sanneo");
+    const work = await getMyWork(systemCtx(), "sanneo");
+    expect(work.person).toBe("Sanne Oberg");
     expect(work.tickets.map((t) => t.title)).toEqual(["Access request"]);
     expect(work.previousActivity).toEqual([]);
     expect(work.todo).toEqual([]);

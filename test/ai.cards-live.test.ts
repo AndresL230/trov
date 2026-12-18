@@ -56,13 +56,13 @@ let web: WebRender;
 let api: WebApi;
 let aiActions: WebAi;
 
-const ME = "meilin"; // a plain member (Google-only), not the tickets' author
+const ME = "melina"; // a plain member (Google-only), not the tickets' author
 const realFetch = globalThis.fetch;
 beforeAll(async () => {
   web = (await import(/* @vite-ignore */ RENDER)) as WebRender;
   api = (await import(/* @vite-ignore */ API)) as WebApi;
   aiActions = (await import(/* @vite-ignore */ AI_ACTIONS)) as WebAi;
-  api.setApiOrg("saplinglearn");
+  api.setApiOrg("mossgrove");
   // The browser's same-origin fetch, answered by the Worker's own app with the person's session cookie.
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
@@ -73,10 +73,10 @@ beforeAll(async () => {
 }, 120_000); // the SPA's modules are transformed on first import: slow under a full, parallel run
 afterAll(() => { globalThis.fetch = realFetch; api?.setApiOrg(null); });
 
-const PERSONS = { status: "ok", data: [{ handle: "meilin", name: "Mei Lin", color: "moss", avatar_url: null, role: null }] };
+const PERSONS = { status: "ok", data: [{ handle: "melina", name: "Mei Lin", color: "moss", avatar_url: null, role: null }] };
 const screen = (o: Record<string, unknown>): State => ({
-  ...web.initialState(), view: "app", orgSlug: "saplinglearn", persons: PERSONS,
-  me: { handle: ME, name: "Mei Lin", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" }], superadmin: false, pending_invites: 0 },
+  ...web.initialState(), view: "app", orgSlug: "mossgrove", persons: PERSONS,
+  me: { handle: ME, name: "Mei Lin", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" }], superadmin: false, pending_invites: 0 },
   ...o,
 });
 
@@ -112,8 +112,8 @@ const chipIds = (html: string): number[] => [...html.matchAll(/data-act="aiAccep
 describe("real rows → real reads → the SPA's render → the AI kit's Accept", () => {
   it("ticket detail: the pass's category, priority and duplicate render as chips; Accept sets the category and the chip goes", async () => {
     const ctx = systemCtx(ORG_A);
-    const older = await create_ticket(ctx, { title: "Safari login page is blank", body: "The login page renders blank on Safari.", category: "other", priority: "normal", assignees: [] }, "AndresL230");
-    const n = await create_ticket(ctx, { title: "Blank login page on Safari", body: "Since today the login page is blank on Safari, which blocks everyone.", category: "other", priority: "normal", assignees: [] }, "AndresL230");
+    const older = await create_ticket(ctx, { title: "Safari login page is blank", body: "The login page renders blank on Safari.", category: "other", priority: "normal", assignees: [] }, "AnyaL512");
+    const n = await create_ticket(ctx, { title: "Blank login page on Safari", body: "Since today the login page is blank on Safari, which blocks everyone.", category: "other", priority: "normal", assignees: [] }, "AnyaL512");
     await runPass(jevFetch({
       category: () => ["bug", 0.95],
       priority: () => ["high", 0.9],
@@ -154,7 +154,7 @@ describe("real rows → real reads → the SPA's render → the AI kit's Accept"
   });
 
   it("Unplaced: the pass's destination renders as a chip on the item; Accept places it as Place does and the item leaves the queue", async () => {
-    const id = await route_triage(systemCtx(ORG_A), { raw: { slug: "deploy-checklist", section: "runbooks", title: "Deploy checklist", body: "Before a deploy, run the migrations, then check the health endpoint.", change_summary: "new", confidence: "low" }, reason: "section 'runbooks' is not in the vocabulary", source_author: "AndresL230" });
+    const id = await route_triage(systemCtx(ORG_A), { raw: { slug: "deploy-checklist", section: "runbooks", title: "Deploy checklist", body: "Before a deploy, run the migrations, then check the health endpoint.", change_summary: "new", confidence: "low" }, reason: "section 'runbooks' is not in the vocabulary", source_author: "AnyaL512" });
     await runPass(jevFetch({ destination: () => ["reference", 0.9] }));
 
     const rows = await api.listNeedsTriage();
@@ -172,7 +172,7 @@ describe("real rows → real reads → the SPA's render → the AI kit's Accept"
   });
 
   it("Review: the pass's risk renders as a quiet line with Dismiss only; Dismiss removes it and the proposal stays staged", async () => {
-    await ingestDocProposal(await tenantCtx("AndresL230"), { slug: "auth-flow", section: "reference", title: "Auth flow", body: "A session lasts 30 days.", change_summary: "longer sessions", confidence: "high" } as never, "AndresL230");
+    await ingestDocProposal(await tenantCtx("AnyaL512"), { slug: "auth-flow", section: "reference", title: "Auth flow", body: "A session lasts 30 days.", change_summary: "longer sessions", confidence: "high" } as never, "AnyaL512");
     await runPass(jevFetch({ risk: () => ["decision", 0.9] }));
 
     const proposals = await api.listStagedProposals();

@@ -10,7 +10,7 @@ import type { Env } from "../src/env";
 import worker from "../src/index";
 import { all, first, run, nowIso } from "./helpers/db";
 import { ORG_A, ORG_B, tenantCtx } from "./helpers/tenant";
-import { SAPLING_HOOK, addOrgRepo, setOrgEnvironments } from "./helpers/org-config";
+import { MOSSGROVE_HOOK, addOrgRepo, setOrgEnvironments } from "./helpers/org-config";
 import { ENVS } from "./helpers/repo";
 import { APP_WEBHOOK_SECRET, fakeApp, seedInstallation, signAppWebhook } from "./helpers/github-app";
 import { setSecret } from "../src/data/secrets";
@@ -22,9 +22,9 @@ import workflowRun from "./fixtures/gh-workflow-run.json";
 
 const e = env as unknown as Env;
 const LEGACY_SECRET = "test-webhook-secret"; // vitest.config.ts — the Worker's old GITHUB_WEBHOOK_SECRET, no longer read
-const SECRET_A = "whsec_sapling_0123456789abcdef012345";
+const SECRET_A = "whsec_mossgrove_0123456789abcdef012345";
 const SECRET_B = "whsec_beta_0123456789abcdef0123456789";
-const REPO_A = "SaplingLearn/sapling";
+const REPO_A = "Mossgrove/mossgrove";
 const REPO_B = "beta-co/app";
 const HOOK_B = "hook_beta_app";
 const INST_A = 601;
@@ -72,12 +72,12 @@ const binding = (org: string) => first<{ suspended_at: string | null; removed_at
   `SELECT suspended_at, removed_at, removed_reason, repository_selection FROM org_github_installations WHERE org_id = ? ORDER BY id DESC LIMIT 1`, org);
 const audit = (org: string) => all<{ actor: string; action: string; target: string }>(env.DB, `SELECT actor, action, target FROM org_admin_audit WHERE org_id = ? AND action LIKE 'github.%' ORDER BY id`, org);
 
-/** SaplingLearn and Acme, each with its primary repository connected through its OWN installation. */
+/** Mossgrove and Acme, each with its primary repository connected through its OWN installation. */
 async function twoOrgs(): Promise<void> {
-  await addOrgRepo(REPO_A, ORG_A, { id: SAPLING_HOOK });
+  await addOrgRepo(REPO_A, ORG_A, { id: MOSSGROVE_HOOK });
   await addOrgRepo(REPO_B, ORG_B, { id: HOOK_B });
   await run(env.DB, `UPDATE org_repos SET connection = 'app'`);
-  await seedInstallation(ORG_A, INST_A, "SaplingLearn");
+  await seedInstallation(ORG_A, INST_A, "Mossgrove");
   await seedInstallation(ORG_B, INST_B, "beta-co", { by: "bob" });
 }
 
@@ -175,7 +175,7 @@ describe("which org — and only that org", () => {
     const before = await everything();
     expect((await deliver("pull_request", pr(REPO_B, INST_B))).status).toBe(202); // an ended binding is no binding
     expect(await everything()).toBe(before);
-    // Now SaplingLearn's installation id is 501 (it reconnected through the other account) and it tracks that repo.
+    // Now Mossgrove's installation id is 501 (it reconnected through the other account) and it tracks that repo.
     await run(env.DB, `UPDATE org_github_installations SET removed_at = ?, removed_reason = 'disconnected' WHERE org_id = ?`, nowIso(), ORG_A);
     await seedInstallation(ORG_A, INST_B, "beta-co");
     await run(env.DB, `UPDATE org_repos SET repo_full_name = ? WHERE org_id = ?`, REPO_B, ORG_A);
@@ -194,7 +194,7 @@ describe("which org — and only that org", () => {
 
   it("a suspended Trov org captures nothing — but an uninstall on GitHub still ends its binding", async () => {
     await twoOrgs();
-    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AndresL230' WHERE id = ?`, nowIso(), ORG_B);
+    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AnyaL512' WHERE id = ?`, nowIso(), ORG_B);
     const before = await everything();
     expect((await deliver("pull_request", pr(REPO_B, INST_B))).status).toBe(202);
     expect(await everything()).toBe(before);
@@ -226,13 +226,13 @@ describe("one event through BOTH paths (the cut-over)", () => {
     expect(await rows()).toBe(once);
     expect(JSON.parse(once).events).toHaveLength(1);
 
-    // SaplingLearn: the old id-less hook (signed with the Worker's old secret) is gone and writes nothing; its
+    // Mossgrove: the old id-less hook (signed with the Worker's old secret) is gone and writes nothing; its
     // per-repo hook first, then the App.
     const before = await everything();
     expect((await deliverOld(null, LEGACY_SECRET, "issues", issue(REPO_A, INST_A, 9))).status).toBe(404);
     expect(await everything()).toBe(before);
-    await setSecret(await tenantCtx("AndresL230"), "github_webhook", SAPLING_HOOK, SECRET_A);
-    const old = await deliverOld(SAPLING_HOOK, SECRET_A, "issues", issue(REPO_A, INST_A, 9));
+    await setSecret(await tenantCtx("AnyaL512"), "github_webhook", MOSSGROVE_HOOK, SECRET_A);
+    const old = await deliverOld(MOSSGROVE_HOOK, SECRET_A, "issues", issue(REPO_A, INST_A, 9));
     expect(old.status).toBe(200);
     const afterOld = await all(env.DB, `SELECT COUNT(*) AS n FROM tickets WHERE org_id = ?`, ORG_A);
     const viaApp = await deliver("issues", issue(REPO_A, INST_A, 9));
@@ -249,7 +249,7 @@ describe("the follow-up reads", () => {
     await setOrgEnvironments(ENVS, ORG_B);
     await setOrgEnvironments(ENVS, ORG_A);
     const gh = fakeApp({ installations: {
-      [INST_A]: { account: { login: "SaplingLearn", id: 1, type: "Organization" }, repos: [{ full_name: REPO_A }] },
+      [INST_A]: { account: { login: "Mossgrove", id: 1, type: "Organization" }, repos: [{ full_name: REPO_A }] },
       [INST_B]: { account: { login: "beta-co", id: 2, type: "Organization" }, repos: [{ full_name: REPO_B }] },
     } });
     const reads: { url: string; auth: string | null }[] = [];
@@ -269,13 +269,13 @@ describe("the follow-up reads", () => {
     expect(reads[0].url).toContain(`/repos/${REPO_B}/actions/runs/`);
     expect(reads[0].auth).toBe(`Bearer ${gh.tokenFor(INST_B)}`);
     expect(reads[1].url).toContain(`/repos/${REPO_A}/actions/runs/`);
-    expect(reads[1].auth).toBe(`Bearer ${gh.tokenFor(INST_A)}`); // SaplingLearn too: the Worker's old token is never read
+    expect(reads[1].auth).toBe(`Bearer ${gh.tokenFor(INST_A)}`); // Mossgrove too: the Worker's old token is never read
     expect(gh.tokenFor(INST_A)).not.toBe(gh.tokenFor(INST_B));
     expect(gh.seen.filter((s) => s.url.includes("/access_tokens")).map((s) => s.url)).toEqual([
       `https://api.github.com/app/installations/${INST_B}/access_tokens`, `https://api.github.com/app/installations/${INST_A}/access_tokens`,
     ]);
     // Each for the delivery's own repository, read-only — the mint the reconcile of that repository shares.
-    expect(gh.mints.map((m) => [m.installation, m.repositories, m.permissions])).toEqual([[INST_B, ["app"], READ_PERMISSIONS], [INST_A, ["sapling"], READ_PERMISSIONS]]);
+    expect(gh.mints.map((m) => [m.installation, m.repositories, m.permissions])).toEqual([[INST_B, ["app"], READ_PERMISSIONS], [INST_A, ["mossgrove"], READ_PERMISSIONS]]);
     // The token was minted once per installation and reused by the next delivery.
     expect((await send(REPO_B, INST_B, 3)).status).toBe(200);
     expect(gh.minted).toHaveLength(2);
@@ -293,7 +293,7 @@ describe("the installation's own events", () => {
     expect((await binding(ORG_B))!.removed_at).not.toBeNull();
     expect(await audit(ORG_B)).toEqual([{ actor: "github-webhook", action: "github.uninstall", target: "beta-co" }]);
     expect(await all(env.DB, `SELECT connection, access_lost_at FROM org_repos WHERE org_id = ?`, ORG_B)).toEqual([{ connection: "manual", access_lost_at: null }]);
-    // SaplingLearn's binding and repositories are untouched.
+    // Mossgrove's binding and repositories are untouched.
     expect(await binding(ORG_A)).toMatchObject({ removed_at: null });
     expect(await all(env.DB, `SELECT connection FROM org_repos WHERE org_id = ?`, ORG_A)).toEqual([{ connection: "app" }]);
     expect(await audit(ORG_A)).toEqual([]);
@@ -358,7 +358,7 @@ describe("the installation's own events", () => {
       { actor: "github-webhook", action: "github.repos", detail: JSON.stringify({ installation_id: INST_B, added: [], removed: ["Beta-Co/App", "beta-co/unrelated"] }) },
       { actor: "github-webhook", action: "github.repos", detail: JSON.stringify({ installation_id: INST_B, added: [REPO_B, "beta-co/docs"], removed: [] }) },
     ]);
-    // SaplingLearn's rows did not move.
+    // Mossgrove's rows did not move.
     expect(await all(env.DB, `SELECT connection, access_lost_at FROM org_repos WHERE org_id = ?`, ORG_A)).toEqual([{ connection: "app", access_lost_at: null }]);
     // The events carry no time to order them by: the binding is flagged for the next complete list to settle.
     expect(await first(env.DB, `SELECT repos_changed_at IS NOT NULL AS flagged FROM org_github_installations WHERE org_id = ?`, ORG_B)).toEqual({ flagged: 1 });

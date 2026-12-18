@@ -87,11 +87,11 @@ describe("getRepoDashboard — a D1-only projection", () => {
   });
 
   it("counts merged PRs week over week and lists the latest closes", async () => {
-    await seedPerson("jose-a");
+    await seedPerson("joel-a");
     await ingestAll([
-      prEvent(10, "jose-a", ago(1)), prEvent(11, "jose-a", ago(2)), prEvent(12, "meilin", ago(3)),
-      prEvent(13, "meilin", ago(4), false),
-      prEvent(5, "jose-a", ago(9)),
+      prEvent(10, "joel-a", ago(1)), prEvent(11, "joel-a", ago(2)), prEvent(12, "melina", ago(3)),
+      prEvent(13, "melina", ago(4), false),
+      prEvent(5, "joel-a", ago(9)),
     ]);
     const d = await getRepoDashboard(systemCtx(), "o/r", NOW);
     const merged = data(d.stats)[0];
@@ -105,8 +105,8 @@ describe("getRepoDashboard — a D1-only projection", () => {
     expect(prs[0]).toMatchObject({ state: "merged", branch: "→ main", checks: null });
     expect(prs[3].state).toBe("closed");
     // A mapped login resolves to its person; an unmapped one keeps the bare login.
-    expect(prs[0].author).toMatchObject({ login: "jose-a", handle: "jose-a" });
-    expect(prs[2].author).toMatchObject({ login: "meilin", handle: null, color: null });
+    expect(prs[0].author).toMatchObject({ login: "joel-a", handle: "joel-a" });
+    expect(prs[2].author).toMatchObject({ login: "melina", handle: null, color: null });
     expect(JSON.stringify(d)).not.toContain("a long body");
 
     const code = data(d.codeStats);
@@ -115,7 +115,7 @@ describe("getRepoDashboard — a D1-only projection", () => {
   });
 
   it("a PR reopened since its close is not counted as closed unmerged (its newest capture row is open)", async () => {
-    await ingestAll([prEvent(13, "meilin", ago(4), false), prEvent(14, "meilin", ago(3), false)]);
+    await ingestAll([prEvent(13, "melina", ago(4), false), prEvent(14, "melina", ago(3), false)]);
     // #13 was reopened two days after it closed; #14 stays closed.
     await ingestRepo([prRow(13, "closed", ago(4)), prRow(13, "review", ago(2)), prRow(14, "closed", ago(3))]);
     const d = await getRepoDashboard(systemCtx(), "o/r", NOW);
@@ -175,19 +175,19 @@ describe("getRepoDashboard — a D1-only projection", () => {
   });
 
   it("the feed merges PR closes and issue moves, newest first, and skips edit noise", async () => {
-    await seedPerson("jose-a");
+    await seedPerson("joel-a");
     await ingestAll([
-      prEvent(10, "jose-a", ago(0, 5)),
-      issueEvent(3, "jose-a", ago(0, 1), "opened", "open"),
-      issueEvent(3, "jose-a", ago(0, 2), "edited", "open"),
-      issueEvent(4, "jose-a", ago(0, 3), "closed", "closed"),
+      prEvent(10, "joel-a", ago(0, 5)),
+      issueEvent(3, "joel-a", ago(0, 1), "opened", "open"),
+      issueEvent(3, "joel-a", ago(0, 2), "edited", "open"),
+      issueEvent(4, "joel-a", ago(0, 3), "closed", "closed"),
     ]);
     const feed = data((await getRepoDashboard(systemCtx(), "o/r", NOW)).activity);
     expect(feed.map((a) => a.kind)).toEqual(["issue", "close", "merge"]);
-    expect(feed[0]).toMatchObject({ text: "opened #3 “Issue 3”", actor: { handle: "jose-a" } });
+    expect(feed[0]).toMatchObject({ text: "opened #3 “Issue 3”", actor: { handle: "joel-a" } });
     // Nothing captured says who closed or merged — so the row never claims an actor.
     expect(feed[1].actor).toBeNull();
-    expect(feed[2].text).toBe("#10 “PR 10” by @jose-a was merged");
+    expect(feed[2].text).toBe("#10 “PR 10” by @joel-a was merged");
   });
 
   it("contributors tally this week's merges per login, not issue closes — and reviews stay null (no review row captured)", async () => {
@@ -201,8 +201,8 @@ describe("getRepoDashboard — a D1-only projection", () => {
   });
 
   it("the current sprint is the one a person marked active, with the Roadmap's ticket progress", async () => {
-    await seedPerson("jose-a");
-    const sp = await create_sprint(systemCtx(), SprintCreate.parse({ label: "Notifications GA" }), "jose-a");
+    await seedPerson("joel-a");
+    const sp = await create_sprint(systemCtx(), SprintCreate.parse({ label: "Notifications GA" }), "joel-a");
     expect((await getRepoDashboard(systemCtx(), "o/r", NOW)).sprint.status).toBe("empty");
     await set_sprint_active(systemCtx(), sp.id, true);
     const sprint = data((await getRepoDashboard(systemCtx(), "o/r", NOW)).sprint);
@@ -268,14 +268,14 @@ describe("getRepoDashboard — a D1-only projection", () => {
 
 describe("GET /api/o/<slug>/repo/dashboard", () => {
   it("is session-gated", async () => {
-    const res = await app.request("/api/o/saplinglearn/repo/dashboard", {}, env);
+    const res = await app.request("/api/o/mossgrove/repo/dashboard", {}, env);
     expect(res.status).toBe(401);
   });
 
   it("returns the projection for a signed-in member", async () => {
-    const cookie = await cookieFor("jose-a");
-    await ingestAll([prEvent(10, "jose-a", new Date().toISOString())]);
-    const res = await app.request("/api/o/saplinglearn/repo/dashboard", { headers: { cookie } }, env); // jose-a is a SaplingLearn member
+    const cookie = await cookieFor("joel-a");
+    await ingestAll([prEvent(10, "joel-a", new Date().toISOString())]);
+    const res = await app.request("/api/o/mossgrove/repo/dashboard", { headers: { cookie } }, env); // joel-a is a Mossgrove member
     expect(res.status).toBe(200);
     const d = (await res.json()) as RepoDashboard;
     expect(d.prs.status).toBe("ok");
@@ -286,9 +286,9 @@ describe("GET /api/o/<slug>/repo/dashboard", () => {
 
 const prRow = (number: number, state: string, at: string, over: Partial<RepoEvent> = {}): RepoEvent => ({
   semantic_key: `gh:prs:${number}:${state}:${at}`, kind: "pr", number, state, ref: `feat/${number}`, sha: `sha${number}`,
-  actor_login: "jose-a", title: `PR ${number}`, url: `https://github.com/o/r/pull/${number}`, raw: "{}", provenance: "webhook", occurred_at: at, ...over,
+  actor_login: "joel-a", title: `PR ${number}`, url: `https://github.com/o/r/pull/${number}`, raw: "{}", provenance: "webhook", occurred_at: at, ...over,
 });
-const pushRow = (sha: string, ref: string, count: number, at: string, actor = "jose-a", provenance: RepoEvent["provenance"] = "webhook"): RepoEvent => ({
+const pushRow = (sha: string, ref: string, count: number, at: string, actor = "joel-a", provenance: RepoEvent["provenance"] = "webhook"): RepoEvent => ({
   semantic_key: `gh:push:${sha}:${ref}`, kind: "push", ref, sha, actor_login: actor, count, title: `commit ${sha}`, raw: "{}", provenance, occurred_at: at,
 });
 const ingestRepo = async (rows: RepoEvent[]) => { for (const r of rows) await ingestRepoEvent(systemCtx(), r); };
@@ -338,16 +338,16 @@ describe("getRepoDashboard — pushes and PR state (sources A, B)", () => {
   });
 
   it("lists open and recent PRs with their head branch and state", async () => {
-    await seedPerson("jose-a");
+    await seedPerson("joel-a");
     await ingestRepo([prRow(7, "draft", ago(3)), prRow(7, "review", ago(1)), prRow(8, "merged", ago(2))]);
     await markPrsReconciled();
     const prs = data((await getRepoDashboard(systemCtx(), "o/r", NOW)).prs).rows;
     expect(prs.map((p) => [p.number, p.state, p.branch])).toEqual([[7, "review", "feat/7"], [8, "merged", "feat/8"]]);
-    expect(prs[0].author.handle).toBe("jose-a");
+    expect(prs[0].author.handle).toBe("joel-a");
   });
 
   it("M8: drops a PR row with an unrecognized state instead of guessing 'review'", async () => {
-    await seedPerson("jose-a");
+    await seedPerson("joel-a");
     await ingestRepo([prRow(7, "review", ago(1)), prRow(9, "some-new-github-state", ago(1))]);
     await markPrsReconciled();
     const prs = data((await getRepoDashboard(systemCtx(), "o/r", NOW)).prs).rows;
@@ -380,24 +380,24 @@ describe("getRepoDashboard — pushes and PR state (sources A, B)", () => {
   });
 
   it("puts pushes in the feed and in the contributor columns", async () => {
-    await seedPerson("jose-a");
+    await seedPerson("joel-a");
     await ingestRepo([pushRow("a1", "fix/sse-auth", 1, ago(0, 1)), pushRow("a2", "main", 3, ago(0, 2))]);
     const d = await getRepoDashboard(systemCtx(), "o/r", NOW);
     const feed = data(d.activity);
-    expect(feed[0]).toMatchObject({ kind: "push", text: "pushed 1 commit to fix/sse-auth", actor: { handle: "jose-a" } });
+    expect(feed[0]).toMatchObject({ kind: "push", text: "pushed 1 commit to fix/sse-auth", actor: { handle: "joel-a" } });
     expect(feed[1].text).toBe("pushed 3 commits to main");
     // No `review` row has ever been captured, so reviews reads null, not a guessed 0.
     expect(data(d.contributors)[0]).toMatchObject({ pushes: 2, merged: 0, reviews: null });
   });
 
   it("M10: keeps backfilled pushes out of the feed and the contributors' pushes tally, but not commit totals or bars", async () => {
-    await seedPerson("jose-a");
+    await seedPerson("joel-a");
     await ingestRepo([
       pushRow("real1", "main", 5, ago(0, 1)), // a real webhook push
       // A backfilled 3-commit push is 3 synthetic count-1 rows, not 1 count-3 row.
-      pushRow("bf1", "main", 1, ago(0, 2), "jose-a", "backfill"),
-      pushRow("bf2", "main", 1, ago(0, 2), "jose-a", "backfill"),
-      pushRow("bf3", "main", 1, ago(0, 2), "jose-a", "backfill"),
+      pushRow("bf1", "main", 1, ago(0, 2), "joel-a", "backfill"),
+      pushRow("bf2", "main", 1, ago(0, 2), "joel-a", "backfill"),
+      pushRow("bf3", "main", 1, ago(0, 2), "joel-a", "backfill"),
     ]);
     const d = await getRepoDashboard(systemCtx(), "o/r", NOW);
     // Feed: only the real push.
@@ -407,7 +407,7 @@ describe("getRepoDashboard — pushes and PR state (sources A, B)", () => {
     // Contributors: pushes tally counts the real push only (P=1), not P=4.
     const contributor = data(d.contributors)[0];
     expect(contributor).toMatchObject({ pushes: 1, merged: 0 });
-    expect(contributor.person.login).toBe("jose-a");
+    expect(contributor.person.login).toBe("joel-a");
     // Commit totals and bars still count every commit, backfilled or not.
     const commits = data(d.codeStats).find((s) => s.label === "Commits this week")!;
     expect(commits.value).toBe(8); // 5 + 1 + 1 + 1

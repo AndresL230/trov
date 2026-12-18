@@ -28,10 +28,10 @@ beforeEach(async () => {
 });
 
 describe("dev seed lights up every surface", () => {
-  it("My Work: previous activity + to-dos for AndresL230", async () => {
-    const mw = await getMyWork(systemCtx(), "AndresL230");
+  it("My Work: previous activity + to-dos for AnyaL512", async () => {
+    const mw = await getMyWork(systemCtx(), "AnyaL512");
     expect(mw.degraded).toBe(false);
-    expect(mw.person).toBe("Andres");
+    expect(mw.person).toBe("Anya");
     expect(mw.previousActivity.length).toBeGreaterThan(0);
     expect(mw.todo.length).toBeGreaterThan(0);
     // Priority tags parsed + stripped from assigned issues.
@@ -79,14 +79,14 @@ describe("dev seed lights up every surface", () => {
   it("Roadmap: a sprint's resources merge its own links with its tickets', deduped by url", async () => {
     const detail = (await get_sprint(systemCtx(), 3))!;
     const urls = detail.resources.map((r) => r.url);
-    const shared = "https://github.com/SaplingLearn/sapling/issues/214";
+    const shared = "https://github.com/Mossgrove/mossgrove/issues/214";
 
     // The fixture deliberately attaches the SAME issue to sprint 3 and to ticket 3.
     expect(await all(env.DB, `SELECT * FROM sprint_resources WHERE sprint_id = 3 AND url = ?`, shared)).toHaveLength(1);
     expect(await all(env.DB, `SELECT * FROM ticket_links WHERE url = ?`, shared)).toHaveLength(1);
     // …and it appears exactly once on the sprint screen, as the SPRINT's copy (first).
     expect(urls.filter((u) => u === shared)).toHaveLength(1);
-    expect(urls[0]).toBe("https://github.com/SaplingLearn/sapling/issues/160"); // sprint resources lead
+    expect(urls[0]).toBe("https://github.com/Mossgrove/mossgrove/issues/160"); // sprint resources lead
     expect(urls.indexOf(shared)).toBeLessThan(urls.indexOf("https://www.figma.com/design/planner-duration"));
     expect(new Set(urls).size).toBe(urls.length);
     // Roots then children: ticket 2 is the sub-ticket of ticket 3, but it lives in
@@ -100,13 +100,13 @@ describe("dev seed lights up every surface", () => {
     // mirror's fallback requester and the author of what Trov writes. Never listed or assignable.
     const persons = await all<{ handle: string }>(env.DB, `SELECT handle FROM persons WHERE handle NOT IN ('github-webhook', 'trov') ORDER BY handle`);
     expect(persons.map((p) => p.handle)).toEqual(
-      ["AndresL230", "Darkest-Teddy", "Jose-Gael-Cruz-Lopez", "lpcooper-arch", "meilin", "sanaok"].sort()
+      ["AnyaL512", "Dusky-Otter", "Joel-Amaro-Ruiz-Lara", "lmhart-dev", "melina", "sanneo"].sort()
     );
-    // meilin / sanaok are Google-only: no github identity, so they can never
+    // melina / sanneo are Google-only: no github identity, so they can never
     // collide with an event subject_login.
     const ids = await all<{ provider: string; person: string }>(env.DB, `SELECT provider, person FROM identities`);
-    expect(ids.filter((i) => i.person === "meilin").map((i) => i.provider)).toEqual(["google"]);
-    expect(ids.filter((i) => i.person === "sanaok").map((i) => i.provider)).toEqual(["google"]);
+    expect(ids.filter((i) => i.person === "melina").map((i) => i.provider)).toEqual(["google"]);
+    expect(ids.filter((i) => i.person === "sanneo").map((i) => i.provider)).toEqual(["google"]);
   });
 
   it("Tickets: the queue lights up — badge, links, nesting, sprint labels, comments, history", async () => {
@@ -124,7 +124,7 @@ describe("dev seed lights up every surface", () => {
 
     // Every requester is one of the two non-engineer staff — the queue's whole point.
     const allTickets = await list_tickets(systemCtx(), { seg: "all" });
-    expect(new Set(allTickets.map((t) => t.requester))).toEqual(new Set(["meilin", "sanaok"]));
+    expect(new Set(allTickets.map((t) => t.requester))).toEqual(new Set(["melina", "sanneo"]));
     // …and the badge counts exactly the unassigned open ones.
     expect(badge).toBe(open.filter((t) => t.assignees.length === 0).length);
 
@@ -149,9 +149,9 @@ describe("dev seed lights up every surface", () => {
     expect(child.sprint?.id).not.toBe(detail.sprint?.id);
 
     // Assignees are engineers; assignee:'me' narrows to one person's tickets.
-    const mine = await list_tickets(systemCtx(), { seg: "all", assignee: "me", me: "AndresL230" });
+    const mine = await list_tickets(systemCtx(), { seg: "all", assignee: "me", me: "AnyaL512" });
     expect(mine.length).toBeGreaterThan(0);
-    expect(mine.every((t) => t.assignees.includes("AndresL230"))).toBe(true);
+    expect(mine.every((t) => t.assignees.includes("AnyaL512"))).toBe(true);
   });
 
   it("Search: ranked hits for a known term", async () => {
@@ -185,9 +185,9 @@ describe("dev seed: what Trov wrote shows without LOCAL_AI_PREVIEW (fixtures/dev
     expect(trov.map((r) => r.id).sort()).toEqual([101, 102, 103]);
     expect(trov.every((r) => r.author === "trov" && /^(Shipped|Status): /.test(r.summary))).toBe(true);
     // Sources are linked to the session's repository (its ai_sessions row).
-    expect(trov.find((r) => r.id === 101)!.ai!.sources[0]).toMatchObject({ ref: "pr:162", href: "https://github.com/SaplingLearn/sapling/pull/162" });
+    expect(trov.find((r) => r.id === 101)!.ai!.sources[0]).toMatchObject({ ref: "pr:162", href: "https://github.com/Mossgrove/mossgrove/pull/162" });
     expect(feed.filter((r) => !r.ai).length).toBe(feed.length - 3); // the agents' entries are unchanged
-    const state = await readRepoState(systemCtx(), "SaplingLearn/sapling");
+    const state = await readRepoState(systemCtx(), "Mossgrove/mossgrove");
     expect(state).toMatchObject({ state: "ready", eventCount: 4, headline: expect.stringContaining("structured summaries") });
     expect(state!.shipped.length).toBe(3);
     expect(state!.inFlight.length).toBe(1);

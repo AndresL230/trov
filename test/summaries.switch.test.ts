@@ -10,7 +10,7 @@ import type { PrSummaryRow, IssueSummaryRow } from "@shared/rows";
 import { syncLeftoverText, syncSummariesText } from "@shared/sync";
 import { all, first, run } from "./helpers/db";
 import { ORG_A, systemCtx } from "./helpers/tenant";
-import { addOrgRepo, handleGithubWebhook, runBackfill, SAPLING_HOOK, type LegacyEnv } from "./helpers/org-config";
+import { addOrgRepo, handleGithubWebhook, runBackfill, MOSSGROVE_HOOK, type LegacyEnv } from "./helpers/org-config";
 import { APP_WEBHOOK_SECRET, seedInstallation, signAppWebhook } from "./helpers/github-app";
 import { handleGithubAppWebhook } from "../src/github-app/webhook";
 import { orgSummarizers, summaryAllowance } from "../src/plans/summaries";
@@ -19,9 +19,9 @@ import prMerged from "./fixtures/gh-pr-merged.json";
 import issueAssigned from "./fixtures/gh-issue-assigned.json";
 import { FAKE_ANTHROPIC_KEY, messageResponse } from "./helpers/anthropic";
 
-/** vitest.config.ts — the pool's GITHUB_WEBHOOK_SECRET, stored as SaplingLearn's hook secret by the org-config wrapper. */
+/** vitest.config.ts — the pool's GITHUB_WEBHOOK_SECRET, stored as Mossgrove's hook secret by the org-config wrapper. */
 const HOOK_WEBHOOK_SECRET = "test-webhook-secret";
-/** The repo `keyed()` connects for SaplingLearn — the per-repo hook takes only deliveries naming it. */
+/** The repo `keyed()` connects for Mossgrove — the per-repo hook takes only deliveries naming it. */
 const HOOK_REPO = "o/r";
 const keyed = (): LegacyEnv => ({ ...(env as unknown as LegacyEnv), ANTHROPIC_API_KEY: FAKE_ANTHROPIC_KEY, GITHUB_SERVICE_TOKEN: "svc-token", GITHUB_REPO: HOOK_REPO });
 const setSwitch = (on: boolean) => run(env.DB, `UPDATE orgs SET ai_automation = ? WHERE id = ?`, on ? 1 : 0, ORG_A);
@@ -158,7 +158,7 @@ describe("the Sync path (runBackfill)", () => {
 // funnels into `captureDelivery`, so the switch holds on each. Driven end to end through the real handlers, signed
 // as GitHub signs, so a future entry point that skipped `orgSummarizers` would show up here (Terms §10's switch line).
 describe("every capture entry point (Terms §10: off = nothing sent, PR and issue summaries included)", () => {
-  const REPO = "SaplingLearn/sapling";
+  const REPO = "Mossgrove/mossgrove";
   const INST = 611;
   const appPayload = (p: Record<string, unknown>) => ({ ...p, repository: { full_name: REPO }, installation: { id: INST } });
   const signed = async (url: string, name: string, payload: unknown, secret: string) => {
@@ -168,11 +168,11 @@ describe("every capture entry point (Terms §10: off = nothing sent, PR and issu
   const viaApp = async (name: string, payload: unknown, g: { fetchImpl: typeof fetch }) =>
     handleGithubAppWebhook(await signed("https://trov.test/webhook/github/app", name, appPayload(payload as Record<string, unknown>), APP_WEBHOOK_SECRET), keyed(), { ai: { fetchImpl: g.fetchImpl } });
   const viaHook = async (name: string, payload: unknown, g: { fetchImpl: typeof fetch }) =>
-    handleGithubWebhook(await signed(`https://trov.test/webhook/github/${SAPLING_HOOK}`, name, { ...(payload as Record<string, unknown>), repository: { full_name: HOOK_REPO } }, HOOK_WEBHOOK_SECRET), keyed(), { ai: { fetchImpl: g.fetchImpl } });
+    handleGithubWebhook(await signed(`https://trov.test/webhook/github/${MOSSGROVE_HOOK}`, name, { ...(payload as Record<string, unknown>), repository: { full_name: HOOK_REPO } }, HOOK_WEBHOOK_SECRET), keyed(), { ai: { fetchImpl: g.fetchImpl } });
   const appOrg = async () => {
     await addOrgRepo(REPO, ORG_A, { id: "hook_switch_app" });
     await run(env.DB, `UPDATE org_repos SET connection = 'app' WHERE org_id = ?`, ORG_A);
-    await seedInstallation(ORG_A, INST, "SaplingLearn");
+    await seedInstallation(ORG_A, INST, "Mossgrove");
   };
 
   it("the App's webhook, switch off: captured, zero summarizer calls, no summary row, no meter", async () => {

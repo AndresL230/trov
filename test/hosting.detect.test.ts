@@ -14,7 +14,7 @@ import { send } from "./helpers/hosting-setup";
 import { ORG_A, ORG_B, systemCtx } from "./helpers/tenant";
 import { seedOrgRepoConfig } from "./helpers/repo";
 
-const A = "/api/o/saplinglearn";
+const A = "/api/o/mossgrove";
 const LABELS = Object.fromEntries(Object.values(PROVIDERS).map((p) => [p.id, p.label])) as Record<HostingProviderId, string>;
 const NONE = new Set<HostingProviderId>();
 const row = (o: Partial<DetectRow>): DetectRow => ({ kind: "check", name: null, url: null, actor_login: null, app: null, last_at: "2026-10-07T12:00:00.000Z", n: 1, ...o });
@@ -126,7 +126,7 @@ describe("GET /hosting carries what was detected", () => {
     await event({ kind: "check", name: "Vercel Preview Comments", app: "vercel", at });
     await event({ kind: "check", name: "Workers Builds: frontend-staging", app: "cloudflare-workers-and-pages", at });
     const dto = await read();
-    // SaplingLearn's Cloudflare frontend is a (legacy) part: seen, and already in use. Vercel is new.
+    // Mossgrove's Cloudflare frontend is a (legacy) part: seen, and already in use. Vercel is new.
     expect(dto.detected).toEqual([
       { provider: "cloudflare", evidence: "GitHub check runs posted by the Cloudflare Workers app", last_seen: at, in_use: true },
       { provider: "vercel", evidence: "GitHub check runs posted by the Vercel app", last_seen: at, in_use: false },
@@ -153,7 +153,7 @@ describe("readDetectionStatus — where detection stands, for a new org", () => 
     await run(env.DB, `INSERT INTO repo_snapshots (org_id, kind, json, computed_at) VALUES (?, 'prs_reconciled', '{}', ?)`, ORG_B, "2026-10-07T12:30:00.000Z");
     expect(await status()).toEqual({ state: "none", repo: "acme/web", checked_at: "2026-10-07T12:30:00.000Z" });
     // A sync under way is looking again (it ends with a reconcile).
-    await run(env.DB, `INSERT INTO sync_runs (org_id, repo, started_by, started_at, updated_at) VALUES (?, 'acme/web', 'andres', ?, ?)`, ORG_B, "2026-10-07T12:40:00.000Z", "2026-10-07T12:40:00.000Z");
+    await run(env.DB, `INSERT INTO sync_runs (org_id, repo, started_by, started_at, updated_at) VALUES (?, 'acme/web', 'anya', ?, ?)`, ORG_B, "2026-10-07T12:40:00.000Z", "2026-10-07T12:40:00.000Z");
     expect((await status()).state).toBe("looking");
     // Anything detected is found, whatever else is going on.
     expect((await status(found)).state).toBe("found");

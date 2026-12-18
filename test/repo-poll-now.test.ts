@@ -120,18 +120,18 @@ describe("POST /api/o/<slug>/admin/poll-usage (session- + admin-gated, never MCP
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it("401s without a session", async () => {
-    const res = await app.request("/api/o/saplinglearn/admin/poll-usage", { method: "POST" }, env);
+    const res = await app.request("/api/o/mossgrove/admin/poll-usage", { method: "POST" }, env);
     expect(res.status).toBe(401);
   });
 
   it("403s for a non-admin principal", async () => {
-    const res = await app.request("/api/o/saplinglearn/admin/poll-usage", { method: "POST", headers: { cookie: await cookieFor("not-admin") } }, env);
+    const res = await app.request("/api/o/mossgrove/admin/poll-usage", { method: "POST", headers: { cookie: await cookieFor("not-admin") } }, env);
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "admin only" });
   });
 
   it("for an admin with every secret unset (the pool default): 200, not_configured, no network", async () => {
-    const res = await app.request("/api/o/saplinglearn/admin/poll-usage", { method: "POST", headers: { cookie: await cookieFor("admin-user") } }, await syncOrgConfig(pollEnv(NONE)));
+    const res = await app.request("/api/o/mossgrove/admin/poll-usage", { method: "POST", headers: { cookie: await cookieFor("admin-user") } }, await syncOrgConfig(pollEnv(NONE)));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ sapling: "not_configured" });
   });
@@ -150,7 +150,7 @@ describe("POST /api/o/<slug>/admin/poll-usage (session- + admin-gated, never MCP
     expect(seen).toEqual(["https://stub-check.invalid/"]);
 
     const res = await quietly(async () =>
-      app.request("/api/o/saplinglearn/admin/poll-usage", { method: "POST", headers: { cookie: await cookieFor("admin-user") } }, await syncOrgConfig(pollEnv())));
+      app.request("/api/o/mossgrove/admin/poll-usage", { method: "POST", headers: { cookie: await cookieFor("admin-user") } }, await syncOrgConfig(pollEnv())));
     expect(res.status).toBe(200); // every source failed — the BODY says so
     const text = await res.text();
     const body = JSON.parse(text) as Record<string, { status: string }[]>;

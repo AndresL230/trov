@@ -3,7 +3,7 @@
 // with OAuth grants in both modes — so what is under test is the registration, `resolveLinkSession`
 // (src/data/bearer.ts) and the `link_session` filter (src/data/context.ts), not a re-implementation of them.
 //
-// The cast: `dana` — admin of SaplingLearn (A), member of Acme (B) and of a third org (C); `bob` — member of A and B.
+// The cast: `dana` — admin of Mossgrove (A), member of Acme (B) and of a third org (C); `bob` — member of A and B.
 import { describe, it, expect, beforeEach } from "vitest";
 import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import worker from "../src/index";
@@ -246,14 +246,14 @@ describe("link_inbox finds its organization by session, only among those the con
   it("manual mode: only among the organizations the grant ALLOWS — a link elsewhere is never read", async () => {
     const inB = await openLink(ORG_B, "dana-s1");
     await bobNote(ORG_B, inB, "in acme");
-    const token = await manual("dana", ["saplinglearn"], "saplinglearn"); // dana is in acme too, but did not allow it
+    const token = await manual("dana", ["mossgrove"], "mossgrove"); // dana is in acme too, but did not allow it
     expect((await inbox(token, "dana-s1")).text).toBe(EMPTY_CHAT);
     expect(await undelivered(ORG_B)).toBe(1);
     // the same session on a link in an allowed org is found
     const inA = await openLink(ORG_A, "dana-s1");
-    await bobNote(ORG_A, inA, "in saplinglearn");
+    await bobNote(ORG_A, inA, "in mossgrove");
     const r = await inbox(token, "dana-s1");
-    expect(r.text).toContain("in saplinglearn");
+    expect(r.text).toContain("in mossgrove");
     expect(r.text).not.toContain("in acme");
     expect(await undelivered(ORG_B)).toBe(1);
   });

@@ -296,9 +296,9 @@ describe("main.ts wires it once", () => {
 const org = (role: OrgRole = "owner"): MyOrg => ({ slug: "acme", name: "Acme", role });
 const member = (handle: string, role: OrgRole): OrgMember => ({ handle, name: handle[0].toUpperCase() + handle.slice(1), role, title: null, responsibilities: null, joined_at: "2026-09-01T00:00:00Z" } as unknown as OrgMember);
 function orgUi(over: Partial<OrgUi> = {}): OrgUi {
-  return { ...initialOrgUi(), tab: "members", members: { status: "ok", data: [member("andres", "owner"), member("mira", "admin"), member("jonas", "member")] }, invites: { status: "ok", data: [] }, ...over };
+  return { ...initialOrgUi(), tab: "members", members: { status: "ok", data: [member("anya", "owner"), member("mira", "admin"), member("jonas", "member")] }, invites: { status: "ok", data: [] }, ...over };
 }
-const props = (u: OrgUi, role: OrgRole = "owner", dd: DropdownUi = closed()): OrgSettingsProps => ({ org: org(role), orgsStatus: "ok", me: "andres", ui: u, dd });
+const props = (u: OrgUi, role: OrgRole = "owner", dd: DropdownUi = closed()): OrgSettingsProps => ({ org: org(role), orgsStatus: "ok", me: "anya", ui: u, dd });
 const editing = (handle: string, role: OrgRole, saving = false) => ({ handle, role, title: "", responsibilities: "", saving, error: null });
 
 describe("Org settings › Members — the role dropdowns", () => {
@@ -335,14 +335,14 @@ describe("Org settings › Members — the role dropdowns", () => {
     expect(memberRoleDropdown(member("mira", "admin"), u.memberEdit!, "admin").options.map((o) => o.label)).toEqual(["Admin", "Member"]);
   });
   it("locked — an admin editing an owner, or a save in flight — it is disabled and keeps its sentence", () => {
-    const locked = orgSettingsView(props(orgUi({ memberEdit: editing("andres", "owner") }), "admin"));
+    const locked = orgSettingsView(props(orgUi({ memberEdit: editing("anya", "owner") }), "admin"));
     expect(locked).toMatch(/<button type="button" id="org-member-role" data-field="org-member-role" data-dd="org-member-role" disabled class="cnpy-dd"/);
     expect(locked).toContain("Only an owner can change an owner's role.");
     expect(tag(locked, 'id="org-member-role"')).not.toContain("data-act");
     const saving = orgSettingsView(props(orgUi({ memberEdit: editing("mira", "admin", true) })));
     expect(tag(saving, 'id="org-member-role"')).toContain(" disabled ");
     // State cannot open a locked one.
-    const p = props(orgUi({ memberEdit: editing("andres", "owner") }), "admin", ui({ open: "org-member-role" }));
+    const p = props(orgUi({ memberEdit: editing("anya", "owner") }), "admin", ui({ open: "org-member-role" }));
     expect(orgOverlays(p)).toBe("");
     expect(tag(orgSettingsView(p), 'id="org-member-role"')).toContain('aria-expanded="false"');
   });

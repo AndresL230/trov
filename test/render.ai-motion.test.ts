@@ -41,14 +41,14 @@ const T = NOW.getTime();
 beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
 afterAll(() => { vi.useRealTimers(); });
 
-const ME = { handle: "andres", name: "Andres", avatar_url: null, color: "sky" as const, identities: [], orgs: [{ slug: "trov", name: "Trov", role: "admin" as const }], superadmin: false, pending_invites: 0 };
-const PERSONS = [{ handle: "andres", name: "Andres", color: "sky" as const, avatar_url: null, role: null }];
+const ME = { handle: "anya", name: "Anya", avatar_url: null, color: "sky" as const, identities: [], orgs: [{ slug: "trov", name: "Trov", role: "admin" as const }], superadmin: false, pending_invites: 0 };
+const PERSONS = [{ handle: "anya", name: "Anya", color: "sky" as const, avatar_url: null, role: null }];
 const ui = (o: Partial<AiUi> = {}): AiUi => ({ ...initialAiUi(), ...o });
 const rows = (): FeedRow[] => feedFixtures(NOW);
 const trovId = () => rows().find((e) => e.ai?.origin === "ai")!.id;
 const feedKey = (id: number) => aiHiddenKey("feed", aiItemRef.feed(id));
 function feed(ai: AiUi): AppState {
-  return { ...initialState(), view: "app", me: ME, orgSlug: "trov", persons: { status: "ok", data: PERSONS }, screen: "feed", feedView: "reading", feed: { status: "ok", data: rows() }, feedAuthors: ["trov", "andres"], ai };
+  return { ...initialState(), view: "app", me: ME, orgSlug: "trov", persons: { status: "ok", data: PERSONS }, screen: "feed", feedView: "reading", feed: { status: "ok", data: rows() }, feedAuthors: ["trov", "anya"], ai };
 }
 const REPO = "AndresL230/trov";
 const st = () => repoStateFixture("ready", NOW);
@@ -57,7 +57,7 @@ const rp = (o: Partial<AiUi> = {}): RepoAiProps => ({ ui: ui(o), admin: true, re
 const brief = () => briefFixture("ready", NOW);
 const briefKey = () => aiHiddenKey("brief", aiItemRef.brief(brief().generatedAt!));
 function mywork(ai: AiUi): AppState {
-  const data: DashboardData = { person: "andres", previousActivity: [], todo: [], tickets: [], ticketsTotal: 0, degraded: false, brief: brief() };
+  const data: DashboardData = { person: "anya", previousActivity: [], todo: [], tickets: [], ticketsTotal: 0, degraded: false, brief: brief() };
   return { ...initialState(), view: "app", me: ME, orgSlug: "trov", persons: { status: "ok", data: PERSONS }, screen: "mywork", mywork: { status: "ok", data }, ai };
 }
 /** The `.cnpy-ai-leave` wrapper around `inner`, if any. */
@@ -100,10 +100,10 @@ describe("exits — Wrong? and Got it leave with Review's timing, and a rebuild 
     expect(render(feed(ui({ hidden: [feedKey(id)] })))).not.toContain(`data-feed-id="${id}"`);
   });
   it("the note leaves after Got it the same way, then is not drawn again", () => {
-    const seen = ui({ noteSeen: ["andres"], leaving: [{ key: AI_NOTE_LEAVING, at: T - 40 }] });
+    const seen = ui({ noteSeen: ["anya"], leaving: [{ key: AI_NOTE_LEAVING, at: T - 40 }] });
     const html = render(feed(seen));
     expect(html).toContain('style="--leave-t:-40ms"><div class="cnpy-ai-leave-in"><aside aria-label="New" class="cnpy-ai-note"');
-    expect(render(feed(ui({ noteSeen: ["andres"] })))).not.toContain("cnpy-ai-note");
+    expect(render(feed(ui({ noteSeen: ["anya"] })))).not.toContain("cnpy-ai-note");
     expect(render(feed(ui()))).toContain("cnpy-ai-note");
   });
   it("State pressed Wrong? is drawn leaving (the whole section), then nothing", () => {
@@ -201,7 +201,7 @@ describe("the controller (ai-actions.ts)", () => {
     motion(false);
     const s = feed(ui());
     host(s).ctl.act("aiNoteGotIt", null, null);
-    expect(s.ai.noteSeen).toEqual(["andres"]);
+    expect(s.ai.noteSeen).toEqual(["anya"]);
     expect(s.ai.leaving).toEqual([{ key: AI_NOTE_LEAVING, at: T }]);
   });
   // e2e BR-10 / MO-18 (Phase H): the brief tile vanished at once on "Wrong?" and the bento jumped to its other layout.

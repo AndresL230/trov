@@ -23,7 +23,7 @@ import { CLIENT_SECRET, fakeProviders, hmacHex, hostingTestApp, installEnv, send
 import { LONG_TOKEN } from "./helpers/repo";
 import { ORG_A, ORG_B, ensureMember, tenantCtx } from "./helpers/tenant";
 
-const A = "/api/o/saplinglearn";
+const A = "/api/o/mossgrove";
 const TEAM = "team_x";
 
 /** The fake Vercel with a `changedProject` hook (`{ type: "deployed", team, project }`) and a poll that is counted. */
@@ -70,7 +70,7 @@ async function seedParts(f: { providers: ProviderMap }): Promise<void> {
   for (const [key, project] of [["web", "site"], ["docs", "docs"]] as const) {
     expect((await send(web, "PUT", `${A}/environments/staging/parts/${key}`, me, { provider: "vercel", settings: { project } })).status).toBe(201);
   }
-  await seedInstall(ORG_A, "AndresL230", "icfg_a");
+  await seedInstall(ORG_A, "AnyaL512", "icfg_a");
 }
 
 describe("Vercel's own events, as the provider reads them", () => {
@@ -177,15 +177,15 @@ describe("GET /hosting/:provider/configure — the provider's Configuration URL"
 
   it("opens Org settings › Hosting for a signed-in admin of the org that holds the installation", async () => {
     const f = fakes();
-    await seedInstall(ORG_A, "AndresL230", "icfg_a");
+    await seedInstall(ORG_A, "AnyaL512", "icfg_a");
     const web = hostingTestApp(f.providers);
-    expect(await go(web, await ownerCookie(), "/hosting/vercel/configure?configurationId=icfg_a")).toEqual([302, "/saplinglearn/#org/hosting"]);
-    expect(await go(web, await roleCookie("dana-admin", "admin"), "/hosting/vercel/configure?configurationId=icfg_a")).toEqual([302, "/saplinglearn/#org/hosting"]);
+    expect(await go(web, await ownerCookie(), "/hosting/vercel/configure?configurationId=icfg_a")).toEqual([302, "/mossgrove/#org/hosting"]);
+    expect(await go(web, await roleCookie("dana-admin", "admin"), "/hosting/vercel/configure?configurationId=icfg_a")).toEqual([302, "/mossgrove/#org/hosting"]);
   });
 
   it("is the SAME redirect to / for everything else — it never says whether an installation exists", async () => {
     const f = fakes();
-    await seedInstall(ORG_A, "AndresL230", "icfg_a");
+    await seedInstall(ORG_A, "AnyaL512", "icfg_a");
     await seedInstall(ORG_B, "boss", "icfg_b");
     const web = hostingTestApp(f.providers);
     const owner = await ownerCookie();
@@ -198,7 +198,7 @@ describe("GET /hosting/:provider/configure — the provider's Configuration URL"
     expect(await go(web, null, "/hosting/vercel/configure?configurationId=icfg_a"), "signed out").toEqual(home);
     for (const p of ["nope", "render", "aws"]) expect(await go(web, owner, `/hosting/${p}/configure?configurationId=icfg_a`), p).toEqual(home);
     // A suspended org's installation, and one that was disconnected, are gone too.
-    await run(env.DB, `UPDATE org_hosting_connections SET status = 'revoked', revoked_at = '2026-10-02T00:00:00Z', revoked_by = 'AndresL230', revoked_reason = 'disconnected' WHERE org_id = ?`, ORG_A);
+    await run(env.DB, `UPDATE org_hosting_connections SET status = 'revoked', revoked_at = '2026-10-02T00:00:00Z', revoked_by = 'AnyaL512', revoked_reason = 'disconnected' WHERE org_id = ?`, ORG_A);
     expect(await go(web, owner, "/hosting/vercel/configure?configurationId=icfg_a"), "disconnected").toEqual(home);
   });
 });

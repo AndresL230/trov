@@ -10,7 +10,7 @@ const ingestBody = JSON.stringify({
 
 describe("auth gate (fails closed)", () => {
   it("rejects an unauthenticated write with 401 and writes nothing", async () => {
-    const res = await SELF.fetch("https://example.com/api/o/saplinglearn/ingest", {
+    const res = await SELF.fetch("https://example.com/api/o/mossgrove/ingest", {
       method: "POST", headers: { "content-type": "application/json" }, body: ingestBody,
     });
     expect(res.status).toBe(401);

@@ -16,7 +16,7 @@ describe("feed entry issue links", () => {
     const r = await ingestFeedEntry(
       systemCtx(),
       { summary: "linked", body: "b", tags: ["auth"], artifacts: { prs: [], commits: [], issues: [42] } },
-      "andres"
+      "anya"
     );
     expect(r.outcome).toBe("written");
 

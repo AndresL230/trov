@@ -38,7 +38,7 @@ async function setup(): Promise<void> {
     `INSERT INTO org_environment_parts (org_id, env_key, part_key, position, label, role, provider, settings, created_at, updated_at, updated_by)
      VALUES (?, 'production', 'web', 0, 'web', 'web', 'cloudflare', '{"worker":"trov"}', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z', 'test')`,
   ).bind(ORG_A).run();
-  const admin = await tenantCtx("AndresL230");
+  const admin = await tenantCtx("AnyaL512");
   await setSecret(admin, "cloudflare_analytics", "", LONG_TOKEN);
   await setIntegrationConfig(admin, "cloudflare_analytics", "", { account_id: "0123456789abcdef0123456789abcdef" });
 }

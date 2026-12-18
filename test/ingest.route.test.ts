@@ -44,7 +44,7 @@ async function postIngest(
   cookie?: string
 ): Promise<Response> {
   return app.request(
-    "/api/o/saplinglearn/ingest", // agent-user is a SaplingLearn member (seedPerson)
+    "/api/o/mossgrove/ingest", // agent-user is a Mossgrove member (seedPerson)
     {
       method: "POST",
       headers: {

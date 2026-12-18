@@ -31,7 +31,7 @@ const iso = (daysAgo: number): string => new Date(NOW - daysAgo * DAY).toISOStri
 
 const ghRelease = (tag: string, daysAgo: number, extra: Record<string, unknown> = {}) => ({
   id: tag.length, tag_name: tag, name: `Release ${tag}`, draft: false, prerelease: false, target_commitish: "main",
-  published_at: iso(daysAgo), created_at: iso(daysAgo), author: { login: "meilin-gh" }, body: `Notes for ${tag}.`,
+  published_at: iso(daysAgo), created_at: iso(daysAgo), author: { login: "melina-gh" }, body: `Notes for ${tag}.`,
   html_url: `https://github.com/${REPO}/releases/tag/${tag}`, ...extra,
 });
 
@@ -48,7 +48,7 @@ describe("the release / create capture", () => {
     const rel = ghRelease("v2.4.0", 9);
     const r1 = await capture("release", { action: "published", release: rel, repository: { full_name: REPO } });
     expect(await r1.json()).toEqual({ ok: true, captured: 0, unchanged: 0, repo: { captured: 1, unchanged: 0 } });
-    expect(await releaseRows()).toEqual([{ tag: "v2.4.0", source: "release", sha: null, published_at: iso(9), author: "meilin-gh", is_prerelease: 0, name: "Release v2.4.0" }]);
+    expect(await releaseRows()).toEqual([{ tag: "v2.4.0", source: "release", sha: null, published_at: iso(9), author: "melina-gh", is_prerelease: 0, name: "Release v2.4.0" }]);
 
     const again = await capture("release", { action: "published", release: rel, repository: { full_name: REPO } });
     expect((await again.json() as { repo: unknown }).repo).toEqual({ captured: 0, unchanged: 1 });
@@ -125,7 +125,7 @@ describe("the release / create capture", () => {
     expect((await ingestRepoRelease(ctx, tag)).outcome).toBe("unchanged");
     const rel = releaseEventsFromDelivery("release", { action: "published", release: ghRelease("v1.0.0", 19) }, REPO)[0];
     expect((await ingestRepoRelease(ctx, rel)).outcome).toBe("written");
-    expect(await releaseRows()).toEqual([{ tag: "v1.0.0", source: "release", sha: "a".repeat(40), published_at: iso(19), author: "meilin-gh", is_prerelease: 0, name: "Release v1.0.0" }]);
+    expect(await releaseRows()).toEqual([{ tag: "v1.0.0", source: "release", sha: "a".repeat(40), published_at: iso(19), author: "melina-gh", is_prerelease: 0, name: "Release v1.0.0" }]);
     // A later create / tag read for the same tag: unchanged, still a release.
     expect((await ingestRepoRelease(ctx, { ...tag, publishedAt: iso(18) })).outcome).toBe("unchanged");
     expect((await releaseRows())[0].source).toBe("release");
@@ -247,10 +247,10 @@ async function seedReleases(): Promise<void> {
 
 describe("readRelease", () => {
   it("the latest non-prerelease release: tag, date, who (a mapped login reads as the handle), notes; cadence = the ones before it, newest last", async () => {
-    await run(env.DB, `INSERT INTO org_login_map (org_id, github_login, person, mapped_at, mapped_by) VALUES (?, 'meilin-gh', 'meilin', ?, 'seed')`, ORG_A, iso(100));
+    await run(env.DB, `INSERT INTO org_login_map (org_id, github_login, person, mapped_at, mapped_by) VALUES (?, 'melina-gh', 'melina', ?, 'seed')`, ORG_A, iso(100));
     await seedReleases();
     const r = await readRelease(systemCtx(ORG_A), REPO);
-    expect(r).toMatchObject({ tag: "v2.4.0", at: iso(9), by: "meilin", notes: "Notes for v2.4.0." });
+    expect(r).toMatchObject({ tag: "v2.4.0", at: iso(9), by: "melina", notes: "Notes for v2.4.0." });
     expect(r!.cadence).toEqual([
       { tag: "v2.1.0", at: iso(91) }, { tag: "v2.2.0", at: iso(70) }, { tag: "v2.3.0", at: iso(56) }, { tag: "v2.3.1", at: iso(35) }, { tag: "v2.3.2", at: iso(23) },
     ]);
@@ -404,7 +404,7 @@ describe("readTags and the week figure", () => {
     await seedReleases();
     const t = await readTags(systemCtx(ORG_A), REPO);
     expect(t!.count).toBe(7);
-    expect(t!.latest).toEqual({ tag: "v2.5.0-rc.1", at: iso(2), by: "meilin-gh" });
+    expect(t!.latest).toEqual({ tag: "v2.5.0-rc.1", at: iso(2), by: "melina-gh" });
     expect(t!.recent.map((x) => x.tag)).toEqual(["v2.5.0-rc.1", "v2.4.0", "v2.3.2", "v2.3.1"]);
     // nothing held and never read: unknown (null), never "0 tags"
     expect(await readTags(systemCtx(ORG_B), REPO)).toBeNull();

@@ -18,34 +18,34 @@ describe("map_identity — the org attribution map's human write path", () => {
   it("links the login to an existing person and soft-resolves the task", async () => {
     await seedPerson("casey");
     await ingestEvent(systemCtx(), platformCtx(), ev(), "github-webhook");
-    const res = await map_identity(systemCtx(), platformCtx(), "mystery-dev", "casey", "andres");
+    const res = await map_identity(systemCtx(), platformCtx(), "mystery-dev", "casey", "anya");
     expect(res).toEqual({ login: "mystery-dev", person: "casey", status: "resolved" });
     const id = await first<{ person: string; mapped_by: string; org_id: string }>(env.DB, `SELECT * FROM org_login_map WHERE github_login = 'mystery-dev'`);
     expect(id?.person).toBe("casey");
-    expect(id?.mapped_by).toBe("andres");
+    expect(id?.mapped_by).toBe("anya");
     expect(id?.org_id).toBe("org_saplinglearn");
     expect(await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE provider = 'github' AND subject = 'mystery-dev'`)).toBeNull();
     const task = await first<IdentityTaskRow>(env.DB, `SELECT * FROM identity_tasks WHERE login = 'mystery-dev'`);
     expect(task?.status).toBe("resolved");
-    expect(task?.resolved_by).toBe("andres");
+    expect(task?.resolved_by).toBe("anya");
   });
   it("double-map is idempotent-safe: the first mapping stands", async () => {
     await seedPerson("casey"); await seedPerson("other");
     await ingestEvent(systemCtx(), platformCtx(), ev(), "github-webhook");
-    await map_identity(systemCtx(), platformCtx(), "mystery-dev", "casey", "andres");
-    const second = await map_identity(systemCtx(), platformCtx(), "mystery-dev", "other", "jose");
+    await map_identity(systemCtx(), platformCtx(), "mystery-dev", "casey", "anya");
+    const second = await map_identity(systemCtx(), platformCtx(), "mystery-dev", "other", "joel");
     expect(second).toEqual({ login: "mystery-dev", person: "casey", status: "resolved" });
     expect(await all(env.DB, `SELECT person FROM org_login_map WHERE github_login = 'mystery-dev'`)).toEqual([{ person: "casey" }]);
   });
   it("throws on a login with no identity task, and on an unknown person", async () => {
-    await expect(map_identity(systemCtx(), platformCtx(), "nobody-here", "casey", "andres")).rejects.toThrow("no such identity task: nobody-here");
+    await expect(map_identity(systemCtx(), platformCtx(), "nobody-here", "casey", "anya")).rejects.toThrow("no such identity task: nobody-here");
     await ingestEvent(systemCtx(), platformCtx(), ev(), "github-webhook");
-    await expect(map_identity(systemCtx(), platformCtx(), "mystery-dev", "ghost", "andres")).rejects.toThrow("no such person: ghost");
+    await expect(map_identity(systemCtx(), platformCtx(), "mystery-dev", "ghost", "anya")).rejects.toThrow("no such person: ghost");
     expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE subject = 'mystery-dev'`)).toBeNull();
   });
   it("a login already linked never raises a task", async () => {
-    await ingestEvent(systemCtx(), platformCtx(), ev({ subject_login: "AndresL230", semantic_key: "gh:pr:8:merged", ref_number: 8 }), "github-webhook");
-    expect(await first(env.DB, `SELECT 1 AS x FROM identity_tasks WHERE login = 'AndresL230'`)).toBeNull();
+    await ingestEvent(systemCtx(), platformCtx(), ev({ subject_login: "AnyaL512", semantic_key: "gh:pr:8:merged", ref_number: 8 }), "github-webhook");
+    expect(await first(env.DB, `SELECT 1 AS x FROM identity_tasks WHERE login = 'AnyaL512'`)).toBeNull();
   });
   it("a login already linked (stale/unresolved task pointing at an existing identity) rejects cleanly, no second row", async () => {
     await seedPerson("casey", { github: false });
@@ -56,7 +56,7 @@ describe("map_identity — the org attribution map's human write path", () => {
       `INSERT INTO identity_tasks (login, first_seen, status) VALUES ('mystery-dev', '2026-01-01T00:00:00Z', 'pending')`
     ).run();
     await seedPerson("other");
-    await expect(map_identity(systemCtx(), platformCtx(), "mystery-dev", "other", "andres")).rejects.toThrow("login already linked to casey");
+    await expect(map_identity(systemCtx(), platformCtx(), "mystery-dev", "other", "anya")).rejects.toThrow("login already linked to casey");
     expect((await all(env.DB, `SELECT * FROM identities WHERE subject = 'mystery-dev'`)).length).toBe(1);
   });
 });

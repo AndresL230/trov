@@ -15,7 +15,7 @@ import { renamePerson } from "../src/auth/persons";
 import { first, run } from "./helpers/db";
 import { platformCtx, tenantCtx, ORG_A, ORG_B } from "./helpers/tenant";
 
-const A = "AndresL230", J = "Jose-Gael-Cruz-Lopez", L = "lpcooper-arch";
+const A = "AnyaL512", J = "Joel-Amaro-Ruiz-Lara", L = "lmhart-dev";
 const MIN = 60_000;
 const T0 = Date.parse("2026-12-15T12:00:00.000Z");
 
@@ -108,7 +108,7 @@ describe("holdResource — taking and renewing", () => {
   });
 
   it("takes the person's hourly allowance and refuses past it with a retry time", async () => {
-    // (AndresL230 is the seed's superadmin, exempt like every limit's; Luke is not.)
+    // (AnyaL512 is the seed's superadmin, exempt like every limit's; Leah is not.)
     await hold(L, { resource: "mbp/heavy-job", session: "l1" });
     const bucket = new Date(T0).toISOString().slice(0, 13);
     expect(await first(env.DB, `SELECT count FROM abuse_counters WHERE subject = ? AND action = 'hold' AND bucket = ?`, L, bucket)).toEqual({ count: 1 });
@@ -127,7 +127,7 @@ describe("capacity", () => {
     expect((await hold(A, { resource: "mbp/heavy-job", session: "s1" })).held).toBe(true);
     expect(await hold(A, { resource: "mbp/heavy-job", session: "s2" })).toMatchObject({ held: true, capacity: 2 });
     expect(await hold(A, { resource: "mbp/heavy-job", session: "s3" })).toMatchObject({ held: false, capacity: 2 });
-    // It is A's own number: Jose's resource of the same name still takes one.
+    // It is A's own number: Joel's resource of the same name still takes one.
     expect((await hold(J, { resource: "mbp/heavy-job", session: "j1" })).held).toBe(true);
     expect((await hold(J, { resource: "mbp/heavy-job", session: "j2" })).held).toBe(false);
   });

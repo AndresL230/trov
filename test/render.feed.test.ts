@@ -27,7 +27,7 @@ import type { StagedProposal } from "../web/src/api";
 function feedRow(overrides: Partial<FeedRow> = {}): FeedRow {
   return {
     id: 1,
-    author: "AndresL230",
+    author: "AnyaL512",
     summary: "Shipped the colored-handle change.",
     brief: null,
     body: null,
@@ -44,8 +44,8 @@ function feedState(rows: FeedRow[], feedView: "reading" | "agents" = "agents"): 
     feedView,
     view: "app",
     screen: "feed",
-    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
-    persons: { status: "ok", data: [{ handle: "AndresL230", name: "Andres", color: "moss", avatar_url: null, role: null }] },
+    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
+    persons: { status: "ok", data: [{ handle: "AnyaL512", name: "Anya", color: "moss", avatar_url: null, role: null }] },
     feed: { status: "ok", data: rows },
     feedAuthors: [...new Set(rows.map((r) => r.author))],
   };
@@ -57,12 +57,12 @@ describe("Feed — handle text carries the mapped person's color", () => {
     const occurrences = (html.match(/var\(--p-moss\)/g) ?? []).length;
     // Once for the colored chip's --c background var, once for the handleTag text.
     expect(occurrences).toBeGreaterThanOrEqual(2);
-    expect(html).toContain("@AndresL230");
+    expect(html).toContain("@AnyaL512");
   });
 
   it("the Filter menu's Author option for that person carries their color", () => {
     const html = render({ ...feedState([feedRow()]), feedFilterOpen: true });
-    expect(html).toContain('data-act="setAuthor" data-arg="AndresL230"');
+    expect(html).toContain('data-act="setAuthor" data-arg="AnyaL512"');
     const headerHtml = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
     expect(headerHtml).toContain('data-fm-pop="feed"');
     expect(headerHtml).toContain("var(--p-moss)");
@@ -111,7 +111,7 @@ describe("Feed — For reading / For agents", () => {
     summary: "Shipped: document indexing retries on its own",
     brief: "Uploaded course documents no longer silently fail to reach the tutor — indexing now retries & admins can see anything stuck.",
     body: "**What** a long agent record",
-    artifacts: JSON.stringify({ prs: ["https://github.com/SaplingLearn/Sapling/pull/658"], commits: [], issues: [482] }),
+    artifacts: JSON.stringify({ prs: ["https://github.com/Mossgrove/Mossgrove/pull/658"], commits: [], issues: [482] }),
   });
 
   it("defaults to For reading", () => {
@@ -179,7 +179,7 @@ describe("Feed — one Filter menu, the view switch at the far right", () => {
   });
 
   it("the menu's badge counts the active filters", () => {
-    const html = render({ ...feedState([feedRow()]), feedAuthor: "AndresL230", feedRange: "7d" });
+    const html = render({ ...feedState([feedRow()]), feedAuthor: "AnyaL512", feedRange: "7d" });
     expect(html).toMatch(/Filter\s*<span[^>]*>2<\/span>/);
   });
 
@@ -209,7 +209,7 @@ const week = (over: Partial<FeedStats> = {}): FeedStats => ({
   ],
   total: 23, people: 5,
   topTags: [{ tag: "ui", count: 9 }, { tag: "api", count: 4 }, { tag: "infra", count: 2 }],
-  topAuthors: [{ author: "AndresL230", count: 11 }, { author: "kai", count: 6 }, { author: "mira", count: 3 }],
+  topAuthors: [{ author: "AnyaL512", count: 11 }, { author: "kai", count: 6 }, { author: "mira", count: 3 }],
   ...over,
 });
 
@@ -274,9 +274,9 @@ describe("Feed aside — This week", () => {
     const b = box(html, "Feed · This week");
     expect(b).toContain('data-act="setTag" data-arg="ui" aria-pressed="false"');
     expect(b).toContain('data-act="setTag" data-arg="all" aria-pressed="true"'); // api is active → pressing clears
-    expect(b).toContain('data-act="setAuthor" data-arg="AndresL230" aria-pressed="false"');
+    expect(b).toContain('data-act="setAuthor" data-arg="AnyaL512" aria-pressed="false"');
     expect(b).toContain('data-act="setAuthor" data-arg="all" aria-pressed="true"'); // kai is active
-    expect(b).toContain("@AndresL230");
+    expect(b).toContain("@AnyaL512");
     // Tags in the order the server ranked them.
     expect(b.indexOf(">ui<")).toBeLessThan(b.indexOf(">api<"));
     expect(b.indexOf(">api<")).toBeLessThan(b.indexOf(">infra<"));
@@ -338,14 +338,14 @@ describe("Feed aside — Waiting on review", () => {
 
   it("counts the queue by kind and lists up to five, newest first, each opening Review on that item", () => {
     const html = render(withQueue(
-      [proposal("a", "2026-09-20T00:00:00Z"), proposal("b", "2026-09-25T00:00:00Z", "AndresL230"), proposal("c", "2026-09-10T00:00:00Z")],
+      [proposal("a", "2026-09-20T00:00:00Z"), proposal("b", "2026-09-25T00:00:00Z", "AnyaL512"), proposal("c", "2026-09-10T00:00:00Z")],
       [adr(4, "2026-09-24T00:00:00Z"), adr(5, "2026-09-01T00:00:00Z")],
     ));
     const b = box(html, "Feed · Waiting on review");
     expect(b).toContain(">5</span> waiting · 3 proposals, 2 decisions");
     const opened = [...b.matchAll(/data-act="mwOpenReview" data-arg="([^"]+)"/g)].map((m) => m[1]);
     expect(opened).toEqual(["doc:b@2", "adr:4", "doc:a@2", "doc:c@2", "adr:5"]);
-    expect(b).toContain("@AndresL230"); // who staged it
+    expect(b).toContain("@AnyaL512"); // who staged it
     expect(b).toContain("var(--p-moss)"); // … in their person color
     expect(b).toContain("@mira");
     expect(b).toContain('data-act="goReview"');
@@ -384,11 +384,11 @@ describe("Feed — Waiting on review names open their person card", () => {
   it("a mapped proposer's @handle is a button beside the row's own hit area; an unmapped one stays plain", () => {
     const s = {
       ...feedState([feedRow()]),
-      proposals: { status: "ok" as const, data: [proposal("a", "2026-09-14T10:00:00Z", "AndresL230"), proposal("b", "2026-09-14T09:00:00Z", "kai")] },
+      proposals: { status: "ok" as const, data: [proposal("a", "2026-09-14T10:00:00Z", "AnyaL512"), proposal("b", "2026-09-14T09:00:00Z", "kai")] },
       draftAdrs: { status: "ok" as const, data: [] },
     };
     const b = box(render(s), "Feed · Waiting on review");
-    expect(b).toMatch(/<button data-act="openPerson" data-arg="AndresL230" class="cnpy-personlink"/);
+    expect(b).toMatch(/<button data-act="openPerson" data-arg="AnyaL512" class="cnpy-personlink"/);
     expect(b).not.toContain('data-act="openPerson" data-arg="kai"');
     expect(b).toMatch(/<button data-act="mwOpenReview" data-arg="[^"]+" class="cnpy-hit"/);
     expect(b).not.toMatch(/<button[^>]*class="mw-row/);

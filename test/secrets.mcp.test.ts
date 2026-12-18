@@ -255,8 +255,8 @@ function reachableDirect(file: string): Set<string> {
 
 describe("a bearer context", () => {
   it("cannot read a secret, whatever its role", async () => {
-    await setSecret(await tenantCtx("AndresL230"), "github_token", "", "tok_0123456789abcdef0123456789abcdef");
-    for (const ctx of [await bearerCtx("AndresL230"), await bearerCtx("meilin", "admin"), await bearerCtx("sanaok", "member")]) {
+    await setSecret(await tenantCtx("AnyaL512"), "github_token", "", "tok_0123456789abcdef0123456789abcdef");
+    for (const ctx of [await bearerCtx("AnyaL512"), await bearerCtx("melina", "admin"), await bearerCtx("sanneo", "member")]) {
       expect(ctx.via).toBe("bearer");
       await expect(getSecret(ctx, "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
       await expect(resolveCredential(ctx, "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);

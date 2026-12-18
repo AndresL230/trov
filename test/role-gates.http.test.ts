@@ -16,9 +16,9 @@ import { cookieFor, seedPerson, FIXTURE_ADMIN } from "./helpers/persons";
 import { ORG_A, ORG_B, ensureMember, platformCtx, systemCtx } from "./helpers/tenant";
 
 const MEMBER = "casey";
-const OWNER = "AndresL230";
+const OWNER = "AnyaL512";
 const AUTHOR = "author-ann"; // a plain member who authors the prompt / artifact below
-const SLUG = "/api/o/saplinglearn";
+const SLUG = "/api/o/mossgrove";
 
 const send = async (method: string, path: string, cookie: string, body?: unknown, e: Env = env as unknown as Env) => {
   const res = await app.request(path, {

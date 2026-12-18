@@ -68,14 +68,14 @@ describe("deleting a thread deletes its attachments, except what a ticket or a d
 
     const n = await create_ticket(ctx, { title: "Has a file", body: "", category: "bug", priority: "normal", assignees: [ME] }, ME);
     await addLink(ctx, linked.slug, { target_type: "ticket", target_ref: String(n) }, ME);
-    await add_ticket_comment(ctx, n, `the screenshot: /api/o/saplinglearn/raw/a/${inComment.slug}@v1`, ME);
+    await add_ticket_comment(ctx, n, `the screenshot: /api/o/mossgrove/raw/a/${inComment.slug}@v1`, ME);
     // A doc names in-doc.png, and a slug that merely STARTS with plain.png's does not keep plain.png.
-    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('runbook', 'reference', 'Runbook', ?, 1, '2026-10-15', 'AndresL230')`,
-      `See [the error](/saplinglearn/#artifacts/${inDoc.slug}) and [another](#artifacts/${plain.slug}-2).`);
-    await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('runbook', 2, ?, 'staged', '2026-10-15', 'AndresL230')`,
+    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('runbook', 'reference', 'Runbook', ?, 1, '2026-10-15', 'AnyaL512')`,
+      `See [the error](/mossgrove/#artifacts/${inDoc.slug}) and [another](#artifacts/${plain.slug}-2).`);
+    await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('runbook', 2, ?, 'staged', '2026-10-15', 'AnyaL512')`,
       `Proposed: [[artifact:${staged.slug}]] shows it.`);
     await patchPage(ctx, published.slug, { visibility: "org" }, ME);
-    await createPage(await tenantCtx("AndresL230"), { title: "Same bytes", kind: "image", area: "ui", repo: "", visibility: "org", bytes: png(60), filename: "same.png", content_type: "image/png" }, "AndresL230", env.ARTIFACTS_BUCKET);
+    await createPage(await tenantCtx("AnyaL512"), { title: "Same bytes", kind: "image", area: "ui", repo: "", visibility: "org", bytes: png(60), filename: "same.png", content_type: "image/png" }, "AnyaL512", env.ARTIFACTS_BUCKET);
 
     // Another thread of theirs: untouched.
     const other = await upload(cookie, [{ name: "elsewhere.png", bytes: png(70) }]);
@@ -161,7 +161,7 @@ describe("deleting an organization takes its Ask attachments with every other ar
     const up = await upload(cookie, [{ name: "org.png", bytes: png(140) }]);
     const att = up.attachments[0];
     const org = await orgForDeletion(platformCtx(), { id: ORG_A });
-    await deleteOrganization(env as unknown as Env, platformCtx("AndresL230"), org!, { by: "platform", actor: "AndresL230", billingSettled: true });
+    await deleteOrganization(env as unknown as Env, platformCtx("AnyaL512"), org!, { by: "platform", actor: "AnyaL512", billingSettled: true });
     expect(await all(env.DB, `SELECT id FROM artifact_pages WHERE org_id = ?`, ORG_A)).toEqual([]);
     expect(await all(env.DB, `SELECT id FROM chat_artifacts WHERE org_id = ?`, ORG_A)).toEqual([]);
     expect(await inR2(att.sha256)).toBe(false);

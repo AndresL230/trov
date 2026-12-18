@@ -86,7 +86,7 @@ describe("POST /api/platform/grants — the superadmin grants an organization", 
   it("is the superadmin's alone: every plan and grant route is a 404 for anyone else, and refuses a bearer header", async () => {
     await grantOrgs("someone");
     const member = await cookieFor("plain-member");
-    for (const [method, path] of [["GET", "/api/platform/grants"], ["POST", "/api/platform/grants"], ["POST", "/api/platform/grants/1/revoke"], ["PUT", "/api/platform/orgs/saplinglearn/plan"]] as const) {
+    for (const [method, path] of [["GET", "/api/platform/grants"], ["POST", "/api/platform/grants"], ["POST", "/api/platform/grants/1/revoke"], ["PUT", "/api/platform/orgs/mossgrove/plan"]] as const) {
       const r = await call(method, path, member, method === "GET" ? undefined : { to: { email: "a@b.io" }, plan: "team" });
       expect([r.status, r.json], `${method} ${path}`).toEqual([404, { error: "not_found" }]);
     }
@@ -305,10 +305,10 @@ describe("revoking and expiry", () => {
 
 describe("the notice e-mail (an e-mail grant only)", () => {
   it("renders who granted it and the plan; its only link is the site root; markup in a name is escaped", () => {
-    const m = renderGrantEmail({ granterName: "Andres", planName: PLANS.team.name, planDescription: PLANS.team.description, email: "cto@startup.io", signInUrl: "https://trov.test/", host: "trov.test" });
+    const m = renderGrantEmail({ granterName: "Anya", planName: PLANS.team.name, planDescription: PLANS.team.description, email: "cto@startup.io", signInUrl: "https://trov.test/", host: "trov.test" });
     expect(m.subject).toBe("You can set up an organization on Trov");
-    expect(m.html).toContain("Andres has given you an organization on Trov");
-    expect(m.text).toContain("Andres has given you an organization on Trov's Pro plan.");
+    expect(m.html).toContain("Anya has given you an organization on Trov");
+    expect(m.text).toContain("Anya has given you an organization on Trov's Pro plan.");
     expect(m.text).toContain("Pro: For a team, paid per seat.");
     expect(new Set(links(m))).toEqual(new Set(["https://trov.test/"]));
     expect(m.html).toContain('data-mark="trov"');
@@ -331,7 +331,7 @@ describe("the notice e-mail (an e-mail grant only)", () => {
     const sent = await mails();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to_address: "cto@startup.io", subject: "You can set up an organization on Trov" });
-    expect(sent[0].text).toContain("Andres has given you an organization on Trov's Pro plan.");
+    expect(sent[0].text).toContain("Anya has given you an organization on Trov's Pro plan.");
     expect(sent[0].text).toContain("Pro: For a team, paid per seat.");
     for (const href of links(sent[0])) {
       expect(href).toMatch(/^https?:\/\/[^/?#]+\/$/); // the site root, nothing after it
@@ -481,7 +481,7 @@ describe("migration 0044_plans — existing orgs", () => {
   it("backfills every existing org to Enterprise (unlimited seats), granted — and touches nothing else in the row", async () => {
     await wipe();
     await applyD1Migrations(db(), env.TEST_MIGRATIONS.filter((m) => m.name < "0044"));
-    // SaplingLearn as production has it (seven members), and a second org with an image and a suspension.
+    // Mossgrove as production has it (seven members), and a second org with an image and a suspension.
     const people = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"];
     await db().batch([
       ...people.map((h) => db().prepare(`INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES (?, ?, 'stone', 't', 't')`).bind(h, h)),

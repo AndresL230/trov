@@ -31,7 +31,7 @@ async function count(sql: string): Promise<number> {
 // The idempotence case writes the whole seed twice: 30 s per case (5 s ran out under a loaded full suite).
 // The seed writes a few thousand statements twice in one test: 30 s each (5 s ran out under a loaded full suite).
 describe("server-ai e2e seed", { timeout: 30_000 }, () => {
-  it("with the dev base (SaplingLearn's fixtures), the canonical sprints are dated against the clock: none reads months overdue", async () => {
+  it("with the dev base (Mossgrove's fixtures), the canonical sprints are dated against the clock: none reads months overdue", async () => {
     const out = serverAiE2eStatements(await schema(), { now: NOW, base: true, fx: DEV_FIXTURES });
     for (const st of out.statements) await env.DB.prepare(st).run();
     const today = NOW.toISOString().slice(0, 10);

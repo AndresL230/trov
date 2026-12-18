@@ -20,7 +20,7 @@ export const STRANGER = "pj-stranger";
 
 export interface Cast { owner: string; editor: string; viewer: string; admin: string; other: string; stranger: string }
 
-/** A cookie for each person of the access table (all members of SaplingLearn but the stranger, who is Acme's). */
+/** A cookie for each person of the access table (all members of Mossgrove but the stranger, who is Acme's). */
 export async function cast(): Promise<Cast> {
   await ensureMember(STRANGER, "member", ORG_B);
   const { id } = await createSession(platformCtx(), STRANGER);
@@ -47,5 +47,5 @@ export async function teamProject(c: Cast, body: Partial<ProjectCreateBody> = {}
   return p;
 }
 
-/** Put SaplingLearn on a plan (the reset leaves it on Enterprise). */
+/** Put Mossgrove on a plan (the reset leaves it on Enterprise). */
 export const planOf = (plan: "free" | "team" | "enterprise") => env.DB.prepare(`UPDATE orgs SET plan = ? WHERE id = 'org_saplinglearn'`).bind(plan).run();

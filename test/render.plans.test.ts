@@ -21,7 +21,7 @@ import type { OrgBillingView } from "@shared/billing";
 
 const sources = import.meta.glob(["../web/src/org-plan.ts", "../web/src/platform-access.ts", "../web/src/platform-access-actions.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
-const grant = (o: Partial<MyGrant> = {}): MyGrant => ({ id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "andres", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: null, ...o });
+const grant = (o: Partial<MyGrant> = {}): MyGrant => ({ id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "anya", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: null, ...o });
 const mine = (o: Partial<MyOrgsResponse> = {}): MyOrgsResponse => ({ orgs: [], invites: [], superadmin: false, can_create: true, grants: [grant()], free: { can_create: false, owned: null }, ...o });
 const me = { handle: "ines", name: "Ines Vidal", identities: [{ provider: "github" as const, label: "ines-vidal" }] };
 const picker = (orgs: MyOrgsResponse) => orgPickerView({ me, mine: orgs.orgs, orgs, status: "ok", ui: initialOrgsUi(), hash: "" });
@@ -53,7 +53,7 @@ describe("the org picker — a grant", () => {
   it("shows “You can set up an organization — <Plan>” with what it gives and who granted it, above waiting for an invitation", () => {
     const html = picker(mine());
     expect(html).toContain("You can set up an organization &mdash; Pro");
-    expect(html).toContain("For up to 50 people. You choose its name and become its owner. Granted by @andres");
+    expect(html).toContain("For up to 50 people. You choose its name and become its owner. Granted by @anya");
     expect(html).toMatch(/<button type="button" data-act="orgsCreateOpen" data-arg="4" data-field="orgsCreateOpen:4" aria-label="Set up your Pro organization" class="cnpy-accentbtn"[^>]*>Set up organization<\/button>/);
     expect(html.indexOf("You can set up an organization")).toBeLessThan(html.indexOf("Or wait for an invitation"));
     expect(html).toContain("You&#39;ve been given an organization of your own.");
@@ -294,14 +294,14 @@ describe("Org settings › Members — seats", () => {
 
 // ── Platform ─────────────────────────────────────────────────────────────────
 const pg = (o: Partial<PlatformGrant> = {}): PlatformGrant => ({
-  id: 9, handle: null, github_login: "nova-dev", email: null, plan: "team", overrides: {}, note: null, source: "granted", granted_by: "andres", gift_days: null,
+  id: 9, handle: null, github_login: "nova-dev", email: null, plan: "team", overrides: {}, note: null, source: "granted", granted_by: "anya", gift_days: null,
   created_at: "2026-10-06T09:00:00.000Z", expires_at: null, status: "unused", used_at: null, used_by: null, org: null, revoked_at: null, revoked_by: null,
   mail_status: null, mail_at: null, mail_error: null, ...o,
 });
 const access = (o: Partial<AccessState> = {}): AccessState => ({ ...initialAccess(), grants: { status: "ok", data: [] }, ...o });
 const orgPlan = (plan: PlanId = "team", o: Partial<PlatformOrgPlan> = {}): PlatformOrgPlan => ({ plan, overrides: {}, status: "active", source: "granted", entitlements: resolveEntitlements(plan, o.overrides ?? {}), seats_used: 7, ...o });
 const row = (o: Partial<PlatformOrgRow> = {}): PlatformOrgRow => ({
-  slug: "acme", name: "Acme", logo_url: null, status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "andres", suspended_at: null, suspended_by: null,
+  slug: "acme", name: "Acme", logo_url: null, status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "anya", suspended_at: null, suspended_by: null,
   owners: [{ handle: "maya", name: "Maya" }], member_count: 5, pending_invites: 2, last_activity_at: null, plan: orgPlan(), ...o,
 });
 const draft = (o: Partial<PlanDraft> = {}): PlanDraft => ({ slug: "acme", name: "Acme", current: orgPlan(), artifactBytes: 0, plan: "team", limits: blankLimits(), confirm: false, busy: false, error: null, ...o });
@@ -310,7 +310,7 @@ describe("Platform › Access — the grants", () => {
   it("is a tab of Platform, beside Organizations", () => {
     expect(PLAT_TABS).toEqual(["orgs", "access", "usage", "sandboxes", "support", "admins", "audit"]);
     const p: PlatState = { ...initialPlat(), superadmin: true, tab: "access", access: access({ grants: { status: "ok", data: [pg()] } }) };
-    const html = platformView(p, "andres");
+    const html = platformView(p, "anya");
     expect(html).toMatch(/>Access<\/[a-z]+>/);
     expect(html).toContain('data-grant="9"');
   });
@@ -325,14 +325,14 @@ describe("Platform › Access — the grants", () => {
       pg(),
       pg({ id: 10, github_login: null, email: "cto@bigco.io", plan: "enterprise", overrides: { seats: 40 }, note: "Annual contract", mail_status: "sent", expires_at: "2026-11-06T00:00:00.000Z" }),
       pg({ id: 11, github_login: null, handle: "maya", status: "used", used_by: "maya", used_at: "2026-10-06T10:00:00.000Z", org: { slug: "maya-co", name: "Maya Co" } }),
-      pg({ id: 12, status: "revoked", revoked_by: "andres", revoked_at: "2026-10-06T11:00:00.000Z" }),
+      pg({ id: 12, status: "revoked", revoked_by: "anya", revoked_at: "2026-10-06T11:00:00.000Z" }),
       pg({ id: 13, status: "expired", expires_at: "2026-10-01T00:00:00.000Z" }),
       pg({ id: 14, github_login: null, email: "buyer@shop.io", source: "billing", granted_by: "billing", mail_status: "failed" }),
     ] } }));
     expect(html).toContain("<strong>6</strong> grants &middot; <strong>3</strong> unused.");
     for (const word of ["Unused", "Used", "Revoked", "Expired"]) expect(html).toContain(`>${word}</span>`);
     expect(html).toContain("GitHub login &middot; granted");
-    expect(html).toContain("by @andres &middot; does not expire");
+    expect(html).toContain("by @anya &middot; does not expire");
     expect(html).toMatch(/cto@bigco\.io[\s\S]*?Enterprise[\s\S]*?Email &middot;[\s\S]*?email sent &middot; seats 40[\s\S]*?Annual contract/);
     expect(html).toMatch(/became <button type="button" data-act="platOpenOrg" data-arg="maya-co"[^>]*>Maya Co<\/button> \(@maya/);
     expect(html).toContain("revoked");

@@ -252,7 +252,7 @@ describe("never in a log line or in D1", () => {
       await expectCleanResponse(res, "rotate");
     }
     await expectCleanD1("rotate");
-    expect(await rotateOrgKey(await tenantCtx("AndresL230"))).toMatchObject({ rotated: true, secrets: SLOTS.length });
+    expect(await rotateOrgKey(await tenantCtx("AnyaL512"))).toMatchObject({ rotated: true, secrets: SLOTS.length });
     await expectCleanD1("rotate-key");
     // The secrets really are there, and really are the canaries — the scans above were not vacuous.
     for (const [kind, scope] of SLOTS) {

@@ -420,8 +420,8 @@ describe("the picker — a grant that was paid for", () => {
     expect(html).not.toContain("@billing");
     expect(html).toContain("Your payment went through. Name your organization, and you are its owner.");
     // A hand-made grant beside it keeps its own words, and the lead stops speaking of a payment.
-    const mixed = picker([grant(), grant({ id: 10, granted_by: "andres" })]);
-    expect(mixed).toContain("Granted by @andres");
+    const mixed = picker([grant(), grant({ id: 10, granted_by: "anya" })]);
+    expect(mixed).toContain("Granted by @anya");
     expect(mixed).toContain("You&#39;ve been given an organization of your own.");
   });
 });

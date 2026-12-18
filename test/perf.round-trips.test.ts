@@ -28,16 +28,16 @@ const NOW = Date.parse("2026-10-01T12:00:00Z");
 const ago = (days: number): string => new Date(NOW - days * 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
 
 const repoRow = (kind: RepoEvent["kind"], key: string, at: string, over: Partial<RepoEvent> = {}): RepoEvent => ({
-  semantic_key: `gh:${kind}:${key}`, kind, raw: "{}", provenance: "webhook", occurred_at: at, actor_login: "jose-a", ...over,
+  semantic_key: `gh:${kind}:${key}`, kind, raw: "{}", provenance: "webhook", occurred_at: at, actor_login: "joel-a", ...over,
 });
 const prEvent = (n: number, at: string): CapturedEvent => ({
-  semantic_key: `gh:pr:${n}:merged`, event_type: "pr_merged", ref_number: n, subject_login: "jose-a",
-  raw: JSON.stringify({ pr: { number: n, title: `PR ${n}`, html_url: `https://github.com/o/r/pull/${n}`, merged: true, user: { login: "jose-a" }, base: { ref: "main" } } }),
+  semantic_key: `gh:pr:${n}:merged`, event_type: "pr_merged", ref_number: n, subject_login: "joel-a",
+  raw: JSON.stringify({ pr: { number: n, title: `PR ${n}`, html_url: `https://github.com/o/r/pull/${n}`, merged: true, user: { login: "joel-a" }, base: { ref: "main" } } }),
   provenance: "webhook", occurred_at: at,
 });
 const issueEvent = (n: number, at: string): CapturedEvent => ({
-  semantic_key: `gh:issue:${n}:opened:${at}`, event_type: "issue", ref_number: n, subject_login: "jose-a",
-  raw: JSON.stringify({ action: "opened", issue: { number: n, title: `Issue ${n}`, html_url: `https://github.com/o/r/issues/${n}`, state: "open", user: { login: "jose-a" }, labels: ["bug"], assignees: [] } }),
+  semantic_key: `gh:issue:${n}:opened:${at}`, event_type: "issue", ref_number: n, subject_login: "joel-a",
+  raw: JSON.stringify({ action: "opened", issue: { number: n, title: `Issue ${n}`, html_url: `https://github.com/o/r/issues/${n}`, state: "open", user: { login: "joel-a" }, labels: ["bug"], assignees: [] } }),
   provenance: "webhook", occurred_at: at,
 });
 
@@ -67,7 +67,7 @@ async function seedBusyRepo(): Promise<void> {
   await putSnapshot(ctx, "drift", { ahead: 1, behind: 0, commits: [] });
   await putMetric(ctx, { metric: "coverage", env: "", part: "", value: 80, at: ago(1) });
   await putMetric(ctx, { metric: "health_up", env: "staging", part: "frontend", value: 1, at: new Date(NOW - 60_000).toISOString() });
-  const sp = await create_sprint(ctx, SprintCreate.parse({ label: "Now" }), "jose-a");
+  const sp = await create_sprint(ctx, SprintCreate.parse({ label: "Now" }), "joel-a");
   await set_sprint_active(ctx, sp.id, true);
 }
 
@@ -103,25 +103,25 @@ describe("D1 round trips", () => {
 
   // Was 5 serial of 8: getPerson, listIdentities and the title each waited on the one before.
   it("GET /auth/me: the session, then every read at once", async () => {
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     const c = countingEnv();
     const res = await app.request("/auth/me", { headers: { cookie } }, c.env);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ handle: "AndresL230", orgs: [{ slug: "saplinglearn" }] });
+    expect(await res.json()).toMatchObject({ handle: "AnyaL512", orgs: [{ slug: "mossgrove" }] });
     // 8 before the sole-org `org` / `admin` / `role` fields left the answer (no soleTitle, no resolveSoleTenant).
     expect({ serial: c.serial, total: c.total }).toEqual({ serial: 2, total: 6 });
   });
 
   it("GET /api/o/:slug/repo/dashboard: the session gate, the org's repo + environments, the dashboard", async () => {
     await seedBusyRepo();
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     // The route reads at the clock, and what it reads depends on how old the seed is (a recent push, run or capture
     // takes three more reads; a coverage window with no point takes a fallback), so the clock is held an hour after
     // the seed: a busy repository NOW. Unheld, the count drifted with the calendar (54 at 20 days old, 55 past 30).
     vi.useFakeTimers({ toFake: ["Date"], now: NOW + 3_600_000 });
     const c = countingEnv();
     let res: Response;
-    try { res = await app.request("/api/o/saplinglearn/repo/dashboard", { headers: { cookie } }, c.env); } finally { vi.useRealTimers(); }
+    try { res = await app.request("/api/o/mossgrove/repo/dashboard", { headers: { cookie } }, c.env); } finally { vi.useRealTimers(); }
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ degraded: false, prs: { status: "ok" }, environments: { status: "ok" } });
     // Was 40 of 54 before the dashboard's reads ran as a dataflow and the session gate read the membership in its own statement.

@@ -27,14 +27,14 @@ const V2 = "Intro.\n\n## Setup\n\nRun it again.\n\n## Setup\n\nV2 STAGED TEXT";
 
 async function seedDoc(): Promise<void> {
   const p = (body: string) => ({ slug: "gate", section: "reference", title: "Gate", body, change_summary: "s", confidence: "high" as const });
-  await propose_doc_update(systemCtx(), p(V1), "AndresL230");
-  await promote_doc(systemCtx(), "gate", 1, "AndresL230");
-  await propose_doc_update(systemCtx(), p(V2), "meilin"); // v2 stays staged
+  await propose_doc_update(systemCtx(), p(V1), "AnyaL512");
+  await promote_doc(systemCtx(), "gate", 1, "AnyaL512");
+  await propose_doc_update(systemCtx(), p(V2), "melina"); // v2 stays staged
 }
 
-/** `path` is an org route's suffix, under SaplingLearn's prefix (the org every cookie here belongs to). */
+/** `path` is an org route's suffix, under Mossgrove's prefix (the org every cookie here belongs to). */
 async function get(cookie: string, path: string, e: Env = env): Promise<{ status: number; json: Record<string, unknown>; raw: string }> {
-  const res = await app.request(`/api/o/saplinglearn${path}`, { headers: { cookie } }, e);
+  const res = await app.request(`/api/o/mossgrove${path}`, { headers: { cookie } }, e);
   const raw = await res.text();
   return { status: res.status, json: JSON.parse(raw) as Record<string, unknown>, raw };
 }
@@ -42,11 +42,11 @@ async function get(cookie: string, path: string, e: Env = env): Promise<{ status
 describe("GET /docs — the Docs tree", () => {
   it("each doc's metadata and its H2/H3 outline, never its body", async () => {
     await seedDoc();
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     const { status, json, raw } = await get(cookie, "/docs");
     expect(status).toBe(200);
     const [doc] = json.docs as Record<string, unknown>[];
-    expect(doc).toMatchObject({ slug: "gate", title: "Gate", section: "reference", current_version: 1, owner: "AndresL230" });
+    expect(doc).toMatchObject({ slug: "gate", title: "Gate", section: "reference", current_version: 1, owner: "AnyaL512" });
     expect(doc).not.toHaveProperty("body");
     expect(doc.outline).toEqual([{ level: 2, text: "Setup", id: "setup" }, { level: 3, text: "Keys", id: "keys" }]);
     expect(raw).not.toContain("V1 ONLY TEXT");
@@ -59,12 +59,12 @@ describe("GET /docs — the Docs tree", () => {
 describe("GET /doc/:slug — the reader", () => {
   it("the live body and tags, and every version without its body", async () => {
     await seedDoc();
-    const { status, json, raw } = await get(await cookieFor("AndresL230"), "/doc/gate");
+    const { status, json, raw } = await get(await cookieFor("AnyaL512"), "/doc/gate");
     expect(status).toBe(200);
     expect((json.doc as { body: string }).body).toBe(V1);
     expect(json.tags).toEqual([]);
     const versions = json.versions as Record<string, unknown>[];
-    expect(versions.map((v) => [v.version, v.status, v.created_by])).toEqual([[1, "promoted", "AndresL230"], [2, "staged", "meilin"]]);
+    expect(versions.map((v) => [v.version, v.status, v.created_by])).toEqual([[1, "promoted", "AnyaL512"], [2, "staged", "melina"]]);
     for (const v of versions) {
       expect(v).not.toHaveProperty("body");
       expect(v).toHaveProperty("summary", "s");
@@ -74,17 +74,17 @@ describe("GET /doc/:slug — the reader", () => {
   });
 
   it("an unknown slug is a 404", async () => {
-    expect((await get(await cookieFor("AndresL230"), "/doc/nope")).status).toBe(404);
+    expect((await get(await cookieFor("AnyaL512"), "/doc/nope")).status).toBe(404);
   });
 });
 
 describe("GET /doc/:slug/versions/:version — one version's body", () => {
   it("the version with its body", async () => {
     await seedDoc();
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     const two = await get(cookie, "/doc/gate/versions/2");
     expect(two.status).toBe(200);
-    expect(two.json.version).toMatchObject({ slug: "gate", version: 2, status: "staged", body: V2, created_by: "meilin" });
+    expect(two.json.version).toMatchObject({ slug: "gate", version: 2, status: "staged", body: V2, created_by: "melina" });
     expect((await get(cookie, "/doc/gate/versions/1")).json.version).toMatchObject({ version: 1, body: V1 });
   });
 
@@ -92,7 +92,7 @@ describe("GET /doc/:slug/versions/:version — one version's body", () => {
     await seedDoc();
     await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by, space) VALUES (?, 'b-only', 'reference', 'B', 'B BODY', 1, '2026-10-01', 'bob', 'technical')`, ORG_B);
     await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, summary, status, confidence, created_at, created_by) VALUES (?, 'b-only', 1, 'B BODY', 's', 'promoted', 'high', '2026-10-01', 'bob')`, ORG_B);
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     for (const v of ["0", "-1", "1.5", "x", "01"]) expect((await get(cookie, `/doc/gate/versions/${v}`)).status, v).toBe(400);
     expect((await get(cookie, "/doc/gate/versions/3")).status).toBe(404);
     expect((await get(cookie, "/doc/nope/versions/1")).status).toBe(404);
@@ -116,7 +116,7 @@ describe("MCP list_docs / get_doc keep their contract", () => {
 describe("a failed read degrades", () => {
   it("each is a 503 { error }, never a 500", async () => {
     await seedDoc();
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     // Sessions resolve first; only the docs statements hit the broken binding.
     const realPrepare = env.DB.prepare.bind(env.DB);
     const DB = new Proxy(env.DB, {

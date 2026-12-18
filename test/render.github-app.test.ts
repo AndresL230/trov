@@ -21,14 +21,14 @@ const ok = <T,>(data: T) => ({ status: "ok" as const, data });
 const org = (role: OrgRole = "owner"): MyOrg => ({ slug: "acme", name: "Acme Robotics", role });
 
 const inst = (o: Partial<GithubInstallationDTO> = {}): GithubInstallationDTO => ({
-  installation_id: 5551234, account_login: "acme-gh", account_type: "Organization", repository_selection: "selected", repo_access: "all", connected_by: "andres",
+  installation_id: 5551234, account_login: "acme-gh", account_type: "Organization", repository_selection: "selected", repo_access: "all", connected_by: "anya",
   connected_at: "2026-10-05T10:00:00.000Z", suspended_at: null, last_used_at: "2026-10-07T01:00:00.000Z", last_error: null,
   manage_url: "https://github.com/organizations/acme-gh/settings/installations/5551234", ...o,
 });
 const status = (o: Partial<GithubAppStatusDTO> = {}): GithubAppStatusDTO => ({ configured: true, installation: null, lost: null, mismatch: null, ...o });
 const repo = (name: string, o: Partial<OrgRepoDTO> = {}): OrgRepoDTO => ({
   id: `hook_${name.replace(/\W/g, "_")}`, repo_full_name: name, is_primary: false, webhook_url: `https://trov.dev/webhook/github/${HOOK}`,
-  webhook_secret_configured: false, connection: "manual", access_lost: false, created_at: "2026-10-01T10:00:00.000Z", created_by: "andres", ...o,
+  webhook_secret_configured: false, connection: "manual", access_lost: false, created_at: "2026-10-01T10:00:00.000Z", created_by: "anya", ...o,
 });
 function integ(kind: IntegrationKind, o: Partial<IntegrationDTO> = {}): IntegrationDTO {
   const scope_type = kind === "github_webhook" ? "repo" : kind === "railway" || kind === "metrics_endpoint" ? "environment" : "org";
@@ -47,15 +47,15 @@ const available = (names: string[], tracked: string[] = []): GithubReposDTO => (
 function ui(app: GithubAppStatusDTO, over: Partial<OrgUi> = {}): OrgUi {
   return {
     ...initialOrgUi(), slug: "acme", tab: "repos",
-    settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "andres" }, can_edit: true }),
-    members: ok([{ handle: "andres", name: "Andres", color: "moss", avatar_url: null, role: "owner", title: null, joined_at: "2026-10-01T10:00:00.000Z" }]),
+    settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "anya" }, can_edit: true }),
+    members: ok([{ handle: "anya", name: "Anya", color: "moss", avatar_url: null, role: "owner", title: null, joined_at: "2026-10-01T10:00:00.000Z" }]),
     invites: ok([]), repos: ok([]), envs: ok([]), audit: ok([]),
     github: ok(app),
     integrations: ok({ integrations: [integ("github_token"), integ("cloudflare_analytics")], github_app: app, secrets_available: true, key_version: null }),
     ...over,
   };
 }
-const props = (u: OrgUi, role: OrgRole = "owner"): OrgSettingsProps => ({ org: org(role), orgsStatus: "ok", me: "andres", ui: u });
+const props = (u: OrgUi, role: OrgRole = "owner"): OrgSettingsProps => ({ org: org(role), orgsStatus: "ok", me: "anya", ui: u });
 const page = (u: OrgUi, role: OrgRole = "owner") => orgSettingsView(props(u, role));
 const panel = (html: string) => html.slice(html.indexOf('role="tabpanel"'));
 const lead = (html: string) => { const p = panel(html); const at = p.indexOf('class="cnpy-lead"'); return p.slice(at, p.indexOf("</div></div>", at) + 12); };
@@ -220,14 +220,14 @@ describe("Repositories — connected", () => {
     const at = html.indexOf('data-org-github-app="connected"');
     const row = html.slice(at, html.indexOf("</li>", at));
     const head = row.slice(0, row.indexOf('class="cnpy-xrow-b"'));
-    expect(text(head)).toContain("GitHub App · acme-gh Connected 1 repository · connected by andres Test connection");
+    expect(text(head)).toContain("GitHub App · acme-gh Connected 1 repository · connected by anya Test connection");
     expect(head).toMatch(/aria-expanded="true" aria-controls="xrow-github-app" aria-label="GitHub App on acme-gh, connected: hide details"/);
     expect(head).not.toContain("Disconnect");
     expect(text(row)).toContain("Events are captured for the primary repository.");
     expect(row).toMatch(/data-act="orgConfirm" data-arg="github:" data-field="orgConfirm:github:" aria-label="Disconnect the GitHub App on acme-gh" class="cnpy-org-danger" aria-haspopup="dialog"/);
     expect(row).not.toContain("cnpy-rejectbtn");
     // Nothing tracked yet reads as words, not "0 repositories".
-    expect(text(page(ui(status({ installation: inst() }), { githubRepos: ok(available(["acme-gh/web"])) })))).toContain("No repository tracked yet · connected by andres");
+    expect(text(page(ui(status({ installation: inst() }), { githubRepos: ok(available(["acme-gh/web"])) })))).toContain("No repository tracked yet · connected by anya");
   });
   it("a test's answer and a last error show without opening the row", () => {
     const passed = page(connected({ tests: { github_app: { status: "done", ok: true, detail: "GitHub answered through the installation on acme-gh: 3 repositories." } } }));
@@ -349,9 +349,9 @@ describe("the sentence after a return from GitHub", () => {
     expect(connectNoticeCopy({ outcome: "requested", accounts: [] }, "<b>x</b>").body).toContain("&lt;b&gt;x&lt;/b&gt;");
   });
   it("several installations to choose from are links that run the authorization again for that account", () => {
-    const html = page(ui(status(), { githubNotice: { outcome: "choose", accounts: ["acme-gh", "andres"] } }));
+    const html = page(ui(status(), { githubNotice: { outcome: "choose", accounts: ["acme-gh", "anya"] } }));
     expect(html).toContain('href="/api/o/acme/github/install?existing=1&amp;account=acme-gh"');
-    expect(html).toContain('href="/api/o/acme/github/install?existing=1&amp;account=andres"');
+    expect(html).toContain('href="/api/o/acme/github/install?existing=1&amp;account=anya"');
     // Not started here / took too long: the way back in is offered in the notice itself.
     expect(page(ui(status(), { githubNotice: { outcome: "expired", accounts: [] } }))).toContain("Link the existing installation");
   });
@@ -360,7 +360,7 @@ describe("the sentence after a return from GitHub", () => {
 describe("Integrations", () => {
   const tab = (u: OrgUi, role: OrgRole = "owner") => page({ ...u, tab: "integrations" }, role);
   const group = (html: string) => { const at = html.indexOf('data-org-group="github"'); return html.slice(at, html.indexOf("</section>", at)); };
-  const rows = [integ("github_token", { configured: true, hint_last4: "1a2b", created_by: "andres", last_error: "github 401" }), integ("github_webhook"), integ("cloudflare_analytics")];
+  const rows = [integ("github_token", { configured: true, hint_last4: "1a2b", created_by: "anya", last_error: "github 401" }), integ("github_webhook"), integ("cloudflare_analytics")];
 
   it("connected: the GitHub group is ONE row for the App, and the token / webhook rows fold into a quiet Manual connection", () => {
     const app = status({ installation: inst() });
@@ -369,7 +369,7 @@ describe("Integrations", () => {
     const g = group(html);
     expect(g).toContain('data-github="app"');
     expect(text(g)).toContain("GitHub connected through the App");
-    expect(text(g)).toContain("GitHub App · acme-gh Connected 1 repository · connected by andres Test connection");
+    expect(text(g)).toContain("GitHub App · acme-gh Connected 1 repository · connected by anya Test connection");
     expect(g).toContain('data-act="orgGithubTest"');
     expect(g).toContain("data-org-github-manual");
     expect(text(g)).toContain("Manual connection Not needed while the App is connected · 1 stored");
@@ -459,7 +459,7 @@ describe("the setup checklist", () => {
 
 describe("Platform — read-only", () => {
   const row = (o: Partial<PlatformOrgRow> = {}): PlatformOrgRow => ({
-    slug: "acme", name: "Acme", logo_url: null, status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "andres", suspended_at: null, suspended_by: null,
+    slug: "acme", name: "Acme", logo_url: null, status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "anya", suspended_at: null, suspended_by: null,
     owners: [{ handle: "maya", name: "Maya" }], member_count: 2, pending_invites: 0, last_activity_at: null, ...o,
   });
   it("the org list names the GitHub account an org is connected through, and nothing for one that is not", () => {

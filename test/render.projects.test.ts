@@ -22,11 +22,11 @@ import { initialDropdownUi } from "../web/src/dropdown";
 import { esc } from "../web/src/ui";
 
 const PERSONS = PROJECT_FIXTURE_PEOPLE as unknown as PersonSummary[];
-const ME = (role: "owner" | "admin" | "member") => ({ handle: "AndresL230", name: "Andres", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role, plan: "free" as const }], superadmin: false, pending_invites: 0 });
+const ME = (role: "owner" | "admin" | "member") => ({ handle: "AnyaL512", name: "Anya", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role, plan: "free" as const }], superadmin: false, pending_invites: 0 });
 
 function app(over: Partial<AppState["projects"]> = {}, role: "owner" | "admin" | "member" = "owner"): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "projects"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "projects"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME(role);
   s.persons = { status: "ok", data: PERSONS } as AppState["persons"];
   s.projects = { ...s.projects, list: { status: "ok", data: PROJECT_LIST }, ...over };
@@ -34,7 +34,7 @@ function app(over: Partial<AppState["projects"]> = {}, role: "owner" | "admin" |
 }
 const props = (over: Partial<ProjectsListProps> = {}): ProjectsListProps => ({
   list: { status: "ok", data: PROJECT_LIST }, ui: { q: "", filter: "all", sort: "updated", archivedOpen: false, rowMenu: null, restoring: null },
-  me: "AndresL230", persons: PERSONS, org: "SaplingLearn", role: "owner", plan: "Pro", dd: initialDropdownUi(), ...over,
+  me: "AnyaL512", persons: PERSONS, org: "Mossgrove", role: "owner", plan: "Pro", dd: initialDropdownUi(), ...over,
 });
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 
@@ -77,7 +77,7 @@ describe("Projects — the list with data", () => {
     for (const col of ["Project", "Who can see it", "Owner", "Chats", "Pinned", "Updated"]) expect(html).toContain(`>${col}<`);
     // Who can see it: N members, the org's name, Private.
     expect(html).toContain("3 members");
-    expect(html).toContain(">SaplingLearn<");
+    expect(html).toContain(">Mossgrove<");
     expect(html).toContain(">Private<");
     // The owner: "You" for the reader's own.
     expect(html).toMatch(/data-project-row="hosting-providers"[\s\S]*?>You</);
@@ -93,7 +93,7 @@ describe("Projects — the list with data", () => {
     expect(html).not.toContain('data-project-archived="streak-features"');
     const open = projectsListView(props({ ui: { ...props().ui, archivedOpen: true } }));
     expect(open).toContain('data-project-archived="streak-features"');
-    expect(open).toMatch(/Archived Oct 12 by Luke · 3 chats · 5 pinned/);
+    expect(open).toMatch(/Archived Oct 12 by Leah · 3 chats · 5 pinned/);
     expect(open).toContain('data-act="projRestore" data-arg="streak-features"');
   });
 
@@ -120,9 +120,9 @@ describe("Projects — search, the switch and Sort narrow the loaded list", () =
     expect(none).toContain("No projects match “zzz”.");
   });
   it("Mine is the reader's own; Shared with me is everyone else's", () => {
-    const mine = shownProjects(PROJECT_LIST.projects, { q: "", filter: "mine", sort: "updated" }, "AndresL230");
+    const mine = shownProjects(PROJECT_LIST.projects, { q: "", filter: "mine", sort: "updated" }, "AnyaL512");
     expect(mine.map((p) => p.slug)).toEqual(["hosting-providers", "exam-week-incident"]);
-    const shared = shownProjects(PROJECT_LIST.projects, { q: "", filter: "shared", sort: "updated" }, "AndresL230");
+    const shared = shownProjects(PROJECT_LIST.projects, { q: "", filter: "shared", sort: "updated" }, "AnyaL512");
     expect(shared.map((p) => p.slug)).toEqual(["teacher-dashboard-pilot", "gradebook-export-rework"]);
     expect(projectsListView(props({ ui: { ...props().ui, filter: "mine" } }))).toContain("Projects you own");
   });

@@ -22,13 +22,13 @@ import { run } from "./helpers/db";
 import { useAiKey } from "./helpers/ai-key";
 import { FAKE_ANTHROPIC_KEY } from "./helpers/anthropic";
 
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const LOCAL = "http://localhost:8787";
 const DEPLOYED = "https://trov.dev";
 const withVars = (over: Partial<Env>): Env => ({ ...(env as unknown as Env), ...over });
 
 async function get<T>(origin: string, path: string, e: Env = env as unknown as Env): Promise<T> {
-  const res = await app.request(`${origin}/api/o/saplinglearn${path}`, { headers: { cookie: await cookieFor(ME) } }, e);
+  const res = await app.request(`${origin}/api/o/mossgrove${path}`, { headers: { cookie: await cookieFor(ME) } }, e);
   expect(res.status, path).toBe(200);
   return (await res.json()) as T;
 }

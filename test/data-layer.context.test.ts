@@ -22,44 +22,44 @@ const e = env as unknown as Env;
 
 describe("TenantContext constructors", () => {
   it("resolveTenant: a member of the named org, with their role — and null for a non-member or an unknown slug", async () => {
-    const owner = await resolveTenant(e, "AndresL230", "saplinglearn");
-    expect(owner).toMatchObject({ orgId: ORG_A, userId: "AndresL230", role: "owner", via: "session" });
-    expect((await resolveTenant(e, "meilin", "saplinglearn"))?.role).toBe("member");
-    expect(await resolveTenant(e, "andresl230", "saplinglearn")).not.toBeNull(); // handles compare NOCASE
-    expect(await resolveTenant(e, "AndresL230", "acme")).toBeNull(); // a real org, not a member
-    expect(await resolveTenant(e, "AndresL230", "no-such-org")).toBeNull();
-    expect(await resolveTenant(e, "nobody", "saplinglearn")).toBeNull();
+    const owner = await resolveTenant(e, "AnyaL512", "mossgrove");
+    expect(owner).toMatchObject({ orgId: ORG_A, userId: "AnyaL512", role: "owner", via: "session" });
+    expect((await resolveTenant(e, "melina", "mossgrove"))?.role).toBe("member");
+    expect(await resolveTenant(e, "anyal512", "mossgrove")).not.toBeNull(); // handles compare NOCASE
+    expect(await resolveTenant(e, "AnyaL512", "acme")).toBeNull(); // a real org, not a member
+    expect(await resolveTenant(e, "AnyaL512", "no-such-org")).toBeNull();
+    expect(await resolveTenant(e, "nobody", "mossgrove")).toBeNull();
   });
 
   it("resolveSoleTenant: the only membership; none and more-than-one are told apart", async () => {
-    const one = await resolveSoleTenant(e, "meilin", "bearer");
-    expect(one).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "meilin", role: "member", via: "bearer" } });
+    const one = await resolveSoleTenant(e, "melina", "bearer");
+    expect(one).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "melina", role: "member", via: "bearer" } });
     await seedPerson("drifter", { member: false });
     expect(await resolveSoleTenant(e, "drifter", "session")).toEqual({ ok: false, reason: "no_membership" });
-    await ensureMember("meilin", "admin", ORG_B);
-    expect(await resolveSoleTenant(e, "meilin", "session")).toEqual({ ok: false, reason: "org_required" });
+    await ensureMember("melina", "admin", ORG_B);
+    expect(await resolveSoleTenant(e, "melina", "session")).toEqual({ ok: false, reason: "org_required" });
   });
 
   it("a SUSPENDED org resolves for no one — read in the resolver's own statement, not a second query", async () => {
     const queries: string[] = [];
     const counting = { ...e, DB: new Proxy(env.DB, { get: (db, k) => k === "prepare" ? (q: string) => (queries.push(q), db.prepare(q)) : Reflect.get(db, k) }) } as Env;
     const suspend = (on: boolean) => env.DB.prepare(`UPDATE orgs SET suspended_at = ? WHERE id = ?`).bind(on ? "2026-01-01T00:00:00Z" : null, ORG_A).run();
-    const token = (await mintTokenFor("sanaok")).raw;
+    const token = (await mintTokenFor("sanneo")).raw;
     const bearer = () => resolveBearerTenant(e, new Request("https://trov.test/mcp", { headers: { authorization: `Bearer ${token}` } }));
 
     await suspend(true);
-    expect(await resolveTenant(counting, "meilin", "saplinglearn")).toBeNull();
-    expect(await resolveTenantById(counting, "meilin", ORG_A, "bearer")).toBeNull();
-    expect(await resolveSoleTenant(counting, "meilin", "session")).toEqual({ ok: false, reason: "suspended" });
+    expect(await resolveTenant(counting, "melina", "mossgrove")).toBeNull();
+    expect(await resolveTenantById(counting, "melina", ORG_A, "bearer")).toBeNull();
+    expect(await resolveSoleTenant(counting, "melina", "session")).toEqual({ ok: false, reason: "suspended" });
     expect(queries).toHaveLength(3); // one statement each
     expect(await bearer()).toEqual({ ok: false, reason: "unauthorized" });
 
     await suspend(false);
     queries.length = 0;
-    expect((await resolveTenant(counting, "meilin", "saplinglearn"))?.orgId).toBe(ORG_A);
-    expect(await resolveTenantById(counting, "meilin", ORG_A, "bearer")).toMatchObject({ orgId: ORG_A, userId: "meilin", role: "member", via: "bearer" });
-    expect(await resolveTenantById(counting, "meilin", ORG_B, "bearer")).toBeNull(); // not a member
-    expect((await resolveSoleTenant(counting, "meilin", "session")).ok).toBe(true);
+    expect((await resolveTenant(counting, "melina", "mossgrove"))?.orgId).toBe(ORG_A);
+    expect(await resolveTenantById(counting, "melina", ORG_A, "bearer")).toMatchObject({ orgId: ORG_A, userId: "melina", role: "member", via: "bearer" });
+    expect(await resolveTenantById(counting, "melina", ORG_B, "bearer")).toBeNull(); // not a member
+    expect((await resolveSoleTenant(counting, "melina", "session")).ok).toBe(true);
     expect(queries).toHaveLength(4);
     expect((await bearer()).ok).toBe(true);
   });
@@ -68,10 +68,10 @@ describe("TenantContext constructors", () => {
     const req = (auth?: string) => new Request("https://trov.test/mcp", { headers: auth ? { authorization: auth } : {} });
     expect(await resolveBearerTenant(e, req())).toEqual({ ok: false, reason: "unauthorized" });
     expect(await resolveBearerTenant(e, req("Bearer trov_mcp_nope"))).toEqual({ ok: false, reason: "unauthorized" });
-    const { raw } = await mintTokenFor("sanaok");
-    expect(await resolveBearerTenant(e, req(`Bearer ${raw}`))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "sanaok", via: "bearer" } });
+    const { raw } = await mintTokenFor("sanneo");
+    expect(await resolveBearerTenant(e, req(`Bearer ${raw}`))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "sanneo", via: "bearer" } });
     // A second membership no longer makes the token ambiguous: it is still the org it was minted for.
-    await ensureMember("sanaok", "admin", ORG_B);
+    await ensureMember("sanneo", "admin", ORG_B);
     expect(await resolveBearerTenant(e, req(`Bearer ${raw}`))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, role: "member" } });
     // A token row whose person is not a member of the row's org (here: of no org) is not a credential.
     await seedPerson("drifter", { member: false });
@@ -88,9 +88,9 @@ describe("TenantContext constructors", () => {
   });
 
   it("requireRole: admin = admin or owner, owner = owner only", async () => {
-    const owner = await tenantCtx("AndresL230");
-    const admin = await tenantCtx("meilin", "admin");
-    const member = await tenantCtx("sanaok");
+    const owner = await tenantCtx("AnyaL512");
+    const admin = await tenantCtx("melina", "admin");
+    const member = await tenantCtx("sanneo");
     expect([hasRole(owner, "admin"), hasRole(owner, "owner")]).toEqual([true, true]);
     expect([hasRole(admin, "admin"), hasRole(admin, "owner")]).toEqual([true, false]);
     expect([hasRole(member, "admin"), hasRole(member, "owner")]).toEqual([false, false]);
@@ -100,15 +100,15 @@ describe("TenantContext constructors", () => {
 
   it("superadmin is read from platform_admins, and is not an org role", async () => {
     const p = platformCtx();
-    expect(await isSuperadmin(p, "andresl230")).toBe(true);
-    expect(await isSuperadmin(p, "meilin")).toBe(false);
-    await expect(requireSuperadmin(p, "meilin")).rejects.toThrow(RoleError);
-    expect(await resolveTenant(e, "AndresL230", "acme")).toBeNull(); // no way into an org he is not in
+    expect(await isSuperadmin(p, "anyal512")).toBe(true);
+    expect(await isSuperadmin(p, "melina")).toBe(false);
+    await expect(requireSuperadmin(p, "melina")).rejects.toThrow(RoleError);
+    expect(await resolveTenant(e, "AnyaL512", "acme")).toBeNull(); // no way into an org he is not in
   });
 
   it("a context is opaque: it serializes without its database handle", async () => {
-    const ctx = await tenantCtx("meilin");
-    expect(JSON.parse(JSON.stringify(ctx))).toEqual({ orgId: ORG_A, userId: "meilin", role: "member", via: "session", archivedAt: null });
+    const ctx = await tenantCtx("melina");
+    expect(JSON.parse(JSON.stringify(ctx))).toEqual({ orgId: ORG_A, userId: "melina", role: "member", via: "session", archivedAt: null });
     expect(Object.keys(platformCtx("x"))).toEqual(["actor"]);
   });
 });
@@ -133,21 +133,21 @@ describe("the query surface", () => {
 
   it("platform sql: the same helpers over a PlatformContext", async () => {
     const p = platformCtx();
-    expect(await psql.first<{ slug: string }>(p, `SELECT slug FROM orgs WHERE id = ?`, ORG_A)).toEqual({ slug: "saplinglearn" });
+    expect(await psql.first<{ slug: string }>(p, `SELECT slug FROM orgs WHERE id = ?`, ORG_A)).toEqual({ slug: "mossgrove" });
     const [a, b] = await psql.batch<{ n: number }>(p, [
       psql.stmt(p, `SELECT COUNT(*) AS n FROM orgs`),
       psql.stmt(p, `SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?`, ORG_B),
     ]);
     expect([a.results[0].n, b.results[0].n]).toEqual([2, 0]);
-    expect(await psql.fanOut<{ handle: string }>(p, ["meilin", "sanaok"], (ph) => `SELECT handle FROM persons WHERE handle IN (${ph}) ORDER BY handle`)).toHaveLength(2);
+    expect(await psql.fanOut<{ handle: string }>(p, ["melina", "sanneo"], (ph) => `SELECT handle FROM persons WHERE handle IN (${ph}) ORDER BY handle`)).toHaveLength(2);
   });
 });
 
 describe("the gates", () => {
   it("no org route answers without its org: the old unprefixed paths are gone for everyone", async () => {
-    expect((await app.request("/api/o/saplinglearn/docs", { headers: { cookie: await cookieFor("meilin") } }, env)).status).toBe(200);
-    await ensureMember("sanaok", "member", ORG_B);
-    for (const cookie of [await cookieFor("meilin"), await cookieFor("drifter", { member: false }), await cookieFor("sanaok")]) {
+    expect((await app.request("/api/o/mossgrove/docs", { headers: { cookie: await cookieFor("melina") } }, env)).status).toBe(200);
+    await ensureMember("sanneo", "member", ORG_B);
+    for (const cookie of [await cookieFor("melina"), await cookieFor("drifter", { member: false }), await cookieFor("sanneo")]) {
       for (const path of ["/docs", "/api/handoffs", "/raw/a/x@v1"]) expect((await app.request(path, { headers: { cookie } }, env)).status, path).toBe(404);
     }
   });
@@ -157,7 +157,7 @@ describe("the gates", () => {
     const me = await app.request("/auth/me", { headers: { cookie } }, env);
     expect(me.status).toBe(200);
     expect(((await me.json()) as { handle: string }).handle).toBe("drifter");
-    expect((await app.request("/api/o/saplinglearn/docs", {}, env)).status).toBe(401);
+    expect((await app.request("/api/o/mossgrove/docs", {}, env)).status).toBe(401);
   });
 
   it("tenantGate: 404 not_found for an unknown slug and for a non-member alike; a member gets c.var.ctx", async () => {
@@ -165,8 +165,8 @@ describe("the gates", () => {
     t.use("*", sessionGate);
     t.use("/api/o/:slug/*", tenantGate);
     t.get("/api/o/:slug/whoami", (c) => c.json({ orgId: c.var.ctx.orgId, role: c.var.ctx.role, via: c.var.ctx.via }));
-    const cookie = await cookieFor("AndresL230");
-    const ok = await t.request("/api/o/saplinglearn/whoami", { headers: { cookie } }, env);
+    const cookie = await cookieFor("AnyaL512");
+    const ok = await t.request("/api/o/mossgrove/whoami", { headers: { cookie } }, env);
     expect(await ok.json()).toEqual({ orgId: ORG_A, role: "owner", via: "session" });
     for (const slug of ["acme", "no-such-org"]) {
       const res = await t.request(`/api/o/${slug}/whoami`, { headers: { cookie } }, env);
@@ -189,48 +189,48 @@ describe("the gates", () => {
     };
 
     // A member, by role: the context the separate resolveTenant built, from the one statement.
-    await ensureMember("jose-a", "admin");
-    expect(await ask("/api/o/saplinglearn/whoami", await cookieFor("AndresL230"))).toEqual([200, { orgId: ORG_A, userId: "AndresL230", role: "owner", via: "session" }]);
+    await ensureMember("joel-a", "admin");
+    expect(await ask("/api/o/mossgrove/whoami", await cookieFor("AnyaL512"))).toEqual([200, { orgId: ORG_A, userId: "AnyaL512", role: "owner", via: "session" }]);
     expect(queries).toHaveLength(1);
-    expect(await ask("/api/o/saplinglearn/whoami", await cookieFor("jose-a"))).toEqual([200, { orgId: ORG_A, userId: "jose-a", role: "admin", via: "session" }]);
-    expect(await ask("/api/o/saplinglearn/whoami", await cookieFor("meilin"))).toEqual([200, { orgId: ORG_A, userId: "meilin", role: "member", via: "session" }]);
+    expect(await ask("/api/o/mossgrove/whoami", await cookieFor("joel-a"))).toEqual([200, { orgId: ORG_A, userId: "joel-a", role: "admin", via: "session" }]);
+    expect(await ask("/api/o/mossgrove/whoami", await cookieFor("melina"))).toEqual([200, { orgId: ORG_A, userId: "melina", role: "member", via: "session" }]);
     // A percent-encoded slug is the same org (Hono decodes `:slug`; so does the hint).
-    expect((await ask("/api/o/sapling%6Cearn/whoami", await cookieFor("meilin")))[0]).toBe(200);
+    expect((await ask("/api/o/mossgro%76e/whoami", await cookieFor("melina")))[0]).toBe(200);
     expect(queries).toHaveLength(1);
 
     // No cookie, an unknown session, an expired one: 401 before any org is looked at — the same body.
     const unauthorized = [401, { error: "unauthorized" }];
-    expect(await ask("/api/o/saplinglearn/whoami", null)).toEqual(unauthorized);
+    expect(await ask("/api/o/mossgrove/whoami", null)).toEqual(unauthorized);
     expect(queries).toHaveLength(0);
-    expect(await ask("/api/o/saplinglearn/whoami", `session=${await hmacSeal("no-such-session", "test-cookie-secret")}`)).toEqual(unauthorized);
-    await env.DB.prepare(`INSERT INTO sessions (id, person, created_at, expires_at) VALUES ('expired-s', 'meilin', '2020-01-01T00:00:00Z', '2020-01-02T00:00:00Z')`).run();
-    expect(await ask("/api/o/saplinglearn/whoami", `session=${await hmacSeal("expired-s", "test-cookie-secret")}`)).toEqual(unauthorized);
+    expect(await ask("/api/o/mossgrove/whoami", `session=${await hmacSeal("no-such-session", "test-cookie-secret")}`)).toEqual(unauthorized);
+    await env.DB.prepare(`INSERT INTO sessions (id, person, created_at, expires_at) VALUES ('expired-s', 'melina', '2020-01-01T00:00:00Z', '2020-01-02T00:00:00Z')`).run();
+    expect(await ask("/api/o/mossgrove/whoami", `session=${await hmacSeal("expired-s", "test-cookie-secret")}`)).toEqual(unauthorized);
     // …and an expired session to an org it is not even in is still the 401, never the 404.
     expect(await ask("/api/o/acme/whoami", `session=${await hmacSeal("expired-s", "test-cookie-secret")}`)).toEqual(unauthorized);
 
     // A live session: unknown slug, non-member, removed member, suspended org — the one 404, one statement.
     const notFound = [404, { error: "not_found" }];
-    const meilin = await cookieFor("meilin");
-    expect(await ask("/api/o/no-such-org/whoami", meilin)).toEqual(notFound);
+    const melina = await cookieFor("melina");
+    expect(await ask("/api/o/no-such-org/whoami", melina)).toEqual(notFound);
     expect(queries).toHaveLength(1);
-    expect(await ask("/api/o/acme/whoami", meilin)).toEqual(notFound);
-    const sana = await cookieFor("sanaok");
-    expect((await ask("/api/o/saplinglearn/whoami", sana))[0]).toBe(200);
-    await env.DB.prepare(`DELETE FROM memberships WHERE org_id = ? AND user_id = 'sanaok'`).bind(ORG_A).run(); // removed, session kept
-    expect(await ask("/api/o/saplinglearn/whoami", sana)).toEqual(notFound);
+    expect(await ask("/api/o/acme/whoami", melina)).toEqual(notFound);
+    const sana = await cookieFor("sanneo");
+    expect((await ask("/api/o/mossgrove/whoami", sana))[0]).toBe(200);
+    await env.DB.prepare(`DELETE FROM memberships WHERE org_id = ? AND user_id = 'sanneo'`).bind(ORG_A).run(); // removed, session kept
+    expect(await ask("/api/o/mossgrove/whoami", sana)).toEqual(notFound);
     await env.DB.prepare(`UPDATE orgs SET suspended_at = '2026-01-01T00:00:00Z' WHERE id = ?`).bind(ORG_A).run();
-    expect(await ask("/api/o/saplinglearn/whoami", meilin)).toEqual(notFound);
+    expect(await ask("/api/o/mossgrove/whoami", melina)).toEqual(notFound);
     expect(queries).toHaveLength(1);
     // A superadmin is no member: the same 404 (superadmin grants nothing inside an org).
     await env.DB.prepare(`UPDATE orgs SET suspended_at = NULL WHERE id = ?`).bind(ORG_A).run();
-    await env.DB.prepare(`INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('meilin', '2026-01-01T00:00:00Z', 'test')`).run();
-    expect(await ask("/api/o/acme/whoami", meilin)).toEqual(notFound);
+    await env.DB.prepare(`INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('melina', '2026-01-01T00:00:00Z', 'test')`).run();
+    expect(await ask("/api/o/acme/whoami", melina)).toEqual(notFound);
 
     // DEV_LOGIN (on a loopback http origin, which a request with no host of its own is): no session is read, so
     // there is no hint — the gate reads the membership itself.
-    expect(await ask("/api/o/saplinglearn/whoami", null, { ...e, DEV_LOGIN: "jose-a" } as Env)).toEqual([200, { orgId: ORG_A, userId: "jose-a", role: "admin", via: "session" }]);
+    expect(await ask("/api/o/mossgrove/whoami", null, { ...e, DEV_LOGIN: "joel-a" } as Env)).toEqual([200, { orgId: ORG_A, userId: "joel-a", role: "admin", via: "session" }]);
     expect(queries).toHaveLength(1);
-    expect(await ask("/api/o/acme/whoami", null, { ...e, DEV_LOGIN: "jose-a" } as Env)).toEqual(notFound);
+    expect(await ask("/api/o/acme/whoami", null, { ...e, DEV_LOGIN: "joel-a" } as Env)).toEqual(notFound);
   });
 
   it("/mcp: a token whose person has left its org is the same 401 invalid_token as an unknown one — never a 409", async () => {

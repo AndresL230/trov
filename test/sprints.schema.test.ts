@@ -66,9 +66,9 @@ describe("0025: the table was RENAMED in place, never re-created", () => {
 
   it("the 0025 columns exist with their CHECK vocabularies enforced", async () => {
     const id = await seedLegacyRow("Vocab", "upcoming");
-    await run(env.DB, `UPDATE sprints SET urgency = 'high', domain = 'tickets', dates = 'Sep 1 – Sep 14', summary = 's', lead = 'AndresL230' WHERE id = ?`, id);
+    await run(env.DB, `UPDATE sprints SET urgency = 'high', domain = 'tickets', dates = 'Sep 1 – Sep 14', summary = 's', lead = 'AnyaL512' WHERE id = ?`, id);
     const row = await first<SprintRow>(env.DB, `SELECT * FROM sprints WHERE id = ?`, id);
-    expect(row).toMatchObject({ urgency: "high", domain: "tickets", dates: "Sep 1 – Sep 14", summary: "s", lead: "AndresL230" });
+    expect(row).toMatchObject({ urgency: "high", domain: "tickets", dates: "Sep 1 – Sep 14", summary: "s", lead: "AnyaL512" });
 
     await expect(run(env.DB, `UPDATE sprints SET urgency = 'critical' WHERE id = ?`, id)).rejects.toThrow();
     await expect(run(env.DB, `UPDATE sprints SET domain = 'marketing' WHERE id = ?`, id)).rejects.toThrow();
@@ -86,8 +86,8 @@ describe("0025: the table was RENAMED in place, never re-created", () => {
     const id = await seedLegacyRow("Round trip", "in_progress");
     const row = await first<SprintRow>(env.DB, `SELECT * FROM sprints WHERE id = ?`, id);
     expect(sprintActive(row!)).toBe(true);
-    const view = toSprintView(row!, { closed: 1, total: 4 }, ["AndresL230"]);
-    expect(view).toMatchObject({ label: "Round trip", due: "2026-08-01", active: true, members: ["AndresL230"] });
+    const view = toSprintView(row!, { closed: 1, total: 4 }, ["AnyaL512"]);
+    expect(view).toMatchObject({ label: "Round trip", due: "2026-08-01", active: true, members: ["AnyaL512"] });
     expect(view.progress).toEqual({ closed: 1, total: 4, pct: 25 });
   });
 });
@@ -156,7 +156,7 @@ describe("0025: the proposal queue is gone from the database", () => {
   });
 
   it("its HTTP surface is gone too — the proposal + old complete routes 404", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     // RETIRED PATHS, asserted 404 — the literals are the point of the assertion.
     const gone: [string, string][] = [
       ["GET", "/milestone-proposals"],

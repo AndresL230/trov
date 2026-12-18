@@ -298,7 +298,7 @@ describe("GET …/sync and POST …/admin/backfill over HTTP", () => {
       ORG_A, JSON.stringify({ prs_new: 12, issues_changed: 4, summaries_written: 9, summaries_failed: 2, repo_written: 30 }), JSON.stringify([{ code: "reconcile:checks" }]));
     await putSnapshot(systemCtx(), "prs_reconciled", { at: "2026-10-07T09:01:10.000Z" }, "2026-10-07T09:01:10.000Z");
 
-    const member = await get("/api/o/saplinglearn/sync", await cookieFor("plain-member"));
+    const member = await get("/api/o/mossgrove/sync", await cookieFor("plain-member"));
     expect(member.status).toBe(200);
     expect(member.json).toMatchObject({
       repo: "o/r", admin: false, blocked: null, running: null, refreshed_at: "2026-10-07T09:01:10.000Z",
@@ -306,28 +306,28 @@ describe("GET …/sync and POST …/admin/backfill over HTTP", () => {
       // The pool has no ANTHROPIC_API_KEY: summaries are off on this deployment — a state, not an error.
       summaries: { status: "off", used: 0, cap: null, remaining: null, pending: 0, per_run: 50 },
     });
-    expect((await get("/api/o/saplinglearn/sync", await cookieFor("admin-user"))).json.admin).toBe(true);
+    expect((await get("/api/o/mossgrove/sync", await cookieFor("admin-user"))).json.admin).toBe(true);
     // Not a member of that org: the one 404, and nothing about its runs.
-    const outsider = await app.request("/api/o/saplinglearn/sync", { headers: { cookie: await cookieFor("stranger", { member: false }) } }, e());
+    const outsider = await app.request("/api/o/mossgrove/sync", { headers: { cookie: await cookieFor("stranger", { member: false }) } }, e());
     expect(outsider.status).toBe(404);
     expect(await outsider.text()).toBe(JSON.stringify({ error: "not_found" }));
-    expect((await app.request("/api/o/saplinglearn/sync", {}, e())).status).toBe(401);
+    expect((await app.request("/api/o/mossgrove/sync", {}, e())).status).toBe(401);
   });
 
   it("says why a sync cannot start: no repository, then no token, then a run in progress", async () => {
     const cookie = await cookieFor("admin-user");
-    expect((await get("/api/o/saplinglearn/sync", cookie)).json).toMatchObject({ repo: null, blocked: "no_repo", admin: true });
+    expect((await get("/api/o/mossgrove/sync", cookie)).json).toMatchObject({ repo: null, blocked: "no_repo", admin: true });
     await syncOrgConfig(e({ GITHUB_SERVICE_TOKEN: "" }));
-    expect((await get("/api/o/saplinglearn/sync", cookie, e({ GITHUB_SERVICE_TOKEN: "" }))).json).toMatchObject({ repo: "o/r", blocked: "no_token" });
+    expect((await get("/api/o/mossgrove/sync", cookie, e({ GITHUB_SERVICE_TOKEN: "" }))).json).toMatchObject({ repo: "o/r", blocked: "no_token" });
     await ready(); // the org's token is saved
-    expect((await get("/api/o/saplinglearn/sync", cookie)).json.blocked).toBeNull();
+    expect((await get("/api/o/mossgrove/sync", cookie)).json.blocked).toBeNull();
     const now = new Date().toISOString();
     await run(env.DB, `INSERT INTO sync_runs (org_id, repo, started_by, started_at, updated_at, status, batch, batches, phase, done, total) VALUES (?, 'o/r', 'second-admin', ?, ?, 'running', 2, 6, 'saving_prs', 140, 412)`, ORG_A, now, now);
-    expect((await get("/api/o/saplinglearn/sync", cookie)).json).toMatchObject({
+    expect((await get("/api/o/mossgrove/sync", cookie)).json).toMatchObject({
       blocked: "running", last: null, running: { by: "second-admin", status: "running", batch: 2, batches: 6, phase: "saving_prs", done: 140, total: 412 },
     });
     // …and the start is refused over HTTP with that run.
-    const res = await app.request("/api/o/saplinglearn/admin/backfill", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ batch: 1, of: 10, start: true }) }, e());
+    const res = await app.request("/api/o/mossgrove/admin/backfill", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ batch: 1, of: 10, start: true }) }, e());
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: "sync_running", run: { by: "second-admin", batch: 2 } });
   });
@@ -341,17 +341,17 @@ describe("GET …/sync and POST …/admin/backfill over HTTP", () => {
     await runBackfill(e(), systemCtx(), "admin-user", { fetchImpl: github([pr(9)], []), summarizer: summarizer(), summaryCallDelayMs: 0 });
     await runBackfill(e(), systemCtx(), "admin-user", { fetchImpl: github([pr(1), pr(2), pr(3), pr(9)], [issue(5)]), summaryCallDelayMs: 0 });
     const keyed = e({ ANTHROPIC_API_KEY: "sk-ant-FAKE" });
-    const { json } = await get("/api/o/saplinglearn/sync", await cookieFor("plain-member"), keyed);
+    const { json } = await get("/api/o/mossgrove/sync", await cookieFor("plain-member"), keyed);
     expect(json.summaries).toEqual({ status: "on", used: 14, cap: 20, remaining: 6, pending: 4, per_run: 50 });
     expect(JSON.stringify(json)).not.toContain("sk-ant-FAKE");
   });
 
   it("a member cannot start one; the route's answer never carries a secret", async () => {
     await ready();
-    const res = await app.request("/api/o/saplinglearn/admin/backfill", { method: "POST", headers: { cookie: await cookieFor("plain-member"), "content-type": "application/json" }, body: JSON.stringify({ start: true }) }, e());
+    const res = await app.request("/api/o/mossgrove/admin/backfill", { method: "POST", headers: { cookie: await cookieFor("plain-member"), "content-type": "application/json" }, body: JSON.stringify({ start: true }) }, e());
     expect(res.status).toBe(403);
     expect(await rows()).toEqual([]);
-    const status = await app.request("/api/o/saplinglearn/sync", { headers: { cookie: await cookieFor("plain-member") } }, e());
+    const status = await app.request("/api/o/mossgrove/sync", { headers: { cookie: await cookieFor("plain-member") } }, e());
     expect(await status.text()).not.toContain(TOKEN);
   });
 });
@@ -399,7 +399,7 @@ describe("retention, and the local stand-in", () => {
 describe("reading a stored run (Z32)", () => {
   it("a failure stored without a code reads as code null (unknown), never an invented one; what else it stored is not passed on", () => {
     const row = {
-      id: 1, repo: "acme/widgets", started_by: "andres", started_at: "2026-10-01T00:00:00.000Z", updated_at: "2026-10-01T00:01:00.000Z",
+      id: 1, repo: "acme/widgets", started_by: "anya", started_at: "2026-10-01T00:00:00.000Z", updated_at: "2026-10-01T00:01:00.000Z",
       ended_at: "2026-10-01T00:01:00.000Z", status: "partial", batch: 3, batches: 3, phase: "done", done: 120, total: 131,
       counts: "{}", previous_at: null,
       failures: JSON.stringify([{ step: "releases", detail: "GitHub answered 502 twice" }, "junk", null, { code: "reconcile:runs", via: "app", status: 502 }, { code: 7, via: "elsewhere", status: "x" }]),

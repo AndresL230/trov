@@ -27,7 +27,7 @@ import { ENVS } from "./helpers/repo";
 import { ORG_A, ORG_B, bearerCtx, ensureMember, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 
 const e = env as unknown as Env;
-const OWNER_A = "AndresL230"; // the seed's owner of SaplingLearn (scripts/seed/reset.mjs)
+const OWNER_A = "AnyaL512"; // the seed's owner of Mossgrove (scripts/seed/reset.mjs)
 const T = "2026-09-19T12:00:00.000Z";
 const NOW = Date.parse("2026-09-20T12:00:00Z");
 const REPO = "acme/widgets";
@@ -65,7 +65,7 @@ describe("AUD-T3 findings, fixed (each asserts the secure behaviour)", () => {
       const leaver = await cookieFor("leaver", { name: "Leaver While Member" }); // a member of A
       // An unmatched login raised in A, mapped to the member through the real admin route.
       await env.DB.prepare(`INSERT INTO identity_tasks (org_id, login, first_seen, status) VALUES (?, 'leaver-alt', ?, 'pending')`).bind(ORG_A, T).run();
-      const mapped = await call(owner, "POST", "/api/o/saplinglearn/identity-tasks/leaver-alt/map", { person: "leaver" });
+      const mapped = await call(owner, "POST", "/api/o/mossgrove/identity-tasks/leaver-alt/map", { person: "leaver" });
       must(mapped.status === 200, `map the login: ${mapped.status} ${mapped.text}`);
       // A pull request by that login, captured in A.
       await env.DB.prepare(
@@ -81,7 +81,7 @@ describe("AUD-T3 findings, fixed (each asserts the secure behaviour)", () => {
       const before = await authorSeenByA();
       must(before?.handle === "leaver" && before.name === "Leaver While Member", `control: while a member, the login names them (${JSON.stringify(before)})`);
       // They are removed from A (the real route), then change their own name: a person-level act, in no org.
-      const removed = await call(owner, "DELETE", "/api/o/saplinglearn/members/leaver");
+      const removed = await call(owner, "DELETE", "/api/o/mossgrove/members/leaver");
       must(removed.status === 200, `remove the member: ${removed.status} ${removed.text}`);
       must((await one<{ n: number }>(`SELECT COUNT(*) AS n FROM memberships WHERE user_id = 'leaver'`))!.n === 0, "the leaver is in no org");
       const renamed = await call(leaver, "PUT", "/auth/me", { name: "Private After Leaving" });
@@ -157,13 +157,13 @@ describe("verified: Monitor › Sandboxes and Org settings › Sandboxes (0090, 
     await ensureMember("boss", "owner", ORG_B);
     const ownerA = await cookieFor(OWNER_A);
     for (const path of ["/sandboxes", "/sandbox-settings"]) {
-      const own = await call(ownerA, "GET", `/api/o/saplinglearn${path}`);
+      const own = await call(ownerA, "GET", `/api/o/mossgrove${path}`);
       expect([own.status, own.text.includes(CANARY)], `control: A's owner GET ${path}`).toEqual([200, true]);
       for (const who of ["bob", "boss"]) {
         const cookie = await cookieFor(who, { member: false });
         const theirs = await call(cookie, "GET", `/api/o/acme${path}`);
         expect([theirs.status, theirs.text.includes(CANARY), theirs.text.includes("sb-canary-a")], `${who} GET /api/o/acme${path}`).toEqual([200, false, false]);
-        expect((await call(cookie, "GET", `/api/o/saplinglearn${path}`)).status, `${who} under A's slug`).toBe(404);
+        expect((await call(cookie, "GET", `/api/o/mossgrove${path}`)).status, `${who} under A's slug`).toBe(404);
       }
     }
   });

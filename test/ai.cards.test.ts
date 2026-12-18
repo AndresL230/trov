@@ -32,7 +32,7 @@ import { useAiKey } from "./helpers/ai-key";
 // THE read rule (src/plans/gate.ts `aiShown`): no Anthropic key reads like the switch off, so these tests hold a fake one.
 useAiKey();
 
-const BASE = "/api/o/saplinglearn";
+const BASE = "/api/o/mossgrove";
 const later = () => new Date(Date.now() + 60_000);
 
 /** Jev, stubbed: `answer` picks, per question, the option and its probability (the rest share what is left). */
@@ -70,7 +70,7 @@ async function call<T>(method: string, path: string, cookie: string, body?: unkn
 }
 
 const ticket = (title: string, body: string, o: { category?: "bug" | "other" | "request"; priority?: "low" | "normal" | "high" } = {}) =>
-  create_ticket(systemCtx(ORG_A), { title, body, category: o.category ?? "other", priority: o.priority ?? "normal", assignees: [] }, "AndresL230");
+  create_ticket(systemCtx(ORG_A), { title, body, category: o.category ?? "other", priority: o.priority ?? "normal", assignees: [] }, "AnyaL512");
 
 describe("the ticket card", () => {
   it("ONE Jev request per new ticket, carrying category, priority and the duplicate question over the top five full-text hits only", async () => {
@@ -133,7 +133,7 @@ describe("the ticket card", () => {
     const n = await ticket("Blank dashboard", "The dashboard is blank.");
     const ctx = systemCtx(ORG_A);
     const dismissed = (await putSuggestion(ctx, { itemType: "ticket", itemRef: String(n), kind: "ticket.category", value: "bug", confidence: 0.9, reason: "x", cites: [], model: "jev", promptVersion: "p" }))!;
-    await run(env.DB, `UPDATE ai_suggestions SET state = 'dismissed', decided_by = 'AndresL230' WHERE id = ?`, dismissed);
+    await run(env.DB, `UPDATE ai_suggestions SET state = 'dismissed', decided_by = 'AnyaL512' WHERE id = ?`, dismissed);
     const open = (await putSuggestion(ctx, { itemType: "ticket", itemRef: String(n), kind: "ticket.priority", value: "low", confidence: 0.8, reason: "x", cites: [], model: "jev", promptVersion: "p" }))!;
     const { s, fetchImpl } = jev(() => ({ category: ["bug", 0.99], priority: ["high", 0.9] }));
     await pass(fetchImpl);
@@ -154,7 +154,7 @@ describe("the ticket card", () => {
   it("the switch: an org with AI off is never asked anything, and its screens get no suggestion", async () => {
     const n = await ticket("Blank page", "The page is blank.");
     await putSuggestion(systemCtx(ORG_A), { itemType: "ticket", itemRef: String(n), kind: "ticket.category", value: "bug", confidence: 0.9, reason: "it says “blank”", cites: [], model: "jev", promptVersion: "p" });
-    const cookie = await cookieFor("AndresL230");
+    const cookie = await cookieFor("AnyaL512");
     expect((await call<TicketDetail>("GET", `${BASE}/tickets/${n}`, cookie)).json.ai?.map((s) => s.kind)).toEqual(["ticket.category"]);
     await run(env.DB, `UPDATE orgs SET ai_automation = 0 WHERE id = ?`, ORG_A);
     const { s, fetchImpl } = jev(() => ({ category: ["bug", 0.99] }));
@@ -201,40 +201,40 @@ describe("Accept routes through the existing writer, as the person — and never
     const ctx = systemCtx(ORG_A);
     const cat = (await putSuggestion(ctx, { itemType: "ticket", itemRef: String(n), kind: "ticket.category", value: "bug", confidence: 0.9, reason: "it says “blank”", cites: [], model: "jev", promptVersion: "p" }))!;
     const pri = (await putSuggestion(ctx, { itemType: "ticket", itemRef: String(n), kind: "ticket.priority", value: "high", confidence: 0.9, reason: "it says “blank”", cites: [], model: "jev", promptVersion: "p" }))!;
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     expect((await call("POST", `${BASE}/ai/suggestions/${cat}/accept`, cookie, {})).status).toBe(200);
     expect((await call("POST", `${BASE}/ai/suggestions/${pri}/accept`, cookie, {})).status).toBe(200);
     expect(await first(env.DB, `SELECT category, priority, status FROM tickets WHERE org_id = ? AND number = ?`, ORG_A, n)).toEqual({ category: "bug", priority: "high", status: "submitted" });
-    expect(await first(env.DB, `SELECT state, decided_by FROM ai_suggestions WHERE id = ?`, cat)).toEqual({ state: "accepted", decided_by: "meilin" });
+    expect(await first(env.DB, `SELECT state, decided_by FROM ai_suggestions WHERE id = ?`, cat)).toEqual({ state: "accepted", decided_by: "melina" });
   });
 
   it("a duplicate: a LINK to the other ticket, added by the person — both tickets stay open, nothing is closed", async () => {
     const older = await ticket("Blank login", "Login is blank.");
     const n = await ticket("Login blank again", "Login is blank.");
     const id = (await putSuggestion(systemCtx(ORG_A), { itemType: "ticket", itemRef: String(n), kind: "ticket.duplicate", value: { number: older, label: `#${older} Blank login` }, confidence: 0.97, reason: "both mention “login” and “blank”", cites: [], model: "jev", promptVersion: "p" }))!;
-    const r = await call<{ ok: boolean }>("POST", `${BASE}/ai/suggestions/${id}/accept`, await cookieFor("meilin"), {});
+    const r = await call<{ ok: boolean }>("POST", `${BASE}/ai/suggestions/${id}/accept`, await cookieFor("melina"), {});
     expect(r.status).toBe(200);
     const links = await all<{ url: string; label: string; meta: string; created_by: string }>(env.DB,
       `SELECT l.url, l.label, l.meta, l.created_by FROM ticket_links l JOIN tickets t ON t.id = l.ticket_id WHERE t.org_id = ? AND t.number = ?`, ORG_A, n);
-    expect(links).toEqual([{ url: `http://localhost/saplinglearn/#tickets/${older}`, label: `#${older}`, meta: "TROV · TICKET", created_by: "meilin" }]);
+    expect(links).toEqual([{ url: `http://localhost/mossgrove/#tickets/${older}`, label: `#${older}`, meta: "TROV · TICKET", created_by: "melina" }]);
     expect(await all(env.DB, `SELECT number, status FROM tickets WHERE org_id = ? AND number IN (?, ?) ORDER BY number`, ORG_A, older, n))
       .toEqual([{ number: older, status: "submitted" }, { number: n, status: "submitted" }]);
     expect(await first(env.DB, `SELECT COUNT(*) AS n FROM ticket_events t JOIN tickets k ON k.id = t.ticket_id WHERE k.org_id = ? AND k.number IN (?, ?) AND t.from_status IS NOT NULL`, ORG_A, older, n)).toEqual({ n: 0 });
   });
 
   it("an Unplaced destination places the item exactly as Place: the same gate, as the person", async () => {
-    const id = await route_triage(systemCtx(ORG_A), { raw: { slug: "deploy-checklist", section: "runbooks", title: "Deploy checklist", body: "Run the migrations, then check health.", change_summary: "new", confidence: "low" }, reason: "section 'runbooks' is not in the vocabulary", source_author: "AndresL230" });
+    const id = await route_triage(systemCtx(ORG_A), { raw: { slug: "deploy-checklist", section: "runbooks", title: "Deploy checklist", body: "Run the migrations, then check health.", change_summary: "new", confidence: "low" }, reason: "section 'runbooks' is not in the vocabulary", source_author: "AnyaL512" });
     const s = (await putSuggestion(systemCtx(ORG_A), { itemType: "unplaced", itemRef: String(id), kind: "unplaced.destination", value: { type: "doc", section: "reference", near: null, label: "reference" }, confidence: 0.8, reason: "the agent filed it under “runbooks” (not a section)", cites: [], model: "jev", promptVersion: "p" }))!;
-    expect((await call("POST", `${BASE}/ai/suggestions/${s}/accept`, await cookieFor("meilin"), {})).status).toBe(200);
+    expect((await call("POST", `${BASE}/ai/suggestions/${s}/accept`, await cookieFor("melina"), {})).status).toBe(200);
     expect(await first(env.DB, `SELECT resolved, resolution, resolved_by, assigned_ref FROM needs_triage WHERE id = ?`, id))
-      .toMatchObject({ resolved: 1, resolution: "assigned", resolved_by: "meilin" });
+      .toMatchObject({ resolved: 1, resolution: "assigned", resolved_by: "melina" });
     // Staged through the gate — a proposal waiting in Review, by the person; nothing promoted.
-    expect(await first(env.DB, `SELECT status, created_by FROM doc_versions WHERE org_id = ? AND slug = 'deploy-checklist'`, ORG_A)).toEqual({ status: "staged", created_by: "meilin" });
+    expect(await first(env.DB, `SELECT status, created_by FROM doc_versions WHERE org_id = ? AND slug = 'deploy-checklist'`, ORG_A)).toEqual({ status: "staged", created_by: "melina" });
     expect(await first(env.DB, `SELECT section, current_version FROM docs WHERE org_id = ? AND slug = 'deploy-checklist'`, ORG_A)).toMatchObject({ section: "reference", current_version: 0 });
   });
 
   it("a refused Accept is a 4xx with its code, never a 500 (Q36): a bad value is `invalid` before the claim; a gone item is `not_available` and the suggestion stays open", async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     const put = (kind: string, itemType: string, itemRef: string, value: unknown) =>
       putSuggestion(systemCtx(ORG_A), { itemType, itemRef, kind, value, confidence: 0.9, reason: "x", cites: [], model: "jev", promptVersion: "p" }) as Promise<number>;
     const state = async (id: number) => (await first<{ state: string }>(env.DB, `SELECT state FROM ai_suggestions WHERE id = ?`, id))!.state;
@@ -259,7 +259,7 @@ describe("Accept routes through the existing writer, as the person — and never
     expect(await state(badSection)).toBe("open");
     // A placement the gate REFUSES (the item names a space that is not live): 400 `invalid` with the gate's words —
     // never a 500 — the suggestion open, the item still unplaced.
-    const held = await route_triage(systemCtx(ORG_A), { raw: { slug: "held-doc", section: "runbooks", body: "b", change_summary: "s", confidence: "high", space: "nope" }, reason: "unknown space: nope", source_author: "meilin" });
+    const held = await route_triage(systemCtx(ORG_A), { raw: { slug: "held-doc", section: "runbooks", body: "b", change_summary: "s", confidence: "high", space: "nope" }, reason: "unknown space: nope", source_author: "melina" });
     const refused = await put("unplaced.destination", "unplaced", String(held), { type: "doc", section: "reference", near: null, label: "reference" });
     const r = await call<{ error: string; message?: string }>("POST", `${BASE}/ai/suggestions/${refused}/accept`, cookie, {});
     expect(r.status).toBe(400);
@@ -270,7 +270,7 @@ describe("Accept routes through the existing writer, as the person — and never
   });
 
   it("a ticket that CLOSES closes its open suggestions (Q35): superseded on every status writer — not shown, Accept refused", async () => {
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     const put = (n: number, kind: string, value: unknown) =>
       putSuggestion(systemCtx(ORG_A), { itemType: "ticket", itemRef: String(n), kind, value, confidence: 0.9, reason: "x", cites: [], model: "jev", promptVersion: "p" }) as Promise<number>;
     const states = (n: number) => all<{ kind: string; state: string }>(env.DB, `SELECT kind, state FROM ai_suggestions WHERE org_id = ? AND item_type = 'ticket' AND item_ref = ? ORDER BY id`, ORG_A, String(n));
@@ -281,32 +281,32 @@ describe("Accept routes through the existing writer, as the person — and never
     const pri = await put(a, "ticket.priority", "high");
     expect(await detail(a)).toHaveProperty("ai");
     // A decided one keeps the person's choice.
-    await run(env.DB, `UPDATE ai_suggestions SET state = 'dismissed', decided_by = 'meilin' WHERE id = ?`, pri);
-    await transition_ticket(await tenantCtx("meilin"), a, "in_progress", "meilin");
+    await run(env.DB, `UPDATE ai_suggestions SET state = 'dismissed', decided_by = 'melina' WHERE id = ?`, pri);
+    await transition_ticket(await tenantCtx("melina"), a, "in_progress", "melina");
     expect((await states(a)).map((r) => r.state)).toEqual(["open", "dismissed"]); // moving is not closing
-    await transition_ticket(await tenantCtx("meilin"), a, "done", "meilin");
+    await transition_ticket(await tenantCtx("melina"), a, "done", "melina");
     expect(await states(a)).toEqual([{ kind: "ticket.category", state: "superseded" }, { kind: "ticket.priority", state: "dismissed" }]);
     expect(await detail(a)).not.toHaveProperty("ai");
     expect(await call("POST", `${BASE}/ai/suggestions/${cat}/accept`, cookie, {})).toEqual({ status: 409, json: { error: "not_open" } });
     // move_ticket (a board drop) → declined.
     const b = await ticket("Slow search", "Search is slow.");
     await put(b, "ticket.duplicate", { number: a, label: `#${a}` });
-    await move_ticket(await tenantCtx("meilin"), b, "declined", null, "meilin");
+    await move_ticket(await tenantCtx("melina"), b, "declined", null, "melina");
     expect((await states(b)).map((r) => r.state)).toEqual(["superseded"]);
     // The GitHub mirror's forced status: a mirrored ticket whose issue is closed.
     const issue = (action: string, state: string, updatedAt: string) => ({
-      action, repository: { full_name: "SaplingLearn/sapling" },
-      issue: { number: 4242, title: "Login times out", body: "b", html_url: "https://github.com/SaplingLearn/sapling/issues/4242", state, state_reason: state === "closed" ? "completed" : null,
-        updated_at: updatedAt, user: { login: "AndresL230" }, assignees: [], labels: [], milestone: null },
+      action, repository: { full_name: "Mossgrove/mossgrove" },
+      issue: { number: 4242, title: "Login times out", body: "b", html_url: "https://github.com/Mossgrove/mossgrove/issues/4242", state, state_reason: state === "closed" ? "completed" : null,
+        updated_at: updatedAt, user: { login: "AnyaL512" }, assignees: [], labels: [], milestone: null },
     });
-    await mirrorIssue(systemCtx(ORG_A), platformCtx(), "SaplingLearn/sapling", issue("opened", "open", "2026-10-16T10:00:00Z"));
-    const c = (await first<{ number: number }>(env.DB, `SELECT number FROM tickets WHERE org_id = ? AND source_ref = 'SaplingLearn/sapling#4242'`, ORG_A))!.number;
+    await mirrorIssue(systemCtx(ORG_A), platformCtx(), "Mossgrove/mossgrove", issue("opened", "open", "2026-10-16T10:00:00Z"));
+    const c = (await first<{ number: number }>(env.DB, `SELECT number FROM tickets WHERE org_id = ? AND source_ref = 'Mossgrove/mossgrove#4242'`, ORG_A))!.number;
     await put(c, "ticket.priority", "high");
-    await mirrorIssue(systemCtx(ORG_A), platformCtx(), "SaplingLearn/sapling", issue("closed", "closed", "2026-10-16T11:00:00Z"));
+    await mirrorIssue(systemCtx(ORG_A), platformCtx(), "Mossgrove/mossgrove", issue("closed", "closed", "2026-10-16T11:00:00Z"));
     expect((await states(c)).map((r) => r.state)).toEqual(["superseded"]);
     // One left OPEN on a closed ticket from before this rule is neither drawn nor accepted.
     const d = await ticket("Old one", "b");
-    await transition_ticket(await tenantCtx("meilin"), d, "declined", "meilin");
+    await transition_ticket(await tenantCtx("melina"), d, "declined", "melina");
     const stale = await put(d, "ticket.category", "bug");
     expect(await detail(d)).not.toHaveProperty("ai");
     expect(await call("POST", `${BASE}/ai/suggestions/${stale}/accept`, cookie, {})).toEqual({ status: 409, json: { error: "not_available" } });
@@ -314,10 +314,10 @@ describe("Accept routes through the existing writer, as the person — and never
   });
 
   it("a risk has no Accept (not_available) and Dismiss changes nothing in Review: no promote, no reject", async () => {
-    const ctx = await tenantCtx("AndresL230");
-    await ingestDocProposal(ctx, { slug: "auth-flow", section: "reference", body: "Sessions last 30 days.", change_summary: "longer sessions", confidence: "high" } as never, "AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
+    await ingestDocProposal(ctx, { slug: "auth-flow", section: "reference", body: "Sessions last 30 days.", change_summary: "longer sessions", confidence: "high" } as never, "AnyaL512");
     const s = (await putSuggestion(systemCtx(ORG_A), { itemType: "proposal", itemRef: "doc:auth-flow@1", kind: "review.risk", value: { risk: "decision", label: "Changes a decision" }, confidence: 0.8, reason: "it adds “Sessions last 30 days.”", cites: [], model: "jev", promptVersion: "p" }))!;
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     expect(await call("POST", `${BASE}/ai/suggestions/${s}/accept`, cookie, {})).toEqual({ status: 409, json: { error: "not_available" } });
     expect((await call("POST", `${BASE}/ai/suggestions/${s}/dismiss`, cookie, {})).status).toBe(200);
     expect(await first(env.DB, `SELECT status FROM doc_versions WHERE org_id = ? AND slug = 'auth-flow'`, ORG_A)).toEqual({ status: "staged" });
@@ -327,16 +327,16 @@ describe("Accept routes through the existing writer, as the person — and never
 
 describe("the Review and Unplaced cards through the pass, and the screens' reads", () => {
   it("a staged doc proposal and a drafted decision each get one Jev request; routine writes nothing; the risk shows on /proposals and /adrs", async () => {
-    const ctx = await tenantCtx("AndresL230");
-    await ingestDocProposal(ctx, { slug: "sessions", section: "reference", body: "A session lasts 30 days.", change_summary: "longer sessions", confidence: "high" } as never, "AndresL230");
-    const adr = await ingestAdrDraft(ctx, { title: "Use D1 for search", context: "Search needs an index.", decision: "Use D1's FTS5 for search.", rationale: "One store.", confidence: "high" } as never, "AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
+    await ingestDocProposal(ctx, { slug: "sessions", section: "reference", body: "A session lasts 30 days.", change_summary: "longer sessions", confidence: "high" } as never, "AnyaL512");
+    const adr = await ingestAdrDraft(ctx, { title: "Use D1 for search", context: "Search needs an index.", decision: "Use D1's FTS5 for search.", rationale: "One store.", confidence: "high" } as never, "AnyaL512");
     const adrId = (adr as { id: number }).id;
     const { s, fetchImpl } = jev((b) => (b.state.includes("drafted decision") ? { risk: ["routine", 0.9] } : { risk: ["decision", 0.8] }));
     await pass(fetchImpl);
     expect(s.calls).toBe(2);
     expect((await suggestions("proposal", "doc:sessions@1")).map((r) => [r.kind, JSON.parse(r.value_json).risk])).toEqual([["review.risk", "decision"]]);
     expect(await suggestions("proposal", `adr:${adrId}`)).toEqual([]);
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     const proposals = (await call<{ proposals: { slug: string; ai?: { kind: string; label: string }[] }[] }>("GET", `${BASE}/proposals`, cookie)).json.proposals;
     expect(proposals.find((p) => p.slug === "sessions")?.ai?.map((a) => [a.kind, a.label])).toEqual([["review.risk", "Changes a decision"]]);
     const adrs = (await call<{ adrs: AdrRow[] }>("GET", `${BASE}/adrs?status=draft`, cookie)).json.adrs;
@@ -344,9 +344,9 @@ describe("the Review and Unplaced cards through the pass, and the screens' reads
   });
 
   it("a decision closes its open risk (Q37): ratifying or rejecting an ADR, promoting or rejecting a doc proposal — superseded, gone from /adrs", async () => {
-    const ctx = await tenantCtx("AndresL230");
-    const cookie = await cookieFor("meilin");
-    const draft = async (title: string) => ((await ingestAdrDraft(ctx, { title, context: "c.", decision: `${title}.`, rationale: "r.", confidence: "high" } as never, "AndresL230")) as { id: number }).id;
+    const ctx = await tenantCtx("AnyaL512");
+    const cookie = await cookieFor("melina");
+    const draft = async (title: string) => ((await ingestAdrDraft(ctx, { title, context: "c.", decision: `${title}.`, rationale: "r.", confidence: "high" } as never, "AnyaL512")) as { id: number }).id;
     const risk = (itemRef: string) => putSuggestion(systemCtx(ORG_A), { itemType: "proposal", itemRef, kind: "review.risk", value: { risk: "decision", label: "Changes a decision" }, confidence: 0.8, reason: "it changes a decision", cites: [], model: "jev", promptVersion: "p" }) as Promise<number>;
     const state = async (id: number) => (await first<{ state: string }>(env.DB, `SELECT state FROM ai_suggestions WHERE id = ?`, id))!.state;
     const adrAi = async (status: string, id: number) => (await call<{ adrs: (AdrRow & { ai?: unknown })[] }>("GET", `${BASE}/adrs?status=${status}`, cookie)).json.adrs.find((a) => a.id === id);
@@ -362,8 +362,8 @@ describe("the Review and Unplaced cards through the pass, and the screens' reads
     // Dismissing a closed risk is `not_open`.
     expect(await call("POST", `${BASE}/ai/suggestions/${r1}/dismiss`, cookie, {})).toEqual({ status: 409, json: { error: "not_open" } });
     // A doc proposal: promoted, and another rejected.
-    await ingestDocProposal(ctx, { slug: "sessions", section: "reference", body: "A session lasts 30 days.", change_summary: "longer", confidence: "high" } as never, "AndresL230");
-    await ingestDocProposal(ctx, { slug: "tokens", section: "reference", body: "Tokens last a year.", change_summary: "longer", confidence: "high" } as never, "AndresL230");
+    await ingestDocProposal(ctx, { slug: "sessions", section: "reference", body: "A session lasts 30 days.", change_summary: "longer", confidence: "high" } as never, "AnyaL512");
+    await ingestDocProposal(ctx, { slug: "tokens", section: "reference", body: "Tokens last a year.", change_summary: "longer", confidence: "high" } as never, "AnyaL512");
     const r3 = await risk("doc:sessions@1");
     const r4 = await risk("doc:tokens@1");
     expect((await call("POST", `${BASE}/doc/sessions/promote`, cookie, { version: 1 })).status).toBe(200);
@@ -373,7 +373,7 @@ describe("the Review and Unplaced cards through the pass, and the screens' reads
 
   it("an Unplaced doc gets one Jev request over the sections and nearby docs; a free-form item gets none", async () => {
     const ctx = systemCtx(ORG_A);
-    const doc = await route_triage(ctx, { raw: { slug: "deploy-checklist", section: "runbooks", title: "Deploy checklist", body: "Before a deploy, run the migrations.", change_summary: "new", confidence: "low" }, reason: "section 'runbooks' is not in the vocabulary", source_author: "AndresL230" });
+    const doc = await route_triage(ctx, { raw: { slug: "deploy-checklist", section: "runbooks", title: "Deploy checklist", body: "Before a deploy, run the migrations.", change_summary: "new", confidence: "low" }, reason: "section 'runbooks' is not in the vocabulary", source_author: "AnyaL512" });
     const loose = await route_triage(ctx, { raw: "a free-form note", reason: "Flagged by an agent" });
     const { s, fetchImpl } = jev(() => ({ destination: ["reference", 0.8] }));
     await pass(fetchImpl);
@@ -383,7 +383,7 @@ describe("the Review and Unplaced cards through the pass, and the screens' reads
     expect(rows.map((r) => [r.kind, JSON.parse(r.value_json).section])).toEqual([["unplaced.destination", "reference"]]);
     expect(rows[0].reason).toContain("the agent filed it under “runbooks” (not a section)");
     expect(await suggestions("unplaced", String(loose))).toEqual([]);
-    const items = (await call<{ items: NeedsTriageRow[] }>("GET", `${BASE}/needs-triage`, await cookieFor("meilin"))).json.items;
+    const items = (await call<{ items: NeedsTriageRow[] }>("GET", `${BASE}/needs-triage`, await cookieFor("melina"))).json.items;
     expect(items.find((i) => i.id === doc)?.ai?.map((a) => a.label)).toEqual(["reference"]);
     expect(items.find((i) => i.id === loose)).not.toHaveProperty("ai");
   });
@@ -414,7 +414,7 @@ describe("LOCAL_AI_PREVIEW: the sample suggestions on the three screens' real ro
   it("Accept / Dismiss on a sample answers { ok, preview } under the preview and writes nothing; elsewhere not_found (Q5)", async () => {
     const e = withVars({ LOCAL_AI_PREVIEW: "proposed" });
     const post = async (origin: string, path: string, en: Env, body: unknown = {}) => {
-      const res = await app.request(`${origin}/api/o/saplinglearn${path}`, { method: "POST", headers: { cookie: await cookieFor("AndresL230"), "content-type": "application/json" }, body: JSON.stringify(body) }, en);
+      const res = await app.request(`${origin}/api/o/mossgrove${path}`, { method: "POST", headers: { cookie: await cookieFor("AnyaL512"), "content-type": "application/json" }, body: JSON.stringify(body) }, en);
       return { status: res.status, json: await res.json() };
     };
     const before = await all(env.DB, `SELECT id FROM ai_suggestions`);
@@ -432,7 +432,7 @@ describe("LOCAL_AI_PREVIEW: the sample suggestions on the three screens' real ro
   const LOCAL = "http://localhost:8787";
   const withVars = (over: Partial<Env>): Env => ({ ...(env as unknown as Env), ...over });
   async function get<T>(origin: string, path: string, e: Env): Promise<T> {
-    const res = await app.request(`${origin}/api/o/saplinglearn${path}`, { headers: { cookie: await cookieFor("AndresL230") } }, e);
+    const res = await app.request(`${origin}/api/o/mossgrove${path}`, { headers: { cookie: await cookieFor("AnyaL512") } }, e);
     expect(res.status, path).toBe(200);
     return (await res.json()) as T;
   }
@@ -448,12 +448,12 @@ describe("LOCAL_AI_PREVIEW: the sample suggestions on the three screens' real ro
     await route_triage(ctx, { raw: "free-form", reason: "r" });
     const items = (await get<{ items: NeedsTriageRow[] }>(LOCAL, "/needs-triage", e)).items;
     expect(items.filter((i) => i.ai).map((i) => [i.id, i.ai?.[0].kind])).toEqual([[doc, "unplaced.destination"]]);
-    await ingestDocProposal(await tenantCtx("AndresL230"), { slug: "p1", section: "reference", body: "b", change_summary: "c", confidence: "high" } as never, "AndresL230");
+    await ingestDocProposal(await tenantCtx("AnyaL512"), { slug: "p1", section: "reference", body: "b", change_summary: "c", confidence: "high" } as never, "AnyaL512");
     const proposals = (await get<{ proposals: { ai?: { id: number; label: string }[] }[] }>(LOCAL, "/proposals", e)).proposals;
     expect(proposals[0].ai?.map((s) => s.label)).toEqual(["Changes a decision"]);
     // A drafted decision gets its own sample, with its OWN id (Q38: proposals and drafts once shared 905/906, so
     // "because…" on one opened the other too).
-    await ingestAdrDraft(await tenantCtx("AndresL230"), { title: "Use D1 for search", context: "c", decision: "Use FTS5.", rationale: "r", confidence: "high" } as never, "AndresL230");
+    await ingestAdrDraft(await tenantCtx("AnyaL512"), { title: "Use D1 for search", context: "c", decision: "Use FTS5.", rationale: "r", confidence: "high" } as never, "AnyaL512");
     const adrs = (await get<{ adrs: { ai?: { id: number; label: string }[] }[] }>(LOCAL, "/adrs?status=draft", e)).adrs;
     expect(adrs[0].ai?.map((s) => s.label)).toEqual(["Changes a decision"]);
     expect(adrs[0].ai![0].id).not.toBe(proposals[0].ai![0].id);

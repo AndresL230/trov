@@ -15,7 +15,7 @@ import { newBudget, CRON_SUBREQUEST_BUDGET } from "../src/repo/dispatch";
 import { captureDelivery } from "../src/webhook";
 import { recordFeedback } from "../src/data/ai";
 import { all, first, run } from "./helpers/db";
-import { ORG_A, systemCtx, tenantCtx } from "./helpers/tenant";
+import { DEFAULT_EVENT_REPO, ORG_A, systemCtx, tenantCtx } from "./helpers/tenant";
 import { addOrgRepo, setOrgEnvironments } from "./helpers/org-config";
 import { ENVS } from "./helpers/repo";
 import { addPart, deployRow, pollState } from "./helpers/dashboard-hosting";
@@ -26,7 +26,7 @@ import { useAiKey } from "./helpers/ai-key";
 useAiKey();
 
 const e = env as unknown as Env;
-const REPO = "SaplingLearn/sapling";
+const REPO = DEFAULT_EVENT_REPO; // the events column DEFAULT the captured rows land under
 const MIN = 60_000;
 const later = (ms: number) => new Date(Date.now() + ms);
 const pass = (s: Stub, now: Date, o: { env?: Env } = {}): Promise<AiPassResult> =>
@@ -36,7 +36,7 @@ const deliver = (event: string, payload: unknown) =>
 const merge = (n: number, title = `PR ${n}`) => ({
   action: "closed", repository: { full_name: REPO, default_branch: "main" },
   pull_request: { number: n, title, body: "SECRET BODY", html_url: `https://github.com/${REPO}/pull/${n}`, state: "closed", merged: true,
-    merged_at: "2026-10-14T10:30:00Z", closed_at: "2026-10-14T10:30:00Z", updated_at: "2026-10-14T10:30:00Z", user: { login: "AndresL230" },
+    merged_at: "2026-10-14T10:30:00Z", closed_at: "2026-10-14T10:30:00Z", updated_at: "2026-10-14T10:30:00Z", user: { login: "AnyaL512" },
     head: { ref: "feat/x", sha: "f".repeat(40) }, base: { ref: "main" }, milestone: null },
 });
 /** The summary seam's card for a merged PR (what the webhook writes with a summarizer). */
@@ -73,7 +73,7 @@ describe("THE GATE: gate.state before any state call", () => {
     await pollState(ORG_A, "production", "web", "vercel", Date.now(), { status: "failed" });
     expect(await dirtyRow(ORG_A, "repo", REPO)).not.toBeNull(); // the merge marked it (the router)
     const s = stubProviders({ jev: () => 0.9, claude: stateReply() });
-    await pass(s, later(30 * MIN)); // SaplingLearn is Enterprise: 60 minutes
+    await pass(s, later(30 * MIN)); // Mossgrove is Enterprise: 60 minutes
     expect(s.jev + s.haiku).toBe(0);
     await pass(s, later(61 * MIN));
     expect([s.jev, s.haiku]).toEqual([1, 1]);
@@ -243,10 +243,10 @@ describe("THE READ: absent unless there is a state to show", () => {
 
   it("\"Wrong?\" hides that version for the person who pressed it, and only them", async () => {
     await write();
-    await recordFeedback(systemCtx(), "meilin", { itemType: "repo_state", itemRef: `${REPO}@2026-10-15T01:00:00Z`, kind: "repo_state", model: "claude-haiku-5-5", promptVersion: null });
-    expect(await readRepoState(systemCtx(), REPO, { viewer: "meilin" })).toBeUndefined();
-    expect(await readRepoState(systemCtx(), REPO, { viewer: "sanaok" })).toMatchObject({ state: "ready" });
-    expect((await getRepoDashboardForAgent(await tenantCtx("meilin"), REPO, [])).state).toBeUndefined();
+    await recordFeedback(systemCtx(), "melina", { itemType: "repo_state", itemRef: `${REPO}@2026-10-15T01:00:00Z`, kind: "repo_state", model: "claude-haiku-5-5", promptVersion: null });
+    expect(await readRepoState(systemCtx(), REPO, { viewer: "melina" })).toBeUndefined();
+    expect(await readRepoState(systemCtx(), REPO, { viewer: "sanneo" })).toMatchObject({ state: "ready" });
+    expect((await getRepoDashboardForAgent(await tenantCtx("melina"), REPO, [])).state).toBeUndefined();
   });
 
   it("a deploy of a part no longer configured is left out — no cite named by a bare key or a provider (Q62)", async () => {

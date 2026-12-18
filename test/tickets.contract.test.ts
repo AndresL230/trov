@@ -23,7 +23,7 @@ const EXPECTED_TRANSITIONS: ReadonlyArray<readonly [TicketStatus, TicketStatus, 
       [from, to, from !== to] as const));
 
 /** The org's primary repository, which every caller passes (there is no default one). */
-const REPO = "SaplingLearn/sapling";
+const REPO = "Mossgrove/mossgrove";
 
 describe("ticket status machine", () => {
   it("canTransition matches the spec for all 25 from→to pairs", () => {
@@ -124,9 +124,9 @@ describe("parseTicketLink", () => {
     const bare = parseTicketLink("214", REPO);
     const hashed = parseTicketLink("#214", REPO);
     expect(bare).toEqual({
-      url: "https://github.com/SaplingLearn/sapling/issues/214",
+      url: "https://github.com/Mossgrove/mossgrove/issues/214",
       kind: "github",
-      label: "sapling #214",
+      label: "mossgrove #214",
       meta: "GITHUB · ISSUE",
     });
     expect(hashed).toEqual(bare);
@@ -142,10 +142,10 @@ describe("parseTicketLink", () => {
   });
 
   it("shape 1 — a GitHub issue URL", () => {
-    expect(parseTicketLink("https://github.com/SaplingLearn/sapling/issues/214", REPO)).toEqual({
-      url: "https://github.com/SaplingLearn/sapling/issues/214",
+    expect(parseTicketLink("https://github.com/Mossgrove/mossgrove/issues/214", REPO)).toEqual({
+      url: "https://github.com/Mossgrove/mossgrove/issues/214",
       kind: "github",
-      label: "sapling #214",
+      label: "mossgrove #214",
       meta: "GITHUB · ISSUE",
     });
   });
@@ -203,13 +203,13 @@ describe("parseTicketLink", () => {
   });
 
   it("trims, and treats an empty/whitespace-only input as no link", () => {
-    expect(parseTicketLink("  https://github.com/SaplingLearn/sapling/issues/9  ", REPO)).toEqual({
-      url: "https://github.com/SaplingLearn/sapling/issues/9",
+    expect(parseTicketLink("  https://github.com/Mossgrove/mossgrove/issues/9  ", REPO)).toEqual({
+      url: "https://github.com/Mossgrove/mossgrove/issues/9",
       kind: "github",
-      label: "sapling #9",
+      label: "mossgrove #9",
       meta: "GITHUB · ISSUE",
     });
-    expect(parseTicketLink("  #12\n", REPO)!.url).toBe("https://github.com/SaplingLearn/sapling/issues/12");
+    expect(parseTicketLink("  #12\n", REPO)!.url).toBe("https://github.com/Mossgrove/mossgrove/issues/12");
     // No repository connected: a bare ref cannot be resolved (never against some other org's repo); a URL still parses.
     expect(parseTicketLink("#12", null)).toBeNull();
     expect(parseTicketLink("12", null)).toBeNull();
@@ -244,7 +244,7 @@ describe("ticket payload schemas", () => {
       body: "Need read access.",
       category: "access",
       priority: "high",
-      assignees: ["andres", "luke"],
+      assignees: ["anya", "leah"],
       sprint_id: 3,
       link: "#214",
     });
@@ -263,8 +263,8 @@ describe("ticket payload schemas", () => {
     expect(TicketTransition.parse({ to: "in_progress" })).toEqual({ to: "in_progress" });
     expect(TicketTransition.safeParse({ to: "archived" }).success).toBe(false);
 
-    expect(TicketAssigneeToggle.parse({ login: "andres", on: true })).toEqual({ login: "andres", on: true });
-    expect(TicketAssigneeToggle.safeParse({ login: "andres" }).success).toBe(false);
+    expect(TicketAssigneeToggle.parse({ login: "anya", on: true })).toEqual({ login: "anya", on: true });
+    expect(TicketAssigneeToggle.safeParse({ login: "anya" }).success).toBe(false);
     expect(TicketAssigneeToggle.safeParse({ login: "", on: false }).success).toBe(false);
 
     expect(TicketLinkAdd.parse({ raw: "#214" })).toEqual({ raw: "#214" });
@@ -292,7 +292,7 @@ describe("ticket payload schemas", () => {
   it("row schemas accept a D1 row and reject a wrong-shaped one", () => {
     const row = {
       id: 1, title: "t", body: "b", category: "bug", priority: "high", status: "in_progress",
-      requester: "meilin", parent_id: null, sprint_id: null,
+      requester: "melina", parent_id: null, sprint_id: null,
       created_at: "2026-09-01T00:00:00Z", updated_at: "2026-09-02T00:00:00Z",
       source: "canopy", source_ref: null, source_author: null, source_updated_at: null, board_rank: null,
     };
@@ -302,7 +302,7 @@ describe("ticket payload schemas", () => {
     expect(TicketRow.safeParse({ ...row, parent_id: undefined }).success).toBe(false);
 
     // The opening history row: from_status NULL, to_status submitted.
-    const opening = { id: 1, ticket_id: 1, actor: "meilin", from_status: null, to_status: "submitted", created_at: "2026-09-01T00:00:00Z" };
+    const opening = { id: 1, ticket_id: 1, actor: "melina", from_status: null, to_status: "submitted", created_at: "2026-09-01T00:00:00Z" };
     expect(TicketEventRow.parse(opening)).toEqual(opening);
     expect(TicketEventRow.safeParse({ ...opening, to_status: null }).success).toBe(false);
   });

@@ -7,10 +7,15 @@ import {
 import { mintToken } from "../../src/auth/tokens";
 import { resolveBearerCredential } from "../../src/data/bearer";
 
-/** The two orgs scripts/seed/reset.mjs keeps: SaplingLearn (every seeded person) and its empty neighbour. */
+/** The two orgs scripts/seed/reset.mjs keeps: Mossgrove (every seeded person) and its empty neighbour. */
 export const ORG_A = "org_saplinglearn";
 export const ORG_B = "org_b";
-const SLUG: Record<string, string> = { [ORG_A]: "saplinglearn", [ORG_B]: "acme" };
+const SLUG: Record<string, string> = { [ORG_A]: "mossgrove", [ORG_B]: "acme" };
+/** The repository a captured event, PR or issue summary lands under when the writer names none: the `repo` column
+ *  DEFAULT that migrations/0042_organizations gave `events`, `pr_summaries`, `issue_summaries` and `repo_events`
+ *  (`ingestEvent` writes no repo). It is a migration's value, so it keeps the old seed org's name; a test whose
+ *  rows go through that default uses this as the org's repository. */
+export const DEFAULT_EVENT_REPO = "SaplingLearn/sapling";
 
 const e = env as unknown as Env;
 
@@ -52,10 +57,10 @@ export interface TenantCtxOpts { via?: "session" | "bearer"; orgId?: string; env
 /**
  * A REAL member's TenantContext, through the production resolvers: `ensureMember(handle, role)`, then
  * `resolveTenant` (session) or `resolveTenantById` (bearer — the live-membership check a token's own
- * org gets, src/data/bearer.ts). With no `role`, an existing membership keeps its role (AndresL230
+ * org gets, src/data/bearer.ts). With no `role`, an existing membership keeps its role (AnyaL512
  * stays the owner) and a new one is a member.
  */
-export async function tenantCtx(handle = "AndresL230", role?: OrgRole, o: TenantCtxOpts = {}): Promise<TenantContext> {
+export async function tenantCtx(handle = "AnyaL512", role?: OrgRole, o: TenantCtxOpts = {}): Promise<TenantContext> {
   const orgId = o.orgId ?? ORG_A;
   const held = await env.DB.prepare(`SELECT role FROM memberships WHERE org_id = ? AND user_id = ? COLLATE NOCASE`).bind(orgId, handle).first<{ role: OrgRole }>();
   if (!held || (role && held.role !== role)) await ensureMember(handle, role ?? "member", orgId);
@@ -66,7 +71,7 @@ export async function tenantCtx(handle = "AndresL230", role?: OrgRole, o: Tenant
   return ctx;
 }
 
-/** The /mcp context for `handle` IN `orgId` (default SaplingLearn): `tenantCtx` via "bearer" — what
+/** The /mcp context for `handle` IN `orgId` (default Mossgrove): `tenantCtx` via "bearer" — what
  *  `buildTrovMcpServer` is bound to for a token minted for that org. */
 export const bearerCtx = (handle: string, role?: OrgRole, envOver?: Env, orgId: string = ORG_A): Promise<TenantContext> =>
   tenantCtx(handle, role, { via: "bearer", env: envOver, orgId });

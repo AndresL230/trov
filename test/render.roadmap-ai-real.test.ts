@@ -52,16 +52,16 @@ const DRIFT = "The last two weeks went mostly to Billing, which isn't in any spr
 /** An active sprint begun ten days ago, due in ten, two of five tickets closed: the forecast is arithmetic over it. */
 async function seedRoadmap(): Promise<{ sprintId: number; tickets: number[] }> {
   const now = Date.now();
-  const sp = await create_sprint(ctx(), { label: "Hosting", urgency: "normal", start: ymd(now - 9 * DAY), due: ymd(now + 10 * DAY) }, "AndresL230");
+  const sp = await create_sprint(ctx(), { label: "Hosting", urgency: "normal", start: ymd(now - 9 * DAY), due: ymd(now + 10 * DAY) }, "AnyaL512");
   await set_sprint_active(ctx(), sp.id, true);
   const tickets: number[] = [];
   for (let i = 1; i <= 5; i++) {
-    const n = await create_ticket(ctx(), { title: `Hosting task ${i}`, body: "", category: "request", priority: "normal", assignees: [] }, "AndresL230");
+    const n = await create_ticket(ctx(), { title: `Hosting task ${i}`, body: "", category: "request", priority: "normal", assignees: [] }, "AnyaL512");
     await set_ticket_sprint(ctx(), n, sp.id);
     tickets.push(n);
   }
-  await transition_ticket(ctx(), tickets[0], "done", "AndresL230");
-  await transition_ticket(ctx(), tickets[1], "done", "AndresL230");
+  await transition_ticket(ctx(), tickets[0], "done", "AnyaL512");
+  await transition_ticket(ctx(), tickets[1], "done", "AnyaL512");
   return { sprintId: sp.id, tickets };
 }
 
@@ -74,7 +74,7 @@ async function seedAi(sprintId: number, tickets: number[]): Promise<void> {
     shares: [{ themeId: "7", theme: "Billing", pct: 46, inSprint: false }, { themeId: "8", theme: "Hosting", pct: 31, inSprint: true }],
   }, { model: "claude-haiku-5-5", promptVersion: "drift-1" });
   const backlog: number[] = [];
-  for (let i = 1; i <= 2; i++) backlog.push(await create_ticket(ctx(), { title: `Backlog ${i}`, body: "", category: "bug", priority: "normal", assignees: [] }, "AndresL230"));
+  for (let i = 1; i <= 2; i++) backlog.push(await create_ticket(ctx(), { title: `Backlog ${i}`, body: "", category: "bug", priority: "normal", assignees: [] }, "AnyaL512"));
   await putSuggestion(ctx(), {
     ...AI_ROADMAP_ITEM, kind: "sprint_draft", value: { sprints: [{ name: "Billing fixes", goal: "Close the open billing bugs.", tickets: [backlog[0]] }, { name: "Polish", goal: "The small things.", tickets: [backlog[1]] }] },
     confidence: null, reason: "the backlog splits into billing bugs and polish.", cites: [{ ref: `ticket:${backlog[0]}`, label: `#${backlog[0]}`, href: `#tickets/${backlog[0]}` }],
@@ -88,13 +88,13 @@ async function seedAi(sprintId: number, tickets: number[]): Promise<void> {
 }
 
 async function roadmapRead(handle: string): Promise<PlanView> {
-  const res = await app.request(`${DEPLOYED}/api/o/saplinglearn/roadmap`, { headers: { cookie: await cookieFor(handle) } }, env as unknown as Env);
+  const res = await app.request(`${DEPLOYED}/api/o/mossgrove/roadmap`, { headers: { cookie: await cookieFor(handle) } }, env as unknown as Env);
   expect(res.status).toBe(200);
   return (await res.json()) as PlanView;
 }
 
 async function mcpRoadmap(): Promise<PlanView> {
-  const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("AndresL230"));
+  const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("AnyaL512"));
   const client = new Client({ name: "test", version: "1.0.0" });
   const [ct, st] = InMemoryTransport.createLinkedPair();
   await server.connect(st);
@@ -113,8 +113,8 @@ async function mcpRoadmap(): Promise<PlanView> {
 const screen = async (plan: PlanView, role: "admin" | "member", open = true): Promise<string> => {
   const { render, initialState } = await web();
   const s = {
-    ...initialState(), view: "app", orgSlug: "saplinglearn", screen: "roadmap", roadmapTab: "narrative",
-    me: { handle: "x", name: "X", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role }], superadmin: false, pending_invites: 0 },
+    ...initialState(), view: "app", orgSlug: "mossgrove", screen: "roadmap", roadmapTab: "narrative",
+    me: { handle: "x", name: "X", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role }], superadmin: false, pending_invites: 0 },
     roadmap: { status: "ok", data: plan }, roadmapFeed: { status: "ok", data: [] }, rmTrovOpen: open,
   };
   return render(s);
@@ -159,7 +159,7 @@ describe("the Roadmap on real rows: the real read, the real render", { timeout: 
   it("a member gets no suggestion card (the server sends none); MCP get_roadmap carries the forecast, note and drift, never a suggestion", async () => {
     const { sprintId, tickets } = await seedRoadmap();
     await seedAi(sprintId, tickets);
-    const member = await roadmapRead("lpcooper-arch");
+    const member = await roadmapRead("lmhart-dev");
     expect(member.suggestions).toBeUndefined();
     const html = await screen(member, "member");
     expect(html).toContain('class="rm-note"');
@@ -177,16 +177,16 @@ describe("the Roadmap on real rows: the real read, the real render", { timeout: 
   it("'Wrong?' on the note hides it for that person only, through the real feedback route", async () => {
     const { sprintId, tickets } = await seedRoadmap();
     await seedAi(sprintId, tickets);
-    const before = await roadmapRead("lpcooper-arch");
+    const before = await roadmapRead("lmhart-dev");
     const note = before.sprints.find((s) => s.id === sprintId)!.note!;
-    const res = await app.request(`${DEPLOYED}/api/o/saplinglearn/ai/feedback`, {
-      method: "POST", headers: { cookie: await cookieFor("lpcooper-arch"), "content-type": "application/json" },
+    const res = await app.request(`${DEPLOYED}/api/o/mossgrove/ai/feedback`, {
+      method: "POST", headers: { cookie: await cookieFor("lmhart-dev"), "content-type": "application/json" },
       // Exactly what the note's "Wrong?" button carries (the kit's own body).
       body: JSON.stringify((await web()).aiFeedback("sprint_note", aiItemRef.sprintNote(sprintId, note.generatedAt), "sprint_note", note.model)),
     }, env as unknown as Env);
     expect(res.status).toBeLessThan(300);
-    expect(await screen(await roadmapRead("lpcooper-arch"), "member")).not.toContain('class="rm-note"');
-    expect(await screen(await roadmapRead("meilin"), "member")).toContain('class="rm-note"');
+    expect(await screen(await roadmapRead("lmhart-dev"), "member")).not.toContain('class="rm-note"');
+    expect(await screen(await roadmapRead("melina"), "member")).toContain('class="rm-note"');
   });
 
   it("ABSENT: no rows, or the AI switch off — no note, drift or card; the forecast is arithmetic and stays", async () => {

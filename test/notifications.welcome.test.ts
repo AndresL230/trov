@@ -13,7 +13,7 @@ import { systemCtx } from "./helpers/tenant";
 // never on a mock, exactly like the invite and digest tests.
 
 const PAYLOAD: OnboardPayload = {
-  provider: "github", subject: "priya-gh", label: "priya-gh", email: "priya.n@gmail.com",
+  provider: "github", subject: "priya-gh", label: "priya-gh", email: "priya.n@example.net",
   name: "Priya Natarajan", avatar_url: null, suggested_handle: "priya-gh",
 };
 const cookie = async (p: OnboardPayload = PAYLOAD) => `${ONBOARD_COOKIE}=${await sealOnboard(p, "test-cookie-secret")}`;
@@ -37,7 +37,7 @@ describe("renderWelcomeEmail", () => {
   it("greets them, names their handle, and points at the guided setup", () => {
     expect(m.subject).toBe("Welcome to Acme Robotics on Trov");
     expect(m.html).toContain("You have joined Acme Robotics.");
-    expect(m.html + m.text).not.toMatch(/sapling/i);
+    expect(m.html + m.text).not.toMatch(/mossgrove/i);
     expect(m.html).toContain("Hi Priya Natarajan,");
     expect(m.html).toContain("@priya");
     expect(m.html).toContain('href="https://trov.test/acme/#welcome"');
@@ -117,19 +117,19 @@ describe("POST /auth/onboard → welcome", () => {
     // here, accepting an org invitation for the verified address the provider gave.
     const onboard = await post("/auth/onboard", await cookie(), { handle: "priya", name: "Priya N", color: "plum" });
     expect(onboard.status).toBe(200);
-    expect((await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'priya'`))!.email).toBe("priya.n@gmail.com");
+    expect((await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'priya'`))!.email).toBe("priya.n@example.net");
     expect((await bodies()).length).toBe(0);
 
     const session = /(?:^|[\s,])(session=[^;]+)/.exec(onboard.headers.get("set-cookie") ?? "")?.[1];
     expect(session).toBeTruthy();
-    await env.DB.prepare(`INSERT INTO org_invites (org_id, email, role, as_owner, invited_by, status, created_at) VALUES ('org_saplinglearn', 'priya.n@gmail.com', 'member', 0, 'AndresL230', 'pending', '2026-10-01T00:00:00Z')`).run();
-    const { id } = (await first<{ id: number }>(env.DB, `SELECT id FROM org_invites WHERE email = 'priya.n@gmail.com'`))!;
+    await env.DB.prepare(`INSERT INTO org_invites (org_id, email, role, as_owner, invited_by, status, created_at) VALUES ('org_saplinglearn', 'priya.n@example.net', 'member', 0, 'AnyaL512', 'pending', '2026-10-01T00:00:00Z')`).run();
+    const { id } = (await first<{ id: number }>(env.DB, `SELECT id FROM org_invites WHERE email = 'priya.n@example.net'`))!;
     expect((await post(`/api/invites/${id}/accept`, session!, {})).status).toBe(200);
 
     const rows = await bodies();
     expect(rows.length).toBe(1);
-    expect(rows[0].to_address).toBe("priya.n@gmail.com");
-    expect(rows[0].subject).toBe("Welcome to SaplingLearn on Trov");
+    expect(rows[0].to_address).toBe("priya.n@example.net");
+    expect(rows[0].subject).toBe("Welcome to Mossgrove on Trov");
     expect(rows[0].html).toContain("@priya");          // the handle they just chose, not the suggestion
     expect(rows[0].html).toContain("Hi Priya N,");     // the name they just typed
   });

@@ -17,8 +17,8 @@ import type { CapturedEvent } from "@shared/contract";
 import type { Window } from "@shared/notifications";
 import { narr } from "./plan";
 
-export const BUSY_LOGIN = "AndresL230";
-export const BUSY_EMAIL = "andres@example.com";
+export const BUSY_LOGIN = "AnyaL512";
+export const BUSY_EMAIL = "anya@example.com";
 /** The send instant (Fri 08:00 New York) and its daily window. */
 export const BUSY_NOW = new Date("2026-09-11T12:00:00.000Z");
 export const BUSY_WINDOW: Window = { cadence: "daily", start: new Date("2026-09-10T12:00:00.000Z"), end: BUSY_NOW, id: "2026-09-11" };
@@ -41,7 +41,7 @@ export async function seedBusyDay(): Promise<{ sprintId: number }> {
   const ctx = systemCtx();
   const p = platformCtx();
   await run(env.DB, `UPDATE persons SET email = ?, email_unsubscribed = 0 WHERE handle = ?`, BUSY_EMAIL, BUSY_LOGIN);
-  await seedPerson("meilin", { github: false });
+  await seedPerson("melina", { github: false });
 
   // Three merged PRs with full summaries (the old email's What / Why / Impact cards).
   const prs: [number, string, PrSummary][] = [
@@ -71,17 +71,17 @@ export async function seedBusyDay(): Promise<{ sprintId: number }> {
   await ticket("Netlify test failing", { assignees: [BUSY_LOGIN], status: "in_progress", sprint: true, at: IN(2) });
   await ticket("Poll Vercel deploys", { assignees: [BUSY_LOGIN], status: "submitted", sprint: true, at: IN(20) });
   await ticket("Hosting docs page", { assignees: [BUSY_LOGIN], status: "submitted", at: IN(40) });
-  await ticket("Provider connection card", { assignees: ["lpcooper-arch"], status: "done", sprint: true, at: IN(60) });
-  await ticket("Deploy list on Repo", { assignees: ["lpcooper-arch"], status: "done", sprint: true, at: IN(70) });
+  await ticket("Provider connection card", { assignees: ["lmhart-dev"], status: "done", sprint: true, at: IN(60) });
+  await ticket("Deploy list on Repo", { assignees: ["lmhart-dev"], status: "done", sprint: true, at: IN(70) });
   // Two unassigned tickets in the queue.
-  await ticket("Gradebook export comes back empty", { requester: "meilin", at: IN(3) });
-  await ticket("Access to the staging dashboard", { requester: "meilin", at: IN(26) });
+  await ticket("Gradebook export comes back empty", { requester: "melina", at: IN(3) });
+  await ticket("Access to the staging dashboard", { requester: "melina", at: IN(26) });
 
   // Review: one staged doc version over a live one, one draft decision.
-  await ingestDocProposal(ctx, { slug: "hosting", section: "reference", title: "Hosting", body: "v1", change_summary: "init", confidence: "high" }, "lpcooper-arch");
+  await ingestDocProposal(ctx, { slug: "hosting", section: "reference", title: "Hosting", body: "v1", change_summary: "init", confidence: "high" }, "lmhart-dev");
   await promote_doc(ctx, "hosting", 1, BUSY_LOGIN);
-  await ingestDocProposal(ctx, { slug: "hosting", section: "reference", title: "Hosting", body: "v2", change_summary: "the :40 job", confidence: "high" }, "lpcooper-arch");
-  await ingestAdrDraft(ctx, { title: "Poll hosts, never call them on render", context: "c", decision: "d", rationale: "r", confidence: "high" }, "lpcooper-arch");
+  await ingestDocProposal(ctx, { slug: "hosting", section: "reference", title: "Hosting", body: "v2", change_summary: "the :40 job", confidence: "high" }, "lmhart-dev");
+  await ingestAdrDraft(ctx, { title: "Poll hosts, never call them on render", context: "c", decision: "d", rationale: "r", confidence: "high" }, "lmhart-dev");
 
   // A plan change in the window (the old email's full plan diff).
   await write_plan(ctx, { ...narr("n"), sprints: [{ label: "Pricing page", due: "2026-10-01", status: "upcoming" }] }, BUSY_LOGIN);

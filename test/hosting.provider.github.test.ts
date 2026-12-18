@@ -39,7 +39,7 @@ describe("the github provider's settings", () => {
 
   it("a part write holds them to it", async () => {
     await setOrgEnvironments(ENVS, ORG_A);
-    const admin = await tenantCtx("AndresL230");
+    const admin = await tenantCtx("AnyaL512");
     const refused = async (settings: Record<string, string>): Promise<string | undefined> => {
       try { await putPart(admin, "staging", "jobs", { provider: "github", role: "service", settings }); return "accepted"; } catch (x) { return x instanceof SettingsError ? x.field : String(x); }
     };
@@ -74,7 +74,7 @@ describe("a github part is never polled with a credential", () => {
 describe("the setup read", () => {
   it("lists no connection, card step or checklist step for it; its part is as connected as the org's GitHub capture; its DTO says via_github", async () => {
     await setOrgEnvironments(ENVS, ORG_A);
-    const admin = await tenantCtx("AndresL230");
+    const admin = await tenantCtx("AnyaL512");
     await putPart(admin, "staging", "jobs", { provider: "github", role: "service", settings: { environment: "jobs / staging" } });
     await env.DB.prepare(`DELETE FROM org_secrets WHERE org_id = ? AND kind = 'github_webhook'`).bind(ORG_A).run();
     const part = async () => (await getHostingSetup(admin, e)).environments.find((x) => x.key === "staging")!.parts[0];
@@ -87,7 +87,7 @@ describe("the setup read", () => {
     expect(dto.github_link).toBe("none");
     expect(await part()).toMatchObject({ provider: "github", connection: "not_connected" });
     // A live App binding: connected. Uninstalled on GitHub: Removed — never still "connected".
-    await seedInstallation(ORG_A, 601, "SaplingLearn");
+    await seedInstallation(ORG_A, 601, "Mossgrove");
     expect(await part()).toMatchObject({ connection: "connected" });
     await env.DB.prepare(`UPDATE org_github_installations SET removed_at = '2026-10-20T00:00:00.000Z', removed_reason = 'uninstalled' WHERE org_id = ?`).bind(ORG_A).run();
     expect((await getHostingSetup(admin, e)).github_link).toBe("removed");

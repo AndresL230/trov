@@ -19,7 +19,7 @@ const get = (path: string, e: typeof env, method = "GET") => worker.fetch(new Re
 
 describe("GET /<slug>/ is the SPA shell", () => {
   it("answers /<slug>/ and /<slug> with the app shell, signed out and never indexed — and nothing deeper", async () => {
-    for (const path of ["/acme/", "/acme", "/Acme/", "/saplinglearn/?github=connected"]) {
+    for (const path of ["/acme/", "/acme", "/Acme/", "/mossgrove/?github=connected"]) {
       const a = withAssets(shell);
       const res = await get(path, a.env);
       expect(res.status, path).toBe(200);

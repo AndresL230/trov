@@ -34,9 +34,9 @@ function home(o: Partial<HomeData> = {}): HomeData {
 function state(o: Partial<AppState> = {}, role: "owner" | "member" = "owner"): AppState {
   const s = initialState();
   return {
-    ...s, view: "app", screen: "home", orgSlug: "saplinglearn",
-    me: { handle: "meilin", name: "Meilin Zhao", color: "rose", avatar_url: null } as AppState["me"],
-    myOrgs: { status: "ok", data: { orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role }] } } as unknown as AppState["myOrgs"],
+    ...s, view: "app", screen: "home", orgSlug: "mossgrove",
+    me: { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null } as AppState["me"],
+    myOrgs: { status: "ok", data: { orgs: [{ slug: "mossgrove", name: "Mossgrove", role }] } } as unknown as AppState["myOrgs"],
     badges: { proposals: 0, decisions: 0, unplaced: 0 },
     // Every read the head waits on has landed (homeHeadReady).
     orgMe: { status: "ok", data: null }, mywork: { status: "ok", data: null }, sprints: { status: "ok", data: [] },
@@ -234,7 +234,7 @@ describe("Home — the head waits for its reads, without writing to the state wh
 
 describe("Home in a Sample workspace (organizations.md › 1e)", () => {
   it("leads with one line — a mark, never a pill — saying the data is made up and where to delete it", () => {
-    const sample = state({ myOrgs: { status: "ok", data: { orgs: [{ slug: "saplinglearn", name: "Sample workspace", role: "owner", sample: true }] } } as unknown as AppState["myOrgs"] });
+    const sample = state({ myOrgs: { status: "ok", data: { orgs: [{ slug: "mossgrove", name: "Sample workspace", role: "owner", sample: true }] } } as unknown as AppState["myOrgs"] });
     const html = page(sample);
     expect(html).toContain("data-sample-note");
     expect(text(html)).toMatch(/Sample data Delete this workspace anytime in Org settings ?\./);

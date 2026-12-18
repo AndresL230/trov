@@ -15,7 +15,7 @@ import { ORG_A, ORG_B, ensureMember, systemCtx } from "./helpers/tenant";
 import { FAKE_ANTHROPIC_KEY } from "./helpers/anthropic";
 import { useAiKey } from "./helpers/ai-key";
 
-const BASE = "/api/o/saplinglearn";
+const BASE = "/api/o/mossgrove";
 const MEMBER = "ai-member";
 
 async function call<T = unknown>(method: string, path: string, cookie: string, body?: unknown, e: Env = env as unknown as Env, headers: Record<string, string> = {}): Promise<{ status: number; json: T }> {

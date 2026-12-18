@@ -29,7 +29,7 @@ const NOW = new Date("2026-10-15T12:00:00Z");
 vi.useFakeTimers({ toFake: ["Date"] });
 vi.setSystemTime(NOW);
 afterAll(() => { vi.useRealTimers(); });
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 const PERSONS = [
   { handle: "andres", name: "Andres Lopez", color: "moss" as const, avatar_url: null, role: null },
   { handle: "maya", name: "Maya Chen", color: "sky" as const, avatar_url: null, role: null },
@@ -49,7 +49,7 @@ function convoOf(scenario: AskScenario): AskConvo {
 
 function app(scenario: AskScenario | null): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.persons = { status: "ok", data: PERSONS } as AppState["persons"];
   s.ask.state = { status: "ok", data: askStateFixture("pro", NOW) };
@@ -512,7 +512,7 @@ describe("artifact / artifact-saved — the Save form, then its saved line", () 
     const saveThread = vi.fn(async (_t: number, body: { title?: string; visibility?: "private" | "org" }) => ({ slug: "hosting-oct", title: body.title!, visibility: body.visibility!, url: "#artifacts/hosting-oct" }));
     const { ctx, flashes } = ctxOf(s, { saveThread });
     actionsPart.act!(ctx, "askAcSaveVis", "a1|0|org", null);
-    expect(text(formOf(s).html)).toContain("Everyone in SaplingLearn can open it from Artifacts.");
+    expect(text(formOf(s).html)).toContain("Everyone in Mossgrove can open it from Artifacts.");
     actionsPart.act!(ctx, "askAcSaveTitle", "a1|0", "Hosting, Oct 15");
     actionsPart.act!(ctx, "askAcSave", "a1|0", null);
     await flush();

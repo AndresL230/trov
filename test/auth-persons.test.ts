@@ -18,13 +18,13 @@ describe("handle rules", () => {
     expect(isValidHandle("a".repeat(25))).toBe(false);
   });
   it("defaultColor is stable and in the palette", () => {
-    expect(defaultColor("AndresL230")).toBe(defaultColor("AndresL230"));
+    expect(defaultColor("AnyaL512")).toBe(defaultColor("AnyaL512"));
     expect(["moss","fern","sky","slate","plum","rose","rust","ochre","clay","stone"]).toContain(defaultColor("x"));
   });
   it("handleAvailable: invalid, reserved, taken (case-insensitive), available", async () => {
     expect(await handleAvailable(platformCtx(), "Bad")).toEqual({ available: false, reason: "invalid" });
     expect(await handleAvailable(platformCtx(), "admin")).toEqual({ available: false, reason: "reserved" });
-    expect(await handleAvailable(platformCtx(), "andresl230")).toEqual({ available: false, reason: "taken" }); // seeded AndresL230
+    expect(await handleAvailable(platformCtx(), "anyal512")).toEqual({ available: false, reason: "taken" }); // seeded AnyaL512
     expect(await handleAvailable(platformCtx(), "priya")).toEqual({ available: true });
   });
 });
@@ -80,8 +80,8 @@ describe("identities", () => {
 
 describe("updateProfile / listPersons", () => {
   it("updates name and color only; rejects an unknown handle", async () => {
-    const before = await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'AndresL230'`);
-    const after = await updateProfile(platformCtx(), "AndresL230", { name: "Andrés", color: "rose" });
+    const before = await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'AnyaL512'`);
+    const after = await updateProfile(platformCtx(), "AnyaL512", { name: "Andrés", color: "rose" });
     expect(after?.name).toBe("Andrés");
     expect(after?.color).toBe("rose");
     expect(after?.created_at).toBe(before?.created_at);
@@ -89,10 +89,10 @@ describe("updateProfile / listPersons", () => {
   });
   it("listPersons returns the whole seeded directory, handle-sorted, with color", async () => {
     // Six since the tickets build: the four engineers plus the two Google-only
-    // non-engineer requesters (meilin / sanaok) the queue is filed by.
+    // non-engineer requesters (melina / sanneo) the queue is filed by.
     const rows = await listPersons(systemCtx());
     expect(rows.map((r) => r.handle)).toEqual(
-      ["AndresL230", "Darkest-Teddy", "Jose-Gael-Cruz-Lopez", "lpcooper-arch", "meilin", "sanaok"]
+      ["AnyaL512", "Dusky-Otter", "Joel-Amaro-Ruiz-Lara", "lmhart-dev", "melina", "sanneo"]
     );
     expect(rows[0].color).toBe("moss");
   });

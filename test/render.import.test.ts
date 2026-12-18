@@ -48,7 +48,7 @@ const ENG = sp("engineering", "Engineering", 2);
 const LIB: LibraryDTO = { spaces: [ENG, sp("product", "Product")], archived: [], recent: [], waiting: 0, can_admin: false };
 const page = (slug: string, title: string, over: Partial<LibraryPageDTO> = {}): LibraryPageDTO => ({
   slug, title, space: "engineering", section: "reference", parent_slug: null, tree_rank: null, path: [], authority: "live",
-  current_version: 1, updated_at: T0, updated_by: "andres", owner: null, ...over,
+  current_version: 1, updated_at: T0, updated_by: "anya", owner: null, ...over,
 });
 const PAGES = [page("getting-started", "Getting started"), page("local-setup", "Local setup", { parent_slug: "getting-started", path: ["Getting started"] })];
 const FILES: ImportFile[] = [
@@ -258,12 +258,12 @@ describe("the import wizard (`#import`)", () => {
 
 const run = (id: number, over: Partial<ImportRunView> = {}): ImportRunView => ({
   id, status: "done", space: "engineering", space_name: "Engineering", parent_slug: null, parent_path: [], file_name: `run-${id}.zip`, file_size: 2_400_000, file_count: 44,
-  by: "andres", started_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), updated_at: T0, ended_at: T0, cancelled: false, failures: [], waiting: 0,
+  by: "anya", started_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), updated_at: T0, ended_at: T0, cancelled: false, failures: [], waiting: 0,
   counts: { pages: 24, new_pages: 21, versions: 3, images: 0, skipped_files: 0, skipped_pages: 0, staged: 24, staged_new: 21, staged_versions: 3, unchanged: 0, failed: 0, images_uploaded: 0 },
   ...over,
 });
 const hist = (runs: ImportRunView[], over: Partial<ImportsHistoryProps> = {}, u: Partial<ImportUi> = {}): string =>
-  importsHistoryView({ runs: { status: "ok", data: runs }, ui: ui(u), persons: [{ handle: "andres", name: "Andres L.", color: "moss", avatar_url: null, role: null } as never], me: "andres", spaces: [ENG], driver: null, ...over });
+  importsHistoryView({ runs: { status: "ok", data: runs }, ui: ui(u), persons: [{ handle: "anya", name: "Anya L.", color: "moss", avatar_url: null, role: null } as never], me: "anya", spaces: [ENG], driver: null, ...over });
 
 describe("Imports history (`#imports`)", () => {
   it("keeps its column header in every state: six skeleton rows while it is read, the empty layout once it answers none", () => {
@@ -333,12 +333,12 @@ describe("Imports history (`#imports`)", () => {
 // ── Review, grouped by import ────────────────────────────────────────────────
 
 const item = (id: string, title: string, over: Partial<ReviewItem> = {}): ReviewItem => ({
-  id, kind: "proposal", eyebrow: "PROPOSAL · ENGINEERING / REFERENCE", title, summary: "", agent: "andres", agentInitials: "AN", time: "1h ago", diff: [], ...over,
+  id, kind: "proposal", eyebrow: "PROPOSAL · ENGINEERING / REFERENCE", title, summary: "", agent: "anya", agentInitials: "AN", time: "1h ago", diff: [], ...over,
 });
 // The queue lists newest first; the import staged the parent first, so its pages arrive child first.
 const imported = [
-  item("doc:first-week@1", "Your first week", { importId: 7, importFile: "handbook.zip", importBy: "andres", importAt: T0, importPath: "handbook/onboarding/first-week.md", slug: "first-week", parentSlug: "handbook", space: "engineering", isNew: true }),
-  item("doc:handbook@1", "Engineering handbook", { importId: 7, importFile: "handbook.zip", importBy: "andres", importAt: T0, importPath: "handbook/README.md", slug: "handbook", parentSlug: null, space: "engineering", isNew: true }),
+  item("doc:first-week@1", "Your first week", { importId: 7, importFile: "handbook.zip", importBy: "anya", importAt: T0, importPath: "handbook/onboarding/first-week.md", slug: "first-week", parentSlug: "handbook", space: "engineering", isNew: true }),
+  item("doc:handbook@1", "Engineering handbook", { importId: 7, importFile: "handbook.zip", importBy: "anya", importAt: T0, importPath: "handbook/README.md", slug: "handbook", parentSlug: null, space: "engineering", isNew: true }),
 ];
 const agent = item("doc:rate-limits@3", "Rate limits");
 const rv = (over: Partial<ReviewProps> = {}): ReviewProps => ({ items: [...imported, agent], filter: "all", selectedId: null, diffView: "unified", spaceNames: { engineering: "Engineering" }, ...over });
@@ -354,14 +354,14 @@ describe("Review — an import's pages are one group", () => {
     const html = reviewView(rv());
     expect(html).toContain('data-morph-key="rvg:7"');
     expect(html).toContain("Import from handbook.zip");
-    expect(html).toContain("2 pages · into Engineering · by andres");
+    expect(html).toContain("2 pages · into Engineering · by anya");
     expect(html).toMatch(/data-act="reviewGroupToggle" data-arg="7"[^>]*aria-expanded="false"/);
     expect(html).toContain("Review one by one");
     expect(html).toMatch(/data-act="reviewGroupApprove" data-arg="7"[^>]*>Approve all 2</);
     expect(html).toContain('data-act="reviewGroupReject" data-arg="7"');
     // One page is no group (the owner, 2026-10-18): the agent's proposal is a card, and — the first card that is not a
     // group — what the pane shows by default; the import's pages are still opened from their group.
-    expect(html).not.toContain('data-morph-key="rvg:agent:andres"');
+    expect(html).not.toContain('data-morph-key="rvg:agent:anya"');
     expect(html).toContain('data-morph-key="rv:doc:rate-limits@3"');
     expect(html).toContain('data-morph-key="rvd:doc:rate-limits@3"');
     expect(html).toMatch(/>Imports<span class="cnpy-seg-n">2<\/span>/);
@@ -394,9 +394,9 @@ describe("Review — an import's pages are one group", () => {
 
   it("Reject all asks first, in the design's words, with a red button", () => {
     const p = (slug: string, version: number) => ({
-      slug, version, title: slug, section: "reference", space: "engineering", summary: null, author: "andres", confidence: "high", status: "staged", change_kind: "new" as const,
+      slug, version, title: slug, section: "reference", space: "engineering", summary: null, author: "anya", confidence: "high", status: "staged", change_kind: "new" as const,
       low_confidence: 0, base_version: null, current_version: 0, created_at: T0, stagedBody: "x", promotedBody: "", parent_slug: null,
-      import_id: 7, import_path: `${slug}.md`, import_file_name: "handbook.zip", import_by: "andres", import_at: T0,
+      import_id: 7, import_path: `${slug}.md`, import_file_name: "handbook.zip", import_by: "anya", import_at: T0,
     });
     const s: AppState = { ...initialState(), view: "app", screen: "review", proposals: { status: "ok", data: [p("a", 1), p("b", 1)] }, draftAdrs: { status: "ok", data: [] },
       library: { status: "ok", data: LIB }, reviewGroupReject: { id: "7", busy: false } };

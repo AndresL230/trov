@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { issueRefStart, matchIssueRef } from "../web/src/issue-ref";
 
-const REPO = "https://github.com/SaplingLearn/sapling";
+const REPO = "https://github.com/Mossgrove/mossgrove";
 
 describe("issue references in prose", () => {
   it("a bare #N links to the main repo", () => {

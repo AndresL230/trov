@@ -18,7 +18,7 @@ const final = "\n<trov-meta>{\"title\": \"Cards\", \"followups\": []}</trov-meta
 const answer = (text = "Done."): StreamBlock[] => [{ type: "text", text: `${text}${final}` }];
 const tickets = (title: string) => all<{ number: number; requester: string; status: string }>(env.DB, `SELECT number, requester, status FROM tickets WHERE org_id = ? AND title = ?`, ORG_A, title);
 async function myTicket(title: string): Promise<number> {
-  return create_ticket(await tenantCtx("AndresL230"), { title, body: "b", category: "other", priority: "normal", assignees: [ME] }, "AndresL230");
+  return create_ticket(await tenantCtx("AnyaL512"), { title, body: "b", category: "other", priority: "normal", assignees: [ME] }, "AnyaL512");
 }
 const setAuto = (on: boolean) => run(env.DB, `UPDATE orgs SET ai_chat_auto = ? WHERE id = ?`, on ? 1 : 0, ORG_A);
 
@@ -107,7 +107,7 @@ describe("no write runs without Confirm (unless Auto is on and allowed)", () => 
 
   it("a write outside the person's lane makes no card: the writer's own refusal goes back to the model", async () => {
     const cookie = await cookieFor(ME);
-    const notMine = await create_ticket(await tenantCtx("AndresL230"), { title: "Not mine", body: "", category: "other", priority: "normal", assignees: [] }, "AndresL230");
+    const notMine = await create_ticket(await tenantCtx("AnyaL512"), { title: "Not mine", body: "", category: "other", priority: "normal", assignees: [] }, "AnyaL512");
     const model = fakeModel([[{ type: "tool_use", name: "edit_ticket", input: { id: notMine, title: "Hijacked" } }], answer()]);
     const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "rename it" }));
     expect(eventsOf(r.events, "action")).toEqual([]);
@@ -158,7 +158,7 @@ describe("Auto mode", () => {
 
   it("never runs update_plan or a Publish — they wait, and a Publish does not count toward the cap", async () => {
     const cookie = await cookieFor(FIXTURE_ADMIN);
-    await ingestDocProposal(await tenantCtx("AndresL230"), { slug: "auto-doc", section: "reference", title: "Auto doc", body: "# Auto\n\nv1", change_summary: "new", confidence: "high" }, "AndresL230");
+    await ingestDocProposal(await tenantCtx("AnyaL512"), { slug: "auto-doc", section: "reference", title: "Auto doc", body: "# Auto\n\nv1", change_summary: "new", confidence: "high" }, "AnyaL512");
     const calls: StreamBlock[] = [
       { type: "tool_use", name: "update_plan", input: { now: "hosting.", next: "Next.", later: "Later.", sprints: [] } },
       { type: "tool_use", name: "publish_doc", input: { slug: "auto-doc" } },
@@ -188,7 +188,7 @@ describe("Auto mode", () => {
 describe("Publish a staged doc", () => {
   it("Confirm calls the web promote path as the person: the staged version goes live", async () => {
     const cookie = await cookieFor(ME);
-    await ingestDocProposal(await tenantCtx("AndresL230"), { slug: "pub-doc", section: "reference", title: "Pub doc", body: "# Pub\n\nlive soon", change_summary: "new", confidence: "high" }, "AndresL230");
+    await ingestDocProposal(await tenantCtx("AnyaL512"), { slug: "pub-doc", section: "reference", title: "Pub doc", body: "# Pub\n\nlive soon", change_summary: "new", confidence: "high" }, "AnyaL512");
     const model = fakeModel([[{ type: "tool_use", name: "publish_doc", input: { slug: "pub-doc" } }], answer()]);
     const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "publish it" }));
     const card = eventsOf(r.events, "action")[0];
@@ -200,18 +200,18 @@ describe("Publish a staged doc", () => {
   });
 
   it("only someone who may promote: a context that may not (a bearer) is refused, and its card says Open in Review", async () => {
-    const ctx = await bearerCtx("AndresL230");
+    const ctx = await bearerCtx("AnyaL512");
     expect(mayPromote(ctx)).toBe(false);
     expect(mayPromote(await tenantCtx(ME))).toBe(true);
-    await ingestDocProposal(await tenantCtx("AndresL230"), { slug: "no-pub", section: "reference", title: "No pub", body: "# x\n\ny", change_summary: "new", confidence: "high" }, "AndresL230");
-    const tc = { env: KEYED, ctx, handle: "AndresL230", orgSlug: "saplinglearn", origin: "http://x", threadId: 0, docs: async () => null, now: () => new Date(), searched: new Map() } as AskToolCtx;
+    await ingestDocProposal(await tenantCtx("AnyaL512"), { slug: "no-pub", section: "reference", title: "No pub", body: "# x\n\ny", change_summary: "new", confidence: "high" }, "AnyaL512");
+    const tc = { env: KEYED, ctx, handle: "AnyaL512", orgSlug: "mossgrove", origin: "http://x", threadId: 0, docs: async () => null, now: () => new Date(), searched: new Map() } as AskToolCtx;
     expect((await WRITES.publish_doc.preview(tc, { slug: "no-pub" })).canPublish).toBe(false);
     await expect(WRITES.publish_doc.run(tc, { slug: "no-pub" })).rejects.toMatchObject({ code: "forbidden" });
     expect((await first<{ c: number }>(env.DB, `SELECT current_version AS c FROM docs WHERE org_id = ? AND slug = 'no-pub'`, ORG_A))?.c ?? 0).toBe(0);
   });
 
   it("a doc proposal the gate refuses FAILS its card with the gate's reason — never a done line over nothing", async () => {
-    const tc = { env: KEYED, ctx: await tenantCtx("AndresL230"), handle: "AndresL230", orgSlug: "saplinglearn", origin: "http://x", threadId: 0, docs: async () => null, now: () => new Date(), searched: new Map() } as AskToolCtx;
+    const tc = { env: KEYED, ctx: await tenantCtx("AnyaL512"), handle: "AnyaL512", orgSlug: "mossgrove", origin: "http://x", threadId: 0, docs: async () => null, now: () => new Date(), searched: new Map() } as AskToolCtx;
     await expect(WRITES.propose_doc_update.run(tc, { slug: "ask-odd", section: "misc", body: "x", change_summary: "s", confidence: "high" }))
       .rejects.toMatchObject({ code: "bad_request", message: expect.stringContaining("reference, context, decisions") });
     expect(await first(env.DB, `SELECT 1 FROM docs WHERE org_id = ? AND slug = 'ask-odd'`, ORG_A)).toBeNull();
@@ -238,7 +238,7 @@ describe("Undo", () => {
     const renamed = eventsOf(r2.events, "action_result")[0];
     // Someone else edits the ticket afterwards.
     await new Promise((res) => setTimeout(res, 5));
-    await edit_ticket(await tenantCtx("AndresL230"), n, { body: "changed by someone else" }, "AndresL230");
+    await edit_ticket(await tenantCtx("AnyaL512"), n, { body: "changed by someone else" }, "AnyaL512");
     const refused = await call("POST", `${BASE}/ask/actions/${renamed.id}/undo`, cookie, {});
     expect(refused.status).toBe(409);
     expect(refused.json).toMatchObject({ error: "changed", message: "Changed since. Undo it by hand.", ref: `ticket:${n}` });
@@ -265,43 +265,43 @@ describe("Undo", () => {
 
   it("an assignment card says which ticket and who (`fields`); Edit changes the person; a replacement's ONE Undo reverses both writes", async () => {
     const cookie = await cookieFor(ME);
-    const n = await create_ticket(await tenantCtx(ME), { title: "Reassign me", body: "", category: "other", priority: "normal", assignees: ["AndresL230"] }, ME);
+    const n = await create_ticket(await tenantCtx(ME), { title: "Reassign me", body: "", category: "other", priority: "normal", assignees: ["AnyaL512"] }, ME);
     const model = fakeModel([[
-      { type: "tool_use", name: "assign_ticket", input: { id: n, login: "meilin", on: true } },
-      { type: "tool_use", name: "assign_ticket", input: { id: n, login: "AndresL230", on: false } },
+      { type: "tool_use", name: "assign_ticket", input: { id: n, login: "melina", on: true } },
+      { type: "tool_use", name: "assign_ticket", input: { id: n, login: "AnyaL512", on: false } },
     ], answer()]);
-    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "give it to Meilin instead" }));
+    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "give it to Melina instead" }));
     const [add, remove] = eventsOf(r.events, "action");
     expect(add.groupId).toBe(remove.groupId);
-    expect(add).toMatchObject({ tool: "assign_ticket", editable: ["login"], fields: { id: n, login: "meilin", on: true } });
-    expect(remove.fields).toEqual({ id: n, login: "AndresL230", on: false });
-    expect(add.preview.item).toMatchObject({ ref: `ticket:${n}`, extra: { assignees: ["AndresL230"] } }); // who is on it now
+    expect(add).toMatchObject({ tool: "assign_ticket", editable: ["login"], fields: { id: n, login: "melina", on: true } });
+    expect(remove.fields).toEqual({ id: n, login: "AnyaL512", on: false });
+    expect(add.preview.item).toMatchObject({ ref: `ticket:${n}`, extra: { assignees: ["AnyaL512"] } }); // who is on it now
     // Only the person may change; the agent's other args are not editable.
     expect((await call("POST", `${BASE}/ask/actions/${add.id}/confirm`, cookie, { args: { on: false } })).status).toBe(400);
-    const edited = await call("POST", `${BASE}/ask/actions/${add.id}/confirm`, cookie, { args: { login: "sanaok" } });
+    const edited = await call("POST", `${BASE}/ask/actions/${add.id}/confirm`, cookie, { args: { login: "sanneo" } });
     expect(edited.json.results).toEqual([expect.objectContaining({ id: add.id, state: "confirmed", undo: true })]);
     const stored = await first<{ args_json: string; preview_json: string }>(env.DB, `SELECT args_json, preview_json FROM chat_actions WHERE id = ?`, add.id);
-    expect(JSON.parse(stored!.args_json).login).toBe("sanaok");
-    expect(JSON.parse(stored!.preview_json).lines).toContainEqual({ label: "Assignee", value: "Add @sanaok" });
+    expect(JSON.parse(stored!.args_json).login).toBe("sanneo");
+    expect(JSON.parse(stored!.preview_json).lines).toContainEqual({ label: "Assignee", value: "Add @sanneo" });
     expect((await call("POST", `${BASE}/ask/actions/${remove.id}/confirm`, cookie, {})).json.results[0].state).toBe("confirmed");
     const who = async () => (await all<{ login: string }>(env.DB, `SELECT a.login FROM ticket_assignees a JOIN tickets t ON t.id = a.ticket_id AND t.org_id = a.org_id WHERE t.org_id = ? AND t.number = ? ORDER BY a.login`, ORG_A, n)).map((x) => x.login);
-    expect(await who()).toEqual(["sanaok"]);
+    expect(await who()).toEqual(["sanneo"]);
     // Two writes to one ticket: undoing the first touches it, and the second still undoes (it checks the person's
     // assignment, not the ticket's stamp).
     const undo = await call("POST", `${BASE}/ask/actions/${add.id}/undo`, cookie, {});
     expect(undo.status).toBe(200);
     expect(undo.json.results.map((x: { state: string }) => x.state)).toEqual(["undone", "undone"]);
-    expect(await who()).toEqual(["AndresL230"]);
+    expect(await who()).toEqual(["AnyaL512"]);
   });
 
   it("an assignment's Undo refuses once someone changed THAT person's assignment since", async () => {
     const cookie = await cookieFor(ME);
     const n = await create_ticket(await tenantCtx(ME), { title: "Assign then change", body: "", category: "other", priority: "normal", assignees: [] }, ME);
-    const model = fakeModel([[{ type: "tool_use", name: "assign_ticket", input: { id: n, login: "meilin", on: true } }], answer()]);
-    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "assign meilin" }));
+    const model = fakeModel([[{ type: "tool_use", name: "assign_ticket", input: { id: n, login: "melina", on: true } }], answer()]);
+    const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "assign melina" }));
     const card = eventsOf(r.events, "action")[0];
     expect((await call("POST", `${BASE}/ask/actions/${card.id}/confirm`, cookie, {})).json.results[0].state).toBe("confirmed");
-    await run(env.DB, `DELETE FROM ticket_assignees WHERE org_id = ? AND login = 'meilin' AND ticket_id = (SELECT id FROM tickets WHERE org_id = ? AND number = ?)`, ORG_A, ORG_A, n);
+    await run(env.DB, `DELETE FROM ticket_assignees WHERE org_id = ? AND login = 'melina' AND ticket_id = (SELECT id FROM tickets WHERE org_id = ? AND number = ?)`, ORG_A, ORG_A, n);
     const refused = await call("POST", `${BASE}/ask/actions/${card.id}/undo`, cookie, {});
     expect(refused.status).toBe(409);
     expect(refused.json).toMatchObject({ error: "changed", ref: `ticket:${n}` });

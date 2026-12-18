@@ -18,7 +18,7 @@ import type { Window } from "@shared/notifications";
 // My Work's To-do, the badge's triage and the digest already account for — so
 // those read native tickets only. Sprint progress counts BOTH.
 
-const REPO = "SaplingLearn/sapling";
+const REPO = "Mossgrove/mossgrove";
 const WINDOW: Window = { cadence: "daily", start: new Date("2026-09-19T12:00:00Z"), end: new Date("2026-09-20T12:00:00Z"), id: "2026-09-20" };
 
 function issueDelivery(action: string, number: number, o: { assignees?: string[]; state?: string; state_reason?: string; updated_at?: string } = {}) {
@@ -29,7 +29,7 @@ function issueDelivery(action: string, number: number, o: { assignees?: string[]
     issue: {
       number, title: `Issue ${number}`, body: "b", html_url: `https://github.com/${REPO}/issues/${number}`,
       state: o.state ?? "open", state_reason: o.state_reason ?? null, updated_at: o.updated_at ?? "2026-09-20T10:00:00Z",
-      user: { login: "meilin-gh" }, assignees: (o.assignees ?? []).map((login) => ({ login })), labels: [], milestone: null,
+      user: { login: "melina-gh" }, assignees: (o.assignees ?? []).map((login) => ({ login })), labels: [], milestone: null,
     },
   };
 }
@@ -41,16 +41,16 @@ async function deliver(payload: ReturnType<typeof issueDelivery>): Promise<void>
 }
 
 const native = (title: string, assignees: string[] = []) =>
-  create_ticket(systemCtx(), TicketCreate.parse({ title, assignees }), "meilin");
+  create_ticket(systemCtx(), TicketCreate.parse({ title, assignees }), "melina");
 
 describe("My Work lists a mirrored ticket as a ticket", () => {
   it("the screen renders no issue list, so the mirrored ticket is in `tickets` (marked `source: github`) beside the native one", async () => {
-    await deliver(issueDelivery("assigned", 214, { assignees: ["AndresL230"] }));
-    await native("Native one", ["AndresL230"]);
+    await deliver(issueDelivery("assigned", 214, { assignees: ["AnyaL512"] }));
+    await native("Native one", ["AnyaL512"]);
     // The mirror did create an assigned, open ticket for the issue…
     expect(await first(env.DB, `SELECT status FROM tickets WHERE source = 'github'`)).toEqual({ status: "in_progress" });
 
-    const mw = await getMyWork(systemCtx(), "AndresL230");
+    const mw = await getMyWork(systemCtx(), "AnyaL512");
     // `todo` stays in the DTO for MCP's get_my_work; the SCREEN reads `tickets`.
     expect(mw.todo.map((t) => t.number)).toEqual([214]);
     expect(mw.tickets.map((t) => [t.title, t.source]).sort()).toEqual([["Issue 214", "github"], ["Native one", "canopy"]]);
@@ -69,12 +69,12 @@ describe("the badge and the digest count native tickets only", () => {
 
   it("the ticketq digest counts neither half of a mirrored ticket", async () => {
     await deliver(issueDelivery("opened", 1));                                   // unassigned mirrored
-    await deliver(issueDelivery("assigned", 2, { assignees: ["AndresL230"] })); // mirrored, on AndresL230's plate
+    await deliver(issueDelivery("assigned", 2, { assignees: ["AnyaL512"] })); // mirrored, on AnyaL512's plate
     const render = getKind("ticketq")!.render;
-    expect(await render(systemCtx(), "AndresL230", WINDOW)).toBeNull();
+    expect(await render(systemCtx(), "AnyaL512", WINDOW)).toBeNull();
 
     await native("Native unassigned");
-    const section = await render(systemCtx(), "AndresL230", WINDOW);
+    const section = await render(systemCtx(), "AnyaL512", WINDOW);
     expect(section).not.toBeNull();
     // Phase E: one line, counts only — the native ticket alone; the mirrored assigned one is not "assigned to you".
     expect(section!.text).toBe("Tickets: 1 waiting for someone");
@@ -83,7 +83,7 @@ describe("the badge and the digest count native tickets only", () => {
 
 describe("sprint progress counts mirrored tickets", () => {
   it("a mirrored ticket in a sprint is in its total, and closing the issue on GitHub closes it in the progress", async () => {
-    const sprintId = (await create_sprint(systemCtx(), SprintCreate.parse({ label: "Sprint A" }), "AndresL230")).id;
+    const sprintId = (await create_sprint(systemCtx(), SprintCreate.parse({ label: "Sprint A" }), "AnyaL512")).id;
     await deliver(issueDelivery("opened", 7, { updated_at: "2026-09-20T10:00:00Z" }));
     const id = (await first<{ id: number }>(env.DB, `SELECT id FROM tickets WHERE source_ref = ?`, `${REPO}#7`))!.id;
     await set_ticket_sprint(systemCtx(), id, sprintId);

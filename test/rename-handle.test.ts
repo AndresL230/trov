@@ -20,8 +20,8 @@ import { addOrgRepo } from "./helpers/org-config";
 import { narr } from "./helpers/plan";
 
 // A bare issue ref (`#214`) resolves against the ORG's primary repository — there is no default one —
-// so the suite's org has SaplingLearn's connected, as 0042_organizations seeds it in production.
-beforeEach(async () => { await addOrgRepo("SaplingLearn/sapling"); });
+// so the suite's org has Mossgrove's connected, as 0042_organizations seeds it in production.
+beforeEach(async () => { await addOrgRepo("Mossgrove/mossgrove"); });
 
 const post = (path: string, c: string, body: unknown) =>
   app.request(path, { method: "POST", headers: { cookie: c, "content-type": "application/json" }, body: JSON.stringify(body) }, env);
@@ -305,13 +305,13 @@ describe("renamePerson", () => {
   });
 
   it("is case-insensitive: a same-value-different-case target is rejected as 'same', a genuinely different value renames", async () => {
-    // The default seeded person (test/helpers seed) is "AndresL230" — check the
+    // The default seeded person (test/helpers seed) is "AnyaL512" — check the
     // case-insensitive "same" rejection against it before mutating it.
-    expect(await renamePerson(platformCtx(), "andresl230", "AndresL230")).toEqual({ ok: false, reason: "same" });
+    expect(await renamePerson(platformCtx(), "anyal512", "AnyaL512")).toEqual({ ok: false, reason: "same" });
 
-    expect(await renamePerson(platformCtx(), "AndresL230", "andres")).toEqual({ ok: true });
-    expect(await getPerson(platformCtx(), "andres")).not.toBeNull();
-    expect(await getPerson(platformCtx(), "AndresL230")).toBeNull();
+    expect(await renamePerson(platformCtx(), "AnyaL512", "anya")).toEqual({ ok: true });
+    expect(await getPerson(platformCtx(), "anya")).not.toBeNull();
+    expect(await getPerson(platformCtx(), "AnyaL512")).toBeNull();
   });
 
   it("refuses: taken, invalid, reserved, not_found", async () => {
@@ -343,9 +343,9 @@ describe("POST /auth/me/handle", () => {
     expect(same.status).toBe(400);
     expect(await same.json()).toEqual({ error: "handle_same" });
 
-    // "andresl230" is a validly-formatted (lowercase) handle that case-insensitively
-    // collides with the default seeded "AndresL230" — a "taken" refusal, not "invalid".
-    const taken = await post("/auth/me/handle", cookie, { handle: "andresl230" });
+    // "anyal512" is a validly-formatted (lowercase) handle that case-insensitively
+    // collides with the default seeded "AnyaL512" — a "taken" refusal, not "invalid".
+    const taken = await post("/auth/me/handle", cookie, { handle: "anyal512" });
     expect(taken.status).toBe(409);
     expect(await taken.json()).toEqual({ error: "handle_taken" });
 
@@ -371,7 +371,7 @@ describe("POST /auth/me/handle — an admin's rename", () => {
     expect(await res.json()).toEqual({ ok: true, handle: "someone" });
     expect(await getPerson(platformCtx(), "admin-user")).toBeNull();
     expect(await first(env.DB, `SELECT user_id, role FROM memberships WHERE org_id = ? AND user_id = 'someone'`, ORG_A)).toEqual({ user_id: "someone", role: "admin" });
-    expect((await app.request("/api/o/saplinglearn/invites", { headers: { cookie } }, env)).status).toBe(200); // an admin-only route, same session
+    expect((await app.request("/api/o/mossgrove/invites", { headers: { cookie } }, env)).status).toBe(200); // an admin-only route, same session
   });
 
   it("an admin re-submitting their own handle gets 400 handle_same", async () => {

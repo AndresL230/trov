@@ -36,8 +36,8 @@ import { useAiKey } from "./helpers/ai-key";
 // THE read rule (src/plans/gate.ts `aiShown`): no Anthropic key reads like the switch off, so these tests hold a fake one.
 useAiKey();
 
-const REPO = "SaplingLearn/sapling";
-const BASE = "/api/o/saplinglearn";
+const REPO = "Mossgrove/mossgrove";
+const BASE = "/api/o/mossgrove";
 const DAY = 86_400_000;
 const MIN = 60_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
@@ -52,7 +52,7 @@ async function addPr(n: number, days: number, o: { orgId?: string; card?: boolea
   const key = `gh:pr:${n}:merged`;
   const title = o.title ?? `PR ${n}`;
   await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-    VALUES (?, ?, 'pr_merged', ?, 'AndresL230', ?, 'webhook', ?, ?, 'github-webhook')`,
+    VALUES (?, ?, 'pr_merged', ?, 'AnyaL512', ?, 'webhook', ?, ?, 'github-webhook')`,
   orgId, key, n, JSON.stringify({ pr: { number: n, title, html_url: `https://github.com/${REPO}/pull/${n}`, base: { ref: "main" } } }), at, at);
   if (o.card !== false) {
     await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what, why, impact) VALUES (?, ?, ?, 'claude-haiku-5-5', ?, ?, ?, 'because', 'impact')`,
@@ -410,14 +410,14 @@ describe("pr.theme (Jev choice), and person-over-AI", () => {
     await addOrgRepo(REPO);
     const [billing, repo] = await activeThemes();
     await addPr(201, 1);
-    await setPersonPrTheme(systemCtx(), REPO, 201, billing, "AndresL230");
+    await setPersonPrTheme(systemCtx(), REPO, 201, billing, "AnyaL512");
     await markRow(ORG_A, "card", "pr:201", ago(0.01));
     const s = themeStub({ pick: () => ({ choice: "Repo dashboard", confidence: 0.99 }) });
     await pass(s, later(0));
     expect(s.jev).toBe(0);
     // Even a direct AI write cannot replace it (the guarded upsert).
     expect(await putAiPrThemes(systemCtx(), REPO, [{ pr: 201, themeId: repo, confidence: 0.99, model: "jev", promptVersion: "x" }])).toBe(0);
-    expect(await prTheme(201)).toEqual({ theme_id: billing, source: "person", confidence: null, set_by: "AndresL230" });
+    expect(await prTheme(201)).toEqual({ theme_id: billing, source: "person", confidence: null, set_by: "AnyaL512" });
   });
 });
 
@@ -427,7 +427,7 @@ describe("themes.backfill: the window's earlier PRs, through the Batch API, afte
     const [billing, repo] = await activeThemes(ORG_A, ago(1));
     for (const n of [301, 302, 303, 304]) await addPr(n, 10);
     await addPr(305, 100); // outside the 12 weeks
-    await setPersonPrTheme(systemCtx(), REPO, 303, repo, "AndresL230");
+    await setPersonPrTheme(systemCtx(), REPO, 303, repo, "AnyaL512");
     await putAiPrThemes(systemCtx(), REPO, [{ pr: 304, themeId: billing, confidence: 0.6, model: "jev", promptVersion: "x" }], ago(5)); // before the accept
     await markRow(ORG_A, "theme_backfill", REPO, ago(0.01));
     const s = themeStub();
@@ -527,7 +527,7 @@ describe("the read: RepoDashboard.themes (and get_repo_dashboard's planning tab)
     const [billing, repo] = await activeThemes();
     await addPr(1, 0); await addPr(2, 0); await addPr(3, 8); await addPr(4, 70); await addPr(5, 120);
     await putAiPrThemes(systemCtx(), REPO, [1, 3, 4, 5].map((n) => ({ pr: n, themeId: billing, confidence: 0.9, model: "j", promptVersion: "x" })));
-    await setPersonPrTheme(systemCtx(), REPO, 2, repo, "AndresL230");
+    await setPersonPrTheme(systemCtx(), REPO, 2, repo, "AnyaL512");
     await insertCaption(systemCtx(), REPO, "8w", { caption: "Most of it went to Billing and plans.", themeIds: [billing], basisHash: "h", model: "claude-haiku-5-5", promptVersion: "caption-1" });
     const [pid] = await insertProposedThemes(systemCtx(), REPO, [{ name: "Docs", description: "The docs.", colorKey: "plum", position: 2, seedPrs: [1, 3] }], { createdBy: "trov", model: "claude-haiku-5-5", promptVersion: "propose-1" });
     const [hidden] = await insertProposedThemes(systemCtx(), REPO, [{ name: "Orphan", description: "No suggestion.", colorKey: "rust", position: 3, seedPrs: [] }], { createdBy: "trov", model: "m", promptVersion: "p" });
@@ -584,7 +584,7 @@ describe("the read: RepoDashboard.themes (and get_repo_dashboard's planning tab)
     expect(w8.lanes[4].suggestionId).not.toBeNull();
     expect(w8.caption).toMatch(/^Most of the work/);
     expect(checkCaption(w8.caption!, [1], [{ id: 1, name: "x" }], [])).not.toBeNull(); // the sample keeps the rules
-    expect(await prTheme(171)).toMatchObject({ source: "person", set_by: "AndresL230" });
+    expect(await prTheme(171)).toMatchObject({ source: "person", set_by: "AnyaL512" });
     // The proposal is decidable through the real route.
     const admin = await cookieFor(FIXTURE_ADMIN);
     expect((await call("POST", `${BASE}${AI_ROUTES.accept(w8.lanes[4].suggestionId!)}`, admin, { value: { name: "Emails" } })).status).toBe(200);

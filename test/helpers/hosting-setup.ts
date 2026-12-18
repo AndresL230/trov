@@ -153,7 +153,7 @@ export function hostingTestApp(providers: ProviderMap, fetchImpl?: typeof fetch)
 
 export interface Sent { status: number; json: Record<string, unknown> | null; headers: Headers }
 
-/** One request to `app` as `cookie`. `path` is absolute (`/api/o/saplinglearn/hosting`). */
+/** One request to `app` as `cookie`. `path` is absolute (`/api/o/mossgrove/hosting`). */
 export async function send(app: Hono<AppEnv>, method: string, path: string, cookie: string | null, body?: unknown, e: Env = installEnv(), headers: Record<string, string> = {}): Promise<Sent> {
   const res = await app.request(path, {
     method,

@@ -16,9 +16,9 @@ import type { PersonSummary } from "../web/src/api";
 // Every fixture name is capitalized the same way on purpose: the ordering
 // assertions below must not depend on how `localeCompare` ranks case.
 const PERSONS: PersonSummary[] = [
-  { handle: "meilin", name: "Meilin Zhao", color: "rose", avatar_url: null, role: null },
-  { handle: "sanaok", name: "Sana Okafor", color: "ochre", avatar_url: null, role: null },
-  { handle: "jose-a", name: "Jose Alvarez", color: "moss", avatar_url: null, role: null },
+  { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null, role: null },
+  { handle: "sanneo", name: "Sanne Oberg", color: "ochre", avatar_url: null, role: null },
+  { handle: "joel-a", name: "Joel Alvarez", color: "moss", avatar_url: null, role: null },
   { handle: "sam", name: "Samir Mehta", color: "sky", avatar_url: null, role: null },
 ];
 
@@ -42,7 +42,7 @@ describe("mentionTokenAt", () => {
 
   it("reads only up to the caret, not the whole token", () => {
     // Caret parked mid-token: the query is what is BEFORE it.
-    expect(mentionTokenAt("@meilin", 3)).toEqual({ start: 0, query: "me" });
+    expect(mentionTokenAt("@melina", 3)).toEqual({ start: 0, query: "me" });
   });
 
   it("is null mid-word — `a@b` is not a mention", () => {
@@ -68,7 +68,7 @@ describe("mentionTokenAt", () => {
   });
 
   it("accepts the handle character class (letters, digits, _ and -)", () => {
-    expect(mentionTokenAt("@jose-a", 7)).toEqual({ start: 0, query: "jose-a" });
+    expect(mentionTokenAt("@joel-a", 7)).toEqual({ start: 0, query: "joel-a" });
     expect(mentionTokenAt("@a_1", 4)).toEqual({ start: 0, query: "a_1" });
   });
 });
@@ -78,26 +78,26 @@ describe("mentionCandidates", () => {
     mentionCandidates(PERSONS, q, limit).map((p) => p.handle);
 
   it("matches on a handle prefix", () => {
-    expect(handles("mei")).toEqual(["meilin"]);
+    expect(handles("mel")).toEqual(["melina"]);
   });
 
   it("matches on a FIRST-name prefix", () => {
-    expect(handles("sana")).toEqual(["sanaok"]);
+    expect(handles("sann")).toEqual(["sanneo"]);
   });
 
   it("matches on a LAST-name prefix (any whitespace-separated word)", () => {
-    expect(handles("zhao")).toEqual(["meilin"]);
-    expect(handles("alvarez")).toEqual(["jose-a"]);
+    expect(handles("zorn")).toEqual(["melina"]);
+    expect(handles("alvarez")).toEqual(["joel-a"]);
   });
 
   it("is case-insensitive in both directions", () => {
-    expect(handles("MEI")).toEqual(["meilin"]);
-    expect(handles("Okafor")).toEqual(["sanaok"]);
+    expect(handles("MEL")).toEqual(["melina"]);
+    expect(handles("Oberg")).toEqual(["sanneo"]);
   });
 
   it("orders by name ascending when nothing is an exact handle", () => {
-    expect(handles("sa")).toEqual(["sam", "sanaok"]);       // Samir Mehta < Sana Okafor
-    expect(handles("")).toEqual(["jose-a", "meilin", "sam", "sanaok"]);
+    expect(handles("sa")).toEqual(["sam", "sanneo"]);       // Samir Mehta < Sanne Oberg
+    expect(handles("")).toEqual(["joel-a", "melina", "sam", "sanneo"]);
   });
 
   it("puts an EXACT handle match first, ahead of the name order", () => {
@@ -148,31 +148,31 @@ describe("mentionCandidates", () => {
 describe("applyMention", () => {
   it("replaces the token with @handle plus a trailing space", () => {
     const tok = mentionTokenAt("@mei", 4)!;
-    expect(applyMention("@mei", tok.start, 4, "meilin")).toEqual({ text: "@meilin ", caret: 8 });
+    expect(applyMention("@mei", tok.start, 4, "melina")).toEqual({ text: "@melina ", caret: 8 });
   });
 
   it("puts the caret right after the trailing space", () => {
-    const out = applyMention("hey @sa", 4, 7, "sanaok");
-    expect(out.text).toBe("hey @sanaok ");
+    const out = applyMention("hey @sa", 4, 7, "sanneo");
+    expect(out.text).toBe("hey @sanneo ");
     expect(out.caret).toBe(12);
-    expect(out.text.slice(0, out.caret)).toBe("hey @sanaok ");
+    expect(out.text.slice(0, out.caret)).toBe("hey @sanneo ");
   });
 
   it("only touches the token when it sits mid-sentence", () => {
     const text = "hey @sa can you look at this?";
     const tok = mentionTokenAt(text, 7)!;
-    const out = applyMention(text, tok.start, 7, "sanaok");
-    expect(out.text).toBe("hey @sanaok  can you look at this?");   // token's own space + the original
+    const out = applyMention(text, tok.start, 7, "sanneo");
+    expect(out.text).toBe("hey @sanneo  can you look at this?");   // token's own space + the original
     expect(out.caret).toBe(12);
     expect(out.text.slice(out.caret)).toBe(" can you look at this?");
   });
 
   it("expands an empty token (just the @)", () => {
-    expect(applyMention("hey @", 4, 5, "jose-a")).toEqual({ text: "hey @jose-a ", caret: 12 });
+    expect(applyMention("hey @", 4, 5, "joel-a")).toEqual({ text: "hey @joel-a ", caret: 12 });
   });
 
   it("round-trips: the result's caret is no longer inside a mention token", () => {
-    const out = applyMention("hey @sa", 4, 7, "sanaok");
+    const out = applyMention("hey @sa", 4, 7, "sanneo");
     expect(mentionTokenAt(out.text, out.caret)).toBeNull();
   });
 });
