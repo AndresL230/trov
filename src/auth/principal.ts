@@ -33,6 +33,8 @@ const PUBLIC_PATHS = new Set([
   // Unauthenticated like the two above, and bounded by its own limits (docs/architecture/abuse-limits.md);
   // it reads the session itself, so a signed-in sender is filed as that person.
   "/api/support/public",
+  // What this deployment is (src/instance.ts): the sign-in screen asks it before anyone is signed in.
+  "/api/instance",
 ]);
 
 /** A hosting provider's install / OAuth return, and its "Configuration URL" (src/hosting/routes.ts:

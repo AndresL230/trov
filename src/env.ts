@@ -8,9 +8,12 @@ export interface Env {
   // SERVICE BINDING (wrangler.toml [[services]]) — the trov-sandbox Worker, which holds the Daytona key and runs every
   // sandbox op for one org (docs/architecture/sandboxes.md). Absent → no sandbox tool is listed anywhere.
   SANDBOX?: Fetcher;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
-  GOOGLE_CLIENT_ID?: string;     // Google OAuth client (second session-class provider); absent → /auth/google/login 503s
+  // Sign-in providers: a provider is offered only when BOTH its id and its secret are set (src/instance.ts
+  // `signInProviders`, served to the SPA by GET /api/instance). Absent → its /auth/…/login answers 503
+  // `signin_unavailable`; at least one provider must be set for anyone to sign in.
+  GITHUB_CLIENT_ID?: string;
+  GITHUB_CLIENT_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;     // Google OAuth client (second session-class provider)
   GOOGLE_CLIENT_SECRET?: string; // Google OAuth client secret
   COOKIE_SECRET: string;
   // The GitHub App (docs/architecture/github-app.md). GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET above are the SAME
@@ -30,6 +33,15 @@ export interface Env {
   NOTIFICATIONS_MODE?: "local" | "resend"; // delivery gate; absent → local (bodies to the dev table, Resend never called)
   RESEND_API_KEY?: string; // Resend API key; required only when NOTIFICATIONS_MODE = "resend"
   SUPPORT_NOTIFY_EMAIL?: string; // VAR (wrangler.toml) — where each bug report / support message is mailed (the operator's inbox). Empty or absent → the report is stored and NOT mailed (mail outcome `skipped`)
+  MAIL_FROM?: string; // VAR: the address every mail is sent from (src/instance.ts `mailFromAddress`); the display name stays the org's setting. Absent or not an address → hello@trov.dev
+  // THIS INSTANCE (src/instance.ts; docs/architecture/env.md › This instance). All VARS, all optional: absent, each is
+  // trov.dev's own value, so the hosted service is unchanged.
+  TROV_SELF_HOSTED?: string;  // "true" → a self-hosted copy: every org's plan reads as Enterprise (src/plans/state.ts `planOf`) and a person may create any number of orgs; anything else → the hosted plans
+  TROV_ADMINS?: string;       // comma-separated GitHub logins and/or verified emails made superadmins at sign-in (src/auth/admins.ts); never removes one. Absent → no change
+  TROV_SIGNUP_ALLOW?: string; // comma-separated `@domain.com` and/or `github-org:<org>`: who may create a NEW account (src/auth/signup.ts). Existing people and invitees always may. Absent → open sign-up
+  LEGAL_ENTITY?: string;      // who runs the instance (footers, GET /api/instance). Absent → "TrovLabs, Inc.", or nobody on a self-hosted instance
+  TROV_SOURCE_REPO?: string;  // the repository this instance is built from (AGPL-3.0 §13): the MCP server names it, and /source falls back to it. Absent → https://github.com/AndresL230/trov
+  TROV_CRON_SUBREQUEST_BUDGET?: string; // the repo cron's subrequests per invocation (src/repo/dispatch.ts `cronSubrequestBudget`). Absent or not a whole number from 10 up → 900 (Workers Paid). Workers Free: 45
   // SECRET — the key-encryption key for per-org integration secrets (src/data/secrets.ts; canopy-multitenancy.md
   // §8.7.1): 32 random bytes, base64 (`openssl rand -base64 32`). It wraps each org's data key and never encrypts
   // a credential itself. Absent or malformed → every secret read and write fails closed (the Integrations API

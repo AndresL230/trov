@@ -21,13 +21,13 @@ import { jobTenant, listEnvUnits, listPartUnits, listRepoUnits } from "../platfo
 import { resolveGithubCredential, type GithubCredential } from "../github-app/credential";
 import { importLogoForOrg } from "../integrations/logo";
 import { LOGO_IMPORT_COST } from "../orgs/logo";
-import { CRON_SUBREQUEST_BUDGET, newBudget, serveJob, type Unit } from "./dispatch";
+import { cronSubrequestBudget, newBudget, serveJob, type Unit } from "./dispatch";
 import { OPEN_PR_PAGES, OPEN_PR_SYNC_PAGES, PR_CLOSE_LOOKUPS, reconcileRepo, reconcileRequests, type ReconcileResult } from "./github";
 import { INSTALLATION_RECHECK_COST, recheckInstallation } from "../github-app/repos";
 import { SCAN_COST } from "./scan";
 import { PR_FILES_REQUESTS, PR_FILES_SYNC_REQUESTS } from "./pr-files";
 import { describeSources } from "./scan-store";
-import { HEALTH_ON_DEMAND_BUCKET_MS, pingHealth, pollSaplingMetrics } from "./poll";
+import { HEALTH_ON_DEMAND_BUCKET_MS, pingHealth, pollMetricsEndpoint } from "./poll";
 import { getSnapshot } from "./store";
 import { expireDueHandoffs, expireDueHolds, expireDueLinks, pruneEndedHolds, pruneHandoffUploadTokens, pruneRepoCapture } from "../platform/sweeps";
 import { listAllParts } from "../hosting/parts";
@@ -107,7 +107,7 @@ const unexpected = (envKey: string): PollOutcome[] => [{ env: envKey, status: "f
 
 /**
  * The HOURLY usage poller for ONE environment of ONE org: the app's own metrics
- * endpoint (`pollSaplingMetrics`). Its credential is `metrics_endpoint`, scope =
+ * endpoint (`pollMetricsEndpoint`). Its credential is `metrics_endpoint`, scope =
  * the environment key — ONE token per environment. Absent, the source
  * is `"not_configured"` and is not called (its sections stay `not_connected`);
  * otherwise it runs in a guarded arm — a throw (the poller never throws, so:
@@ -140,7 +140,7 @@ async function usageForEnv(env: Env, ctx: TenantContext, cfg: RepoEnvConfig, now
   // Absent → not called, and Active users / the Product blocks stay "not connected".
   const appToken = await credential(ctx, env, "metrics_endpoint", cfg.key, revealed);
   const sapling = appToken
-    ? await arm("sapling", "metrics_endpoint", cfg.key, () => pollSaplingMetrics(ctx, appToken.reveal(), [cfg], now, fetchImpl))
+    ? await arm("sapling", "metrics_endpoint", cfg.key, () => pollMetricsEndpoint(ctx, appToken.reveal(), [cfg], now, fetchImpl))
     : "not_configured";
   return { sapling };
 }
@@ -512,7 +512,7 @@ export const PROGRESS_COST_ESTIMATE = 40;
  *                gift has lapsed moves to Free — src/plans/gifts.ts).
  *   :00          `usage` — one unit per (org, environment), and NOTHING else
  *                may run on this tick: the app's own metrics endpoint
- *                (`pollSaplingMetrics`, 1 GET, `redirect: "manual"`, so never a
+ *                (`pollMetricsEndpoint`, 1 GET, `redirect: "manual"`, so never a
  *                second hop), skipped entirely when the org has no credential
  *                for it (`usageForEnv`). So this tick is 3 requests per
  *                environment with its pings: 6 for SaplingLearn's two. Wall
@@ -545,7 +545,7 @@ export const PROGRESS_COST_ESTIMATE = 40;
  *                every other job. The part list is read FIRST: with no part
  *                anywhere there is no heavy job, and health keeps the whole tick.
  *
- * THE BUDGET. One invocation may spend `CRON_SUBREQUEST_BUDGET` outbound
+ * THE BUDGET. One invocation may spend `cronSubrequestBudget(env)` (900 unless `TROV_CRON_SUBREQUEST_BUDGET` says) outbound
  * requests (and `CRON_WALL_BUDGET_MS` of wall clock) — ./dispatch.ts. `health`
  * goes first and, on a tick that also has a heavy job, may use at most HALF, so
  * neither can starve the other (at :40 that half applies only when some org HAS
@@ -568,7 +568,7 @@ export const PROGRESS_COST_ESTIMATE = 40;
  * fake provider.
  */
 export async function handleRepoCron(
-  env: Env, scheduledTime: number, fetchImpl?: typeof fetch, limit: number = CRON_SUBREQUEST_BUDGET, aiPass: AiPassOpts = {},
+  env: Env, scheduledTime: number, fetchImpl?: typeof fetch, limit: number = cronSubrequestBudget(env), aiPass: AiPassOpts = {},
   providers: ProviderMap = PROVIDERS,
 ): Promise<void> {
   const when = new Date(scheduledTime);

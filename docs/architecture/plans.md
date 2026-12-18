@@ -406,6 +406,20 @@ action for someone with no organization and no grant); a refused create reads `F
 What bounds it (`abuse-limits.md`): one owned Free org per account, Free's own limits (3 seats, 1 repository,
 2 environments, 250 MB, 300 summaries a month), and the per-person rate limits on invitations.
 
+## Self-hosted: every org reads as Enterprise (`TROV_SELF_HOSTED`)
+
+A self-hosted copy has no plans to sell. With `TROV_SELF_HOSTED = "true"` (`env.md` › This instance) the ONE plan
+read, `planOf` (`src/plans/state.ts`, behind `planFor`, `orgPlan`, `planAndSummaries`, `planAndAiRuns`,
+`planAndAiSettings`), answers **Enterprise, `active`, no gift** for every org, whatever its row stores, so every
+enforcement point (`requirePlan`, `seatGate`, `reserveSandboxSlot`, `takeAiChat`, `sandboxAccess`, the AI
+allowances, the Plan block) answers as for Enterprise without a change of its own. The org's own overrides still
+apply: that is how the instance's superadmin lifts Enterprise's 10 repositories / 10 environments (kept: they guard
+the repo cron's budget, `repo-dashboard.md`) or turns sandboxes off for one org (`sandboxes: 0`). A STORED read
+(`orgPlan(…, { stored: true })`, what a plan write starts from) is the row as it is, and nothing is written: turning
+the var off puts every org back on its stored plan. Platform's org list and usage show the same Enterprise. The
+one-Free-org rule is off there (`freeOrgState` / `createFreeOrg`): a person may create as many organizations as they
+like. Billing is untouched (off without Stripe's secrets: 503 `billing_unavailable`).
+
 ## Grants: an organization of one's own, on any plan
 
 An organization comes to exist in four ways: a superadmin creates it and names its admin (Platform ›

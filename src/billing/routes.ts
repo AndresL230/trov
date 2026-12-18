@@ -35,7 +35,7 @@ import { orgPlan, type OrgPlan } from "../plans/billing";
 import { seatCounts } from "../plans/state";
 import { FREE_PLAN, PLANS, UPGRADE_PLAN, type PlanId } from "@shared/plans";
 import {
-  BILLING_CONTACT, BILLING_DONE_PATH, BILLING_UNAVAILABLE, BILLING_UNAVAILABLE_MESSAGE, PRICING_PATH,
+  BILLING_DONE_PATH, BILLING_UNAVAILABLE, BILLING_UNAVAILABLE_MESSAGE, PRICING_PATH,
   billingAskHref, billingCheckoutHref, billingStartHref, isBillingInterval, isPurchasablePlan, orgBillingHref,
   type BillingCheckoutResponse, type BillingConfigResponse, type BillingInterval, type BillingStatusResponse, type PurchasablePlan,
 } from "@shared/billing";
@@ -47,6 +47,8 @@ import {
 } from "./store";
 import { expireCheckoutNow } from "./cancel";
 import { fulfilCheckout, readCheckoutSession, sessionPaid } from "./sync";
+import { forInstance } from "../auth/oauth-pages";
+import { contactEmail, legalEntity } from "../instance";
 import { enterprisePage, rateLimitedPage, stripeFailedPage, superadminPage, unavailablePage } from "./pages";
 
 /** The waiting room may make Trov look at Stripe for one session at most this often. */
@@ -54,7 +56,7 @@ const STATUS_LOOK_MS = 5_000;
 
 const unavailable = (c: Context<AppEnv>) => c.json({ error: BILLING_UNAVAILABLE, message: BILLING_UNAVAILABLE_MESSAGE }, 503);
 const page = (c: Context<AppEnv>, html: string, status: 200 | 400 | 403 | 429 | 502 | 503) =>
-  c.html(html, status, { "cache-control": "no-store", "x-frame-options": "DENY", "content-security-policy": PAGE_CSP });
+  c.html(forInstance(html, legalEntity(c.env)), status, { "cache-control": "no-store", "x-frame-options": "DENY", "content-security-policy": PAGE_CSP });
 /** The origin Stripe sends the person back to: the request's own (https everywhere but local dev). */
 function returnOrigin(reqUrl: string): string {
   const u = new URL(reqUrl);
@@ -257,14 +259,14 @@ billingApp.use("/api/billing/checkout", cookieOnly);
 
 billingApp.get("/billing/start", async (c) => {
   const plan = c.req.query("plan");
-  if (plan === "enterprise") return page(c, enterprisePage(), 200); // never bought here
+  if (plan === "enterprise") return page(c, enterprisePage(contactEmail(c.env)), 200); // never bought here
   if (!isPurchasablePlan(plan)) return c.redirect(PRICING_PATH, 302);
   const cfg = billingConfig(c.env);
   const asked = c.req.query("interval");
   const interval: BillingInterval | null = asked === undefined ? (cfg ? intervalsOf(cfg, plan)[0] ?? null : "month") : isBillingInterval(asked) ? asked : null;
   const price = cfg && interval ? priceFor(cfg, plan, interval) : null;
   if (!cfg || !interval || !price) {
-    return (c.req.header("accept") ?? "").includes("text/html") ? page(c, unavailablePage(), 503) : unavailable(c);
+    return (c.req.header("accept") ?? "").includes("text/html") ? page(c, unavailablePage(contactEmail(c.env)), 503) : unavailable(c);
   }
   const me = await caller(c);
   if (!me) {
@@ -316,7 +318,7 @@ billingApp.get("/api/billing/config", async (c) => {
   const cfg = billingConfig(c.env);
   const me = await caller(c);
   return c.json({
-    available: cfg !== null, mode: cfg?.mode ?? null, ...(cfg?.embedded ? { embedded: true as const } : {}), plans: billingOffers(cfg), contact: BILLING_CONTACT,
+    available: cfg !== null, mode: cfg?.mode ?? null, ...(cfg?.embedded ? { embedded: true as const } : {}), plans: billingOffers(cfg), contact: `mailto:${contactEmail(c.env)}`,
     signed_in: me !== null, manage: me ? await managedOrgs(c.var.p, me.handle) : [],
   } satisfies BillingConfigResponse, 200, { "cache-control": "no-store" });
 });

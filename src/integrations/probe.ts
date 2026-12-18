@@ -2,7 +2,7 @@
 // poller's own, that writes no metric — only the integration's `last_error` (cleared on success).
 //
 // The GitHub probe IS the pollers' reader (`ghJson`, which takes its token as a parameter). The app's
-// metrics poller (`pollSaplingMetrics`, src/repo/poll.ts) takes a D1 handle and writes `repo_metrics` in
+// metrics poller (`pollMetricsEndpoint`, src/repo/poll.ts) takes a D1 handle and writes `repo_metrics` in
 // the same breath as it fetches, so its request is restated here: same endpoint, same headers. Keep the
 // two in step. Every hosting provider (Cloudflare and Railway included) is probed by its own `probe`
 // (src/hosting/probe.ts).

@@ -2,7 +2,7 @@
 // they are sent to the app's Get started dialog, or straight to the provider they picked) — rendered by the
 // Worker (not the SPA), on the OAuth pages' shell (src/auth/oauth-pages.ts: the Trov mark, Geist, the
 // same card and tokens). Pure string templates; every dynamic value is escaped. No script, no price.
-import { BILLING_CONTACT, PRICING_PATH } from "@shared/billing";
+import { PRICING_PATH } from "@shared/billing";
 import { PLATFORM_FROM_ADDRESS } from "@shared/sender";
 import { esc, shell, head } from "../auth/oauth-pages";
 
@@ -15,15 +15,16 @@ export function billingNoticePage(o: { title: string; lede: string; foot?: strin
     + (o.foot ? `<div class="foot">${esc(o.foot)}</div>` : ""));
 }
 
-export const unavailablePage = (): string => billingNoticePage({
+/** `contact`: where this instance's people write (src/instance.ts `contactEmail`; hello@trov.dev by default). */
+export const unavailablePage = (contact: string = PLATFORM_FROM_ADDRESS): string => billingNoticePage({
   title: "Paid plans are not available yet",
   lede: "Trov is not taking payments yet. Nothing was charged.",
-  foot: `To get an organization now, write to ${PLATFORM_FROM_ADDRESS}.`,
+  foot: `To get an organization now, write to ${contact}.`,
 });
-export const enterprisePage = (): string => billingNoticePage({
+export const enterprisePage = (contact: string = PLATFORM_FROM_ADDRESS): string => billingNoticePage({
   title: "Enterprise is arranged with Trov",
   lede: "Enterprise is set up for each organization: its seats and limits are agreed with Trov, not bought here.",
-  action: { href: BILLING_CONTACT, label: `Write to ${PLATFORM_FROM_ADDRESS}` },
+  action: { href: `mailto:${contact}`, label: `Write to ${contact}` },
 });
 export const superadminPage = (): string => billingNoticePage({
   title: "You run this Trov",

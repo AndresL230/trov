@@ -16,7 +16,8 @@ import { readSessionCookie, getSessionUser, deleteSession, clearSessionCookie } 
 import { devLogin } from "./dev-signin";
 import { getPerson } from "./persons";
 import { hmacSeal, hmacUnseal, b64uEncode, b64uDecode } from "./crypto";
-import { errorPage, signInPage, consentPage, noOrgPage, defaultConsentChoice, type ConsentChoice } from "./oauth-pages";
+import { hostedLegal, legalEntity, signInProviders } from "../instance";
+import { forInstance, errorPage, signInPage, consentPage, noOrgPage, defaultConsentChoice, type ConsentChoice } from "./oauth-pages";
 import { platformContext } from "../data/gate";
 import { resolveSoleTenant, resolveTenant, type TenantContext } from "../data/context";
 import { listMyOrgs } from "../orgs/repo";
@@ -208,7 +209,7 @@ export function buildOAuthApp(deps: OAuthDeps = {}): Hono<AppEnv> {
   // Chrome applies form-action to the redirect that follows a form POST, so the
   // consent page must also allow the app's redirect origin.
   const page = (c: Context<AppEnv>, html: string, status: 200 | 400 | 402 | 403 | 409 | 503, formTarget?: string) =>
-    c.html(html, status, {
+    c.html(forInstance(html, legalEntity(c.env)), status, {
       "cache-control": "no-store", "x-frame-options": "DENY",
       "content-security-policy": formTarget ? `${PAGE_CSP} ${formTarget}` : PAGE_CSP,
     });
@@ -254,7 +255,7 @@ export function buildOAuthApp(deps: OAuthDeps = {}): Hono<AppEnv> {
       const s = await consentSession(c);
       if (!s) {
         await setOAuthPending(c, q, now());
-        return page(c, signInPage(check.client.client_name), 200);
+        return page(c, signInPage(check.client.client_name, signInProviders(c.env), hostedLegal(c.env)), 200);
       }
       // A connection acts inside the person's orgs (0051): the page asks how it picks one — follow the
       // repository, or manual with the orgs they tick — and with no org there is nothing to connect

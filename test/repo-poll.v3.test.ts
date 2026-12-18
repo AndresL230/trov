@@ -9,7 +9,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { env } from "cloudflare:test";
 import { all, first } from "./helpers/db";
-import { appMetricsV3, pollSaplingMetrics, saplingProductMetrics } from "../src/repo/poll";
+import { appMetricsV3, pollMetricsEndpoint, endpointProductMetrics } from "../src/repo/poll";
 import { getRepoDashboard } from "../src/tools/repo";
 import { ENVS, LONG_TOKEN, leakedFragments } from "./helpers/repo";
 import { setOrgEnvironments } from "./helpers/org-config";
@@ -110,28 +110,28 @@ describe("appMetricsV3 — the validator (pure)", () => {
 
   it("v1 and v2 bodies still parse exactly as before (the v2 validator ignores `version` and `groups`)", () => {
     const v2 = { active_users: w(6, 9, 9), counts: { signups: w(3, 21, 96) }, totals: { users: 1204 } };
-    const p = saplingProductMetrics(v2);
+    const p = endpointProductMetrics(v2);
     expect({ counts: { ...p.counts }, totals: { ...p.totals }, droppedCount: p.droppedCount }).toEqual({ counts: { signups: { h24: 3, d7: 21, d30: 96 } }, totals: { users: 1204 }, droppedCount: 0 });
-    const withV3 = saplingProductMetrics({ ...v2, version: 3, groups: TROV.groups });
+    const withV3 = endpointProductMetrics({ ...v2, version: 3, groups: TROV.groups });
     expect({ ...withV3.counts }).toEqual({ signups: { h24: 3, d7: 21, d30: 96 } });
   });
 });
 
-describe("pollSaplingMetrics — v1, v2 and v3 bodies", () => {
+describe("pollMetricsEndpoint — v1, v2 and v3 bodies", () => {
   it("a v1 body is a plain success, as before, and leaves no description", async () => {
-    const out = await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers({ active_users: w(6, 9, 9) })));
+    const out = await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers({ active_users: w(6, 9, 9) })));
     expect(out).toEqual([{ env: "staging", status: "ok", written: 3 }]);
     expect(await snapshot()).toBeNull();
   });
 
   it("a v2 body without active_users still fails as before (the core half is required below v3)", async () => {
-    const out = await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers({ counts: { signups: w(1, 2, 3) } })));
+    const out = await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers({ counts: { signups: w(1, 2, 3) } })));
     expect(out[0].status).toBe("failed");
     expect(out[0].written).toBe(3);
   });
 
   it("a v3 body may leave active_users out: its values land as sap_* gauges and its description as the snapshot", async () => {
-    const out = await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(TROV)));
+    const out = await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(TROV)));
     expect(out).toEqual([{ env: "staging", status: "ok", written: 17 }]);
     const rows = await stored();
     expect(rows.find((r) => r.metric === "sap_t_people")?.value).toBe(6);
@@ -142,15 +142,15 @@ describe("pollSaplingMetrics — v1, v2 and v3 bodies", () => {
 
   it("a v3 body WITH a bad active_users still reads failed, its groups stored anyway; a dropped metric is named in the outcome", async () => {
     const body = { ...TROV, active_users: w(9, 6, 3), groups: [...TROV.groups, { id: "x", label: "X", shape: "stats", metrics: [{ key: "bad", label: "Bad", value: -1 }] }] };
-    const out = await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(body)));
+    const out = await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(body)));
     expect(out[0].status).toBe("failed");
     expect(out[0].detail).toContain("groups.x.bad");
     expect((await stored()).find((r) => r.metric === "sap_t_people")?.value).toBe(6);
   });
 
   it("a producer that goes back to v2 loses its v3 description", async () => {
-    await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(TROV)));
-    await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW + 3_600_000, answers({ active_users: w(1, 1, 1) })));
+    await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(TROV)));
+    await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW + 3_600_000, answers({ active_users: w(1, 1, 1) })));
     expect(await snapshot()).toBeNull();
   });
 });
@@ -159,7 +159,7 @@ describe("the product section draws v3 groups by their shape", () => {
   it("v3 groups first, in the body's order, with their shapes, notes and tones; a point-in-time group is `now`; the rest as v2 groups them", async () => {
     await setOrgEnvironments([ENVS[0]], ORG_A);
     const body = { ...TROV, counts: { signups: w(3, 21, 96) } };
-    await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(body)));
+    await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[0]], NOW, answers(body)));
     const dash = await getRepoDashboard(systemCtx(ORG_A), "o/r", NOW, [ENVS[0]]);
     expect(dash.product.status).toBe("ok");
     const envs = dash.product.status === "ok" ? dash.product.data : [];
@@ -177,7 +177,7 @@ describe("the product section draws v3 groups by their shape", () => {
 
   it("a v2 environment beside it draws exactly as before — no shape, no version", async () => {
     await setOrgEnvironments(ENVS, ORG_A);
-    await quiet(() => pollSaplingMetrics(systemCtx(ORG_A), LONG_TOKEN, [ENVS[1]], NOW, (async () => json({ active_users: w(1, 2, 3), counts: { signups: w(3, 21, 96) } })) as typeof fetch));
+    await quiet(() => pollMetricsEndpoint(systemCtx(ORG_A), LONG_TOKEN, [ENVS[1]], NOW, (async () => json({ active_users: w(1, 2, 3), counts: { signups: w(3, 21, 96) } })) as typeof fetch));
     const dash = await getRepoDashboard(systemCtx(ORG_A), "o/r", NOW, ENVS);
     const envs = dash.product.status === "ok" ? dash.product.data : [];
     const prod = envs.find((x) => x.name === "production")!;

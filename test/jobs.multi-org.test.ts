@@ -152,7 +152,7 @@ describe("the hourly tick, two orgs", () => {
     }
     expect(failed.find((r) => r.kind === "metrics_endpoint")!.last_error).toContain("[redacted]");
     // The failures WERE logged — with the org's id on nothing but the dispatcher's own lines, and no secret anywhere.
-    expect(logged).toContain("pollSaplingMetrics");
+    expect(logged).toContain("pollMetricsEndpoint");
     expect(logged).toContain("[redacted]");
     for (const secret of [...everySecret(A), ...everySecret(B)]) {
       expect(logged).not.toContain(secret);

@@ -17,7 +17,7 @@ import { requirePlan } from "../plans/gate";
 import { type PlatformContext, all, first, run, stmt, batch } from "../data/platform-sql";
 import { type TenantContext, first as tenantFirst, run as tenantRun, stmt as tenantStmt, batch as tenantBatch } from "../data/sql";
 import { randomToken, sha256Hex, pkceChallenge } from "./crypto";
-import { MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT } from "@shared/error-hints";
+import { MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT, hintAt } from "@shared/error-hints";
 import type { OAuthGrantSummary } from "@shared/rows";
 import { orgActive } from "../data/archive";
 
@@ -557,9 +557,11 @@ export async function pruneOAuth(p: PlatformContext, nowMs: number): Promise<voi
 
 /** /mcp's 401: tells an MCP client where to start OAuth (RFC 9728 §5.1), and an agent reading the body
  *  what to do (`hint`, shared/error-hints.ts — the same words whether or not the token ever existed). */
-export function mcpUnauthorized(origin: string, invalidToken: boolean): Response {
+export function mcpUnauthorized(origin: string, invalidToken: boolean, hintOrigin?: string): Response {
   const meta = `${origin}/.well-known/oauth-protected-resource`;
-  return new Response(JSON.stringify({ error: "unauthorized", hint: invalidToken ? MCP_INVALID_TOKEN_HINT : MCP_UNAUTHORIZED_HINT }), {
+  const hint = invalidToken ? MCP_INVALID_TOKEN_HINT : MCP_UNAUTHORIZED_HINT;
+  // `hintOrigin`: the instance's public origin (src/instance.ts `publicOrigin`), which the hint's setup link names.
+  return new Response(JSON.stringify({ error: "unauthorized", hint: hintOrigin ? hintAt(hint, hintOrigin) : hint }), {
     status: 401,
     headers: {
       "content-type": "application/json",
