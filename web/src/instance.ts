@@ -9,50 +9,9 @@
 //   3. The Worker: `GET /api/instance` (public, no session), read once at boot (`loadInstanceConfig`). It knows what
 //      the build cannot: which sign-in providers have credentials. Any failure keeps what 1 and 2 said.
 //
-// The type below MIRRORS shared/instance-config.ts (the Worker's contract, branch oss/phase2-worker). Once that file
-// is on this branch, replace the interface and the two constants with:
-//   export { type InstanceConfig, INSTANCE_CONFIG_PATH, HOSTED_INSTANCE_CONFIG } from "@shared/instance-config";
-
-export interface InstanceConfig {
-  /** TROV_SELF_HOSTED: no pricing, billing, upgrade or trov.dev marketing pages. */
-  selfHosted: boolean;
-  /** Which sign-in buttons to show: a provider is true only when its client id and secret are both set. */
-  signIn: { github: boolean; google: boolean };
-  /** "restricted" when TROV_SIGNUP_ALLOW is set. */
-  signup: "open" | "restricted";
-  /** Stripe billing is configured. */
-  billing: boolean;
-  /** The SANDBOX service binding is present. */
-  sandboxes: boolean;
-  /** The instance's public origin, no trailing slash. */
-  publicOrigin: string;
-  /** Where this instance's source is (AGPL-3.0 section 13). */
-  sourceRepo: string;
-  /** Who runs this instance, for the footer; null shows no company line. */
-  legalEntity: string | null;
-  /** trov.dev's Terms, Privacy and Refunds apply here. False: no links to them, no consent sentence. */
-  legalPages: boolean;
-  /** The address mail is sent from (MAIL_FROM). */
-  mailFrom: string;
-  /** The address people write to. */
-  contactEmail: string;
-}
-
-export const INSTANCE_CONFIG_PATH = "/api/instance";
-
-export const HOSTED_INSTANCE_CONFIG: InstanceConfig = {
-  selfHosted: false,
-  signIn: { github: true, google: true },
-  signup: "open",
-  billing: true,
-  sandboxes: true,
-  publicOrigin: "https://trov.dev",
-  sourceRepo: "https://github.com/AndresL230/trov",
-  legalEntity: "TrovLabs, Inc.",
-  legalPages: true,
-  mailFrom: "hello@trov.dev",
-  contactEmail: "hello@trov.dev",
-};
+import type { InstanceConfig } from "@shared/instance-config";
+export { type InstanceConfig, INSTANCE_CONFIG_PATH, HOSTED_INSTANCE_CONFIG } from "@shared/instance-config";
+import { HOSTED_INSTANCE_CONFIG, INSTANCE_CONFIG_PATH } from "@shared/instance-config";
 
 /** Set by the build (vite `define`, web/instance-build.ts): the instance settings it was given, or null. */
 declare const __TROV_BUILD_INSTANCE__: Partial<InstanceConfig> | null | undefined;
