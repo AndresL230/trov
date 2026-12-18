@@ -1,4 +1,4 @@
-// Platform usage stats (canopy-multitenancy.md §5.4) — `GET /api/platform/usage`, superadmin only.
+// Platform usage stats (docs/history/canopy-multitenancy.md §5.4) — `GET /api/platform/usage`, superadmin only.
 //
 // THIS IS THE ONE MODULE THAT READS TENANT TABLES ACROSS ORGS. Every statement below is a deliberate
 // cross-org platform read: a `COUNT` / `SUM` `GROUP BY org_id` over a tenant table, with NO `org_id = ?`

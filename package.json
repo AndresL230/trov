@@ -25,6 +25,7 @@
     "sec:check": "node scripts/sec-range/check.mjs",
     "sec:down": "node scripts/sec-range/down.mjs",
     "sec": "node scripts/sec-range/up.mjs --detach && (node scripts/sec-range/check.mjs; code=$?; node scripts/sec-range/down.mjs --keep; exit $code)",
+    "changelog": "node scripts/changelog.mjs",
     "ask:gallery": "esbuild scripts/ask-gallery/build.ts --bundle --platform=node --format=esm --packages=external --outfile=.ask-gallery/build.mjs --log-level=warning && node .ask-gallery/build.mjs"
   },
   "dependencies": {
@@ -51,6 +52,9 @@
     "wrangler": "^4.84.0"
   },
   "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",

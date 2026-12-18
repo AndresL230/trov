@@ -14,7 +14,7 @@ export interface RepoEnvConfig {
 // What hosts an environment (a Cloudflare Worker, a Railway service, a Vercel project, …) is not here:
 // those are its PARTS (`org_environment_parts`, src/hosting/parts.ts), read by the hosting providers.
 
-// ── the org's own configuration (canopy-multitenancy.md §9, D16) ─────────────
+// ── the org's own configuration (docs/history/canopy-multitenancy.md §9, D16) ─────────────
 // What `GITHUB_REPO` and `REPO_ENVIRONMENTS` were, read from the org's rows (0042_organizations seeded SaplingLearn's
 // from those two vars). Every background job reads its repo and environments through these; nothing in
 // the cron, the webhook or the backfill reads the vars any more.

@@ -1,4 +1,4 @@
-// Orgs, memberships, invites and the superadmin surface (canopy-multitenancy.md §5.3, §5.4) — the ONE
+// Orgs, memberships, invites and the superadmin surface (docs/history/canopy-multitenancy.md §5.3, §5.4) — the ONE
 // contract the Worker and the SPA share. Zod-free: the SPA imports the slug rule and these types as-is.
 import type { PersonColor } from "./rows";
 import type { AiKindRate, AiUsage } from "./ai-core";

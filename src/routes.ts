@@ -119,7 +119,7 @@ app.onError((err, c) => {
   throw err;
 });
 
-// ── The tenant routes (canopy-multitenancy.md §6.3) ──────────────────────────
+// ── The tenant routes (docs/history/canopy-multitenancy.md §6.3) ──────────────────────────
 // Every route that reads or writes an org's data is defined on `tenant` and mounted ONCE at the bottom of
 // this file, under `/api/o/:org` (behind `tenantGate` — the org the path names, 404 for a non-member).
 // A handler reads its tenant from `c.var.ctx` and never from the path. It takes no `use("*")`.

@@ -1,4 +1,4 @@
-// The ROTATION dispatcher behind the repo cron (canopy-multitenancy.md §8.3, D17 as amended by Q4).
+// The ROTATION dispatcher behind the repo cron (docs/history/canopy-multitenancy.md §8.3, D17 as amended by Q4).
 // A job is a list of UNITS — one per (org, environment) or one per org — and one invocation serves as
 // many as its budget allows, in a stable order, starting AFTER the unit the previous invocation
 // stopped at (`cron_cursor`). The cursor names each unit BEFORE it runs, so an invocation the platform

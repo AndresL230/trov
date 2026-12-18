@@ -1,4 +1,4 @@
-// The tenant query surface (canopy-multitenancy.md §4.1): src/db.ts's helpers, taking a TenantContext
+// The tenant query surface (docs/history/canopy-multitenancy.md §4.1): src/db.ts's helpers, taking a TenantContext
 // instead of a D1 handle. A ported module imports everything it needs from here. The context does NOT
 // add the tenant predicate — every statement writes its own `<alias.>org_id = ?`, bound from
 // `ctx.orgId` (§4.3; docs/architecture/data-layer.md).

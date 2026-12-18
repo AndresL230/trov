@@ -1,5 +1,5 @@
 // The wire shapes of Org settings › Integrations, Repositories and Environments
-// (canopy-multitenancy.md §8.7; the routes are src/integrations/routes.ts). Types and the
+// (docs/history/canopy-multitenancy.md §8.7; the routes are src/integrations/routes.ts). Types and the
 // kind vocabulary only — nothing here ever carries a secret's value: the API is write-only.
 
 import type { GithubAppStatusDTO } from "./github-app";

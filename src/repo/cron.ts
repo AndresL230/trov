@@ -3,7 +3,7 @@
 // in wrangler.toml). This replaced the old "0 */6 * * *" progress-only
 // trigger, so the trigger count stays at three (Cloudflare bills per Worker).
 //
-// Background work is PER ORG (canopy-multitenancy.md §8.3): each cadence is a JOB, a job is a list of
+// Background work is PER ORG (docs/history/canopy-multitenancy.md §8.3): each cadence is a JOB, a job is a list of
 // units — one per (org, environment) or one per org — and `handleRepoCron` serves them by rotation
 // (./dispatch.ts). A unit reads its repo and environments from the org's rows (./config.ts) and its
 // credentials through `resolveCredential`; nothing here reads `GITHUB_REPO` / `REPO_ENVIRONMENTS`.

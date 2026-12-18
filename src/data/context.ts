@@ -1,4 +1,4 @@
-// The data layer's two contexts (canopy-multitenancy.md §4.1). This is the ONLY module that sees
+// The data layer's two contexts (docs/history/canopy-multitenancy.md §4.1). This is the ONLY module that sees
 // D1Database: a repository reaches D1 through a context, and a context is only ever built by one of
 // the constructors below — a TenantContext needs a membership check or an explicit system scope.
 import type { Env } from "../env";

@@ -1,4 +1,4 @@
-// The platform's view of BACKGROUND work (canopy-multitenancy.md §8.3, §8.5): which orgs there are to
+// The platform's view of BACKGROUND work (docs/history/canopy-multitenancy.md §8.3, §8.5): which orgs there are to
 // run a job for, which org a webhook delivery belongs to, and where each job's rotation stands. These
 // are the only cross-org reads a background entry point makes — they return ids and a repo name, never
 // content and never a secret — and everything after them runs as ONE org's system tenant. The reads of

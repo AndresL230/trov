@@ -42,7 +42,7 @@ export interface Env {
   LEGAL_ENTITY?: string;      // who runs the instance (footers, GET /api/instance). Absent → "TrovLabs, Inc.", or nobody on a self-hosted instance
   TROV_SOURCE_REPO?: string;  // the repository this instance is built from (AGPL-3.0 §13): the MCP server names it, and /source falls back to it. Absent → https://github.com/AndresL230/trov
   TROV_CRON_SUBREQUEST_BUDGET?: string; // the repo cron's subrequests per invocation (src/repo/dispatch.ts `cronSubrequestBudget`). Absent or not a whole number from 10 up → 900 (Workers Paid). Workers Free: 45
-  // SECRET — the key-encryption key for per-org integration secrets (src/data/secrets.ts; canopy-multitenancy.md
+  // SECRET — the key-encryption key for per-org integration secrets (src/data/secrets.ts; docs/history/canopy-multitenancy.md
   // §8.7.1): 32 random bytes, base64 (`openssl rand -base64 32`). It wraps each org's data key and never encrypts
   // a credential itself. Absent or malformed → every secret read and write fails closed (the Integrations API
   // answers 503 `secrets_unavailable`); nothing is ever stored in plaintext instead. LOSING IT loses every org's

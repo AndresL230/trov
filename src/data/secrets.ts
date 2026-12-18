@@ -1,4 +1,4 @@
-// Per-org integration secrets (canopy-multitenancy.md §8.7.1, §8.7.5; D14, D19). Envelope encryption:
+// Per-org integration secrets (docs/history/canopy-multitenancy.md §8.7.1, §8.7.5; D14, D19). Envelope encryption:
 // the Worker secret TROV_KEK wraps ONE data key (DEK) per org and version (`org_keys`); the DEK encrypts
 // each credential (`org_secrets`) with AES-256-GCM, bound by its AAD to (org, kind, scope). This module
 // is the only place a credential is encrypted or decrypted, and `getSecret` is the ONLY decrypt path.
