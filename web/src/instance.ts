@@ -30,6 +30,10 @@ export interface InstanceConfig {
   sourceRepo: string;
   /** Who runs this instance, for the footer; null shows no company line. */
   legalEntity: string | null;
+  /** trov.dev's Terms, Privacy and Refunds apply here. False: no links to them, no consent sentence. */
+  legalPages: boolean;
+  /** The address mail is sent from (MAIL_FROM). */
+  mailFrom: string;
   /** The address people write to. */
   contactEmail: string;
 }
@@ -45,6 +49,8 @@ export const HOSTED_INSTANCE_CONFIG: InstanceConfig = {
   publicOrigin: "https://trov.dev",
   sourceRepo: "https://github.com/AndresL230/trov",
   legalEntity: "TrovLabs, Inc.",
+  legalPages: true,
+  mailFrom: "hello@trov.dev",
   contactEmail: "hello@trov.dev",
 };
 
@@ -56,13 +62,16 @@ const BUILD: Partial<InstanceConfig> | null = typeof __TROV_BUILD_INSTANCE__ !==
 export function buildInstanceConfig(build: Partial<InstanceConfig> | null = BUILD): InstanceConfig {
   if (!build) return HOSTED_INSTANCE_CONFIG;
   const selfHosted = build.selfHosted ?? HOSTED_INSTANCE_CONFIG.selfHosted;
-  return {
+  const out: InstanceConfig = {
     ...HOSTED_INSTANCE_CONFIG,
     // A self-hosted instance runs no billing and, until it says otherwise, no sandboxes and no company.
     ...(selfHosted ? { billing: false, sandboxes: false, legalEntity: null } : {}),
     ...build,
     signIn: { ...HOSTED_INSTANCE_CONFIG.signIn, ...(build.signIn ?? {}) },
   };
+  // trov.dev's terms are this deployment's only when trov.dev's company runs it (the Worker's rule, src/instance.ts).
+  if (build.legalPages === undefined) out.legalPages = out.legalEntity === HOSTED_INSTANCE_CONFIG.legalEntity;
+  return out;
 }
 
 let current: InstanceConfig = buildInstanceConfig();
@@ -87,6 +96,7 @@ export function parseInstanceConfig(raw: unknown): InstanceConfig | null {
   if (typeof r.selfHosted !== "boolean" || !sign || typeof sign.github !== "boolean" || typeof sign.google !== "boolean") return null;
   if (!str(r.publicOrigin) || !/^https?:\/\//.test(r.publicOrigin) || !str(r.sourceRepo) || !/^https:\/\//.test(r.sourceRepo)) return null;
   if (!(r.legalEntity === null || str(r.legalEntity)) || !str(r.contactEmail)) return null;
+  if (r.legalPages !== undefined && typeof r.legalPages !== "boolean") return null;
   return {
     selfHosted: r.selfHosted,
     signIn: { github: sign.github, google: sign.google },
@@ -96,6 +106,9 @@ export function parseInstanceConfig(raw: unknown): InstanceConfig | null {
     publicOrigin: r.publicOrigin.replace(/\/+$/, ""),
     sourceRepo: r.sourceRepo,
     legalEntity: r.legalEntity as string | null,
+    // The two fields the contract added later: an older Worker's answer reads as it would have meant them.
+    legalPages: typeof r.legalPages === "boolean" ? r.legalPages : r.legalEntity === HOSTED_INSTANCE_CONFIG.legalEntity,
+    mailFrom: str(r.mailFrom) ? r.mailFrom : HOSTED_INSTANCE_CONFIG.mailFrom,
     contactEmail: r.contactEmail,
   };
 }
@@ -124,5 +137,5 @@ export function signInProviders(): ("github" | "google")[] {
   return list.length ? list : ["github", "google"];
 }
 
-/** The pages that describe trov.dev's plans and TrovLabs' terms are this instance's to show. */
-export const showsHostedPages = (): boolean => !current.selfHosted;
+/** trov.dev's Terms, Privacy and Refunds are this deployment's: link them, and ask for consent at sign-up. */
+export const showsLegalPages = (): boolean => current.legalPages;

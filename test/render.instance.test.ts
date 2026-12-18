@@ -21,7 +21,8 @@ import { PLANS, type OrgPlanView } from "@shared/plans";
 
 const SELF: InstanceConfig = {
   selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, sandboxes: false,
-  publicOrigin: "https://trov.example.com", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Inc.", contactEmail: "ops@example.com",
+  publicOrigin: "https://trov.example.com", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Inc.", legalPages: false,
+  mailFrom: "trov@example.com", contactEmail: "ops@example.com",
 };
 afterEach(() => setInstanceConfig(HOSTED_INSTANCE_CONFIG));
 
@@ -30,7 +31,8 @@ describe("the config", () => {
     expect(getInstanceConfig()).toEqual(HOSTED_INSTANCE_CONFIG);
     expect(buildInstanceConfig(null)).toBe(HOSTED_INSTANCE_CONFIG);
     const built = buildInstanceConfig({ selfHosted: true, publicOrigin: "https://trov.example.com", signIn: { github: true, google: false } });
-    expect(built).toMatchObject({ selfHosted: true, billing: false, sandboxes: false, legalEntity: null, publicOrigin: "https://trov.example.com", signIn: { github: true, google: false } });
+    expect(built).toMatchObject({ selfHosted: true, billing: false, sandboxes: false, legalEntity: null, legalPages: false, publicOrigin: "https://trov.example.com", signIn: { github: true, google: false } });
+    expect(buildInstanceConfig({ selfHosted: true, legalEntity: "Acme Inc." }).legalPages).toBe(false);
   });
   it("takes the Worker's answer only when every field is right", () => {
     expect(parseInstanceConfig({ ...SELF, publicOrigin: "https://trov.example.com/" })).toEqual(SELF);
@@ -38,6 +40,10 @@ describe("the config", () => {
     expect(parseInstanceConfig({ ...SELF, sourceRepo: "javascript:alert(1)" })).toBeNull();
     expect(parseInstanceConfig({ ...SELF, legalEntity: 3 })).toBeNull();
     expect(parseInstanceConfig("nope")).toBeNull();
+    // An answer from before the contract named legalPages and mailFrom: read as it meant them.
+    const { legalPages: _l, mailFrom: _m, ...older } = SELF;
+    expect(parseInstanceConfig(older)).toEqual({ ...SELF, mailFrom: HOSTED_INSTANCE_CONFIG.mailFrom });
+    expect(parseInstanceConfig({ ...SELF, legalPages: "no" })).toBeNull();
   });
   it("loads once, and keeps what it knew when the Worker does not answer", async () => {
     const asked: string[] = [];

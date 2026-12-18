@@ -19,7 +19,7 @@ import type { SprintUrgency, SprintDomain } from "@shared/sprints";
 import { initialOnboard, onboardView, personChip, personLink, personAvatarLink, handleTag, handleLink, swatches, type OnboardState } from "./people";
 import { skipLink } from "./site-chrome";
 import { LEGAL_LINKS, NOTICES_PATH, SOURCE_PATH, consentHtml } from "@shared/legal-core";
-import { getInstanceConfig, isSelfHosted, signInProviders } from "./instance";
+import { getInstanceConfig, isSelfHosted, showsLegalPages, signInProviders } from "./instance";
 import { personCardModal } from "./profile";
 import { AVATAR_TYPES } from "@shared/people";
 import type { DashboardData, MyWorkTicket } from "@shared/dashboard";
@@ -1097,7 +1097,7 @@ function unverifiedCard(email: string | null): string {
         ${signInProviders().includes("github") ? `<button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Sign in with GitHub</button>` : ""}
         <button data-act="signInGoogleSwitch" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Try a different Google account</button>
       </div>
-      ${isSelfHosted() ? "" : `<p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>`}
+      ${!showsLegalPages() ? "" : `<p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>`}
     </div>
   </div>`;
 }
@@ -2678,8 +2678,8 @@ export function helpSection(): string {
 /** The legal pages, the source of the version running (AGPL-3.0 §13: `/source`, the deployed commit) and the
  *  third-party notices — in Settings › Help and on Help › What's new. Static pages, so they open beside the app. */
 export function legalLinksRow(): string {
-  // Someone's own instance shows no TrovLabs terms: only the source and the notices.
-  const legal = isSelfHosted() ? LEGAL_LINKS.filter((l) => l.path === SOURCE_PATH) : LEGAL_LINKS;
+  // A deployment trov.dev's terms do not cover (instance.ts `legalPages`): only the source and the notices.
+  const legal = showsLegalPages() ? LEGAL_LINKS : LEGAL_LINKS.filter((l) => l.path === SOURCE_PATH);
   const links = [...legal, { label: "Third-party notices", path: NOTICES_PATH }]
     .map((l) => `<a href="${l.path}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">${esc(l.label)}</a>`)
     .join(`<span aria-hidden="true"> · </span>`);

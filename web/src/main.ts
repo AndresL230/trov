@@ -151,7 +151,7 @@ import { createPaintQueue } from "./paint-queue";
 import { onMarkdownLib, prefetchMarkdownLib } from "./markdown-load";
 import { pointOf, rectOf } from "./zoom";
 import { boardCardId, boardDropArg } from "./board-drop";
-import { isSelfHosted, loadInstanceConfig } from "./instance";
+import { isSelfHosted, loadInstanceConfig, showsLegalPages } from "./instance";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("Trov: #app mount point missing");
@@ -3254,7 +3254,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     }
     case "onbSubmit": {
       const o = state.onboard;
-      if (o.check !== "available" || o.submitting || (!o.edit && !o.agreed && !isSelfHosted())) return;
+      if (o.check !== "available" || o.submitting || (!o.edit && !o.agreed && showsLegalPages())) return;
       o.submitting = true; o.error = null; rerender();
       if (o.edit) {
         // Save what changed (the same writes Settings › Profile makes), then on to the welcome card.

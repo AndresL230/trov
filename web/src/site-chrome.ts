@@ -70,19 +70,25 @@ export function pricingNavLink(): string {
   return getInstanceConfig().selfHosted ? "" : `<a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>`;
 }
 
-/** The footer's links. Someone's own instance (instance.ts) lists its own address and no trov.dev pricing or
- *  TrovLabs terms; trov.dev's line is as it always was. */
+/** The footer's links. Another deployment (instance.ts) lists its own address, Pricing only where trov.dev's plans are
+ *  sold, and the Terms only where they apply; trov.dev's line is as it always was. */
 function footLinks(contact: string): string {
   const cfg = getInstanceConfig();
-  if (!cfg.selfHosted) return `${contact} · <a href="mailto:${LEGAL_EMAIL}">${LEGAL_EMAIL}</a> · <a href="/pricing">Pricing</a> · <a href="${TERMS_PATH}">Terms</a> · <a href="${PRIVACY_PATH}">Privacy</a> · <a href="${REFUNDS_PATH}">Refunds</a> · <a href="${SOURCE_PATH}">Source (AGPL-3.0)</a> · <a href="${NOTICES_PATH}">Licenses</a>`;
-  const mail = cfg.contactEmail.replace(/[<>"&]/g, "");
-  return `${contact} · <a href="mailto:${mail}">${mail}</a> · <a href="${SOURCE_PATH}">Source (AGPL-3.0)</a> · <a href="${NOTICES_PATH}">Licenses</a>`;
+  const mail = cfg.selfHosted || !cfg.legalPages ? cfg.contactEmail.replace(/[<>"&]/g, "") : LEGAL_EMAIL;
+  return [
+    contact,
+    `<a href="mailto:${mail}">${mail}</a>`,
+    ...(cfg.selfHosted ? [] : [`<a href="/pricing">Pricing</a>`]),
+    ...(cfg.legalPages ? [`<a href="${TERMS_PATH}">Terms</a>`, `<a href="${PRIVACY_PATH}">Privacy</a>`, `<a href="${REFUNDS_PATH}">Refunds</a>`] : []),
+    `<a href="${SOURCE_PATH}">Source (AGPL-3.0)</a>`,
+    `<a href="${NOTICES_PATH}">Licenses</a>`,
+  ].join(" · ");
 }
 
-/** Who runs it: TrovLabs' line on trov.dev, the instance's own `legalEntity` elsewhere, or nothing. */
+/** Who runs it: TrovLabs' line where its terms apply, the deployment's own `legalEntity` elsewhere, or nothing. */
 function footBiz(): string {
   const cfg = getInstanceConfig();
-  if (!cfg.selfHosted) return `<span class="site-foot-biz">${copyrightLine()}</span>`;
+  if (cfg.legalPages) return `<span class="site-foot-biz">${copyrightLine()}</span>`;
   const who = cfg.legalEntity?.replace(/[<>"&]/g, "");
   return who ? `<span class="site-foot-biz">© ${new Date().getUTCFullYear()} ${who}</span>` : "";
 }

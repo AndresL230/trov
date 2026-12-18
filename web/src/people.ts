@@ -5,7 +5,7 @@ import { PERSON_COLORS, type PersonColor } from "@shared/rows";
 import { trovMark } from "@shared/mark";
 import { esc, attr, initialsOf, surface } from "./ui";
 import { agreeHtml } from "@shared/legal-core";
-import { isSelfHosted } from "./instance";
+import { showsLegalPages } from "./instance";
 import type { OnboardPrefill } from "./api";
 import { isTombstoneHandle, TOMBSTONE_NAME } from "@shared/deletion-core";
 
@@ -137,8 +137,8 @@ const STATUS: Record<OnboardState["check"], { text: string; color: string }> = {
 export function onboardView(o: OnboardState, backdrop = ""): string {
   const st = STATUS[o.check];
   // A new account needs the agreement ticked; editing one that exists does not ask again.
-  // Someone's own instance has no TrovLabs terms to agree to (instance.ts): no checkbox, nothing to tick.
-  const agreeing = !o.edit && !isSelfHosted();
+  // A deployment trov.dev's terms do not cover (instance.ts `legalPages`): no checkbox, nothing to tick.
+  const agreeing = !o.edit && showsLegalPages();
   const canSubmit = o.check === "available" && !o.submitting && (!agreeing || o.agreed === true);
   const signedAs = o.prefill ? `Signed in with ${o.prefill.provider === "google" ? "Google" : "GitHub"} as <span style="font-family:var(--label);color:var(--fg-55)">${esc(o.prefill.label)}</span>` : "";
   // Every field is named by its label (`for` = the input's id), and its help is its description. A group
