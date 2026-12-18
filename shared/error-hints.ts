@@ -121,3 +121,10 @@ export const MCP_UNAUTHORIZED_HINT =
   "Sign in to use Trov's MCP server: it uses OAuth 2.1 with PKCE. The WWW-Authenticate header points at its metadata (RFC 9728), so an MCP client that supports OAuth (Claude Code: run /mcp, choose trov, then Authenticate) opens the browser sign-in itself. Setup for each client: https://trov.dev/docs/connect";
 export const MCP_INVALID_TOKEN_HINT =
   "The bearer token was not accepted: it is mistyped, revoked or expired, or its person has no organization left that it can act in. Sign in again through your MCP client (Claude Code: /mcp, choose trov, then Authenticate); a pasted trov_mcp_ token that was revoked cannot be renewed. Setup: https://trov.dev/docs/connect";
+
+/** A hint as THIS instance says it: its links to the hosted service's origin (trov.dev) point at the instance's own
+ *  (`PUBLIC_ORIGIN`). The same for every answer of a deployment, so the rules above still hold. Unchanged on trov.dev. */
+export const hintAt = (hint: string, origin: string): string =>
+  origin === HINT_ORIGIN ? hint : hint.split(HINT_ORIGIN).join(origin);
+/** The origin the hints above are written with. */
+const HINT_ORIGIN = "https://trov.dev";

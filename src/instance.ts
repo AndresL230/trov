@@ -58,6 +58,10 @@ export function legalEntity(env: Pick<Env, "LEGAL_ENTITY" | "TROV_SELF_HOSTED">)
   return selfHosted(env) ? null : LEGAL_ENTITY;
 }
 
+/** Do the hosted service's Terms, Privacy and Refunds apply here? Only when the instance is run by the hosted
+ *  service's company (`legalEntity` is it): trov.dev, or any deployment that sets neither var nor self-hosting. */
+export const hostedLegal = (env: Pick<Env, "LEGAL_ENTITY" | "TROV_SELF_HOSTED">): boolean => legalEntity(env) === LEGAL_ENTITY;
+
 const EMAIL = /^[^\s<>@",;:]+@[^\s<>@",;:]+\.[^\s<>@",;:]+$/;
 
 /** The address mail is sent from: `MAIL_FROM` (a bare address; a `Name <addr>` value gives its address), else
@@ -100,6 +104,8 @@ export function instanceConfig(env: InstanceEnv, o: { billing: boolean; requestO
     publicOrigin: publicOrigin(env, o.requestOrigin),
     sourceRepo: sourceRepo(env),
     legalEntity: legalEntity(env),
+    legalPages: hostedLegal(env),
+    mailFrom: mailFromAddress(env),
     contactEmail: contactEmail(env),
   };
 }

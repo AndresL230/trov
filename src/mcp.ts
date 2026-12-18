@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { PRIVACY_PATH, SOURCE_PATH, TERMS_PATH } from "@shared/legal-core";
 import { SITE_ORIGIN } from "@shared/site-pages";
+import { hostedLegal, publicOrigin, sourceLink } from "./instance";
 import { createMcpHandler } from "agents/mcp";
 import { z } from "zod";
 import type { Env } from "./env";
@@ -1081,13 +1082,16 @@ export interface McpServerOpts {
 /** What the server tells a client when it connects (`initialize` → `instructions`): the authority model in
  *  one line, and — AGPL-3.0 §13 — where the source of the running version is, with the terms it is used
  *  under. Paths on the origin the client connected to (`/source` is the deployed commit: shared/legal-core.ts). */
-export function mcpInstructions(origin: string = SITE_ORIGIN): string {
-  return `Trov is a team's shared memory. You act as the person who connected you: what you write is recorded as theirs, and anything that becomes official (a doc change, a decision) is staged until a person approves it in the Trov web app. A session that has joined a Trov link, or waits for a resource hold, calls link_inbox with its session id at the start of each reply. Trov is open source under AGPL-3.0: the source of this version is at ${origin}${SOURCE_PATH}. Use is under the Terms (${origin}${TERMS_PATH}) and the Privacy Policy (${origin}${PRIVACY_PATH}).`;
+export function mcpInstructions(origin: string = SITE_ORIGIN, o: { source?: string; terms?: boolean } = {}): string {
+  // `source`: where THIS instance's source is (src/instance.ts `sourceLink`: its `/source`, or `TROV_SOURCE_REPO`).
+  // `terms`: the hosted service's Terms and Privacy apply here (`hostedLegal`); a self-hosted instance names none.
+  const terms = o.terms ?? true;
+  return `Trov is a team's shared memory. You act as the person who connected you: what you write is recorded as theirs, and anything that becomes official (a doc change, a decision) is staged until a person approves it in the Trov web app. A session that has joined a Trov link, or waits for a resource hold, calls link_inbox with its session id at the start of each reply. Trov is open source under AGPL-3.0: the source of this version is at ${o.source ?? `${origin}${SOURCE_PATH}`}.${terms ? ` Use is under the Terms (${origin}${TERMS_PATH}) and the Privacy Policy (${origin}${PRIVACY_PATH}).` : ""}`;
 }
 
 export function buildConnectionMcpServer(env: Env, conn: BearerConnection, opts: McpServerOpts = {}): McpServer {
-  const origin = opts.origin ?? SITE_ORIGIN;
-  const server = new McpServer({ name: "trov", version: "1.0.0", websiteUrl: origin }, { instructions: mcpInstructions(origin) });
+  const origin = opts.origin ?? publicOrigin(env);
+  const server = new McpServer({ name: "trov", version: "1.0.0", websiteUrl: origin }, { instructions: mcpInstructions(origin, { source: sourceLink(env, origin), terms: hostedLegal(env) }) });
   const toolsFor = (o: OrgTenant) => orgTools(env, o.ctx, { origin: opts.origin, orgSlug: o.slug || undefined, sandboxes: opts.sandboxes === true && !!env.SANDBOX });
   const template = conn.orgs.find((o) => hasRole(o.ctx, "admin")) ?? conn.current ?? conn.orgs[0];
 

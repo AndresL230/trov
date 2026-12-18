@@ -11,9 +11,10 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import worker from "../src/index";
 import { buildTrovMcpServer } from "../src/mcp";
 import { withErrorHint } from "../src/error-hints";
+import { publicOrigin } from "../src/instance";
 import type { Env } from "../src/env";
 import {
-  API_ERROR_HINTS, MCP_ERROR_HINTS, MCP_FALLBACK_HINT, MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT, STATUS_HINTS, apiErrorHint, mcpErrorHint,
+  API_ERROR_HINTS, MCP_ERROR_HINTS, MCP_FALLBACK_HINT, MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT, STATUS_HINTS, apiErrorHint, mcpErrorHint, hintAt,
 } from "@shared/error-hints";
 import { planRefusal } from "@shared/plans";
 import { cookieFor } from "./helpers/persons";
@@ -25,7 +26,8 @@ describe("HTTP: the API's JSON errors gain a hint, and keep their code and statu
   it("401 signed out, 403 not an admin", async () => {
     const r401 = await fetchAt("/api/orgs");
     expect(r401.status).toBe(401);
-    expect(await r401.json()).toEqual({ error: "unauthorized", hint: API_ERROR_HINTS.unauthorized });
+    // The hint's link names the deployment's own origin (PUBLIC_ORIGIN: trov.dev in production, the pool's here).
+    expect(await r401.json()).toEqual({ error: "unauthorized", hint: hintAt(API_ERROR_HINTS.unauthorized, publicOrigin(env as unknown as Env)) });
 
     const r403 = await fetchAt("/api/o/saplinglearn/admin/backfill", { method: "POST", headers: { cookie: await cookieFor("not-admin") } });
     expect(r403.status).toBe(403);
@@ -124,7 +126,7 @@ describe("/mcp's 401 says how to sign in", () => {
     const res = await fetchAt("/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     expect(res.status).toBe(401);
     expect(res.headers.get("www-authenticate")).toBe('Bearer resource_metadata="https://trov.test/.well-known/oauth-protected-resource"');
-    expect(await res.json()).toEqual({ error: "unauthorized", hint: MCP_UNAUTHORIZED_HINT });
+    expect(await res.json()).toEqual({ error: "unauthorized", hint: hintAt(MCP_UNAUTHORIZED_HINT, publicOrigin(env as unknown as Env)) });
   });
 
   it("with a refused token: invalid_token, and the same words whether or not the token ever existed", async () => {
@@ -136,7 +138,7 @@ describe("/mcp's 401 says how to sign in", () => {
     }
     const [ta, tb] = [await a.text(), await b.text()];
     expect(ta).toBe(tb);
-    expect(JSON.parse(ta)).toEqual({ error: "unauthorized", hint: MCP_INVALID_TOKEN_HINT });
+    expect(JSON.parse(ta)).toEqual({ error: "unauthorized", hint: hintAt(MCP_INVALID_TOKEN_HINT, publicOrigin(env as unknown as Env)) });
   });
 });
 

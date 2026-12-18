@@ -203,13 +203,14 @@ describe("GET /api/instance", () => {
     });
     expect(r.body).toEqual({
       selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, sandboxes: false,
-      publicOrigin: "https://trov.acme.test", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Corp", contactEmail: "trov@acme.test",
+      publicOrigin: "https://trov.acme.test", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Corp", legalPages: false,
+      mailFrom: "trov@acme.test", contactEmail: "trov@acme.test",
     });
   });
 
   it("self-hosted with nothing named: no company, the request's origin, the upstream source", async () => {
     const r = await get({ TROV_SELF_HOSTED: "TRUE", PUBLIC_ORIGIN: "" }, "https://my-trov.workers.dev");
-    expect(r.body).toMatchObject({ selfHosted: true, legalEntity: null, publicOrigin: "https://my-trov.workers.dev", sourceRepo: HOSTED_INSTANCE_CONFIG.sourceRepo, contactEmail: "hello@trov.dev" });
+    expect(r.body).toMatchObject({ selfHosted: true, legalEntity: null, legalPages: false, publicOrigin: "https://my-trov.workers.dev", sourceRepo: HOSTED_INSTANCE_CONFIG.sourceRepo, contactEmail: "hello@trov.dev" });
     expect((await get({ TROV_SELF_HOSTED: "yes" })).body.selfHosted).toBe(false);
   });
 });

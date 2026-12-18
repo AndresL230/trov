@@ -17,6 +17,7 @@ import { loadOnlyWhenNeeded, loadPolicies, loadPrefs, resolveWith, saveOnlyWhenN
 import { loadSettings } from "./cron";
 import { computeWindow } from "./window";
 import { renderSections, buildMessage, deliverRow, orgAddressOf, outboxKey } from "./run";
+import { mailFromAddress } from "../instance";
 import { PLATFORM_FROM_ADDRESS, SENDER_NAME_MAX, bareAddress, deliveryFor, senderNamePart, senderNameProblem } from "./resend";
 import { rateLimited } from "../platform/limits";
 import { unsubscribeUrl } from "./unsubscribe";
@@ -175,29 +176,31 @@ const SENDER_NAME_ERRORS = {
   reserved: "a sender name may not read as Trov's own",
 } as const;
 /**
- * `from_address` is the org's SENDER NAME: `Name` or `Name <hello@trov.dev>` (the shape the stored value
- * and the current SPA use). The address is the platform's and is not settable — any other address is a
- * 400 — and the name is held to `senderNameProblem`. Stored normalised as `Name <platform address>`.
+ * `from_address` is the org's SENDER NAME: `Name` or `Name <address>` (the shape the stored value and the SPA use).
+ * The address is the platform's (`MAIL_FROM`, src/instance.ts `mailFromAddress`; hello@trov.dev by default) and is
+ * not settable: an address other than that one (or the default the SPA was built with) is a 400, and the name is
+ * held to `senderNameProblem`. Stored normalised as `Name <platform address>`.
  */
-const FromAddress = z.string().trim().max(254).transform((value, ctx) => {
+const fromAddress = (address: string) => z.string().trim().max(254).transform((value, ctx) => {
   const fail = (message: string) => { ctx.addIssue({ code: "custom", message }); return z.NEVER; };
-  if (/[<>@]/.test(value) && bareAddress(value).toLowerCase() !== PLATFORM_FROM_ADDRESS) {
-    return fail(`mail is sent from ${PLATFORM_FROM_ADDRESS}; only the sender name can be changed`);
+  const given = bareAddress(value).toLowerCase();
+  if (/[<>@]/.test(value) && given !== address.toLowerCase() && given !== PLATFORM_FROM_ADDRESS) {
+    return fail(`mail is sent from ${address}; only the sender name can be changed`);
   }
   const name = senderNamePart(value).replace(/\s+/g, " ");
   const problem = senderNameProblem(name);
-  return problem ? fail(SENDER_NAME_ERRORS[problem]) : `${name} <${PLATFORM_FROM_ADDRESS}>`;
+  return problem ? fail(SENDER_NAME_ERRORS[problem]) : `${name} <${address}>`;
 });
-const SettingsWrite = z.object({
+const settingsWrite = (address: string) => z.object({
   send_hour: z.number().int().min(0).max(23).optional(),
   timezone: z.string().min(1).refine(validTimeZone, "unknown IANA timezone").optional(),
-  from_address: FromAddress.optional(),
+  from_address: fromAddress(address).optional(),
 });
 
 notificationsApp.get("/settings", async (c) => c.json(await loadSettings(c.var.ctx)));
 
 notificationsApp.put("/settings", async (c) => {
-  const parsed = SettingsWrite.safeParse(await c.req.json().catch(() => null));
+  const parsed = settingsWrite(mailFromAddress(c.env)).safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "invalid payload", issues: parsed.error.issues }, 400);
   const ctx = c.var.ctx;
   const cur = await loadSettings(ctx);

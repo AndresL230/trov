@@ -29,6 +29,11 @@ export interface InstanceConfig {
    *  deployment, else null (a self-hosted one that named none: no company line, and the hosted service's
    *  Terms and Privacy are not this instance's). */
   legalEntity: string | null;
+  /** The hosted service's Terms, Privacy and Refunds apply here (`legalEntity` is the hosted company). False: hide
+   *  those pages' links and the sign-up consent sentence; the source link (AGPL-3.0 §13) stays either way. */
+  legalPages: boolean;
+  /** The address mail is sent from: `MAIL_FROM`, else hello@trov.dev (what Org settings › Notifications shows). */
+  mailFrom: string;
   /** Where a person writes to: `SUPPORT_NOTIFY_EMAIL`, else `MAIL_FROM`'s address, else the hosted service's. */
   contactEmail: string;
 }
@@ -47,5 +52,7 @@ export const HOSTED_INSTANCE_CONFIG: InstanceConfig = {
   publicOrigin: SITE_ORIGIN,
   sourceRepo: TROV_SOURCE_REPO,
   legalEntity: LEGAL_ENTITY,
+  legalPages: true,
+  mailFrom: PLATFORM_FROM_ADDRESS,
   contactEmail: PLATFORM_FROM_ADDRESS,
 };

@@ -9,7 +9,8 @@ import worker from "../src/index";
 import { app, isAppRoute } from "../src/routes";
 import { AI_TRAINING_CRAWLERS, ROBOTS_DISALLOW, SEARCH_CRAWLERS, TRAINING_CRAWLERS, robotsTxt, sitemapXml } from "../src/site";
 import { APP_SHELL_PATH, DOCS_HOME, DOCS_PAGES, NOT_FOUND_PAGE, SITE_ORIGIN, SITE_PAGES, SITE_PAGE_SEGMENTS, siteUrl } from "@shared/site-pages";
-import { apiErrorHint } from "@shared/error-hints";
+import { apiErrorHint, hintAt } from "@shared/error-hints";
+import { publicOrigin } from "../src/instance";
 import { ORG_SLUG_RE, RESERVED_ORG_SLUGS } from "@shared/orgs";
 import { cookieFor } from "./helpers/persons";
 import wranglerToml from "../wrangler.toml?raw";
@@ -42,15 +43,18 @@ describe("robots.txt and sitemap.xml", () => {
     expect(robots.headers.get("content-type")).toBe("text/plain; charset=utf-8");
     expect(robots.headers.get("x-robots-tag")).toBeNull();
     const body = await robots.text();
-    expect(body).toBe(robotsTxt());
+    // Both name the deployment's PUBLIC_ORIGIN (src/instance.ts `publicOrigin`): trov.dev's in production, the pool's here.
+    const origin = publicOrigin(s.env);
+    expect(body).toBe(robotsTxt(AI_TRAINING_CRAWLERS, origin));
+    expect(robotsTxt()).toBe(robotsTxt(AI_TRAINING_CRAWLERS, SITE_ORIGIN));
     expect(body).toContain("User-agent: *\n");
     for (const p of ROBOTS_DISALLOW) expect(body).toContain(`\nDisallow: ${p}\n`);
-    expect(body).toContain(`\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
+    expect(body).toContain(`\nSitemap: ${origin}/sitemap.xml\n`);
 
     const map = await get("/sitemap.xml", s.env);
     expect(map.status).toBe(200);
     expect(map.headers.get("content-type")).toBe("application/xml; charset=utf-8");
-    expect(await map.text()).toBe(sitemapXml());
+    expect(await map.text()).toBe(sitemapXml(origin));
     expect((await get("/robots.txt", s.env, { method: "HEAD" })).status).toBe(200);
     expect(s.asked).toEqual([]);
   });
@@ -193,7 +197,7 @@ describe("the docs' address: /docs and /docs/ are no route, so whoever types eit
   it("an org's docs list is only the org-prefixed route: a fetch there without a session gets its 401, with a hint; signed in, its JSON", async () => {
     const res = await get("/api/o/saplinglearn/docs", site().env, { headers: { accept: "*/*" } });
     expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({ error: "unauthorized", hint: apiErrorHint(401, "unauthorized") });
+    expect(await res.json()).toEqual({ error: "unauthorized", hint: hintAt(apiErrorHint(401, "unauthorized")!, publicOrigin(site().env)) });
     const cookie = await cookieFor("AndresL230");
     const signedIn = await get("/api/o/saplinglearn/docs", site().env, { headers: { cookie } });
     expect(signedIn.status).toBe(200);

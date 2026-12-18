@@ -25,20 +25,21 @@ export function bareAddress(from: string): string {
 // can edit `notification_settings.from_address` — so an org contributes a display NAME and nothing else.
 // `deliveryFor` applies this to EVERY message (digest, test send, invite, welcome): no caller can pass
 // an address of its own. The name's rule is ONE definition, shared with the SPA: shared/sender.ts.
-import { PLATFORM_SENDER_NAME, PLATFORM_FROM_ADDRESS, PLATFORM_FROM, senderNamePart, senderNameProblem } from "@shared/sender";
+import { PLATFORM_SENDER_NAME, PLATFORM_FROM_ADDRESS, senderNamePart, senderNameProblem } from "@shared/sender";
+import { mailFromAddress, platformFromHeader } from "../instance";
 export {
   PLATFORM_SENDER_NAME, PLATFORM_FROM_ADDRESS, PLATFORM_FROM, SENDER_NAME_MAX, senderNamePart, senderNameProblem, type SenderNameProblem,
 } from "@shared/sender";
 
 /**
- * The From header for an org's mail: its display name, the platform's address. Whatever address the
- * stored value carries is dropped, and a name that fails `senderNameProblem` (a row written before the
- * settings route checked it) falls back to the platform's — so the header is always one of a fixed
- * shape: `<safe name> <hello@trov.dev>`.
+ * The From header for an org's mail: its display name, the platform's address (`address`: `MAIL_FROM`,
+ * src/instance.ts `mailFromAddress`; hello@trov.dev by default). Whatever address the stored value carries is
+ * dropped, and a name that fails `senderNameProblem` (a row written before the settings route checked it) falls
+ * back to the platform's — so the header is always one of a fixed shape: `<safe name> <platform address>`.
  */
-export function platformFrom(orgFrom: string): string {
+export function platformFrom(orgFrom: string, address: string = PLATFORM_FROM_ADDRESS): string {
   const name = senderNamePart(orgFrom).replace(/\s+/g, " ");
-  return `${senderNameProblem(name) === null ? name : PLATFORM_SENDER_NAME} <${PLATFORM_FROM_ADDRESS}>`;
+  return `${senderNameProblem(name) === null ? name : PLATFORM_SENDER_NAME} <${address}>`;
 }
 
 /** A header value on one line: control characters (CR / LF included) become spaces. */
@@ -124,7 +125,7 @@ export function deliveryFor(ctx: TenantContext, env: Env, opts: { from: string; 
   const safe = (inner: Delivery): Delivery => ({ ...inner, send: (msg) => inner.send({ ...msg, subject: oneLine(msg.subject) }) });
   if (mode !== "resend") return { ...safe(localDelivery(ctx)), mode: "local" };
   if (!env.RESEND_API_KEY) throw new Error("NOTIFICATIONS_MODE=resend requires the RESEND_API_KEY secret");
-  return { ...safe(resendDelivery({ apiKey: env.RESEND_API_KEY, from: platformFrom(opts.from), fetchImpl: opts.fetchImpl })), mode: "resend" };
+  return { ...safe(resendDelivery({ apiKey: env.RESEND_API_KEY, from: platformFrom(opts.from, mailFromAddress(env)), fetchImpl: opts.fetchImpl })), mode: "resend" };
 }
 
 /**
@@ -145,6 +146,6 @@ export function platformDeliveryFor(p: PlatformContext, env: Env, opts: { fetchI
     };
   }
   if (!env.RESEND_API_KEY) throw new Error("NOTIFICATIONS_MODE=resend requires the RESEND_API_KEY secret");
-  const inner = resendDelivery({ apiKey: env.RESEND_API_KEY, from: PLATFORM_FROM, fetchImpl: opts.fetchImpl });
+  const inner = resendDelivery({ apiKey: env.RESEND_API_KEY, from: platformFromHeader(env), fetchImpl: opts.fetchImpl });
   return { ...inner, send: (msg) => inner.send({ ...msg, subject: oneLine(msg.subject) }), mode: "resend" };
 }
