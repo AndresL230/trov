@@ -75,7 +75,7 @@ describe("the gates on a Free org", () => {
     await acmeOnFree();
     const [hosted] = await listPlatformOrgs(platformCtx("test", e), "acme");
     const [self] = await listPlatformOrgs(platformCtx("test", SELF), "acme");
-    expect([hosted.plan.plan, self.plan.plan, self.plan.entitlements.seats]).toEqual(["free", "enterprise", null]);
+    expect([hosted.plan?.plan, self.plan?.plan, self.plan?.entitlements.seats]).toEqual(["free", "enterprise", null]);
   });
 });
 
