@@ -24,3 +24,5 @@ wrangler.old.toml
 # pnpm run setup (scripts/setup.mjs): the self-hosted instance's own wrangler config, written from
 # wrangler.example.toml with this account's ids. wrangler.toml stays the hosted trov.dev config.
 wrangler.self-host.toml
+# the secrets file setup hands one deploy (deleted right after; listed in case a run is killed mid-deploy)
+.self-host-secrets.json

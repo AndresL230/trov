@@ -13,6 +13,9 @@ compatibility_date = "2025-11-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 minify = true
 upload_source_maps = true
+# A custom domain (optional): its zone must be on this Cloudflare account. The deploy attaches it.
+# Without one, Trov answers at https://trov.<your-subdomain>.workers.dev.
+# routes = [{ pattern = "trov.example.com", custom_domain = true }]
 
 # The built web app (`pnpm run build:web`). `/` goes to the Worker first: the sign-in screen signed out,
 # the app with a session.
