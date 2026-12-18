@@ -20,3 +20,7 @@ web/dist/
 wrangler.old.toml
 *-dump.sql
 *-dump.counts.json
+
+# pnpm run setup (scripts/setup.mjs): the self-hosted instance's own wrangler config, written from
+# wrangler.example.toml with this account's ids. wrangler.toml stays the hosted trov.dev config.
+wrangler.self-host.toml
