@@ -9,6 +9,7 @@
  *   • a handle rename rewrites both handle columns.
  * Real D1; mail is inspected at the Request level (resend mode with the global fetch swapped).
  */
+import { contactEmail } from "../src/instance";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { env } from "cloudflare:test";
 import { app } from "../src/routes";
@@ -474,7 +475,10 @@ describe("POST /api/support/public — the signed-out form", () => {
     vi.stubGlobal("fetch", (async () => { called++; return new Response("{}", { status: 200 }); }) as typeof fetch);
     for (const ip of ["192.0.2.2", "192.0.2.3"]) {
       const r = await pub(PUB, { ip, env: { SUPPORT_NOTIFY_EMAIL: "owner@trov.test", NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_test" } });
-      expect([r.status, r.json.error, r.json.contact]).toEqual([429, "support_closed", SUPPORT_FALLBACK_EMAIL]);
+      // The contact is the instance's (src/instance.ts `contactEmail`): its operator inbox, SUPPORT_NOTIFY_EMAIL, here;
+      // on trov.dev that is hello@trov.dev, `SUPPORT_FALLBACK_EMAIL`.
+      expect([r.status, r.json.error, r.json.contact]).toEqual([429, "support_closed", "owner@trov.test"]);
+      expect(contactEmail({})).toBe(SUPPORT_FALLBACK_EMAIL);
       expect(r.headers.get("retry-after")).toBe(String(r.json.retry_after));
     }
     expect(await stored()).toHaveLength(1);
