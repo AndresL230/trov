@@ -23,6 +23,7 @@ import { landingPageHtml, type SiteState } from "./landing-root";
 import { initialSupport } from "./support";
 import type { SupportKind } from "@shared/support-core";
 import { DELETED_PARAM, DELETED_SENTENCE } from "./deletion-notice";
+import { loadInstanceConfig } from "./instance";
 
 const mount = document.getElementById("app");
 const params = new URLSearchParams(location.search);
@@ -74,6 +75,9 @@ function bootLanding(mount: HTMLElement): void {
     }
   }
   const rerender = paintPage;
+  // Which sign-in providers this deployment has (instance.ts): the dialog offers only those. Read in the
+  // background; a dialog already open when the answer lands is painted again.
+  void loadInstanceConfig().then(() => { if (state.signInOpen) rerender(); });
 
   if (window.matchMedia) {
     const watch = (query: string, set: (on: boolean) => void): void => {

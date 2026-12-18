@@ -23,6 +23,7 @@ import { CANCEL_TERMS, CHECKOUT_TAX, PRICING, RENEWAL_TERMS, formatPrice, seatMa
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
 import type { OrgRole } from "@shared/orgs";
 import { esc, surface } from "./ui";
+import { isSelfHosted } from "./instance";
 import { O_ERR, O_HEAD, O_HELP, O_LABEL, quietBtn, sliceNote, type OrgSlice } from "./org-ui";
 import { kindMark } from "./marks";
 
@@ -231,6 +232,13 @@ export function planBlock(s: OrgSlice<OrgPlanView | null>, role: OrgRole, b: Org
     : overNames.length
       ? `<div role="status" class="cnpy-plan-note" style="border-radius:9px">This organization is over its plan's ${esc(overNames.join(" and "))}. Nothing was removed and everyone keeps their access; more can be added once it is back under the limit.</div>`
       : "";
+  const limits = `<section${surface("", { cls: "cnpy-tile cnpy-org-gen-limits" })} aria-labelledby="org-limits-t">
+      ${eyebrow("Limits", "org-limits-t")}
+      ${over}
+      <ul class="cnpy-plan-rows">${LISTED_LIMIT_KEYS.map((k) => limitRow(v, k)).join("")}</ul>
+    </section>`;
+  // Someone's own instance sells nothing and has no one to "contact" about a plan (instance.ts): the limits only.
+  if (isSelfHosted()) return limits;
   const pay = billingPart(v, role, b);
   const gift = giftNote(v);
   const foot = pay ? pay.foot : role === "owner" ? (gift ? `To keep or change your plan, contact Trov.` : `To change your plan, contact Trov.`) : `An owner of this organization can ask Trov to change the plan.`;
@@ -245,11 +253,7 @@ export function planBlock(s: OrgSlice<OrgPlanView | null>, role: OrgRole, b: Org
       ${pay && b.error ? `<div role="alert" style="${O_ERR}">${esc(b.error)}</div>` : ""}
       <div class="cnpy-tile-foot" style="${O_HELP};margin-top:auto;padding-top:14px">${esc(foot)}</div>
     </section>
-    <section${surface("", { cls: "cnpy-tile cnpy-org-gen-limits" })} aria-labelledby="org-limits-t">
-      ${eyebrow("Limits", "org-limits-t")}
-      ${over}
-      <ul class="cnpy-plan-rows">${LISTED_LIMIT_KEYS.map((k) => limitRow(v, k)).join("")}</ul>
-    </section>`;
+    ${limits}`;
 }
 
 /**

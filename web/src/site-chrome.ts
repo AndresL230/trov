@@ -4,6 +4,7 @@
 
 import { trovMark } from "@shared/mark";
 import { LEGAL_EMAIL, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO, copyrightLine } from "@shared/legal-core";
+import { getInstanceConfig } from "./instance";
 
 /** The Trov source repo (the site's "Read the code"). Not ./github's REPO_URL —
  *  that one is the product repo whose issues the app links to. */
@@ -63,6 +64,28 @@ export function followSkipLink(e: Event): boolean {
 // out or in); the static pages (pricing, the legal pages, the docs) have no app behind them, so their link
 // goes to `/?contact=1`, which opens it on the landing page (main.ts reads the parameter once).
 export const CONTACT_HREF = "/?contact=1";
+
+/** The nav's Pricing link: trov.dev's pricing page, which someone's own instance does not have (instance.ts). */
+export function pricingNavLink(): string {
+  return getInstanceConfig().selfHosted ? "" : `<a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>`;
+}
+
+/** The footer's links. Someone's own instance (instance.ts) lists its own address and no trov.dev pricing or
+ *  TrovLabs terms; trov.dev's line is as it always was. */
+function footLinks(contact: string): string {
+  const cfg = getInstanceConfig();
+  if (!cfg.selfHosted) return `${contact} · <a href="mailto:${LEGAL_EMAIL}">${LEGAL_EMAIL}</a> · <a href="/pricing">Pricing</a> · <a href="${TERMS_PATH}">Terms</a> · <a href="${PRIVACY_PATH}">Privacy</a> · <a href="${REFUNDS_PATH}">Refunds</a> · <a href="${SOURCE_PATH}">Source (AGPL-3.0)</a> · <a href="${NOTICES_PATH}">Licenses</a>`;
+  const mail = cfg.contactEmail.replace(/[<>"&]/g, "");
+  return `${contact} · <a href="mailto:${mail}">${mail}</a> · <a href="${SOURCE_PATH}">Source (AGPL-3.0)</a> · <a href="${NOTICES_PATH}">Licenses</a>`;
+}
+
+/** Who runs it: TrovLabs' line on trov.dev, the instance's own `legalEntity` elsewhere, or nothing. */
+function footBiz(): string {
+  const cfg = getInstanceConfig();
+  if (!cfg.selfHosted) return `<span class="site-foot-biz">${copyrightLine()}</span>`;
+  const who = cfg.legalEntity?.replace(/[<>"&]/g, "");
+  return who ? `<span class="site-foot-biz">© ${new Date().getUTCFullYear()} ${who}</span>` : "";
+}
 export function siteFooter(contact: "dialog" | "link" = "link"): string {
   const link = contact === "dialog"
     ? `<button type="button" data-act="supportOpen" data-arg="question" data-support-trigger="question" data-field="supportOpen:question" aria-haspopup="dialog" style="padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong);cursor:pointer">Contact</button>`
@@ -78,8 +101,8 @@ export function siteFooter(contact: "dialog" | "link" = "link"): string {
       </div>
       <div class="site-foot-r" style="margin-left:auto;display:flex;flex-direction:column;gap:6px;text-align:right;font-size:13px;color:var(--fg-55)">
         <span>A shared working memory for teams and their coding agents.</span>
-        <span class="site-foot-links">${link} · <a href="mailto:${LEGAL_EMAIL}">${LEGAL_EMAIL}</a> · <a href="/pricing">Pricing</a> · <a href="${TERMS_PATH}">Terms</a> · <a href="${PRIVACY_PATH}">Privacy</a> · <a href="${REFUNDS_PATH}">Refunds</a> · <a href="${SOURCE_PATH}">Source (AGPL-3.0)</a> · <a href="${NOTICES_PATH}">Licenses</a></span>
-        <span class="site-foot-biz">${copyrightLine()}</span>
+        <span class="site-foot-links">${footLinks(link)}</span>
+        ${footBiz()}
       </div>
     </div>
   </footer>`;

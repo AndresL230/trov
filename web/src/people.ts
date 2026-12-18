@@ -5,6 +5,7 @@ import { PERSON_COLORS, type PersonColor } from "@shared/rows";
 import { trovMark } from "@shared/mark";
 import { esc, attr, initialsOf, surface } from "./ui";
 import { agreeHtml } from "@shared/legal-core";
+import { isSelfHosted } from "./instance";
 import type { OnboardPrefill } from "./api";
 import { isTombstoneHandle, TOMBSTONE_NAME } from "@shared/deletion-core";
 
@@ -136,7 +137,9 @@ const STATUS: Record<OnboardState["check"], { text: string; color: string }> = {
 export function onboardView(o: OnboardState, backdrop = ""): string {
   const st = STATUS[o.check];
   // A new account needs the agreement ticked; editing one that exists does not ask again.
-  const canSubmit = o.check === "available" && !o.submitting && (!!o.edit || o.agreed === true);
+  // Someone's own instance has no TrovLabs terms to agree to (instance.ts): no checkbox, nothing to tick.
+  const agreeing = !o.edit && !isSelfHosted();
+  const canSubmit = o.check === "available" && !o.submitting && (!agreeing || o.agreed === true);
   const signedAs = o.prefill ? `Signed in with ${o.prefill.provider === "google" ? "Google" : "GitHub"} as <span style="font-family:var(--label);color:var(--fg-55)">${esc(o.prefill.label)}</span>` : "";
   // Every field is named by its label (`for` = the input's id), and its help is its description. A group
   // with no single input (the color swatches) is named by the label's id instead.
@@ -165,7 +168,7 @@ export function onboardView(o: OnboardState, backdrop = ""): string {
         <div style="font-family:var(--label);font-size:12px;color:var(--fg-40);margin-bottom:10px">How you'll appear in the feed</div>
         ${feedPreviewRow({ name: o.name, handle: o.handle, color: o.color })}
       </div>
-      ${o.edit ? "" : `<label class="cnpy-onb-agree" style="display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--fg-70)"><input type="checkbox" id="onb-agree" data-act="onbAgree" data-field="onbAgree" required${o.agreed ? " checked" : ""} style="flex:none;margin:3px 0 0;width:15px;height:15px;accent-color:var(--accent)" /><span>${agreeHtml('style="color:var(--fg)"')}</span></label>`}
+      ${!agreeing ? "" : `<label class="cnpy-onb-agree" style="display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--fg-70)"><input type="checkbox" id="onb-agree" data-act="onbAgree" data-field="onbAgree" required${o.agreed ? " checked" : ""} style="flex:none;margin:3px 0 0;width:15px;height:15px;accent-color:var(--accent)" /><span>${agreeHtml('style="color:var(--fg)"')}</span></label>`}
       ${o.error ? `<div role="alert" style="font-size:12.5px;color:var(--red)">${esc(o.error)}</div>` : ""}
     </div>
     <footer class="cnpy-orgs-foot">
