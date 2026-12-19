@@ -19,7 +19,7 @@ import type { SprintUrgency, SprintDomain } from "@shared/sprints";
 import { initialOnboard, onboardView, personChip, personLink, personAvatarLink, handleTag, handleLink, swatches, type OnboardState } from "./people";
 import { skipLink } from "./site-chrome";
 import { LEGAL_LINKS, NOTICES_PATH, SOURCE_PATH, consentHtml } from "@shared/legal-core";
-import { getInstanceConfig, isSelfHosted, showsLegalPages, signInProviders } from "./instance";
+import { getInstanceConfig, hasSandboxes, isSelfHosted, showsLegalPages, signInProviders } from "./instance";
 import { personCardModal } from "./profile";
 import { AVATAR_TYPES } from "@shared/people";
 import type { DashboardData, MyWorkTicket } from "@shared/dashboard";
@@ -1372,7 +1372,7 @@ function header(s: AppState): string {
       ${ask ? ask.crumb : art ? art.crumb : crumb}
     </div>
     <div class="cnpy-hdr-r" style="display:flex;align-items:center;gap:8px;flex:none">
-      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
+      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" && hasSandboxes() ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
     </div>
   </header>`;
 }
@@ -3370,10 +3370,14 @@ function screenBody(s: AppState): string {
     case "org": return orgSettingsView(orgProps(s));
     case "projects": return projectsListView(projectsListProps(s));
     case "project": return projectHomeView(projectHomeProps(s));
-    case "sandboxes": return sandboxesView({ ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h) });
+    // An instance with no sandbox runner (instance.ts `hasSandboxes`) lists no Sandboxes anywhere; an old link says so.
+    case "sandboxes": return hasSandboxes() ? sandboxesView({ ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h) }) : SANDBOXES_OFF;
     default: return feedView(s);
   }
 }
+
+/** Monitor › Sandboxes on an instance with no sandbox runner: a plain line, nothing to set up. */
+const SANDBOXES_OFF = `<div data-sandboxes-off style="text-align:center;padding:60px;color:var(--fg-40);font-size:13px">Sandboxes aren't turned on for this instance.</div>`;
 
 /** Project the app state onto the guided setup's props (welcome.ts): Org settings' reads, and MY
  *  agent connections — the two reads Settings › MCP access makes. */
@@ -3529,7 +3533,7 @@ export function render(real: AppState): string {
     ${s.toast ? toastBlock(s.toast, Math.max(0, Date.now() - s.toastAt), s.toastMs, s.toastAction) : ""}
     ${s.view === "app" ? syncOverlay(syncPropsOf(s)) : ""}
     ${askOverlays(s)}
-    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}${s.view === "app" && (s.screen === "sandboxes" || s.screen === "org") ? sandboxesOverlays(s.sandboxes) : ""}
+    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}${s.view === "app" && hasSandboxes() && (s.screen === "sandboxes" || s.screen === "org") ? sandboxesOverlays(s.sandboxes) : ""}
     ${s.view === "app" && isArtScreen(s.screen) ? artifactsDialogs(artProps(s, s.screen)) : ""}
     ${s.view === "app" && s.screen === "handoff" && s.handoffPromptOpen && s.handoffDetail.data ? handoffPromptModal(s.handoffDetail.data) : ""}
     ${s.view === "app" && s.personCard ? personCardFor(s, s.personCard) : ""}

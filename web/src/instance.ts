@@ -98,3 +98,7 @@ export function signInProviders(): ("github" | "google")[] {
 
 /** trov.dev's Terms, Privacy and Refunds are this deployment's: link them, and ask for consent at sign-up. */
 export const showsLegalPages = (): boolean => current.legalPages;
+
+/** The sandbox runner is bound here (`SANDBOX`, docs/architecture/sandboxes.md). Off: no sandbox screen, tab or
+ *  nav item, since nobody on the instance could use one. trov.dev has it, so nothing there changes. */
+export const hasSandboxes = (): boolean => current.sandboxes;

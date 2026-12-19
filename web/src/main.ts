@@ -151,7 +151,7 @@ import { createPaintQueue } from "./paint-queue";
 import { onMarkdownLib, prefetchMarkdownLib } from "./markdown-load";
 import { pointOf, rectOf } from "./zoom";
 import { boardCardId, boardDropArg } from "./board-drop";
-import { isSelfHosted, loadInstanceConfig, showsLegalPages } from "./instance";
+import { hasSandboxes, isSelfHosted, loadInstanceConfig, showsLegalPages } from "./instance";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("Trov: #app mount point missing");
@@ -735,7 +735,7 @@ function paintApp(): void {
   syncCtl.afterPaint();
   askCtl.afterPaint();
   projCtl.afterPaint();
-  sbxCtl.afterPaint();
+  if (hasSandboxes()) sbxCtl.afterPaint(); // no runner here (instance.ts): nothing to read
   if (pendingFlash) {
     for (const el of Array.from(mount.querySelectorAll(pendingFlash))) el.classList.add("cnpy-flash");
     pendingFlash = null;
@@ -1065,7 +1065,7 @@ function startScreenLoads(screen: Screen): void {
     case "welcome": welcomeCtl.enter(); break;
     case "ask": askCtl.enter(askRoute); askRoute = null; break;
     case "projects": projCtl.loadList(); rerender(); break;
-    case "sandboxes": sbxCtl.loadPage(); rerender(); break;
+    case "sandboxes": if (hasSandboxes()) sbxCtl.loadPage(); rerender(); break;
     case "project": if (state.projects.slug) projCtl.open(state.projects.slug); else rerender(); break;
     // The queue's sprint group headers and the form/rail menus all read `sprints`.
     case "tickets": loadSprintsIfNeeded(); loadTicketsIfNeeded(); break;
@@ -3663,7 +3663,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     // ── Tickets: navigation ──────────────────────────────────────────────────
     case "goAsk": state.screen = "ask"; askCtl.enter(null); return;
     case "goProjects": state.screen = "projects"; state.projects.rowMenu = null; projCtl.loadList(); rerender(); return;
-    case "goSandboxes": state.screen = "sandboxes"; sbxCtl.loadPage(); rerender(); return;
+    case "goSandboxes": state.screen = "sandboxes"; if (hasSandboxes()) sbxCtl.loadPage(); rerender(); return;
     case "goTickets": state.screen = "tickets"; state.ticketId = null; loadSprintsIfNeeded(); loadTicketsIfNeeded(); return;
     case "newTicket":
       state.screen = "newticket";

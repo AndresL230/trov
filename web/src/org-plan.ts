@@ -23,11 +23,14 @@ import { CANCEL_TERMS, CHECKOUT_TAX, PRICING, RENEWAL_TERMS, formatPrice, seatMa
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
 import type { OrgRole } from "@shared/orgs";
 import { esc, surface } from "./ui";
-import { isSelfHosted } from "./instance";
+import { hasSandboxes, isSelfHosted } from "./instance";
 import { O_ERR, O_HEAD, O_HELP, O_LABEL, quietBtn, sliceNote, type OrgSlice } from "./org-ui";
 import { kindMark } from "./marks";
 
 /** The plan as the state `planRefusal` reads: its resolved limits stand in for plan + overrides. */
+/** The limits a plan block lists: every listed one, but Sandboxes only where the instance runs them. */
+export const shownLimitKeys = (): readonly LimitKey[] => (hasSandboxes() ? LISTED_LIMIT_KEYS : LISTED_LIMIT_KEYS.filter((k) => k !== "sandboxes"));
+
 const stateOf = (v: OrgPlanView) => ({ plan: v.plan, overrides: v.entitlements, status: v.status, source: v.source });
 
 /** Can this org invite someone now? `open`, or why not — in the server's own words, and (for its
@@ -235,7 +238,7 @@ export function planBlock(s: OrgSlice<OrgPlanView | null>, role: OrgRole, b: Org
   const limits = `<section${surface("", { cls: "cnpy-tile cnpy-org-gen-limits" })} aria-labelledby="org-limits-t">
       ${eyebrow("Limits", "org-limits-t")}
       ${over}
-      <ul class="cnpy-plan-rows">${LISTED_LIMIT_KEYS.map((k) => limitRow(v, k)).join("")}</ul>
+      <ul class="cnpy-plan-rows">${shownLimitKeys().map((k) => limitRow(v, k)).join("")}</ul>
     </section>`;
   // Someone's own instance sells nothing and has no one to "contact" about a plan (instance.ts): the limits only.
   if (isSelfHosted()) return limits;
