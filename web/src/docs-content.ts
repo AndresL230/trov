@@ -98,7 +98,7 @@ function setup(): string {
     "## 4. Connect your coding agent",
     "Your agent reaches Trov over the Model Context Protocol (MCP). You connect it by signing in to Trov in your browser, once; from then on it acts as you: it sees what you see, and what it writes is recorded as yours.",
     ...(self
-      ? ["For **Claude Code**, add the Trov server. (The Trov plugin connects to trov.dev, not to this instance.)", fence("bash", browserConnectCommand(MCP_URL))]
+      ? ["For **Claude Code**, add the Trov server. (The Trov plugin connects to the hosted service, not to this instance.)", fence("bash", browserConnectCommand(MCP_URL))]
       : ["For **Claude Code**, install the Trov plugin. It wires up the MCP server and adds the skills that run the loop below:", fence("text", PLUGIN_INSTALL)]),
     "Then run `/mcp`, choose **trov**, then **Authenticate**. Your browser opens Trov: choose how the connection picks an organization, then click **Allow**. The connection is listed in Settings › MCP access under Connected apps, where **Revoke** disconnects it at once.",
     CONNECTION_NOTE,
@@ -189,7 +189,7 @@ function connect(): string {
       ? [
         "Add the server for every project (`--scope user`), then run `/mcp`, choose **trov**, then **Authenticate**, and click **Allow** in the browser:",
         fence("bash", browserConnectCommand(MCP_URL)),
-        "The Trov plugin connects to trov.dev, so it does not reach this instance. Its skills are in the source repository's `plugins/trov/skills`; to give your agent the same rules without them, use the snippet under Tell your agent how to use Trov, below.",
+        "The Trov plugin connects to the hosted service, so it does not reach this instance. Its skills are in the source repository's `plugins/trov/skills`; to give your agent the same rules without them, use the snippet under Tell your agent how to use Trov, below.",
       ]
       : [
         "**With the plugin (recommended).** It adds the MCP server and the skills (`trov`, `load-context`, `record-session`, `my-work`, `tickets`, `handoff`, `link`, `prompts`, `artifacts`, `read-plan`, `update-plan`). In Claude Code:",

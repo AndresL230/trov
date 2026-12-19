@@ -16,6 +16,8 @@ import { agentStep, initialWelcomeUi, type WelcomeProps } from "../web/src/welco
 import { docsMarkdown } from "../web/src/docs-content";
 import { DOCS_PAGES } from "@shared/site-pages";
 import { MCP_ERROR_HINTS, instanceHint } from "@shared/error-hints";
+import { llmsFullTxt, llmsTxt, markdownPages } from "../web/src/llms";
+import { siteFooter } from "../web/src/site-chrome";
 
 const SELF: InstanceConfig = {
   ...HOSTED_INSTANCE_CONFIG, selfHosted: true, billing: false, sandboxes: false, publicOrigin: "https://trov.example.com",
@@ -92,7 +94,7 @@ describe("a self-hosted build's public docs", () => {
     setInstanceConfig(SELF);
     const connect = docs("docs-connect");
     expect(connect).not.toMatch(/\/plugin (install|marketplace)|With the plugin \(recommended\)|plugin's own `\.mcp\.json`/);
-    expect(connect).toContain("The Trov plugin connects to trov.dev, so it does not reach this instance.");
+    expect(connect).toContain("The Trov plugin connects to the hosted service, so it does not reach this instance.");
     expect(connect).toContain("claude mcp add --transport http --scope user trov");
   });
   it("Concepts and the MCP reference: no billing, and the instance's own hints", () => {
@@ -104,3 +106,27 @@ describe("a self-hosted build's public docs", () => {
     expect(tools).not.toMatch(/\*\*Plan limits\*\*/);
   });
 });
+
+describe("a self-hosted build's llms.txt, llms-full.txt and footer", () => {
+  it("trov.dev: the hosted service, its pricing and terms, hello@trov.dev", () => {
+    expect(llmsTxt()).toContain("is a hosted service at");
+    expect(llmsTxt()).toContain("## Pricing");
+    expect(markdownPages().map((p) => p.page.key)).toContain("pricing");
+    expect(siteFooter()).toContain("mailto:hello@trov.dev");
+  });
+  it("names this instance, and leaves out trov.dev's pricing and terms", () => {
+    setInstanceConfig(SELF);
+    const txt = llmsTxt();
+    expect(txt).toContain("instance at");
+    expect(txt).not.toMatch(/hosted service at|## Pricing|\/pricing|\/terms|\/privacy|\/refunds/);
+    expect(markdownPages().map((p) => p.page.key)).not.toContain("pricing");
+    expect(llmsFullTxt()).not.toMatch(/hello@trov\.dev|trov\.dev\/pricing|Custom pricing/);
+  });
+  it("the footer lists no address when the instance named none, and its own when it did", () => {
+    setInstanceConfig(SELF);
+    expect(siteFooter()).not.toContain("trov.dev");
+    setInstanceConfig({ ...SELF, contactEmail: "ops@example.com" });
+    expect(siteFooter()).toContain("mailto:ops@example.com");
+  });
+});
+

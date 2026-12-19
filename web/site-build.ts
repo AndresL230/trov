@@ -127,7 +127,9 @@ export function sitePages(instance: Partial<InstanceConfig> | null = null): Plug
       for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: "asset", fileName, source });
       // The third-party notices (THIRD-PARTY-NOTICES.txt at the repository's root: what the browser bundle and
       // the Worker include, with their licences), served beside the pages at NOTICES_PATH.
-      this.emitFile({ type: "asset", fileName: NOTICES_PATH.slice(1), source: readFileSync(path.join(ROOT, "THIRD-PARTY-NOTICES.txt")) });
+      // An instance's copy names its own address, so its "source of the running version" link is its own `/source`.
+      const notices = readFileSync(path.join(ROOT, "THIRD-PARTY-NOTICES.txt"));
+      this.emitFile({ type: "asset", fileName: NOTICES_PATH.slice(1), source: instance?.publicOrigin ? swapOrigin(notices.toString("utf8"), instance.publicOrigin) : notices });
       // The self-hosted fonts at a stable path, with their licenses (shared/fonts.ts): the pages the Worker
       // renders itself (OAuth, billing notices) cannot know the hashed /assets/ names trov.css resolves to.
       for (const f of [...FONT_FILES.map((x) => x.file), ...FONT_LICENSES]) {
