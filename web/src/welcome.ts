@@ -30,7 +30,7 @@ import { githubOf, type OrgUi } from "./org-core";
 import { inviteMailNote, inviteRoleDropdown, inviteSection } from "./org-invite";
 import { seatsLead } from "./org-plan";
 import { NOT_CONFIGURED_LINE, appLeadPhrase, connectLink, connectNotice, existingLink, lostBanner, mismatchBanner, repoPicker, suspendedBanner } from "./github-app";
-import { CONNECTION_NOTE, browserConnectCommand, connectSteps, copyBox, mcpCode, mcpStrong, otherClientsLink } from "./mcp-connect";
+import { CONNECTION_NOTE, browserConnectCommand, connectSteps, connectsByHand, copyBox, mcpCode, mcpStrong, otherClientsLink } from "./mcp-connect";
 
 // ── steps and state ──────────────────────────────────────────────────────────
 
@@ -253,14 +253,14 @@ export function agentStep(p: WelcomeProps): string {
       <div style="font-size:12px;line-height:1.55;color:var(--fg-40);margin-top:12px">${CONNECTION_NOTE}</div>
       <div style="font-size:12px;line-height:1.55;color:var(--fg-40);margin-top:6px">Not using Claude Code? ${otherClientsLink()}</div>
     </div>
-    <div class="cnpy-wel-quiet">
+    ${connectsByHand() ? "" : `<div class="cnpy-wel-quiet">
       <button type="button" data-act="welcomeByHand" data-field="welcomeByHand" aria-expanded="${open}" aria-controls="wel-byhand" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px;font-weight:500;color:var(--fg-55);text-align:left"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" class="cnpy-xrow-c" style="transform:${open ? "rotate(90deg)" : "none"}"><path d="M9 6l6 6-6 6"></path></svg>Set it up without the plugin</button>
       <div id="wel-byhand"${open ? "" : " hidden"} style="padding-top:4px">
         <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55)">Add the Trov server to Claude Code by hand &mdash; skip this if you installed the plugin, or you'll have two Trov servers.</div>
         ${copyBox(browserConnectCommand(), "copyBrowserConnect", "Copy the command")}
         <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55);margin-top:8px">Then run ${mcpCode("/mcp")}, choose ${mcpStrong("trov")}, then ${mcpStrong("Authenticate")}. Any other agent that signs in through the browser connects to the same address.</div>
       </div>
-    </div>`;
+    </div>`}`;
 }
 
 // ── step 3: the team ─────────────────────────────────────────────────────────
