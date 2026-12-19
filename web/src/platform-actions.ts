@@ -14,7 +14,7 @@ import { PERSON_DELETE_ID, initialDeleteUi } from "./deletion";
 import { deletionFailure } from "./deletion-actions";
 import type { AccountDeletionPreview, OrgDeletionPreview } from "@shared/deletion-core";
 import {
-  PLAT_TABS, ADMIN_KINDS, blankAddOrg, blankOwner, slugFromName, addOrgErrors, addOrgServerError, ownerServerError,
+  platTabs, shownPlatTab, ADMIN_KINDS, blankAddOrg, blankOwner, slugFromName, addOrgErrors, addOrgServerError, ownerServerError,
   adminError, adminTarget, assignmentSentence, lastSuperadminSentence, PLAT_ORG_DELETE_ID,
   type PlatState, type PlatTab, type AdminKind,
 } from "./platform";
@@ -129,6 +129,7 @@ export function createPlatform(h: PlatformHost) {
     const p = s();
     if (p.superadmin === false) { h.leave(); return; }
     if (p.superadmin === true) {
+      p.tab = shownPlatTab(p.tab); // a link to a tab this instance does not show opens Organizations
       if (h.state.screen === "platformorg") { if (p.orgSlug) loadDetail(p.orgSlug); }
       else if (p.tab === "usage") loadUsage(true);
       else if (p.tab === "sandboxes") loadSandboxCosts(true);
@@ -374,7 +375,7 @@ export function createPlatform(h: PlatformHost) {
     if (support.act(name, arg, value)) return;
     switch (name) {
       case "platGo": go("orgs"); return;
-      case "platTab": if ((PLAT_TABS as readonly string[]).includes(arg ?? "")) go(arg as PlatTab); return;
+      case "platTab": if ((platTabs() as readonly string[]).includes(arg ?? "")) go(arg as PlatTab); return;
       case "platReload": load(); return;
       case "platOpenOrg": if (arg) openOrg(arg); return;
 

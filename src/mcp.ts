@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { PRIVACY_PATH, SOURCE_PATH, TERMS_PATH } from "@shared/legal-core";
 import { SITE_ORIGIN } from "@shared/site-pages";
-import { hostedLegal, publicOrigin, sourceLink } from "./instance";
+import { hostedLegal, publicOrigin, selfHosted, sourceLink } from "./instance";
 import { createMcpHandler } from "agents/mcp";
 import { z } from "zod";
 import type { Env } from "./env";
@@ -52,7 +52,7 @@ import {
 } from "./tools/handoffs";
 import { listPrompts, getPrompt, recordPromptUse, savePrompt, PromptSaveInput, PromptError } from "./tools/prompts";
 import { detectVars, fillVars, firstLine, type HandoffView } from "@shared/handoffs";
-import { mcpErrorHint } from "@shared/error-hints";
+import { instanceHint, mcpErrorHint, type HintInstance } from "@shared/error-hints";
 import {
   requestLink, joinLink, sendLinkNote, closeLink, listLiveLinks, readInbox, formatInbox, inboxHookOutput, LinkError,
 } from "./tools/links";
@@ -75,6 +75,24 @@ const toolError = (body: { error: string; code?: string } & Record<string, unkno
   content: [{ type: "text" as const, text: JSON.stringify({ ...body, hint: mcpErrorHint(body.code) }) }],
   isError: true as const,
 });
+
+/** A tool error as THIS deployment says it (shared/error-hints.ts `instanceHint`): its hint's links name the
+ *  instance's origin, and a self-hosted instance's plan refusals send the person to its admin, not to trov.dev's
+ *  plans. On trov.dev (`at` is trov.dev's, not self-hosted) the output is returned as it is, unread. */
+export function localToolError<T>(out: T, at: Required<HintInstance>): T {
+  if (!at.selfHosted && at.origin === SITE_ORIGIN) return out;
+  const o = out as { isError?: boolean; content?: unknown };
+  if (!o || o.isError !== true || !Array.isArray(o.content) || o.content.length !== 1) return out;
+  const part = o.content[0] as { type?: unknown; text?: unknown };
+  if (part?.type !== "text" || typeof part.text !== "string") return out;
+  let body: unknown;
+  try { body = JSON.parse(part.text); } catch { return out; }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return out;
+  const b = body as Record<string, unknown>;
+  if (typeof b.hint !== "string") return out;
+  const hint = instanceHint(b.hint, at);
+  return hint === b.hint ? out : { ...o, content: [{ ...part, text: JSON.stringify({ ...b, hint }) }] } as T;
+}
 
 // Each MCP write tool is a one-item batch with an ephemeral session id, so it
 // funnels through the SAME reconciling gate as /ingest — no second write path.
@@ -1094,6 +1112,8 @@ export function buildConnectionMcpServer(env: Env, conn: BearerConnection, opts:
   const server = new McpServer({ name: "trov", version: "1.0.0", websiteUrl: origin }, { instructions: mcpInstructions(origin, { source: sourceLink(env, origin), terms: hostedLegal(env) }) });
   const toolsFor = (o: OrgTenant) => orgTools(env, o.ctx, { origin: opts.origin, orgSlug: o.slug || undefined, sandboxes: opts.sandboxes === true && !!env.SANDBOX });
   const template = conn.orgs.find((o) => hasRole(o.ctx, "admin")) ?? conn.current ?? conn.orgs[0];
+  // Hints name the instance's PUBLIC origin (as the HTTP API's do), whatever host the request came in on.
+  const hintsAt = { origin: publicOrigin(env), selfHosted: selfHosted(env) };
 
   for (const [name, def] of toolsFor(template)) {
     const ownRepo = "repo" in def.shape; // upload_asset: `repo` is also the page's own field
@@ -1104,7 +1124,7 @@ export function buildConnectionMcpServer(env: Env, conn: BearerConnection, opts:
       try {
         await admitCall(conn, target.org);
       } catch (err) {
-        if (err instanceof PlanLimitError) return toolError({ error: err.message, code: err.code });
+        if (err instanceof PlanLimitError) return localToolError(toolError({ error: err.message, code: err.code }), hintsAt);
         throw err;
       }
       const tool = toolsFor(target.org).get(name);
@@ -1115,7 +1135,7 @@ export function buildConnectionMcpServer(env: Env, conn: BearerConnection, opts:
       // spelling it resolved (owner/name) — the page is filed under the repository it was made in.
       // (A doc image takes no page fields, so there `repo` was only ever the scope.)
       const keepRepo = ownRepo && repo !== undefined && rest.destination !== "doc";
-      return tool.handler(keepRepo ? { ...rest, repo: target.repo ?? repo } : rest, extra);
+      return localToolError(await tool.handler(keepRepo ? { ...rest, repo: target.repo ?? repo } : rest, extra), hintsAt);
     });
   }
 

@@ -7,6 +7,7 @@
 
 import { pagePath } from "@shared/site-pages";
 import { COPY_BTN_LOOK, COPY_GLYPH, esc } from "./ui";
+import { isSelfHosted } from "./instance";
 
 /** This Trov's own MCP endpoint — the origin the SPA is served from, so a local
  *  `wrangler dev` hands out a local URL and prod hands out prod's. */
@@ -35,14 +36,20 @@ export function copyBox(text: string, act: string, label: string): string {
       </div>`;
 }
 
-/** The browser sign-in as three steps: install the plugin, `/mcp` → Authenticate, approve in the
- *  browser. `orgName` = the org on screen (the consent page asks which one); `lands` = where the
+/** The plugin's `.mcp.json` names trov.dev (plugins/trov), so on someone's own instance (instance.ts) the first
+ *  step adds the server by hand instead, with this instance's address, and there is no by-hand alternative to offer. */
+export const connectsByHand = (): boolean => isSelfHosted();
+
+/** The browser sign-in as three steps: install the plugin (on a self-hosted instance, add the server by hand),
+ *  `/mcp` → Authenticate, approve in the browser. `orgName` = the org on screen (the consent page asks which one); `lands` = where the
  *  connection shows up once allowed, in the words of the screen showing these steps. */
 export function connectSteps(orgName = "", lands = "it shows up under Connected apps"): string {
   // The steps read in order on their own — no number badges (the owner's call, 2026-09-27).
   const step = (body: string) => `<li style="min-width:0;font-size:13px;line-height:1.55;color:var(--fg-70)">${body}</li>`;
   return `<ol aria-label="Connect Claude Code" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;min-width:0">
-        ${step(`Install the Trov plugin in Claude Code:${copyBox(PLUGIN_INSTALL, "copyPluginInstall", "Copy the install commands")}`)}
+        ${connectsByHand()
+          ? step(`Add the Trov server to Claude Code:${copyBox(browserConnectCommand(), "copyBrowserConnect", "Copy the command")}`)
+          : step(`Install the Trov plugin in Claude Code:${copyBox(PLUGIN_INSTALL, "copyPluginInstall", "Copy the install commands")}`)}
         ${step(`Run ${mcpCode("/mcp")}, choose ${mcpStrong("trov")}, then ${mcpStrong("Authenticate")}.`)}
         ${step(`Your browser opens Trov. ${orgName ? `Choose how the connection picks an organization (you're in ${mcpStrong(esc(orgName))} now)` : "Choose how the connection picks an organization"}, then click ${mcpStrong("Allow")} &mdash; ${lands}.`)}
       </ol>`;

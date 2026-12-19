@@ -98,3 +98,12 @@ export function signInProviders(): ("github" | "google")[] {
 
 /** trov.dev's Terms, Privacy and Refunds are this deployment's: link them, and ask for consent at sign-up. */
 export const showsLegalPages = (): boolean => current.legalPages;
+
+/** The sandbox runner is bound here (`SANDBOX`, docs/architecture/sandboxes.md). Off: no sandbox screen, tab or
+ *  nav item, since nobody on the instance could use one. trov.dev has it, so nothing there changes. */
+export const hasSandboxes = (): boolean => current.sandboxes;
+
+/** Where people write, or null on a self-hosted instance that named no address of its own: its config then falls
+ *  back to the hosted service's (hello@trov.dev), which is not who runs it. */
+export const contactAddress = (): string | null =>
+  current.selfHosted && current.contactEmail === HOSTED_INSTANCE_CONFIG.contactEmail ? null : current.contactEmail;

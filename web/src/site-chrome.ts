@@ -4,7 +4,7 @@
 
 import { trovMark } from "@shared/mark";
 import { LEGAL_EMAIL, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO, copyrightLine } from "@shared/legal-core";
-import { getInstanceConfig } from "./instance";
+import { contactAddress, getInstanceConfig } from "./instance";
 
 /** The Trov source repo (the site's "Read the code"). Not ./github's REPO_URL —
  *  that one is the product repo whose issues the app links to. */
@@ -74,10 +74,12 @@ export function pricingNavLink(): string {
  *  sold, and the Terms only where they apply; trov.dev's line is as it always was. */
 function footLinks(contact: string): string {
   const cfg = getInstanceConfig();
-  const mail = cfg.selfHosted || !cfg.legalPages ? cfg.contactEmail.replace(/[<>"&]/g, "") : LEGAL_EMAIL;
+  // A self-hosted instance that named no address lists none (instance.ts `contactAddress`), never trov.dev's.
+  const own = cfg.selfHosted || !cfg.legalPages ? contactAddress() : LEGAL_EMAIL;
+  const mail = own === null ? null : own.replace(/[<>"&]/g, "");
   return [
     contact,
-    `<a href="mailto:${mail}">${mail}</a>`,
+    ...(mail === null ? [] : [`<a href="mailto:${mail}">${mail}</a>`]),
     ...(cfg.selfHosted ? [] : [`<a href="/pricing">Pricing</a>`]),
     ...(cfg.legalPages ? [`<a href="${TERMS_PATH}">Terms</a>`, `<a href="${PRIVACY_PATH}">Privacy</a>`, `<a href="${REFUNDS_PATH}">Refunds</a>`] : []),
     `<a href="${SOURCE_PATH}">Source (AGPL-3.0)</a>`,
