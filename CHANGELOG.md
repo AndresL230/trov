@@ -3,7 +3,7 @@
 Generated from `web/src/releases.ts` by `pnpm run changelog`; do not edit by hand. The same notes are in the
 app under Help › What's new. Upgrade notes are for whoever deploys Trov.
 
-## Unreleased (2026-12-15): Holds: agents stay off what another is using
+## Unreleased (2026-12-19): Holds: agents stay off what another is using
 
 Agent sessions now tell each other what they are using, so two of them never run the heavy thing at once.
 
@@ -21,6 +21,7 @@ Agent sessions now tell each other what they are using, so two of them never run
 
 - Merging applies `0095_resource_holds`. Nothing changes for an existing organization: agents' holds start switched on, and nothing is held.
 - Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.
+- After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.
 
 **Added**
 
@@ -30,6 +31,11 @@ Agent sessions now tell each other what they are using, so two of them never run
 - Relay › Holds: an admin's switch for whether agents take holds on their own ([#245](https://github.com/AndresL230/trov/pull/245))
 - Trov plugin: a `holds` skill that checks for another session's hold before a heavy command ([#245](https://github.com/AndresL230/trov/pull/245))
 - Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension ([#246](https://github.com/AndresL230/trov/pull/246))
+- Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` ([#248](https://github.com/AndresL230/trov/pull/248))
+
+**Fixed**
+
+- Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard ([#248](https://github.com/AndresL230/trov/pull/248))
 
 ## 0.20 (2026-12-06): Filter and order the Feed by importance
 
