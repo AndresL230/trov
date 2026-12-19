@@ -30,6 +30,9 @@ const NOW = Date.parse("2026-09-20T12:00:00Z");
 const HEAD = "becdbac09eaf5d7c73b9f27019c0e43c4444dd7b";
 const headCommit = { sha: HEAD, commit: { message: "head", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AnyaL512" } };
 const OPTS = (fetchImpl: typeof fetch, token = "t") => ({ token, repo: "o/r", fetchImpl });
+/** A reconcile of the hook's own repository (Mossgrove's, as `deliver` below names it): what production always runs
+ *  (the cron and Sync pass the org's primary), so a polled row and a delivered one share a repo and dedupe. */
+const HOOK_OPTS = (fetchImpl: typeof fetch) => ({ ...OPTS(fetchImpl), repo: "Mossgrove/mossgrove" });
 
 const status = (context: string, description: string | null, at: string, over: Record<string, unknown> = {}) =>
   ({ id: 1, context, description, state: "success", created_at: at, updated_at: at, target_url: null, ...over });
@@ -214,7 +217,7 @@ describe("reconcileRepo — the reviews arm", () => {
     expect(fromWebhook.semantic_key).toBe("gh:review:3001:submitted");
 
     const gh = fakeGithub({ reviewsGraphql: reviews({ number: 480, nodes: [reviewNode()] }) });
-    const res = await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
+    const res = await reconcileRepo(systemCtx(), HOOK_OPTS(gh.fetchImpl), ENVS, NOW);
     expect(res.failed).toEqual([]);
     expect(await reviewRows()).toEqual([{
       semantic_key: fromWebhook.semantic_key, number: fromWebhook.number, state: fromWebhook.state,
@@ -232,7 +235,7 @@ describe("reconcileRepo — the reviews arm", () => {
     await deliver("pull_request_review", reviewFixture, withEnvs);
     const gh = fakeGithub({ reviewsGraphql: reviews({ number: 480, nodes: [reviewNode()] }) });
     const before = (await reviewRows())[0];
-    const res = await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
+    const res = await reconcileRepo(systemCtx(), HOOK_OPTS(gh.fetchImpl), ENVS, NOW);
     expect(res.written).toBe(0);
     expect(await reviewRows()).toEqual([before]); // still the webhook's row, provenance and all
     expect(before.provenance).toBe("webhook");
@@ -307,7 +310,7 @@ describe("reconcileRepo — the reviews arm", () => {
       reviewNode(),
       reviewNode({ databaseId: 3002, state: "COMMENTED", author: { login: "melina", __typename: "User" } }),
     ] }) });
-    await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
+    await reconcileRepo(systemCtx(), HOOK_OPTS(gh.fetchImpl), ENVS, NOW);
     // Gate closed: a hidden tally neither orders the list nor adds a row for
     // someone known only by a polled review.
     expect(await contributors()).toEqual([["alice", null]]);
