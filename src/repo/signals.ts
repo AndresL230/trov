@@ -14,8 +14,8 @@
 //   workflow    `run` rows, by workflow file (`raw.path`); counted by distinct run. `name` = the file's name,
 //               `source` = its path.
 //
-// The capture keeps no repository on its rows (every org captures its PRIMARY repository), so signals belong to the
-// primary repository: for any other repository the answer is empty (the statement checks it).
+// Every org captures only its PRIMARY repository (each row names it, src/repo/config.ts `captureRepo`), so signals
+// belong to the primary repository: for any other repository the answer is empty (the statement checks it).
 import { HOSTING_PROVIDERS, type HostingProviderId } from "@shared/hosting";
 import type { SeenSignal, SeenSignalKind } from "@shared/repo-scan-core";
 import { all, type TenantContext } from "../data/sql";
