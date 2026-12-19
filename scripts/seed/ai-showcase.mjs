@@ -661,7 +661,7 @@ function threadDefs(x) {
           followups: ["What changed in the document pipeline lately?"] },
       ] });
   }
-  // 13 · A TEAMMATE'S — Mei Lin's, shared with Anya by name to continue: what he sees under Shared with you.
+  // 13 · A TEAMMATE'S — Melina's, shared with Anya by name to continue: what Anya sees under Shared with you.
   {
     const qAt = c.days(2, 90), aAt = c.days(2, 89);
     threads.push({ id: 9513, owner: "melina", title: "Onboarding checklist for new contributors", mode: "fast", turn: 1,
@@ -841,13 +841,13 @@ export function aiStatements(pre, snap, viewsObj, now = new Date(), opts = {}) {
   // Settings › Trov.
   s.push(insert("person_ask_settings", { org_id: ORG, handle: ME, default_mode: "smart", updated_at: c.days(6),
     instructions: "Lead with the answer in a sentence or two, then bullets. Cite the ticket or PR for every claim. I work on the backend and hosting, so skip frontend detail unless I ask." }));
-  // Sharing (0076_ask_sharing, 0077_ask_people_sharing): the migration-runner thread shared by name — Mei Lin may
+  // Sharing (0076_ask_sharing, 0077_ask_people_sharing): the migration-runner thread shared by name — Melina may
   // continue it, Joel may read it — and the deploy thread with the whole org, so a teammate signed in (`npm run dev:as
   // -- melina`) finds rows under Shared with you and Organization.
   s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9505, handle: "melina", access: "continue", shared_at: c.days(1) }));
   s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9505, handle: "Joel-Amaro-Ruiz-Lara", access: "read", shared_at: c.days(1) }));
   s.push(`UPDATE chat_threads SET shared_at = '${c.days(1)}' WHERE org_id = '${ORG}' AND id = 9502`);
-  // …and the other way: Mei Lin's onboarding thread shared with Anya by name (Can continue), Joel's OCR thread with
+  // …and the other way: Melina's onboarding thread shared with Anya by name (Can continue), Joel's OCR thread with
   // the org — so the dev sign-in itself (Anya) has rows under Shared with you and Organization.
   s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9513, handle: ME, access: "continue", shared_at: c.days(1, 30) }));
   s.push(`UPDATE chat_threads SET shared_at = '${c.days(2)}' WHERE org_id = '${ORG}' AND id = 9514`);

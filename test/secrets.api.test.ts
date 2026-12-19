@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 "Write-only API" — /api/o/:slug/integrations, /repos, /environments
+// docs/history/canopy-multitenancy.md §10.5 "Write-only API" — /api/o/:slug/integrations, /repos, /environments
 // (src/integrations/routes.ts): the gates, the write-only contract, the audit trail, Test connection.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { env } from "cloudflare:test";

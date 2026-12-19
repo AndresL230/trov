@@ -66,7 +66,7 @@ export interface RepoProps {
   /** The persons directory — each mapped person's avatar (a RepoPerson carries none), and whose
    *  card a contributor's or an activity line's name opens. */
   persons?: PersonSummary[];
-  /** Sync GitHub's line beside "updated …" (sync.ts `syncRepoLabel`: "synced 12m ago by @andres"); "" / absent = none. */
+  /** Sync GitHub's line beside "updated …" (sync.ts `syncRepoLabel`: "synced 12m ago by @anya"); "" / absent = none. */
   synced?: string;
   /** The AI screens' state (repo-ai.ts): the Summary tab (State) and Planning's Where the work went are drawn
    *  only when the dashboard carries `state` / `themes` AND this is given. */

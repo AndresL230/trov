@@ -1,4 +1,4 @@
-// The mechanical SQL extractor behind test/data-layer.static.test.ts (canopy-multitenancy.md §4.4).
+// The mechanical SQL extractor behind test/data-layer.static.test.ts (docs/history/canopy-multitenancy.md §4.4).
 // It reads SOURCE TEXT — no TypeScript compiler runs in the Workers pool — with a small tokenizer that
 // knows comments, strings, template literals (and their `${…}` holes) and regex literals, so a quote
 // inside a regex or a keyword inside a comment cannot derail it. For every string literal it records

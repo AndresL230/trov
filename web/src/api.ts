@@ -82,7 +82,7 @@ export function rateLimitText(e: unknown, now: Date = new Date()): string | null
 export class NotFound extends Error {}
 
 // ── the current org: ONE prefix ──────────────────────────────────────────────
-// Every tenant route lives at `/api/o/<slug>/<suffix>` (canopy-multitenancy.md §6.3). The functions
+// Every tenant route lives at `/api/o/<slug>/<suffix>` (docs/history/canopy-multitenancy.md §6.3). The functions
 // below still name a route by its SUFFIX (`/feed`, `/api/handoffs`); `apiUrl` is the one place that
 // turns it into the current org's URL, and every request in the SPA is sent through `call`. main.ts
 // sets the slug once at boot from the page's path (`/<slug>/`); switching org is a page load.

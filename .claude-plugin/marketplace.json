@@ -1,8 +1,8 @@
 {
   "name": "trov",
   "owner": {
-    "name": "SaplingLearn",
-    "url": "https://github.com/SaplingLearn"
+    "name": "Trov",
+    "url": "https://github.com/AndresL230/trov"
   },
   "description": "Trov — the team's shared context store. Skills + MCP wiring to read, orient against, and record into the team brain.",
   "plugins": [

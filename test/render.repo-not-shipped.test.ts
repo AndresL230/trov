@@ -58,7 +58,7 @@ describe("notShippedBlock — the block", () => {
     expect(h).toContain('data-open="0"');
     const open = draw(f, [key]);
     expect(open).toContain('data-open="1"');
-    expect(text(open)).toContain("#320 Repo: read deploy signals per target andres · merged 14m ago e07b3a2 Read deploy signals per target 14m");
+    expect(text(open)).toContain("#320 Repo: read deploy signals per target anya · merged 14m ago e07b3a2 Read deploy signals per target 14m");
   });
 
   it("E: the web app's four commits, grouped by pull request and direct pushes", () => {

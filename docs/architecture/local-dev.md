@@ -20,7 +20,7 @@ pnpm run dev:seeded   # the same, but always reseeds every scenario first
 `pnpm run dev` runs `scripts/dev/ensure-seeded.mjs` before `wrangler dev`:
 
 1. **`.dev.vars`** — when it is missing: copied from the main checkout's (in a git worktree), else written from
-   `.dev.vars.example` with a random `COOKIE_SECRET` and `TROV_KEK` and `DEV_LOGIN=AndresL230`. Never overwritten.
+   `.dev.vars.example` with a random `COOKIE_SECRET` and `TROV_KEK` and `DEV_LOGIN=AnyaL512`. Never overwritten.
 2. **The local migrations** — `wrangler d1 migrations apply DB --local`.
 3. **The seed** — every scenario, when the local D1 has no organization members yet.
 
@@ -29,7 +29,7 @@ first `pnpm run dev` of a worktree: a fresh worktree opens to a populated My Wor
 and Repo with nothing else to do. To reuse another checkout's data instead, copy its `.wrangler/state` over before
 starting (the AI build's preview server does this: `cp -r <other>/.wrangler/state .wrangler/`).
 
-Open `http://localhost:8787/saplinglearn/` (the `team` scenario). `DEV_LOGIN` signs every request in as that person
+Open `http://localhost:8787/mossgrove/` (the `team` scenario). `DEV_LOGIN` signs every request in as that person
 — on a loopback http origin (`http://localhost:*`, `http://127.0.0.1:*`) and with no live Stripe key in `.dev.vars`,
 the rule below; anywhere else the variable signs nobody in.
 
@@ -42,11 +42,11 @@ kept.
 
 | Scenario | Org (`/slug/`) | What it is | Sign in as |
 | --- | --- | --- | --- |
-| `team` | SaplingLearn `/saplinglearn/` | A busy small team building Sapling (an ed-tech study app): the canonical dev fixtures (`fixtures/dev/*.json`), the RICH LAYER (`team-rich.mjs`: 73 more tickets in every status with comments, links and sub-tickets; four sprints — done, late, current, planned — and the fixture sprints dated against today (`CANONICAL_SPRINT_DATES` / `datedRoadmap`: sprint 3 done, so 7002 "Gradebook export rework" is the ONE late sprint; every dev seed that loads `fixtures/dev/roadmap.json` dates it the same way, the e2e seed's base included, while the fixture file keeps the absolute dates the test seed pins); ten handoffs pending / claimed / expired; 41 feed entries over six weeks in every kind; seven docs with history and staged proposals; decisions, Unplaced items, prompts, artifacts; twelve weeks of repository activity — pushes, PRs, reviews, CI runs, deploys on staging and production, fresh health, hourly usage, product metrics, coverage, releases), then the AI SHOWCASE (`ai-showcase.mjs`: the brief, repo state, Trov's digests, Sift, the AI cards, Ask threads), then PROJECTS (`projects.mjs`: the prototype's five — Hosting providers with four of Andres's Ask threads and a Files pin (the showcase's railway-build-log.png uploaded into it, the org's; only when the seed has that image), Teacher dashboard pilot with two threads (Mei Lin's, shared with the org and Can continue for her editors, and Andres's own), Gradebook export rework with Jose's thread (shared with the org), Exam week incident (private, with Andres's own thread), Streak features (archived)). **Every org-keyed table has rows here.** | `AndresL230` (owner), `Jose-Gael-Cruz-Lopez` (admin), `meilin`, `sanaok`, `priya-n`, `omar-h` (members) |
+| `team` | Mossgrove `/mossgrove/` | A busy small team building Mossgrove (an ed-tech study app): the canonical dev fixtures (`fixtures/dev/*.json`), the RICH LAYER (`team-rich.mjs`: 73 more tickets in every status with comments, links and sub-tickets; four sprints — done, late, current, planned — and the fixture sprints dated against today (`CANONICAL_SPRINT_DATES` / `datedRoadmap`: sprint 3 done, so 7002 "Gradebook export rework" is the ONE late sprint; every dev seed that loads `fixtures/dev/roadmap.json` dates it the same way, the e2e seed's base included, while the fixture file keeps the absolute dates the test seed pins); ten handoffs pending / claimed / expired; 41 feed entries over six weeks in every kind; seven docs with history and staged proposals; decisions, Unplaced items, prompts, artifacts; twelve weeks of repository activity — pushes, PRs, reviews, CI runs, deploys on staging and production, fresh health, hourly usage, product metrics, coverage, releases), then the AI SHOWCASE (`ai-showcase.mjs`: the brief, repo state, Trov's digests, Sift, the AI cards, Ask threads), then PROJECTS (`projects.mjs`: the prototype's five — Hosting providers with four of Anya's Ask threads and a Files pin (the showcase's railway-build-log.png uploaded into it, the org's; only when the seed has that image), Teacher dashboard pilot with two threads (Melina's, shared with the org and Can continue for her editors, and Anya's own), Gradebook export rework with Joel's thread (shared with the org), Exam week incident (private, with Anya's own thread), Streak features (archived)). **Every org-keyed table has rows here.** | `AnyaL512` (owner), `Joel-Amaro-Ruiz-Lara` (admin), `melina`, `sanneo`, `priya-n`, `omar-h` (members) |
 | `empty` | Day One Labs `/dayone/` | Created two hours ago; nothing in it — every empty state and the setup checklist. | `robin-vale` (owner) |
 | `free-at-cap` | Pinecone Tutoring `/pinecone/` | On Free with EVERY limit reached: seats (2 members + a pending invite), 1 repository, 2 environments, 30 tags, 250 MB of artifacts (the bytes are not stored locally — the library counts them; opening one fails), 5 agent connections, this month's summaries / AI runs / Sift checks / Ask questions. | `kai-moreno` (owner), `lena-fox` (member) |
-| `pro` | Northwind Academy `/northwind/` | On Pro, well inside its limits; a little work of its own. Sana is an admin here AND a member of SaplingLearn — a person in two orgs. | `amara-osei` (owner), `sanaok` (admin), `theo-lind`, `jun-park` (members) |
-| `hosting` | Fernhill Labs `/fernhill/` | Three environments whose parts are in every connection state: Vercel installed (connected), Fly.io token (connected), Render (error: the token was refused), Railway (not connected, two leftover project tokens), Netlify (revoked on Netlify's side), Cloudflare (connected, last good reading three days ago). | `ines-garcia` (owner), `AndresL230` (admin) |
+| `pro` | Northwind Academy `/northwind/` | On Pro, well inside its limits; a little work of its own. Sanne is an admin here AND a member of Mossgrove — a person in two orgs. | `amara-osei` (owner), `sanneo` (admin), `theo-lind`, `jun-park` (members) |
+| `hosting` | Fernhill Labs `/fernhill/` | Three environments whose parts are in every connection state: Vercel installed (connected), Fly.io token (connected), Render (error: the token was refused), Railway (not connected, two leftover project tokens), Netlify (revoked on Netlify's side), Cloudflare (connected, last good reading three days ago). | `ines-garcia` (owner), `AnyaL512` (admin) |
 
 ```sh
 pnpm run seed                              # every scenario
@@ -57,8 +57,8 @@ pnpm run seed --server http://localhost:8787   # see Ask chips below
 ```
 
 **With or without `--reset`, on any local D1.** A scenario writes everything it depends on (its org, its people, the
-global rows it names), so the plain `pnpm run seed` loads on a freshly migrated D1 too — one that holds SaplingLearn's
-org row alone (`test/seed-scenarios.test.ts` › "a freshly migrated D1"). Acme (`org_b`, the test seed's empty
+global rows it names), so the plain `pnpm run seed` loads on a freshly migrated D1 too — one that holds the seed org's
+row alone (`test/seed-scenarios.test.ts` › "a freshly migrated D1"). Acme (`org_b`, the test seed's empty
 neighbour) and its Platform demo rows (an owner, a little usage, the admin trail; `platform-dev.mjs`) are the reset's:
 only `--reset` writes them. `pnpm run dev` passes `--reset` when the local D1 has no members yet.
 
@@ -75,16 +75,16 @@ MCP / OAuth token row a hash no token produces. Poll now and Test connection fai
 
 ## The 10-17 staging epic in one account
 
-`node scripts/seed/sapling-1017.mjs` loads everything the epic added into SaplingLearn, for AndresL230: the team
+`node scripts/seed/team-1017.mjs` loads everything the epic added into Mossgrove, for AnyaL512: the team
 scenario, the agent links (`agent-links.mjs`), then its own layer — the Docs Library filed into seven spaces (the team's
 pages in a tree five levels deep, history, tags, links and backlinks, an archived page and space, a finished and a partial
-import, changes waiting in Review) and Ask conversations teammates shared with him. Where `docs-library.mjs` and
+import, changes waiting in Review) and Ask conversations teammates shared with Anya. Where `docs-library.mjs` and
 `ask-sharing.mjs` write `test-` orgs and people for the browser tests, this one is what a real team would see; it ends
 with a check list. `--layer` reruns only its own layer; `--check` only the checks.
 
 ## Layers on a server you already have
 
-The rich layer and the AI showcase also run ALONE, on top of whatever SaplingLearn holds — the shared preview server
+The rich layer and the AI showcase also run ALONE, on top of whatever Mossgrove holds — the shared preview server
 of the AI build, for instance. Both are idempotent and own fixed id blocks (the header of each lists them):
 
 ```sh
@@ -98,14 +98,14 @@ shows only with an `ANTHROPIC_API_KEY` in `.dev.vars` — the AI read rule (`ai.
 exactly like the org's switch off). Any value shows the seeded rows; the AI pass will try it, and a fake one only
 fails its calls quietly. Trov's feed entries and Sift's ratings show either way.
 
-`team-rich.mjs` replaces SaplingLearn's environments, parts and deploys — the rows `scripts/seed/repo-setups.mjs` (the
+`team-rich.mjs` replaces Mossgrove's environments, parts and deploys — the rows `scripts/seed/repo-setups.mjs` (the
 repo-setups e2e fixtures) writes for it; whichever runs last wins. Both print a per-surface check list.
 
 ## Signing in as someone else
 
 ```sh
-pnpm run dev:as meilin                  # prints http://localhost:8787/auth/dev/as?handle=meilin — open it
-pnpm run dev:as sanaok --org northwind  # straight into one of their orgs
+pnpm run dev:as melina                  # prints http://localhost:8787/auth/dev/as?handle=melina — open it
+pnpm run dev:as sanneo --org northwind  # straight into one of their orgs
 pnpm run dev:as                            # everyone in the local D1, by org and role
 ```
 

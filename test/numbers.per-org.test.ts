@@ -1,6 +1,6 @@
 /**
  * Per-org ticket and handoff NUMBERS are the ids a person or an agent sees and types
- * (canopy-multitenancy.md §12 Q2; src/tools/tickets.ts › a ticket's two ids).
+ * (docs/history/canopy-multitenancy.md §12 Q2; src/tools/tickets.ts › a ticket's two ids).
  *
  * THE RULE under test: the wire's `id` of a ticket and of a handoff IS its per-org number — in every
  * route param, request body, response, MCP argument and result, search hit and artifact link ref. The

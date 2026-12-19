@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §8.7.6 — `resolveCredential`: the org's stored secret, or null. Since the Phase 7
+// docs/history/canopy-multitenancy.md §8.7.6 — `resolveCredential`: the org's stored secret, or null. Since the Phase 7
 // cleanup no Worker secret answers for any org, Mossgrove included.
 import { describe, it, expect } from "vitest";
 import { env } from "cloudflare:test";

@@ -1,4 +1,4 @@
-// Platform — the SUPERADMIN's screens (canopy-multitenancy.md §5.4), over /api/platform/*.
+// Platform — the SUPERADMIN's screens (docs/history/canopy-multitenancy.md §5.4), over /api/platform/*.
 // One page with a tab bar (the Repo / Org settings idiom):
 //   ORGANIZATIONS — every org with its status, owners, members, invites; "Add organization"
 //                   (a modal: name, slug, the org admin) and, behind a row, the org's DETAIL

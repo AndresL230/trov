@@ -1,4 +1,4 @@
-// Route-level cross-tenant isolation (canopy-multitenancy.md §10.2), for EVERY route registered on the app.
+// Route-level cross-tenant isolation (docs/history/canopy-multitenancy.md §10.2), for EVERY route registered on the app.
 //
 // The matrix rows are generated from the Hono route registry (`app.routes`), not hand-listed: a route with
 // no entry below fails "every registered route has a matrix entry", so a new endpoint cannot ship untested.

@@ -59,9 +59,9 @@ const nameOf = (persons: PersonSummary[], h: string): string => personOf(persons
 
 /** Inline `code` → a monospace span; everything else escaped (a branch topic reads "branch `feat/x`"). */
 const inlineCode = (t: string): string => esc(t).replace(/`([^`]+)`/g, '<span style="font-family:var(--code);font-size:.92em">$1</span>');
-/** "with Luke" → "With Luke" (a row's title). */
+/** "with Leah" → "With Leah" (a row's title). */
 const capFirst = (t: string): string => (t ? t[0].toUpperCase() + t.slice(1) : t);
-/** The topic as markup: `PR #180`, branch `feat/x`, ticket #12, @jose. */
+/** The topic as markup: `PR #180`, branch `feat/x`, ticket #12, @joel. */
 export const linkTopicHtml = (l: Pick<LinkView, "topic">): string => inlineCode(linkTopicLabel(l.topic.kind, l.topic.ref));
 
 /** The Ask thread a side's session names (`ask-thread-<id>`), or null. */
@@ -84,7 +84,7 @@ export function linkSessionHtml(side: LinkSideView, mine: boolean): string {
   return "waiting for a session";
 }
 
-/** Who wrote a note: "@jose's agent", "@jose's Ask thread", or "@jose" when the person wrote it on this page. */
+/** Who wrote a note: "@joel's agent", "@joel's Ask thread", or "@joel" when the person wrote it on this page. */
 export function noteAuthorHtml(n: Pick<LinkNoteView, "author" | "author_kind">, persons: PersonSummary[]): string {
   const who = handleLink(personOf(persons, n.author), n.author, 12.5);
   if (n.author_kind === "agent") return `${who}<span>'s agent</span>`;
@@ -535,7 +535,7 @@ export function heroCanvasData(m: HeroModel, me: string): { orbs: HeroOrb[]; seg
   return { orbs, segs };
 }
 
-/** How a link reads from the viewer's side: "with Luke" for a link about a person, "between your sessions" for a
+/** How a link reads from the viewer's side: "with Leah" for a link about a person, "between your sessions" for a
  *  self-link about you, else its topic ("PR #180", branch `feat/x`, ticket #12). Markup. */
 export function linkAboutHtml(l: Pick<LinkView, "topic" | "self" | "requester" | "recipient">, me: string, persons: PersonSummary[]): string {
   if (l.topic.kind !== "person") return linkTopicHtml(l);
@@ -662,7 +662,7 @@ function sideAsClient(l: LinkView, side: LinkSideName, me: string, persons: Pers
   return { face: personChip(personOf(persons, s.handle), 16, s.handle), html: `${esc(first)}<span style="color:var(--fg-40)">, ${esc(client)}</span>`, text: `${first}, ${client}` };
 }
 
-/** Who wrote a note, in a few words: "Jose's agent", "your Ask thread", "you". */
+/** Who wrote a note, in a few words: "Joel's agent", "your Ask thread", "you". */
 function noteWho(last: NonNullable<LinkPreview["last"]>, me: string, persons: PersonSummary[]): string {
   const mine = same(last.author, me);
   const who = mine ? "your" : `${nameOf(persons, last.author).split(" ")[0]}'s`;
@@ -741,7 +741,7 @@ export function linkEndWords(l: LinkView, me: string, persons: PersonSummary[]):
   }
 }
 
-/** Who or which clients a past link was between: "with Jose", "Claude Code and web chat", "your sessions". */
+/** Who or which clients a past link was between: "with Joel", "Claude Code and web chat", "your sessions". */
 function pastBetween(l: LinkView, me: string, persons: PersonSummary[]): string {
   if (!l.self) return `with ${nameOf(persons, same(l.requester.handle, me) ? l.recipient.handle : l.requester.handle)}`;
   const k = [l.requester.kind, l.recipient.kind].filter((x): x is LinkSideKind => !!x).map((x) => CLIENT_IN_TEXT[x as ClientKind]);

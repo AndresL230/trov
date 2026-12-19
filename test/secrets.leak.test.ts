@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 (D19) — a secret's plaintext is in NO response, NO log line and NO D1
+// docs/history/canopy-multitenancy.md §10.5 (D19) — a secret's plaintext is in NO response, NO log line and NO D1
 // column. A distinct 64-character canary is stored for every kind and scope; every scan looks for the
 // canary and for every 8-character piece of it. Upstreams are stubbed to do their worst: echo the
 // request's credential and headers straight back in their error bodies.

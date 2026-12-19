@@ -106,7 +106,7 @@ Once confirmed, make **exactly one** call:
     { "id": 3, "label": "Ticket queue", "summary": "One queue the whole org files into.",
       "description": "markdown — **bold**, `code`, links, ### headings, - bullets",
       "phase": "Now", "dates": "Sep 16 – Sep 30", "due": "2026-09-30",
-      "status": "in_progress", "urgency": "high", "lead": "AndresL230", "domain": "tickets",
+      "status": "in_progress", "urgency": "high", "lead": "AnyaL512", "domain": "tickets",
       "github_ref": 42 },
     { "label": "<new sprint, no id>", "due": "2026-10-15", "status": "upcoming" }
   ]

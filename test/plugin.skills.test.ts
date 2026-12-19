@@ -23,7 +23,7 @@ describe("the Trov plugin's skills and the organization a call acts in", () => {
     const asks: Record<string, string[]> = {
       handoff: ['"send a handoff"', '"leave a handoff"', "/trov:handoff"],
       "record-session": ['"record this session"', '"record the session"', "/trov:record-session"],
-      tickets: ['"file a ticket for…"', '"assign 12 to meilin"', "/trov:tickets"],
+      tickets: ['"file a ticket for…"', '"assign 12 to melina"', "/trov:tickets"],
       "update-plan": ['"update the plan"', '"mark this sprint done"', "/trov:update-plan"],
     };
     for (const [name, triggers] of Object.entries(asks)) {

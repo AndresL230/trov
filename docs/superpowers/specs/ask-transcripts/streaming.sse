@@ -11,7 +11,7 @@ event: activity
 data: {"step":2,"tool":"get_ticket","icon":"tickets","label":"Read ticket #14","state":"run"}
 
 event: activity
-data: {"step":2,"state":"done","results":["ticket:14","sprint:7","person:maya","person:andres"]}
+data: {"step":2,"state":"done","results":["ticket:14","sprint:7","person:maya","person:anya"]}
 
 event: activity
 data: {"step":3,"tool":"get_repo_dashboard","icon":"ci","label":"Checked CI on AndresL230/trov","state":"run"}
@@ -185,7 +185,7 @@ event: text
 data: {"delta":"- "}
 
 event: text
-data: {"delta":"[[person:andres]] "}
+data: {"delta":"[[person:anya]] "}
 
 event: text
 data: {"delta":"owns "}

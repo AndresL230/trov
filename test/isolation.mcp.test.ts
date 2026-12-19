@@ -1,5 +1,5 @@
 /**
- * Tenant isolation — MCP is bound to (user, org) (Multitenancy Phase 5a; canopy-multitenancy.md §7, §10.2).
+ * Tenant isolation — MCP is bound to (user, org) (Multitenancy Phase 5a; docs/history/canopy-multitenancy.md §7, §10.2).
  *
  * `dana` is a member of BOTH orgs and holds one token per org; `bob` is in org B only. Every tool the
  * server registers is called under a token bound to ONE org with the OTHER org's ids, slugs and handles:

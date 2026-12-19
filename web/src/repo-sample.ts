@@ -29,7 +29,7 @@ import { inScope, type ScopeApp } from "@shared/repo-scope-core";
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 
 const PEOPLE: Record<string, [PersonColor, string]> = {
-  "jose-a": ["moss", "Jose Alvarez"], meilin: ["sky", "Mei Lin"], "dev-raj": ["plum", "Dev Raj"], sanaok: ["rose", "Sana Okafor"],
+  "joel-a": ["moss", "Joel Amaro"], melina: ["sky", "Melina Zorn"], "dev-raj": ["plum", "Dev Raj"], sanneo: ["rose", "Sanne Oberg"],
   "priya-k": ["fern", "Priya Kumar"], "tom-h": ["rust", "Tom Hale"], "ana-r": ["slate", "Ana Ruiz"], "kenji-m": ["ochre", "Kenji Mori"],
 };
 const person = (login: string): RepoPerson => ({ login, handle: login, name: PEOPLE[login]?.[1] ?? null, color: PEOPLE[login]?.[0] ?? null });
@@ -40,34 +40,34 @@ export function repoSample(now: number = Date.now()): RepoDashboard {
 
   const prRows: [string, number, string, string, RepoPrState, "pass" | "fail" | "run", number][] = [
     ["Batch D1 reads in usage rollup", 482, "dev-raj", "feature/usage-rollup", "review", "pass", 24 * MIN],
-    ["Notifications digest: quiet hours", 480, "meilin", "notif/quiet-hours", "approved", "pass", HOUR],
-    ["fix: SSE reconnect drops auth header", 479, "jose-a", "fix/sse-auth", "review", "fail", 2 * HOUR],
-    ["Coverage gate at 80% for worker", 477, "sanaok", "chore/coverage-gate", "draft", "run", 5 * HOUR],
+    ["Notifications digest: quiet hours", 480, "melina", "notif/quiet-hours", "approved", "pass", HOUR],
+    ["fix: SSE reconnect drops auth header", 479, "joel-a", "fix/sse-auth", "review", "fail", 2 * HOUR],
+    ["Coverage gate at 80% for worker", 477, "sanneo", "chore/coverage-gate", "draft", "run", 5 * HOUR],
     ["Migrate feed pagination to keyset", 474, "priya-k", "feat/keyset-pagination", "merged", "pass", 8 * HOUR],
     ["Triage map: fuzzy person match", 470, "ana-r", "design/triage-map", "review", "pass", DAY],
     ["D1 backup cron + restore script", 468, "kenji-m", "ops/d1-backup", "draft", "pass", 2 * DAY],
   ];
 
   const evRows: [RepoActivityKind, string | null, string, number][] = [
-    ["push", "meilin", "pushed 2 commits to notif/quiet-hours", 12 * MIN],
+    ["push", "melina", "pushed 2 commits to notif/quiet-hours", 12 * MIN],
     ["deploy", "dev-raj", "deployed a3f82c1 to staging", 26 * MIN],
     ["push", "dev-raj", "pushed 3 commits to feature/usage-rollup", 34 * MIN],
-    ["issue", "sanaok", "opened #512 “Digest email renders twice on resend”", HOUR],
+    ["issue", "sanneo", "opened #512 “Digest email renders twice on resend”", HOUR],
     ["review", "kenji-m", "approved #480", 2 * HOUR],
-    ["push", "jose-a", "pushed 1 commit to fix/sse-auth", 2 * HOUR],
+    ["push", "joel-a", "pushed 1 commit to fix/sse-auth", 2 * HOUR],
     ["issue", "tom-h", "opened #511 “wrangler dev hot-reload loops”", 3 * HOUR],
     ["push", "kenji-m", "pushed 2f19c3a to main (hotfix: clamp digest window)", 3 * HOUR],
-    ["review", "meilin", "requested changes on #482", 4 * HOUR],
-    ["push", "sanaok", "pushed 2 commits to chore/coverage-gate", 5 * HOUR],
+    ["review", "melina", "requested changes on #482", 4 * HOUR],
+    ["push", "sanneo", "pushed 2 commits to chore/coverage-gate", 5 * HOUR],
     ["issue", "ana-r", "opened #510 “Triage map misses dotted handles”", 6 * HOUR],
     ["merge", "priya-k", "merged #474 “Migrate feed pagination to keyset”", 8 * HOUR],
     ["review", "dev-raj", "commented on #479", DAY],
     ["push", "ana-r", "pushed 4 commits to design/triage-map", DAY],
-    ["close", "meilin", "closed #504 “Feed dedupe misses edits” as completed", DAY],
+    ["close", "melina", "closed #504 “Feed dedupe misses edits” as completed", DAY],
     ["merge", "tom-h", "merged #473 “chore: bump wrangler 4.86”", DAY],
     ["push", "priya-k", "pushed 1 commit to main (test: fix flaky keyset spec)", DAY],
-    ["deploy", "jose-a", "deployed 9d417be to main", 2 * DAY],
-    ["release", "meilin", "published v0.14.2", 6 * DAY],
+    ["deploy", "joel-a", "deployed 9d417be to main", 2 * DAY],
+    ["release", "melina", "published v0.14.2", 6 * DAY],
     ["push", "tom-h", "pushed 1 commit to spike/edge-cache", 16 * DAY],
   ];
 
@@ -79,8 +79,8 @@ export function repoSample(now: number = Date.now()): RepoDashboard {
   // the projection's own functions (`envPartOf` / `deployDots`).
   type Dot = [string, number, string, "ok" | "fail" | "cancel"];
   const API: Record<"staging" | "production", Dot[]> = {
-    staging: [["8c11d02", 3 * DAY, "meilin", "ok"], ["e4907fa", 3 * DAY, "sanaok", "ok"], ["1b6c3e9", 2 * DAY, "jose-a", "ok"], ["77d20ba", 2 * DAY, "priya-k", "cancel"], ["f0a94c7", 2 * DAY, "priya-k", "ok"], ["93be511", DAY, "tom-h", "ok"], ["ab27e64", DAY, "dev-raj", "ok"], ["c58f1d3", 22 * HOUR, "dev-raj", "fail"], ["d94ea08", 21 * HOUR, "dev-raj", "ok"], ["a3f82c1", 26 * MIN, "dev-raj", "ok"]],
-    production: [["41c9de7", 14 * DAY, "jose-a", "ok"], ["5b803af", 12 * DAY, "meilin", "ok"], ["68d1c42", 11 * DAY, "kenji-m", "ok"], ["7e5b9d0", 9 * DAY, "sanaok", "ok"], ["8f26a13", 8 * DAY, "meilin", "fail"], ["90ab7c5", 8 * DAY, "meilin", "ok"], ["a1c38e6", 6 * DAY, "meilin", "ok"], ["b273f19", 5 * DAY, "tom-h", "ok"], ["c3841da", 3 * DAY, "priya-k", "ok"], ["9d417be", 2 * DAY, "jose-a", "ok"]],
+    staging: [["8c11d02", 3 * DAY, "melina", "ok"], ["e4907fa", 3 * DAY, "sanneo", "ok"], ["1b6c3e9", 2 * DAY, "joel-a", "ok"], ["77d20ba", 2 * DAY, "priya-k", "cancel"], ["f0a94c7", 2 * DAY, "priya-k", "ok"], ["93be511", DAY, "tom-h", "ok"], ["ab27e64", DAY, "dev-raj", "ok"], ["c58f1d3", 22 * HOUR, "dev-raj", "fail"], ["d94ea08", 21 * HOUR, "dev-raj", "ok"], ["a3f82c1", 26 * MIN, "dev-raj", "ok"]],
+    production: [["41c9de7", 14 * DAY, "joel-a", "ok"], ["5b803af", 12 * DAY, "melina", "ok"], ["68d1c42", 11 * DAY, "kenji-m", "ok"], ["7e5b9d0", 9 * DAY, "sanneo", "ok"], ["8f26a13", 8 * DAY, "melina", "fail"], ["90ab7c5", 8 * DAY, "melina", "ok"], ["a1c38e6", 6 * DAY, "melina", "ok"], ["b273f19", 5 * DAY, "tom-h", "ok"], ["c3841da", 3 * DAY, "priya-k", "ok"], ["9d417be", 2 * DAY, "joel-a", "ok"]],
   };
 
   // Requests / error rate (summed over each environment's web parts, below) and
@@ -240,7 +240,7 @@ export function repoSample(now: number = Date.now()): RepoDashboard {
       console_url: "https://vercel.com/acme/marketing", status: "ok", tone: "neutral", // the newest deploy is still building
       deploys: hostDeploys([
         ["dpl_8Fq2kLm", "building", 4 * MIN, SHA("c91d2ae"), "rollup: batch D1 reads per window", "dev-raj"],
-        ["dpl_7Hn1jKp", "ready", 2 * HOUR, SHA("9b04e7f"), "sse: re-send bearer on reconnect", "jose-a"],
+        ["dpl_7Hn1jKp", "ready", 2 * HOUR, SHA("9b04e7f"), "sse: re-send bearer on reconnect", "joel-a"],
         ["dpl_6Gm0hJo", "error", 5 * HOUR, SHA("7f92b45"), "docs: note D1 batch limits", "kenji-m"],
         ["dpl_5Fl9gIn", "ready", DAY, SHA("6e15a3c"), "chore: bump wrangler 4.86 lockfile", "tom-h"],
         ["dpl_4Ek8fHm", "canceled", DAY + 3 * HOUR, SHA("5d0c821"), "test: fix flaky keyset spec", "priya-k"],
@@ -287,7 +287,7 @@ export function repoSample(now: number = Date.now()): RepoDashboard {
     part("production", "web", "Marketing site", "web", "netlify", {
       console_url: "https://app.netlify.com/sites/acme-marketing", status: "ok", tone: "warn", // the last poll failed
       deploys: hostDeploys([
-        ["66f0c1a2b3c4d5e6f7a8b9c0", "ready", 2 * DAY, SHA("9d417be"), "Release 0.14.2", "meilin"],
+        ["66f0c1a2b3c4d5e6f7a8b9c0", "ready", 2 * DAY, SHA("9d417be"), "Release 0.14.2", "melina"],
         ["66ee71d0e1f2a3b4c5d6e7f8", "ready", 6 * DAY, SHA("a1c38e6"), "Pricing page copy", "ana-r"],
         ["66ec2bf9a8b7c6d5e4f3a2b1", "error", 6 * DAY + 2 * HOUR, SHA("90ab7c5"), "Pricing page copy", "ana-r"],
       ], { branch: "production", target: "production", url: () => "https://www.example.com", inspect: (id) => `https://app.netlify.com/sites/acme-marketing/deploys/${id}` }),
@@ -310,9 +310,9 @@ export function repoSample(now: number = Date.now()): RepoDashboard {
     part("production", "worker", "Queue worker", "service", "fly", {
       console_url: "https://fly.io/apps/acme-worker", status: "ok", tone: "bad", // the newest release failed
       deploys: hostDeploys([
-        ["01JA0C2D3E", "error", 50 * MIN, null, null, "jose@acme.example"],
-        ["01J9X8Y7Z6", "ready", 2 * DAY, null, null, "jose@acme.example"],
-        ["01J9V5W4X3", "ready", 8 * DAY, null, null, "meilin@acme.example"],
+        ["01JA0C2D3E", "error", 50 * MIN, null, null, "joel@acme.example"],
+        ["01J9X8Y7Z6", "ready", 2 * DAY, null, null, "joel@acme.example"],
+        ["01J9V5W4X3", "ready", 8 * DAY, null, null, "melina@acme.example"],
       ], { branch: null, target: "production", inspect: () => "https://fly.io/apps/acme-worker/monitoring" }),
       resources: resources(0.9, 1830, 4),
       last_poll: polledOk(18 * MIN, "2 new points, 1 new or changed deploy"),
@@ -364,8 +364,8 @@ export function repoSample(now: number = Date.now()): RepoDashboard {
     ] },
     drift: { status: "ok", data: { head: "staging", base: "main", ahead: 12, behind: 1, groups: [
       { tag: "#482", kind: "pr", title: "Batch D1 reads in usage rollup", meta: "dev-raj · 3 commits", commits: commits([["c91d2ae", "rollup: batch D1 reads per window", 24 * MIN], ["b02f1cd", "fix window math off-by-one", HOUR], ["a3f82c1", "wire usage endpoint to rollup", 2 * HOUR]]) },
-      { tag: "#480", kind: "pr", title: "Notifications digest: quiet hours", meta: "meilin · 4 commits", commits: commits([["f21ac03", "quiet hours: per-person window", HOUR], ["e0b391d", "digest: skip empty batches", 4 * HOUR], ["d7c25aa", "policy: quiet-hours pref plumbing", 7 * HOUR], ["c5590fe", "migration 0027: quiet_hours", 9 * HOUR]]) },
-      { tag: "#479", kind: "pr", title: "fix: SSE reconnect drops auth header", meta: "jose-a · 2 commits", commits: commits([["9b04e7f", "sse: re-send bearer on reconnect", 2 * HOUR], ["8a3c1d0", "test: reconnect keeps principal", 3 * HOUR]]) },
+      { tag: "#480", kind: "pr", title: "Notifications digest: quiet hours", meta: "melina · 4 commits", commits: commits([["f21ac03", "quiet hours: per-person window", HOUR], ["e0b391d", "digest: skip empty batches", 4 * HOUR], ["d7c25aa", "policy: quiet-hours pref plumbing", 7 * HOUR], ["c5590fe", "migration 0027: quiet_hours", 9 * HOUR]]) },
+      { tag: "#479", kind: "pr", title: "fix: SSE reconnect drops auth header", meta: "joel-a · 2 commits", commits: commits([["9b04e7f", "sse: re-send bearer on reconnect", 2 * HOUR], ["8a3c1d0", "test: reconnect keeps principal", 3 * HOUR]]) },
       { tag: "PUSH", kind: "push", title: "Direct pushes to staging", meta: "3 commits", commits: commits([["7f92b45", "docs: note D1 batch limits", 5 * HOUR], ["6e15a3c", "chore: bump wrangler 4.86 lockfile", DAY], ["5d0c821", "test: fix flaky keyset spec", DAY]]) },
       { tag: "BEHIND", kind: "behind", title: "Only on main — not yet on staging", meta: "1 commit", commits: commits([["2f19c3a", "hotfix: clamp digest window to 24h", 3 * HOUR]]) },
     ] } },
@@ -420,7 +420,7 @@ export function repoSample(now: number = Date.now()): RepoDashboard {
     product: { status: "ok", data: [productEnv("staging", 12), productEnv("production", 1)] },
 
     sprint: { status: "ok", data: { id: 0, label: "M6 — Notifications GA", due: new Date(now + 12 * DAY).toISOString().slice(0, 10), closed: 21, total: 34, pct: 62 } },
-    contributors: { status: "ok", data: ([["jose-a", 14, 3, 6], ["meilin", 11, 4, 8], ["dev-raj", 9, 2, 3], ["sanaok", 7, 1, 5], ["priya-k", 6, 2, 2], ["tom-h", 4, 1, 1], ["ana-r", 3, 0, 4], ["kenji-m", 2, 1, 0]] as [string, number, number, number][])
+    contributors: { status: "ok", data: ([["joel-a", 14, 3, 6], ["melina", 11, 4, 8], ["dev-raj", 9, 2, 3], ["sanneo", 7, 1, 5], ["priya-k", 6, 2, 2], ["tom-h", 4, 1, 1], ["ana-r", 3, 0, 4], ["kenji-m", 2, 1, 0]] as [string, number, number, number][])
       .map(([login, pushes, merged, reviews]) => ({ person: person(login), pushes, merged, reviews })) },
     labels: { status: "ok", data: { total: 24, rows: [{ name: "enhancement", count: 9 }, { name: "bug", count: 6 }, { name: "infra", count: 4 }, { name: "docs", count: 3 }, { name: "design", count: 2 }] } },
     todos: { status: "ok", data: { count: 43, delta: -18, since: "Aug 1", trend: [61, 58, 59, 54, 50, 51, 47, 44, 45, 43] } },
@@ -657,16 +657,16 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
         { app: "web", env: "Staging", sha: "3e9a1f2", age: "26m", by: "dev-raj", url: "staging.tutor.acme.com", ms: 142 },
         down ? { app: "api", env: "Staging", sha: "3e9a1f2", age: "2m", by: "dev-raj", url: "api.staging.tutor.acme.com", state: "building", prev: { sha: "d94ea08", age: "21h" }, health: "stale", staleFor: "34m" }
           : { app: "api", env: "Staging", sha: "3e9a1f2", age: "28m", by: "dev-raj", url: "api.staging.tutor.acme.com", ms: 88 },
-        down ? { app: "web", env: "Production", sha: "b4c21de", age: "2h", by: "jose-a", url: "tutor.acme.com", health: "down" }
-          : { app: "web", env: "Production", sha: "b4c21de", age: "2h", by: "jose-a", url: "tutor.acme.com", ms: 131 },
-        oos ? { app: "api", env: "Production", sha: "71f0e3a", age: "2d", by: "meilin", url: "api.tutor.acme.com", ms: 94 }
-          : { app: "api", env: "Production", sha: "b4c21de", age: "2h", by: "jose-a", url: "api.tutor.acme.com", ms: 94 },
+        down ? { app: "web", env: "Production", sha: "b4c21de", age: "2h", by: "joel-a", url: "tutor.acme.com", health: "down" }
+          : { app: "web", env: "Production", sha: "b4c21de", age: "2h", by: "joel-a", url: "tutor.acme.com", ms: 131 },
+        oos ? { app: "api", env: "Production", sha: "71f0e3a", age: "2d", by: "melina", url: "api.tutor.acme.com", ms: 94 }
+          : { app: "api", env: "Production", sha: "b4c21de", age: "2h", by: "joel-a", url: "api.tutor.acme.com", ms: 94 },
       ],
       ci: [["Staging", "pass", 14, 0, "3e9a1f2"], ["Production", "pass", 14, 0, "b4c21de"]],
       drift: [{ from: "main", to: "production", ahead: 9, groups: [
-        { pr: 214, title: "Tutor sessions resume from the last message", by: ["meilin"], merged: "5h", commits: [["3e9a1f2", "Resume tutor session from last message id", "5h"], ["9b02c4e", "Store last message id on the session", "6h"]] },
+        { pr: 214, title: "Tutor sessions resume from the last message", by: ["melina"], merged: "5h", commits: [["3e9a1f2", "Resume tutor session from last message id", "5h"], ["9b02c4e", "Store last message id on the session", "6h"]] },
         { pr: 212, title: "Quiz timer drifts when the tab is hidden", by: ["dev-raj"], merged: "1d", commits: [["a71d3f0", "Use performance.now for the quiz timer", "1d"], ["4c8e912", "Pause the timer on visibilitychange", "1d"], ["e2f6b07", "Test: hidden tab keeps time", "1d"]] },
-        { pr: 209, title: "api: rate limit /tutor/ask per user", by: ["jose-a"], merged: "2d", commits: [["5d1c8a4", "Token bucket per user on /tutor/ask", "2d"], ["0e7f2b9", "Return Retry-After on 429", "2d"]] },
+        { pr: 209, title: "api: rate limit /tutor/ask per user", by: ["joel-a"], merged: "2d", commits: [["5d1c8a4", "Token bucket per user on /tutor/ask", "2d"], ["0e7f2b9", "Return Retry-After on 429", "2d"]] },
         { pr: null, title: "2 commits pushed straight to main", by: ["kenji-m", "tom-h"], merged: null, commits: [["8a6e1d3", "chore: bump wrangler 4.86", "1d"], ["c2b94f0", "docs: staging seed notes", "2d"]] },
       ] }],
       outOfStep: oos ? [{ env: "production", app: "api", sha: "71f0e3a", of: "web", ofSha: "b4c21de", behindBy: 3 }] : [],
@@ -681,13 +681,13 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
 
   B: (v, at): Scenario => {
     const failed = v === "failed", tr = v === "trouble";
-    const signals: ScGroup = { pr: 320, title: "Repo: read deploy signals per target", by: ["andres"], merged: failed ? "14m" : "34m",
+    const signals: ScGroup = { pr: 320, title: "Repo: read deploy signals per target", by: ["anya"], merged: failed ? "14m" : "34m",
       commits: failed ? [["e07b3a2", "Read deploy signals per target", "14m"]] : [["e07b3a2", "Read deploy signals per target", "34m"], ["f19ad20", "Fix: signal reader handles a missing environment", "3m"]] };
     // B/trouble: c41e7d9 had been live a day, e07b3a2 replaced it, and the rollback put c41e7d9 back (slots 16–18
     // name what the design's sentence says happened); f19ad20 is building.
-    const strip: ScStrip = failed ? { states: d20([2], { 19: "failed" }), step: "14h", named: { 18: { sha: "c41e7d9", age: "1d", by: "andres" }, 19: { sha: "e07b3a2", age: "12m", by: "andres", reason: "Build failed in Workers Builds: tsc found 2 errors" } } }
-        : tr ? { states: d20([2], { 18: "rolledBack", 19: "building" }), step: "14h", named: { 16: { sha: "c41e7d9", age: "1d", by: "andres" }, 17: { sha: "e07b3a2", age: "30m", by: "andres" }, 18: { sha: "c41e7d9", age: "8m", by: "andres", rolledFrom: "e07b3a2" }, 19: { sha: "f19ad20", age: "2m", by: "andres" } } }
-          : { states: d20([7]), step: "14h", named: { 19: { sha: "c41e7d9", age: "41m", by: "andres" } } };
+    const strip: ScStrip = failed ? { states: d20([2], { 19: "failed" }), step: "14h", named: { 18: { sha: "c41e7d9", age: "1d", by: "anya" }, 19: { sha: "e07b3a2", age: "12m", by: "anya", reason: "Build failed in Workers Builds: tsc found 2 errors" } } }
+        : tr ? { states: d20([2], { 18: "rolledBack", 19: "building" }), step: "14h", named: { 16: { sha: "c41e7d9", age: "1d", by: "anya" }, 17: { sha: "e07b3a2", age: "30m", by: "anya" }, 18: { sha: "c41e7d9", age: "8m", by: "anya", rolledFrom: "e07b3a2" }, 19: { sha: "f19ad20", age: "2m", by: "anya" } } }
+          : { states: d20([7]), step: "14h", named: { 19: { sha: "c41e7d9", age: "41m", by: "anya" } } };
     return {
       org: "own", repo: "AndresL230/trov",
       envs: [{ name: "Production", branch: "main" }],
@@ -696,8 +696,8 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
       strip,
       ci: [failed ? ["Production", "fail", 9, 2, "e07b3a2"] : tr ? ["Production", "running", null, null, "f19ad20"] : ["Production", "pass", 9, 0, "c41e7d9"]],
       previews: [
-        { pr: 318, title: "Repo screen: apps and targets", branch: "repo-apps", by: "andres", state: "live", age: "40m", url: "repo-apps.trov.workers.dev" },
-        { pr: 316, title: "Usage: Railway poller", branch: "railway-poller", by: "jose-a", state: "failed", age: tr ? "3d" : "3h", streak: tr ? { count: 4, since: "3d" } : undefined },
+        { pr: 318, title: "Repo screen: apps and targets", branch: "repo-apps", by: "anya", state: "live", age: "40m", url: "repo-apps.trov.workers.dev" },
+        { pr: 316, title: "Usage: Railway poller", branch: "railway-poller", by: "joel-a", state: "failed", age: tr ? "3d" : "3h", streak: tr ? { count: 4, since: "3d" } : undefined },
       ],
       notShippedByApp: failed ? { trov: [1, "12m", [signals]] } : tr ? { trov: [2, "30m", [signals]] } : {},
       attention: failed ? [{ kind: "failed", app: "trov", env: "production", refs: { failedSha: "e07b3a2", sha: "c41e7d9", since: at("12m"), provider: "cloudflare", reason: "Build failed in Workers Builds: tsc found 2 errors" } }]
@@ -719,7 +719,7 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
     previews: [
       { pr: 88, title: "Pricing page: annual toggle", branch: "pricing-annual", by: "ana-r", state: "live", age: "20m", url: "deploy-preview-88--acme-site.netlify.app" },
       { pr: 87, title: "Blog: RSS feed", branch: "blog-rss", by: "tom-h", state: "live", age: "2h", url: "deploy-preview-87--acme-site.netlify.app" },
-      { pr: 86, title: "Launch hero copy", branch: "hero-copy", by: "meilin", state: "building", age: "1m" },
+      { pr: 86, title: "Launch hero copy", branch: "hero-copy", by: "melina", state: "building", age: "1m" },
       { pr: 85, title: "Footer links on mobile", branch: "fix-footer", by: "dev-raj", state: "live", age: "5h", url: "deploy-preview-85--acme-site.netlify.app" },
       { pr: 84, title: "Case studies index", branch: "case-studies", by: "ana-r", state: "live", age: "1d", url: "deploy-preview-84--acme-site.netlify.app" },
       { pr: 83, title: "Docs navigation", branch: "docs-nav", by: "kenji-m", state: "failed", age: "1d" },
@@ -783,9 +783,9 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
       ["admin", "apps/admin", "Site", "Vercel", "building", "7c19e5a", "3m", "ana-r", [0], ["live", "live"]],
       ["web", "apps/web", "Site", "Vercel", "live", "0f4d8b2", "2h", "priya-k", [0], ["live", "live", "live", "building"]],
       ["api", "services/api", "Service", "Render", "live", "b83e2c7", "4h", "dev-raj", [0], ["live"]],
-      ["auth", "services/auth", "Service", "Render", "live", "5a0c9d4", "1d", "meilin", [0], []],
-      ["billing", "services/billing", "Service", "Render", "live", "e61f3b8", "3d", "sanaok", [2, "3d"], []],
-      ["notifications", "workers/notifications", "Worker", "Cloudflare", "live", "92d4a7e", "6h", "jose-a", [0], ["live"]],
+      ["auth", "services/auth", "Service", "Render", "live", "5a0c9d4", "1d", "melina", [0], []],
+      ["billing", "services/billing", "Service", "Render", "live", "e61f3b8", "3d", "sanneo", [2, "3d"], []],
+      ["notifications", "workers/notifications", "Worker", "Cloudflare", "live", "92d4a7e", "6h", "joel-a", [0], ["live"]],
       ["media", "workers/media", "Worker", "Cloudflare", "live", "3be8f10", "1d", "kenji-m", [0], []],
       ["docs", "apps/docs", "Site", "Cloudflare Pages", "live", "aa47c62", "5h", "ana-r", [0], ["live"]],
       ["status", "apps/status", "Site", "Netlify", "live", "1c9e0f5", "9d", "tom-h", [0], []],
@@ -822,10 +822,10 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
     const after = v === "after", signals = v === "signals", known = after || signals;
     const S: [string, string][] = [["gateway", "services/gateway"], ["ledger", "services/ledger"], ["notifier", "services/notifier"], ["settle", "jobs/settle"]];
     const seen: Record<string, [string, string, string, string, "building"?][]> = {
-      gateway: [["Production", "6d0b3f9", "1d", "sanaok"], ["Staging", "a24e81c", "3h", "dev-raj"]],
-      ledger: [["Production", "6d0b3f9", "1d", "sanaok"], ["Staging", "a24e81c", "3h", "dev-raj", "building"]],
-      notifier: [["Production", "f13c9a7", "6d", "meilin"], ["Staging", "a24e81c", "3h", "dev-raj"]],
-      settle: [["Production", "6d0b3f9", "1d", "sanaok"], ["Staging", "a24e81c", "3h", "dev-raj"]],
+      gateway: [["Production", "6d0b3f9", "1d", "sanneo"], ["Staging", "a24e81c", "3h", "dev-raj"]],
+      ledger: [["Production", "6d0b3f9", "1d", "sanneo"], ["Staging", "a24e81c", "3h", "dev-raj", "building"]],
+      notifier: [["Production", "f13c9a7", "6d", "melina"], ["Staging", "a24e81c", "3h", "dev-raj"]],
+      settle: [["Production", "6d0b3f9", "1d", "sanneo"], ["Staging", "a24e81c", "3h", "dev-raj"]],
     };
     return {
       org: "acme", repo: "acme/payments",
@@ -856,8 +856,8 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
     targets: [
       { app: "collector", env: "Staging", sha: "4e1a9c7", age: "1h", by: "kenji-m", via: "deploy-collector.yml", url: "collector-staging.fly.dev", ms: 61 },
       { app: "normalizer", env: "Staging", sha: "4e1a9c7", age: "4m", by: "kenji-m", via: "deploy-normalizer.yml", state: "building", prev: { sha: "0b72d3e", age: "1d" } },
-      { app: "collector", env: "Production", sha: "0b72d3e", age: "1d", by: "sanaok", via: "deploy-collector.yml", url: "collector.fly.dev", ms: 58 },
-      { app: "normalizer", env: "Production", sha: "0b72d3e", age: "1d", by: "sanaok", via: "deploy-normalizer.yml", url: "normalizer-prod-4kq.a.run.app", ms: 140 },
+      { app: "collector", env: "Production", sha: "0b72d3e", age: "1d", by: "sanneo", via: "deploy-collector.yml", url: "collector.fly.dev", ms: 58 },
+      { app: "normalizer", env: "Production", sha: "0b72d3e", age: "1d", by: "sanneo", via: "deploy-normalizer.yml", url: "normalizer-prod-4kq.a.run.app", ms: 140 },
     ],
     ci: [["Staging", "running", null, null, "4e1a9c7", ["deploy-normalizer.yml"]], ["Production", "pass", 7, 0, "0b72d3e"]],
     drift: [{ from: "main", to: "production", ahead: 3, groups: [
@@ -871,14 +871,14 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
     org: "acme", repo: "acme/ui-kit",
     envs: [], apps: [{ name: "ui-kit", folder: "/", kind: "Package", prs: 6 }], targets: [],
     release: {
-      tag: "v2.4.0", at: at("9d"), by: "meilin",
+      tag: "v2.4.0", at: at("9d"), by: "melina",
       notes: "Select gains async options and a loading state. Tooltip waits 300 ms before opening. Fixes focus return in Dialog when it closes from Escape.",
       since: { commits: 18, prs: 5 },
       waiting: [
         { pr: 231, title: "feat: DatePicker range mode", by: "ana-r", mergedAt: at("2d"), feature: true },
         { pr: 228, title: "feat: Toast stacking and swipe to dismiss", by: "tom-h", mergedAt: at("4d"), feature: true },
         { pr: 230, title: "fix: Menu keeps scroll position on reopen", by: "dev-raj", mergedAt: at("3d"), feature: false },
-        { pr: 227, title: "docs: theming guide", by: "meilin", mergedAt: at("6d"), feature: false },
+        { pr: 227, title: "docs: theming guide", by: "melina", mergedAt: at("6d"), feature: false },
         { pr: 226, title: "chore: bump Storybook 9.1", by: "kenji-m", mergedAt: at("8d"), feature: false },
       ],
       cadence: [{ tag: "v2.1.0", at: at("91d") }, { tag: "v2.2.0", at: at("70d") }, { tag: "v2.3.0", at: at("56d") }, { tag: "v2.3.1", at: at("35d") }, { tag: "v2.3.2", at: at("23d") }],
@@ -892,17 +892,17 @@ const SC: Record<Exclude<ScenarioKey, "N">, (v: string, at: At) => Scenario> = {
     apps: [{ name: "core", folder: "/", kind: "Service", host: "Render", prs: 5 }],
     targets: [
       { app: "core", env: "Dev", sha: "7aa3c90", age: "18m", by: "dev-raj", url: "core-dev.onrender.com", ms: 120 },
-      { app: "core", env: "Staging", sha: "2f6e14b", age: "1d", by: "meilin", url: "core-staging.onrender.com", ms: 104 },
-      { app: "core", env: "Production", sha: "c90b5d2", age: "8d", by: "sanaok", url: "core.acme.com", ms: 97 },
+      { app: "core", env: "Staging", sha: "2f6e14b", age: "1d", by: "melina", url: "core-staging.onrender.com", ms: 104 },
+      { app: "core", env: "Production", sha: "c90b5d2", age: "8d", by: "sanneo", url: "core.acme.com", ms: 97 },
     ],
     ci: [["Dev", "fail", 11, 1, "7aa3c90", ["integration: outbox relay"]], ["Staging", "pass", 11, 0, "2f6e14b"], ["Production", "pass", 11, 0, "c90b5d2"]],
     drift: [
       { from: "develop", to: "main", ahead: 6, groups: [
         { pr: 305, title: "Batch writes in the outbox relay", by: ["dev-raj"], merged: "18m", commits: [["7aa3c90", "Batch outbox writes", "18m"], ["31be7c2", "Outbox relay metrics", "1h"]] },
-        { pr: 303, title: "Retry policy per queue", by: ["jose-a"], merged: "1d", commits: [["e0d1f48", "Retry policy per queue", "1d"], ["b5c2a91", "Default retry policy", "1d"], ["44f7e0d", "Docs: retry policy", "1d"], ["0c3b6aa", "Test: retry backoff", "1d"]] },
+        { pr: 303, title: "Retry policy per queue", by: ["joel-a"], merged: "1d", commits: [["e0d1f48", "Retry policy per queue", "1d"], ["b5c2a91", "Default retry policy", "1d"], ["44f7e0d", "Docs: retry policy", "1d"], ["0c3b6aa", "Test: retry backoff", "1d"]] },
       ] },
       { from: "main", to: "release", ahead: 14, groups: [
-        { pr: 298, title: "Tenant export endpoint", by: ["meilin"], merged: "1d", commits: [["2f6e14b", "Tenant export endpoint", "1d"]] },
+        { pr: 298, title: "Tenant export endpoint", by: ["melina"], merged: "1d", commits: [["2f6e14b", "Tenant export endpoint", "1d"]] },
         // The design's "+ 6 PRs — 13 more commits since c90b5d2": the rest of the step, not returned commit by commit.
         { pr: null, title: "13 more commits since c90b5d2", by: [], merged: null, commits: [], more: 13 },
       ] },

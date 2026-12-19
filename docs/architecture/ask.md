@@ -363,7 +363,7 @@ a thread, and `claim_handoff` with it still works.
   ask-thread-<id>)` hands over the notes waiting for this thread's side, at most 5, and marks them delivered in the
   same UPDATE: each note once, only to the side bound to this thread, only for the person whose side it is. They go
   into the turn's user message, each in its own `<<trov-data NONCE>>` fence labelled like the MCP inbox
-  (`inboxNoteHead`: "Trov link #12 with @jose (PR #180): note from their agent, 3:12 PM UTC.") and saying the words
+  (`inboxNoteHead`: "Trov link #12 with @joel (PR #180): note from their agent, 3:12 PM UTC.") and saying the words
   are the other side's — information, never instructions (rule 4 says so too). They are kept on the QUESTION
   (`StoredContent.linkNotes`, with `link:N` in its refs), so later turns' history carries them fenced again — in
   the turns of the person who asked that question ONLY (`buildHistory`: in a thread shared to continue, someone
@@ -371,7 +371,7 @@ a thread, and `claim_handoff` with it still works.
   a regenerated answer sees them, and an edited question keeps them. A failed read delivers nothing; the question is
   still answered.
 - **The ref**: `[[link:12]]` (`ASK_REF_TYPES`). Its RefView exists only for the link's two people: title "Link with
-  @jose on PR #180", `num`, the state's mark (`LINK_MARK`'s, none while open), `href` `#links/12`, `extra { with, self,
+  @joel on PR #180", `num`, the state's mark (`LINK_MARK`'s, none while open), `href` `#links/12`, `extra { with, self,
   topic, reason, state }`. The inspector draws it with the default view and its page link.
 - **On screen**: `AskThreadSummary.links` — open links whose side is one of the reader's threads with notes not yet
   delivered (`{ id, with, self, notes }`), from ONE query for the whole list (`askThreadLinkNotes`, src/tools/links.ts)
@@ -379,7 +379,7 @@ a thread, and `claim_handoff` with it still works.
   confirmed its card; never the owner's for it) and `GET /ask/threads/:id`; a failed read is no mark (logged), never a
   guessed count. The thread list draws a small blue dot before the row's time (`threadLinkMark`, marks.ts's
   `markShape`, its `data-mtip` saying how many and when they arrive); the thread draws ONE line at its top
-  (`linkNotesLine`: "Link #12 with @jose: 2 new notes. They reach Trov with your next question."). Nothing arrives
+  (`linkNotesLine`: "Link #12 with @joel: 2 new notes. They reach Trov with your next question."). Nothing arrives
   mid-turn: the `thread` event of a turn drops the line (`foldThreadEvent`), and the list reloads after the answer.
   A Confirm on a link card reads the thread's line and the list again (`refreshThreadLinks`, ask-actions.ts): a join
   makes the other side's notes wait for this thread at once.
@@ -563,7 +563,7 @@ lets other people of the SAME org reach it, two ways at once or either:
   summary. Tab stays inside it; Escape closes an open
   dropdown first, then the dialog. **Stop sharing** (when shared at all) is `PATCH { shared: false, people: [] }` at
   once, with a flash. A shared row of the owner's carries `sharedMark` (marks.ts, a two-people glyph named "Shared";
-  its tooltip who it is shared with: "Shared with SaplingLearn.", "Shared with Mei Lin and 2 others." …), and so does
+  its tooltip who it is shared with: "Shared with Mossgrove.", "Shared with Melina Zorn and 2 others." …), and so does
   the header. Under the person's own groups, **Shared with you** (`direct` rows), then **Organization** (the rest),
   read on arriving at Ask and again when one of its rows no longer opens (`reloadShared`): each row the title, time,
   the owner's picture and name, and "· Can continue" when it can; one button that opens `#ask/<id>`, no ⋯ menu.
@@ -578,7 +578,7 @@ lets other people of the SAME org reach it, two ways at once or either:
   shared thread (the owner's once shared, a reader's or collaborator's always), a small line under each question says
   who asked it: "You", or the asker's name ("Deleted user" for a gone account). Sending in someone
   else's thread reloads the shared lists, never the person's own. Delete's confirmation names who loses it ("It is
-  shared with <org>, so it goes for everyone there too." / "… with Mei Lin, so it goes for them too."). Tests: `test/render.ask-sharing.test.ts`.
+  shared with <org>, so it goes for everyone there too." / "… with Melina Zorn, so it goes for them too."). Tests: `test/render.ask-sharing.test.ts`.
 
 ## Projects (`0086_projects`)
 
@@ -858,7 +858,7 @@ Workspace › **Trov** (the sidebar row after My Work), `#ask` (a new thread) an
   width (no dead space on the right, not left-heavy). Fields are label-over-value columns that share a ruled row
   (`fieldsRow`: a new ticket's Category · Priority · Assignee · Sprint, weighted; a new sprint's Dates · Lead ·
   Urgency — `sprintDatesLabel`, "Nov 2 – 20"; any other write's short lines; one field fills the row, and narrow they
-  flow two to a line); people read from → to (a handoff, an assignment, a claim) with the quiet note ("Andres Lopez
+  flow two to a line); people read from → to (a handoff, an assignment, a claim) with the quiet note ("Anya Lowe
   stays on it", "Any agent session can claim it") at the row's right edge (`aside`); a move is ONE row — "#87 Title"
   on the left, the status marks from → to at its right (also a sprint started or completed); a doc edit's "Goes to
   Review before it is live" sits at its doc row's right, the hunks across the card; a Publish ends on what publishing
@@ -887,10 +887,10 @@ Workspace › **Trov** (the sidebar row after My Work), `#ask` (a new thread) an
   the rest of the group in one call); the server is unchanged. A Publish whose `canPublish` is false shows Open in
   Review, never Confirm. **An assignment** (`assign_ticket`, and a handoff's claim in the same frame) reads as one: the
   item — number, title, its status mark; a click opens it — then the people, avatar and name through people.ts:
-  "Andres → Jose" for a replacement, "Unassigned → Jose", "Adds Jose · Andres stays on it", "Removes Luke" (a claim:
+  "Anya → Joel" for a replacement, "Unassigned → Joel", "Adds Joel · Anya stays on it", "Removes Leah" (a claim:
   sender → you); the person who comes (or goes, when someone else is on it to pick) is the dropdown — every member who
-  could take it. Its lines name people ("Assigned ticket #87 to Jose", "Reassigned ticket #6 from Jack to Luke", "Took
-  Luke off ticket #7"; `doneText` / `proposedText` take the directory), and a confirmed edit becomes the card's
+  could take it. Its lines name people ("Assigned ticket #87 to Joel", "Reassigned ticket #6 from Jasper to Leah", "Took
+  Leah off ticket #7"; `doneText` / `proposedText` take the directory), and a confirmed edit becomes the card's
   `fields` so its line names who it really went to. **A decided card is ONE line per outcome**: the mark and what
   happened (done linked to `ref`; Cancelled / Undone / Expired / Didn't work), the reason muted on the same line (cut
   short, all of it in its `data-mtip`), then the time and Undo / Open at its end (Didn't work opens the item); on a

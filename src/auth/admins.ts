@@ -4,7 +4,7 @@
 // grants, so a fresh self-hosted instance gets its operator without any SQL.
 //
 // What matches is what the PROVIDER vouched for at this sign-in, never a Trov handle (anyone picks their handle at
-// onboarding, so `andres` in the list would go to whoever took it first):
+// onboarding, so `anya` in the list would go to whoever took it first):
 //   • a login matches a GitHub sign-in whose login it is (case ignored; a leading `@` is dropped);
 //   • an address matches the sign-in's provider-VERIFIED email (GitHub's primary verified address, Google's
 //     `email_verified` one), case ignored.

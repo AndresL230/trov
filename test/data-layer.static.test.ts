@@ -1,4 +1,4 @@
-// The Phase 3 exit criteria, enforced over the SOURCE TEXT of src/ (canopy-multitenancy.md §4.4).
+// The Phase 3 exit criteria, enforced over the SOURCE TEXT of src/ (docs/history/canopy-multitenancy.md §4.4).
 //
 //   1. D1 is reached only inside src/data/ — no `.prepare(` / `.batch(` / `.exec(` / `D1Database` /
 //      `env.DB` anywhere else. No allowlist.

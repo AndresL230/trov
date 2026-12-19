@@ -1,5 +1,5 @@
 /**
- * Multitenancy Phase 5b — GitHub webhooks are PER ORG (canopy-multitenancy.md §8.5, §10.2 "non-session
+ * Multitenancy Phase 5b — GitHub webhooks are PER ORG (docs/history/canopy-multitenancy.md §8.5, §10.2 "non-session
  * surfaces"). `POST /webhook/github/:hookId` verifies against THAT repo's stored secret and writes into
  * THAT org — the only webhook URL: the old `POST /webhook/github` (no hook id) and the Worker's
  * GITHUB_WEBHOOK_SECRET are gone. Every refusal is checked to have written NOTHING, in any table.

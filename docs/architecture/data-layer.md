@@ -463,6 +463,6 @@ assertion in `test/isolation.*.test.ts`: write through `systemCtx(ORG_B)`, read 
 registered on the app with no entry in `TENANT` / `LEGACY_ONLY` / `PLATFORM` fails the suite. Add the entry — a
 body that would succeed against org A — with the route (and its prefix to `NO_ALIAS` if it has no old-path
 twin). `seedPerson("admin-user")` is the suite's org ADMIN
-(`FIXTURE_ADMIN`); `AndresL230` is SaplingLearn's owner; `seedPerson(h, { email, verified: true })` records the
+(`FIXTURE_ADMIN`); `AnyaL512` is the seed org's (`org_saplinglearn`, named Mossgrove) owner; `seedPerson(h, { email, verified: true })` records the
 address as provider-verified. Role gates: `test/role-gates.http.test.ts`; sign-in: `test/signin.multitenant.test.ts`;
 limits and mail: `test/abuse-limits.test.ts`.

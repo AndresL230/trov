@@ -1,6 +1,6 @@
 /**
  * Multitenancy Phase 2 — what the per-org SCHEMA guarantees on its own, before any query is ported
- * (canopy-multitenancy.md §2): two orgs may hold the same slug / key / singleton, a key is still unique
+ * (docs/history/canopy-multitenancy.md §2): two orgs may hold the same slug / key / singleton, a key is still unique
  * INSIDE an org, the search triggers never touch another org's rows (audit F-1), and display numbers are
  * per org (Q2). Rows are written directly with an explicit org_id — the seed's org_b is the neighbour.
  */

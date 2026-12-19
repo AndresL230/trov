@@ -90,7 +90,7 @@ describe("envCardsBlock — the cards", () => {
     expect([...card(h, "staging").matchAll(/data-part="([^"]+)"/g)].map((m) => m[1])).toEqual(["web/staging", "api/staging"]);
     expect(text(card(h, "staging"))).toContain("Staging from main");
     expect(text(row(h, "web/staging"))).toContain("3e9a1f2 26m ago · by dev-raj · Cloudflare Workers staging.tutor.acme.com ↗ 142 ms");
-    expect(text(row(h, "api/production"))).toContain("b4c21de 2h ago · by jose-a · Railway api.tutor.acme.com ↗ 94 ms");
+    expect(text(row(h, "api/production"))).toContain("b4c21de 2h ago · by joel-a · Railway api.tutor.acme.com ↗ 94 ms");
     expect(text(card(h, "staging"))).toContain("CI on head ✓ All 14 checks passing on 3e9a1f2");
     expect(verdictOf(h, "staging")).toBe("Healthy");
     expect(verdictOf(h, "production")).toBe("Healthy");
@@ -103,7 +103,7 @@ describe("envCardsBlock — the cards", () => {
   it("A out of step: the flag on the app that is behind, and the verdict", () => {
     const h = draw(facts("A", "outOfStep"));
     expect(verdictOf(h, "production")).toBe("Out of step");
-    expect(text(row(h, "api/production"))).toContain("71f0e3a 2d ago · by meilin · Railway 3 commits behind web");
+    expect(text(row(h, "api/production"))).toContain("71f0e3a 2d ago · by melina · Railway 3 commits behind web");
     expect(text(row(h, "web/production"))).not.toContain("behind");
   });
 
@@ -123,15 +123,15 @@ describe("envCardsBlock — the cards", () => {
   it("B failed: the failed sha, its age and reason, and the commit still serving; the failing CI line", () => {
     const h = draw(facts("B", "failed"));
     expect(verdictOf(h, "production")).toBe("Failing");
-    expect(text(row(h, "trov/production"))).toContain("c41e7d9 1d ago · by andres · Cloudflare Workers e07b3a2 failed 12m ago · Build failed in Workers Builds: tsc found 2 errors. c41e7d9 is still serving.");
+    expect(text(row(h, "trov/production"))).toContain("c41e7d9 1d ago · by anya · Cloudflare Workers e07b3a2 failed 12m ago · Build failed in Workers Builds: tsc found 2 errors. c41e7d9 is still serving.");
     expect(text(card(h, "production"))).toContain("CI on head ✕ 2 of 9 checks failing on e07b3a2");
   });
 
   it("B trouble: the rollback line beside the build in flight; a running check set has no total", () => {
     const h = draw(facts("B", "trouble"));
     const r = text(row(h, "trov/production"));
-    expect(r).toContain("f19ad20 2m ago · by andres · Cloudflare Workers Building c41e7d9 is serving until it finishes.");
-    expect(r).toContain("Rolled back from e07b3a2 by andres 8m ago.");
+    expect(r).toContain("f19ad20 2m ago · by anya · Cloudflare Workers Building c41e7d9 is serving until it finishes.");
+    expect(r).toContain("Rolled back from e07b3a2 by anya 8m ago.");
     expect(text(card(h, "production"))).toContain("Checks running on f19ad20");
     expect(card(h, "production")).toContain('class="repo-gdot"');
   });
@@ -156,7 +156,7 @@ describe("envCardsBlock — the cards", () => {
 
   it("G with GitHub signals: deploys read via GitHub; a build with nothing serving says nothing it does not know", () => {
     const h = draw(facts("G", "signals"));
-    expect(text(row(h, "gateway/production"))).toContain("6d0b3f9 1d ago · by sanaok · Railway via GitHub");
+    expect(text(row(h, "gateway/production"))).toContain("6d0b3f9 1d ago · by sanneo · Railway via GitHub");
     const ledger = text(row(h, "ledger/staging"));
     expect(ledger).toContain("a24e81c 3h ago · by dev-raj · Railway via GitHub Building");
     expect(ledger).not.toContain("serving");

@@ -1,6 +1,6 @@
 // The SPA lives at /<slug>/: the Worker answers a GET for /<slug> or /<slug>/ — a valid org slug that
 // is not reserved — with the app shell (web/app.html, asked for at its clean path /app), fetched from
-// the assets binding by name (canopy-multitenancy.md §11), never with a session gate's 401 — and never
+// the assets binding by name (docs/history/canopy-multitenancy.md §11), never with a session gate's 401 — and never
 // indexed. The old /o/<slug>/… redirects there. An address no route answers is the 404 page.
 import { describe, it, expect } from "vitest";
 import { env, createExecutionContext } from "cloudflare:test";

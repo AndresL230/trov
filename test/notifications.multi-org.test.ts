@@ -1,5 +1,5 @@
 /**
- * Multitenancy Phase 5b — the digest cron runs PER ORG (canopy-multitenancy.md §8.4, §10.2): each org
+ * Multitenancy Phase 5b — the digest cron runs PER ORG (docs/history/canopy-multitenancy.md §8.4, §10.2): each org
  * on its own send hour, with its own members and content. A person in two orgs gets one digest per
  * org, each containing only that org's content; the unsubscribe is global. Row assertions only —
  * the bodies are read back from `notification_outbox_bodies` (local delivery).
