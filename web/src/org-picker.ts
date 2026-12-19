@@ -1,4 +1,4 @@
-// Organizations, as a person meets them (canopy-multitenancy.md §5.1, §5.3) — three views over
+// Organizations, as a person meets them (docs/history/canopy-multitenancy.md §5.1, §5.3) — three views over
 // ONE piece of state (`GET /api/orgs` into `state.myOrgs`, read when the menu, the picker or Settings opens;
 // until then the rail shows /auth/me's `me.orgs`):
 //   THE SWITCHER  — in the sidebar's header: the current org's name; its menu lists the person's

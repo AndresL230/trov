@@ -657,7 +657,7 @@ export const RELEASES: Release[] = [
     ],
     ops: [
       "No migration and no new secret. Before deploying, check no organization uses a newly reserved slug: `og`, `404`, `fonts`, `source`, `refunds`.",
-      "One-time in Cloudflare: Always Use HTTPS on, a www → apex redirect, and AI Crawl Control and the managed robots.txt off for the search and assistant crawlers (`HANDOFF.md` › 10).",
+      "One-time in Cloudflare: Always Use HTTPS on, a www → apex redirect, and AI Crawl Control and the managed robots.txt off for the search and assistant crawlers (`docs/deploying.md` › 10).",
       "Stripe dashboard, test and live: set the Terms, Privacy and refund policy URLs, cancel at the end of the period in the Customer Portal, and turn on payment receipts.",
       "After a dependency change, run `node scripts/licenses/notices.mjs` and commit `THIRD-PARTY-NOTICES.txt`.",
     ],

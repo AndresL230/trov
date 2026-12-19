@@ -1,4 +1,4 @@
-// Org settings — the ONE place an org is administered from (canopy-multitenancy.md §5.3,
+// Org settings — the ONE place an org is administered from (docs/history/canopy-multitenancy.md §5.3,
 // §8.7): seven tabs under one screen, `#org[/<tab>]`.
 //   INTEGRATIONS  — the org's credentials (web/src/integrations.ts). Admin+ only.
 //   REPOSITORIES  — connected repos, one primary; an admin opens a repository's Apps from its row

@@ -1,4 +1,4 @@
-// Cross-tenant isolation for the Knowledge modules (canopy-multitenancy.md §10.2): docs, feed, search
+// Cross-tenant isolation for the Knowledge modules (docs/history/canopy-multitenancy.md §10.2): docs, feed, search
 // (FTS and quick search), triage, ADRs / proposals, tickets as reads.ts lists them, and the ingest
 // gate's ledger and dedupe. Content written under one org is invisible and unmodifiable from the
 // other; a write in B neither dedupes against nor touches A's rows.

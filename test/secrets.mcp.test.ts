@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 "Never via MCP" (D14): no MCP path can reach a decrypt. Statically —
+// docs/history/canopy-multitenancy.md §10.5 "Never via MCP" (D14): no MCP path can reach a decrypt. Statically —
 // nothing reachable from src/mcp.ts imports src/data/secrets.ts — and at runtime: a bearer context is
 // refused by `getSecret` whatever its role.
 import { describe, it, expect } from "vitest";

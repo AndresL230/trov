@@ -1,4 +1,4 @@
-# The full suite on every push and pull request (canopy-multitenancy.md §10.4). Hermetic: Vitest runs
+# The full suite on every push and pull request (docs/history/canopy-multitenancy.md §10.4). Hermetic: Vitest runs
 # against a real Miniflare D1 with every network client blanked (vitest.config.ts), so no secrets.
 name: CI
 

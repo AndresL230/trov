@@ -1,4 +1,4 @@
-// Cross-tenant isolation for the library (canopy-multitenancy.md §10.2): artifacts, doc images,
+// Cross-tenant isolation for the library (docs/history/canopy-multitenancy.md §10.2): artifacts, doc images,
 // prompts and handoffs. Every case writes under one org and reads / writes from the other, through
 // the repositories with a context per org and — where a route or a token is the boundary — through
 // the real Worker entry with a member of each org. The rule throughout: a row of the other org is

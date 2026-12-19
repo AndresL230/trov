@@ -1,5 +1,5 @@
 /**
- * Multitenancy Phase 5b — the repo cron is PER ORG (canopy-multitenancy.md §8.3, §10.2).
+ * Multitenancy Phase 5b — the repo cron is PER ORG (docs/history/canopy-multitenancy.md §8.3, §10.2).
  *
  * Two orgs, each with its own repo, its own environment (the SAME key in both, on purpose) and its
  * own stored credentials. Every unit must call its upstream with ITS credential and write only ITS

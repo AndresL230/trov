@@ -1,4 +1,4 @@
-// Sign-in and onboarding once sign-in is tied to no GitHub org (canopy-multitenancy.md §5.1, C-2):
+// Sign-in and onboarding once sign-in is tied to no GitHub org (docs/history/canopy-multitenancy.md §5.1, C-2):
 //   • any GitHub account reaches onboarding; a Google account only with a pending invite for its VERIFIED email
 //     (an `org_invites` row of any live org, or a legacy Mossgrove invite);
 //   • onboarding creates a PERSON, never a membership — except that a legacy invite is consumed as a

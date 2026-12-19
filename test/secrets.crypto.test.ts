@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 — the envelope encryption itself (src/data/secrets.ts): round trip,
+// docs/history/canopy-multitenancy.md §10.5 — the envelope encryption itself (src/data/secrets.ts): round trip,
 // IVs, rotation of a secret / the org's data key / the platform key, the moved-ciphertext cases (D19),
 // and who `getSecret` serves.
 import { describe, it, expect } from "vitest";

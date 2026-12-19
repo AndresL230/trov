@@ -1,5 +1,5 @@
 /**
- * Cross-tenant isolation — the work and notification modules (canopy-multitenancy.md §10.2).
+ * Cross-tenant isolation — the work and notification modules (docs/history/canopy-multitenancy.md §10.2).
  * Two orgs (Mossgrove = A, Acme = B) hold tickets, sprints, a plan and notification state; every
  * row written under one is invisible and unmodifiable from the other, a cross-org edge is refused as
  * not-found, and each org numbers its tickets from its own counter.
