@@ -372,7 +372,7 @@ export async function runBackfill(
 
     for (const base of eventsFromDelivery("issues", payload)) {
       const ev = { ...base, provenance: "backfill" as const };
-      const res = await ingestEvent(ctx, platform(env, principalLogin), ev, principalLogin);
+      const res = await ingestEvent(ctx, platform(env, principalLogin), ev, principalLogin, undefined, repo);
       if (res.outcome === "written") {
         captured++;
         d.capturedIssues++;
@@ -386,8 +386,8 @@ export async function runBackfill(
 
       const existing = await first<IssueSummaryRow>(
         ctx,
-        `SELECT model, title FROM issue_summaries WHERE org_id = ? AND issue_number = ?`,
-        ctx.orgId, issue.number
+        `SELECT model, title FROM issue_summaries WHERE org_id = ? AND repo = ? AND issue_number = ?`,
+        ctx.orgId, repo, issue.number
       );
       const alreadySummarized = existing !== null && existing.model !== "excerpt" && existing.title !== null;
       if (alreadySummarized) {
@@ -403,7 +403,7 @@ export async function runBackfill(
       if (!issueSummarizer) {
         // The org's AI switch off: nothing written (the item stays pending for a sync once it is on).
         if (existing === null && !(opts?.issueSummarizer === undefined && sums.switchedOff())) {
-          await storeIssueSummary(ctx, null, { issue_number: issue.number, title: issue.title, body: issue.body ?? "" });
+          await storeIssueSummary(ctx, null, { issue_number: issue.number, title: issue.title, body: issue.body ?? "" }, repo);
           await skip("issue", opts?.issueSummarizer !== undefined);
         }
         continue;
@@ -420,7 +420,7 @@ export async function runBackfill(
         issue_number: issue.number,
         title: issue.title,
         body: issue.body ?? "",
-      });
+      }, repo);
       summarized++;
       // storeIssueSummary can still fall back to excerpt if the AI call failed —
       // only count it toward "done" if it actually got a real, structured summary.
@@ -438,7 +438,7 @@ export async function runBackfill(
     const payload = prClosedDelivery(pr);
     for (const base of eventsFromDelivery("pull_request", payload)) {
       const ev = { ...base, provenance: "backfill" as const };
-      const res = await ingestEvent(ctx, platform(env, principalLogin), ev, principalLogin);
+      const res = await ingestEvent(ctx, platform(env, principalLogin), ev, principalLogin, undefined, repo);
       if (res.outcome === "written") {
         captured++;
         d.capturedPrs++;
@@ -451,8 +451,8 @@ export async function runBackfill(
       // excerpt summary, not just brand-new ones.
       const existing = await first<PrSummaryRow>(
         ctx,
-        `SELECT model, title FROM pr_summaries WHERE org_id = ? AND semantic_key = ?`,
-        ctx.orgId, ev.semantic_key
+        `SELECT model, title FROM pr_summaries WHERE org_id = ? AND repo = ? AND semantic_key = ?`,
+        ctx.orgId, repo, ev.semantic_key
       );
       // "Done" = a real (non-excerpt) summary that is ALSO structured — title
       // doubles as the structured-generation marker (0018), so prose-era rows
@@ -468,7 +468,7 @@ export async function runBackfill(
       const summarizer = prSummarizer();
       if (!summarizer) {
         if (existing === null && !(opts?.summarizer === undefined && sums.switchedOff())) {
-          await storePrSummary(ctx, null, { semantic_key: ev.semantic_key, pr_number: parsed.pr.number, title: parsed.pr.title, body: parsed.pr.body ?? "" });
+          await storePrSummary(ctx, null, { semantic_key: ev.semantic_key, pr_number: parsed.pr.number, title: parsed.pr.title, body: parsed.pr.body ?? "" }, repo);
           await skip("pr", opts?.summarizer !== undefined);
         }
         continue;
@@ -484,7 +484,7 @@ export async function runBackfill(
         pr_number: parsed.pr.number,
         title: parsed.pr.title,
         body: parsed.pr.body ?? "",
-      });
+      }, repo);
       summarized++;
       // storePrSummary can still fall back to excerpt if the AI call failed —
       // only count it toward "done" if it actually got a real, structured summary.

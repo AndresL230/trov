@@ -47,6 +47,29 @@ export async function orgPrimaryRepo(ctx: TenantContext): Promise<{ id: string; 
   return row ? { id: row.id, repo: row.repo_full_name } : null;
 }
 
+/**
+ * The repository a CAPTURED row (`events`, `pr_summaries`, `issue_summaries`, `repo_events`) is filed under, which
+ * every repo-scoped reader (the weekly digest, session digests, repo state, the brief) filters on. `given` is the
+ * caller's: the verified delivery's repo as the org spells it in `org_repos` (the webhook's and the App's
+ * `DeliveryScope.repo`, Sync's and reconcile's primary). Without one, the org's primary repo. The org's own
+ * spelling, never the payload's: a redelivery must key the same, and the readers compare with `=`.
+ *
+ * null only for an org with NO repository, which no capture path reaches (the hook, the App, Sync and reconcile
+ * all start from a repo row). The writers then leave the column to its schema default, the one place it is still
+ * read; nothing else may depend on that default (it names the old seed org's repo, migrations/0042).
+ */
+export async function captureRepo(ctx: TenantContext, given?: string | null): Promise<string | null> {
+  if (given) return given;
+  return (await orgPrimaryRepo(ctx))?.repo ?? null;
+}
+
+/** The `repo` column's pieces for a captured row's statement, from `captureRepo`: `col` / `ph` go before the next
+ *  column and placeholder of an INSERT, `where` after an `org_id = ?` (trailing space included), `params` bind in
+ *  that place. With no repo all three are empty and the column keeps its schema default. */
+export function repoColumn(repo: string | null): { col: string; ph: string; where: string; params: string[] } {
+  return repo === null ? { col: "", ph: "", where: "", params: [] } : { col: "repo, ", ph: "?, ", where: "AND repo = ? ", params: [repo] };
+}
+
 /** The org's repositories, the primary first — what `GET /repo/dashboard?repo=` and MCP `get_repo_dashboard`'s
  *  `repo` are checked against. */
 export async function orgRepoNames(ctx: TenantContext): Promise<string[]> {
