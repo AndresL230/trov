@@ -6,12 +6,16 @@ export const DEFAULT_SOURCE_REPO: string;
 export const FREE_PLAN_CRON_BUDGET: string;
 export const PLACEHOLDER: string;
 export const USAGE: string;
+export const DEFAULT_INSTANCE: string;
+export const RESERVED: { readonly worker: readonly string[]; readonly database: readonly string[]; readonly bucket: readonly string[]; readonly databaseId: readonly string[] };
+export function instanceNames(instance: string): { name: string; dbName: string; bucket: string };
+export function reservedNameErrors(n: { name?: string; dbName?: string; bucket?: string }): string[];
 
 export interface SetupOptions {
   name?: string; origin?: string; signIn?: string; admin?: string; signupAllow?: string; accountId?: string;
   dbName?: string; bucket?: string; location?: string; sourceRepo?: string; legalEntity?: string;
   githubClientId?: string; googleClientId?: string;
-  freePlan?: boolean; skipOauth?: boolean; yes?: boolean; help?: boolean;
+  freePlan?: boolean; skipOauth?: boolean; useExisting?: boolean; yes?: boolean; help?: boolean;
 }
 export function parseArgs(argv: string[]): { command: "setup" | "upgrade"; opts: SetupOptions; errors: string[] };
 export function isWorkerName(s: string): boolean;
@@ -36,14 +40,20 @@ export function buildEnvFromToml(text: string, signIn?: string[]): Record<string
 
 export function parseD1CreateId(out: string): string | null;
 export function findD1Id(json: string, name: string): string | null;
+export function parseD1List(json: string): { name: string; id: string | null }[] | null;
 export function parseDeployUrl(out: string): string | null;
-export function parseSecretNames(json: string): string[];
+export function parseSecretNames(json: string): string[] | null;
 export function parseWhoami(json: string): { email: string | null; accounts: { id: string; name: string }[] } | null;
 export function callbackUrls(origin: string): { github: string; google: string };
 
 export class SetupError extends Error {}
 
 export interface CommandResult { code: number; stdout: string; stderr: string }
+export function wranglerErrorCode(r: CommandResult): number | null;
+export const WORKER_NOT_FOUND: number;
+export const BUCKET_NOT_FOUND: number;
+export function workerExists(r: CommandResult): boolean | null;
+export function bucketExists(r: CommandResult, name: string): boolean | null;
 export interface SetupDeps {
   wrangler(args: string[], o?: { input?: string; env?: Record<string, string> }): Promise<CommandResult>;
   run(cmd: string, args: string[], o?: { env?: Record<string, string> }): Promise<CommandResult>;

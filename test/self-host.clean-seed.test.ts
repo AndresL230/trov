@@ -82,6 +82,12 @@ describe("scripts/self-host/clean-seed.sql", () => {
     expect(await q(`PRAGMA foreign_key_check`)).toEqual([]);
   });
 
+  it("its header command names the self-host config, and warns what leaving it out targets", () => {
+    expect(cleanSeed).toMatch(/^-- {3}pnpm exec wrangler d1 execute DB --remote --file scripts\/self-host\/clean-seed\.sql -c wrangler\.self-host\.toml$/m);
+    expect(cleanSeed).toMatch(/ALWAYS pass `-c wrangler\.self-host\.toml`[\s\S]*PRODUCTION's database/);
+    expect(STATEMENTS[0]).toContain("NOT EXISTS (SELECT 1 FROM identities)");
+  });
+
   it("is a no-op when run again", async () => {
     await clean();
     await clean();
@@ -95,6 +101,11 @@ describe("scripts/self-host/clean-seed.sql", () => {
     ]],
     ["a doc and no member", [
       `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by, space, owner) VALUES ('org_saplinglearn', 'd', 'reference', 'D', 'b', 1, 't', 'x', 'engineering', 'x')`,
+    ]],
+    // Untouched itself, but someone has signed in to this database: never a fresh install.
+    ["nothing of its own, on a database someone has signed in to", [
+      `INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('visitor', 'Visitor', 'moss', 't', 't')`,
+      `INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('github', 'visitor', 'visitor', 'visitor', 't', 't')`,
     ]],
   ])("leaves an org with %s exactly as it is", async (_label, setup) => {
     await db().batch(setup.map((s) => db().prepare(s)));

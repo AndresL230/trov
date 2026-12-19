@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import EXAMPLE from "../wrangler.example.toml?raw";
 import PROD from "../wrangler.toml?raw";
 import {
-  CLEAN_SEED_SQL, SELF_HOST_TOML, buildEnvFromToml, findD1Id, normalizeOrigin, parseArgs, parseD1CreateId, parseDeployUrl,
-  parseProviders, parseWhoami, readTomlString, renderToml, runSetup, runUpgrade, setSandboxBinding, setTomlString,
+  CLEAN_SEED_SQL, DEFAULT_INSTANCE, RESERVED, SELF_HOST_TOML, buildEnvFromToml, findD1Id, instanceNames, normalizeOrigin, parseArgs,
+  parseD1CreateId, parseDeployUrl, parseProviders, parseSecretNames, parseWhoami, readTomlString, renderToml, reservedNameErrors,
+  runSetup, runUpgrade, setSandboxBinding, setTomlString,
   type CommandResult, type SetupDeps,
 } from "../scripts/setup/core.mjs";
 
@@ -64,8 +65,8 @@ describe("parseArgs", () => {
 describe("renderToml", () => {
   it("fills the template and leaves the rest of it alone", () => {
     const out = renderToml(EXAMPLE, {
-      name: "team-trov", accountId: "abc123", origin: "https://trov.example.com", dbName: "trov", databaseId: DB_ID,
-      bucket: "trov-artifacts", selfHosted: true, admins: "octocat", signupAllow: "@example.com", cronBudget: "45",
+      name: "team-trov", accountId: "abc123", origin: "https://trov.example.com", dbName: "trov-selfhost", databaseId: DB_ID,
+      bucket: "trov-selfhost-artifacts", selfHosted: true, admins: "octocat", signupAllow: "@example.com", cronBudget: "45",
     });
     expect(out).toMatch(/^name = "team-trov"\naccount_id = "abc123"$/m);
     expect(readTomlString(out, "database_id")).toBe(DB_ID);
@@ -129,34 +130,74 @@ interface Fake {
   builds: Record<string, string>[];
   files: Map<string, string>;
   logs: string[];
+  prompts: string[];
 }
 
-function fake(o: { dbExists?: boolean; secrets?: string[]; cleanSeed?: boolean; files?: Record<string, string>; env?: Record<string, string>; secretListFails?: string } = {}): Fake {
+type Res = CommandResult;
+interface FakeOpts {
+  /** D1 databases already on the account. */
+  dbs?: { name: string; uuid: string }[];
+  /** R2 buckets already on the account. */
+  buckets?: string[];
+  /** The Worker exists (deployments list answers a list); its secrets are `secrets`. `workers`: only these names do. */
+  worker?: boolean;
+  workers?: string[];
+  secrets?: string[];
+  /** Overrides the answer of `secret list` (raw), of `deployments list`, of `r2 bucket info`. */
+  secretList?: Res;
+  deployments?: Res;
+  bucketInfo?: Res;
+  accounts?: { id: string; name: string }[];
+  cleanSeed?: boolean;
+  files?: Record<string, string>;
+  env?: Record<string, string>;
+  /** Answers for an interactive run, in order. A question with none left fails the test. */
+  answers?: string[];
+}
+
+const ok = (stdout = ""): Res => ({ code: 0, stdout, stderr: "" });
+const fail = (stderr: string): Res => ({ code: 1, stdout: "", stderr });
+const NO_WORKER = fail("✘ [ERROR] A request to the Cloudflare API failed.\n  This Worker does not exist on your account. [code: 10007]");
+const NO_BUCKET = fail("✘ [ERROR] A request to the Cloudflare API failed.\n  The specified bucket does not exist. [code: 10006]");
+
+function fake(o: FakeOpts = {}): Fake {
   const files = new Map<string, string>([["wrangler.example.toml", EXAMPLE], ...Object.entries(o.files ?? {})]);
   if (o.cleanSeed) files.set(CLEAN_SEED_SQL, "-- clean");
   const calls: Fake["calls"] = [];
   const builds: Fake["builds"] = [];
   const logs: string[] = [];
-  let dbs = o.dbExists ? [{ uuid: DB_ID, name: "trov" }] : [];
-  const ok = (stdout = ""): CommandResult => ({ code: 0, stdout, stderr: "" });
+  const prompts: string[] = [];
+  const answers = [...(o.answers ?? [])];
+  let dbs = [...(o.dbs ?? [])];
+  const buckets = new Set(o.buckets ?? []);
+  const workers = new Set(o.workers ?? []);
+  let worker = Boolean(o.worker);
+  const hasWorker = (args: string[]) => worker || workers.has(args[args.indexOf("--name") + 1] ?? "");
   const deps: SetupDeps = {
     async wrangler(args, opt = {}) {
       calls.push({ args, input: opt.input, env: opt.env });
       const [a, b] = args;
-      if (a === "whoami") return ok(JSON.stringify({ loggedIn: true, email: "op@example.com", accounts: [{ id: "acct1", name: "Ops" }] }));
+      if (a === "whoami") return ok(JSON.stringify({ loggedIn: true, email: "op@example.com", accounts: o.accounts ?? [{ id: "acct1", name: "Ops" }] }));
       if (a === "d1" && b === "list") return ok(JSON.stringify(dbs));
-      if (a === "d1" && b === "create") { dbs = [{ uuid: DB_ID, name: args[2] }]; return ok(`database_id = "${DB_ID}"`); }
-      if (a === "r2") return o.dbExists ? { code: 1, stdout: "", stderr: "The bucket you tried to create already exists, and you own it. [code: 10004]" } : ok();
-      if (a === "secret" && b === "list") return o.secretListFails ? { code: 1, stdout: "", stderr: o.secretListFails } : ok(JSON.stringify((o.secrets ?? []).map((name) => ({ name, type: "secret_text" }))));
+      if (a === "d1" && b === "create") { dbs = [...dbs, { uuid: DB_ID, name: args[2] }]; return ok(`database_id = "${DB_ID}"`); }
+      if (a === "r2" && args[2] === "info") return o.bucketInfo ?? (buckets.has(args[3]) ? ok(JSON.stringify({ name: args[3], created: "t" })) : NO_BUCKET);
+      if (a === "r2" && args[2] === "create") { buckets.add(args[3]); return ok(); }
+      if (a === "deployments") return o.deployments ?? (hasWorker(args) ? ok(JSON.stringify([{ id: "d1", created_on: "t", versions: [] }])) : NO_WORKER);
+      if (a === "secret" && b === "list") return o.secretList ?? (worker ? ok(JSON.stringify((o.secrets ?? []).map((name) => ({ name, type: "secret_text" })))) : NO_WORKER);
       if (a === "deploy") {
+        worker = true;
         const i = args.indexOf("--secrets-file");
         if (i >= 0) calls[calls.length - 1].input = files.get(args[i + 1]);
-        return ok("Uploaded trov\n  https://trov.ops-team.workers.dev\nCurrent Version ID: 1");
+        return ok("Uploaded trov-selfhost\n  https://trov-selfhost.ops-team.workers.dev\nCurrent Version ID: 1");
       }
       return ok();
     },
     async run(_cmd, _args, opt = {}) { builds.push(opt.env ?? {}); return ok(); },
-    async prompt() { throw new Error("prompted in a --yes run"); },
+    async prompt(q) {
+      prompts.push(q);
+      if (!answers.length) throw new Error(`unexpected question: ${q}`);
+      return answers.shift() as string;
+    },
     readFile: (p) => files.get(p) ?? null,
     writeFile: (p, t) => { files.set(p, t); },
     removeFile: (p) => { files.delete(p); },
@@ -165,23 +206,28 @@ function fake(o: { dbExists?: boolean; secrets?: string[]; cleanSeed?: boolean; 
     env: o.env ?? {},
     log: (l) => { logs.push(l); },
   };
-  return { deps, calls, builds, files, logs };
+  return { deps, calls, builds, files, logs, prompts };
 }
 
 const cmd = (f: Fake) => f.calls.map((c) => c.args.filter((x) => x !== "-c" && x !== SELF_HOST_TOML).join(" "));
+const changed = (f: Fake) => cmd(f).filter((c) => /^(d1 create|d1 migrations|d1 execute|r2 bucket create|deploy( |$)|secret (bulk|put))/.test(c));
+const ORIGIN = "https://trov-selfhost.ops-team.workers.dev";
+/** The config a finished setup of the default instance leaves behind. */
+const FINISHED = renderToml(EXAMPLE, { origin: "https://trov.example.com", databaseId: DB_ID, admins: "octocat", accountId: "acct1" });
 
 describe("runSetup", () => {
-  it("a new instance on workers.dev: creates, migrates, cleans, deploys twice, stores sign-in", async () => {
+  it("a new instance on workers.dev: looks, creates, migrates, cleans, deploys twice, stores sign-in", async () => {
     const f = fake({ cleanSeed: true, env: { GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret" } });
     const r = await runSetup({ yes: true, signIn: "github", admin: "octocat" }, f.deps);
     expect(cmd(f)).toEqual([
       "whoami --json",
       "d1 list --json",
-      "d1 create trov --binding DB",
-      "r2 bucket create trov-artifacts",
+      "r2 bucket info trov-selfhost-artifacts --json",
+      "deployments list --json --name trov-selfhost",
+      "d1 create trov-selfhost --binding DB",
+      "r2 bucket create trov-selfhost-artifacts",
       "d1 migrations apply DB --remote",
       `d1 execute DB --remote --file ${CLEAN_SEED_SQL}`,
-      "secret list --format json",
       "deploy --secrets-file .self-host-secrets.json",
       "deploy",
       "secret bulk",
@@ -191,42 +237,60 @@ describe("runSetup", () => {
       expect(c.args.slice(-2)).toEqual(["-c", SELF_HOST_TOML]);
       expect(c.env?.CLOUDFLARE_ACCOUNT_ID).toBe("acct1");
     }
-    expect(JSON.parse(f.calls[7].input ?? "{}")).toEqual({ COOKIE_SECRET: "hex-32", TROV_KEK: "base64-32" });
+    expect(JSON.parse(f.calls[8].input ?? "{}")).toEqual({ COOKIE_SECRET: "hex-32", TROV_KEK: "base64-32" });
     expect(f.files.has(".self-host-secrets.json")).toBe(false);
-    expect(JSON.parse(f.calls[9].input ?? "{}")).toEqual({ GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret" });
+    expect(JSON.parse(f.calls[10].input ?? "{}")).toEqual({ GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret" });
     const toml = f.files.get(SELF_HOST_TOML) ?? "";
-    expect(readTomlString(toml, "PUBLIC_ORIGIN")).toBe("https://trov.ops-team.workers.dev");
+    expect(toml).toMatch(/^name = "trov-selfhost"$/m);
+    expect(readTomlString(toml, "database_name")).toBe("trov-selfhost");
+    expect(readTomlString(toml, "bucket_name")).toBe("trov-selfhost-artifacts");
+    expect(readTomlString(toml, "PUBLIC_ORIGIN")).toBe(ORIGIN);
     expect(readTomlString(toml, "database_id")).toBe(DB_ID);
     expect(readTomlString(toml, "TROV_ADMINS")).toBe("octocat");
     expect(toml).toMatch(/^account_id = "acct1"$/m);
     // The first build knew no origin; the second builds it in.
-    expect(f.builds.map((b) => b.TROV_PUBLIC_ORIGIN)).toEqual([undefined, "https://trov.ops-team.workers.dev"]);
+    expect(f.builds.map((b) => b.TROV_PUBLIC_ORIGIN)).toEqual([undefined, ORIGIN]);
     expect(f.builds[1]).toMatchObject({ TROV_SELF_HOSTED: "true", TROV_SIGN_IN: "github" });
-    expect(r).toMatchObject({ origin: "https://trov.ops-team.workers.dev", createdDb: true, generated: ["COOKIE_SECRET", "TROV_KEK"], todo: [] });
-    expect(f.logs.join("\n")).toContain("https://trov.ops-team.workers.dev/auth/callback");
-    expect(f.logs.join("\n")).toContain("TROV_KEK=base64-32");
+    expect(r).toMatchObject({ origin: ORIGIN, createdDb: true, generated: ["COOKIE_SECRET", "TROV_KEK"], todo: [] });
+    const out = f.logs.join("\n");
+    expect(out).toContain(`${ORIGIN}/auth/callback`);
+    expect(out).toContain("TROV_KEK=base64-32");
+    expect(out).toMatch(/account +Ops \(acct1\)\n.*worker +trov-selfhost \(new\)\n.*database +trov-selfhost \(new\)\n.*bucket +trov-selfhost-artifacts \(new\)/);
   });
 
-  it("a re-run: reuses the database, skips the clean seed, never replaces a secret", async () => {
-    const existing = renderToml(EXAMPLE, { origin: "https://trov.example.com", databaseId: DB_ID, admins: "octocat" });
-    const f = fake({ dbExists: true, cleanSeed: true, secrets: ["COOKIE_SECRET", "TROV_KEK", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"], files: { [SELF_HOST_TOML]: existing } });
+  it("derives every name from --name", async () => {
+    const f = fake();
+    await runSetup({ yes: true, name: "acme-trov", signIn: "github", origin: "https://trov.example.com", skipOauth: true }, f.deps);
+    expect(cmd(f)).toContain("d1 create acme-trov --binding DB");
+    expect(cmd(f)).toContain("r2 bucket create acme-trov-artifacts");
+    expect(cmd(f)).toContain("deployments list --json --name acme-trov");
+    expect(f.files.get(SELF_HOST_TOML)).toMatch(/^name = "acme-trov"$/m);
+  });
+
+  it("a re-run: reuses its own database, bucket and Worker, skips the clean seed, never replaces a secret", async () => {
+    const f = fake({
+      dbs: [{ uuid: DB_ID, name: "trov-selfhost" }], buckets: ["trov-selfhost-artifacts"], worker: true, cleanSeed: true,
+      secrets: ["COOKIE_SECRET", "TROV_KEK", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"], files: { [SELF_HOST_TOML]: FINISHED },
+    });
     const r = await runSetup({ yes: true, signIn: "github", admin: "octocat" }, f.deps);
-    expect(cmd(f)).not.toContain("d1 create trov --binding DB");
+    expect(cmd(f)).not.toContain("d1 create trov-selfhost --binding DB");
+    expect(cmd(f).some((c) => c.startsWith("r2 bucket create"))).toBe(false);
     expect(cmd(f).some((c) => c.includes("execute"))).toBe(false);
-    expect(cmd(f).filter((c) => c.startsWith("deploy"))).toEqual(["deploy"]); // one deploy, no secrets file
+    expect(cmd(f)).toContain("secret list --format json");
+    expect(cmd(f).filter((c) => /^deploy( |$)/.test(c))).toEqual(["deploy"]); // one deploy, no secrets file
     expect(cmd(f)).not.toContain("secret bulk");
     expect(r).toMatchObject({ origin: "https://trov.example.com", createdDb: false, generated: [], todo: [] });
     expect(f.files.get(SELF_HOST_TOML)).toMatch(/^routes = \[\{ pattern = "trov\.example\.com"/m);
   });
 
   it("stops rather than guess when the Worker's secrets cannot be read", async () => {
-    const f = fake({ secretListFails: "Authentication error [code: 10000]" });
-    await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, f.deps)).rejects.toThrow(/none were changed/);
-    expect(cmd(f).some((c) => c.startsWith("deploy"))).toBe(false);
+    const f = fake({ worker: true, secretList: fail("Authentication error [code: 10000]") });
+    await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com", useExisting: true }, f.deps)).rejects.toThrow(/changed none/);
+    expect(changed(f)).toEqual([]);
   });
 
   it("without sign-in credentials, says which secrets are left to set", async () => {
-    const f = fake({ secretListFails: "This Worker does not exist on your account. [code: 10007]" });
+    const f = fake();
     const r = await runSetup({ yes: true, signIn: "both", origin: "https://trov.example.com" }, f.deps);
     expect(r.todo).toEqual(["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]);
     expect(r.generated).toEqual(["COOKIE_SECRET", "TROV_KEK"]);
@@ -239,14 +303,238 @@ describe("runSetup", () => {
     f.deps.wrangler = async () => ({ code: 1, stdout: '{"loggedIn":false}', stderr: "" });
     await expect(runSetup({ yes: true }, f.deps)).rejects.toThrow(/wrangler login/);
   });
+
+  it("asks, shows the summary and waits for a yes in an interactive run", async () => {
+    const f = fake({ answers: ["", "", "github", "octocat", "", "y"] }); // name, origin, sign-in, admin, sign-up, go ahead
+    const r = await runSetup({ skipOauth: true }, f.deps);
+    expect(f.prompts[0]).toMatch(/^Instance name/);
+    expect(f.prompts.at(-1)).toBe("Go ahead? (y/N)");
+    expect(r.createdDb).toBe(true);
+    const n = fake({ answers: ["", "", "github", "octocat", "", "n"] });
+    await expect(runSetup({ skipOauth: true }, n.deps)).rejects.toThrow(/Nothing was created or deployed/);
+    expect(changed(n)).toEqual([]);
+  });
 });
 
 describe("runUpgrade", () => {
   it("migrates, builds and deploys from the existing config, touching no secret", async () => {
     const existing = renderToml(EXAMPLE, { origin: "https://trov.example.com", databaseId: DB_ID });
-    const f = fake({ secrets: ["COOKIE_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], files: { [SELF_HOST_TOML]: existing } });
+    const f = fake({ worker: true, secrets: ["COOKIE_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], files: { [SELF_HOST_TOML]: existing } });
     await runUpgrade({}, f.deps);
-    expect(cmd(f)).toEqual(["d1 migrations apply DB --remote", "secret list --format json", "deploy"]);
+    expect(cmd(f)).toEqual(["secret list --format json", "d1 migrations apply DB --remote", "deploy"]);
     expect(f.builds[0]).toMatchObject({ TROV_PUBLIC_ORIGIN: "https://trov.example.com", TROV_SIGN_IN: "google" });
+  });
+});
+
+// ── regressions: the review's repro scripts (collide.mjs, kek.mjs), ported ────────────────────────────────────────
+
+const PROD_DB_ID = /database_id = "([^"]+)"/.exec(PROD)?.[1] ?? "";
+/** Every name and id wrangler.toml gives trov.dev: the Worker, its `preview` env's Worker, the sandbox it binds,
+ *  each database and each bucket. */
+function prodNames() {
+  const all = (re: RegExp) => [...PROD.matchAll(re)].map((m) => m[1]);
+  const name = /^name = "([^"]+)"/m.exec(PROD)?.[1] ?? "";
+  const envs = all(/^\[env\.([a-z0-9-]+)\]/gm);
+  return {
+    worker: [name, ...envs.map((e) => `${name}-${e}`), ...all(/^service = "([^"]+)"/gm)],
+    database: all(/^database_name = "([^"]+)"/gm),
+    bucket: all(/^bucket_name = "([^"]+)"/gm),
+    databaseId: all(/^database_id = "([^"]+)"/gm),
+  };
+}
+
+describe("never trov.dev's names (review finding 1)", () => {
+  it("RESERVED covers every name and database id in wrangler.toml", () => {
+    const prod = prodNames();
+    expect(prod.worker).toContain("trov");
+    expect(prod.database).toEqual(expect.arrayContaining(["trov", "trov-preview"]));
+    expect(prod.bucket).toEqual(expect.arrayContaining(["trov-artifacts", "trov-preview-artifacts"]));
+    for (const k of ["worker", "database", "bucket", "databaseId"] as const) {
+      for (const n of prod[k]) expect(RESERVED[k], `${k} ${n}`).toContain(n);
+    }
+  });
+
+  it("the defaults are not trov.dev's", () => {
+    expect(DEFAULT_INSTANCE).toBe("trov-selfhost");
+    const d = instanceNames(DEFAULT_INSTANCE);
+    expect(d).toEqual({ name: "trov-selfhost", dbName: "trov-selfhost", bucket: "trov-selfhost-artifacts" });
+    expect(reservedNameErrors(d)).toEqual([]);
+    expect(/^name = "([^"]+)"/m.exec(EXAMPLE)?.[1]).toBe(d.name);
+    expect(readTomlString(EXAMPLE, "database_name")).toBe(d.dbName);
+    expect(readTomlString(EXAMPLE, "bucket_name")).toBe(d.bucket);
+  });
+
+  it("the flags refuse them, with no override", () => {
+    expect(parseArgs(["--name", "trov"]).errors[0]).toMatch(/trov\.dev's own Worker/);
+    expect(parseArgs(["--db-name", "trov-preview"]).errors[0]).toMatch(/trov\.dev's own D1 database/);
+    expect(parseArgs(["--bucket", "trov-artifacts"]).errors[0]).toMatch(/trov\.dev's own R2 bucket/);
+    expect(parseArgs(["--force"]).errors).toEqual(["unknown option --force"]);
+  });
+
+  it.each([
+    ["the Worker", { name: "trov" }],
+    ["the preview Worker", { name: "trov-preview" }],
+    ["the database", { dbName: "trov" }],
+    ["the preview database", { dbName: "trov-preview" }],
+    ["the bucket", { bucket: "trov-artifacts" }],
+    ["the preview bucket", { bucket: "trov-preview-artifacts" }],
+  ])("runSetup refuses %s by name before it looks at the account's resources", async (_l, names) => {
+    const f = fake();
+    await expect(runSetup({ yes: true, useExisting: true, signIn: "github", origin: "https://trov.example.com", ...names }, f.deps)).rejects.toThrow(/trov\.dev's own/);
+    expect(cmd(f)).toEqual(["whoami --json"]);
+  });
+
+  it("a config left by the old defaults (Worker trov) is refused by setup and by upgrade", async () => {
+    const old = renderToml(EXAMPLE, { name: "trov", dbName: "trov", bucket: "trov-artifacts", databaseId: PROD_DB_ID, origin: "https://trov.example.com" });
+    const f = fake({ files: { [SELF_HOST_TOML]: old } });
+    await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, f.deps)).rejects.toThrow(/trov\.dev's own Worker/);
+    expect(cmd(f)).toEqual(["whoami --json"]);
+    const u = fake({ files: { [SELF_HOST_TOML]: old }, worker: true });
+    await expect(runUpgrade({}, u.deps)).rejects.toThrow(/trov\.dev's own resources/);
+    expect(u.calls).toEqual([]);
+    // Even renamed, a config holding production's database id never deploys.
+    const renamed = renderToml(EXAMPLE, { databaseId: PROD_DB_ID, origin: "https://trov.example.com" });
+    const v = fake({ files: { [SELF_HOST_TOML]: renamed }, worker: true });
+    await expect(runUpgrade({}, v.deps)).rejects.toThrow(/database_id is trov\.dev's own/);
+    expect(v.calls).toEqual([]);
+  });
+
+  it("collide.mjs: `-y --skip-oauth` on the account that runs trov.dev leaves trov.dev alone", async () => {
+    const f = fake({
+      accounts: [{ id: "acct-prod", name: "prod" }],
+      dbs: [{ name: "trov", uuid: PROD_DB_ID }], buckets: ["trov-artifacts"], workers: ["trov"],
+      secrets: ["COOKIE_SECRET", "TROV_KEK", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"],
+    });
+    const r = await runSetup({ yes: true, skipOauth: true }, f.deps);
+    const all = cmd(f).join("\n");
+    expect(all).not.toMatch(/--name trov$|--name trov\n|create trov --|create trov-artifacts|secret list/);
+    expect(cmd(f)).toContain("deployments list --json --name trov-selfhost");
+    expect(cmd(f)).toContain("d1 create trov-selfhost --binding DB");
+    const toml = f.files.get(SELF_HOST_TOML) ?? "";
+    expect(toml).toMatch(/^name = "trov-selfhost"$/m);
+    expect(readTomlString(toml, "database_id")).toBe(DB_ID);
+    expect(toml).not.toContain(PROD_DB_ID);
+    expect(r).toMatchObject({ databaseId: DB_ID, createdDb: true });
+  });
+
+  it("a D1 database that exists is not adopted without consent", async () => {
+    const other = "99999999-8888-7777-6666-555555555555";
+    const base = { dbs: [{ name: "trov-selfhost", uuid: other }], cleanSeed: true };
+    // --yes: stops, says what it found, changes nothing, and leaves no database id in the config.
+    const f = fake(base);
+    await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, f.deps)).rejects.toThrow(/--use-existing/);
+    expect(f.logs.join("\n")).toContain(`the D1 database "trov-selfhost" (${other})`);
+    expect(changed(f)).toEqual([]);
+    expect(readTomlString(f.files.get(SELF_HOST_TOML) ?? "", "database_id")).toBe("REPLACE_ME");
+    // A second --yes run is not fooled by the config the first one wrote.
+    const again = fake({ ...base, files: { [SELF_HOST_TOML]: f.files.get(SELF_HOST_TOML) ?? "" } });
+    await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, again.deps)).rejects.toThrow(/--use-existing/);
+    // Interactive: asks, and no is a stop.
+    const no = fake({ ...base, answers: ["n"] });
+    await expect(runSetup({ signIn: "github", origin: "https://trov.example.com", admin: "octocat", signupAllow: "", name: "trov-selfhost" }, no.deps)).rejects.toThrow(/Nothing was created/);
+    expect(no.prompts).toEqual(["Are these this instance's, to use as they are? (y/N)"]);
+    expect(changed(no)).toEqual([]);
+    // With consent (--use-existing): used as it is, and never given the clean seed.
+    const yes = fake(base);
+    const r = await runSetup({ yes: true, useExisting: true, signIn: "github", origin: "https://trov.example.com", skipOauth: true }, yes.deps);
+    expect(r).toMatchObject({ databaseId: other, createdDb: false });
+    expect(cmd(yes).some((c) => c.startsWith("d1 create") || c.includes("execute"))).toBe(false);
+  });
+
+  it("an R2 bucket or a Worker that exists is not adopted without consent either", async () => {
+    const b = fake({ buckets: ["trov-selfhost-artifacts"] });
+    await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, b.deps)).rejects.toThrow(/--use-existing/);
+    expect(b.logs.join("\n")).toContain('the R2 bucket "trov-selfhost-artifacts"');
+    expect(changed(b)).toEqual([]);
+    const w = fake({ worker: true, secrets: ["COOKIE_SECRET", "TROV_KEK"] });
+    await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, w.deps)).rejects.toThrow(/--use-existing/);
+    expect(w.logs.join("\n")).toContain('the Worker "trov-selfhost" (secrets: COOKIE_SECRET, TROV_KEK)');
+    expect(changed(w)).toEqual([]);
+  });
+
+  it("several accounts: --yes needs --account-id, an interactive run has no default", async () => {
+    const accounts = [{ id: "acct-prod", name: "prod" }, { id: "acct-mine", name: "mine" }];
+    const f = fake({ accounts });
+    await expect(runSetup({ yes: true, signIn: "github" }, f.deps)).rejects.toThrow(/2 accounts\. Choose one with --account-id:\n {2}acct-prod {2}prod\n {2}acct-mine {2}mine/);
+    expect(cmd(f)).toEqual(["whoami --json"]);
+    // Blank is not an answer; the second pick is.
+    const i = fake({ accounts, answers: ["", "2", "y"] });
+    await runSetup({ signIn: "github", origin: "https://trov.example.com", admin: "a@example.com", signupAllow: "", name: "trov-selfhost", skipOauth: true }, i.deps);
+    expect(i.prompts.slice(0, 2)).toEqual(["Which one should run Trov? Its number or account id", "Which one should run Trov? Its number or account id"]);
+    expect(i.calls.at(-1)?.env?.CLOUDFLARE_ACCOUNT_ID).toBe("acct-mine");
+    expect(i.logs.join("\n")).toMatch(/account +mine \(acct-mine\)/);
+    // --account-id must be one the login can see.
+    const bad = fake({ accounts });
+    await expect(runSetup({ yes: true, accountId: "acct-typo" }, bad.deps)).rejects.toThrow(/not an account this login can see/);
+  });
+
+  it("CLOUDFLARE_ACCOUNT_ID is named, and confirmed in an interactive run", async () => {
+    const accounts = [{ id: "acct-prod", name: "prod" }, { id: "acct-mine", name: "mine" }];
+    const f = fake({ accounts, env: { CLOUDFLARE_ACCOUNT_ID: "acct-prod" }, answers: ["n"] });
+    await expect(runSetup({ signIn: "github" }, f.deps)).rejects.toThrow(/--account-id/);
+    expect(f.logs.join("\n")).toContain("CLOUDFLARE_ACCOUNT_ID is set in your environment. It names the account prod (acct-prod).");
+    expect(f.prompts).toEqual(["Set up Trov on that account? (y/N)"]);
+    expect(cmd(f)).toEqual(["whoami --json"]);
+  });
+});
+
+describe("never a new TROV_KEK over a live one (review finding 2)", () => {
+  const theirs = { worker: true, files: { [SELF_HOST_TOML]: FINISHED }, dbs: [{ name: "trov-selfhost", uuid: DB_ID }], buckets: ["trov-selfhost-artifacts"] };
+  const run = (f: Fake) => runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com", skipOauth: true }, f.deps);
+  const wroteSecret = (f: Fake) => cmd(f).some((c) => c.includes("--secrets-file") || c.startsWith("secret bulk") || c.startsWith("secret put"));
+
+  it.each([
+    ["kek.mjs: a banner before the JSON", "wrangler 4.104.0 (update available)\n" + JSON.stringify([{ name: "COOKIE_SECRET" }, { name: "TROV_KEK" }])],
+    ["nothing at all", ""],
+    ["an object, not a list", JSON.stringify({ secrets: [{ name: "TROV_KEK" }] })],
+    ["a list of something else", JSON.stringify([{ secret: "TROV_KEK" }])],
+    ["a list of strings", JSON.stringify(["TROV_KEK"])],
+  ])("`secret list` exits 0 with %s: stops, writes no secret, changes nothing", async (_l, stdout) => {
+    const f = fake({ ...theirs, secretList: ok(stdout) });
+    await expect(run(f)).rejects.toThrow(/Could not read the secrets of the Worker "trov-selfhost"[\s\S]*Check them by hand[\s\S]*never replace it/);
+    expect(wroteSecret(f)).toBe(false);
+    expect(changed(f)).toEqual([]);
+    expect(f.files.has(".self-host-secrets.json")).toBe(false);
+  });
+
+  it("`secret list` failing for an existing Worker stops too, even when its text says not found", async () => {
+    const f = fake({ ...theirs, secretList: fail("Worker not found") });
+    await expect(run(f)).rejects.toThrow(/changed none/);
+    expect(changed(f)).toEqual([]);
+  });
+
+  it.each([
+    ["a 'not found' message without wrangler's code", fail("Error: not found")],
+    ["another error code", fail("Authentication error [code: 10000]")],
+    ["exit 0 and no list", ok("Deployments: none")],
+  ])("whether the Worker exists is read from a structured answer only: %s stops the run", async (_l, deployments) => {
+    const f = fake({ deployments });
+    await expect(run(f)).rejects.toThrow(/Could not tell whether the Worker "trov-selfhost" exists/);
+    expect(changed(f)).toEqual([]);
+    expect(cmd(f)).not.toContain("secret list --format json");
+  });
+
+  it("existing secrets are kept: TROV_KEK is never in what is written, whatever else is missing", async () => {
+    const both = fake({ ...theirs, secrets: ["COOKIE_SECRET", "TROV_KEK"] });
+    expect((await run(both)).generated).toEqual([]);
+    expect(wroteSecret(both)).toBe(false);
+    const onlyKek = fake({ ...theirs, secrets: ["TROV_KEK"], env: { GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "s" } });
+    const r = await runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, onlyKek.deps);
+    expect(r.generated).toEqual(["COOKIE_SECRET"]);
+    const writes = onlyKek.calls.filter((c) => c.args.includes("--secrets-file") || c.args[1] === "bulk").map((c) => JSON.parse(c.input ?? "{}"));
+    expect(writes).toEqual([{ COOKIE_SECRET: "hex-32" }, { GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "s" }]);
+    expect(onlyKek.logs.join("\n")).not.toContain("TROV_KEK=");
+  });
+
+  it("parseSecretNames is null, never [], for anything but a list of named secrets", () => {
+    expect(parseSecretNames('[{"name":"A","type":"secret_text"}]')).toEqual(["A"]);
+    expect(parseSecretNames("[]")).toEqual([]);
+    for (const bad of ["", "nope", "{}", "[1]", '[{"name":""}]', 'banner\n[{"name":"A"}]']) expect(parseSecretNames(bad), bad).toBeNull();
+  });
+
+  it("upgrade stops before migrating when it cannot read the secret list", async () => {
+    const f = fake({ worker: true, files: { [SELF_HOST_TOML]: FINISHED }, secretList: ok("update available\n[]") });
+    await expect(runUpgrade({}, f.deps)).rejects.toThrow(/nothing was migrated or deployed/);
+    expect(cmd(f)).toEqual(["secret list --format json"]);
   });
 });

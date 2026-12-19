@@ -69,7 +69,11 @@ const deps = {
   log: (s) => console.log(s),
 };
 
-if (!opts.yes && !process.stdin.isTTY) opts.yes = true; // piped: never wait on a question nobody can see
+// Piped: nobody can answer the questions, and the summary must not be confirmed for them. --yes says so explicitly.
+if (!opts.yes && !process.stdin.isTTY && command === "setup") {
+  console.error("setup: not running in a terminal, so nobody can answer its questions or confirm what it will do. Pass --yes (with the options it needs) to run without questions.");
+  process.exit(2);
+}
 
 try {
   if (command === "upgrade") await runUpgrade(opts, deps);

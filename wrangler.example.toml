@@ -5,16 +5,21 @@
 #
 # wrangler.toml (beside this file) is the config of the hosted service at trov.dev. Leave it alone.
 #
-# No account_id: wrangler uses the account you are logged in to (`pnpm exec wrangler login`).
+# The names here are your instance's, never trov.dev's: trov.dev's Worker is "trov", its database "trov" and its
+# bucket "trov-artifacts", and setup refuses those. Setup derives all three from one instance name (default
+# trov-selfhost: Worker trov-selfhost, database trov-selfhost, bucket trov-selfhost-artifacts).
+#
+# No account_id: wrangler uses the account you are logged in to (`pnpm exec wrangler login`). Setup writes the
+# account you choose.
 
-name = "trov"
+name = "trov-selfhost"
 main = "src/index.ts"
 compatibility_date = "2025-11-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 minify = true
 upload_source_maps = true
 # A custom domain (optional): its zone must be on this Cloudflare account. The deploy attaches it.
-# Without one, Trov answers at https://trov.<your-subdomain>.workers.dev.
+# Without one, Trov answers at https://<name>.<your-subdomain>.workers.dev.
 # routes = [{ pattern = "trov.example.com", custom_domain = true }]
 
 # The built web app (`pnpm run build:web`). `/` goes to the Worker first: the sign-in screen signed out,
@@ -24,17 +29,17 @@ directory = "./web/dist"
 binding = "ASSETS"
 run_worker_first = ["/"]
 
-# D1. Create it with `pnpm exec wrangler d1 create trov` and paste the id it prints.
+# D1. Create it with `pnpm exec wrangler d1 create trov-selfhost` and paste the id it prints.
 [[d1_databases]]
 binding = "DB"
-database_name = "trov"
+database_name = "trov-selfhost"
 database_id = "REPLACE_ME"
 
-# R2: artifact files, doc images and avatars. Create it with `pnpm exec wrangler r2 bucket create trov-artifacts`
-# before the first deploy, or the deploy fails.
+# R2: artifact files, doc images and avatars. Create it with
+# `pnpm exec wrangler r2 bucket create trov-selfhost-artifacts` before the first deploy, or the deploy fails.
 [[r2_buckets]]
 binding = "ARTIFACTS_BUCKET"
-bucket_name = "trov-artifacts"
+bucket_name = "trov-selfhost-artifacts"
 
 # Sandboxes (optional). The `sandbox_*` MCP tools run on a second Worker, trov-sandbox (workers/sandbox), with
 # your own Daytona key. Leave this commented out unless you deploy that Worker first
@@ -46,7 +51,7 @@ bucket_name = "trov-artifacts"
 
 [vars]
 # The address people use to reach this instance, no trailing slash: your custom domain, or the
-# https://trov.<your-subdomain>.workers.dev address wrangler prints after the first deploy. Links in
+# https://<name>.<your-subdomain>.workers.dev address wrangler prints after the first deploy. Links in
 # mail, MCP results and the OAuth callbacks are built from it.
 PUBLIC_ORIGIN = "https://REPLACE_ME"
 # Self-hosted mode: no plan limits, and no pricing, billing or trov.dev marketing pages.
@@ -83,7 +88,8 @@ STRIPE_PUBLISHABLE_KEY = ""
 # Secrets are never in this file. Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`:
 #   COOKIE_SECRET          required. A long random string (openssl rand -hex 32).
 #   TROV_KEK               strongly recommended. 32 random bytes, base64 (openssl rand -base64 32). Encrypts
-#                          each organization's stored credentials. Back it up: losing it loses them.
+#                          each organization's stored integration secrets. Back it up, and never replace it
+#                          once set: losing or changing it loses every one of them.
 #   GITHUB_CLIENT_ID       GitHub sign-in (an OAuth App or a GitHub App), callback <PUBLIC_ORIGIN>/auth/callback
 #   GITHUB_CLIENT_SECRET
 #   GOOGLE_CLIENT_ID       Google sign-in, redirect URI <PUBLIC_ORIGIN>/auth/google/callback

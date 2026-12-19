@@ -26,10 +26,17 @@ pnpm exec wrangler login
 pnpm run setup
 ```
 
-`pnpm run setup` asks for:
+`pnpm run setup` first settles which Cloudflare account to use. If your login sees one account, it uses that one.
+If it sees several, it lists them and you pick one; there is no default. If `CLOUDFLARE_ACCOUNT_ID` is set in your
+environment, setup prints the account it names and asks you to confirm. `--account-id` chooses one up front.
 
-- **Worker name.** The default is `trov`.
-- **Public address.** Leave it blank to use `https://trov.<your-subdomain>.workers.dev`. To use a custom domain
+Then it asks for:
+
+- **Instance name.** The default is `trov-selfhost`. It is the Worker's name, and the database and the bucket are
+  named after it: D1 `trov-selfhost`, R2 `trov-selfhost-artifacts`. `--db-name` and `--bucket` set those two
+  separately. trov.dev's own names (Worker `trov`, `trov-preview` or `trov-sandbox`, D1 `trov` or `trov-preview`,
+  bucket `trov-artifacts` or `trov-preview-artifacts`) are always refused. There is no flag to allow them.
+- **Public address.** Leave it blank to use `https://<instance name>.<your-subdomain>.workers.dev`. To use a custom domain
   such as `https://trov.example.com`, its DNS zone must be on the same Cloudflare account. The deploy attaches it.
 - **Sign-in provider.** `github`, `google` or `both`.
 - **Your GitHub login or email address.** That person becomes the instance admin and gets the Platform area.
@@ -39,14 +46,25 @@ pnpm run setup
 Then it:
 
 1. writes `wrangler.self-host.toml` (git-ignored) from `wrangler.example.toml`,
-2. creates the D1 database `trov` and the R2 bucket `trov-artifacts` if they do not exist,
-3. applies the migrations to the new database, then removes the demo rows they seed
+2. checks, before it changes anything, whether the database, the bucket and the Worker already exist, and which
+   secrets the Worker has. If one exists and `wrangler.self-host.toml` does not already name it as this
+   instance's, setup lists what it found and asks whether to use it. With `--yes` it stops instead, unless you pass
+   `--use-existing`. If wrangler's answer cannot be read, setup stops and changes nothing,
+3. prints a summary (account, Worker, database, bucket, address) and waits for your yes. `--yes` skips this,
+4. creates the database and the bucket that do not exist yet,
+5. applies the migrations to the database, then removes the demo rows they seed
    (`scripts/self-host/clean-seed.sql`, only on a database this run created),
-4. generates `COOKIE_SECRET` and `TROV_KEK` and builds and deploys the Worker with them,
-5. prints the OAuth callback URL, asks for the client id and secret, and stores them as Worker secrets.
+6. generates `COOKIE_SECRET` and `TROV_KEK` if the Worker does not have them, and builds and deploys the Worker,
+7. prints the OAuth callback URL, asks for the client id and secret, and stores them as Worker secrets.
 
 **Save the `TROV_KEK` it prints** in a password manager. Cloudflare will never show it again. If you lose it, you
-lose every credential your organizations store in Trov (GitHub tokens, hosting provider keys).
+lose every integration secret your organizations store in Trov (GitHub tokens, hosting provider keys), for every
+organization at once. Setup prints it to the terminal once, so do not run setup where its output is logged (CI).
+
+Setup never replaces a `TROV_KEK` the Worker already has, and no flag makes it. It only generates one when it has
+proof the Worker never had one: the Worker did not exist before this run, or its secret list was read and
+`TROV_KEK` is not in it. If the secret list cannot be read (an error, or output that is not the expected JSON),
+setup stops and tells you to check by hand with `pnpm exec wrangler secret list -c wrangler.self-host.toml`.
 
 While setup waits for the client id, create the sign-in app:
 
@@ -55,15 +73,20 @@ While setup waits for the client id, create the sign-in app:
 - **Google:** go to <https://console.cloud.google.com/apis/credentials> and create an OAuth client of type
   **Web application** with `https://<your host>/auth/google/callback` as an authorized redirect URI.
 
-Setup never sends a secret on the command line. To run it with no prompts, put the secrets in the environment:
+Setup never sends a secret on the command line. To run it with no prompts, put the secrets in the environment and
+pass `--yes` (a run without a terminal must pass it):
 
 ```sh
 GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... \
-  pnpm run setup -- --yes --origin https://trov.example.com --sign-in github --admin your-github-login
+  pnpm run setup -- --yes --account-id <your account id> --origin https://trov.example.com \
+  --sign-in github --admin your-github-login
 ```
 
-`pnpm run setup -- --help` lists every option. Running setup again is safe. It reuses the database and the bucket,
-keeps your edits to `wrangler.self-host.toml`, and never replaces a secret the Worker already has.
+`--account-id` is required with `--yes` when your login sees several accounts.
+
+`pnpm run setup -- --help` lists every option. Running setup again is safe. It reuses the database, the bucket and
+the Worker that `wrangler.self-host.toml` already names, keeps your edits to that file, and never replaces a secret
+the Worker already has. If you change the instance name, setup treats it as a new instance.
 
 ### After setup
 
@@ -82,12 +105,13 @@ keeps your edits to `wrangler.self-host.toml`, and never replaces a secret the W
 ## The manual path
 
 Everything setup does, by hand. Pass `-c wrangler.self-host.toml` to every wrangler command. Without it, wrangler
-reads `wrangler.toml`, which is trov.dev's own config.
+reads `wrangler.toml`, which is trov.dev's own config. Keep the instance's names (`name`, `database_name`,
+`bucket_name`) off trov.dev's: never `trov`, `trov-preview` or `trov-artifacts`.
 
 ```sh
 cp wrangler.example.toml wrangler.self-host.toml
-pnpm exec wrangler d1 create trov                 # paste the database_id it prints into the config
-pnpm exec wrangler r2 bucket create trov-artifacts
+pnpm exec wrangler d1 create trov-selfhost -c wrangler.self-host.toml    # paste the database_id it prints into the config
+pnpm exec wrangler r2 bucket create trov-selfhost-artifacts -c wrangler.self-host.toml
 # edit wrangler.self-host.toml: PUBLIC_ORIGIN, TROV_ADMINS and any other [vars] below
 pnpm exec wrangler d1 migrations apply DB --remote -c wrangler.self-host.toml
 pnpm exec wrangler d1 execute DB --remote --file scripts/self-host/clean-seed.sql -c wrangler.self-host.toml
@@ -133,7 +157,7 @@ Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`.
 | Secret | Needed | What it does |
 | --- | --- | --- |
 | `COOKIE_SECRET` | yes | Signs sessions and sealed cookies. Any long random string. |
-| `TROV_KEK` | strongly recommended | 32 random bytes, base64. Encrypts each organization's stored credentials. Without it, connecting a repository with a token or adding a hosting provider fails. Back it up. |
+| `TROV_KEK` | strongly recommended | 32 random bytes, base64. Encrypts each organization's stored integration secrets. Without it, connecting a repository with a token or adding a hosting provider fails. Back it up, and never replace it once set: a new one makes every organization's stored secrets unreadable. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | one provider | GitHub sign-in. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | one provider | Google sign-in. |
 | `RESEND_API_KEY` | with `NOTIFICATIONS_MODE = "resend"` | Sends mail. |
@@ -194,6 +218,14 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
 
 - **"wrangler is not logged in"**: run `pnpm exec wrangler login`. If your login has several accounts, pass
   `--account-id`.
+- **"already exist ... did not name them as this instance's"**: a database, bucket or Worker with the instance's
+  name is already on the account. If it is yours from an earlier setup, answer yes, or pass `--use-existing` with
+  `--yes`. Otherwise run setup again with another `--name`.
+- **"Could not read the secrets of the Worker"**: setup changed nothing. List them with
+  `pnpm exec wrangler secret list -c wrangler.self-host.toml`. If `TROV_KEK` is there, keep it.
+- **"is the name of trov.dev's own Worker"** (or database, or bucket): an older setup wrote `trov` into
+  `wrangler.self-host.toml`. Pick another instance name with `--name`, or edit `name`, `database_name` and
+  `bucket_name` in that file to your own instance's.
 - **The deploy asks for a workers.dev subdomain**: open Workers & Pages in the dashboard once, or pass `--origin`
   with a custom domain.
 - **Sign-in sends you to an error page**: check that the callback URL on the OAuth app matches `PUBLIC_ORIGIN`

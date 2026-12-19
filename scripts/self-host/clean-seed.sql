@@ -11,14 +11,20 @@
 -- in-use org. D1 tracks migrations by file name, so a new migration would run on production at the next deploy.
 -- This file is never applied by `wrangler d1 migrations apply`. A self-hoster's setup runs it on purpose:
 --
---   pnpm exec wrangler d1 execute DB --remote --file scripts/self-host/clean-seed.sql    (or --local)
+--   pnpm exec wrangler d1 execute DB --remote --file scripts/self-host/clean-seed.sql -c wrangler.self-host.toml
 --
--- Run it right after the first `wrangler d1 migrations apply DB`, before the first deploy or sign-in.
+-- !!! ALWAYS pass `-c wrangler.self-host.toml`. Without it, wrangler reads wrangler.toml, which is trov.dev's own
+-- !!! config: in the owner's checkout the command above, minus `-c`, runs against PRODUCTION's database. The guards
+-- !!! below should make that a no-op, but never rely on them for that.
+--
+-- Run it right after the first `wrangler d1 migrations apply DB`, before the first deploy or sign-in. (`--local`
+-- instead of `--remote` cleans a local copy.)
 --
 -- SAFETY: step 1 is the ONLY statement that looks at the data. It marks org_saplinglearn for removal (sets
--- `created_by` to 'clean-seed') only when the org is an untouched seed: still created by 'migration', no
--- membership, no invite, no doc, no feed entry, no ticket, no token or OAuth grant, no billing checkout and no
--- gift code used on it. On trov.dev, or any database where someone has joined or written to that org, step 1
+-- `created_by` to 'clean-seed') only on a database nobody has ever signed in to (no row in `identities` at all,
+-- whatever org) and only when the org is an untouched seed: still created by 'migration', no membership, no
+-- invite, no doc, no feed entry, no ticket, no token or OAuth grant, no billing checkout and no gift code used
+-- on it. On trov.dev, or any database where someone has signed in, joined or written to that org, step 1
 -- matches nothing and every later statement deletes nothing. Every later statement deletes only rows of an org
 -- whose `created_by` is 'clean-seed', and the org row itself goes last.
 --
@@ -34,9 +40,10 @@
 -- their foreign keys point at. test/self-host.clean-seed.test.ts fails when a new migration adds an org table
 -- that is missing here.
 
--- Step 1: mark the seed org, only if it is untouched.
+-- Step 1: mark the seed org, only on a database nobody has signed in to, and only if the org is untouched.
 UPDATE orgs SET created_by = 'clean-seed'
  WHERE id = 'org_saplinglearn' AND slug = 'saplinglearn' AND created_by = 'migration'
+   AND NOT EXISTS (SELECT 1 FROM identities)
    AND NOT EXISTS (SELECT 1 FROM memberships WHERE org_id = orgs.id)
    AND NOT EXISTS (SELECT 1 FROM org_invites WHERE org_id = orgs.id)
    AND NOT EXISTS (SELECT 1 FROM docs WHERE org_id = orgs.id)
