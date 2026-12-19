@@ -56,8 +56,8 @@ describe("the team scenario's projects", () => {
     const sana = await cookieFor("sanneo");
     expect(ProjectListSchema.parse((await call("GET", P, sana)).json).projects.map((p) => p.slug)).toEqual(["teacher-dashboard-pilot"]);
 
-    // Chats keep Ask's privacy. Teacher dashboard pilot: Anya has his own and Mei Lin's (shared by name, Can continue);
-    // Mei Lin has only hers; Sanne reads hers through the org share.
+    // Chats keep Ask's privacy. Teacher dashboard pilot: Anya has their own and Melina's (shared by name, Can continue);
+    // Melina has only hers; Sanne reads hers through the org share.
     const chats = async (slug: string, cookie: string) =>
       ProjectDetailSchema.parse((await call("GET", `${P}/${slug}`, cookie)).json).chats.map((c) => [c.title, c.owner ?? null, c.access ?? null]);
     expect(await chats("teacher-dashboard-pilot", anya)).toEqual([

@@ -42,7 +42,7 @@
 //   #20 open       sanneo → priya-n: sanneo's coding side has written its 20 notes (the per-side cap, as sanneo)
 //   #21 open       melina → Joel, ticket #23: melina's side = Ask thread 6406 (Anya's, shared with her to
 //                  continue); one note from Joel's agent waiting for HER side (her line, never Anya's)
-// Leah's request #2 (team-rich.mjs) waits for Anya; it counts toward LUKE's cap, not his.
+// Leah's request #2 (team-rich.mjs) waits for Anya; it counts toward Leah's cap (LUKE in team-content.mjs), not Anya's.
 // Ask threads (Anya's unless said): 6401 #16's side · 6402 Omar's (no link now) · 6403 a join_link card for #12 ·
 //   6404 a request_link card to melina and one to himself (a self-link) · 6405 an answer citing [[link:1]] ·
 //   6406 shared with melina ("Can continue"), her turn proposing a request_link card to Joel · 6407 Auto on, a
