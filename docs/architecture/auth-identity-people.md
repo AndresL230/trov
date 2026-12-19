@@ -53,6 +53,9 @@ auth classes, kept separate:
   characters of the random part), and `POST …/mcp-tokens/:id/revoke` soft-revokes the caller's OWN token —
   someone else's id is the same 404 as an unknown one (`src/auth/token-routes.ts`). All three are session-cookie routes, never MCP tools;
   the two acts (mint, revoke) also refuse any request carrying an `Authorization` header (`cookieOnly`, 403).
+  On a self-hosted instance (`connectsByHand`, `web/src/mcp-connect.ts`) the plugin's `.mcp.json` names trov.dev, so
+  the three steps (Settings › MCP access, the guided setup, the Guide) start with that `claude mcp add` command and
+  this instance's address instead of the plugin, and the "without the plugin" link, modal and fold are not drawn.
   Settings › MCP access shows the list-and-revoke half only: "Access tokens for <org>" (`tokenListBody`), drawn
   when the person still has a live token there, with a two-click Revoke and a line saying Trov no longer
   creates tokens. Settings › MCP access (`mcpAccessSection` in `web/src/render.ts`) has, beside its heading, a quiet

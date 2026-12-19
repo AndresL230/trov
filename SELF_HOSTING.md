@@ -77,7 +77,9 @@ keeps your edits to `wrangler.self-host.toml`, and never replaces a secret the W
 
    The first call opens your browser to approve the connection. Other clients are covered on your instance at
    `/docs/connect`. The Claude Code plugin in `plugins/trov` is set up for trov.dev, so connect with the command
-   above rather than through the plugin.
+   above rather than through the plugin. Settings › MCP access, the guided setup and the Guide on your instance show
+   this command with your address. To keep the plugin's skills and hooks, see
+   [The Claude Code plugin](#the-claude-code-plugin).
 
 ## The manual path
 
@@ -164,7 +166,22 @@ Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`.
   ```
 
   Uncomment the `[[services]]` block in `wrangler.self-host.toml` and run `pnpm run self-host:upgrade`. Keep that
-  block commented out until `trov-sandbox` exists, or the deploy fails.
+  block commented out until `trov-sandbox` exists, or the deploy fails. Without the binding, the app shows no
+  Sandboxes screen, tab or limit, and the MCP server lists no `sandbox_*` tool.
+
+## The Claude Code plugin
+
+The plugin in `plugins/trov` bundles the skills (`load-context`, `record-session`, `link`, `holds` and the rest) and
+the hooks that deliver link notes and hold notices. Its `.mcp.json` names `https://trov.dev/mcp`, and its skills'
+hooks call the plugin's own server (`plugin:trov:trov`), so the skills cannot simply be pointed at a server you add
+with `claude mcp add`. Two ways to connect:
+
+- **No plugin** (the default): `claude mcp add --transport http --scope user trov https://<your host>/mcp`. Every
+  tool works. The skills and their hooks do not run, so add the snippet from `/docs/connect` › Tell your agent how
+  to use Trov to your project's `AGENTS.md` or `CLAUDE.md`.
+- **The plugin, from your fork.** In your fork, set `url` in `plugins/trov/.mcp.json` to `https://<your host>/mcp`,
+  then in Claude Code run `/plugin marketplace add <your-github-user>/<your-fork>` and `/plugin install trov@trov`.
+  Use one or the other, not both, or your agent sees every tool twice.
 
 ## Upgrading
 
@@ -184,11 +201,14 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
   environments per organization, which keep the cron within its budget. There is no pricing, checkout or billing.
 - **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up. `/pricing`,
   `/terms`, `/privacy` and `/refunds` go to `/`. You are the operator, so TrovLabs' terms do not apply. Publish your
-  own if your users need them. The public docs at `/docs` still describe trov.dev's plans.
+  own if your users need them. The public docs at `/docs` and `llms.txt` name your instance and no plans.
 - **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their
   providers bill you directly.
 - **You run it.** Backups (D1 Time Travel), the `TROV_KEK` copy, upgrades and the admin list are yours to manage.
-- **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev.
+- **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev
+  ([The Claude Code plugin](#the-claude-code-plugin)).
+- **Limits come from you.** A refused call says to ask the instance's admin, who sets an organization's limits
+  in Platform (its Plan section).
 
 ## Troubleshooting
 

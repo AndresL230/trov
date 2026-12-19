@@ -533,6 +533,13 @@ script then takes over the SAME markup. Everything else is the app, and is never
 The public docs are five `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
 client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MCP tools and Changelog.
 
+- **A self-hosted build** (`TROV_SELF_HOSTED`, `isSelfHosted()` at build time, SELF_HOSTING.md): Setup says to open
+  this instance and sign in with its providers, and names no plan, price or Privacy Policy; Setup and Connect add
+  Claude Code with `claude mcp add` (the plugin's `.mcp.json` names trov.dev) and say why; Concepts drops billing;
+  the MCP reference prints the hints as the instance sends them (`instanceHint`); `llms.txt` calls it an instance
+  and lists no Pricing, Terms, Privacy or Refunds, and `llms-full.txt` and the `.md` files leave out the pricing
+  page. A trov.dev build is unchanged (`test/render.selfhost-connect.test.ts`).
+
 - **Where.** Under `/docs/<page>`. There is no page at `/docs` and no `docs.html` or `docs/index.html`;
   `src/site.ts` `docsEntry` sends a GET or HEAD of `/docs` or `/docs/` to the first page with a 302. `docs` is a
   reserved org slug.

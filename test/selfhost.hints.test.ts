@@ -87,7 +87,7 @@ describe("MCP: localToolError", () => {
 
 describe("MCP: a refused call on a self-hosted instance, end to end", () => {
   it("a tool's plan_limit carries the instance's hint, and no sandbox tool is listed without the runner", async () => {
-    // Every organization of a self-hosted instance reads as Enterprise; its admin can still cap one (Platform › Access).
+    // Every organization of a self-hosted instance reads as Enterprise; its admin can still cap one (Platform).
     await seedPerson("arti-author");
     await env.DB.prepare(`UPDATE orgs SET plan_overrides = '{"artifact_bytes":0}' WHERE id = 'org_saplinglearn'`).run();
     const own: Env = { ...e, TROV_SELF_HOSTED: "true", PUBLIC_ORIGIN: "https://trov.example.com", SANDBOX: undefined };
