@@ -105,7 +105,7 @@ export function listNumbers(ns: string[]): string {
   return xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 }
 const line = (vm: AskActionVm, label: string): string | null => vm.preview?.lines.find((l) => l.label === label)?.value ?? null;
-/** "Jose", "Jose and Luke", "Jose, Luke and Meilin". */
+/** "Joel", "Joel and Leah", "Joel, Leah and Melina". */
 const listWords = (xs: string[]): string => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 type Look = Pick<RefLook, "persons">;
 /** A person in a sentence: the directory's name when the screen knows it, else the handle. */
@@ -142,8 +142,8 @@ function byTicket(xs: AssignOne[]): { num: string | null; adds: AssignOne[]; rem
   return out;
 }
 
-/** What an assignment group did / would do, in product words: "Assigned ticket #87 to Jose", "Reassigned ticket #87
- *  from Andres to Jose", "Took Luke off ticket #87", "Assigned tickets #87 and #6 to Jose". null: not one sentence. */
+/** What an assignment group did / would do, in product words: "Assigned ticket #87 to Joel", "Reassigned ticket #87
+ *  from Anya to Joel", "Took Leah off ticket #87", "Assigned tickets #87 and #6 to Joel". null: not one sentence. */
 function assignWords(vms: AskActionVm[], look: Look | undefined, done: boolean): string | null {
   const xs = vms.map((x) => assignOf(x)).filter((x): x is AssignOne => !!x);
   if (!xs.length || xs.length !== vms.length) return null;
@@ -189,7 +189,7 @@ export function toolOf(vm: AskActionVm): string | null {
 }
 
 /** What a done line says ("Created ticket #30", "Filed tickets #30, #31 and #32", "Moved ticket #14 to In progress",
- *  "Assigned ticket #87 to Jose"). `look` names people by their names (else their handles). */
+ *  "Assigned ticket #87 to Joel"). `look` names people by their names (else their handles). */
 export function doneText(vms: AskActionVm[], look?: Look): string {
   const vm = vms[0];
   const tool = toolOf(vm);
@@ -299,7 +299,7 @@ const canEdit = (vm: AskActionVm, f: string) => vm.editable.includes(f.startsWit
  *  row), is-ruled (a hairline above), is-people. */
 const metaRow = (pieces: string, cls = ""): string =>
   `<div class="ask-act-meta${cls ? ` ${cls}` : ""}" data-morph-key="meta" data-morph-list>${pieces}</div>`;
-/** The quiet words a row ends on, at its right edge ("Andres Lopez stays on it", "Goes to Review before it is
+/** The quiet words a row ends on, at its right edge ("Anya Lowe stays on it", "Goes to Review before it is
  *  live") — so a row's content and its note span the card; narrow, the note takes the next line, left-aligned. */
 const aside = (text: string, key = "aside"): string => `<span class="ask-act-aside" data-morph-key="${attr(key)}">${esc(text)}</span>`;
 /** Label-over-value fields in columns that share the row's width (a new ticket's four, a sprint's, a write's short
@@ -402,7 +402,7 @@ function ticketBody(v: AskView, vm: AskActionVm): string {
 const personTag = (v: AskView, h: string, strong = false, key = `p:${h.toLowerCase()}`): string =>
   `<span class="ask-asg-p${strong ? " is-strong" : ""}" data-morph-key="${attr(key)}">${refAvatar(v.look, h, 20)}<span class="ask-asg-n">${esc(personName(v.look, h))}</span></span>`;
 const toArrow = () => `<span class="ask-asg-to" data-morph-key="to">${askIcon("arrow", 14, "var(--fg-40)", 2)}<span class="cnpy-sr">to</span></span>`;
-/** The faint words after the people ("Andres Lopez stays on it", "No one else can claim it after"), at the row's
+/** The faint words after the people ("Anya Lowe stays on it", "No one else can claim it after"), at the row's
  *  right edge. */
 const peopleHint = (text: string, key = "stays"): string => aside(text, key);
 
@@ -501,9 +501,9 @@ const assignsOf = (v: AskView, vms: AskActionVm[]): AssignOne[] =>
   vms.map((x) => assignOf(x, str(fieldOf(v, x, "login")) ?? undefined)).filter((x): x is AssignOne => !!x);
 
 /** An assignment card's body: per ticket, the item (number, title, its status mark — a click opens it) and the
- *  change in people. A replacement reads from → to ("Andres → Jose"), an add to an unassigned ticket "Unassigned →
- *  Jose", a removal of the last one "Luke → Unassigned"; an add beside others "Adds Jose · Andres stays on it", a
- *  removal beside others "Removes Luke · Jose stays on it". The person who comes (or goes) is a dropdown whenever
+ *  change in people. A replacement reads from → to ("Anya → Joel"), an add to an unassigned ticket "Unassigned →
+ *  Joel", a removal of the last one "Leah → Unassigned"; an add beside others "Adds Joel · Anya stays on it", a
+ *  removal beside others "Removes Leah · Joel stays on it". The person who comes (or goes) is a dropdown whenever
  *  someone else could be picked. */
 function assignBody(v: AskView, vms: AskActionVm[]): string {
   const ts = byTicket(assignsOf(v, vms));
@@ -978,7 +978,7 @@ export async function confirmCards(ctx: AskCtx, ids: number[]): Promise<void> {
       const args = vm ? editedArgs(vm, ctx.ui.actions.drafts[id]) : null;
       if (!args) continue;
       const ans = await ctx.api.confirmAction(id, { args });
-      // The card's fields become what was confirmed, so its line names the edit ("Assigned ticket #87 to Luke").
+      // The card's fields become what was confirmed, so its line names the edit ("Assigned ticket #87 to Leah").
       setFields(ctx, id, args);
       applyResults(ctx, ans);
     }

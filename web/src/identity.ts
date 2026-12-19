@@ -23,7 +23,7 @@ export interface IdentityGroup {
 /** A login discarded as not-a-person (an outside contributor); Restore puts it back. */
 export interface DiscardedLogin {
   login: string;
-  meta: string;        // e.g. "discarded 2h ago by andres"
+  meta: string;        // e.g. "discarded 2h ago by anya"
 }
 
 /** Everything the section needs (render.ts `orgProps` builds it for an admin; null otherwise). */
