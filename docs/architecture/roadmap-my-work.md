@@ -88,7 +88,7 @@ model when nothing was left to say. A failed brief read never degrades the rest 
 also records `memberships.mywork_opened_at` (0063; at most one write an hour, never a model call; MCP's
 `get_my_work` does not count) — a brief is written only for someone who opened My Work in the last 14 days or who
 receives the digest. `LOCAL_AI_PREVIEW` replaces it with the sample on the screen under `wrangler dev` only, never
-over MCP; the local dev seed stores a real one for AndresL230 (`scripts/seed/brief-dev.mjs`). Absent = the screen
+over MCP; the local dev seed stores a real one for AnyaL512 (`scripts/seed/brief-dev.mjs`). Absent = the screen
 renders exactly as before.
 
 **My Work** (`GET /me/dashboard`, MCP `get_my_work` → `getMyWork`) is a D1-only projection over captured

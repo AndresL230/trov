@@ -674,8 +674,8 @@ themes and sorts PRs into them; an admin approves the themes; the server counts.
   active themes, a person's pick, a caption and a proposal; `LOCAL_AI_PREVIEW` still overrides the field with fixtures.
 - **The AI showcase (local)**: part of `pnpm run seed`'s `team` scenario since the scenarios (`local-dev.md`); run alone,
   after `pnpm run seed` and `node scripts/seed/repo-setups.mjs` (or `scripts/seed/team-rich.mjs`), and with `wrangler dev`
-  running (DEV_LOGIN=AndresL230), `cd <the folder it serves> && node <repo>/scripts/seed/ai-showcase.mjs [--server
-  http://localhost:8790]` fills SaplingLearn with realistic output on EVERY AI surface of this file, in the real tables:
+  running (DEV_LOGIN=AnyaL512), `cd <the folder it serves> && node <repo>/scripts/seed/ai-showcase.mjs [--server
+  http://localhost:8790]` fills Mossgrove (the `team` org) with realistic output on EVERY AI surface of this file, in the real tables:
   the brief, repo state versions, Trov's digests and importance, Sift runs, the ticket / Review / Unplaced cards, Roadmap
   notes, drift and suggestions (over a current sprint with real ticket history, so the forecast is the server's),
   the weekly's highlights, a month of metering, and twelve Ask Trov threads stored as the Ask route stores them (each
