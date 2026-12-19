@@ -23,7 +23,7 @@ import { weekScopeKey } from "@shared/ai-core";
 import { TicketCreate } from "@shared/tickets";
 import type { CapturedEvent } from "@shared/contract";
 import { all, first, run } from "./helpers/db";
-import { DEFAULT_EVENT_REPO, ORG_A, ORG_B, platformCtx, systemCtx } from "./helpers/tenant";
+import { ORG_A_REPO, ORG_A, ORG_B, platformCtx, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { keyedEnv, markRow, stubProviders, succeededLine, type Stub } from "./helpers/ai-pass";
 import { useAiKey, withoutAiKey } from "./helpers/ai-key";
@@ -33,7 +33,7 @@ import { storedHighlights } from "../src/notifications/renderers/week-recap";
 // fake one on the pool's env (the pass is handed its own keyed env and stub providers).
 useAiKey();
 
-const REPO = DEFAULT_EVENT_REPO; // the events column DEFAULT the captured rows land under
+const REPO = ORG_A_REPO; // the org's primary repo: what the captured rows are filed under
 const TZ = "America/New_York";
 /** Monday 2026-09-14, 08:00 in New York: Mossgrove's weekly send. Its window is the 7 days before. */
 const SEND = new Date("2026-09-14T12:00:00.000Z");

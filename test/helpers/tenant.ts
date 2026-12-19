@@ -11,11 +11,12 @@ import { resolveBearerCredential } from "../../src/data/bearer";
 export const ORG_A = "org_saplinglearn";
 export const ORG_B = "org_b";
 const SLUG: Record<string, string> = { [ORG_A]: "mossgrove", [ORG_B]: "acme" };
-/** The repository a captured event, PR or issue summary lands under when the writer names none: the `repo` column
- *  DEFAULT that migrations/0042_organizations gave `events`, `pr_summaries`, `issue_summaries` and `repo_events`
- *  (`ingestEvent` writes no repo). It is a migration's value, so it keeps the old seed org's name; a test whose
- *  rows go through that default uses this as the org's repository. */
-export const DEFAULT_EVENT_REPO = "SaplingLearn/sapling";
+/** Mossgrove's repository, for a test that gives ORG_A a primary repo (`addOrgRepo(ORG_A_REPO, ORG_A)`). Captured
+ *  events, PR / issue summaries and repo events are filed under the delivery's repo, else the org's primary
+ *  (src/repo/config.ts `captureRepo`), so a test names the repo it connects. Deliberately NOT the `repo` column
+ *  DEFAULT of migrations/0042 ('SaplingLearn/sapling'): a test that passes only because the default matched would
+ *  hide a writer that forgot the repo. */
+export const ORG_A_REPO = "Mossgrove/mossgrove";
 
 const e = env as unknown as Env;
 

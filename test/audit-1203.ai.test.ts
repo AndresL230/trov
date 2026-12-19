@@ -23,7 +23,7 @@ import { captureDelivery } from "../src/webhook";
 import { acceptLink, joinLink, requestLinkFromAsk, sendLinkNote } from "../src/tools/links";
 import { all, first, run } from "./helpers/db";
 import { cookieFor } from "./helpers/persons";
-import { DEFAULT_EVENT_REPO, ORG_A, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
+import { ORG_A_REPO, ORG_A, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { keyedEnv, stubProviders, type ClaudeReply } from "./helpers/ai-pass";
 import { BASE, ask, call, eventsOf, fakeModel, streamResponse, threadOf, withAsk, type SentRequest } from "./helpers/ask";
@@ -106,7 +106,7 @@ describe("audit-1203 phase 5: where a model's words are drawn", () => {
 
 // ── AUD-T5-02 and AUD-T5-05: the session digest ──────────────────────────────────────────────────────────────────
 
-const REPO = DEFAULT_EVENT_REPO; // the events column DEFAULT the captured rows land under
+const REPO = ORG_A_REPO; // the org's primary repo: what the captured rows are filed under
 /** A GitHub login that is NOT a member of the org (no person row, no membership): anyone who can push or open a PR. */
 const OUTSIDER = "aud-outside-contributor";
 const MIN = 60_000;

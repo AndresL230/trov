@@ -26,7 +26,7 @@ import { AiFeedMetaSchema, AiRepoStateSchema, AI_ROUTES, aiItemRef, type AiFeedb
 import type { FeedRow } from "@shared/rows";
 import type { RepoDashboard } from "@shared/repo";
 import { cookieFor } from "./helpers/persons";
-import { DEFAULT_EVENT_REPO, ORG_A, bearerCtx, systemCtx } from "./helpers/tenant";
+import { ORG_A_REPO, ORG_A, bearerCtx, systemCtx } from "./helpers/tenant";
 import { run } from "./helpers/db";
 import { addOrgRepo } from "./helpers/org-config";
 import { keyedEnv, stubProviders, type ClaudeReply } from "./helpers/ai-pass";
@@ -60,7 +60,7 @@ const web = async (): Promise<Web> => {
 };
 
 const e = env as unknown as Env;
-const REPO = DEFAULT_EVENT_REPO; // the events column DEFAULT the captured rows land under
+const REPO = ORG_A_REPO; // the org's primary repo: what the captured rows are filed under
 const ME = "AnyaL512";
 const MIN = 60_000;
 
