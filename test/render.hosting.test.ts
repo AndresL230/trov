@@ -39,7 +39,7 @@ function uiFor(data: HostingSetupDTO | null, over: Partial<HostingUi> = {}, open
 }
 const tab = (data: HostingSetupDTO | null, over: Partial<HostingUi> = {}, openRows: string[] = [], role: OrgRole = "owner"): string =>
   hostingTab(org(role), uiFor(data, over, openRows));
-const page = (ui: OrgUi, role: OrgRole = "owner"): string => orgSettingsView({ org: org(role), orgsStatus: "ok", me: "andres", ui });
+const page = (ui: OrgUi, role: OrgRole = "owner"): string => orgSettingsView({ org: org(role), orgsStatus: "ok", me: "anya", ui });
 /** Every part's row as a repository's Apps page draws it (`hostingPartRow` — the row left the Hosting tab in repo
  *  setups Phase D2; Hosting keeps one line per environment). */
 const rows = (data: HostingSetupDTO, over: Partial<HostingUi> = {}, openRows: string[] = []): string => {
@@ -146,7 +146,7 @@ describe("empty layouts and the state preview (web-ui.md › Empty layouts)", ()
   it("?preview=empty paints the tab as a new organization's, ?preview=loading as still out — whatever the organization holds, and without touching its state", () => {
     const base: AppState = {
       ...initialState(), view: "app", screen: "org", orgSlug: "acme",
-      me: { handle: "andres", name: "Andres", avatar_url: null, color: "stone", identities: [], superadmin: false, pending_invites: 0, orgs: [{ slug: "acme", name: "Acme Robotics", role: "owner" }] } as never,
+      me: { handle: "anya", name: "Anya", avatar_url: null, color: "stone", identities: [], superadmin: false, pending_invites: 0, orgs: [{ slug: "acme", name: "Acme Robotics", role: "owner" }] } as never,
       orgMe: { status: "ok", data: { org: { slug: "acme", name: "Acme Robotics" }, role: "owner", title: null, responsibilities: null, repos: { primary: null, all: [] } } as never },
       myOrgs: { status: "ok", data: { orgs: [{ slug: "acme", name: "Acme Robotics", role: "owner" }], invites: [] } as never },
       org: uiFor(structuredClone(HOSTING_SAMPLE_MIXED), { part: draft(), notice: { outcome: "connected", provider: "vercel" } }),
@@ -312,7 +312,7 @@ describe("providers and their connections", () => {
     expect(dlg).toContain('data-overlay="org-hx-manage"');
     expect(dlg).toContain('role="dialog"');
     expect(dlg).toContain('data-act="orgHxTest" data-arg="vercel:"');
-    expect(dlg).toContain("Connected by andres");
+    expect(dlg).toContain("Connected by anya");
     expect(dlg).toContain("Used by Staging › Web app and Production › Web app.");
     expect(dlg).toMatch(/href="https:\/\/vercel\.com\/acme\/~\/integrations"[^>]*>Manage on Vercel/);
     expect(dlg).toContain("Connect a different account");
@@ -429,7 +429,7 @@ describe("providers and their connections", () => {
 
   it("the Manage dialog is drawn by the page's overlay, above the tab", () => {
     const ui = uiFor(HOSTING_SAMPLE_MIXED, { manage: "fly:" });
-    expect(orgOverlays({ org: org(), orgsStatus: "ok", me: "andres", ui })).toContain('data-overlay="org-hx-manage"');
+    expect(orgOverlays({ org: org(), orgsStatus: "ok", me: "anya", ui })).toContain('data-overlay="org-hx-manage"');
   });
 });
 
@@ -648,7 +648,7 @@ describe("the part editor", () => {
     const d = HOSTING_SAMPLES.no_parts;
     expect(modal(draft({ keyDraft: "web" }), d)).toContain("data-hx-detected-hint");
     const ui = uiFor(d, { part: draft({ keyDraft: "web" }) });
-    const props = { org: org(), orgsStatus: "ok" as const, me: "andres", ui, dd: { open: "org-hx-provider", opening: false, closing: false } };
+    const props = { org: org(), orgsStatus: "ok" as const, me: "anya", ui, dd: { open: "org-hx-provider", opening: false, closing: false } };
     expect(orgDropdowns(props).map((x) => x.id)).toEqual(["org-hx-provider"]);
     const overlays = orgOverlays(props);
     expect(overlays).toContain('data-dd-pop="org-hx-provider"');
@@ -737,9 +737,9 @@ describe("connecting", () => {
   it("the open dialog is one of Org settings' overlays — only on the Hosting tab, only for an admin", () => {
     const form: TokenForm = { provider: "render", scope: "", mode: "rotate", config: {}, hasValue: false, saving: false, error: null, errorField: null };
     const ui = uiFor(HOSTING_SAMPLE_MIXED, { token: form });
-    expect(orgOverlays({ org: org(), orgsStatus: "ok", me: "andres", ui })).toContain('data-overlay="org-hx-token"');
-    expect(orgOverlays({ org: org("member"), orgsStatus: "ok", me: "andres", ui })).not.toContain("org-hx-token");
-    expect(orgOverlays({ org: org(), orgsStatus: "ok", me: "andres", ui: { ...ui, tab: "members" } })).not.toContain("org-hx-token");
+    expect(orgOverlays({ org: org(), orgsStatus: "ok", me: "anya", ui })).toContain('data-overlay="org-hx-token"');
+    expect(orgOverlays({ org: org("member"), orgsStatus: "ok", me: "anya", ui })).not.toContain("org-hx-token");
+    expect(orgOverlays({ org: org(), orgsStatus: "ok", me: "anya", ui: { ...ui, tab: "members" } })).not.toContain("org-hx-token");
   });
 });
 
@@ -756,7 +756,7 @@ describe("confirmations go through the shared modal", () => {
     expect(render.body).toContain("The stored API key is erased here; delete it on Render too if you no longer need it.");
     expect(orgConfirmCopy({ what: "hosting", arg: "railway:", busy: false }, org(), ui)!.title).toBe("Disconnect Railway from Acme Robotics?");
     expect(orgConfirmCopy({ what: "hosting", arg: "nope:", busy: false }, org(), ui)).toBeNull();
-    const html = orgOverlays({ org: org(), orgsStatus: "ok", me: "andres", ui: { ...ui, confirm: { what: "hosting", arg: "vercel:", busy: false } } });
+    const html = orgOverlays({ org: org(), orgsStatus: "ok", me: "anya", ui: { ...ui, confirm: { what: "hosting", arg: "vercel:", busy: false } } });
     expect(html).toContain('role="alertdialog"');
     expect(html).toContain('data-confirm-act="orgConfirmGo"');
   });
@@ -770,7 +770,7 @@ describe("confirmations go through the shared modal", () => {
     expect(orgConfirmCopy({ what: "part", arg: "staging/frontend", busy: false }, org(), ui)!.body).toBe("Its deploy history and poll state go with it; past figures stay until they age out.");
     expect(orgConfirmCopy({ what: "part", arg: "staging/nope", busy: false }, org(), ui)).toBeNull();
     // The modal takes the place of the editor it was opened from (one dialog at a time).
-    const both = orgOverlays({ org: org(), orgsStatus: "ok", me: "andres", ui: { ...uiFor(HOSTING_SAMPLE_MIXED, { part: draft({ key: "web", keyDraft: "web" }) }), confirm: { what: "part", arg: "staging/web", busy: false } } });
+    const both = orgOverlays({ org: org(), orgsStatus: "ok", me: "anya", ui: { ...uiFor(HOSTING_SAMPLE_MIXED, { part: draft({ key: "web", keyDraft: "web" }) }), confirm: { what: "part", arg: "staging/web", busy: false } } });
     expect(both).toContain('role="alertdialog"');
     expect(both).not.toContain('data-overlay="org-hx-part"');
   });
@@ -901,7 +901,7 @@ describe("ONE status, everywhere (repo-setups Phase 0)", () => {
     // Connected once for the org: Connected, and the line keeps only the count.
     const live = clone(d);
     const rw = live.connections.find((c) => c.provider === "railway")!;
-    Object.assign(rw, { status: "connected", method: "token", hint_last4: "c71e", connected_by: "andres", connected_at: "2026-10-15T09:00:00.000Z" });
+    Object.assign(rw, { status: "connected", method: "token", hint_last4: "c71e", connected_by: "anya", connected_at: "2026-10-15T09:00:00.000Z" });
     const liveCard = rowOf(tab(live), 'data-org-hosting-conn="railway:"');
     expect(liveCard).toContain('data-state="connected"');
     expect(liveCard).toContain("2 old per-environment tokens from before Oct 15 aren&#39;t used.");

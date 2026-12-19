@@ -20,7 +20,7 @@ const D = 24 * H;
 /** A ticket row with the fields a fixture does not care about filled in. */
 function ticketRow(id: number, title: string, status: string, assignees: string[], over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    id, title, body: "", category: "request", priority: "normal", status, requester: "andres", parent_id: null, sprint_id: 7,
+    id, title, body: "", category: "request", priority: "normal", status, requester: "anya", parent_id: null, sprint_id: 7,
     created_at: "2026-10-01T09:00:00Z", updated_at: "2026-10-14T09:00:00Z", source: "canopy", source_ref: null, source_author: null,
     source_updated_at: null, board_rank: null, depth: 0, assignees, ...over,
   };
@@ -34,7 +34,7 @@ export function inspectorDetailFixture(ref: string, nowMs: number = Date.now(), 
     case "ticket:14":
       return {
         ticket: {
-          ...ticketRow(14, "Guided repository setup", "in_progress", ["maya", "andres"], { category: "request", priority: "high", requester: "jon", created_at: ago(17 * D), updated_at: ago(2 * H) }),
+          ...ticketRow(14, "Guided repository setup", "in_progress", ["maya", "anya"], { category: "request", priority: "high", requester: "jon", created_at: ago(17 * D), updated_at: ago(2 * H) }),
           body: "Take a new org from \"no repository\" to a connected repo and a first deploy, one step at a time. Each step says what it needs and checks it before moving on.",
           links: [], events: [], parent: null,
           children: [
@@ -44,7 +44,7 @@ export function inspectorDetailFixture(ref: string, nowMs: number = Date.now(), 
           ],
           comments: [
             { id: 1, ticket_id: 14, author: "maya", body: "Netlify step works locally. It is blocked on the connect test going green on main.", created_at: ago(3 * H) },
-            { id: 2, ticket_id: 14, author: "andres", body: "The test still asserts on the old pill markup. I will fix it today.", created_at: ago(H) },
+            { id: 2, ticket_id: 14, author: "anya", body: "The test still asserts on the old pill markup. I will fix it today.", created_at: ago(H) },
           ],
           sprint: { id: 7, label: "Hosting" },
         },
@@ -83,29 +83,29 @@ export function inspectorDetailFixture(ref: string, nowMs: number = Date.now(), 
     case "doc:hosting-connections":
       return {
         body: "## How a connection works\n\nAn org connects a hosting account once, in Org settings › Hosting. Trov keeps the token encrypted and polls the provider for deploys every 10 minutes.\n\n- Netlify and Vercel are supported.\n- Each environment maps to one site or project.\n- Deploys show on the Repo dashboard within one poll.",
-        versions: [{ version: 4, status: "promoted", created_by: "andres", created_at: ago(3 * D) }],
+        versions: [{ version: 4, status: "promoted", created_by: "anya", created_at: ago(3 * D) }],
       };
     case "sprint:7":
       return {
         sprint: {
           id: 7, label: "Hosting", summary: "Any org can connect Netlify or Vercel and see its deploys in Trov.", description: null, phase: null, dates: null,
-          start: "2026-10-05", due: "2026-10-30", status: "in_progress", active: true, urgency: "normal", lead: "andres", domain: null, github_ref: null,
-          created_at: "2026-10-01T09:00:00Z", created_by: "andres", updated_at: ago(H), progress: { closed: 7, total: 12, pct: 58 }, issues: null,
+          start: "2026-10-05", due: "2026-10-30", status: "in_progress", active: true, urgency: "normal", lead: "anya", domain: null, github_ref: null,
+          created_at: "2026-10-01T09:00:00Z", created_by: "anya", updated_at: ago(H), progress: { closed: 7, total: 12, pct: 58 }, issues: null,
           // The server's forecast (src/tools/sprints.ts `sprintForecast`), as the Roadmap shows it: 3 days late, like its status.
           forecast: { remaining: 5, perDay: 0.64, projected: "2026-11-02", daysLate: 3 },
-          members: ["andres", "maya", "jon", "priya"],
+          members: ["anya", "maya", "jon", "priya"],
           tickets: [
             ticketRow(14, "Guided repository setup", "in_progress", ["maya"]),
-            ticketRow(18, "Hosting connections: Netlify and Vercel", "in_progress", ["andres"]),
+            ticketRow(18, "Hosting connections: Netlify and Vercel", "in_progress", ["anya"]),
             ticketRow(22, "Connect step for Netlify", "in_progress", ["maya"]),
-            ticketRow(26, "Vercel deploy webhooks", "testing", ["andres"]),
+            ticketRow(26, "Vercel deploy webhooks", "testing", ["anya"]),
             ticketRow(19, "Reconnect expired hosting tokens", "submitted", []),
             ticketRow(23, "Empty state when the org has no repositories", "submitted", ["jon"]),
             ticketRow(21, "Detect the framework from package.json", "done", ["maya"]),
-            ticketRow(17, "Encrypt hosting tokens at rest", "done", ["andres"]),
+            ticketRow(17, "Encrypt hosting tokens at rest", "done", ["anya"]),
             ticketRow(16, "Integrations tab in Org settings", "done", ["priya"]),
-            ticketRow(15, "Hosting provider registry", "done", ["andres"]),
-            ticketRow(13, "Poll deploys every 10 minutes", "done", ["andres"]),
+            ticketRow(15, "Hosting provider registry", "done", ["anya"]),
+            ticketRow(13, "Poll deploys every 10 minutes", "done", ["anya"]),
             ticketRow(12, "Token refresh before expiry", "done", ["maya"]),
             ticketRow(11, "Deploy rows on the Repo dashboard", "done", ["priya"]),
           ],
@@ -115,7 +115,7 @@ export function inspectorDetailFixture(ref: string, nowMs: number = Date.now(), 
     case "handoff:11":
       return {
         handoff: {
-          id: 11, sender: "andres", recipient: "anyone", status: "pending", created_at: ago(3 * H), claimed_at: null, claimed_by: null, claimed_by_session: null, prompt: null,
+          id: 11, sender: "anya", recipient: "anyone", status: "pending", created_at: ago(3 * H), claimed_at: null, claimed_by: null, claimed_by_session: null, prompt: null,
           body: "Carry the performance plan forward",
           context: {
             repo: "AndresL230/trov", branch: "main",
@@ -135,7 +135,7 @@ export function inspectorDetailFixture(ref: string, nowMs: number = Date.now(), 
         },
       };
     case "person:maya": return { recentPrs: ["pr:176", "pr:171", "pr:173"] };
-    case "person:andres": return { recentPrs: ["pr:178"] };
+    case "person:anya": return { recentPrs: ["pr:178"] };
     case "artifact:hosting-status-oct-15":
       // No raw page in the replay's database: the viewer shows its "no preview" frame rather than a 404 page.
       return { kind: "html", version: 1, visibility: "private", status: "draft", raw_url: null };

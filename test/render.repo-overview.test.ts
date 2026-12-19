@@ -156,7 +156,7 @@ describe("Needs attention reads as the design's sentences, from refs alone", () 
       ["Production deploy e07b3a2 failed 12m ago on Cloudflare Workers. c41e7d9 is still serving.", "View build log", "bad"],
     ]);
     expect(say("B", "trouble")).toEqual([
-      ["Production was rolled back to c41e7d9 by andres 8m ago. e07b3a2 is no longer live; f19ad20 is building.", "Compare", "warn"],
+      ["Production was rolled back to c41e7d9 by anya 8m ago. e07b3a2 is no longer live; f19ad20 is building.", "Compare", "warn"],
       ["Preview for #316 has failed for 3 days, on the last 4 builds.", "View build log", "bad"],
     ]);
   });

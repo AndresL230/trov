@@ -124,7 +124,7 @@ export function feedFixtures(now: Date): FeedRow[] {
       created_at: ago(now, 1 * HOUR),
       ai: {
         origin: "ai",
-        subject: "andres",
+        subject: "anya",
         sources: [pr(173), sha("65b9f1f"), sha("a1c04e2")],
         moreCount: 2,
         generatedAt: ago(now, 1 * HOUR),
@@ -141,7 +141,7 @@ export function feedFixtures(now: Date): FeedRow[] {
       created_at: ago(now, 5 * HOUR),
       ai: {
         origin: "ai",
-        subject: "andres",
+        subject: "anya",
         sources: [branch("feat/hosting-screens"), { ...run(4812), label: "run 4812" }],
         moreCount: 0,
         generatedAt: ago(now, 5 * HOUR),
@@ -237,7 +237,7 @@ export function aiFilterFixture(screen: AiFilterScreen, mode: AiPreviewMode): { 
   }
 }
 // ── Ask Trov (#12 §2.20) ─────────────────────────────────────────────────────
-// One recorded SSE transcript per design scenario (Andres's Claude Design file `Ask Trov.dc.html`), built from the
+// One recorded SSE transcript per design scenario (the Claude Design file `Ask Trov.dc.html`), built from the
 // design's own sample content, so the frontend can be built and screenshotted against the real event contract
 // without a key: the dev-only replay route (`GET /api/o/:slug/ai/ask-replay/:scenario`, LOCAL_AI_PREVIEW only)
 // streams any of them at real pacing. The design's org name is replaced ("Acme"); its people, repository and items
@@ -285,42 +285,42 @@ export function askRefFixtures(now: Date): Record<string, RefView> {
       extra: { author, head, base: "main", repo: ASK_REPO, checks: checks.map(([name, state]) => ({ name, state })) } });
   const pass = (n: string): [string, string] => [n, "success"];
   const people: [string, string, string, string[]][] = [
-    ["andres", "Andres Lopez", "Founder. Hosting and the gate.", ["ticket:18", "ticket:29"]],
+    ["anya", "Anya Lowe", "Founder. Hosting and the gate.", ["ticket:18", "ticket:29"]],
     ["maya", "Maya Chen", "Engineer. Guided setup.", ["ticket:14"]],
     ["priya", "Priya Natarajan", "Engineer. Board and status marks.", ["ticket:24"]],
     ["jon", "Jon Park", "Designer. Onboarding.", ["ticket:23"]],
   ];
   const views: RefView[] = [
-    t(14, "Guided repository setup", S.inProgress, "high", ["maya", "andres"], "Hosting", ago(2 * H)),
-    t(18, "Hosting connections: Netlify and Vercel", S.inProgress, "high", ["andres"], "Hosting", ago(5 * H)),
+    t(14, "Guided repository setup", S.inProgress, "high", ["maya", "anya"], "Hosting", ago(2 * H)),
+    t(18, "Hosting connections: Netlify and Vercel", S.inProgress, "high", ["anya"], "Hosting", ago(5 * H)),
     t(19, "Reconnect expired hosting tokens", S.triage, "normal", [], "Hosting", ago(2 * D)),
     t(23, "Empty state when the org has no repositories", S.triage, "normal", ["jon"], "Hosting", ago(6 * D)),
     t(24, "Status marks on the board", S.testing, "normal", ["priya"], null, ago(2 * D)),
-    t(29, "Fix the Netlify connect test on main", S.triage, "high", ["andres"], "Hosting", ago(60_000)),
-    t(30, "Reconnect expired hosting tokens from Org settings", S.triage, "high", ["andres"], "Hosting", ago(60_000)),
+    t(29, "Fix the Netlify connect test on main", S.triage, "high", ["anya"], "Hosting", ago(60_000)),
+    t(30, "Reconnect expired hosting tokens from Org settings", S.triage, "high", ["anya"], "Hosting", ago(60_000)),
     pr(176, "Netlify connect step for guided setup", S.review, "maya", "maya/netlify-connect", [pass("build"), pass("typecheck"), ["netlify-connect.test", "failure"], pass("lint")], ago(40 * 60_000)),
     pr(173, "Status marks replace pills", S.merged, "priya", "priya/status-marks", [pass("build"), pass("typecheck"), pass("test"), pass("lint")], ago(2 * D)),
     pr(171, "Guided setup: repository picker", S.merged, "maya", "maya/repo-picker", [pass("build"), pass("typecheck"), pass("test"), pass("lint")], ago(D)),
-    pr(178, "Release 0.30", S.approved, "andres", "release/0.30", [pass("build"), pass("typecheck"), pass("test"), pass("lint")], ago(H)),
-    { ref: "doc:hosting-connections", type: "doc", title: "Hosting connections", status: S.live, owner: "andres", updated: ago(3 * D), href: null,
-      extra: { space: "engineering", version: 4, owner: "andres", excerpt: "An org connects a hosting account once, in Org settings › Integrations. Trov keeps the token encrypted and polls the provider for deploys every 10 minutes.", staged: false } },
+    pr(178, "Release 0.30", S.approved, "anya", "release/0.30", [pass("build"), pass("typecheck"), pass("test"), pass("lint")], ago(H)),
+    { ref: "doc:hosting-connections", type: "doc", title: "Hosting connections", status: S.live, owner: "anya", updated: ago(3 * D), href: null,
+      extra: { space: "engineering", version: 4, owner: "anya", excerpt: "An org connects a hosting account once, in Org settings › Integrations. Trov keeps the token encrypted and polls the provider for deploys every 10 minutes.", staged: false } },
     { ref: "doc:release-0-30-notes", type: "doc", title: "Release 0.30 notes", status: S.staged, owner: "priya", updated: ago(2 * H), href: null,
       extra: { space: "product", version: 2, owner: "priya", excerpt: "Status marks replace pills on every board, table and rail.", staged: true } },
-    { ref: "doc:performance-plan", type: "doc", title: "Performance plan", status: S.live, owner: "andres", updated: ago(6 * D), href: null,
-      extra: { space: "engineering", version: 3, owner: "andres", excerpt: "The Repo dashboard makes 38 D1 queries per load.", staged: false } },
-    { ref: "sprint:7", type: "sprint", num: 7, title: "Hosting", status: S.late3, owner: "andres", updated: ago(H), href: "#sprints/7",
+    { ref: "doc:performance-plan", type: "doc", title: "Performance plan", status: S.live, owner: "anya", updated: ago(6 * D), href: null,
+      extra: { space: "engineering", version: 3, owner: "anya", excerpt: "The Repo dashboard makes 38 D1 queries per load.", staged: false } },
+    { ref: "sprint:7", type: "sprint", num: 7, title: "Hosting", status: S.late3, owner: "anya", updated: ago(H), href: "#sprints/7",
       extra: { start: "2026-10-05", due: "2026-10-30", progress: { closed: 7, total: 12 } } },
-    { ref: "handoff:11", type: "handoff", num: 11, title: "Carry the performance plan forward", status: S.pending, owner: "andres", updated: ago(3 * H), href: "#handoffs/11",
-      extra: { from: "andres", to: "anyone", task: "Pick up the performance plan where the last session stopped: batch the D1 reads in the usage rollup, then measure the Repo dashboard again." } },
-    { ref: "handoff:12", type: "handoff", num: 12, title: "Fix the Netlify connect test on main", status: S.pending, owner: "andres", updated: ago(60_000), href: "#handoffs/12",
-      extra: { from: "andres", to: "anyone", task: "Update netlify-connect.test.ts to assert on the new status marks, then re-run CI on main." } },
+    { ref: "handoff:11", type: "handoff", num: 11, title: "Carry the performance plan forward", status: S.pending, owner: "anya", updated: ago(3 * H), href: "#handoffs/11",
+      extra: { from: "anya", to: "anyone", task: "Pick up the performance plan where the last session stopped: batch the D1 reads in the usage rollup, then measure the Repo dashboard again." } },
+    { ref: "handoff:12", type: "handoff", num: 12, title: "Fix the Netlify connect test on main", status: S.pending, owner: "anya", updated: ago(60_000), href: "#handoffs/12",
+      extra: { from: "anya", to: "anyone", task: "Update netlify-connect.test.ts to assert on the new status marks, then re-run CI on main." } },
     { ref: "feed:41", type: "feed", num: 41, title: "Status marks replace pills", status: null, owner: "priya", updated: ago(2 * D), href: null,
       extra: { brief: "Every board, table and rail now shows state as a mark instead of a pill." } },
     // #186: a repo's state is its RepoFacts, drawn by the client (`status` null). The fixture carries none — the
     // dev replay fills `extra.facts` from the Repo Overview's own sample, scenario N / `trov` (B in trouble:
     // web/src/repo-sample.ts `repoScenario`), so Ask never keeps a sample repository of its own.
     { ref: `repo:${ASK_REPO}`, type: "repo", title: ASK_REPO, status: null, updated: ago(40 * 60_000), href: "#repo", extra: { facts: null } },
-    { ref: "artifact:hosting-status-oct-15", type: "artifact", title: "Hosting status, Oct 15", status: S.private, owner: "andres", updated: now.toISOString(), href: "#artifacts/hosting-status-oct-15",
+    { ref: "artifact:hosting-status-oct-15", type: "artifact", title: "Hosting status, Oct 15", status: S.private, owner: "anya", updated: now.toISOString(), href: "#artifacts/hosting-status-oct-15",
       extra: { kind: "html", visibility: "private", version: 1, status: "draft" } },
     ...people.map(([handle, name, role, working]): RefView => ({ ref: `person:${handle}`, type: "person", title: name, status: null, owner: handle, href: null, extra: { handle, role, workingOn: working } })),
   ];
@@ -394,7 +394,7 @@ function hostingTurn(now: Date, mode: "smart" | "thinking"): AskTranscriptStep[]
     ev("activity", { step: 1, tool: "query", icon: "search", label: "Searched docs for 'hosting'", state: "run" }, 120),
     ev("activity", { step: 1, state: "done", results: ["doc:hosting-connections", "doc:performance-plan", "doc:release-0-30-notes"], resultLine: "3 results" }, 600),
     ev("activity", { step: 2, tool: "get_ticket", icon: "tickets", label: "Read ticket #14", state: "run" }, 80),
-    ev("activity", { step: 2, state: "done", results: ["ticket:14", "sprint:7", "person:maya", "person:andres"] }, 450),
+    ev("activity", { step: 2, state: "done", results: ["ticket:14", "sprint:7", "person:maya", "person:anya"] }, 450),
     ev("activity", { step: 3, tool: "get_repo_dashboard", icon: "ci", label: `Checked CI on ${ASK_REPO}`, state: "run" }, 80),
     ev("activity", { step: 3, state: "done", results: [`repo:${ASK_REPO}`], resultLine: "1 result" }, 700),
     ev("activity", { step: 4, tool: "get_events", icon: "pr", label: "Read PR #176", state: "run" }, 80),
@@ -408,8 +408,8 @@ function hostingTurn(now: Date, mode: "smart" | "thinking"): AskTranscriptStep[]
   }
   steps.push(
     ...words("Most of the hosting work is moving. What blocks it is narrow: [[ticket:14]] waits on the Netlify connect step, and that step can't merge while one test fails on main.\n\n## What is blocking\n\n"),
-    ...words("- The Netlify connect test fails on main since [[pr:173]] changed the status marks it checks.\n- [[person:andres]] owns the fix. It isn't filed as a ticket yet.\n- Token refresh in [[doc:hosting-connections]] is still described as automatic, which is no longer true.\n\n"),
-    ...words("| Ticket | Status | Owner | Waiting on |\n| --- | --- | --- | --- |\n| [[ticket:14]] | [[ticket:14|status]] | Maya Chen | PR #176 |\n| [[ticket:18]] | [[ticket:18|status]] | Andres Lopez | PR #176 |\n| [[ticket:19]] | [[ticket:19|status]] | Unassigned | #18 |\n\n", 20),
+    ...words("- The Netlify connect test fails on main since [[pr:173]] changed the status marks it checks.\n- [[person:anya]] owns the fix. It isn't filed as a ticket yet.\n- Token refresh in [[doc:hosting-connections]] is still described as automatic, which is no longer true.\n\n"),
+    ...words("| Ticket | Status | Owner | Waiting on |\n| --- | --- | --- | --- |\n| [[ticket:14]] | [[ticket:14|status]] | Maya Chen | PR #176 |\n| [[ticket:18]] | [[ticket:18|status]] | Anya Lowe | PR #176 |\n| [[ticket:19]] | [[ticket:19|status]] | Unassigned | #18 |\n\n", 20),
     ev("activity", { step: 6, tool: "show_items", icon: "read", label: "Showed items", state: "run" }, 60),
     ev("block", { kind: "items", items: [R["ticket:14"], R["pr:176"], R["sprint:7"]] }, 120),
     ev("activity", { step: 6, state: "done", results: ["ticket:14", "pr:176", "sprint:7"] }, 20),
@@ -440,7 +440,7 @@ function hostingTurn(now: Date, mode: "smart" | "thinking"): AskTranscriptStep[]
     } }, 300),
     ...words("Fixing the test unblocks [[pr:176]], which closes most of [[ticket:14]]. Until then the sprint is forecast to finish 3 days late."),
     ev("followups", { items: ["File a ticket for the failing test", "Hand off the test fix to an agent", "What changed in PR #173?"] }, 200),
-    ev("done", { messageId: 2, questionId: 1, cites: ["ticket:14", "pr:173", "person:andres", "doc:hosting-connections", "ticket:18", "ticket:19", "pr:176"].map((r) => R[r]), tokens: { in: 18_240, out: 1_310, cached: 14_902 } }, 40),
+    ev("done", { messageId: 2, questionId: 1, cites: ["ticket:14", "pr:173", "person:anya", "doc:hosting-connections", "ticket:18", "ticket:19", "pr:176"].map((r) => R[r]), tokens: { in: 18_240, out: 1_310, cached: 14_902 } }, 40),
   );
   return steps;
 }
@@ -470,15 +470,15 @@ function actionsAskTurn(now: Date): AskTranscriptStep[] {
       preview: { title: "New ticket", item: null, lines: [
         { label: "Title", value: "Reconnect expired hosting tokens from Org settings" },
         { label: "Description", value: "When a hosting token expires the connection stops without a sign. Show it as expired and offer Reconnect." },
-        { label: "Category", value: "bug" }, { label: "Priority", value: "high" }, { label: "Assignee", value: "@andres" }, { label: "Sprint", value: "Hosting" },
+        { label: "Category", value: "bug" }, { label: "Priority", value: "high" }, { label: "Assignee", value: "@anya" }, { label: "Sprint", value: "Hosting" },
       ] },
-      fields: { title: "Reconnect expired hosting tokens from Org settings", body: "When a hosting token expires the connection stops without a sign. Show it as expired and offer Reconnect.", category: "bug", priority: "high", assignee: "andres", sprint_id: 7 },
+      fields: { title: "Reconnect expired hosting tokens from Org settings", body: "When a hosting token expires the connection stops without a sign. Show it as expired and offer Reconnect.", category: "bug", priority: "high", assignee: "anya", sprint_id: 7 },
       editable: ["title", "category", "priority", "assignee"],
     }, 300),
     ev("action", {
       id: 32, groupId: "1-4-2", tool: "send_handoff", kind: "handoff", state: "proposed", note: null,
       preview: { title: "New handoff", item: null, lines: [
-        { label: "From", value: "@andres" }, { label: "To", value: "Anyone · any agent session can claim it" },
+        { label: "From", value: "@anya" }, { label: "To", value: "Anyone · any agent session can claim it" },
         { label: "Task", value: "Fix the Netlify connect test on main" },
         { label: "Done", value: "Traced the failure to the status-mark change in #173; Confirmed #176 is green except this test" },
         { label: "Next", value: "Update the test to assert on the new marks; Re-run CI on main; Ask Maya to rebase #176" },
@@ -592,10 +592,10 @@ function cmdjTurn(now: Date): AskTranscriptStep[] {
     ev("activity", { step: 1, state: "done", results: ["ticket:14", "ticket:23", "person:jon"] }, 400),
     ev("activity", { step: 2, tool: "get_events", icon: "pr", label: "Read PR #176", state: "run" }, 80),
     ev("activity", { step: 2, state: "done", results: ["pr:176"] }, 400),
-    ...words("Two of three sub-tickets are open. [[pr:176]] needs the connect test fixed first.\n\n- Fix the connect test on main. [[person:andres]] said today.\n- Merge [[pr:176]].\n- Write the empty state for #23 with [[person:jon]]."),
+    ...words("Two of three sub-tickets are open. [[pr:176]] needs the connect test fixed first.\n\n- Fix the connect test on main. [[person:anya]] said today.\n- Merge [[pr:176]].\n- Write the empty state for #23 with [[person:jon]]."),
     ev("followups", { items: ["Draft a handoff for the connect test"] }, 150),
     ev("thread", { id: 10, title: "What's left on #14", mode: "smart", auto: false, origin: "panel", contextRef: "ticket:14" }, 30),
-    ev("done", { messageId: 14, questionId: 13, cites: [R["pr:176"], R["person:andres"], R["person:jon"]], tokens: { in: 5_400, out: 260, cached: 4_300 } }, 40),
+    ev("done", { messageId: 14, questionId: 13, cites: [R["pr:176"], R["person:anya"], R["person:jon"]], tokens: { in: 5_400, out: 260, cached: 4_300 } }, 40),
   ];
 }
 
@@ -645,7 +645,7 @@ export function feedImportanceFixtures(now: Date): FeedRow[] {
   return [
     {
       id: 990_101,
-      author: "andres",
+      author: "anya",
       summary: "Organization addresses move from /o/<slug>/ to /<slug>/",
       brief: "Every link to an organization changes. Old /o/ links redirect for now; update bookmarks and any agent config that names the old path.",
       body: null,
@@ -656,7 +656,7 @@ export function feedImportanceFixtures(now: Date): FeedRow[] {
     },
     {
       id: 990_102,
-      author: "andres",
+      author: "anya",
       summary: "Tags of your own, sorted by Sift",
       brief: "Each organization now keeps its own tag list, and Sift tags existing feed entries, docs and decisions when a tag is added.",
       body: null,

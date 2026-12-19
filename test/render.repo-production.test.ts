@@ -22,13 +22,13 @@ const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&a
 const withPart = (f: RepoFacts, patch: (p: FactsPart) => FactsPart): RepoFacts => ({ ...f, parts: f.parts.map(patch) });
 
 describe("the Production card — scenario B (one Worker, main to production)", () => {
-  it("calm: Healthy, c41e7d9 serving 41m ago by andres on Cloudflare Workers, the URL and its health, all checks passing", () => {
+  it("calm: Healthy, c41e7d9 serving 41m ago by anya on Cloudflare Workers, the URL and its health, all checks passing", () => {
     const f = sc("B");
     expect(ctx(f).layout.opener).toBe("production");
     const t = text(draw(f));
     expect(t).toContain("Production from main · trov · Worker on Cloudflare Workers");
     expect(t).toContain("Healthy");
-    expect(t).toMatch(/c41e7d9 41m ago · by andres · Cloudflare Workers/);
+    expect(t).toMatch(/c41e7d9 41m ago · by anya · Cloudflare Workers/);
     expect(t).toContain("trov.dev 96 ms");
     expect(t).toContain("All 9 checks passing on c41e7d9");
     expect(t).toContain("Last 20 deploys · 19 live, 1 failed");
@@ -43,7 +43,7 @@ describe("the Production card — scenario B (one Worker, main to production)", 
     const t = text(html);
     expect(t).toContain("Failing");
     expect(t).toContain("e07b3a2 failed 12m ago");
-    expect(t).toContain("by andres");
+    expect(t).toContain("by anya");
     expect(text(html.slice(html.indexOf("data-failed-why")))).toMatch(/^data-failed-why[^>]*> ?Build failed in Workers Builds: tsc found 2 errors\. c41e7d9 is still serving\./);
     expect(t).toContain("2 of 9 checks failing on e07b3a2");
     expect(t).toContain("Last 20 deploys · 18 live, 2 failed");
@@ -56,7 +56,7 @@ describe("the Production card — scenario B (one Worker, main to production)", 
       const html = draw(f);
       const t = text(html);
       expect(t).toContain("Rolled back");
-      expect(t).toContain("Rolled back from e07b3a2 by andres 8m ago.");
+      expect(t).toContain("Rolled back from e07b3a2 by anya 8m ago.");
       expect(t).toMatch(/Next f19ad20 Building started 2m ago/);
       expect(t).toContain("Checks running on f19ad20");
       expect(t).not.toMatch(/All \d+ checks/);
@@ -186,8 +186,8 @@ describe("the Production card — links and people", () => {
   });
 
   it("who deployed opens their person card on live data, and is plain text in sample mode", () => {
-    const andres = { handle: "andres", name: "Andres Lopez", color: "moss", avatar_url: null } as unknown as PersonSummary;
-    expect(draw(sc("B"), { sample: false, persons: [andres] })).toContain('data-act="openPerson" data-arg="andres"');
-    expect(draw(sc("B"), { persons: [andres] })).not.toContain("openPerson");
+    const anya = { handle: "anya", name: "Anya Lowe", color: "moss", avatar_url: null } as unknown as PersonSummary;
+    expect(draw(sc("B"), { sample: false, persons: [anya] })).toContain('data-act="openPerson" data-arg="anya"');
+    expect(draw(sc("B"), { persons: [anya] })).not.toContain("openPerson");
   });
 });

@@ -36,9 +36,9 @@ import { askRepoFacts, type AskItem, type RefView } from "@shared/ai-ask-core";
 import css from "../web/src/trov.css?raw";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "acme", name: "Acme", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "acme", name: "Acme", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 const PEOPLE = [
-  { handle: "andres", name: "Andres Lopez", color: "moss" as const, avatar_url: null, role: null },
+  { handle: "anya", name: "Anya Lowe", color: "moss" as const, avatar_url: null, role: null },
   { handle: "maya", name: "Maya Chen", color: "sky" as const, avatar_url: null, role: null },
   { handle: "priya", name: "Priya Natarajan", color: "plum" as const, avatar_url: null, role: null },
   { handle: "jon", name: "Jon Park", color: "ochre" as const, avatar_url: null, role: null },
@@ -81,7 +81,7 @@ describe("every insp:<type> scenario renders its view from the fixtures (#12 §3
   it("ticket: number and title, status, priority, category, body, requester and opened date, assignees, its sprint with the due date, sub-tickets, linked PRs, latest comments", () => {
     const t = text(body(state(["ticket:14"])));
     for (const s of ["#14", "Guided repository setup", "In progress", "High", "Request", "Take a new org from", "Jon Park", "opened Sep 28",
-      "Maya Chen", "Andres Lopez", "Hosting", "Due Fri, Oct 30", "Sub-tickets", "1 of 3 done", "#21", "Linked pull requests",
+      "Maya Chen", "Anya Lowe", "Hosting", "Due Fri, Oct 30", "Sub-tickets", "1 of 3 done", "#21", "Linked pull requests",
       "Netlify connect step for guided setup", "#176 · In review", "Checks failing", "Checks passing", "Latest comments",
       "The test still asserts on the old pill markup"]) expect(t).toContain(s);
     const html = body(state(["ticket:14"]));
@@ -129,7 +129,7 @@ describe("every insp:<type> scenario renders its view from the fixtures (#12 §3
   it("sprint: dates, due, lead, goal, the progress bar with 'N of M tickets done', the forecast, tickets by status with 'and N more'", () => {
     const html = body(state(["sprint:7"]));
     const t = text(html);
-    for (const s of ["Hosting", "Oct 5 – 30", "Due Fri, Oct 30", "Andres Lopez", "Any org can connect Netlify or Vercel", "58%", "7 of 12 tickets done",
+    for (const s of ["Hosting", "Oct 5 – 30", "Due Fri, Oct 30", "Anya Lowe", "Any org can connect Netlify or Vercel", "58%", "7 of 12 tickets done",
       "At this pace, done Nov 2, 3 days late", "In progress", "Testing", "Triage", "Done", "and 3 more"]) expect(t).toContain(s);
     expect(html).toMatch(/role="progressbar"[^>]*aria-valuenow="58"/);
     expect(html).toContain(`class="ask-iv-fill" style="width:58%"`);
@@ -138,7 +138,7 @@ describe("every insp:<type> scenario renders its view from the fixtures (#12 §3
   it("handoff: from, to, created, task, Done, Next (display only), files", () => {
     const html = body(state(["handoff:11"]));
     const t = text(html);
-    for (const s of ["Handoff #11", "Carry the performance plan forward", "Pending", "From", "Andres Lopez", "To", "Anyone", "Task",
+    for (const s of ["Handoff #11", "Carry the performance plan forward", "Pending", "From", "Anya Lowe", "To", "Anyone", "Task",
       "batch the D1 reads", "Done", "Profiled the Repo dashboard read", "Next", "Re-measure the dashboard", "Files", "src/tools/repo.ts"]) expect(t).toContain(s);
     expect(html).not.toContain(`role="checkbox"`);                    // the design's local ticks are prototype-only
   });

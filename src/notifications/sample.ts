@@ -30,7 +30,7 @@ const BRIEF_AI: BriefContent = {
   next: [
     { title: "Netlify test failing", href: `${GH}/actions/runs/4812`, line: "It is failing on your pull request #171, so it cannot merge." },
     { title: "Poll Vercel deploys", href: appHref("#tickets/41"), line: "Its sprint, Hosting, is due Friday." },
-    { title: "Review the hosting docs page", href: appHref("#handoffs/7"), line: "Luke left it for you." },
+    { title: "Review the hosting docs page", href: appHref("#handoffs/7"), line: "Leah left it for you." },
   ],
   nextTotal: 4,
   also: [

@@ -73,10 +73,10 @@ beforeAll(async () => {
 }, 120_000); // the SPA's modules are transformed on first import: slow under a full, parallel run
 afterAll(() => { globalThis.fetch = realFetch; api?.setApiOrg(null); });
 
-const PERSONS = { status: "ok", data: [{ handle: "melina", name: "Mei Lin", color: "moss", avatar_url: null, role: null }] };
+const PERSONS = { status: "ok", data: [{ handle: "melina", name: "Melina Zorn", color: "moss", avatar_url: null, role: null }] };
 const screen = (o: Record<string, unknown>): State => ({
   ...web.initialState(), view: "app", orgSlug: "mossgrove", persons: PERSONS,
-  me: { handle: ME, name: "Mei Lin", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" }], superadmin: false, pending_invites: 0 },
+  me: { handle: ME, name: "Melina Zorn", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" }], superadmin: false, pending_invites: 0 },
   ...o,
 });
 

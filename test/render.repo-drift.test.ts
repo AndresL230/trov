@@ -49,7 +49,7 @@ describe("driftBlock — one step", () => {
     const { open, body } = stepPanel(h, "drift:staging>production");
     expect(open).toBe("1");
     const t = text(body);
-    expect(t).toContain("#214 Tutor sessions resume from the last message meilin · merged 5h ago");
+    expect(t).toContain("#214 Tutor sessions resume from the last message melina · merged 5h ago");
     expect(t).toContain("3e9a1f2 Resume tutor session from last message id 5h");
     expect(t).toContain("#212 Quiz timer drifts when the tab is hidden dev-raj · merged 1d ago");
     expect(t).toContain("Pushed 2 commits pushed straight to main kenji-m , tom-h");
@@ -93,7 +93,7 @@ describe("driftBlock — the chain (three or more environments)", () => {
     expect(text(one.body)).toContain("#305 Batch writes in the outbox relay dev-raj · merged into develop 18m ago");
     const two = text(stepPanel(h, "drift:staging>production").body);
     expect(two).toContain("On main , not yet on release");
-    expect(two).toContain("#298 Tenant export endpoint meilin · merged into main 1d ago");
+    expect(two).toContain("#298 Tenant export endpoint melina · merged into main 1d ago");
     // The design's "+ 6 PRs — 13 more commits": a group with no commits returned, only a count.
     expect(two).toContain("More 13 more commits since c90b5d2");
     expect(two).not.toContain("Pushed");
