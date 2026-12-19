@@ -121,7 +121,7 @@ export function dashedCard(title: string, sub: string, wide = false): string {
   </div>`;
 }
 
-/** Two-letter avatar initials from a github login, e.g. "jose-a" → "JO". */
+/** Two-letter avatar initials from a github login, e.g. "joel-a" → "JO". */
 export function initialsOf(login: string): string {
   const letters = login.replace(/[^a-zA-Z]/g, "");
   return (letters.slice(0, 2) || login.slice(0, 2) || "?").toUpperCase();

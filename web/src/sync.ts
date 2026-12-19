@@ -102,7 +102,7 @@ export function syncShown(p: SyncProps): boolean {
   return isAdmin(p) || !!ui.status?.last;
 }
 
-/** "Last synced 12 minutes ago by @andres" — or how the last one ended, if it did not finish. "" = never. */
+/** "Last synced 12 minutes ago by @anya" — or how the last one ended, if it did not finish. "" = never. */
 export function syncLastLabel(last: SyncRunView | null | undefined, now: number, form: "long" | "short" = "long"): string {
   if (!last) return "";
   const when = syncAgo(last.ended_at ?? last.updated_at, now, form);

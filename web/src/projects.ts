@@ -427,7 +427,7 @@ function archivedLine(d: ProjectDetail, p: ProjectHomeProps): string {
   return `<div class="pj-archived" role="note" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:8px;background:var(--hover);font-size:13px;line-height:1.5;color:var(--fg-70)">${markShape("square", "var(--fg-40)", 9)}<span style="flex:1;min-width:0">${esc(`Archived ${shortDate(x.archivedAt)}${by}. It's read-only, and a new chat here doesn't use its instructions or Knowledge.`)}</span>${canArchive(x, p.admin) ? outlineBtn("projRestore", x.slug, p.ui.restoring === x.slug ? "Restoring…" : "Restore", { busy: p.ui.restoring === x.slug, small: true }) : ""}</div>`;
 }
 
-/** Whose a chat in the project is, and how it reaches the reader: "You · 20:41", "Jose · Shared with SaplingLearn, can read · Sun". */
+/** Whose a chat in the project is, and how it reaches the reader: "You · 20:41", "Joel · Shared with Mossgrove, can read · Sun". */
 function chatMeta(t: AskThreadSummary, persons: readonly PersonSummary[], org: string): string {
   const when = threadTime(t);
   if (!t.viewer) return `You · ${when}`;

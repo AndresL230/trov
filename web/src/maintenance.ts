@@ -50,7 +50,7 @@ export interface UnplacedItem {
   snippet: string;
   /** Why it is here, in a few words ("Low confidence", "Unknown section", "Agent wasn't sure") — a fact, plain text. */
   reason: string;
-  meta: string; // e.g. "AndresL230 · 2h ago"
+  meta: string; // e.g. "AnyaL512 · 2h ago"
   /** The gate's (or the agent's) reason, verbatim. */
   reasonNote: string;
   /** The handle that produced it (null when the gate recorded none). */
