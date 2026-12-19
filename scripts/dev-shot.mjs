@@ -6,12 +6,34 @@
 //   TROV_SHOT_DIR=/path node scripts/dev-shot.mjs <outName> ['<jsToEvalBeforeShot>']
 //
 // e.g. ... node scripts/dev-shot.mjs roadmap 'document.querySelector("[data-act=goRoadmap]").click()'
+//
+// The browser: CHROME_BIN when set, else the first Chrome / Chromium found at a common install path, else
+// Playwright's bundled Chromium (`pnpm exec playwright install chromium` once).
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const CHROME = process.env.CHROME_BIN ?? "/home/andresl/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome";
+const COMMON_CHROME = [
+  "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+  "/snap/bin/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+];
+async function findChrome() {
+  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
+  const found = COMMON_CHROME.find((p) => existsSync(p));
+  if (found) return found;
+  try {
+    const { chromium } = await import("playwright");
+    const bundled = chromium.executablePath();
+    if (bundled && existsSync(bundled)) return bundled;
+  } catch { /* playwright not installed */ }
+  throw new Error("No Chrome found: set CHROME_BIN, or run `pnpm exec playwright install chromium`");
+}
+
+const CHROME = await findChrome();
 const PORT = Number(process.env.CDP_PORT ?? 9333);
 const BASE = process.env.TROV_URL ?? "http://localhost:8787";
 const OUT = process.argv[2] ?? "shot";
