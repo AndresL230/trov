@@ -677,6 +677,13 @@ were (the SPA and the tests read them).
   `get_sprint` now throw a coded `not_found` (their sentence unchanged). The SDK's own input-validation error
   (`MCP error -32602: Input validation error: …`, before a tool runs) is left as the SDK writes it: it already
   names the argument, and its text is private to the SDK. The MCP server has no rate limit.
+- **As this deployment says it** (`instanceHint`): a hint's `https://trov.dev` links name the instance's
+  `PUBLIC_ORIGIN`, and on a self-hosted instance (`TROV_SELF_HOSTED`) the `plan_limit` / `plan_feature` hints
+  (and the 402 status hint, the same sentence) are swapped for ones that send the person to the instance's
+  admin, since there are no plans to buy. The HTTP side passes `selfHosted(env)` to `withErrorHint`; MCP tool
+  errors go through `localToolError` in `buildConnectionMcpServer`, which returns the output unread on trov.dev.
+  The public MCP reference prints the hints the same way for the build's instance. Same for every answer of a
+  deployment, so the code-and-status rule above still holds (`test/selfhost.hints.test.ts`).
 - A new error code gets a line in the table if it needs more than its status's hint.
 
 ## Sidebar & motion — the `<aside>` outlives rerenders

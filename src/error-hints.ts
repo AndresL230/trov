@@ -6,13 +6,14 @@
 // Applied in src/index.ts to what the API, the token routes, /mcp's 401 and the 404 answer — never to a
 // webhook's bare 401, which says nothing on purpose. Anything that is not a JSON object with a string
 // `error`, already has a `hint`, is a success or answers a HEAD is passed through untouched.
-import { apiErrorHint, hintAt } from "@shared/error-hints";
+import { apiErrorHint, instanceHint } from "@shared/error-hints";
 
 /** At most this much JSON is read back to add a hint; a larger body (none is) is passed through. */
 const MAX_ERROR_BYTES = 64 * 1024;
 
-/** `origin`: the instance's public origin (src/instance.ts `publicOrigin`), which the hint's links name. */
-export async function withErrorHint(request: Request, res: Response, origin?: string): Promise<Response> {
+/** `origin`: the instance's public origin (src/instance.ts `publicOrigin`), which the hint's links name.
+ *  `selfHosted`: someone's own instance (`selfHosted`), whose plan refusals name its admin, not trov.dev's plans. */
+export async function withErrorHint(request: Request, res: Response, origin?: string, selfHosted = false): Promise<Response> {
   if (res.status < 400 || request.method === "HEAD" || !res.body || res.webSocket) return res;
   if (!/^application\/json\b/i.test(res.headers.get("content-type") ?? "")) return res;
   const length = Number(res.headers.get("content-length") ?? "0");
@@ -23,7 +24,7 @@ export async function withErrorHint(request: Request, res: Response, origin?: st
   if (!body || typeof body !== "object" || Array.isArray(body)) return rebuilt(res, text);
   const b = body as Record<string, unknown>;
   const found = typeof b.error === "string" && b.hint === undefined ? apiErrorHint(res.status, b.error) : null;
-  const hint = found && origin ? hintAt(found, origin) : found;
+  const hint = found ? instanceHint(found, { origin, selfHosted }) : found;
   return rebuilt(res, hint ? JSON.stringify({ ...b, hint }) : text);
 }
 
