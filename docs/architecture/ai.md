@@ -877,7 +877,7 @@ Its read-only GitHub tools (`ask.md` › GitHub) run inside the same turn — no
 transport the HTTP app hands in (`src/repo/ask-github.ts`), only while the org's GitHub lookups switch is on
 (`orgs.ai_chat_github`, an admin's, off by default) and only in repositories the asking person's own linked GitHub
 account can read; the Privacy Policy and "Never sent" (`AI_NEVER_SENT`) say so (approved 2026-10-17). Attachments are stored as private artifacts before the model sees them. The screen — the Ask page, the ⌘J panel, the
-composer, the inspector, Settings › Trov — is built from Andres's design (handoff #12): `ask.md` › The screen.
+composer, the inspector, Settings › Trov — is built from the owner's design (handoff #12): `ask.md` › The screen.
 
 ## The e-mails (Phase E; in full: `notifications.md` › The digest's shape)
 
