@@ -54,7 +54,7 @@ you are working in. Once per session, run `git remote get-url origin` and reduce
 
 0. **Say where you are — first, every session.** Work out `repo` (above), call
    `mcp__trov__get_connection` with it, and tell the person in one line which organization this session
-   is in ("Trov: SaplingLearn, as @you — following the repository" / "…— manual, also allowed: acme").
+   is in ("Trov: Mossgrove, as @you — following the repository" / "…— manual, also allowed: acme").
    If `organization` is null, say what `unresolved.message` says and STOP: nothing below can read
    anything, and a write would go nowhere. Never continue in an organization the person did not expect
    without telling them.
@@ -127,7 +127,7 @@ you are working in. Once per session, run `git remote get-url origin` and reduce
    - If the claim comes back with a status instead (`claimed` / `expired`), someone else took it or it
      lapsed — tell the person that plainly.
    - **Also call `mcp__trov__list_links`** (no args but `repo`) and tell the person what is live:
-     link requests **waiting** for them ("@jose asked to link about PR #180 — accept or decline it in
+     link requests **waiting** for them ("@joel asked to link about PR #180 — accept or decline it in
      Trov › Relay › Links"), their **open** links, and open links of theirs with **no session yet**
      (`unbound`: "open link #12 from your Ask thread, no session yet — say 'join link 12'"). Say nothing
      when every box is empty. **Read-only:** never join or request a link from here; joining is the
