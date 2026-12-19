@@ -15,7 +15,7 @@ import { newBudget, CRON_SUBREQUEST_BUDGET } from "../src/repo/dispatch";
 import { captureDelivery } from "../src/webhook";
 import { recordFeedback } from "../src/data/ai";
 import { all, first, run } from "./helpers/db";
-import { DEFAULT_EVENT_REPO, ORG_A, systemCtx, tenantCtx } from "./helpers/tenant";
+import { ORG_A_REPO, ORG_A, systemCtx, tenantCtx } from "./helpers/tenant";
 import { addOrgRepo, setOrgEnvironments } from "./helpers/org-config";
 import { ENVS } from "./helpers/repo";
 import { addPart, deployRow, pollState } from "./helpers/dashboard-hosting";
@@ -26,7 +26,7 @@ import { useAiKey } from "./helpers/ai-key";
 useAiKey();
 
 const e = env as unknown as Env;
-const REPO = DEFAULT_EVENT_REPO; // the events column DEFAULT the captured rows land under
+const REPO = ORG_A_REPO; // the org's primary repo: what the captured rows are filed under
 const MIN = 60_000;
 const later = (ms: number) => new Date(Date.now() + ms);
 const pass = (s: Stub, now: Date, o: { env?: Env } = {}): Promise<AiPassResult> =>

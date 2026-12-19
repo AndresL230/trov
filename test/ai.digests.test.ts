@@ -14,12 +14,12 @@ import { captureDelivery } from "../src/webhook";
 import { ingestFeedEntry } from "../src/consumer";
 import { get_feed } from "../src/tools/reads";
 import { all, first, run } from "./helpers/db";
-import { DEFAULT_EVENT_REPO, ORG_A, systemCtx } from "./helpers/tenant";
+import { ORG_A_REPO, ORG_A, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { dirtyRow, keyedEnv, stubProviders, type ClaudeReply, type Stub } from "./helpers/ai-pass";
 
 const e = env as unknown as Env;
-const REPO = DEFAULT_EVENT_REPO; // the events column DEFAULT the captured rows land under
+const REPO = ORG_A_REPO; // the org's primary repo: what the captured rows are filed under
 const JOEL = "Joel-Amaro-Ruiz-Lara";
 const MIN = 60_000;
 const later = (ms: number) => new Date(Date.now() + ms);

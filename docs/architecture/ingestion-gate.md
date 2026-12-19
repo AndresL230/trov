@@ -138,6 +138,12 @@ for the Repo dashboard — see below) off the SAME verified delivery. The gate *
   Trov's entry that is not on the org's list is DROPPED (never recorded as a suggestion for the admins); and the
   router marks `person:<subject>`, not `person:trov`. Phase D's doc-drift proposals (0065) will be the same
   exception through `ingestDocProposal`.
+- **A captured row names its repository.** `ingestEvent`, `ingestRepoEvent`, `storePrSummary` and `storeIssueSummary`
+  write `repo` on every row (`captureRepo`, `src/repo/config.ts`): the delivery's repo as the org spells it in
+  `org_repos` (the hook's / App's `DeliveryScope.repo`, Sync's and reconcile's primary), else the org's primary. Every
+  repo-scoped reader (the weekly digest, session digests, repo state, the brief) filters on it, so nothing may rely on
+  the column DEFAULT of 0042 (`'SaplingLearn/sapling'`), which is read only for an org with no repository at all.
+  Rows captured under that default before the fix are repaired by hand with `scripts/maintenance/event-repo-default.*.sql`.
 - **Repo capture is a SECOND, sibling gate to `ingestEvent`** — same reconciliation (a UNIQUE `semantic_key`
   written `INSERT OR IGNORE`, so a redelivery or a backfill overlap drops as `unchanged`) but deliberately
   NOT the `events` table: `ingestEvent` raises an `identity_tasks` row per unmapped `subject_login`, which is
