@@ -3,18 +3,26 @@
 // point that wires the real ones is scripts/setup.mjs. Nothing here imports a Node module.
 //
 // What a run does (`setup`):
-//   1. checks wrangler is logged in, and picks the account when the login has several;
-//   2. asks for what it was not given: the Worker's name, the public origin (blank: the workers.dev address the
-//      first deploy prints), the sign-in provider(s), the first admin, who may sign up;
+//   1. checks wrangler is logged in and settles the account: --account-id, or CLOUDFLARE_ACCOUNT_ID (printed and
+//      confirmed), or the only account the login has. With several and neither given, the operator must pick one;
+//      there is no default;
+//   2. asks for what it was not given: the instance name (the Worker; the D1 database and the R2 bucket are named
+//      after it), the public origin (blank: the workers.dev address the first deploy prints), the sign-in
+//      provider(s), the first admin, who may sign up. trov.dev's own names (RESERVED) are refused outright;
 //   3. writes wrangler.self-host.toml from wrangler.example.toml (or edits the one already there, keeping the
-//      operator's own changes), creates the D1 database and the R2 bucket when they do not exist yet;
-//   4. applies the migrations to the remote database, then, ONLY on a database this run created, the clean-seed
-//      file (scripts/self-host/clean-seed.sql) when the repo has it;
-//   5. builds the web app with the instance's build settings, and deploys with COOKIE_SECRET and TROV_KEK made
-//      here (never replaced when the Worker already has them: a new TROV_KEK would lose every stored credential);
-//   6. with no origin given, reads the workers.dev address from the deploy, writes it to the config and deploys
+//      operator's own changes);
+//   4. looks before it touches anything: does the database exist, the bucket, the Worker, and (for a Worker that
+//      exists) which secrets it has. Anything that exists and this instance's config did not already name is used
+//      only with consent (a question, or --use-existing). Then a summary, confirmed unless --yes;
+//   5. creates the database and the bucket that do not exist, applies the migrations, then, ONLY on a database this
+//      run created, the clean-seed file (scripts/self-host/clean-seed.sql) when the repo has it;
+//   6. builds the web app with the instance's build settings, and deploys with COOKIE_SECRET and TROV_KEK made
+//      here. Only on positive evidence the Worker never had them: it did not exist before this run, or its secret
+//      list was read and they are not in it. A TROV_KEK that exists is never replaced, by any flag: a new one makes
+//      every organization's stored integration secrets unreadable;
+//   7. with no origin given, reads the workers.dev address from the deploy, writes it to the config and deploys
 //      again so links, OAuth callbacks and the docs name it;
-//   7. prints the OAuth callback URLs, takes the client id and secret, and stores them as Worker secrets.
+//   8. prints the OAuth callback URLs, takes the client id and secret, and stores them as Worker secrets.
 // `upgrade` applies new migrations, rebuilds and deploys from the existing wrangler.self-host.toml.
 
 export const SELF_HOST_TOML = "wrangler.self-host.toml";
@@ -24,6 +32,32 @@ export const DEFAULT_SOURCE_REPO = "https://github.com/AndresL230/trov";
 /** The repo dashboard cron's subrequest budget on Workers Free (50 per invocation, minus headroom). */
 export const FREE_PLAN_CRON_BUDGET = "45";
 export const PLACEHOLDER = "REPLACE_ME";
+/** The instance name when none is given: the Worker, and the base of the database and bucket names. */
+export const DEFAULT_INSTANCE = "trov-selfhost";
+
+/**
+ * trov.dev's own names (wrangler.toml: production, its previews, the `preview` env's Worker and the sandbox Worker).
+ * Setup and upgrade refuse them outright, with no flag to override: deploying to them, or migrating them, would
+ * replace the hosted service. test/setup-script.test.ts fails when wrangler.toml names one that is not here.
+ */
+export const RESERVED = Object.freeze({
+  worker: Object.freeze(["trov", "trov-preview", "trov-sandbox"]),
+  database: Object.freeze(["trov", "trov-preview"]),
+  bucket: Object.freeze(["trov-artifacts", "trov-preview-artifacts"]),
+  databaseId: Object.freeze(["6c71838c-18f7-4f68-8513-b58e86c237b9", "b8e88540-be00-4938-9f71-1eac4a8e7232"]),
+});
+
+/** The names an instance gets from its one name. */
+export const instanceNames = (instance) => ({ name: instance, dbName: instance, bucket: `${instance}-artifacts` });
+
+/** One message per name that is trov.dev's own. */
+export function reservedNameErrors({ name, dbName, bucket }) {
+  const out = [];
+  if (name !== undefined && RESERVED.worker.includes(name)) out.push(`"${name}" is the name of trov.dev's own Worker. Choose another instance name (--name), such as ${DEFAULT_INSTANCE}.`);
+  if (dbName !== undefined && RESERVED.database.includes(dbName)) out.push(`"${dbName}" is the name of trov.dev's own D1 database. Choose another (--db-name), such as ${DEFAULT_INSTANCE}.`);
+  if (bucket !== undefined && RESERVED.bucket.includes(bucket)) out.push(`"${bucket}" is the name of trov.dev's own R2 bucket. Choose another (--bucket), such as ${DEFAULT_INSTANCE}-artifacts.`);
+  return out;
+}
 
 const PROVIDERS = ["github", "google"];
 
@@ -33,15 +67,18 @@ export const USAGE = `Usage: pnpm run setup [-- options]
 Sets up Trov on your own Cloudflare account (SELF_HOSTING.md). Asks for anything not given as an option.
 
 Options:
-  --name <worker>            Worker name (default: trov)
+  --name <instance>          Instance name: the Worker's name, and the base of the database and bucket names
+                             (default: ${DEFAULT_INSTANCE}). trov.dev's own names are refused.
   --origin <url>             Public origin, e.g. https://trov.example.com. Omit to use the workers.dev address.
   --sign-in <github|google|both>   Sign-in provider(s) (default: github)
   --admin <who>              First instance admin: a GitHub handle or an email address (comma-separate several)
   --signup-allow <list>      Who may create an account: @example.com and/or github-org:<org>, comma-separated
                              (default: anyone; invited people are always let in)
-  --account-id <id>          Cloudflare account, when your login has several
-  --db-name <name>           D1 database name (default: trov)
-  --bucket <name>            R2 bucket name (default: trov-artifacts)
+  --account-id <id>          Cloudflare account. Required with --yes when your login has several.
+  --db-name <name>           D1 database name (default: the instance name)
+  --bucket <name>            R2 bucket name (default: <instance name>-artifacts)
+  --use-existing             Use a database, bucket or Worker that already exists and this instance's config does
+                             not name yet (without it, --yes stops there; an interactive run asks)
   --location <hint>          D1 location hint: weur, eeur, apac, oc, wnam, enam
   --free-plan                You are on Workers Free: lower the cron's subrequest budget to ${FREE_PLAN_CRON_BUDGET}
   --source-repo <url>        Where your instance's source is, if you run a fork (AGPL-3.0)
@@ -49,7 +86,8 @@ Options:
   --github-client-id <id>    GitHub OAuth client id (the secret is read from GITHUB_CLIENT_SECRET or asked)
   --google-client-id <id>    Google OAuth client id (the secret is read from GOOGLE_CLIENT_SECRET or asked)
   --skip-oauth               Do not ask for OAuth credentials now; print the commands to set them later
-  -y, --yes                  Never ask: use the options and defaults, fail on anything required that is missing
+  -y, --yes                  Never ask: use the options and defaults, fail on anything required that is missing,
+                             and skip the confirmation of the summary
   -h, --help                 This text
 
 upgrade: applies new migrations, rebuilds the web app and deploys, from ${SELF_HOST_TOML}.`;
@@ -62,7 +100,7 @@ const VALUE_FLAGS = {
   "--source-repo": "sourceRepo", "--legal-entity": "legalEntity",
   "--github-client-id": "githubClientId", "--google-client-id": "googleClientId",
 };
-const BOOL_FLAGS = { "--free-plan": "freePlan", "--skip-oauth": "skipOauth", "--yes": "yes", "-y": "yes", "--help": "help", "-h": "help" };
+const BOOL_FLAGS = { "--free-plan": "freePlan", "--skip-oauth": "skipOauth", "--use-existing": "useExisting", "--yes": "yes", "-y": "yes", "--help": "help", "-h": "help" };
 const LOCATIONS = ["weur", "eeur", "apac", "oc", "wnam", "enam"];
 
 /** argv (without node and the script) → `{ command, opts, errors }`. `--flag value` and `--flag=value` both work. */
@@ -94,6 +132,7 @@ export function parseArgs(argv) {
   if (opts.signIn !== undefined && !parseProviders(opts.signIn)) errors.push(`--sign-in must be github, google or both (got "${opts.signIn}")`);
   if (opts.origin !== undefined && opts.origin !== "" && !normalizeOrigin(opts.origin)) errors.push(`--origin must be an https address with no path, like https://trov.example.com (got "${opts.origin}")`);
   if (opts.name !== undefined && !isWorkerName(opts.name)) errors.push(`--name must be lowercase letters, digits and dashes (got "${opts.name}")`);
+  errors.push(...reservedNameErrors({ name: opts.name, dbName: opts.dbName, bucket: opts.bucket }));
   if (opts.location !== undefined && !LOCATIONS.includes(opts.location)) errors.push(`--location must be one of ${LOCATIONS.join(", ")}`);
   if (opts.sourceRepo !== undefined && !/^https:\/\/\S+$/.test(opts.sourceRepo)) errors.push("--source-repo must be an https URL");
   if (opts.signupAllow !== undefined && !isSignupAllow(opts.signupAllow)) errors.push(`--signup-allow takes @example.com and github-org:<org> entries (got "${opts.signupAllow}")`);
@@ -221,11 +260,44 @@ export function parseD1CreateId(out) {
 
 /** `wrangler d1 list --json` → the id of the database called `name`, or null. */
 export function findD1Id(json, name) {
-  try {
-    const list = JSON.parse(json);
-    const db = Array.isArray(list) ? list.find((d) => d && d.name === name) : null;
-    return db ? db.uuid ?? db.id ?? null : null;
-  } catch { return null; }
+  const list = parseD1List(json);
+  const db = list ? list.find((d) => d.name === name) : null;
+  return db ? db.id : null;
+}
+
+/** `wrangler d1 list --json` → `[{ name, id }]`, or null when it is not a list of databases. */
+export function parseD1List(json) {
+  let list;
+  try { list = JSON.parse(json); } catch { return null; }
+  if (!Array.isArray(list) || !list.every((d) => d && typeof d === "object" && typeof d.name === "string")) return null;
+  return list.map((d) => ({ name: d.name, id: d.uuid ?? d.id ?? null }));
+}
+
+/** Wrangler's own error code in a failed command's output (`... [code: 10007]`), or null. */
+export const wranglerErrorCode = (r) => {
+  const m = /\[code: (\d+)\]/.exec(`${r.stdout}\n${r.stderr}`);
+  return m ? Number(m[1]) : null;
+};
+/** The API's "This Worker does not exist on your account." */
+export const WORKER_NOT_FOUND = 10007;
+/** The API's "The specified bucket does not exist." */
+export const BUCKET_NOT_FOUND = 10006;
+
+/** `wrangler deployments list --json` → true (the Worker exists), false (wrangler said 10007: it does not), or
+ *  null (anything else: a failure, or output that is not a list of deployments). Only true and false are evidence. */
+export function workerExists(r) {
+  if (r.code === 0) {
+    try { return Array.isArray(JSON.parse(r.stdout)) ? true : null; } catch { return null; }
+  }
+  return wranglerErrorCode(r) === WORKER_NOT_FOUND ? false : null;
+}
+
+/** `wrangler r2 bucket info <name> --json` → true, false (wrangler said 10006), or null (anything else). */
+export function bucketExists(r, name) {
+  if (r.code === 0) {
+    try { const b = JSON.parse(r.stdout); return b && typeof b === "object" && b.name === name ? true : null; } catch { return null; }
+  }
+  return wranglerErrorCode(r) === BUCKET_NOT_FOUND ? false : null;
 }
 
 /** The workers.dev address in `wrangler deploy`'s output, or null. */
@@ -234,12 +306,14 @@ export function parseDeployUrl(out) {
   return m ? m[0].toLowerCase() : null;
 }
 
-/** `wrangler secret list` (JSON) → the secret names, or [] when it could not be read. */
+/** `wrangler secret list --format json` → the secret names, or null when the output is not exactly a list of
+ *  `{ name }` objects. Null is never "no secrets": the caller must stop, because guessing "none" would generate a new
+ *  TROV_KEK over the live one. */
 export function parseSecretNames(json) {
-  try {
-    const list = JSON.parse(json);
-    return Array.isArray(list) ? list.map((s) => s && s.name).filter(Boolean) : [];
-  } catch { return []; }
+  let list;
+  try { list = JSON.parse(json); } catch { return null; }
+  if (!Array.isArray(list) || !list.every((s) => s && typeof s === "object" && typeof s.name === "string" && s.name)) return null;
+  return list.map((s) => s.name);
 }
 
 /** `wrangler whoami --json` → `{ email, accounts: [{id, name}] }`, or null when not logged in. */
@@ -286,22 +360,18 @@ export async function runSetup(opts, deps) {
     return r;
   };
 
-  // 1. logged in, and which account
+  // Yes or no. Only asked in an interactive run; anything but y/yes is no.
+  const confirm = async (question) => /^y(es)?$/i.test((await deps.prompt(`${question} (y/N)`, {})).trim());
+
+  // 1. logged in, and which account. Never a default when there is a choice.
   log("Checking your Cloudflare login…");
   const who = parseWhoami((await wrangler(["whoami", "--json"])).stdout);
   if (!who) throw new SetupError("wrangler is not logged in. Run `pnpm exec wrangler login`, then run this again.");
-  let accountId = opts.accountId || deps.env.CLOUDFLARE_ACCOUNT_ID || null;
-  if (!accountId && who.accounts.length === 1) accountId = who.accounts[0].id;
-  if (!accountId && who.accounts.length > 1) {
-    if (!interactive) throw new SetupError(`Your login has ${who.accounts.length} accounts. Pass --account-id (${who.accounts.map((a) => `${a.id} ${a.name}`).join("; ")}).`);
-    log("Your login has several Cloudflare accounts:");
-    who.accounts.forEach((a, i) => log(`  ${i + 1}. ${a.name} (${a.id})`));
-    const pick = await ask("Which one should run Trov? Number or account id", "1");
-    const n = Number(pick);
-    accountId = Number.isInteger(n) && n >= 1 && n <= who.accounts.length ? who.accounts[n - 1].id : pick;
-  }
-  if (accountId) wenv.CLOUDFLARE_ACCOUNT_ID = accountId;
-  log(`Logged in${who.email ? ` as ${who.email}` : ""}${accountId ? `, account ${accountId}` : ""}.`);
+  const accountId = await chooseAccount(opts, who, deps, { interactive, ask, confirm, log });
+  const account = who.accounts.find((a) => a.id === accountId);
+  const accountLabel = account ? `${account.name} (${accountId})` : accountId;
+  wenv.CLOUDFLARE_ACCOUNT_ID = accountId;
+  log(`Logged in${who.email ? ` as ${who.email}` : ""}, account ${accountLabel}.`);
 
   // 2. what this instance is
   const existing = deps.readFile(SELF_HOST_TOML);
@@ -313,8 +383,12 @@ export async function runSetup(opts, deps) {
     const v = existing ? readTomlString(existing, key) : null;
     return v && !v.includes(PLACEHOLDER) ? v : null;
   };
+  const existingName = existing ? /^name\s*=\s*"([^"]+)"/m.exec(existing)?.[1] ?? null : null;
 
-  const name = opts.name ?? (await askValid(ask, "Worker name", (existing && /^name\s*=\s*"([^"]+)"/m.exec(existing)?.[1]) || "trov", isWorkerName, "lowercase letters, digits and dashes", log));
+  const notReserved = (s) => isWorkerName(s) && !RESERVED.worker.includes(s) && !RESERVED.database.includes(s) && !RESERVED.bucket.includes(`${s}-artifacts`);
+  const name = opts.name ?? (interactive
+    ? await askValid(ask, "Instance name (the Worker; the database and bucket are named after it)", existingName && notReserved(existingName) ? existingName : DEFAULT_INSTANCE, notReserved, "lowercase letters, digits and dashes, and not one of trov.dev's own names (trov, trov-preview, trov-sandbox)", log)
+    : existingName ?? DEFAULT_INSTANCE);
   let origin = opts.origin !== undefined ? (opts.origin ? normalizeOrigin(opts.origin) : "") : null;
   if (origin === null) {
     const prior = was("PUBLIC_ORIGIN") ?? "";
@@ -325,28 +399,99 @@ export async function runSetup(opts, deps) {
   const admins = opts.admin ?? (await ask("Your GitHub handle or email address (becomes the instance admin)", was("TROV_ADMINS") ?? ""));
   if (!admins) log("No admin given: nobody will reach Platform until you set TROV_ADMINS in the config and deploy again.");
   const signupAllow = opts.signupAllow ?? (existing ? undefined : await askValid(ask, "Who may create an account? @example.com and/or github-org:<org>, comma-separated (blank: anyone who can reach it)", "", isSignupAllow, "entries like @example.com or github-org:acme", log, true));
-  const dbName = opts.dbName ?? was("database_name") ?? "trov";
-  const bucket = opts.bucket ?? was("bucket_name") ?? "trov-artifacts";
+  // The database and bucket follow the instance name; a config that already names this instance keeps its own.
+  const same = existingName === name;
+  const derived = instanceNames(name);
+  const dbName = opts.dbName ?? (same ? was("database_name") : null) ?? derived.dbName;
+  const bucket = opts.bucket ?? (same ? was("bucket_name") : null) ?? derived.bucket;
+  const refused = reservedNameErrors({ name, dbName, bucket });
+  if (refused.length) throw new SetupError(`${refused.join("\n")}\nNothing was created or deployed.`);
 
   const values = {
-    name, accountId: accountId ?? undefined, dbName, bucket, selfHosted: true,
+    name, accountId, dbName, bucket, selfHosted: true,
     origin: origin || undefined,
     admins, signupAllow,
     sourceRepo: opts.sourceRepo, legalEntity: opts.legalEntity,
     cronBudget: opts.freePlan ? FREE_PLAN_CRON_BUDGET : undefined,
   };
-  let toml = renderToml(base, values);
+  // A config for another instance name keeps its vars, never its database id: that id is the other instance's.
+  let toml = renderToml(base, same ? values : { ...values, databaseId: PLACEHOLDER });
   deps.writeFile(SELF_HOST_TOML, toml);
   log(`Wrote ${SELF_HOST_TOML}.`);
   const c = ["-c", SELF_HOST_TOML];
 
-  // 3. the database and the bucket
-  let databaseId = null;
+  // 3. look before touching anything. Each answer must be positive evidence; anything unreadable stops the run.
+  // "Ours" means the config this run started from had already finished a setup for this instance: it names the same
+  // Worker and holds the found database's id (database_id is written only after consent, so a run stopped at a
+  // question never makes its resources look like ours to the next one).
+  const ownedId = same ? was("database_id") : null;
+  const lists = await wrangler(["d1", "list", "--json", ...c]);
+  const dbs = lists.code === 0 ? parseD1List(lists.stdout) : null;
+  if (!dbs) throw new SetupError(`Could not list the account's D1 databases, so nothing was created or deployed:\n${(lists.stderr || lists.stdout || "").trim()}`);
+  const foundDb = dbs.find((d) => d.name === dbName) ?? null;
+  if (foundDb && !foundDb.id) throw new SetupError(`D1 lists a database "${dbName}" without an id. Check it with \`pnpm exec wrangler d1 list\`.`);
+  if (foundDb && RESERVED.databaseId.includes(foundDb.id)) throw new SetupError(`The database "${dbName}" is trov.dev's own (${foundDb.id}). Nothing was created or deployed.`);
+
+  const info = await wrangler(["r2", "bucket", "info", bucket, "--json", ...c]);
+  const hasBucket = bucketExists(info, bucket);
+  if (hasBucket === null) {
+    const out = `${info.stdout}\n${info.stderr}`;
+    if (/enable R2|R2 is not enabled|10042/i.test(out)) throw new SetupError("R2 is not enabled on this account yet. Turn it on in the Cloudflare dashboard (R2 Object Storage), then run this again.");
+    throw new SetupError(`Could not tell whether the R2 bucket "${bucket}" exists, so nothing was created or deployed:\n${out.trim()}`);
+  }
+
+  const deployments = await wrangler(["deployments", "list", "--json", "--name", name, ...c]);
+  const hadWorker = workerExists(deployments);
+  if (hadWorker === null) throw new SetupError(`Could not tell whether the Worker "${name}" exists, so nothing was created or deployed:\n${(deployments.stderr || deployments.stdout || "").trim()}`);
+
+  // Which secrets the Worker has. A new Worker has none (positive: wrangler said it does not exist). An existing one
+  // must give a secret list that parses, or the run stops before anything changes.
+  let have = new Set();
+  if (hadWorker) {
+    const listed = await wrangler(["secret", "list", "--format", "json", ...c]);
+    const names = listed.code === 0 ? parseSecretNames(listed.stdout) : null;
+    if (!names) {
+      throw new SetupError([
+        `Could not read the secrets of the Worker "${name}", so setup changed none and created or deployed nothing.`,
+        `Check them by hand: pnpm exec wrangler secret list -c ${SELF_HOST_TOML}`,
+        "If TROV_KEK is there, never replace it: a new TROV_KEK makes every organization's stored integration secrets unreadable.",
+        `wrangler said (exit ${listed.code}):`,
+        (listed.stderr || listed.stdout || "(nothing)").trim(),
+      ].join("\n"));
+    }
+    have = new Set(names);
+  }
+
+  const dbOurs = Boolean(foundDb) && ownedId === foundDb.id;
+  const bucketOurs = dbOurs && was("bucket_name") === bucket;
+  const strangers = [];
+  if (foundDb && !dbOurs) strangers.push(`the D1 database "${dbName}" (${foundDb.id}): the migrations would run on it`);
+  if (hasBucket && !bucketOurs) strangers.push(`the R2 bucket "${bucket}": its files would be served by this instance`);
+  if (hadWorker && !dbOurs) strangers.push(`the Worker "${name}" (secrets: ${[...have].join(", ") || "none"}): it would be deployed over`);
+  if (strangers.length) {
+    log("");
+    log(`These already exist on account ${accountLabel}, and ${SELF_HOST_TOML} did not name them as this instance's:`);
+    for (const s of strangers) log(`  - ${s}`);
+    if (opts.useExisting) log("Using them (--use-existing).");
+    else if (!interactive) throw new SetupError("Stopped: setup never adopts something that already exists without asking. Choose another --name, or pass --use-existing if they are this instance's. Nothing was created or deployed.");
+    else if (!(await confirm("Are these this instance's, to use as they are?"))) throw new SetupError("Stopped. Nothing was created or deployed. Run setup again with another instance name.");
+  }
+
+  log("");
+  log("Setup will now:");
+  log(`  account   ${accountLabel}`);
+  log(`  worker    ${name} (${hadWorker ? "exists: deploy over it" : "new"})`);
+  log(`  database  ${dbName} (${foundDb ? `exists: ${foundDb.id}, apply migrations` : "new"})`);
+  log(`  bucket    ${bucket} (${hasBucket ? "exists" : "new"})`);
+  log(`  origin    ${origin || "the workers.dev address the first deploy prints"}`);
+  if (!interactive) log("Going ahead (--yes).");
+  else if (!(await confirm("Go ahead?"))) throw new SetupError("Stopped. Nothing was created or deployed.");
+
+  // 4. the database and the bucket
+  let databaseId = foundDb ? foundDb.id : null;
   let createdDb = false;
-  const list = await wrangler(["d1", "list", "--json", ...c]);
-  if (list.code === 0) databaseId = findD1Id(list.stdout, dbName);
   if (databaseId) {
-    log(`D1 database "${dbName}" already exists (${databaseId}).`);
+    log(`Using the D1 database "${dbName}" (${databaseId}).`);
   } else {
     log(`Creating the D1 database "${dbName}"…`);
     const made = await must("Creating the D1 database", ["d1", "create", dbName, "--binding", "DB", ...(opts.location ? ["--location", opts.location] : []), ...c]);
@@ -361,16 +506,14 @@ export async function runSetup(opts, deps) {
   toml = renderToml(toml, { databaseId });
   deps.writeFile(SELF_HOST_TOML, toml);
 
-  log(`Creating the R2 bucket "${bucket}"…`);
-  const r2 = await wrangler(["r2", "bucket", "create", bucket, ...c]);
-  if (r2.code !== 0) {
-    const out = `${r2.stdout}\n${r2.stderr}`;
-    if (/already exists/i.test(out)) log(`R2 bucket "${bucket}" already exists.`);
-    else if (/enable R2|R2 is not enabled|10042/i.test(out)) throw new SetupError("R2 is not enabled on this account yet. Turn it on in the Cloudflare dashboard (R2 Object Storage), then run this again.");
-    else throw new SetupError(`Creating the R2 bucket failed:\n${out.trim()}`);
+  if (hasBucket) {
+    log(`Using the R2 bucket "${bucket}".`);
+  } else {
+    log(`Creating the R2 bucket "${bucket}"…`);
+    await must("Creating the R2 bucket", ["r2", "bucket", "create", bucket, ...c]);
   }
 
-  // 4. migrations, then the demo rows out of a NEW database
+  // 5. migrations, then the demo rows out of a NEW database
   log("Applying the database migrations…");
   await must("Applying the migrations", ["d1", "migrations", "apply", "DB", "--remote", ...c], { env: { CI: "true" } });
   if (deps.exists(CLEAN_SEED_SQL)) {
@@ -383,14 +526,7 @@ export async function runSetup(opts, deps) {
     }
   }
 
-  // 5. secrets made here, build, deploy
-  // A Worker that does not exist yet has no secrets. Any OTHER failure to read them stops the run: guessing "none"
-  // would replace a live TROV_KEK and lose every credential it encrypts.
-  const listed = await wrangler(["secret", "list", "--format", "json", ...c]);
-  if (listed.code !== 0 && !/does not exist|not found|10007/i.test(`${listed.stdout}\n${listed.stderr}`)) {
-    throw new SetupError(`Could not read the Worker's secrets, so none were changed:\n${(listed.stderr || listed.stdout).trim()}`);
-  }
-  const have = new Set(listed.code === 0 ? parseSecretNames(listed.stdout) : []);
+  // 6. secrets made here (only those step 3 showed absent), build, deploy. TROV_KEK is never replaced.
   const secrets = {};
   if (!have.has("COOKIE_SECRET")) secrets.COOKIE_SECRET = deps.random(32, "hex");
   let newKek = null;
@@ -406,7 +542,7 @@ export async function runSetup(opts, deps) {
     await buildAndDeploy(toml, providers, {}, deps, wrangler, log);
   }
 
-  // 6. sign-in credentials
+  // 8. sign-in credentials
   const cb = callbackUrls(origin);
   const oauth = {};
   const todo = [];
@@ -430,7 +566,7 @@ export async function runSetup(opts, deps) {
     await must("Storing the sign-in secrets", ["secret", "bulk", ...c], { input: JSON.stringify(oauth) });
   }
 
-  // 7. what's left
+  // 9. what's left
   log("");
   log(`Trov is deployed at ${origin}`);
   if (newKek) {
@@ -455,13 +591,23 @@ export async function runSetup(opts, deps) {
 export async function runUpgrade(opts, deps) {
   const toml = deps.readFile(SELF_HOST_TOML);
   if (!toml) throw new SetupError(`${SELF_HOST_TOML} is missing. Run \`pnpm run setup\` first.`);
+  const refused = reservedNameErrors({
+    name: /^name\s*=\s*"([^"]+)"/m.exec(toml)?.[1], dbName: readTomlString(toml, "database_name") ?? undefined, bucket: readTomlString(toml, "bucket_name") ?? undefined,
+  });
+  if (RESERVED.databaseId.includes(readTomlString(toml, "database_id") ?? "")) refused.push("Its database_id is trov.dev's own D1 database.");
+  if (refused.length) throw new SetupError(`${SELF_HOST_TOML} points at trov.dev's own resources, so nothing was deployed:\n${refused.join("\n")}\nEdit it to name your instance's own Worker, database and bucket.`);
   const wenv = opts.accountId ? { CLOUDFLARE_ACCOUNT_ID: opts.accountId } : {};
   const wrangler = (args, o = {}) => deps.wrangler(args, { ...o, env: { ...wenv, ...(o.env ?? {}) } });
   const c = ["-c", SELF_HOST_TOML];
+  // Which sign-in providers are set decides the sign-in screen the build shows. Read first: unreadable stops the
+  // upgrade before the migrations, rather than building a screen with the wrong buttons.
+  const listed = await wrangler(["secret", "list", "--format", "json", ...c]);
+  const names = listed.code === 0 ? parseSecretNames(listed.stdout) : null;
+  if (!names) throw new SetupError(`Could not read the Worker's secret list (to know which sign-in providers are set), so nothing was migrated or deployed. Check it with \`pnpm exec wrangler secret list -c ${SELF_HOST_TOML}\`:\n${(listed.stderr || listed.stdout || "(nothing)").trim()}`);
+  const have = new Set(names);
   deps.log("Applying new database migrations…");
   const m = await wrangler(["d1", "migrations", "apply", "DB", "--remote", ...c], { env: { CI: "true" } });
   if (m.code !== 0) throw new SetupError(`Applying the migrations failed:\n${(m.stderr || m.stdout).trim()}`);
-  const have = new Set(parseSecretNames((await wrangler(["secret", "list", "--format", "json", ...c])).stdout));
   const providers = ["github", "google"].filter((p) => have.has(p === "github" ? "GITHUB_CLIENT_ID" : "GOOGLE_CLIENT_ID"));
   await buildAndDeploy(toml, providers, {}, deps, wrangler, deps.log);
   deps.log(`Upgraded ${readTomlString(toml, "PUBLIC_ORIGIN") ?? "your instance"}.`);
@@ -491,6 +637,43 @@ async function buildAndDeploy(toml, providers, secrets, deps, wrangler, log) {
   } finally {
     if (file) deps.removeFile(file);
   }
+}
+
+/**
+ * The account this run uses, chosen explicitly: --account-id, or CLOUDFLARE_ACCOUNT_ID (named and confirmed), or the
+ * login's only account. Several accounts and neither given: the operator picks one (no default), or, with --yes, the
+ * run stops and lists them.
+ */
+async function chooseAccount(opts, who, deps, { interactive, ask, confirm, log }) {
+  const list = who.accounts;
+  const label = (a) => `${a.name} (${a.id})`;
+  const listing = list.map((a) => `  ${a.id}  ${a.name}`).join("\n");
+  const visible = (id) => list.find((a) => a.id === id) ?? null;
+  if (opts.accountId) {
+    if (list.length && !visible(opts.accountId)) throw new SetupError(`--account-id ${opts.accountId} is not an account this login can see:\n${listing}`);
+    return opts.accountId;
+  }
+  const fromEnv = deps.env.CLOUDFLARE_ACCOUNT_ID;
+  if (fromEnv) {
+    const a = visible(fromEnv);
+    if (list.length && !a) throw new SetupError(`CLOUDFLARE_ACCOUNT_ID is ${fromEnv}, which is not an account this login can see:\n${listing}`);
+    log(`CLOUDFLARE_ACCOUNT_ID is set in your environment. It names the account ${a ? label(a) : fromEnv}.`);
+    if (interactive && !(await confirm("Set up Trov on that account?"))) throw new SetupError("Stopped. Pass --account-id, or unset CLOUDFLARE_ACCOUNT_ID, to choose another account.");
+    return fromEnv;
+  }
+  if (list.length === 1) return list[0].id;
+  if (list.length === 0) throw new SetupError("wrangler lists no account for this login. Pass --account-id.");
+  if (!interactive) throw new SetupError(`Your login has ${list.length} accounts. Choose one with --account-id:\n${listing}`);
+  log("Your login has several Cloudflare accounts:");
+  list.forEach((a, i) => log(`  ${i + 1}. ${label(a)}`));
+  for (let i = 0; i < 5; i++) {
+    const pick = (await ask("Which one should run Trov? Its number or account id")).trim();
+    const n = /^\d+$/.test(pick) ? Number(pick) : NaN;
+    const a = Number.isInteger(n) && n >= 1 && n <= list.length ? list[n - 1] : visible(pick);
+    if (a) return a.id;
+    log(`  Pick one of the ${list.length} above, by number or id.`);
+  }
+  throw new SetupError("No account chosen. Pass --account-id.");
 }
 
 async function askValid(ask, question, def, ok, hint, log, allowEmpty = false) {
