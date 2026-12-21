@@ -4,6 +4,7 @@ import { platformCtx, systemCtx, mintTokenFor, ORG_A } from "./helpers/tenant";
 import { app } from "../src/routes";
 import { all, first, run, nowIso } from "./helpers/db";
 import { renamePerson, HANDLE_COLUMNS, getPerson } from "../src/auth/persons";
+import { saveInstanceKeys } from "../src/data/instance-keys";
 import { seedPerson, cookieFor } from "./helpers/persons";
 import { createSession } from "../src/auth/session";
 import { consume, ingestEvent, ingestFeedEntry } from "../src/consumer";
@@ -93,6 +94,8 @@ async function seedEveryHandleColumn(handle: string): Promise<void> {
   await add_ticket_comment(systemCtx(), ticketId, "looking into it", handle);
   await run(env.DB, `INSERT INTO notification_policy (kind, default_cadence, enabled, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)`,
     "rename_test_kind", "off", 1, nowIso(), handle); // notification_policy.updated_by
+  // instance_keys.updated_by (0096_instance_keys), through the real writer: a superadmin's saved key.
+  await saveInstanceKeys(platformCtx(handle), "ai", [{ name: "ANTHROPIC_API_KEY", value: "sk-ant-rename-test-value", hint: "" }]);
   await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES (?, ?, ?, ?)`,
     handle, "rename_test_kind", "off", nowIso()); // notification_prefs.user_id
   await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
