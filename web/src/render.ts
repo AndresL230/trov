@@ -1046,7 +1046,7 @@ function signupDeniedCard(): string {
       ${DENIED_SEAL}
       <div>
         <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">This instance isn't open to new accounts.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. Ask them for an invitation${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. If you were invited, sign in with the email address or GitHub account the invitation names. An older invitation may no longer count, so ask for a new one${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
       </div>
       <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
     </div>
