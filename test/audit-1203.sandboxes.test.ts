@@ -37,6 +37,8 @@ const e = env as unknown as Env;
 const API = "https://daytona.fake/api";
 const PROXY = "https://proxy.fake/toolbox";
 const RUNNER_ENV = { DAYTONA_API_KEY: "dtn_test", DAYTONA_API_URL: API };
+/** No real wait between two polls of a sandbox coming up: the fake brings it up on the first poll (the poll still happens). */
+const noWait = async () => {};
 
 interface ExecAnswer { exitCode: number; result: string }
 
@@ -124,12 +126,12 @@ let fake: ReturnType<typeof fakeDaytona>;
 /** Trov's env with `SANDBOX` bound to the real runner, which talks to the fake Daytona. */
 const withRunner = (): Env => ({
   ...e,
-  SANDBOX: { fetch: (input: RequestInfo | URL, init?: RequestInit) => runnerHandle(new Request(input as RequestInfo, init), RUNNER_ENV, fake.fetcher) } as unknown as Fetcher,
+  SANDBOX: { fetch: (input: RequestInfo | URL, init?: RequestInit) => runnerHandle(new Request(input as RequestInfo, init), RUNNER_ENV, fake.fetcher, noWait) } as unknown as Fetcher,
 });
 
 /** One op straight at the runner, as Trov would send it. */
 async function op(org: string, name: string, args: Record<string, unknown> = {}) {
-  const res = await runnerHandle(new Request("https://trov-sandbox/op", { method: "POST", body: JSON.stringify({ org, actor: "anya", op: name, args }) }), RUNNER_ENV, fake.fetcher);
+  const res = await runnerHandle(new Request("https://trov-sandbox/op", { method: "POST", body: JSON.stringify({ org, actor: "anya", op: name, args }) }), RUNNER_ENV, fake.fetcher, noWait);
   return { status: res.status, body: (await res.json()) as { ok: boolean; result?: any; code?: string; error?: string } };
 }
 
