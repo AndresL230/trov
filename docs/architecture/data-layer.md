@@ -188,7 +188,7 @@ of them is also in `ORG_TABLES` (`src/deletion/tables.ts`), what an organization
   and `org_grants`, `platform_outbox_bodies` (0044_plans — a grant is about a person before any org exists;
   its `used_org` is deliberately not named `org_id`), and `support_reports` (0049 — a person's report to the
   operator; the org it was sent from is `from_org`, for the same reason: `support.md`), and `sandbox_account_daily`
-  (0091 — the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`),
+  (0091: the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`),
   and `instance_keys` (0096: a self-hosted instance's optional Worker keys a superadmin saved in Platform ›
   Instance; below). An org's plan is columns on `orgs` (`plans.md`).
 

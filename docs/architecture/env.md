@@ -210,7 +210,7 @@ sandbox-related is listed or read. A superadmin turns them off for one org with 
 
 | Name | Kind | What it is | Missing → |
 |---|---|---|---|
-| `TROV_KEK` | secret | the key-encryption key for per-organization integration secrets: 32 random bytes, base64. It wraps each organization's data key and never encrypts a credential itself (`src/data/secrets.ts`, `organizations.md`). It also wraps the data key of each instance key saved in the app (self-hosted) | absent or malformed: every secret read and write fails closed — the Integrations API answers 503 `secrets_unavailable` and nothing is ever stored in plaintext; Platform › Instance › Keys saves nothing. **Losing it loses every organization's stored credentials** (and the keys saved in the app) — keep a copy outside Cloudflare |
+| `TROV_KEK` | secret | the key-encryption key for per-organization integration secrets: 32 random bytes, base64. It wraps each organization's data key and never encrypts a credential itself (`src/data/secrets.ts`, `organizations.md`). It also wraps the data key of each instance key saved in the app (self-hosted) | absent or malformed: every secret read and write fails closed: the Integrations API answers 503 `secrets_unavailable` and nothing is ever stored in plaintext; Platform › Instance › Keys saves nothing. **Losing it loses every organization's stored credentials** (and the keys saved in the app): keep a copy outside Cloudflare |
 | `TROV_KEK_PREVIOUS` | secret | set ONLY during a KEK rotation: the old key, picked by fingerprint | normal state — unset |
 
 ### Billing — Stripe (`billing.md` › Configuration; `src/billing/config.ts` is the only reader)
