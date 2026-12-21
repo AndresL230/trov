@@ -19,7 +19,7 @@ import pricingPageSrc from "../web/src/pricing-page.ts?raw";
 import mainSrc from "../web/src/main.ts?raw";
 import { EVERY_PLAN, FREE_START_HREF, PRICING_TITLE, earlyAccessHref, pricingMarkdown, pricingQuestions, pricingSection, pricingView, talkHref, waitlistHref } from "../web/src/pricing";
 import { landingView } from "../web/src/landing";
-import { siteFooter, SITE_CONTACT } from "../web/src/site-chrome";
+import { siteFooter, SELF_HOSTING_GUIDE, SITE_CONTACT } from "../web/src/site-chrome";
 import { LEGAL_CONTACT } from "../web/src/legal";
 
 /** The shipped table with Pro at another price — a test double: the page follows whatever it says. */
@@ -445,10 +445,15 @@ describe("pricing — questions say only what is true today", () => {
     expect(qs[4].a).toContain("If Pro is cancelled, the organization moves to Free when the paid period ends");
     expect(qs[4].a).not.toContain("mailto:");
     expect(qs[4].a).not.toMatch(/downgrade|any ?time|instantly/i);
-    // The source, and running it: what the repository is and runs on, and that no self-hosting is supported.
+    // The source, and running it: what the repository is and runs on, the guide (SELF_HOSTING.md), and what
+    // the operator of a copy takes on, in that file's own words. Nothing says there is no guide any more.
     expect(qs[6].a).toContain("AGPL-3.0");
     expect(qs[6].a).toContain("one Worker, with D1 for the data and R2 for files");
-    expect(qs[6].a).toContain("there is no self-hosting guide, and no support for one");
+    expect(qs[6].a).toContain(`<a href="${SELF_HOSTING_GUIDE}" target="_blank" rel="noopener">self-hosting guide</a>`);
+    expect(SELF_HOSTING_GUIDE).toBe("https://github.com/AndresL230/trov/blob/main/SELF_HOSTING.md");
+    expect(qs[6].a).toContain("backups, the encryption key, upgrades and the admin list are yours to manage");
+    expect(qs[6].a).toContain("on your own copy there are no plan limits and nothing to buy");
+    expect(qs[6].a).not.toMatch(/no self-hosting guide|no support/);
     expect(qs[7].a).toContain(talkHref(PLANS.enterprise));
   });
 

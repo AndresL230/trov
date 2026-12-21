@@ -591,8 +591,9 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
 - **The landing's FAQ** is the Questions accordion (`pricingSection`'s `lead`): the product questions
   (`web/src/site-questions.ts`: what Trov is, README / wiki, MCP clients) before the pricing ones (`pricingQuestions`,
   which now also answers what Pro adds — from the two plans' tables — and whether you can run Trov yourself: AGPL,
-  Cloudflare Workers + D1 + R2, no self-hosting guide or support). The landing's head carries that SAME list as
-  schema.org `FAQPage` (`faqPageLd`, passed to `siteHead` by the prerender); `/pricing` shows part of it unmarked,
+  Cloudflare Workers + D1 + R2, a link to the self-hosting guide, and what the operator of a copy takes on, in
+  SELF_HOSTING.md's words; it makes no claim about support, since that file makes none). The landing's head
+  carries that SAME list as schema.org `FAQPage` (`faqPageLd`, passed to `siteHead` by the prerender); `/pricing` shows part of it unmarked,
   since a question is marked up on one page only.
 - **The home page's first words** (after the nav) stay the hero: "Shared memory for your team and its coding
   agents." and its one-sentence lede — what Trov is, who it is for, and how it behaves (a test holds this).

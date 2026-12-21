@@ -25,7 +25,7 @@ import { CHECKOUT_TAX, PRICING, RENEWAL_TERMS, canPurchase, canPurchasePlan, for
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
 import { trovMark } from "@shared/mark";
 import { esc, attr } from "./ui";
-import { SITE_CONTACT, TROV_REPO, siteFooter, siteMark, skipLink } from "./site-chrome";
+import { SELF_HOSTING_GUIDE, SITE_CONTACT, TROV_REPO, siteFooter, siteMark, skipLink } from "./site-chrome";
 import { SITE_ORIGIN } from "@shared/site-pages";
 
 export interface PricingProps {
@@ -204,7 +204,7 @@ export function pricingQuestions(all: PlanDef[], pricing: Record<PlanId, PlanPri
       ? { q: "Can we change plans?", a: `Yes.${free ? ` Anyone signed in can create a ${esc(free.name)} organization (one they own at a time), and its owner upgrades it to ${esc(paid.name)} from Org settings › General.` : ""} An owner manages seats, the card and invoices there too. If ${esc(paid.name)} is cancelled, the organization moves to ${free ? esc(free.name) : "a smaller plan"} when the paid period ends, and the answer above applies.` }
       : { q: "Can we change plans?", a: `Yes. Until paid plans are available, a plan is changed by us: write to <a href="${attr(mailHref("Changing our Trov plan"))}">${SITE_CONTACT}</a>. If the new plan is smaller than what the organization uses, the answer above applies.` },
     { q: "Is our data separate from other organizations?", a: "Yes. Everything in Trov belongs to one organization, and in Trov only its members and the agents they connect can read its content. The people who run Trov see an organization's name, members and usage, not its content, and step in only for support, security or legal reasons; the services Trov runs on process it for us (<a href=\"/privacy\">Privacy Policy</a>)." },
-    { q: "Can we read the source, or run Trov ourselves?", a: `Yes. Trov's source is <a href="${TROV_REPO}" target="_blank" rel="noopener">published on GitHub</a> under AGPL-3.0, and it runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy your own copy to your own Cloudflare account. A copy you run is yours to operate: there is no self-hosting guide, and no support for one. The plans on this page are for the hosted service.` },
+    { q: "Can we read the source, or run Trov ourselves?", a: `Yes. Trov's source is <a href="${TROV_REPO}" target="_blank" rel="noopener">published on GitHub</a> under AGPL-3.0, and it runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy your own copy to your own Cloudflare account. The <a href="${SELF_HOSTING_GUIDE}" target="_blank" rel="noopener">self-hosting guide</a> has the steps. A copy you run is yours to operate: backups, the encryption key, upgrades and the admin list are yours to manage. The plans on this page are for the hosted service; on your own copy there are no plan limits and nothing to buy.` },
   );
   if (byTalk) qs.push({ q: `How does ${byTalk.name} work?`, a: `<a href="${attr(talkHref(byTalk))}">Talk to us about ${esc(byTalk.name)}</a>. Its ${list} are each set for your organization, and can be changed later.` });
   return qs;

@@ -10,6 +10,9 @@ import { contactAddress, getInstanceConfig } from "./instance";
  *  that one is the product repo whose issues the app links to. */
 export const TROV_REPO = TROV_SOURCE_REPO;
 
+/** The self-hosting guide in the repository (SELF_HOSTING.md): the full text of how to run your own copy. */
+export const SELF_HOSTING_GUIDE = `${TROV_REPO}/blob/main/SELF_HOSTING.md`;
+
 /** Where the site's questions go — the address Trov sends its mail from. Here, not in
  *  legal.ts, so the landing's pricing section does not pull the legal texts into the app. */
 export const SITE_CONTACT = LEGAL_EMAIL;
