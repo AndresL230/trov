@@ -7,6 +7,7 @@ import type { HomeData } from "@shared/home-core";
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
 import type { SidebarBadges } from "@shared/badges";
+import type { ReviewRequests } from "@shared/review";
 import type {
   FeedRow, DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, AdrRow, NeedsTriageRow, EventRow,
   PersonColor,
@@ -898,6 +899,11 @@ export function listTickets(f: TicketFilters = {}): Promise<TicketListItem[]> {
 }
 export function getTicket(id: number): Promise<TicketDetail> {
   return getJson<TicketDetail>(`/tickets/${id}`);
+}
+/** Review's other two kinds (src/tools/review-requests.ts): prompts staged for publishing and the artifacts this
+ *  person may ratify. Rows only: their verdicts are given on their own pages. */
+export function getReviewRequests(): Promise<ReviewRequests> {
+  return getJson<ReviewRequests>("/proposals/requests");
 }
 /** The sidebar's counts in one read (src/tools/badges.ts) — the boot asks this, not the lists. */
 export function getBadges(): Promise<SidebarBadges> {

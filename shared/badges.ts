@@ -9,6 +9,7 @@ export interface SidebarBadges {
   tickets: number;   // native, open, unassigned tickets
   handoffs: number;  // pending handoffs addressed to me
   links: number;     // link requests waiting for me (`GET /links?box=waiting`); the web adds it to the Relay badge
-  prompts: number;   // staged prompts
+  prompts: number;   // staged prompts: publish requests, part of the Review badge (shared/review.ts)
   imports: number;   // Markdown imports in progress (the Library's Imports row; one at most)
+  artifacts: number; // artifacts I can read that are published and not ratified (Review)
 }

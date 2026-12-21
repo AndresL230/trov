@@ -114,6 +114,8 @@ async function seed(): Promise<Fx> {
   if (!held.held) throw new Error("fixture: the hold was not taken");
   const holdId = held.hold.id;
   await savePrompt(A(), ALICE, { slug: "iso-prompt", title: `${CANARY} prompt`, body: `${CANARY} prompt body`, tags: ["review"], status: "published" }, "human");
+  // A prompt an agent staged: Review's request read lists it (and the badge counts it) in A alone.
+  await savePrompt(A(), ALICE, { slug: "iso-staged-prompt", title: `${CANARY} staged prompt`, body: `${CANARY} staged prompt body`, tags: ["review"] }, "agent");
   const artifactSlug = (await createPage(A(), { title: `${CANARY} artifact`, kind: "markdown", area: "auth", content: `# ${CANARY} artifact content` }, ALICE)).slug;
 
   const png = new TextEncoder().encode(`\x89PNG\r\n\x1a\n${CANARY}-image-bytes:${"x".repeat(40)}`);
@@ -274,6 +276,8 @@ const TENANT: Record<string, Row> = {
   "GET /home": {},
   "GET /search": { query: "?q=CANARY" }, "GET /search/quick": { query: "?q=CANARY" },
   "GET /needs-triage": {}, "GET /adrs": {}, "GET /proposals": {},
+  // Review's prompts and artifacts (src/tools/review-requests.ts): A's staged prompt, never B's; read only.
+  "GET /proposals/requests": {},
   "POST /doc/:slug/promote": J({ version: 2 }), "POST /doc/:slug/reject": J({ version: 2 }),
   // The page tree (0081_docs_library): A's doc in the path is no page of B's — 404, nothing moved.
   "POST /doc/:slug/move": J({ target: "top" }),
@@ -608,7 +612,7 @@ describe("controls", () => {
       if (r.raw.includes(CANARY)) seen.push(suffix);
     }
     expect(seen).toEqual(expect.arrayContaining([
-      "/img/:sha", "/docs", "/doc/:slug", "/doc/:slug/versions/:version", "/feed", "/search", "/search/quick", "/needs-triage", "/adrs", "/proposals", "/identity-tasks",
+      "/img/:sha", "/docs", "/doc/:slug", "/doc/:slug/versions/:version", "/feed", "/search", "/search/quick", "/needs-triage", "/adrs", "/proposals", "/proposals/requests", "/identity-tasks",
       "/persons", "/tickets", "/tickets/:id", "/sprints", "/sprints/:id", "/artifacts", "/artifacts/:slug", "/handoffs", "/handoffs/:id", "/links", "/links/:id", "/holds",
       "/prompts", "/prompts/:slug", "/prompts/:slug/versions", "/people/:handle", "/members", "/repos", "/environments", "/me",
       "/projects", "/projects/:project", "/ask/threads/:id",

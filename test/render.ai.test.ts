@@ -181,9 +181,9 @@ describe("My Work › Your brief", () => {
   it("ready: the first tile — Now / Recently / Next, the byline, the thumbs-down", () => {
     const html = mw("ready");
     const labels = [...html.matchAll(/data-screen-label="My Work · ([^"]+)"/g)].map((m) => m[1]);
-    // The visual order: Brief, then Needs your review over Docs you own; Your sessions beside Tickets for you; Repo
-    // beside Queued handoffs.
-    expect(labels).toEqual(["Your brief", "Needs your review", "Docs you own", "Your sessions", "Tickets for you", "Repo monitor", "Queued handoffs"]);
+    // The visual order: Brief beside Waiting in Review, Docs you own and Queued handoffs; then Your sessions beside
+    // Tickets for you. No Repo tile and no review list: My Work repeats neither Repo nor Review.
+    expect(labels).toEqual(["Your brief", "Waiting in Review", "Docs you own", "Queued handoffs", "Your sessions", "Tickets for you"]);
     const card = html.slice(html.lastIndexOf("<section", html.indexOf('data-mw="brief"')), html.lastIndexOf("<section", html.indexOf('data-mw="review"')));
     const t = text(card);
     expect(t).toContain("Your brief");
@@ -207,32 +207,30 @@ describe("My Work › Your brief", () => {
     expect(text(rows[2])).toContain("#14");
     expect(rows[2]).toMatch(/<a href="#tickets\/14"[^>]*>Guided repository setup<\/a>/);
   });
-  it("with a brief, the bento is laid out by area: Docs you own and Queued handoffs are small tiles, Artifacts is not drawn", () => {
+  it("with a brief, the bento is laid out by area: Waiting in Review, Docs you own and Queued handoffs are small tiles, Artifacts is not drawn", () => {
     const html = mw("ready");
     expect(html).toContain('class="mw-bento mw-bento-brief cnpy-stagger"');
     const tiles = [...html.matchAll(/data-mw="(\w+)"/g)].map((m) => m[1]);
-    expect(tiles).toEqual(["brief", "review", "docs", "sessions", "tickets", "repo", "handoffs"]);
-    // Docs you own (short) stacks under Needs your review beside the brief, so the brief keeps its own height (the
-    // owner, 2026-10-16); Tickets for you is wide beside Your sessions (BR-OWNER-3); Repo wide beside Queued handoffs.
+    expect(tiles).toEqual(["brief", "review", "docs", "handoffs", "sessions", "tickets"]);
+    // The three small tiles stack beside the brief and share its height (short tiles there keep the brief its own
+    // height, the owner, 2026-10-16); Tickets for you is wide beside Your sessions (BR-OWNER-3).
     expect(css).toContain(`.mw-bento-brief { grid-template-areas:
   "brief brief brief brief brief brief brief brief review review review review"
   "brief brief brief brief brief brief brief brief docs docs docs docs"
-  "sessions sessions sessions sessions tickets tickets tickets tickets tickets tickets tickets tickets"
-  "repo repo repo repo repo repo repo repo hand hand hand hand";`);
-    // Docs you own's row takes what the brief has over Needs your review, which is slim: one-line titles, 64px rows.
-    expect(css).toContain("  grid-template-rows:auto 1fr auto auto; }");
-    expect(css).toContain('.mw-side-body[data-side="review"] .mw-side-row { height:64px; }');
+  "brief brief brief brief brief brief brief brief hand hand hand hand"
+  "sessions sessions sessions sessions tickets tickets tickets tickets tickets tickets tickets tickets";`);
+    expect(css).toContain("  grid-template-rows:repeat(3, minmax(min-content, 1fr)) auto; }");
     expect(css).toContain("  .mw-bento-brief { grid-template-areas:none; grid-template-rows:none; }");
-    // A phone stacks Brief, Needs your review, Tickets for you, Repo, then the rest — and the entrance follows it.
-    for (const [k, n] of [["brief", 1], ["review", 2], ["tickets", 3], ["repo", 4], ["sessions", 5], ["docs", 6], ["handoffs", 7]] as const) {
+    // A phone stacks Brief, Waiting in Review, Tickets for you, Your sessions, then the rest — and the entrance follows it.
+    for (const [k, n] of [["brief", 1], ["review", 2], ["tickets", 3], ["sessions", 4], ["docs", 5], ["handoffs", 6]] as const) {
       expect(css).toContain(`  .mw-bento-brief > [data-mw="${k}"]${k === "brief" ? ", .mw-bento-brief > .cnpy-ai-leave" : ""} { order:${n}; }`);
     }
     expect(css).toContain('  [data-enter] .mw-bento-brief.cnpy-stagger > [data-mw="tickets"] { --n:2; }');
-    expect(css).toContain('  [data-enter] .mw-bento-brief.cnpy-stagger > [data-mw="repo"] { --n:3; }');
-    // In the brief's bento Needs your review and Tickets for you are in their two-row mode; Repo, wide, is not.
+    expect(css).toContain('  [data-enter] .mw-bento-brief.cnpy-stagger > [data-mw="sessions"] { --n:3; }');
+    // In the brief's bento Tickets for you is in its two-row mode; Waiting in Review is one line, never a list.
     const tileOf = (k: string) => { const o = html.lastIndexOf("<section", html.indexOf(`data-mw="${k}"`)); return html.slice(o, html.indexOf("</section>", o)); };
-    for (const k of ["review", "tickets"]) expect(tileOf(k), k).toMatch(/mw-side-(body|swap)/);
-    expect(tileOf("repo")).not.toMatch(/mw-side-(body|swap)/);
+    expect(tileOf("tickets")).toMatch(/mw-side-body/);
+    expect(tileOf("review")).not.toMatch(/data-act="review(Accept|Reject)"/);
     expect(text(html.slice(html.indexOf('data-mw="handoffs"')))).toContain("Queued handoffs");
     // NO tile scrolls (BR-OWNER-1): the rows size to what the tiles hold — no fixed height, no fixed rows, no
     // scrolling region in the brief bento — and the brief tile has no scrolling region at all.
@@ -240,9 +238,9 @@ describe("My Work › Your brief", () => {
     expect(html.slice(open, html.indexOf("</section>", open))).not.toContain("mw-scroll");
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of rules.matchAll(/([^{}]*\.mw-bento-brief[^{}]*)\{([^{}]*)\}/g)) {
-      expect(m[2], m[1].trim()).not.toMatch(/overflow(-y)?:\s*(auto|scroll)|(^|[;\s])height:(?!100%)|grid-template-rows:(?!none|auto 1fr auto auto;)/);
+      expect(m[2], m[1].trim()).not.toMatch(/overflow(-y)?:\s*(auto|scroll)|(^|[;\s])height:(?!100%)|grid-template-rows:(?!none|repeat\(3, minmax\(min-content, 1fr\)\) auto;)/);
     }
-    // Without a brief: the strip across the page, all three parts in one tile, no area layout.
+    // Without a brief: the strip across the page, all four parts in one tile, no area layout.
     const plain = render(app({ screen: "mywork", mywork: { status: "ok", data: dash({}) } }));
     expect(plain).not.toContain("mw-bento-brief");
     expect(plain).toContain('data-mw="library"');

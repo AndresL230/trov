@@ -234,7 +234,7 @@ describe("Unplaced — the screen", () => {
     // Review reads both queues so the switch has nothing to load.
     expect(mainSrc).toContain('case "setReviewView": if (arg === "queue" || arg === "unplaced") showReview(arg); return;');
     expect(mainSrc).toMatch(/function showReview\(view: ReviewView\): void \{\s*if \(state\.screen === "review" && state\.reviewView !== view\) pendingFlash = REVIEW_VIEW_FLASH;/);
-    expect(mainSrc).toContain('case "review": loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;');
+    expect(mainSrc).toContain('case "review": loadReviewRequests(); loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;');
     expect(mainSrc).toContain('if (state.screen === "review" && state.reviewView === "unplaced") r.reviewView = "unplaced";');
     expect(mainSrc).not.toMatch(/screen === "maintenance"/);
     // The one-shot flash is off under reduced motion.

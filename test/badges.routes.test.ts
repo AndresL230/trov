@@ -7,6 +7,7 @@ import { ORG_B } from "./helpers/tenant";
 import type { SidebarBadges } from "@shared/badges";
 import type { HandoffView } from "@shared/handoffs";
 import type { LinkView } from "@shared/links";
+import type { ReviewRequests } from "@shared/review";
 
 // GET /badges is the sidebar's counts in one batch, standing in for the seven lists the boot used to
 // fetch only to count. Every count must equal the length of the list it stands for — on rows that
@@ -57,6 +58,27 @@ async function seedEverything(): Promise<void> {
   await prompt("staged-now", ["published", "staged"]);
   await prompt("was-staged", ["staged", "published"]);
   await prompt("deleted-staged", ["staged"], true);
+  // Artifacts waiting to be ratified, for anya: published and readable by her count (the org's, her own private
+  // page); a ratified one, a draft, someone else's private page, a deleted one and a page whose upload never landed
+  // do not — she could not ratify any of those.
+  const artifact = async (slug: string, o: { status?: string; visibility?: string; author?: string; version?: number; deleted?: boolean; org?: string } = {}) => {
+    const status = o.status ?? "published";
+    const res = await run(env.DB, `INSERT INTO artifact_pages (org_id, slug, title, kind, area, author_id, status, visibility, current_version, ratified_version, ratified_by, ratified_at, created_at, updated_at, published_at, deleted_at)
+                                   VALUES (?, ?, ?, 'markdown', 'api', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      o.org ?? "org_saplinglearn", slug, `Artifact ${slug}`, o.author ?? "melina", status, o.visibility ?? "org", o.version ?? 1,
+      status === "ratified" ? 1 : null, status === "ratified" ? "anya" : null, status === "ratified" ? T : null, T, T, status === "draft" ? null : T, o.deleted ? T : null);
+    if ((o.version ?? 1) > 0)
+      await run(env.DB, `INSERT INTO artifact_versions (org_id, page_id, version_no, summary, content, size_bytes, content_type, sha256, created_by, created_at) VALUES (?, ?, 1, 's', 'c', 1, 'text/markdown', ?, ?, ?)`,
+        o.org ?? "org_saplinglearn", res.meta.last_row_id, "0".repeat(64), o.author ?? "melina", T);
+  };
+  await artifact("art-published");
+  await artifact("art-mine-private", { visibility: "private", author: "anya" });
+  await artifact("art-ratified", { status: "ratified" });
+  await artifact("art-draft", { status: "draft" });
+  await artifact("art-theirs-private", { visibility: "private", author: "melina" });
+  await artifact("art-deleted", { deleted: true });
+  await artifact("art-pending", { version: 0 });
+  await artifact("art-other-org", { org: ORG_B, author: "x" });
   // Tickets: one open, unassigned, native ticket.
   await run(env.DB, `INSERT INTO tickets (title, requester, status, created_at, updated_at) VALUES ('Open', 'anya', 'submitted', ?, ?)`, T, T);
   // Imports: a running run heard from lately counts; a stale one, an ended one, and another org's do not.
@@ -93,9 +115,10 @@ describe("GET /badges", () => {
     const logins = (await json<{ tasks: unknown[] }>(`${ORG}/identity-tasks`, cookie)).tasks;
     const tickets = (await json<{ count: number }>(`${ORG}/tickets/badge`, cookie)).count;
     const handoffs = (await json<{ handoffs: HandoffView[] }>(`${ORG}/handoffs?box=mine`, cookie)).handoffs;
-    const prompts = (await json<{ prompts: { status: string }[] }>(`${ORG}/prompts`, cookie)).prompts;
+    const prompts = (await json<{ prompts: { slug: string; status: string }[] }>(`${ORG}/prompts`, cookie)).prompts;
     const imports = (await json<{ running: number }>(`${ORG}/imports`, cookie)).running;
     const links = (await json<{ links: LinkView[] }>(`${ORG}/links?box=waiting`, cookie)).links;
+    const requests = await json<ReviewRequests>(`${ORG}/proposals/requests`, cookie);
 
     expect(badges).toEqual({
       proposals: proposals.length,
@@ -109,10 +132,52 @@ describe("GET /badges", () => {
       links: links.length,
       prompts: prompts.filter((p) => p.status === "staged").length,
       imports,
+      // the pages I may ratify (Review's Artifacts section)
+      artifacts: requests.artifacts.length,
     });
+    // Review's Prompts section is the same staged prompts the count stands for, each with the staged version's facts.
+    expect(requests.prompts.map((p) => p.slug)).toEqual(prompts.filter((p) => p.status === "staged").map((p) => p.slug));
+    expect(requests.prompts[0]).toMatchObject({ slug: "staged-now", title: "P", version: 2, author: "anya", excerpt: "b" });
+    expect(requests.artifacts.map((a) => a.slug).sort()).toEqual(["art-mine-private", "art-published"]);
+    expect(requests.artifacts.find((a) => a.slug === "art-published")).toMatchObject({ title: "Artifact art-published", kind: "markdown", area: "api", version: 1, author: "melina" });
     // …and the seed above is not vacuous: each count is the one it was built to be.
     expect((proposals as { slug: string; version: number }[]).filter((p) => p.slug === "deploys").map((p) => p.version)).toEqual([3]);
-    expect(badges).toEqual({ proposals: 2, decisions: 2, unplaced: 1, logins: 1, tickets: 1, handoffs: 2, links: 2, prompts: 1, imports: 1 });
+    expect(badges).toEqual({ proposals: 2, decisions: 2, unplaced: 1, logins: 1, tickets: 1, handoffs: 2, links: 2, prompts: 1, imports: 1, artifacts: 2 });
+  });
+
+  it("the artifacts count is the viewer's own: a person never counts a page they cannot ratify", async () => {
+    await seedPerson("melina");
+    const anya = await cookieFor("anya");
+    const melina = await cookieFor("melina");
+    await seedEverything();
+    // melina reads the org's published page and her own private one — not anya's private page.
+    const hers = await json<ReviewRequests>(`${ORG}/proposals/requests`, melina);
+    expect(hers.artifacts.map((a) => a.slug).sort()).toEqual(["art-published", "art-theirs-private"]);
+    expect((await json<SidebarBadges>(`${ORG}/badges`, melina)).artifacts).toBe(2);
+    expect((await json<ReviewRequests>(`${ORG}/proposals/requests`, anya)).artifacts.map((a) => a.slug)).not.toContain("art-theirs-private");
+    // Prompts are the same for everyone: publishing is open to every member.
+    expect(hers.prompts.map((p) => p.slug)).toEqual(["staged-now"]);
+  });
+
+  it("the requests read is cookie-only and degrades to a 503 { error }, never a 500", async () => {
+    const cookie = await cookieFor("anya");
+    expect((await app.request(`${ORG}/proposals/requests`, {}, env)).status).toBe(401);
+    const realPrepare = env.DB.prepare.bind(env.DB);
+    const DB = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === "prepare") {
+          return (sql: string) => {
+            if (/FROM artifact_pages/.test(sql)) throw new Error("D1 is down");
+            return realPrepare(sql);
+          };
+        }
+        const v = Reflect.get(target, prop);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const res = await app.request(`${ORG}/proposals/requests`, { headers: { cookie } }, { ...env, DB });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "review requests unavailable" });
   });
 
   it("a failed read degrades: the badges and the waiting list are a 503 { error }, never a 500", async () => {
