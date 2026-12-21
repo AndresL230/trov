@@ -268,7 +268,7 @@ describe("webhook → issue summarize wiring", () => {
     // number (3) so the assertion below actually exercises applyEventProgress.
     await run(
       env.DB,
-      `INSERT INTO sprints (title, target_date, status, github_ref, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES ('org_saplinglearn', ?, ?, ?, ?, ?, ?)`,
       "M",
       "2026-08-01",
       "in_progress",

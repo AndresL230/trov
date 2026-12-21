@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import EXAMPLE from "../wrangler.example.toml?raw";
 import PROD from "../wrangler.trov-dev.toml?raw";
 import {
-  CLEAN_SEED_SQL, DEFAULT_INSTANCE, RESERVED, SELF_HOST_TOML, buildEnvFromToml, findD1Id, instanceNames, normalizeOrigin, parseArgs,
+  DEFAULT_INSTANCE, RESERVED, SELF_HOST_TOML, buildEnvFromToml, findD1Id, instanceNames, normalizeOrigin, parseArgs,
   parseD1CreateId, parseDeployUrl, parseProviders, parseSecretNames, parseWhoami, readTomlString, renderToml, reservedNameErrors,
   runSetup, runUpgrade, setSandboxBinding, setTomlString, resolveAdmins, isAdminList,
   type CommandResult, type SetupDeps,
@@ -151,7 +151,6 @@ interface FakeOpts {
   deployments?: Res;
   bucketInfo?: Res;
   accounts?: { id: string; name: string }[];
-  cleanSeed?: boolean;
   files?: Record<string, string>;
   env?: Record<string, string>;
   /** Answers for an interactive run, in order. A question with none left fails the test. */
@@ -181,7 +180,6 @@ const NO_BUCKET = fail("✘ [ERROR] A request to the Cloudflare API failed.\n  T
 
 function fake(o: FakeOpts = {}): Fake {
   const files = new Map<string, string>([["wrangler.example.toml", EXAMPLE], ...Object.entries(o.files ?? {})]);
-  if (o.cleanSeed) files.set(CLEAN_SEED_SQL, "-- clean");
   const calls: Fake["calls"] = [];
   const builds: Fake["builds"] = [];
   const logs: string[] = [];
@@ -237,8 +235,8 @@ const ORIGIN = "https://trov-selfhost.ops-team.workers.dev";
 const FINISHED = renderToml(EXAMPLE, { origin: "https://trov.example.com", databaseId: DB_ID, admins: "octocat", accountId: "acct1" });
 
 describe("runSetup", () => {
-  it("a new instance on workers.dev: looks, creates, migrates, cleans, deploys twice, stores sign-in", async () => {
-    const f = fake({ cleanSeed: true, env: { GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret" } });
+  it("a new instance on workers.dev: looks, creates, migrates, deploys twice, stores sign-in", async () => {
+    const f = fake({ env: { GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret" } });
     const r = await runSetup({ yes: true, signIn: "github", admin: "octocat" }, f.deps);
     expect(cmd(f)).toEqual([
       "whoami --json",
@@ -248,7 +246,6 @@ describe("runSetup", () => {
       "d1 create trov-selfhost --binding DB",
       "r2 bucket create trov-selfhost-artifacts",
       "d1 migrations apply DB --remote",
-      `d1 execute DB --remote --file ${CLEAN_SEED_SQL}`,
       "deploy --secrets-file .self-host-secrets.json",
       "deploy",
       "secret bulk",
@@ -258,9 +255,9 @@ describe("runSetup", () => {
       expect(c.args.slice(-2)).toEqual(["-c", SELF_HOST_TOML]);
       expect(c.env?.CLOUDFLARE_ACCOUNT_ID).toBe("acct1");
     }
-    expect(JSON.parse(f.calls[8].input ?? "{}")).toEqual({ COOKIE_SECRET: "hex-32", TROV_KEK: "base64-32" });
+    expect(JSON.parse(f.calls[7].input ?? "{}")).toEqual({ COOKIE_SECRET: "hex-32", TROV_KEK: "base64-32" });
     expect(f.files.has(".self-host-secrets.json")).toBe(false);
-    expect(JSON.parse(f.calls[10].input ?? "{}")).toEqual({ GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret" });
+    expect(JSON.parse(f.calls[9].input ?? "{}")).toEqual({ GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret" });
     const toml = f.files.get(SELF_HOST_TOML) ?? "";
     expect(toml).toMatch(/^name = "trov-selfhost"$/m);
     expect(readTomlString(toml, "database_name")).toBe("trov-selfhost");
@@ -290,9 +287,9 @@ describe("runSetup", () => {
     expect(f.files.get(SELF_HOST_TOML)).toMatch(/^name = "acme-trov"$/m);
   });
 
-  it("a re-run: reuses its own database, bucket and Worker, skips the clean seed, never replaces a secret", async () => {
+  it("a re-run: reuses its own database, bucket and Worker, runs nothing on it but the migrations, never replaces a secret", async () => {
     const f = fake({
-      dbs: [{ uuid: DB_ID, name: "trov-selfhost" }], buckets: ["trov-selfhost-artifacts"], worker: true, cleanSeed: true,
+      dbs: [{ uuid: DB_ID, name: "trov-selfhost" }], buckets: ["trov-selfhost-artifacts"], worker: true,
       secrets: ["COOKIE_SECRET", "TROV_KEK", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"], files: { [SELF_HOST_TOML]: FINISHED },
     });
     const r = await runSetup({ yes: true, signIn: "github", admin: "octocat" }, f.deps);
@@ -495,7 +492,7 @@ describe("never trov.dev's names (review finding 1)", () => {
 
   it("a D1 database that exists is not adopted without consent", async () => {
     const other = "99999999-8888-7777-6666-555555555555";
-    const base = { dbs: [{ name: "trov-selfhost", uuid: other }], cleanSeed: true };
+    const base = { dbs: [{ name: "trov-selfhost", uuid: other }] };
     // --yes: stops, says what it found, changes nothing, and leaves no database id in the config.
     const f = fake(base);
     await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, f.deps)).rejects.toThrow(/--use-existing/);
@@ -510,7 +507,7 @@ describe("never trov.dev's names (review finding 1)", () => {
     await expect(runSetup({ signIn: "github", origin: "https://trov.example.com", admin: "octocat", signupAllow: "", name: "trov-selfhost" }, no.deps)).rejects.toThrow(/Nothing was created/);
     expect(no.prompts).toEqual(["Are these this instance's, to use as they are? (y/N)"]);
     expect(changed(no)).toEqual([]);
-    // With consent (--use-existing): used as it is, and never given the clean seed.
+    // With consent (--use-existing): used as it is, and nothing but the migrations runs on it.
     const yes = fake(base);
     const r = await runSetup({ yes: true, useExisting: true, signIn: "github", origin: "https://trov.example.com", skipOauth: true }, yes.deps);
     expect(r).toMatchObject({ databaseId: other, createdDb: false });

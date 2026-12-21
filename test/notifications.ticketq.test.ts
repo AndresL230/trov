@@ -200,7 +200,7 @@ describe("runDigest with ticketq", () => {
   it("a user pref of weekly excludes ticketq from the daily run and includes it in the weekly run", async () => {
     await user(LOGIN, "anya@example.com");
     await file("Badge reader at the side door", { at: "2026-09-10T12:00:00Z" });
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES (?, 'ticketq', 'weekly', 'now')`, LOGIN);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', ?, 'ticketq', 'weekly', 'now')`, LOGIN);
 
     await runDigest(systemCtx(), platformCtx(), "daily", MON, { delivery: delivery() });
     await runDigest(systemCtx(), platformCtx(), "weekly", MON, { delivery: delivery() });

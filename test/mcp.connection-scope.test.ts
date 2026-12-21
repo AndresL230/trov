@@ -195,8 +195,8 @@ describe("a grant made before 0051 (one organization) is unchanged", () => {
 describe("a connection that follows the repository", () => {
   it("is the person's and no organization's: no org on the grant, no slot taken until it is used", async () => {
     const p = await followRepo("dana");
-    expect(await one(`SELECT mode, org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ mode: "repo", org_id: "" });
-    expect(await rows(`SELECT org_id FROM oauth_codes WHERE grant_id = ?`, p.grantId)).toEqual([{ org_id: "" }]);
+    expect(await one(`SELECT mode, org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ mode: "repo", org_id: null });
+    expect(await rows(`SELECT org_id FROM oauth_codes WHERE grant_id = ?`, p.grantId)).toEqual([{ org_id: null }]);
     expect(await n(`SELECT COUNT(*) AS n FROM oauth_grant_orgs WHERE grant_id = ?`, p.grantId)).toBe(0);
   });
 
@@ -611,7 +611,7 @@ describe("Settings: a connection's organizations, current organization and mode 
 
     let r = await post(cookie, `${g}/mode`, { mode: "repo" });
     expect(shape(r.json.grants!.find((x) => x.id === p.grantId))).toEqual(["repo", null, []]);
-    expect(await one(`SELECT mode, org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ mode: "repo", org_id: "" });
+    expect(await one(`SELECT mode, org_id FROM oauth_grants WHERE id = ?`, p.grantId)).toEqual({ mode: "repo", org_id: null });
     expect(await limitUse(danaB, "agent_connections")).toBe(0);
     expect((await call(p.access_token, "list_tickets")).json).toMatchObject({ code: "repo_required" });
     expect((await call(p.access_token, "list_tickets", { repo: "third/thing" })).isError).toBe(false); // it now follows the repo into C

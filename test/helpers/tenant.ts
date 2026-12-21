@@ -78,7 +78,7 @@ export const bearerCtx = (handle: string, role?: OrgRole, envOver?: Env, orgId: 
   tenantCtx(handle, role, { via: "bearer", env: envOver, orgId });
 
 /** The (person, org) a bearer request's credential names (src/data/bearer.ts) — before the membership check. */
-export const credentialOf = (request: Request, envOver: Env = e): Promise<{ handle: string; orgId: string } | null> =>
+export const credentialOf = (request: Request, envOver: Env = e): Promise<{ handle: string; orgId: string | null } | null> =>
   resolveBearerCredential(envOver, request);
 
 /** Mint a personal MCP token for `handle` in `orgId`, as production does — through that member's own

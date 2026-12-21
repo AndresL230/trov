@@ -7,7 +7,7 @@ describe("identity_tasks schema (0016)", () => {
   it("stores one task per login with pending status and null audit columns", async () => {
     await run(
       env.DB,
-      `INSERT INTO identity_tasks (login, first_seen, status) VALUES (?, ?, 'pending')`,
+      `INSERT INTO identity_tasks (org_id, login, first_seen, status) VALUES ('org_saplinglearn', ?, ?, 'pending')`,
       "mystery-dev",
       "2026-07-01T10:00:00Z"
     );
@@ -22,8 +22,8 @@ describe("identity_tasks schema (0016)", () => {
   });
 
   it("login is the PK: INSERT OR IGNORE collapses a second task for the same login", async () => {
-    await run(env.DB, `INSERT OR IGNORE INTO identity_tasks (login, first_seen, status) VALUES ('dup', '2026-07-01T10:00:00Z', 'pending')`);
-    await run(env.DB, `INSERT OR IGNORE INTO identity_tasks (login, first_seen, status) VALUES ('dup', '2026-07-02T10:00:00Z', 'pending')`);
+    await run(env.DB, `INSERT OR IGNORE INTO identity_tasks (org_id, login, first_seen, status) VALUES ('org_saplinglearn', 'dup', '2026-07-01T10:00:00Z', 'pending')`);
+    await run(env.DB, `INSERT OR IGNORE INTO identity_tasks (org_id, login, first_seen, status) VALUES ('org_saplinglearn', 'dup', '2026-07-02T10:00:00Z', 'pending')`);
     const rows = await all<IdentityTaskRow>(env.DB, `SELECT * FROM identity_tasks WHERE login = 'dup'`);
     expect(rows.length).toBe(1);
     expect(rows[0].first_seen).toBe("2026-07-01T10:00:00Z"); // the first sighting wins

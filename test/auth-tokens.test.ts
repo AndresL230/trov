@@ -48,7 +48,7 @@ describe("mcp tokens", () => {
   it("a token minted before the rename (`canopy_mcp_…`) still resolves, over /mcp's bearer path too", async () => {
     await seedPerson("real-user");
     const legacy = "canopy_mcp_minted-before-the-rename-0123456789";
-    await env.DB.prepare(`INSERT INTO mcp_tokens (person, token_hash, created_at) VALUES (?, ?, ?)`).bind("real-user", await sha256Hex(legacy), "2026-09-01T00:00:00.000Z").run();
+    await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_saplinglearn', ?, ?, ?)`).bind("real-user", await sha256Hex(legacy), "2026-09-01T00:00:00.000Z").run();
     expect(await resolveToken(platformCtx(), legacy)).toEqual({ handle: "real-user", orgId: ORG_A });
     const req = new Request("https://trov.test/mcp", { headers: { authorization: `Bearer ${legacy}` } });
     expect(await credentialOf(req)).toEqual({ handle: "real-user", orgId: ORG_A });
@@ -80,7 +80,7 @@ describe("mcp tokens", () => {
 
   it("a token minted before the hint column lists with a null hint", async () => {
     await seedPerson("real-user");
-    await env.DB.prepare(`INSERT INTO mcp_tokens (person, token_hash, created_at) VALUES ('real-user', 'legacy-hash', '2026-01-01T00:00:00.000Z')`).run();
+    await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_saplinglearn', 'real-user', 'legacy-hash', '2026-01-01T00:00:00.000Z')`).run();
     expect((await listTokens(await tenantCtx("real-user")))[0].hint).toBeNull();
   });
 

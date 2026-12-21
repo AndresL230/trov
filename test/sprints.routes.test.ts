@@ -558,8 +558,8 @@ describe("sprint routes 401 without a session", () => {
 
 /** Seed `n` tickets into one sprint in ONE D1 batch (130 route calls is too slow). */
 async function seedBulkTickets(n: number, sprintId: number): Promise<number[]> {
-  const sql = `INSERT INTO tickets (title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
-               VALUES (?, '', 'other', 'normal', 'submitted', 'anya', ?, '2026-05-01T00:00:00Z', '2026-05-01T00:00:00Z')`;
+  const sql = `INSERT INTO tickets (org_id, title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
+               VALUES ('org_saplinglearn', ?, '', 'other', 'normal', 'submitted', 'anya', ?, '2026-05-01T00:00:00Z', '2026-05-01T00:00:00Z')`;
   await env.DB.batch(Array.from({ length: n }, (_, i) => env.DB.prepare(sql).bind(`Bulk ticket ${i}`, sprintId)));
   return (await all<{ id: number }>(env.DB, `SELECT id FROM tickets WHERE sprint_id = ? ORDER BY id ASC`, sprintId)).map((r) => r.id);
 }

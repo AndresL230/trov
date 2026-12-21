@@ -4,9 +4,12 @@
 // its DELETE here.
 export const RESET_STATEMENTS = [
   // Multitenancy (0042_organizations): the org platform tables clear FIRST — memberships, invites and the
-  // attribution map reference persons, every org_* table references orgs. The two SEED orgs are kept
-  // (every tenant table's transitional org_id DEFAULT points at org_saplinglearn); any org a test
-  // created is removed once its rows are gone (the per-org singletons are trimmed further down).
+  // attribution map reference persons, every org_* table references orgs. The two SEED orgs are kept; any org a
+  // test created is removed once its rows are gone (the per-org singletons are trimmed further down).
+  // The two seed orgs exist from the first statement on (the rows below that name them reference orgs): on a fresh
+  // database there are none, since 0097_no_tenant_defaults removes the untouched one 0042 seeds. Their name, slug and
+  // plan are set further down.
+  "INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by, plan, plan_source) VALUES ('org_saplinglearn', 'mossgrove', 'Mossgrove', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted'), ('org_b', 'acme', 'Acme', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted')",
   // Plans and grants (0044_plans): grants reference orgs (`used_org`), so they clear before any org goes;
   // the two seed orgs go back to what the migration made of every existing org — Enterprise, granted.
   "DELETE FROM org_grants",
@@ -214,8 +217,8 @@ export const RESET_STATEMENTS = [
   // The two seed orgs (multitenancy): Mossgrove holds the six persons above — what 0042_organizations produces from
   // them, AnyaL512 its owner — and `org_b` (Acme) is the empty neighbour the isolation suite fills.
   "INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by, plan, plan_source) VALUES ('org_saplinglearn', 'mossgrove', 'Mossgrove', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted'), ('org_b', 'acme', 'Acme', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted')",
-  // The seed org's name and slug are the fictional team's, whatever an older migration named it (the id stays: it is
-  // every tenant table's transitional DEFAULT).
+  // The seed org's name and slug are the fictional team's, whatever an older migration named it (the id stays: the
+  // fixtures and test/helpers/tenant.ts ORG_A name it).
   "UPDATE orgs SET slug = 'mossgrove', name = 'Mossgrove' WHERE id = 'org_saplinglearn'",
   // …each with the six starter tags (0056_org_tags; the rows of shared/tags-core.ts STARTER_TAGS — test/tags.migration.test.ts compares them).
   "INSERT INTO org_tags (org_id, name, description, color, starter, created_at, created_by) SELECT id, 'auth', 'Sign-in, sessions, tokens, permissions', 'plum', 1, '2026-10-06T00:00:00.000Z', 'migration' FROM orgs WHERE id IN ('org_saplinglearn', 'org_b') ORDER BY id",

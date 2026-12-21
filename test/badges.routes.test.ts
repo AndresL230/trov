@@ -25,40 +25,40 @@ async function seedEverything(): Promise<void> {
   const T = nowIso();
   // Proposals: a staged version newer than live counts; an older staged one, a promoted one and a
   // rejected one do not.
-  await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('gate', 'reference', 'Gate', 'live', 2, ?, 'anya')`, T);
+  await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'gate', 'reference', 'Gate', 'live', 2, ?, 'anya')`, T);
   for (const [v, status] of [[1, "promoted"], [2, "promoted"], [3, "staged"], [4, "rejected"]] as const)
-    await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('gate', ?, 'b', ?, ?, 'anya')`, v, status, T);
-  await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('old', 'reference', 'Old', 'live', 3, ?, 'anya')`, T);
-  await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('old', 2, 'b', 'staged', ?, 'anya')`, T);
+    await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES ('org_saplinglearn', 'gate', ?, 'b', ?, ?, 'anya')`, v, status, T);
+  await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'old', 'reference', 'Old', 'live', 3, ?, 'anya')`, T);
+  await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES ('org_saplinglearn', 'old', 2, 'b', 'staged', ?, 'anya')`, T);
   // Owner ruling RV3: an import's version with a newer staged change on top (an agent's) is not offered on its own —
   // the page is the newer change's; the import's older one leaves Review's list and so its count.
-  await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('deploys', 'reference', 'Deploys', 'live', 1, ?, 'anya')`, T);
+  await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'deploys', 'reference', 'Deploys', 'live', 1, ?, 'anya')`, T);
   await run(env.DB, `INSERT INTO doc_imports (id, org_id, space_slug, file_name, started_by, started_at, updated_at, status) VALUES (77, 'org_saplinglearn', 'engineering', 'h.zip', 'anya', ?, ?, 'done')`, T, T);
-  await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by, import_id, import_path) VALUES ('deploys', 2, 'imported', 'staged', ?, 'anya', 77, 'deploys.md')`, T);
-  await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('deploys', 3, 'agent', 'staged', ?, 'melina')`, T);
+  await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by, import_id, import_path) VALUES ('org_saplinglearn', 'deploys', 2, 'imported', 'staged', ?, 'anya', 77, 'deploys.md')`, T);
+  await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES ('org_saplinglearn', 'deploys', 3, 'agent', 'staged', ?, 'melina')`, T);
   // Decisions: drafts count; ratified and rejected do not.
   for (const status of ["draft", "draft", "ratified", "rejected"])
-    await run(env.DB, `INSERT INTO adrs (title, context, decision, rationale, status, confidence, created_at, created_by) VALUES ('A', 'c', 'd', 'r', ?, 'high', ?, 'anya')`, status, T);
+    await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, rationale, status, confidence, created_at, created_by) VALUES ('org_saplinglearn', 'A', 'c', 'd', 'r', ?, 'high', ?, 'anya')`, status, T);
   // Unplaced: unresolved only.
-  await run(env.DB, `INSERT INTO needs_triage (raw, reason, created_at) VALUES ('{}', 'a', ?)`, T);
-  await run(env.DB, `INSERT INTO needs_triage (raw, reason, created_at, resolved) VALUES ('{}', 'b', ?, 1)`, T);
+  await run(env.DB, `INSERT INTO needs_triage (org_id, raw, reason, created_at) VALUES ('org_saplinglearn', '{}', 'a', ?)`, T);
+  await run(env.DB, `INSERT INTO needs_triage (org_id, raw, reason, created_at, resolved) VALUES ('org_saplinglearn', '{}', 'b', ?, 1)`, T);
   // Logins: pending only.
-  await run(env.DB, `INSERT INTO identity_tasks (login, first_seen, status) VALUES ('mystery-dev', ?, 'pending')`, T);
-  await run(env.DB, `INSERT INTO identity_tasks (login, first_seen, status) VALUES ('gone-dev', ?, 'discarded')`, T);
+  await run(env.DB, `INSERT INTO identity_tasks (org_id, login, first_seen, status) VALUES ('org_saplinglearn', 'mystery-dev', ?, 'pending')`, T);
+  await run(env.DB, `INSERT INTO identity_tasks (org_id, login, first_seen, status) VALUES ('org_saplinglearn', 'gone-dev', ?, 'discarded')`, T);
   // Handoffs: pending and addressed to me (any case) count; `anyone`, someone else's, and a claimed one do not.
   for (const [recipient, status] of [["anya", "pending"], ["ANYA", "pending"], ["anyone", "pending"], ["melina", "pending"], ["anya", "claimed"]] as const)
-    await run(env.DB, `INSERT INTO handoffs (sender, recipient, body, status, created_at, expires_at) VALUES ('melina', ?, 'b', ?, ?, '2099-01-01T00:00:00Z')`, recipient, status, T);
+    await run(env.DB, `INSERT INTO handoffs (org_id, sender, recipient, body, status, created_at, expires_at) VALUES ('org_saplinglearn', 'melina', ?, 'b', ?, ?, '2099-01-01T00:00:00Z')`, recipient, status, T);
   // Prompts: the latest version's status is the prompt's; a deleted prompt is gone.
   const prompt = async (slug: string, versions: string[], deleted = false) => {
-    await run(env.DB, `INSERT INTO prompts (slug, title, author, current_version, created_at, updated_at, deleted_at) VALUES (?, 'P', 'anya', ?, ?, ?, ?)`, slug, versions.length, T, T, deleted ? T : null);
+    await run(env.DB, `INSERT INTO prompts (org_id, slug, title, author, current_version, created_at, updated_at, deleted_at) VALUES ('org_saplinglearn', ?, 'P', 'anya', ?, ?, ?, ?)`, slug, versions.length, T, T, deleted ? T : null);
     for (const [i, status] of versions.entries())
-      await run(env.DB, `INSERT INTO prompt_versions (slug, version, status, author, summary, body, created_at) VALUES (?, ?, ?, 'anya', '', 'b', ?)`, slug, i + 1, status, T);
+      await run(env.DB, `INSERT INTO prompt_versions (org_id, slug, version, status, author, summary, body, created_at) VALUES ('org_saplinglearn', ?, ?, ?, 'anya', '', 'b', ?)`, slug, i + 1, status, T);
   };
   await prompt("staged-now", ["published", "staged"]);
   await prompt("was-staged", ["staged", "published"]);
   await prompt("deleted-staged", ["staged"], true);
   // Tickets: one open, unassigned, native ticket.
-  await run(env.DB, `INSERT INTO tickets (title, requester, status, created_at, updated_at) VALUES ('Open', 'anya', 'submitted', ?, ?)`, T, T);
+  await run(env.DB, `INSERT INTO tickets (org_id, title, requester, status, created_at, updated_at) VALUES ('org_saplinglearn', 'Open', 'anya', 'submitted', ?, ?)`, T, T);
   // Imports: a running run heard from lately counts; a stale one, an ended one, and another org's do not.
   const old = new Date(Date.now() - 600_000).toISOString();
   for (const [status, at] of [["running", T], ["running", old], ["done", T]] as const)

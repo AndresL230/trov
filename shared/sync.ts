@@ -71,7 +71,7 @@ export interface SyncFailure {
 }
 
 /** How an org's GitHub is read (src/github-app/credential.ts): its GitHub App installation, or a stored
- *  token (for SaplingLearn, until it connects either, the deployment's legacy one). */
+ *  token. */
 export type SyncCredential = "app" | "token";
 
 export interface SyncRunView {

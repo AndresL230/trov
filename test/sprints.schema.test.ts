@@ -29,8 +29,8 @@ async function seedLegacyRow(title: string, status: string, targetDate = "2026-0
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, description, target_date, status, github_ref, created_at, created_by, updated_at, phase)
-     VALUES (?, 'legacy description', ?, ?, NULL, ?, 'admin', NULL, 'Now')`,
+    `INSERT INTO sprints (org_id, title, description, target_date, status, github_ref, created_at, created_by, updated_at, phase)
+     VALUES ('org_saplinglearn', ?, 'legacy description', ?, ?, NULL, ?, 'admin', NULL, 'Now')`,
     title,
     targetDate,
     status,
@@ -93,9 +93,9 @@ describe("0025: the table was RENAMED in place, never re-created", () => {
 });
 
 describe("0025: the progress cache followed the table", () => {
-  it("sprint_progress is keyed by sprint_id and its FK targets sprints", async () => {
+  it("sprint_progress is keyed by sprint_id and its FK targets sprints (and, since 0097, its org)", async () => {
     const fks = await all<{ table: string; from: string; to: string }>(env.DB, `PRAGMA foreign_key_list(sprint_progress)`);
-    expect(fks.map((f) => `${f.from}→${f.table}.${f.to}`)).toEqual(["sprint_id→sprints.id"]);
+    expect(fks.map((f) => `${f.from}→${f.table}.${f.to}`).sort()).toEqual(["org_id→orgs.id", "sprint_id→sprints.id"]);
   });
 
   it("the cache round-trips through upsertProgress/getProgress on the renamed table", async () => {
@@ -176,23 +176,23 @@ describe("0025: sprint_resources", () => {
     const id = await seedLegacyRow("With resources", "in_progress");
     await run(
       env.DB,
-      `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (?, 'https://figma.com/file/x', 'figma', 'X', 'FIGMA · DESIGN')`,
+      `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', ?, 'https://figma.com/file/x', 'figma', 'X', 'FIGMA · DESIGN')`,
       id
     );
     const rows = await all<{ sprint_id: number; kind: string; label: string }>(env.DB, `SELECT * FROM sprint_resources`);
     expect(rows).toEqual([expect.objectContaining({ sprint_id: id, kind: "figma", label: "X" })]);
 
     await expect(
-      run(env.DB, `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (?, 'u', 'notion', 'l', 'm')`, id)
+      run(env.DB, `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', ?, 'u', 'notion', 'l', 'm')`, id)
     ).rejects.toThrow();
     await expect(
-      run(env.DB, `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (999999, 'u', 'plain', 'l', 'm')`)
+      run(env.DB, `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', 999999, 'u', 'plain', 'l', 'm')`)
     ).rejects.toThrow();
   });
 
   it("the harness truncation clears sprints and sprint_resources (FK-safe order)", async () => {
     const id = await seedLegacyRow("Truncated", "upcoming");
-    await run(env.DB, `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (?, 'u', 'plain', 'l', 'm')`, id);
+    await run(env.DB, `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', ?, 'u', 'plain', 'l', 'm')`, id);
     await upsertProgress(systemCtx(), id, 1, 1, "event");
 
     const { RESET_STATEMENTS } = await import("../scripts/seed/reset.mjs");

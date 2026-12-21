@@ -52,9 +52,9 @@ describe("eval: feed.importance (test/ai-evals/feed.importance)", () => {
       } else {
         const n = c.row.number!;
         const key = `gh:pr:${n}:merged`;
-        await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES (?, ?, 'pr_merged', ?, 'AnyaL512', ?, 'backfill', ?, ?, 'test')`,
+        await run(env.DB, `INSERT INTO events (repo, org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES ('', ?, ?, 'pr_merged', ?, 'AnyaL512', ?, 'backfill', ?, ?, 'test')`,
           ORG_A, key, n, JSON.stringify({ pr: { number: n, title: c.row.title, body: c.row.body, html_url: `https://github.com/AndresL230/trov/pull/${n}`, merged: true } }), BEFORE, BEFORE);
-        await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at) VALUES (?, ?, ?, 'excerpt', ?)`, ORG_A, key, n, BEFORE);
+        await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at) VALUES ('', ?, ?, ?, 'excerpt', ?)`, ORG_A, key, n, BEFORE);
         await markRow(ORG_A, "card", `pr:${n}`, BEFORE);
       }
     }

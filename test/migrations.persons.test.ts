@@ -34,7 +34,11 @@ async function replay0023(): Promise<void> {
   await env.DB.exec(OLD_SHAPE.trim().split("\n").join(" "));
   const m = env.TEST_MIGRATIONS.find((x) => x.name.startsWith("0023"));
   if (!m) throw new Error("0023 migration not found");
-  for (const q of m.queries) await env.DB.prepare(q).run();
+  // 0023 ran before tenant tables had an org_id; today's identity_tasks has one with no default
+  // (0097_no_tenant_defaults), so its one tenant write is replayed into the seed org, where 0042 put those rows.
+  const today = (q: string) => q.replace(/INSERT OR IGNORE INTO identity_tasks \(login, first_seen, status\)\s*SELECT /,
+    "INSERT OR IGNORE INTO identity_tasks (org_id, login, first_seen, status) SELECT 'org_saplinglearn', ");
+  for (const q of m.queries) await env.DB.prepare(today(q)).run();
   // Re-add the columns LATER migrations put on persons (0036's profile columns and avatar_source, the
   // organizations migration's org_limit) and on identities (its verified_email and provider_uid), so the
   // rebuilt table is the shape the harness's per-test reset (scripts/seed/reset.mjs) writes.

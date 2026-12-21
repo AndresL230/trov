@@ -1,7 +1,7 @@
 import type { PrSummaryRow, IssueSummaryRow } from "@shared/rows";
 import { z } from "zod";
 import { type TenantContext, run, nowIso } from "../data/sql";
-import { captureRepo, repoColumn } from "../repo/config";
+import { captureRepo } from "../repo/config";
 import { AI_TIMEOUT_MS, CLAUDE_MODEL, providerFor, type AiUsage, type ClaudeKind } from "../ai/client";
 
 export type { AiUsage };
@@ -186,17 +186,17 @@ export async function storePrSummary(
     }
   }
   const created_at = nowIso();
-  const r = repoColumn(await captureRepo(ctx, repo));
+  const r = await captureRepo(ctx, repo);
   await run(
     ctx,
     // An upsert of the summary's OWN columns, never a REPLACE: a re-summarized PR keeps what the AI pass computed
     // about it (`importance`, 0060 — src/ai/importance.ts).
-    `INSERT INTO pr_summaries (org_id, ${r.col}semantic_key, pr_number, model, created_at, title, what, why, impact)
-     VALUES (?, ${r.ph}?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO pr_summaries (org_id, repo, semantic_key, pr_number, model, created_at, title, what, why, impact)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(org_id, repo, semantic_key) DO UPDATE SET pr_number = excluded.pr_number, model = excluded.model, created_at = excluded.created_at,
        title = excluded.title, what = excluded.what, why = excluded.why, impact = excluded.impact`,
     ctx.orgId,
-    ...r.params,
+    r,
     pr.semantic_key,
     pr.pr_number,
     model,
@@ -242,13 +242,13 @@ export async function storeIssueSummary(
   }
   const summary = structured ? structured.summary : excerptSummary(issue.title, issue.body);
   const created_at = nowIso();
-  const r = repoColumn(await captureRepo(ctx, repo));
+  const r = await captureRepo(ctx, repo);
   await run(
     ctx,
-    `INSERT OR REPLACE INTO issue_summaries (org_id, ${r.col}issue_number, summary, model, created_at, title, next_step)
-     VALUES (?, ${r.ph}?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO issue_summaries (org_id, repo, issue_number, summary, model, created_at, title, next_step)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ctx.orgId,
-    ...r.params,
+    r,
     issue.issue_number,
     summary,
     model,
