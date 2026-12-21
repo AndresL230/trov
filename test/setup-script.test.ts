@@ -6,7 +6,7 @@ import PROD from "../wrangler.toml?raw";
 import {
   CLEAN_SEED_SQL, DEFAULT_INSTANCE, RESERVED, SELF_HOST_TOML, buildEnvFromToml, findD1Id, instanceNames, normalizeOrigin, parseArgs,
   parseD1CreateId, parseDeployUrl, parseProviders, parseSecretNames, parseWhoami, readTomlString, renderToml, reservedNameErrors,
-  runSetup, runUpgrade, setSandboxBinding, setTomlString,
+  runSetup, runUpgrade, setSandboxBinding, setTomlString, resolveAdmins, isAdminList,
   type CommandResult, type SetupDeps,
 } from "../scripts/setup/core.mjs";
 
@@ -131,6 +131,8 @@ interface Fake {
   files: Map<string, string>;
   logs: string[];
   prompts: string[];
+  /** GitHub logins looked up (TROV_ADMINS). */
+  lookups: string[];
 }
 
 type Res = CommandResult;
@@ -153,6 +155,22 @@ interface FakeOpts {
   env?: Record<string, string>;
   /** Answers for an interactive run, in order. A question with none left fails the test. */
   answers?: string[];
+  /** GitHub's public users API: login (lowercased) → account; "down" makes every lookup a network failure.
+   *  Default: octocat is 583231. */
+  github?: Record<string, { id: number; type?: string }> | "down";
+}
+const GITHUB_USERS: Record<string, { id: number; type?: string }> = { octocat: { id: 583231 } };
+/** A fake of GET https://api.github.com/users/<login>; `asked` records each login looked up. */
+function githubUsers(users: Record<string, { id: number; type?: string }> | "down" = GITHUB_USERS, asked: string[] = []): typeof fetch {
+  return (async (input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const m = /^https:\/\/api\.github\.com\/users\/([^/]+)$/.exec(url);
+    if (!m) throw new Error(`unexpected fetch ${url}`);
+    asked.push(decodeURIComponent(m[1]));
+    if (users === "down") throw new TypeError("getaddrinfo ENOTFOUND api.github.com");
+    const u = users[decodeURIComponent(m[1]).toLowerCase()];
+    return u ? new Response(JSON.stringify({ login: decodeURIComponent(m[1]), id: u.id, type: u.type ?? "User" }), { status: 200 }) : new Response("{}", { status: 404 });
+  }) as typeof fetch;
 }
 
 const ok = (stdout = ""): Res => ({ code: 0, stdout, stderr: "" });
@@ -167,6 +185,7 @@ function fake(o: FakeOpts = {}): Fake {
   const builds: Fake["builds"] = [];
   const logs: string[] = [];
   const prompts: string[] = [];
+  const lookups: string[] = [];
   const answers = [...(o.answers ?? [])];
   let dbs = [...(o.dbs ?? [])];
   const buckets = new Set(o.buckets ?? []);
@@ -204,9 +223,10 @@ function fake(o: FakeOpts = {}): Fake {
     exists: (p) => files.has(p),
     random: (n, enc) => `${enc}-${n}`,
     env: o.env ?? {},
+    fetch: githubUsers(o.github, lookups),
     log: (l) => { logs.push(l); },
   };
-  return { deps, calls, builds, files, logs, prompts };
+  return { deps, calls, builds, files, logs, prompts, lookups };
 }
 
 const cmd = (f: Fake) => f.calls.map((c) => c.args.filter((x) => x !== "-c" && x !== SELF_HOST_TOML).join(" "));
@@ -246,7 +266,9 @@ describe("runSetup", () => {
     expect(readTomlString(toml, "bucket_name")).toBe("trov-selfhost-artifacts");
     expect(readTomlString(toml, "PUBLIC_ORIGIN")).toBe(ORIGIN);
     expect(readTomlString(toml, "database_id")).toBe(DB_ID);
-    expect(readTomlString(toml, "TROV_ADMINS")).toBe("octocat");
+    // The login was looked up once and stored as its account id, which cannot change hands.
+    expect(readTomlString(toml, "TROV_ADMINS")).toBe("github:583231");
+    expect(f.lookups).toEqual(["octocat"]);
     expect(toml).toMatch(/^account_id = "acct1"$/m);
     // The first build knew no origin; the second builds it in.
     expect(f.builds.map((b) => b.TROV_PUBLIC_ORIGIN)).toEqual([undefined, ORIGIN]);
@@ -313,6 +335,59 @@ describe("runSetup", () => {
     const n = fake({ answers: ["", "", "github", "octocat", "", "n"] });
     await expect(runSetup({ skipOauth: true }, n.deps)).rejects.toThrow(/Nothing was created or deployed/);
     expect(changed(n)).toEqual([]);
+  });
+});
+
+describe("TROV_ADMINS: a GitHub login becomes github:<id>", () => {
+  it("isAdminList / --admin take emails, logins, github:<id> and google:<sub>, nothing else", () => {
+    expect(isAdminList("octocat, @Octo-Cat, ops@example.com, github:583231, google:1098765")).toBe(true);
+    expect(isAdminList("")).toBe(true);
+    for (const bad of ["github:abc", "-octo", "octo cat", "a@b", "google:"]) expect([bad, isAdminList(bad)]).toEqual([bad, false]);
+    expect(parseArgs(["--admin", "github:abc"]).errors).toEqual([expect.stringMatching(/^--admin takes/)]);
+  });
+  it("resolveAdmins converts each login, keeps the rest as written, and names what failed", async () => {
+    const asked: string[] = [];
+    const f = githubUsers({ octocat: { id: 583231 }, "acme-inc": { id: 9, type: "Organization" } }, asked);
+    expect(await resolveAdmins("@OctoCat, ops@example.com, github:1, google:g1", f)).toEqual({
+      value: "github:583231,ops@example.com,github:1,google:g1", resolved: [{ login: "OctoCat", id: "583231" }], errors: [],
+    });
+    expect(asked).toEqual(["OctoCat"]); // only the login was looked up
+    const r = await resolveAdmins("ghost-user, acme-inc", f);
+    expect(r.errors).toEqual(["GitHub has no user called ghost-user", "acme-inc is a GitHub organization, not a person"]);
+    expect((await resolveAdmins("octocat", githubUsers("down"))).errors[0]).toMatch(/^could not reach GitHub to look up octocat/);
+  });
+  it("--yes with a login GitHub does not know stops before anything is created", async () => {
+    const f = fake({ github: {} });
+    await expect(runSetup({ yes: true, signIn: "github", admin: "ghost-user", origin: "https://trov.example.com" }, f.deps)).rejects.toThrow(/GitHub has no user called ghost-user[\s\S]*Nothing was created or deployed/);
+    expect(changed(f)).toEqual([]);
+    expect(f.files.has(SELF_HOST_TOML)).toBe(false);
+  });
+  it("GitHub unreachable with --yes: the same stop; an email needs no lookup at all", async () => {
+    const down = fake({ github: "down" });
+    await expect(runSetup({ yes: true, signIn: "github", admin: "octocat", origin: "https://trov.example.com" }, down.deps)).rejects.toThrow(/could not reach GitHub/);
+    expect(changed(down)).toEqual([]);
+    const mail = fake({ github: "down" });
+    await runSetup({ yes: true, signIn: "github", admin: "ops@example.com", origin: "https://trov.example.com", skipOauth: true }, mail.deps);
+    expect(readTomlString(mail.files.get(SELF_HOST_TOML) ?? "", "TROV_ADMINS")).toBe("ops@example.com");
+    expect(mail.lookups).toEqual([]);
+  });
+  it("an interactive run asks again after a failed lookup", async () => {
+    const f = fake({ github: { octocat: { id: 583231 } }, answers: ["", "", "github", "octocta", "octocat", "", "y"] });
+    await runSetup({ skipOauth: true }, f.deps);
+    expect(f.logs).toContain("GitHub has no user called octocta");
+    expect(readTomlString(f.files.get(SELF_HOST_TOML) ?? "", "TROV_ADMINS")).toBe("github:583231");
+  });
+  it("upgrade converts a login left in an older config, and carries on (unchanged) when it cannot", async () => {
+    const old = renderToml(EXAMPLE, { origin: "https://trov.example.com", databaseId: DB_ID, admins: "octocat,ops@example.com" });
+    const f = fake({ worker: true, secrets: ["COOKIE_SECRET"], files: { [SELF_HOST_TOML]: old } });
+    await runUpgrade({}, f.deps);
+    expect(readTomlString(f.files.get(SELF_HOST_TOML) ?? "", "TROV_ADMINS")).toBe("github:583231,ops@example.com");
+    expect(cmd(f)).toContain("deploy");
+    const down = fake({ worker: true, secrets: ["COOKIE_SECRET"], files: { [SELF_HOST_TOML]: old }, github: "down" });
+    await runUpgrade({}, down.deps);
+    expect(readTomlString(down.files.get(SELF_HOST_TOML) ?? "", "TROV_ADMINS")).toBe("octocat,ops@example.com");
+    expect(down.logs.join("\n")).toMatch(/still lists a GitHub login, which the Worker ignores/);
+    expect(cmd(down)).toContain("deploy");
   });
 });
 
