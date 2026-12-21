@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 import { landingView } from "../web/src/landing";
 import * as mocks from "../web/src/landing-mocks";
 import { MOCK_KEYS, featureMock } from "../web/src/landing-mocks";
-import {
+import { glyphMark,
   stateMark, glyph, ticketStatusIcon, ticketStatusMark, priorityIcon, priorityMark, handoffMark, artifactStatusMark, authorityMark,
   agentMark, kindMark, LOW_CONFIDENCE, TICKET_STATUS_TONE, TICKET_STATUS_HINT, HANDOFF_MARK, ARTIFACT_MARK, AUTHORITY_MARK, STATE_KIND,
   type Glyph, type StateKind,
@@ -159,9 +159,8 @@ describe("the signed-out site uses the app's marks — no pill anywhere", () => 
     // The site's search, Library, review, handoff and artifact states are the app's own marks.
     const html = page();
     expect(html).toContain(authorityMark("staged_pending", 12)); // the Library teaser's state line
-    expect(html).toContain(authorityMark("staged_pending", 11));
     expect(html).toContain(handoffMark("claimed", 11));
-    expect(html).toContain(artifactStatusMark("ratified", 11));
+    expect(html).toContain(glyphMark("done", "var(--green)", "Promoted", 12)); // the hero's verdict, Review's own word
     expect(featureMock("tickets")).toContain(ticketStatusMark("in_progress", 11));
     // Every status the default view shows (declined is hidden there, as in the app — the owner's ruling).
     for (const s of TICKET_STATUSES.filter((x) => x !== "declined")) expect(featureMock("tickets")).toContain(`${TICKET_STATUS_LABEL[s]}`);

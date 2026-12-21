@@ -18,32 +18,32 @@
 //     render the standalone /pricing page uses.
 //   • The banner (not in the canvas; 2026-10): the first-run card's purple banner
 //     (`.site-banner` in trov.css, one definition with `.cnpy-orgs-banner`) is carried
-//     through the page — the hero stands the Home mockup on it, "Agents propose,
-//     people decide" is the same card on its side, the sign-in dialog is the card
-//     itself, and every tour mockup stands on a field of its dots.
+//     through the page — the hero stands the loop on it and "Only people decide" is the
+//     same card on its side.
 //   • The page is `data-morph="landing"` and the dialog a `data-overlay`, so opening
 //     or closing Sign in patches the page in place: nothing in it is rebuilt or replays.
 //   • The tour is explorable (2026-10): each mockup is a card that opens the feature
 //     in a large dialog (`featureDialog`, a second `data-overlay`) — the same mockup
-//     drawn big, what the Guide says about it, and previous / next through all eight.
+//     drawn big, what the Guide says about it, and previous / next through all nine.
 //     site-feature.ts owns its opening, stepping, closing, keys and focus.
 //   • A phone (2026-10): under 900px the nav is one row and the rest is the menu (`menuSheet`, a third
 //     `data-overlay`; site-menu.ts). Under 640px the page is re-laid by ONE block in trov.css ("the site on
-//     a phone") through the class hooks this file emits (`site-sec`, `site-tour-row`, `site-hero-*`,
+//     a phone") through the class hooks this file emits (`site-band`, `site-tour-item`, `site-hero-*`,
 //     `site-hide-ph`, …): never a second copy of the markup. docs/architecture/web-ui.md has the rules.
 //   • Motion (not in the canvas): the mockups act out the product. Elements carry
 //     `data-rv` and render hidden; landing-motion.ts plays them as they scroll in
-//     and the CSS in trov.css runs the choreography, each step timed by `--d`. The hero's
-//     Home screen is the one that loops (its `hl-*` steps on a 14s clock, `hero` below).
+//     and the CSS in trov.css runs the choreography, each step timed by `--d`.
+//   • The page in bands (2026-12): the hero is the loop shown happening, once (`heroLoop`); the problem; "Only
+//     people decide" with the security points as its proof; ONE tabbed tour frame (`tour`, five tabs in the
+//     sidebar's order, every panel in the markup) over the smaller features; For agents; Run it yourself; the
+//     plans. Bands alternate `--bg` and `--bg-sunken` (`band`).
 
 import { esc } from "./ui";
 import { trovMark } from "@shared/mark";
-import type { MyOrg } from "@shared/orgs";
-import { sidebarView } from "./sidebar";
-import { orgSwitcherButton } from "./org-switcher";
 import { SELF_HOSTING_PATH, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark as mark, skipLink } from "./site-chrome";
 import { pricingSection } from "./pricing";
 import { segmented } from "./segmented";
+import { tabBar } from "./tabs";
 import { PLANS, seatsPhrase } from "@shared/plans";
 import { CHECKOUT_TAX, PRICING, RENEWAL_TERMS, canPurchasePlan, formatPrice, purchaseHref } from "@shared/pricing";
 import { REFUNDS_PATH, consentHtml } from "@shared/legal-core";
@@ -51,26 +51,25 @@ import { CONNECTION_NOTE, connectSteps } from "./mcp-connect";
 import { MCP_TOOL_NAMES } from "@shared/mcp-tools.generated";
 import { MCP_TOOL_GROUPS, mcpToolCountPhrase } from "@shared/mcp-tools-core";
 import { productQuestions } from "./site-questions";
-import type { FeatureState } from "./site-feature-core";
+import { TOUR_TABS, tourTab, type FeatureState, type TourTab } from "./site-feature-core";
 import { pagePath } from "@shared/site-pages";
-import { AGENT_TAG, DOC_BUTTONS, DOC_CRUMB, LINK_CARDS, docBanner, docState, featureMock, initials, linkCardMock, linksDiagram, paneHead, paneRows } from "./landing-mocks";
+import { AGENT_TAG, DOC_BUTTONS, DOC_CRUMB, LINK_CARDS, PROPOSAL, WAITING, diffLine, docBanner, docState, featureMock, initials, linkCardMock, linksDiagram, paneHead, paneRows, reviewMeta, verdictButtons } from "./landing-mocks";
 import { LINK_LIVE_MAX } from "@shared/links";
-import { aiMark, artifactStatusMark, authorityMark, handoffMark, markShape } from "./marks";
-import { artifactKindLabel } from "@shared/artifacts-core";
-import { STARTER_SPACES, SIDEBAR_SPACES_MAX, spaceOrder } from "@shared/docs-core";
+import { glyphMark, handoffMark } from "./marks";
 import { signInProviders } from "./instance";
 
 
 // Who says what, ONCE (the 2026-10 redundancy pass — keep it that way):
 //   • open sign-up, no invitation ........ the line under the hero's buttons
-//   • agents propose, people decide ...... the authority card (the rule); Security lists every
-//                                          person-only verdict; a tour row does not restate it
+//   • the loop ........................... the hero's three steps (`heroLoop`), nowhere else
+//   • only people decide ................. the authority card (the rule) with every person-only verdict
+//                                          listed beside it as its proof; a tour panel does not restate it
 //   • whose data it is, where the source is  the pricing Questions (pricing.ts), not Security
 //   • running Trov yourself .............. the "Run it yourself" block (`selfHost`), just above the plans; so the
 //                                          plans' own self-hosting line is off here, and the Questions' answer
 //                                          keeps one sentence and a link to the guide
 //   • the install commands and the three connect steps  the plugin card (mcp-connect.ts)
-//   • a feature's detail ................. its dialog (TOUR_FACTS); the row keeps one paragraph
+//   • a feature's detail ................. its dialog (TOUR_FACTS); its tab keeps one paragraph
 //
 // Reveal keys already played, for THIS render (set by landingView). A played
 // element renders settled (`is-done`), so a rerender — the theme toggle, the
@@ -95,16 +94,20 @@ const GH_MARK = (size: number) => `<svg width="${size}" height="${size}" viewBox
 const SUN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>`;
 const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>`;
 /** The accent check, drawn on (stroke) when its section plays. */
-const check = (size: number, start: number, extra = "") => `<svg class="site-check" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" style="flex:none;${at(start)}${extra}"><path d="M20 6 9 17l-5-5"></path></svg>`;
+const check = (size: number, start: number, extra = "", tone = "var(--accent)") => `<svg class="site-check" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${tone}" stroke-width="2.4" style="flex:none;${at(start)}${extra}"><path d="M20 6 9 17l-5-5"></path></svg>`;
 
 // ── shared pieces of the canvas's repeated markup ────────────────────────────
 const MONO_EYEBROW = "font-family:var(--label);font-size:13px;font-weight:500;color:var(--accent)";
 const GROUP_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:600;letter-spacing:-0.025em";
 const LEDE = "margin:14px 0 0;max-width:560px;font-size:16px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
-const section = (top = 150) => `max-width:1120px;margin:0 auto;padding:${top}px 24px 0`;
-/** Every section of the page: a phone retunes its top padding and gutter by this class (trov.css). */
-const SEC = `class="site-sec"`;
+/** One band of the page: a full-width ground (`--bg`, or `--bg-sunken` when `sunken`) around a 1120px column.
+ *  Every section is one, so the page has ONE rhythm (trov.css `.site-band`); `id` is its nav jump target. */
+function band(inner: string, o: { id?: string; sunken?: boolean; cls?: string } = {}): string {
+  return `<section${o.id ? ` id="site-${o.id}"` : ""} class="site-sec site-band${o.sunken ? " is-sunken" : ""}${o.cls ? ` ${o.cls}` : ""}">
+    <div class="site-band-in">${inner}</div>
+  </section>`;
+}
 const MOCK = "border:1px solid var(--border);border-radius:12px;box-shadow:var(--lift-shadow);overflow:hidden";
 /** The Trov mark, large, faint and tilted behind a banner's text (the first-run card's `.cnpy-orgs-art`). */
 const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(100, "currentColor")}</span>`;
@@ -119,27 +122,31 @@ function heading(key: string, title: string, lede = ""): string {
     ${lede ? `<p class="site-lede" style="${LEDE}">${lede}</p>` : ""}
   </div>`;
 }
-/** One feature of the tour: the row on the page AND the dialog it opens into. */
+/** One feature of the tour: its copy and teaser on the page AND the dialog it opens into. */
 interface TourItem { key: TourKey; name: string; title: string; body: string; mockStyle: string; mock: string }
 const EXPAND = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-7 7"></path><path d="M10 20H4v-6"></path><path d="M4 20l7-7"></path></svg>`;
-/** One product-tour row: copy on one side, mockup on the other (`flip` swaps them).
- *  Each half slides in from its own side; the mockup's contents then play. The Explore button
- *  opens the dialog; the mockup is the same action for a pointer (a card under the `hitArea`
- *  pattern, out of the tab order and hidden from a screen reader, so the row has ONE control). */
-function tourRow(it: TourItem, flip: boolean): string {
-  return `<div class="site-tour-row" style="display:flex;gap:56px;align-items:center;flex-wrap:wrap${flip ? ";flex-direction:row-reverse" : ""}">
-    <div ${rv(`${it.key}-copy`, flip ? "rv-r" : "rv-l")} style="flex:1 1 320px;min-width:0">
+/** The ONE labelled control that opens a feature's dialog (site-feature.ts returns focus to it on close). */
+const exploreBtn = (key: TourKey, name: string) =>
+  `<button type="button" data-act="openFeature" data-arg="${key}:btn" aria-haspopup="dialog" class="site-explore" style="border-radius:8px">Explore ${name}${EXPAND}</button>`;
+/** A feature in a tour panel: its name, promise and one paragraph, then its teaser on the dot field. The Explore
+ *  button opens the dialog; the mockup is the same action for a pointer (a card under the `hitArea` pattern, out
+ *  of the tab order and hidden from a screen reader, so the feature has ONE control). `row`: copy beside the
+ *  mockup (a tab with one screen); otherwise copy over it (a tab with two). */
+function tourItem(it: TourItem, row: boolean): string {
+  return `<div class="site-tour-item${row ? " is-row" : ""}">
+    <div class="site-tour-copy">
       <div style="${MONO_EYEBROW}">${it.name}</div>
-      <h3 style="margin:10px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.015em">${it.title}</h3>
-      <p class="site-tour-body" style="margin:12px 0 0;max-width:420px;font-size:14px;line-height:1.65;color:var(--fg-70);text-wrap:pretty">${it.body}</p>
-      <button type="button" data-act="openFeature" data-arg="${it.key}:btn" aria-haspopup="dialog" class="site-explore" style="border-radius:8px">Explore ${it.name}${EXPAND}</button>
+      <h3 class="site-tour-h">${it.title}</h3>
+      <p class="site-tour-body">${it.body}</p>
+      ${exploreBtn(it.key, it.name)}
     </div>
-    <div ${rv(`${it.key}-mock`, `${flip ? "rv-l is-flip" : "rv-r"} site-stage`)} style="flex:1.3 1 400px;min-width:0;${at(120)}"><div class="site-lift site-fxcard cnpy-hitbox" data-fx="${it.key}" style="${it.mockStyle}">${it.mock}<button type="button" data-act="openFeature" data-arg="${it.key}" class="cnpy-hit" tabindex="-1" aria-hidden="true"></button></div></div>
+    <div class="site-stage"><div class="site-lift site-fxcard cnpy-hitbox" data-fx="${it.key}" style="${it.mockStyle}">${it.mock}<button type="button" data-act="openFeature" data-arg="${it.key}" class="cnpy-hit" tabindex="-1" aria-hidden="true"></button></div></div>
   </div>`;
 }
 
 // ── nav ──────────────────────────────────────────────────────────────────────
-const SECTIONS: readonly (readonly [string, string])[] = [["how", "How it works"], ["tour", "Tour"], ["agents", "For agents"], ["security", "Security"], ["pricing", "Pricing"]];
+// The bar's jumps, in the page's order: the hero's loop, the authority strip, the tour, For agents, the plans.
+const SECTIONS: readonly (readonly [string, string])[] = [["how", "How it works"], ["security", "Security"], ["tour", "Tour"], ["agents", "For agents"], ["pricing", "Pricing"]];
 const MENU = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>`;
 const CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>`;
 const GO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>`;
@@ -208,208 +215,139 @@ function menuSheet(dark: boolean, signedIn: boolean): string {
   </div>`;
 }
 
-// The hero's sidebar IS the app's: web/src/sidebar.ts `sidebarView` and the org switcher (org-switcher.ts), drawn with
-// the site's fictional org (Acme, Maya Chen) on Home, Library folded (its starter spaces are in the markup, as the app's are)
-// so the whole rail, Help included, fits the window. So the
-// hero can never drift from the app: a change to the rail shows here as it is. The Relay count is the one the story
-// clears (`hl-badge`: the handoff Claimed in Needs attention).
-function heroSidebar(): string {
-  const spaces = [...STARTER_SPACES].map((sp) => ({ ...sp, created_at: "" })).sort(spaceOrder).slice(0, SIDEBAR_SPACES_MAX)
-    .map((sp) => ({ key: sp.slug, label: sp.name, icon: sp.icon, color: sp.color }));
-  return sidebarView({
-    screen: "home", collapsed: false, navOpen: { library: false }, qView: "board", roadmapTab: "narrative",
-    librarySpace: null, spaces, spacesLoaded: true, canAdmin: true,
-    counts: { review: 2, tickets: 0, handoffs: 1, prompts: 0 },
-    me: { handle: "maya", name: "Maya Chen", color: "plum", avatar_url: null }, displayName: "Maya Chen",
-    logo: trovMark(24),
-    orgSwitcher: orgSwitcherButton({ org: { slug: "acme", name: "Acme", role: "owner" } as MyOrg, open: false, invites: 0, collapsed: false }),
-  }).replace(/(n-handoffs[\s\S]*?class="cnpy-lbl cnpy-badge)"/, "$1 hl-badge\"")
-    // A picture, not a control: its buttons become plain boxes (the same classes, so the same look), nothing acts,
-    // and the search field shows its placeholder as text.
-    .replace(/<input [^>]*placeholder="([^"]*)"[^>]*\/?>/g, '<span class="cnpy-lbl cnpy-search-in" style="color:var(--fg-40)">$1</span>')
-    .replace(/<button\b/g, "<span").replace(/<\/button>/g, "</span>")
-    .replace(/ (?:data-act|data-arg|data-field|data-orgsw-trigger|data-drop-space|tabindex|aria-[a-z]+|type)="[^"]*"/g, "")
-    .replace(/ data-orgsw-trigger\b/g, "");
-}
-
-// ── 1 · hero (with the Home screen mockup) ───────────────────────────────────
-// The signature moment: the headline rises in word by word and the app's front page, Home (web/src/home.ts, the `.hm-*`
-// classes in trov.css, drawn here inert and a little denser so it fits the 600px window), lifts into place under it.
-// Then it acts out the product, as ONE story that loops calmly every `--hl` (14s; trov.css "the hero's Home, looping"):
-//   0.0s   the page rises in; the status line counts up to "3 things need you"
-//   1.0s   Activity fills in: the bars grow, the figures count up, the deltas follow
-//   2.9s   the bar is focused and switched to Ask Trov; "What shipped this week?" types in and is sent
-//   5.0s   Trov's answer opens under the bar ("Reading your organization…"), streams in word by word, then its byline,
-//          sources, Wrong? and Continue in Trov; it is read, then closed, and the bar goes back to Search
-//   9.8s   the status line opens Needs attention; Claim is pressed on @leo's handoff, its row leaves, the count
-//          drops to "2 things need you" and Relay's badge goes
-//  13.3s   the page fades, and the story starts again
-// Every step is a CSS keyframe on the loop's clock (`hl-*`, each element's `--hd` a small stagger); an element's own
-// style is the story's settled end, so reduced motion, no script and a paused tab all show the same calm page. The window
-// has a fixed height and every moving part is either in place or laid over the page (the answer, the popover), so
-// nothing on the page around it ever moves. landing-motion.ts pauses the loop while the hero is out of view.
+// ── 1 · hero: the loop, shown happening ──────────────────────────────────────
+// The signature moment: the headline rises in word by word, and under it ONE composition shows what only Trov
+// does, as three linked steps in one window standing on the banner's lower edge:
+//   01  an agent's session: it loads context, builds on it, records the session and says what it staged
+//   02  Review: that change arrives as a proposal (its diff, whose agent wrote it), and a person presses Promote
+//   03  the team's memory: the Library page at its new version, and the Feed entry for what shipped
+// It plays ONCE, in that order, when the window is revealed (each part's `--d`, in ms after the reveal, on the
+// page's own motion helpers: `site-st`, `site-type`, `site-check`, `site-swap`, `site-bar`, `site-ring`), and
+// rests on its last frame: every line said, the proposal promoted, the page at Version 3. That last frame is
+// each element's settled style, so reduced motion, no script and the prerendered page all show it whole.
+// The Feed entry lands when the session is recorded (a feed entry is posted, not staged); only the doc waits
+// for the person. Nothing in the window changes size as it plays: a part that arrives was holding its place.
+// The step labels are the retired "Orient, work, record" section's own copy; the panels are pictures
+// (`aria-hidden`, `inert`), and the labels and captions are the text a reader or a crawler gets.
 // The COPY is never hidden: it is the page's first words, prerendered (site-prerender.ts), so it is
 // rendered settled (`is-done`, no `data-rv` — nothing waits on the script) and its rise is CSS alone,
-// transform only (trov.css `.site-hero-in .site-st`), from the first paint. The mockup is the script's.
+// transform only (trov.css `.site-hero-in .site-st`), from the first paint. The window is the script's.
 
-/** Home's row and section icons (home.ts `HOME_ICON`), copied: that module pulls the Ask answer's Markdown in, which
- *  the landing's bundle must not. test/render.landing.test.ts holds the two together. */
-export const HOME_ICON_COPY = {
-  repo: `<path d="M6 3v12M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M18 9a9 9 0 0 1-9 9"></path>`,
-  app: `<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5"></path>`,
-  sprint: `<path d="M5 21V4M5 4.5C7 3 9 3 12 4.5s5 1.5 7 0V13c-2 1.5-4 1.5-7 0s-5-1.5-7 0"></path>`,
-  ticket: `<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2zM13 5v2M13 11v2M13 17v2"></path>`,
-  review: `<path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM9 12.5l2 2 4-5"></path>`,
-} as const;
-/** The question the hero asks, typed one character a step (trov.css `hl-type` steps by its length). */
-export const HERO_QUESTION = "What shipped this week?";
-/** Trov's answer, streamed a word at a time (each word's `--i` against the stream's `--hw`). */
-export const HERO_ANSWER = "Rate limiting shipped on the public API: each organization has its own request budget, and a 429 says when to try again. Tickets now move freely on the board, and the order you leave them in is saved. The Monday digest stops repeating Friday's entries.";
+/** The loop's three steps: a label and one sentence each (the sentences are the old loop section's and the Guide's). */
+export const LOOP_STEPS = [
+  { n: "01", label: "Orient, work, record", caption: "On request, the agent reads what actually shipped from git and GitHub and sends one batch of updates." },
+  { n: "02", label: "Review", caption: "The live doc stays untouched until a person promotes it." },
+  { n: "03", label: "Library and Feed", caption: "Promote makes it live, and History keeps every earlier version." },
+] as const;
 
-function heroHome(): string {
-  const ic = (d: string, size = 14, cls = "hm-ic") => `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const CHEV = `<svg class="hm-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>`;
-  const CHEV_S = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>`;
-  const DOWN = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>`;
-  const SEARCH = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>`;
-  const X = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>`;
-  const GO = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>`;
-  const GO_S = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>`;
-  const THUMB = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg>`;
-  /** A stagger on the loop's clock (ms), on an element that plays one of the `hl-*` steps. */
-  const hd = (ms: number) => `--hd:${Math.round(ms)}ms;`;
-  /** home.ts's pick-one switch (segmented.ts), drawn still: the classes without the buttons. */
-  const seg = (opts: [string, string][]) => `<span class="cnpy-seg cnpy-seg--xs">${opts.map(([label, cls]) => `<span class="cnpy-seg-btn ${cls}">${label}</span>`).join("")}</span>`;
-  const sectionHead = (title: string, count: number | null, sub = "") =>
-    `<div class="hm-sec-h"><span class="hm-sec-t">${title}${count ? `<span class="hm-count">${count}</span>` : ""}${CHEV_S}</span>${sub ? `<span class="hm-sec-sub">${sub}</span>` : ""}</div>`;
-  const row = (icon: string, title: string, post = "", trail = "", tone = "", mark = "") =>
-    `<div class="hm-row">${icon}<span class="hm-row-t"><span class="hm-row-title">${title}</span>${post ? `<span class="hm-row-post">${post}</span>` : ""}</span>${mark}${trail ? `<span class="hm-row-trail"${tone ? ` style="color:${tone}"` : ""}>${trail}</span>` : ""}${CHEV}</div>`;
-  const RING_ACCENT = markShape("ring", "var(--accent)", 8);
-  const WARN = markShape("triangle", "var(--amber)", 8);
+function heroLoop(): string {
+  // The clock, in ms after the window is revealed. One story, each beat after the one before it.
+  const T0 = 600;
+  const TYPE = 18; // ms a typed character
+  const CMD = "> add per-org limits to /search", REC = "> record this session";
+  const cmdEnd = T0 + CMD.length * TYPE;
+  const tLoad = cmdEnd + 160, tRead = tLoad + 200, tBuild = tRead + 220;
+  const tRec = tBuild + 420, recEnd = tRec + REC.length * TYPE;
+  const tSkill = recEnd + 160, tFeed = tSkill + 220, tDocs = tFeed + 170, tStaged = tDocs + 220;
+  const tArrive = tStaged + 380;        // the proposal reaches Review
+  const tRing = tArrive + 800;          // Promote draws the eye…
+  const tPress = tRing + 800;           // …and is pressed
+  const tVerdict = tPress + 200;        // Promoted
+  const tLive = tVerdict + 320;         // the Library page is at its new version
 
-  // The head: the headline, then the status line and its Needs attention (home-view.ts `attentionRows`).
-  const attnRow = (mark: string, title: string, meta: string, action: string, cls = "") => `<div class="hm-attn-row">
-      ${mark}<div class="hm-attn-t"><div class="hm-attn-title">${title}</div><div class="hm-attn-meta">${meta}</div></div>
-      <span class="hm-btn hm-btn-sm${cls ? ` ${cls}` : ""}">${action}</span>
+  const SOFT = "rgba(237,233,226,0.6)", TEXT = "rgba(237,233,226,0.85)";
+  const tdot = `<span style="width:8px;height:8px;border-radius:50%;background:rgba(237,233,226,0.25)"></span>`;
+  const tline = (text: string, tone: string, start: number) => `<div class="site-st" style="color:${tone};${at(start)}">${text}</div>`;
+  const tcheck = (text: string, start: number) => `<div style="display:flex;align-items:center;gap:8px;color:${TEXT}">${check(12, start, "", "var(--term-accent)")}<span class="site-st st-l" style="${at(start + 80)}">${text}</span></div>`;
+  const session = `<div class="site-loop-term" style="border-radius:10px">
+      <div class="site-loop-term-h">${tdot}${tdot}${tdot}<span>claude</span></div>
+      <div class="site-loop-term-b">
+        <div style="color:${SOFT}">${typed(CMD, T0, TYPE)[0]}</div>
+        ${tline("⏺ trov · load-context", "var(--term-accent)", tLoad)}
+        ${tline("Read: Rate limiting on the public API", TEXT, tRead)}
+        ${tline("Building a bucket per org (ADR-0012).", TEXT, tBuild)}
+        <div style="margin-top:10px;color:${SOFT}">${typed(REC, tRec, TYPE)[0]}</div>
+        ${tline("⏺ trov · record-session", "var(--term-accent)", tSkill)}
+        ${tcheck("2 feed entries posted", tFeed)}
+        ${tcheck("3 docs: 1 staged, 2 unchanged", tDocs)}
+        ${tline(`Staged for Review: ${PROPOSAL.title}`, TEXT, tStaged)}
+      </div>
     </div>`;
-  const count = `<span class="hl-cnt site-hm-n"></span>`;
-  const head = `<div class="hm-head hl-rise">
-      <div class="hm-h">Where did we leave off?</div>
-      <div class="hm-statusrow">
-        <span class="hm-status hl-stat">${markShape("ring", "var(--accent)", 9)}<span>${count} things need you</span><span class="hm-status-chev hl-chev">${DOWN}</span></span>
-        <div class="hm-attn hl-attn">
-          <div class="hm-attn-h"><span>Needs attention</span><span class="hm-attn-n">${count} need you</span></div>
-          ${attnRow(markShape("ring", "var(--accent)", 9), "2 waiting in Review", "2 to review", "Open Review")}
-          <div class="site-hm-leave hl-leave">${attnRow(markShape("ring", "var(--blue)", 9), "Handoff from @leo waiting 2 days", "Retry-After is wired, the tests aren't", "Claim", "hl-claim")}</div>
-          ${attnRow(markShape("triangle", "var(--amber)", 9), "Sprint Billing is 2 days overdue", "4 of 7 done · was due Oct 16", "Open sprint")}
+
+  // 02 · Review: the queue is empty, then the proposal is in it; Promote is pressed and the card wears its verdict
+  // (review.ts: "Nothing to review", the diff's lines, "‹Name›'s agent", Reject / Promote, VERDICT_LABEL).
+  const diff = PROPOSAL.diff.map(([t, text], i) => `<div class="site-st" style="${at(tArrive + 220 + i * 80)}">${diffLine(t, text, null)}</div>`).join("");
+  const review = `<div class="site-swap site-loop-swap" style="${at(tArrive)}">
+      <div class="site-loop-empty" style="border-radius:10px"><span>Nothing to review</span></div>
+      <div class="site-loop-card" style="border-radius:10px">
+        <div class="site-loop-top"><span class="site-loop-kicker">Proposal · ${PROPOSAL.where}</span><span class="site-swap site-loop-verdict" style="${at(tVerdict)}"><span></span>${glyphMark("done", "var(--green)", "Promoted", 12)}</span></div>
+        <div class="site-loop-title">${PROPOSAL.title}</div>
+        <div class="site-loop-by">${initials("LP", 18, "7.5px")}<span>Leo's agent</span><span style="color:var(--fg-40)">· 2m ago</span></div>
+        <div class="site-loop-diff" style="border-radius:8px">${diff}</div>
+        <div class="site-loop-btns">
+          <span class="site-loop-btn site-dim" style="border-radius:8px;${at(tVerdict)}">Reject</span>
+          <span class="site-press" style="--press:${tPress}ms"><span class="site-loop-btn is-accent site-ring" style="border-radius:8px;--ring:${tRing}ms;--rings:1">Promote</span></span>
         </div>
       </div>
     </div>`;
 
-  // The bar: Search, switched to Ask Trov; the question types in; Trov's answer opens under it.
-  const words = HERO_ANSWER.split(" ").map((w, i) => `<span class="hl-w" style="--i:${i}">${esc(w)}</span>`).join(" ");
-  const nWords = HERO_ANSWER.split(" ").length;
-  const bar = `<div class="hm-bar-wrap hl-rise" style="${hd(60)}">
-      <div class="hm-bar-ring hl-ring">
-        <div class="hm-bar hl-bar">
-          <span class="hm-bar-ic site-hm-stack"><span class="hl-ask-out">${SEARCH}</span><span class="hl-ask-in">${aiMark(14)}</span></span>
-          <span class="site-hm-q site-hm-stack">
-            <span class="site-hm-ph hl-ask-out">Search tickets, docs, decisions and people</span>
-            <span class="site-hm-ph hl-ph-ask">Ask Trov about your organization</span>
-            <span class="site-hm-typed hl-type">${esc(HERO_QUESTION)}</span>
-          </span>
-          <span class="hm-clear hl-ask-x">${X}</span>
-          ${seg([["Search", "is-on hl-seg-off"], ["Ask Trov", "hl-seg-on"]])}
-          <span class="site-hm-end site-hm-stack"><span class="hm-kbd hl-kbd"><kbd>⌘</kbd><kbd>K</kbd></span><span class="hm-go hl-go">${GO}</span></span>
+  // 03 · the team's memory: the Library page (doc-page.ts: the trail, the title, the version and who updated it,
+  // the body) goes from Version 2 to Version 3 as it is promoted; the Feed entry (render.ts `feedView`) is the one
+  // the session posted.
+  const swap = (from: string, to: string, start: number, cls = "") => `<span class="site-swap is-start${cls ? ` ${cls}` : ""}" style="${at(start)}"><span>${from}</span><span>${to}</span></span>`;
+  const ref = (kind: string, id: string) => `<span style="border:1px solid var(--border);border-radius:5px;padding:2px 8px"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
+  const memory = `<div class="site-loop-mem">
+      <div class="site-loop-card" style="border-radius:10px">
+        <div class="site-loop-kicker">Library › Engineering</div>
+        <div class="site-loop-title">${PROPOSAL.title}</div>
+        <div class="site-loop-meta">${swap("Version 2", "Version 3", tLive)}<span style="color:var(--fg-40)">·</span>${swap("Updated Oct 2 by Sam", "Updated just now by Leo", tLive + 60)}</div>
+        <div class="site-loop-doc">
+          <div class="site-loop-doc-h">Limits</div>
+          ${swap(`${PROPOSAL.diff[1][1]} ${PROPOSAL.diff[4][1]}`, `${PROPOSAL.diff[2][1]} ${PROPOSAL.diff[3][1]} ${PROPOSAL.diff[4][1]}`, tLive + 120, "site-loop-doc-p")}
         </div>
       </div>
-      <div class="hm-ans hl-ans">
-        <div class="hm-ans-h"><span class="hm-ans-ic">${aiMark(10)}</span><span class="hm-ans-q">${esc(HERO_QUESTION)}</span><span class="hm-clear hl-xpress">${X}</span></div>
-        <div class="site-hm-stack">
-          <div class="hm-ans-wait hl-wait"><span class="hm-dots"><span></span><span></span><span></span></span>Reading your organization…</div>
-          <div class="hm-ans-text hl-words" style="--to:${nWords};--hw:${nWords}"><p>${words}</p></div>
-        </div>
-        <div class="hm-ans-foot hl-foot">
-          <span class="hm-ans-by">${aiMark(10)}Written by Trov just now</span>
-          <span class="hm-ans-src">From<span class="hm-src">#142</span><span class="hm-src">Rate limiting</span><span class="hm-src">#218</span></span>
-          <span class="hm-ans-gap"></span><span class="hm-ans-wrong">${THUMB}</span>
-          <span class="hm-btn hm-btn-sm">Continue in Trov${GO_S}</span>
+      <div class="site-loop-card site-st" style="border-radius:10px;${at(tFeed + 120)}">
+        <div class="site-loop-feed">
+          ${initials("LP", 22, "8px")}
+          <div style="min-width:0">
+            <div class="site-loop-feed-t">Rate limiting shipped on the public API</div>
+            <div class="site-loop-feed-b">Each organization now has its own request budget.</div>
+            <div class="site-loop-meta" style="margin-top:6px"><span style="color:var(--blue)">@leo</span>${AGENT_TAG}<span style="color:var(--fg-40)">· just now</span></div>
+            <div class="site-loop-refs">${ref("PR", "#142")}${ref("commit", "3f2a9c1")}</div>
+          </div>
         </div>
       </div>
     </div>`;
 
-  // The three lists (home-view.ts `repositoriesCol`, `roadmapCol`, `forYouCol`).
-  const cols = `<div class="hm-cols hl-rise" style="${hd(120)}">
-      <div class="hm-col">${sectionHead("Repositories", 2)}
-        ${row(ic(HOME_ICON_COPY.repo), "acme/api", "", "12m ago")}
-        ${row(ic(HOME_ICON_COPY.app), "API", "Cloudflare Workers")}
-        ${row(ic(HOME_ICON_COPY.app), "Dashboard", "Vercel")}
-      </div>
-      <div class="hm-col">${sectionHead("Roadmap", 3)}
-        ${row(ic(HOME_ICON_COPY.sprint), "Billing", "", "2 days overdue", "var(--amber)", WARN)}
-        ${row(ic(HOME_ICON_COPY.sprint), "Hardening the public API", "4 of 6", "Due Oct 24")}
-        ${row(ic(HOME_ICON_COPY.sprint), "Notifications and digests", "1 of 8", "Due Nov 7")}
-      </div>
-      <div class="hm-col">${sectionHead("For you", 4)}
-        ${row(ic(HOME_ICON_COPY.review), "Deploy process", "Proposal", "2h", "", RING_ACCENT)}
-        ${row(ic(HOME_ICON_COPY.ticket), "Retry-After on 429 responses", "Testing", "Due Oct 24")}
-        ${row(ic(HOME_ICON_COPY.ticket), "Digest de-dupe on Mondays", "In progress")}
-      </div>
-    </div>`;
-
-  // Activity, 7D (home-view.ts `activityCards`): the range's sum, its delta against the 7 days before, a bar a day.
-  const card = (k: number, label: string, days: number[], delta: string, tone: string) => {
-    const total = days.reduce((a, b) => a + b, 0);
-    const mx = Math.max(1, ...days);
-    const bars = days.map((v, i) => `<span class="hm-bar-b hl-grow${i === days.length - 1 ? " is-today" : ""}" style="height:${v > 0 ? Math.max(8, Math.round((v / mx) * 100)) + "%" : "2px"};${hd(k * 40 + i * 12)}"></span>`).join("");
-    return `<div class="hm-card">
-        <span class="hm-card-l">${label}</span>
-        <span class="hm-card-n hl-fig site-hm-n" style="--to:${total};--hv:${total};${hd(k * 40)}"></span>
-        <span class="hm-card-d hl-delta" style="color:${tone};${hd(k * 40)}">${delta}</span>
-        <span class="hm-card-bars" style="--gap:4px">${bars}</span>
-        <span class="hm-card-x"><span>Oct 12</span><span>Today</span></span>
-      </div>`;
-  };
-  const activity = `<div class="hm-act hl-rise" style="${hd(180)}">
-      <div class="hm-act-h"><h3>Activity</h3>${seg([["7D", "is-on"], ["30D", ""], ["90D", ""]])}</div>
-      <div class="hm-cards">
-        ${card(0, "Tickets done", [2, 1, 3, 2, 0, 4, 2], "+5 vs previous 7 days", "var(--green)")}
-        ${card(1, "Handoffs claimed", [1, 0, 2, 1, 0, 1, 1], "+2 vs previous 7 days", "var(--green)")}
-        ${card(2, "Docs promoted", [0, 1, 0, 1, 0, 0, 1], "−1 vs previous 7 days", "var(--amber)")}
-        ${card(3, "Sessions recorded", [3, 4, 2, 5, 1, 4, 4], "+8 vs previous 7 days", "var(--green)")}
-      </div>
-    </div>`;
-
-  // Latest beside Team (home.ts `latestView`, `teamView`).
-  const feedRow = (who: string, kind: string, text: string, at: string, mark = "") =>
-    `<div class="hm-row">${who}<span class="hm-row-t"><span class="hm-row-pre">${kind}</span><span class="hm-row-title">${text}</span></span>${mark}<span class="hm-row-trail">${at}</span>${CHEV}</div>`;
-  const member = (who: string, handle: string, tone: string, on: string, at: string, live: boolean) =>
-    `<div class="hm-row"><span class="hm-team-av">${who}${live ? `<span class="hm-live"></span>` : ""}</span><span class="hm-row-t"><span class="hm-row-title" style="color:var(--${tone})">${handle}</span><span class="hm-row-post">${on}</span></span><span class="hm-row-trail">${at}</span>${CHEV}</div>`;
-  const lower = `<div class="hm-lower hl-rise" style="${hd(240)}">
-      <div class="hm-latest">${sectionHead("Latest", null, "2 today")}
-        ${feedRow(initials("LP", 16, "7.5px"), "Shipped", "Rate limiting on the public API", "1h")}
-        ${feedRow(`<span class="hm-trov">${aiMark(8)}</span>`, "Status", "Hardening the public API is 4 of 6 done", "3h")}
-      </div>
-      <div class="hm-team">${sectionHead("Team", 3)}
-        ${member(initials("MC", 18, "7.5px"), "@maya (you)", "accent", "Retry-After on 429 responses", "2m", true)}
-        ${member(initials("LP", 18, "7.5px"), "@leo", "blue", "Rate limiting on the public API", "12m", true)}
-      </div>
-    </div>`;
-
-  return `<div class="hm-page site-hm hl-page">${head}${bar}${cols}${activity}${lower}</div>`;
+  // A step: its number and label, the track that runs on to the next step (it fills as the work is handed over),
+  // one sentence, and its panel.
+  const CHEV = `<svg class="site-loop-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>`;
+  const panels = [session, review, memory];
+  const handover = [tStaged + 60, tVerdict, 0];
+  const step = (st: (typeof LOOP_STEPS)[number], i: number) => `<li class="site-loop-step">
+      <div class="site-loop-head"><span class="site-loop-n">${st.n}</span><span class="site-loop-l">${st.label}</span>${i < LOOP_STEPS.length - 1 ? `<span class="site-loop-track" aria-hidden="true"><span class="site-bar" style="${at(handover[i])}"></span></span>${CHEV}` : ""}</div>
+      <p class="site-loop-cap">${st.caption}</p>
+      <div class="site-loop-panel" aria-hidden="true" inert>${panels[i]}</div>
+    </li>`;
+  return `<ol class="site-loop-steps" aria-label="How Trov works">${LOOP_STEPS.map(step).join("")}</ol>`;
 }
 
 function hero(signedIn: boolean): string {
   const HEADLINE = "Shared memory for your team and its coding agents.";
   const words = HEADLINE.split(" ").map((w, i) => `<span class="site-st st-word" style="${at(80 + i * 55)}">${w}</span>`).join(" ");
-  // The mockup reveals with the copy (in ms after page load); its loop (trov.css `--hs`) starts as it lands.
-  const MOCK_IN = 700;
+  // The window reveals with the copy (in ms after page load); its sequence starts as it lands.
+  const MOCK_IN = 300;
 
   // Signed out, the first button opens Sign in (which is also sign-up: either provider creates the
   // account, no invitation needed). Reopened from inside the app, it goes to the Guide instead.
   const primary = signedIn
     ? `<button data-act="siteGuide" class="site-btn site-btn-onb">Open the Guide</button>`
     : `<button data-act="openSignIn" data-arg="signup" class="site-btn site-btn-onb">Get started</button>`;
+  // The second button is the other way to have Trov: run it yourself (the guide; the code is one click from
+  // there, and in the bar). Someone's own instance does not advertise itself, so there it is the code.
+  const second = offersSelfHosting()
+    ? `<a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-onb-line">Run it yourself</a>`
+    : `<a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-onb-line">${GH_MARK(15)}Read the code</a>`;
   return `<header id="site-top" class="site-hero">
     <div class="site-banner site-hero-band" style="border-radius:16px">
       ${BANNER_ART}
@@ -418,20 +356,14 @@ function hero(signedIn: boolean): string {
         <p class="site-st site-hero-lede" style="${at(520)}">Agents load what your team already decided, record what actually shipped, and wait for a person to approve anything that becomes official.</p>
         <div class="site-st site-hero-cta" style="${at(640)}">
           ${primary}
-          <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-onb-line">${GH_MARK(15)}Read the code</a>
+          ${second}
         </div>
-        <p class="site-st site-hero-note" style="${at(740)}">Sign up with GitHub or Google. No invitation needed.</p>
+        <p class="site-st site-hero-note" style="${at(740)}">Sign up with GitHub or Google. No invitation needed.${offersSelfHosting() ? ` Or <a href="${TROV_REPO}" target="_blank" rel="noopener">read the code</a>.` : ""}</p>
       </div>
     </div>
 
-    <div class="site-hero-stage"><div ${rv("hero-mock", "rv-lift site-hero-mock")} style="border-radius:13px;${at(MOCK_IN)}">
-      <div class="site-hero-win" style="display:flex;height:680px;overflow:hidden" aria-hidden="true" inert>
-        <div class="site-hide-sm site-hero-side">${heroSidebar()}</div>
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:center;padding:12px 22px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600">Home</div>
-          <div class="site-hm-view">${heroHome()}</div>
-        </div>
-      </div>
+    <div id="site-how" class="site-hero-stage"><div ${rv("hero-loop", "rv-lift site-hero-mock site-loop")} style="border-radius:13px;${at(MOCK_IN)}">
+      ${heroLoop()}
     </div></div>
   </header>`;
 }
@@ -442,111 +374,53 @@ function problem(): string {
       <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
       <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
     </div>`;
-  return `<section ${SEC} style="max-width:1120px;margin:0 auto;padding:130px 24px 0">
-    <div ${rv("problem", "rv-static")} style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px">
+  return band(`<div ${rv("problem", "rv-static")} style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px">
       ${card(0, "Agents start every session cold.", "They re-derive conventions and guess at decisions the team already made.")}
       ${card(1, "Wikis rot.", "Writing back is a chore nobody does after the work ships.")}
       ${card(2, "Unchecked agent docs spread mistakes.", "One confident error gets read as fact by every agent after it.")}
-    </div>
-  </section>`;
+    </div>`, { cls: "is-first" });
 }
 
-// ── 3 · the loop ─────────────────────────────────────────────────────────────
-// Each card runs its step once it scrolls in: the search types and its hits
-// drop in, the agent session types out, the record's checks tick in order.
-function loop(): string {
-  const step = (i: number, eyebrow: string, body: string, visual: string) => `<div ${rv(`how-${i}`, "site-card")} style="display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;padding:24px 24px 22px;${at(i * 120)}">
-      <div style="${MONO_EYEBROW}">${eyebrow}</div>
-      <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
-      <div style="margin-top:auto;padding-top:20px">${visual}</div>
-    </div>`;
-
-  // 01 · orient
-  let b = 0;
-  const [search, searchEnd] = typed("rate limiting", b + 550, 45);
-  // A hit as the Search screen draws one: live is the normal state and has no mark; a hit that is
-  // not settled yet says so in words (`authorityMark`, marks.ts).
-  const hit = (title: string, meta: string, state: string, first: boolean, start: number) => `<div class="site-st" style="padding:10px 12px;${first ? "" : "border-top:1px solid var(--border);"}display:flex;flex-direction:column;gap:3px;${at(start)}">
-      <div style="font-size:12px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>
-      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--fg-55)"><span>${meta}</span>${state}</div>
-    </div>`;
-  const orient = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
-      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>${search}</div>
-      ${hit("Rate limiting on the public API", "Doc · Engineering / API", "", true, searchEnd + 200)}
-      ${hit("Retry budget for webhook callers", "Decision · ADR-0012", authorityMark("staged_pending", 11), false, searchEnd + 360)}
-    </div>`;
-
-  // 02 · work
-  b = 120;
-  const [cmd, cmdEnd] = typed("> add per-org limits to /search", b + 550, 34);
-  const tline = (text: string, color: string, start: number) => `<div class="site-st" style="color:${color};${at(start)}">${text}</div>`;
-  const tdot = `<span style="width:8px;height:8px;border-radius:50%;background:rgba(237,233,226,0.25)"></span>`;
-  const work = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--term);color:var(--term-fg)">
-      <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(237,233,226,0.11)">
-        ${tdot}${tdot}${tdot}
-        <span style="margin-left:6px;font-family:var(--label);font-size:11px;color:rgba(237,233,226,0.5)">claude</span>
-      </div>
-      <div style="padding:12px 14px 14px;font-family:var(--code);font-size:11px;line-height:1.75">
-        <div style="color:rgba(237,233,226,0.6)">${cmd}</div>
-        ${tline("⏺ trov · load-context", "var(--term-accent)", cmdEnd + 250)}
-        ${tline("Read: Rate limiting on the public API", "rgba(237,233,226,0.85)", cmdEnd + 650)}
-        <div class="site-st" style="color:rgba(237,233,226,0.85);${at(cmdEnd + 1000)}">Building on ADR-0012, token bucket per org.<span class="site-caret" style="${at(cmdEnd + 1150)}"></span></div>
-      </div>
-    </div>`;
-
-  // 03 · record
-  b = 240;
-  const [rec, recEnd] = typed("> record this session", b + 550, 34);
-  const done = (text: string, start: number) => `<div style="display:flex;align-items:center;gap:8px">${check(12, start)}<span class="site-st st-l" style="${at(start + 80)}">${text}</span></div>`;
-  const record = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
-      <div style="padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)">${rec}</div>
-      <div style="padding:12px 12px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--fg-70)">
-        ${done("2 feed entries posted", recEnd + 250)}${done("3 docs: 1 staged, 2 unchanged", recEnd + 500)}${done("1 decision drafted", recEnd + 750)}
-      </div>
-    </div>`;
-
-  return `<section id="site-how" ${SEC} style="${section(140)}">
-    ${heading("how-head", "Orient, work, record.")}
-    <div class="site-how-grid" style="margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px;align-items:stretch">
-      ${step(0, "01 · Orient", "Before touching an existing area, the agent searches Trov and reads the relevant docs and decisions.", orient)}
-      ${step(1, "02 · Work", "The agent builds on what the team decided instead of guessing.", work)}
-      ${step(2, "03 · Record", "On request, the agent reads what actually shipped from git and GitHub and sends one batch of updates.", record)}
-    </div>
-  </section>`;
-}
-
-// ── 4 · agents propose, people decide ────────────────────────────────────────
-function authority(): string {
-  return `<section ${SEC} style="max-width:1120px;margin:0 auto;padding:140px 24px 0">
-    <div ${rv("authority", "site-split")} style="border-radius:14px">
+// ── 3 · only people decide: the rule, and the security points that prove it ──
+// The authority card on its side (banner | body): the claim on the banner, and beside it every person-only
+// verdict and the rest of what used to be the Security section, as the proof under the claim. ONE section; the
+// bar's Security jump lands here.
+function decide(): string {
+  const row = (i: number, text: string) => `<li>${check(15, 200 + i * 110, "margin-top:3px;")}<span class="site-st st-l" style="${at(260 + i * 110)}">${text}</span></li>`;
+  return band(`<div ${rv("authority", "site-split")} style="border-radius:14px">
       <div class="site-banner site-split-banner">
         ${BANNER_ART}
-        <h2>Agents propose, people decide.</h2>
+        <div class="site-split-eyebrow">Security, in plain terms</div>
+        <h2>Only people decide.</h2>
         <p>No agent tool can approve, promote, or reject anything. Those actions only exist in the signed-in web app. Rejecting a proposal doesn't erase it, and every earlier version stays in the history.</p>
       </div>
-      <div class="site-split-body">
-        <div class="site-st" style="display:flex;align-items:center;gap:12px;${at(260)}">
-          <span style="font-size:16px;font-weight:600">Deploy process</span>
-        </div>
-        <div class="site-st" style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg-55);${at(340)}">Waiting for a verdict since Tuesday.</div>
-        <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
-          <span class="site-st" style="border:1px solid var(--border-strong);color:var(--fg-70);font-size:14px;font-weight:600;padding:12px 26px;border-radius:10px;${at(450)}">Reject</span>
-          <span class="site-st site-ring" style="background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;padding:12px 30px;border-radius:10px;${at(560)}--ring:1100ms">Promote</span>
-        </div>
-      </div>
-    </div>
-  </section>`;
+      <ul class="site-split-body site-proof">
+        ${row(0, "Agents connect by browser sign-in; only hashes of their tokens are stored.")}
+        ${row(1, "Agents write as their person and can't claim another author.")}
+        ${row(2, "Agents can only change tickets assigned to their person.")}
+        ${row(3, "Only a person closes a ticket or completes a sprint. A ticket mirrored from a GitHub issue follows that issue.")}
+        ${row(4, "Only a person can ratify a decision or an artifact, or publish a prompt.")}
+        ${row(5, "Artifact pages run in a sandbox, cut off from your session.")}
+        ${row(6, "GitHub webhooks are signature-verified.")}
+      </ul>
+    </div>`, { id: "security", sunken: true });
 }
 
 // ── 5 · product tour ─────────────────────────────────────────────────────────
 // The tour's order is site-feature-core.ts's (the dialog's controller steps through it before this module loads).
-export { TOUR_KEYS, type TourKey } from "./site-feature-core";
+export { TOUR_KEYS, TOUR_TABS, type TourKey, type TourTab } from "./site-feature-core";
 import type { TourKey } from "./site-feature-core";
 
 /** What the dialog says about each feature: three or four statements, each one taken from Help › Guide
  *  (render.ts `guideView`: "How it works" for Docs, the Tour's own section for the rest). Nothing here
  *  is new copy — when the Guide changes, change this with it. */
 export const TOUR_FACTS: Record<TourKey, readonly string[]> = {
+  review: [
+    "Review is one queue for everything awaiting a decision.",
+    "A doc proposal shows as a diff against the live version (unified, side by side, or rendered).",
+    "Promote makes it live; Reject sets it aside. Nothing is deleted either way.",
+    "A drafted decision shows the proposed record: Ratify or Reject it.",
+  ],
   docs: [
     "The library is split into spaces your team defines, like Engineering, Product and Design, and a space's pages form a tree beside the page you are reading.",
     "A page links to another with [[its-slug]], and each page lists the pages that link to it. History keeps every earlier version.",
@@ -602,6 +476,19 @@ function tourItems(): TourItem[] {
   // The Library's doc page, small: the header's trail, the PAGES pane, the page with its pending banner (the parts
   // landing-mocks.ts draws the dialog's screen from; the rail is the dialog's). The rows and the page rise in turn.
   const st = (i: number, html: string, cls = "site-st st-l") => `<div class="${cls}" style="${at(S + i * 60)}">${html}</div>`;
+  // Review, small: the proposal still waiting (landing-mocks.ts `WAITING`, the one the Library page's banner points
+  // at) as the detail pane draws it: title, byline, what changed, Reject and Promote. The queue is the dialog's.
+  const review = `
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border)">
+        <span style="font-size:12px;font-weight:600">Review</span>
+        <span style="margin-left:auto;display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;font-size:11px;font-weight:500">${segTab("To review 2", true)}${segTab("Unplaced 0", false, true)}</span>
+      </div>
+      <div style="padding:16px 18px 18px">
+        ${st(0, `<div style="font-size:20px;font-weight:600;letter-spacing:-0.02em">${WAITING.title}</div>`, "site-st")}
+        ${st(1, `<div style="margin-top:8px">${reviewMeta("MC", "Proposal", WAITING.where, "2h")}</div>`, "site-st")}
+        <div style="margin-top:14px;border:1px solid var(--border);border-radius:9px;padding:8px 0;overflow:hidden">${WAITING.diff.map(([t, text], i) => st(3 + i, diffLine(t, text), "site-st")).join("")}</div>
+        ${st(9, `<div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px">${verdictButtons()}</div>`, "site-st")}
+      </div>`;
   const docs = `
       <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden">${DOC_CRUMB(12)}</div>
       <div style="display:flex;min-height:262px">
@@ -659,7 +546,7 @@ function tourItems(): TourItem[] {
         <span style="font-size:12px;font-weight:600">Tickets</span>
         <span style="margin-left:auto;display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;font-size:11px;font-weight:500">${segTab("Board", true)}${segTab("Table", false, true)}</span>
       </div>
-      <div class="site-tk-board" style="padding:14px 16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:10px;align-items:start">
+      <div class="site-tk-board" style="padding:14px 16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(96px,100%),1fr));gap:10px;align-items:start">
         ${column("Triage", "blue", [card(0, "Email digest lands twice on Mondays", "#218", nobody), card(3, "Onboarding checklist is stale", `#230 · ${prio("Low")}`, initials("SO", 18, "7.5px"))])}
         ${column("In progress", "accent", [card(1, "Rate limiting on the public API", `#212 · ${prio("High")}`, initials("LP", 18, "7.5px"))])}
         ${column("Testing", "amber", [card(2, "Retry-After on 429 responses", "#213", initials("MC", 18, "7.5px"))], "ph")}
@@ -687,26 +574,6 @@ function tourItems(): TourItem[] {
           ${lane(0, "Hardening the public API", 2, 38, 66, "accent", "4/6")}
           ${lane(1, "Notifications and digests", 24, 42, 12, "blue", "1/8")}
           ${lane(2, "Self-host guide", 58, 38, 0, "fg-55", "0/3")}
-        </div>
-      </div>`;
-
-  const tileHead = (title: string, sub: string) => `<div style="padding:12px 12px 8px"><div style="font-size:12px;font-weight:600">${title}</div><div style="margin-top:2px;font-size:11px;color:var(--fg-55)">${sub}</div></div>`;
-  const tRow = (i: number, title: string, meta: string) => `<div class="site-st st-l" style="padding:8px 12px;border-top:1px solid var(--border);${at(S + 200 + i * 120)}"><div style="font-size:11px;font-weight:600;line-height:1.35">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${meta}</div></div>`;
-  const rRow = (i: number, title: string, kind: string, btn: string) => `<div class="site-st st-l" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);${at(S + 320 + i * 120)}"><div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${kind}</div></div><span style="flex:none;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:600;padding:3px 8px;border-radius:5px">${btn}</span></div>`;
-  const tileBox = "min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg)";
-  const mywork = `
-      <div class="site-st" style="font-size:16px;font-weight:600;letter-spacing:-0.015em;${at(S)}">Good morning, Maya</div>
-      <div class="site-st" style="margin-top:3px;font-size:11px;color:var(--fg-55);${at(S + 80)}">2 tickets open · 2 to review · 1 handoff waiting</div>
-      <div style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px">
-        <div style="${tileBox}">
-          ${tileHead("Tickets for you", "2 open")}
-          ${tRow(0, "Retry-After on 429 responses", "Testing · Hardening the public API · due Oct 2")}
-          ${tRow(1, "Digest de-dupe on Mondays", "In progress · Notifications and digests")}
-        </div>
-        <div style="${tileBox}">
-          ${tileHead("Needs your review", "1 to promote, 1 to ratify")}
-          ${rRow(0, "Deploy process", "Proposal · 2h", "Promote")}
-          ${rRow(1, "ADR-0012 · Retry budget", "Decision · 1d", "Ratify")}
         </div>
       </div>`;
 
@@ -738,52 +605,50 @@ function tourItems(): TourItem[] {
       <div class="site-st" style="padding:8px 22px 0;${at(S + 100)}">${linksDiagram()}</div>
       <div class="site-st" style="padding:4px 16px 16px;${at(S + 450)}">${linkCardMock(LINK_CARDS[0])}</div>`;
 
-  const kindTag = (k: string) => `<span style="font-size:11px;color:var(--fg-55)">${artifactKindLabel(k)}</span>`;
-  const bars = (ws: number[]) => ws.map((w) => `<span style="display:block;height:5px;width:${w}%;border-radius:3px;background:var(--border-strong);margin-top:4px"></span>`).join("");
-  const artCard = (i: number, preview: string, title: string, kind: string, badge: string) => `<div class="site-st st-pop" style="border:1px solid var(--border);border-radius:9px;overflow:hidden;${at(S + 150 + i * 110)}">
-      <div style="height:62px;padding:10px 12px;background:var(--hover)">${preview}</div>
-      <div style="padding:8px 12px 12px">
-        <div style="font-size:12px;font-weight:600;line-height:1.35">${title}</div>
-        <div style="margin-top:6px;display:flex;align-items:center;gap:6px">${kindTag(kind)}<span style="margin-left:auto">${badge}</span></div>
-      </div>
-    </div>`;
-  const flow = `<div style="display:flex;align-items:center;gap:3px;height:100%">${["Cron", "Render", "Send"].map((t) => `<span style="font-size:11px;border:1px solid var(--border-strong);border-radius:4px;padding:2px 4px;background:var(--bg);color:var(--fg-55)">${t}</span>`).join(`<span style="color:var(--fg-40);font-size:11px">→</span>`)}</div>`;
-  const artifacts = `
-      <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border)">
-        <span style="font-size:12px;font-weight:600">Artifacts</span>
-        <span style="margin-left:auto;font-family:var(--label);font-size:11px;color:var(--fg-40)">ticket #212 · 3 pages</span>
-      </div>
-      <div class="site-art-grid" style="padding:14px 16px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px">
-        ${artCard(0, bars([70, 45, 88, 30]), "Rate limit headers: design", "html", `<span class="site-swap" style="${at(S + 1300)}">${artifactStatusMark("published", 11)}${artifactStatusMark("ratified", 11)}</span>`)}
-        ${artCard(1, flow, "Digest pipeline", "svg", artifactStatusMark("published", 11))}
-        ${artCard(2, bars([55, 80, 62]), "429 rates by org, last 7 days", "markdown", artifactStatusMark("draft", 11))}
-      </div>`;
-
+  // In the dialog's order (site-feature-core.ts `TOUR_KEYS`). My Work and Artifacts have no teaser: on the page
+  // they are cards under the tour (`extras`), and their dialogs draw the screen.
   return [
+    { key: "review", name: "Review", title: "One queue for everything awaiting a decision", body: "A doc proposal shows as a diff against the live version. Promote makes it live; Reject sets it aside. A drafted decision shows the proposed record to ratify or reject.", mockStyle: MOCK, mock: review },
     { key: "docs", name: "Library", title: "A library that stays reviewed", body: "Spaces for each team or topic, each a tree of pages linked to one another, with full version history. Import Markdown or a .zip, and every page waits in Review.", mockStyle: MOCK, mock: docs },
     { key: "feed", name: "Feed", title: "A timeline of what shipped", body: "Every entry leads with a short brief for people and links to the PRs, commits, and issues behind it. Agents get the full record.", mockStyle: `${MOCK};padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px`, mock: feed },
     { key: "tickets", name: "Tickets", title: "A board the whole team files into", body: "Drag cards across Triage, In progress, Testing, and Done, or read the queue as a table by sprint. Comments with @mentions, sub-tickets, and GitHub issues mirrored in as tickets.", mockStyle: MOCK, mock: tickets },
     { key: "roadmap", name: "Roadmap", title: "Sprints on a calendar", body: "A short narrative with its sprint cards, and a timeline that runs each sprint from start to due date, filled by its done tickets.", mockStyle: MOCK, mock: roadmap },
-    { key: "mywork", name: "My Work", title: "Your day on one page", body: "Your tickets, what's waiting on your review, your recent sessions and handoffs, and the repo at a glance.", mockStyle: `${MOCK};padding:20px 22px 22px`, mock: mywork },
     { key: "handoffs", name: "Handoffs", title: "Pick up where the last session stopped", body: "On Relay, an agent leaves a handoff for the next session or a teammate: what's done, what's next, and the branch. The next session offers it and claims it only when you say so.", mockStyle: MOCK, mock: handoffs },
     { key: "links", name: "Links", title: "Sessions that keep each other posted", body: "Two of your sessions, or yours and a teammate's, share a link while their work overlaps. Each side leaves the other short notes, like what it just renamed or when it merges, so neither works from a stale picture.", mockStyle: MOCK, mock: links },
-    { key: "artifacts", name: "Artifacts", title: "Designs and reports, versioned", body: "HTML pages, markdown reports, diagrams, images, and PDFs, linked to the ticket or sprint they came from.", mockStyle: MOCK, mock: artifacts },
+    { key: "mywork", name: "My Work", title: "Your day on one page", body: "Your tickets, what's waiting on your review, your recent sessions and handoffs, and the repo at a glance.", mockStyle: MOCK, mock: "" },
+    { key: "artifacts", name: "Artifacts", title: "Designs and reports, versioned", body: "HTML pages, markdown reports, diagrams, images, and PDFs, linked to the ticket or sprint they came from.", mockStyle: MOCK, mock: "" },
   ];
 }
 
-function tour(): string {
-  return `<section id="site-tour" ${SEC} style="${section()}">
-    ${heading("tour-head", "One place for what the team knows.", "Open any screen for a closer look.")}
-    <div class="site-tour-list" style="margin-top:64px;display:flex;flex-direction:column;gap:96px">
-      ${tourItems().map((it, i) => tourRow(it, i % 2 === 1)).join("\n      ")}
+// ONE tabbed frame: five tabs in the sidebar's order (site-feature-core.ts `TOUR_TABS`), the app's own tab bar
+// (tabs.ts `tabBar`: a tablist with a roving tabindex, ←/→ and Home/End, the sliding underline). EVERY panel is
+// in the markup, so a crawler and a reader with no script get all five: the picked one is shown and the rest
+// carry `hidden`; with scripting off, trov.css shows them all, stacked under their own names, and drops the bar
+// (a tab that cannot switch is not offered). The picked panel is the bar's tabpanel (`tabPanelAttrs`' id and
+// label, written here because a panel keeps its place when another is picked: no morph key). A tab with one
+// screen lays its copy beside the mockup; a tab with two (Tickets and Roadmap, Relay's Handoffs and Links) lays
+// them side by side, each with its own Explore.
+function tour(tab: TourTab): string {
+  const items = new Map(tourItems().map((it) => [it.key, it]));
+  const panel = (t: (typeof TOUR_TABS)[number]) => {
+    const on = t.key === tab;
+    const feats = t.features.map((k) => items.get(k)).filter((it): it is TourItem => !!it);
+    return `<div class="site-tour-panel${feats.length > 1 ? " is-pair" : ""}" data-tour="${t.key}"${on ? ` role="tabpanel" id="tour-panel" aria-labelledby="tour-${t.key}"` : " hidden"}>
+        ${feats.map((it) => tourItem(it, feats.length === 1)).join("")}
+      </div>`;
+  };
+  return band(`${heading("tour-head", "One place for what the team knows.", "Open any screen for a closer look.")}
+    <div ${rv("tour", "site-tour")} style="border-radius:14px">
+      <div class="site-tour-bar">${tabBar({ id: "tour", ariaLabel: "Product tour", value: tab, act: "siteTour", tabs: TOUR_TABS.map((t) => ({ value: t.key, label: t.label, ...("short" in t ? { short: t.short } : {}) })) })}</div>
+      ${TOUR_TABS.map(panel).join("")}
     </div>
-  </section>`;
+    ${extras()}`, { id: "tour" });
 }
 
 // ── a feature, opened: the tour's dialog ─────────────────────────────────────
 // The card grown large: the feature's name and promise, the screen itself drawn at the dialog's size
 // (landing-mocks.ts `featureMock` — fuller than the row's teaser, built from the real screen, inert and
-// static, so it is painted before it slides in), what the Guide says about it, and previous / next through all eight
+// static, so it is painted before it slides in), what the Guide says about it, and previous / next through all nine
 // without closing. ONE root-level `data-overlay`, patched in place by morph.ts; only `.site-fx-main`
 // (keyed by the feature) is replaced on a step, which is what plays the step's slide. `data-in` says how
 // it was opened (site-feature.ts): "vt" = a View Transition grew the card into it, "css" = the keyframe
@@ -826,30 +691,45 @@ function featureDialog(f: FeatureState): string {
   </div>`;
 }
 
-// ── 6 · smaller features ─────────────────────────────────────────────────────
+// ── the smaller features, under the tour ─────────────────────────────────────
+// Two screens that have a dialog but no tab (My Work, Artifacts: a card each, with its own Explore; the card is
+// the box the dialog grows out of), then the nine that are a sentence each. No heading: they continue the tour.
 function extras(): string {
-  const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:22px 24px;${at(i * 90)}">
+  const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:22px 24px;${at(i * 70)}">
       ${title}
       <p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--fg-70)">${body}</p>
     </div>`;
   const t = (text: string) => `<div style="font-size:14px;font-weight:600">${text}</div>`;
   const swatch = (bg: string, i: number) => `<span class="site-st st-pop" style="width:14px;height:14px;border-radius:50%;background:${bg};border:1px solid var(--border-strong);${at(780 + i * 80)}"></span>`;
-  return `<section ${SEC} style="max-width:1120px;margin:0 auto;padding:130px 24px 0">
-    <div ${rv("extras", "rv-static")} style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr));gap:16px">
-      ${card(0, t("Ask Trov"), "Ask about your organization in plain words, with every source linked. Share a conversation with the whole organization or with chosen people.")}
-      ${card(1, t("Trov writes the short version"), "With your organization's AI on: your brief on My Work, where each repository stands, and what each session shipped, with sources.")}
-      ${card(2, t("Search everything"), "One box jumps to any ticket, doc, sprint, artifact, prompt, or person. Agents also see pending proposals, labeled.")}
-      ${card(3, t("Decisions"), "Architecture decision records. Agents draft them, and read them before they work in that area.")}
-      ${card(4, t("Prompt Library"), "Reusable prompts with variables, and a new version on every save.")}
-      ${card(5, t("Repo dashboard"), "Each app and environment's deploys, CI, drift, and usage from captured data. Unknown reads as unknown, never zero.")}
-      ${card(6, t("Any host"), "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
-      ${card(7, t("Email digests"), "Daily or weekly, per section, so nobody has to poll the feed.")}
-      ${card(8,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:600">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f8f6f2", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
-    </div>
-  </section>`;
+  const items = new Map(tourItems().map((it) => [it.key, it]));
+  const more = (key: TourKey, i: number) => {
+    const it = items.get(key);
+    return it ? `<div class="site-st site-card site-more" data-fx="${it.key}" style="border:1px solid var(--border);border-radius:12px;padding:22px 24px;${at(i * 70)}">
+      <div class="site-more-in">
+        <div style="${MONO_EYEBROW}">${it.name}</div>
+        <div class="site-more-t">${it.title}</div>
+        <p>${it.body}</p>
+      </div>
+      ${exploreBtn(it.key, it.name)}
+    </div>` : "";
+  };
+  return `<div ${rv("extras", "rv-static site-extras")}>
+      <div class="site-more-row">${more("mywork", 0)}${more("artifacts", 1)}</div>
+      <div class="site-extras-grid">
+      ${card(2, t("Ask Trov"), "Ask about your organization in plain words, with every source linked. Share a conversation with the whole organization or with chosen people.")}
+      ${card(3, t("Trov writes the short version"), "With your organization's AI on: your brief on My Work, where each repository stands, and what each session shipped, with sources.")}
+      ${card(4, t("Search everything"), "One box jumps to any ticket, doc, sprint, artifact, prompt, or person. Agents also see pending proposals, labeled.")}
+      ${card(5, t("Decisions"), "Architecture decision records. Agents draft them, and read them before they work in that area.")}
+      ${card(6, t("Prompt Library"), "Reusable prompts with variables, and a new version on every save.")}
+      ${card(7, t("Repo dashboard"), "Each app and environment's deploys, CI, drift, and usage from captured data. Unknown reads as unknown, never zero.")}
+      ${card(8, t("Any host"), "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
+      ${card(9, t("Email digests"), "Daily or weekly, per section, so nobody has to poll the feed.")}
+      ${card(10,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:600">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f8f6f2", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
+      </div>
+    </div>`;
 }
 
-// ── 7 · for agents ───────────────────────────────────────────────────────────
+// ── 5 · for agents ───────────────────────────────────────────────────────────
 function agents(): string {
   // The tool chips cascade in, group after group, as one continuous stagger.
   let n = 0;
@@ -883,8 +763,7 @@ function agents(): string {
   // commands Settings and the guided setup show (mcp-connect.ts — one copy, with its Copy button).
   // The row's columns are weighted (trov.css `.site-agents-row`) so the two cards are naturally the
   // same height at desktop width.
-  return `<section id="site-agents" ${SEC} style="${section()}">
-    ${heading("agents-head", "For agents", "An MCP server agents connect to directly, and a Claude Code plugin that wires it up with the skills that drive the loop.")}
+  return band(`${heading("agents-head", "For agents", "An MCP server agents connect to directly, and a Claude Code plugin that wires it up with the skills that drive the loop.")}
     <div class="site-agents-row">
       <div ${rv("agents-mcp", "site-agent-card")} style="border:1px solid var(--border);border-radius:13px;padding:26px 28px">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
@@ -908,28 +787,10 @@ function agents(): string {
         </div>
         <div style="margin-top:auto;padding-top:18px"><button data-act="siteGuide" class="site-btn site-btn-outline">How Trov works, in the Guide</button></div>
       </div>
-    </div>
-  </section>`;
+    </div>`, { id: "agents", sunken: true });
 }
 
-// ── 8 · security ─────────────────────────────────────────────────────────────
-function security(): string {
-  const row = (i: number, text: string) => `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">${check(15, 200 + i * 130, "margin-top:3px;")}<span class="site-st st-l" style="font-size:14px;line-height:1.55;color:var(--fg-70);${at(260 + i * 130)}">${text}</span></div>`;
-  return `<section id="site-security" ${SEC} style="${section()}">
-    ${heading("security-head", "Security, in plain terms")}
-    <div ${rv("security", "rv-static")} style="margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr));gap:14px 40px;max-width:900px">
-      ${row(0, "Agents connect by browser sign-in; only hashes of their tokens are stored.")}
-      ${row(1, "Agents write as their person and can't claim another author.")}
-      ${row(2, "Agents can only change tickets assigned to their person.")}
-      ${row(3, "Only a person closes a ticket or completes a sprint. A ticket mirrored from a GitHub issue follows that issue.")}
-      ${row(4, "Only a person can ratify a decision or an artifact, or publish a prompt.")}
-      ${row(5, "Artifact pages run in a sandbox, cut off from your session.")}
-      ${row(6, "GitHub webhooks are signature-verified.")}
-    </div>
-  </section>`;
-}
-
-// ── 9 · run it yourself ──────────────────────────────────────────────────────
+// ── 6 · run it yourself ──────────────────────────────────────────────────────
 // Trov is open source and self-hosting shipped (SELF_HOSTING.md, the ONLY source of every fact here): what it
 // runs on, that it is free, what the operator takes on, and the two ways to read more. A plain section, in the
 // problem cards' own shape (no banner, no mockup: web-ui.md › The signed-out site). Someone's own instance
@@ -940,8 +801,7 @@ function selfHost(): string {
       <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
       <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
     </div>`;
-  return `<section id="site-selfhost" ${SEC} style="${section()}">
-    ${heading("selfhost-head", "Run it yourself", "Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of the same code. With a Cloudflare account ready, setup takes about 15 minutes.")}
+  return band(`${heading("selfhost-head", "Run it yourself", "Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of the same code. With a Cloudflare account ready, setup takes about 15 minutes.")}
     <div ${rv("selfhost", "rv-static")} style="margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px">
       ${card(0, "Your own Cloudflare account", "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.")}
       ${card(1, "Free under AGPL-3.0", "On your instance there are no plan limits and nothing to buy. Cloudflare's Workers Paid plan is recommended.")}
@@ -950,8 +810,7 @@ function selfHost(): string {
     <div ${rv("selfhost-links")} style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;${at(120)}">
       <a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Read the self-hosting guide</a>
       <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Repository on GitHub</a>
-    </div>
-  </section>`;
+    </div>`, { id: "selfhost" });
 }
 
 // ── sign-in dialog (opened from the landing) ─────────────────────────────────
@@ -1049,6 +908,8 @@ export interface LandingProps {
   seen: ReadonlySet<string>;
   /** The tour feature open in its dialog (site-feature.ts), or none. */
   feature?: FeatureState | null;
+  /** The tour's tab on show (default: the first, Review). */
+  tour?: TourTab;
   /** The menu the nav offers under 900px (site-menu.ts) is open. */
   menuOpen?: boolean;
 }
@@ -1062,14 +923,11 @@ export function landingView(p: LandingProps): string {
     <main id="site-main" tabindex="-1">
     ${hero(p.signedIn ?? false)}
     ${problem()}
-    ${loop()}
-    ${authority()}
-    ${tour()}
-    ${extras()}
+    ${decide()}
+    ${tour(tourTab(p.tour))}
     ${agents()}
-    ${security()}
     ${selfHost()}
-    ${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions(), selfHost: false })}
+    <div class="site-band is-sunken site-band-plans">${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions(), selfHost: false })}</div>
     </main>
     ${siteFooter("dialog")}
   </div>

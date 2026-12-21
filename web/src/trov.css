@@ -2433,8 +2433,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
   transition: opacity var(--fx-slow) var(--fx-ease) var(--d, 0ms), translate var(--fx-slow) var(--fx-ease) var(--d, 0ms), scale var(--fx-slow) var(--fx-ease) var(--d, 0ms),
               transform var(--fx-slow) var(--fx-ease);
 }
-/* a nav jump lands with the heading a line under the sticky nav (sections carry ~150px of top padding) */
-.cnpy-site section[id^="site-"] { scroll-margin-top:-58px; }
+/* a nav jump lands with the heading a line under the sticky nav (a band carries 96px of top padding) */
+.cnpy-site section[id^="site-"] { scroll-margin-top:-4px; }
 
 /* hover: cards and mockups rise a little (transform, so it composes with the reveal's translate) */
 .site-card, .site-lift { transition:transform var(--fx-slow) var(--fx-ease), box-shadow var(--fx-slow) var(--fx-ease); }
@@ -2467,152 +2467,23 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .is-play .site-swap > :first-child, .is-done .site-swap > :first-child { opacity:0; translate:0 -6px; }
 .is-play .site-swap > :last-child, .is-done .site-swap > :last-child { opacity:1; translate:none; }
 .is-play .site-swap > * { transition:opacity var(--fx-base) var(--fx-ease) var(--d, 0ms), translate var(--fx-base) var(--fx-ease) var(--d, 0ms); }
-.is-play .site-ring { animation:site-ring 1.1s var(--ease-out) var(--ring, 0ms) 2; }
+.is-play .site-ring { animation:site-ring 1.1s var(--ease-out) var(--ring, 0ms) var(--rings, 2); }
 @keyframes site-ring { from { box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } to { box-shadow:0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); } }
-
-/* ── the hero's Home, looping (landing.ts `hero` / `heroHome`) ──────────────────
-   The app's front page drawn with its own `.hm-*` classes (home.ts), inert, a little denser so the whole story fits
-   the 600px window. ONE loop, `--hl` long, starting `--hs` after the mockup is revealed; every step below is a keyframe
-   on that clock, in percent of it (1% = 140ms), and an element's `--hd` is its stagger (at most 240ms, so every reset
-   lands while the page is faded out, 13.65s to 14s). The timeline, in seconds:
-     0       the page rises in (hl-page, hl-rise) · 0.3 to 1.0 the status line counts up to 3 (hl-cnt)
-     1.0     Activity: the bars grow (hl-grow), the figures count up (hl-fig), the deltas follow at 1.9 (hl-delta)
-     2.9     the bar is focused (hl-ring, hl-bar) · 3.0 it switches to Ask Trov (hl-seg-*, hl-ask-*, hl-ph-ask)
-     3.5     "What shipped this week?" types in (hl-type) · 4.8 it is sent (hl-go)
-     4.95    the answer opens (hl-ans): "Reading your organization…" (hl-wait), then 5.6 to 7.6 its words stream in
-             (hl-words: `--hw` counts the words, each word's `--i` its place) · 7.7 its byline, sources, Wrong? (hl-foot)
-     9.1     it is closed (hl-xpress, 9.3 to 9.5) · 9.5 to 9.7 the bar goes back to Search
-     9.8     the status line is pressed (hl-stat, hl-chev) · 9.9 Needs attention opens (hl-attn)
-     10.7    Claim pulses and is pressed (hl-claim) · 11.14 its row leaves (hl-leave), 11.3 the count drops to 2 and
-             Relay's badge goes (hl-badge) · 12.3 Needs attention closes
-     13.3    the page fades (hl-page) · 14 again
-   An element's OWN style is the story's settled end — Search, unfocused, nothing open, Activity filled, "2 things need
-   you", the handoff claimed — so reduced motion (`.cnpy-site *` above stops every animation), no script and the
-   prerendered page all show the same calm Home. Counts are registered integers drawn by `counter()`; a browser without
-   `@property` steps them instead of counting. Nothing here changes a box in the page's flow: the answer and Needs
-   attention are laid over it, the window's height is fixed, so the page around the hero never moves. landing-motion.ts
-   pauses the loop while the hero is out of view (`data-hold`). */
-@property --hn { syntax:'<integer>'; inherits:false; initial-value:0; }
-@property --hv { syntax:'<integer>'; inherits:false; initial-value:0; }
-@property --hw { syntax:'<number>'; inherits:true; initial-value:0; }
-.site-hero-mock { --hl:14s; --hs:700ms; }
-/* The hero's rail is the app's own sidebar (sidebar.ts), drawn as it is in the app; a picture, so it takes no focus
-   (the window is `inert`) and nothing on it reacts to the pointer. */
-/* Scaled down (the owner, 2026-10-18): the rail at the app's size crowded the hero; `zoom` shrinks its layout box too, so
-   Home gets the room back. .8 since the rail's rows are 14px (it was .82 at 13.5px), and the row the window's lower
-   edge would cut through (What's new) is not drawn, so the rail ends on a whole row whatever a font rounds to. */
-.site-hero-side { display:flex; flex:none; zoom:.8; }
-.site-hero-side > .cnpy-aside { height:100%; }
-.site-hero-side * { pointer-events:none; }
-.site-hero-side .n-releases { visibility:hidden; }
-.site-hm-view { position:relative; flex:1; min-height:0; overflow:hidden; }
-/* The real Home sits in a centred column with room either side; the hero keeps that proportion (about a sixth of the
-   window's width on each side), so it reads as the page, not as a page stretched to the window's edges. */
-.hm-page.site-hm { max-width:none; padding:56px 17% 28px; }
-.site-hm > .hm-head { position:relative; z-index:calc(var(--z-dropdown) + 10); }
-.site-hm .hm-h { font-size:24px; }
-.site-hm .hm-statusrow { margin-top:6px; }
-.site-hm .hm-attn { width:min(440px, calc(100 * var(--vw) - 64px)); }
-.site-hm-leave { max-height:52px; overflow:hidden; }
-.site-hm .hm-bar-wrap { margin-top:14px; }
-.site-hm .hm-bar { height:38px; }
-.site-hm-stack { display:inline-grid; align-items:center; }
-.site-hm-stack > * { grid-area:1 / 1; min-width:0; }
-.site-hm-q { flex:1; min-width:0; overflow:hidden; white-space:nowrap; font-size:14px; }
-.site-hm-ph { color:var(--fg-40); overflow:hidden; text-overflow:ellipsis; }
-.site-hm-typed { color:var(--fg); }
-.site-hm-end { justify-items:end; }
-.site-hm .hm-ans-text { max-height:none; overflow:hidden; }
-.site-hm .hm-cols { margin-top:18px; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 18px; }
-.site-hm .hm-row { height:32px; }
-.site-hm .hm-act { margin-top:16px; }
-.site-hm .hm-act-h { margin-bottom:8px; }
-.site-hm .hm-cards { grid-template-columns:repeat(4, minmax(0, 1fr)); }
-.site-hm .hm-card { padding:10px 12px 8px; }
-.site-hm .hm-card-n { font-size:20px; }
-.site-hm .hm-card-d { overflow:hidden; text-overflow:ellipsis; }
-.site-hm .hm-card-bars { height:30px; margin-top:8px; }
-.site-hm .hm-lower { margin-top:16px; flex-wrap:nowrap; }
-.site-hm .hm-latest { flex:2 1 0; min-width:0; }
-.site-hm .hm-team { flex:1 1 0; min-width:0; }
-/* the settled end of each step (see above): what is shown when nothing plays */
-.site-hm-n { font-variant-numeric:tabular-nums; }
-.site-hm-n::before { content:counter(hn); }
-.hl-cnt { --hn:2; counter-reset:hn var(--hn); }
-.hl-fig { counter-reset:hn var(--hv); }
-.hl-w { opacity:clamp(0, calc(var(--hw) - var(--i)), 1); }
-:is(.hl-ask-in, .hl-ph-ask, .hl-type, .hl-ask-x, .hl-go, .hl-ans, .hl-wait, .hl-attn, .hl-badge) { opacity:0; }
-.hl-ans, .hl-attn { pointer-events:none; }
-/* the loop: one clock for every step */
-.site-hero-mock:is(.is-play, .is-done) :is(.hl-page, .hl-rise, .hl-cnt, .hl-fig, .hl-delta, .hl-grow, .hl-ring, .hl-bar, .hl-seg-off, .hl-seg-on, .hl-ask-in, .hl-ask-out, .hl-ph-ask, .hl-type, .hl-kbd, .hl-ask-x, .hl-go, .hl-ans, .hl-xpress, .hl-wait, .hl-words, .hl-foot, .hl-stat, .hl-chev, .hl-attn, .hl-claim, .hl-leave, .hl-badge) {
-  animation-duration:var(--hl); animation-timing-function:linear; animation-delay:calc(var(--hs) + var(--hd, 0ms)); animation-iteration-count:infinite; animation-fill-mode:both;
-}
-.site-hero-mock[data-hold] [class*="hl-"] { animation-play-state:paused !important; }
-.site-hero-mock:is(.is-play, .is-done) .hl-page { animation-name:hl-page; }
-.site-hero-mock:is(.is-play, .is-done) .hl-rise { animation-name:hl-rise; }
-.site-hero-mock:is(.is-play, .is-done) .hl-cnt { animation-name:hl-cnt; }
-.site-hero-mock:is(.is-play, .is-done) .hl-fig { animation-name:hl-fig; }
-.site-hero-mock:is(.is-play, .is-done) .hl-delta { animation-name:hl-delta; }
-.site-hero-mock:is(.is-play, .is-done) .hl-grow { animation-name:hl-grow; }
-.site-hero-mock:is(.is-play, .is-done) .hl-ring { animation-name:hl-ring; }
-.site-hero-mock:is(.is-play, .is-done) .hl-bar { animation-name:hl-bar; }
-.site-hero-mock:is(.is-play, .is-done) .hl-seg-off { animation-name:hl-seg-off; }
-.site-hero-mock:is(.is-play, .is-done) .hl-seg-on { animation-name:hl-seg-on; }
-.site-hero-mock:is(.is-play, .is-done) .hl-ask-in { animation-name:hl-ask-in; }
-.site-hero-mock:is(.is-play, .is-done) .hl-ask-out { animation-name:hl-ask-out; }
-.site-hero-mock:is(.is-play, .is-done) .hl-ph-ask { animation-name:hl-ph-ask; }
-.site-hero-mock:is(.is-play, .is-done) .hl-type { animation-name:hl-type; }
-.site-hero-mock:is(.is-play, .is-done) .hl-kbd { animation-name:hl-kbd; }
-.site-hero-mock:is(.is-play, .is-done) .hl-ask-x { animation-name:hl-ask-x; }
-.site-hero-mock:is(.is-play, .is-done) .hl-go { animation-name:hl-go; }
-.site-hero-mock:is(.is-play, .is-done) .hl-ans { animation-name:hl-ans; }
-.site-hero-mock:is(.is-play, .is-done) .hl-xpress { animation-name:hl-xpress; }
-.site-hero-mock:is(.is-play, .is-done) .hl-wait { animation-name:hl-wait; }
-.site-hero-mock:is(.is-play, .is-done) .hl-words { animation-name:hl-words; }
-.site-hero-mock:is(.is-play, .is-done) .hl-foot { animation-name:hl-foot; }
-.site-hero-mock:is(.is-play, .is-done) .hl-stat { animation-name:hl-stat; }
-.site-hero-mock:is(.is-play, .is-done) .hl-chev { animation-name:hl-chev; }
-.site-hero-mock:is(.is-play, .is-done) .hl-attn { animation-name:hl-attn; }
-.site-hero-mock:is(.is-play, .is-done) .hl-claim { animation-name:hl-claim; }
-.site-hero-mock:is(.is-play, .is-done) .hl-leave { animation-name:hl-leave; }
-.site-hero-mock:is(.is-play, .is-done) .hl-badge { animation-name:hl-badge; }
-@keyframes hl-page { 0% { opacity:0; animation-timing-function:var(--fx-ease); } 4% { opacity:1; } 95% { opacity:1; animation-timing-function:var(--fx-ease); } 97.5%, 100% { opacity:0; } }
-@keyframes hl-rise { 0% { translate:0 10px; animation-timing-function:var(--ease-out); } 5%, 97.5% { translate:none; } 97.6%, 100% { translate:0 10px; } }
-@keyframes hl-cnt { 0%, 2.1% { --hn:0; } 7.1%, 80% { --hn:3; } 80.7%, 97.9% { --hn:2; } 98%, 100% { --hn:0; } }
-@keyframes hl-fig { 0%, 7.1% { --hv:0; animation-timing-function:var(--ease-out); } 13.6%, 97.9% { --hv:var(--to); } 98%, 100% { --hv:0; } }
-@keyframes hl-delta { 0%, 13.6% { opacity:0; } 15.7%, 97.5% { opacity:1; } 98%, 100% { opacity:0; } }
-@keyframes hl-grow { 0%, 7.1% { scale:1 0; animation-timing-function:var(--ease-out); } 11.4%, 97.5% { scale:1 1; } 98%, 100% { scale:1 0; } }
-@keyframes hl-ring { 0%, 20.7% { background-color:var(--hover); border-color:var(--border); } 22.1%, 67.9% { background-color:var(--accent-soft); border-color:transparent; } 69.3%, 100% { background-color:var(--hover); border-color:var(--border); } }
-@keyframes hl-bar { 0%, 20.7% { border-color:var(--border-strong); box-shadow:var(--shadow); } 22.1%, 67.9% { border-color:var(--focus); box-shadow:0 0 0 1px var(--focus); } 69.3%, 100% { border-color:var(--border-strong); box-shadow:var(--shadow); } }
-@keyframes hl-seg-off { 0%, 21.4% { background-color:var(--hover); color:var(--fg); } 23.2%, 67.9% { background-color:transparent; color:var(--fg-55); } 69.3%, 100% { background-color:var(--hover); color:var(--fg); } }
-@keyframes hl-seg-on { 0%, 21.4% { background-color:transparent; color:var(--fg-55); } 23.2%, 67.9% { background-color:var(--hover); color:var(--fg); } 69.3%, 100% { background-color:transparent; color:var(--fg-55); } }
-@keyframes hl-ask-in { 0%, 21.4% { opacity:0; } 23.2%, 67.9% { opacity:1; } 69.3%, 100% { opacity:0; } }
-@keyframes hl-ask-out { 0%, 21.4% { opacity:1; } 23.2%, 67.9% { opacity:0; } 69.3%, 100% { opacity:1; } }
-@keyframes hl-ph-ask { 0%, 21.4% { opacity:0; } 23.2%, 24.6% { opacity:1; } 25%, 100% { opacity:0; } }
-@keyframes hl-type { 0%, 25% { opacity:1; clip-path:inset(0 100% 0 0); animation-timing-function:steps(23, end); } 32.9%, 67.9% { opacity:1; clip-path:inset(0); } 69.3% { opacity:0; clip-path:inset(0); } 69.4%, 100% { opacity:0; clip-path:inset(0 100% 0 0); } }
-@keyframes hl-kbd { 0%, 24.6% { opacity:1; } 25%, 67.9% { opacity:0; } 69.3%, 100% { opacity:1; } }
-@keyframes hl-ask-x { 0%, 25% { opacity:0; } 26.4%, 67.9% { opacity:1; } 69.3%, 100% { opacity:0; } }
-@keyframes hl-go { 0%, 25% { opacity:0; scale:.8; } 26.4%, 34.3% { opacity:1; scale:1; } 34.7% { scale:.88; } 35.2%, 67.9% { opacity:1; scale:1; } 69.3%, 100% { opacity:0; scale:.8; } }
-@keyframes hl-ans { 0%, 35.4% { opacity:0; translate:0 -4px; animation-timing-function:var(--fx-ease); } 36.9% { opacity:1; translate:none; } 66.4% { opacity:1; translate:none; animation-timing-function:var(--fx-ease); } 67.9%, 100% { opacity:0; translate:0 -2px; } }
-@keyframes hl-xpress { 0%, 64.9% { scale:1; background-color:transparent; } 65.2% { scale:.86; background-color:var(--hover); } 65.7%, 100% { scale:1; background-color:transparent; } }
-@keyframes hl-wait { 0%, 40% { opacity:1; } 40.7%, 100% { opacity:0; } }
-@keyframes hl-words { 0%, 40% { --hw:0; } 54.3%, 97.9% { --hw:var(--to); } 98%, 100% { --hw:0; } }
-@keyframes hl-foot { 0%, 55% { opacity:0; } 56.4%, 100% { opacity:1; } }
-@keyframes hl-stat { 0%, 69.6% { background-color:transparent; } 70%, 88% { background-color:var(--hover); } 89.3%, 100% { background-color:transparent; } }
-@keyframes hl-chev { 0%, 70.7% { rotate:0deg; } 72.1%, 87.9% { rotate:180deg; } 89.3%, 100% { rotate:0deg; } }
-@keyframes hl-attn { 0%, 70.7% { opacity:0; scale:.96; animation-timing-function:var(--ease-out); } 72.1% { opacity:1; scale:1; } 87.9% { opacity:1; scale:1; animation-timing-function:var(--fx-ease); } 89.3%, 100% { opacity:0; scale:.98; } }
-@keyframes hl-claim { 0%, 76.4% { scale:1; background-color:transparent; box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); } 76.5% { box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); animation-timing-function:var(--ease-out); } 78.5% { scale:1; box-shadow:0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); } 79% { scale:.92; background-color:var(--hover); } 79.6%, 100% { scale:1; background-color:transparent; } }
-@keyframes hl-leave { 0%, 79.6% { max-height:52px; opacity:1; } 80.7% { max-height:52px; opacity:0; animation-timing-function:var(--fx-ease); } 82.1%, 97.9% { max-height:0; opacity:0; } 98%, 100% { max-height:52px; opacity:1; } }
-@keyframes hl-badge { 0%, 79.6% { opacity:1; scale:1; } 80.7%, 97.9% { opacity:0; scale:.6; } 99.3%, 100% { opacity:1; scale:1; } }
-@media (max-width:900px) {
-  .hm-page.site-hm { padding:44px 11% 24px; }
-}
+/* the hero's loop adds three small steps to the helpers above: a swap whose two sides start at the left edge,
+   a button that is pressed once (`--press`, ms after the reveal), and a control that steps back once its
+   moment has passed (the proposal's Reject, after Promote) */
+.site-swap.is-start > * { text-align:left; }
+.site-press { display:inline-flex; }
+.is-play .site-press { animation:site-press var(--fx-slow) var(--fx-ease) var(--press, 0ms) 1; }
+@keyframes site-press { 45% { scale:.94; } }
+.is-play .site-dim, .is-done .site-dim { opacity:.45; }
+.is-play .site-dim { transition:opacity var(--fx-base) var(--fx-ease) var(--d, 0ms); }
 
 /* ── the banner, carried through the page ─────────────────────────────────────
    One idea: the brand's purple banner is Trov speaking (`.site-banner`, defined with `.cnpy-orgs-banner`),
-   and the product is the card in front of it. The hero is the banner with the Review mockup standing on
-   its lower edge; "Agents propose, people decide" is the same card laid on its side; the sign-in dialog is
-   the card itself; and each tour mockup stands on a field of the banner's dots, in the page's own accent.
+   and the product is the card in front of it. The hero is the banner with the loop's window standing on
+   its lower edge; "Only people decide" is the same card laid on its side; and each tour mockup stands on a
+   field of the banner's dots, in the page's own accent.
    Everything here is static paint: no filter, no backdrop-filter, nothing that repaints on scroll. */
 /* On the dark page the site's banners sit a step deeper, so a slab this size does not glare; same hue. The dark
    accent is the light one's purple (2026-10-17), so the banner is the brand's purple in both themes: the same
@@ -2628,7 +2499,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 
 /* hero */
 .site-hero { max-width:1240px; margin:0 auto; padding:14px 24px 0; --hero-pad:clamp(22px, 5 * var(--vw), 66px); }
-.site-hero-band { padding:clamp(52px, 6.4 * var(--vw), 84px) var(--hero-pad) clamp(170px, 21 * var(--vw), 268px); }
+.site-hero-band { padding:clamp(48px, 5.2 * var(--vw), 68px) var(--hero-pad) clamp(170px, 19.6 * var(--vw), 248px); }
 .site-hero-band > .site-banner-art { width:clamp(280px, 44 * var(--vw), 600px); aspect-ratio:1; right:clamp(-90px, -5 * var(--vw), -40px); top:clamp(-110px, -7 * var(--vw), -60px); }
 .site-hero-in { max-width:1060px; margin:0 auto; }
 .site-hero-h { margin:0; max-width:780px; font-size:clamp(32px, 5.4 * var(--vw), 60px); line-height:1.06; font-weight:600; letter-spacing:-0.032em; text-wrap:balance; }
@@ -2641,9 +2512,10 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-btn-onb:hover { color:#333c8f; filter:brightness(.96); }
 .site-btn-onb-line { border:1px solid rgba(255,255,255,.4); color:#fff; }
 .site-btn-onb-line:hover { color:#fff; background:rgba(255,255,255,.12); }
-/* The mockup stands on the banner's lower edge, the banner's glow carrying on under it (the first run's
-   `.cnpy-fr-bg::after`, as a plain gradient). */
-.site-hero-stage { position:relative; max-width:min(1060px, calc(100% - 2 * var(--hero-pad))); margin:calc(-1 * clamp(120px, 16 * var(--vw), 200px)) auto 0; }
+/* The loop's window stands on the banner's lower edge, the banner's glow carrying on under it (the first run's
+   `.cnpy-fr-bg::after`, as a plain gradient). `#site-how` is the bar's "How it works" jump: it lands the window
+   a line under the sticky nav. */
+.site-hero-stage { position:relative; max-width:min(1060px, calc(100% - 2 * var(--hero-pad))); margin:calc(-1 * clamp(120px, 16 * var(--vw), 200px)) auto 0; scroll-margin-top:84px; }
 .site-hero-stage::before { content:""; position:absolute; z-index:0; inset:34% -9% -9% -9%; pointer-events:none;
   background:radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--mark, #616acb) 20%, transparent) 0%, transparent 72%); }
 .site-hero-mock { position:relative; z-index:1; text-align:left; border:1px solid var(--border-strong); background:var(--bg); overflow:hidden;
@@ -2654,22 +2526,144 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
   .site-hero-stage { max-width:calc(100% - 20px); }
 }
 
-/* the card on its side: banner | body */
-.site-split { display:grid; grid-template-columns:minmax(0, 1.12fr) minmax(0, 1fr); border:0; background:var(--surface); overflow:hidden;
+/* ── the hero's loop (landing.ts `heroLoop`) ──────────────────────────────────
+   ONE window, three steps side by side: an agent's session, Review, the team's memory. A step is its number and
+   label, the track that runs on to the next step, one sentence, and its panel; the three share their rows
+   (subgrid), so labels, sentences and panels line up whatever a sentence wraps to. The track crosses the gap
+   between two steps and fills in the accent as the work is handed over. It plays once on the page's reveal
+   helpers (above) and rests on its last frame, which is every element's settled style. Tokens only, so the dark
+   theme shows the dark app; the session is the site's terminal (`--term`). One column under 900px. */
+.site-loop { padding:20px 24px 24px; }
+.site-loop-steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:auto auto 1fr; column-gap:24px; }
+.site-loop-step { display:grid; grid-template-rows:subgrid; grid-row:span 3; min-width:0; }
+.site-loop-head { display:flex; align-items:center; gap:8px; min-width:0; margin-right:-18px; font-family:var(--label); font-size:13px; font-weight:500; line-height:20px; white-space:nowrap; }
+.site-loop-step:last-child > .site-loop-head { margin-right:0; }
+.site-loop-n { flex:none; color:var(--accent); font-variant-numeric:tabular-nums; }
+.site-loop-l { min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:600; color:var(--fg); }
+.site-loop-track { position:relative; flex:1; min-width:12px; height:1px; margin-left:4px; background:var(--border-strong); }
+.site-loop-track > .site-bar { position:absolute; inset:0; background:var(--accent); }
+.site-loop-chev { flex:none; margin-left:-12px; color:var(--accent); }
+.site-loop-cap { margin:4px 0 0; font-size:13px; line-height:1.5; color:var(--fg-55); text-wrap:pretty; }
+.site-loop-panel { display:grid; min-width:0; margin-top:14px; }
+.site-loop-panel > * { min-width:0; }
+.site-loop-term { display:flex; flex-direction:column; border:1px solid var(--border); background:var(--term); color:var(--term-fg); overflow:hidden; }
+.site-loop-term-h { display:flex; align-items:center; gap:6px; padding:10px 14px; border-bottom:1px solid rgba(237,233,226,0.11); }
+.site-loop-term-h > span:last-child { margin-left:6px; font-family:var(--label); font-size:11px; color:rgba(237,233,226,0.5); }
+.site-loop-term-b { flex:1; padding:12px 16px 14px; font-family:var(--code); font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
+.site-loop-card { display:flex; flex-direction:column; min-width:0; padding:14px 16px 16px; border:1px solid var(--border); background:var(--bg-raised); box-shadow:var(--shadow); }
+.site-loop-swap { display:grid; }
+.site-loop-swap > * { text-align:left; }
+.site-loop-swap > :last-child { translate:-12px 0; }
+.site-loop-empty { display:grid; place-items:center; border:1px dashed var(--border-strong); font-size:13px; color:var(--fg-55); }
+.site-loop-top { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:18px; }
+.site-loop-kicker { min-width:0; font-size:11px; line-height:1.4; color:var(--fg-55); }
+.site-loop-title { margin-top:4px; font-size:14px; font-weight:600; line-height:1.35; letter-spacing:-0.005em; color:var(--fg); }
+.site-loop-diff { margin-top:12px; padding:6px 0; font-size:12px; border:1px solid var(--border); background:var(--bg); overflow:hidden; }
+/* a narrower window (a laptop's): the window takes the page's width, and the code steps down one size, so a line
+   of the session or the diff stays one line */
+@media (min-width:901px) and (max-width:1200px) {
+  .site-hero-stage { max-width:calc(100% - 32px); }
+  .site-loop-term-b, .site-loop-diff { font-size:11px; }
+}
+.site-loop-by { margin-top:8px; display:flex; align-items:center; gap:6px; min-height:20px; font-size:12px; color:var(--fg-55); white-space:nowrap; }
+.site-loop-verdict { flex:none; }
+.site-loop-btns { margin-top:auto; padding-top:14px; display:flex; justify-content:flex-end; gap:8px; }
+.site-loop-btn { display:inline-flex; align-items:center; height:32px; padding:0 14px; border:1px solid var(--border-strong); font-size:13px; font-weight:500; color:var(--fg-70); }
+.site-loop-btn.is-accent { border-color:var(--accent); background:var(--accent); color:var(--accent-fg); font-weight:600; }
+.site-loop-mem { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.site-loop-mem > :first-child { flex:1; }
+.site-loop-meta { margin-top:6px; display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; font-size:12px; line-height:1.5; color:var(--fg-55); }
+.site-loop-doc { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+.site-loop-doc-h { font-size:13px; font-weight:600; color:var(--fg); }
+.site-loop-doc-p { display:grid; margin-top:4px; font-size:12px; line-height:1.6; color:var(--fg-70); }
+.site-loop-feed { display:flex; gap:10px; }
+.site-loop-feed-t { font-size:13px; font-weight:600; line-height:1.35; color:var(--fg); }
+.site-loop-feed-b { margin-top:3px; font-size:12px; line-height:1.5; color:var(--fg-70); }
+.site-loop-refs { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; font-family:var(--label); font-size:11px; }
+@media (max-width:900px) {
+  /* stacked: each step under the one before it; the track is a rule out to the window's edge */
+  .site-loop-steps { grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
+  .site-loop-step { display:block; grid-row:auto; }
+  .site-loop-step + .site-loop-step { margin-top:28px; }
+  .site-loop-head { margin-right:0; }
+  .site-loop-chev { display:none; }
+  .site-loop-empty { min-height:120px; }
+}
+
+/* ── the page in bands ────────────────────────────────────────────────────────
+   Every section under the hero is a band (landing.ts `band`): a full-width ground, `--bg` or `--bg-sunken` in
+   turn, around one 1120px column, with the same space above and below, so headings and ledes keep one rhythm
+   down the page. A card on a band is `--bg-raised`. The plans' section brings its own gutters. */
+.site-band { padding:96px 24px; background:var(--bg); }
+.site-band.is-sunken { background:var(--bg-sunken); }
+.site-band.is-first { padding-top:80px; }
+.site-band-in { max-width:1120px; margin:0 auto; }
+.site-band-plans { padding-left:0; padding-right:0; }
+.site-band-plans > .site-pricing { padding-top:0; }
+.cnpy-site .site-band-plans > section.site-pricing { scroll-margin-top:92px; }
+.cnpy-site[data-morph="landing"] > #site-main + .site-foot { margin-top:0 !important; }
+.site-card, .site-agent-card { background:var(--bg-raised); }
+
+/* the card on its side: banner | body. The claim on the banner; beside it, the security points that prove it. */
+.site-split { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); border:0; background:var(--surface); overflow:hidden;
   box-shadow:0 0 0 1px var(--border), var(--lift-shadow); }
 .site-split-banner { padding:clamp(30px, 4.6 * var(--vw), 56px) clamp(24px, 4.4 * var(--vw), 52px); display:flex; flex-direction:column; justify-content:center; }
 .site-split-banner > .site-banner-art { width:clamp(220px, 26 * var(--vw), 330px); aspect-ratio:1; right:-56px; top:-70px; }
+.site-split-eyebrow { margin-bottom:12px; font-family:var(--label); font-size:13px; font-weight:500; color:rgba(255,255,255,.92); }
 .site-split-banner h2 { margin:0; font-size:clamp(28px, 3.4 * var(--vw), 38px); line-height:1.12; font-weight:600; letter-spacing:-0.025em; text-wrap:balance; }
 .site-split-banner p { margin:16px 0 0; max-width:480px; font-size:16px; line-height:1.65; color:rgba(255,255,255,.94); text-wrap:pretty; }
-.site-split-body { display:flex; flex-direction:column; justify-content:center; padding:clamp(26px, 4 * var(--vw), 44px) clamp(22px, 4 * var(--vw), 44px); }
+.site-split-body { display:flex; flex-direction:column; justify-content:center; padding:clamp(18px, 2.6 * var(--vw), 28px) clamp(22px, 4 * var(--vw), 44px); }
+.site-proof { list-style:none; margin:0; }
+.site-proof li { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--border); font-size:14px; line-height:1.55; color:var(--fg-70); text-wrap:pretty; }
+.site-proof li:last-child { border-bottom:0; }
 @media (max-width:860px) { .site-split { grid-template-columns:minmax(0, 1fr); } }
+
+/* ── the tour: one tabbed frame (landing.ts `tour`) ───────────────────────────
+   The app's tab bar (tabs.ts) over five panels that are ALL in the page; the picked one shows and the rest
+   carry `hidden`. A tab with one screen lays its copy beside the mockup (`.is-row`); a tab with two lays them
+   side by side, each its copy over its mockup (`.is-pair`). The panel keeps a floor, so the frame does not
+   jump as the tabs change. With scripting off (the block at the end of the site's motion rules) every panel
+   shows, stacked under its own name, and the bar is not drawn. */
+.site-tour { margin-top:48px; border:1px solid var(--border); background:var(--bg-raised); box-shadow:var(--shadow); overflow:hidden; }
+.site-tour-bar { padding:4px 32px 0; border-bottom:1px solid var(--border); }
+.site-tour-bar .cnpy-tabs { gap:28px; box-shadow:none; }
+.site-tour-bar .cnpy-tab { height:48px; }
+.site-tour-panel { display:grid; align-items:center; min-height:468px; box-sizing:border-box; padding:40px 40px 44px; }
+.site-tour-panel[hidden] { display:none; }
+.site-tour-panel.is-pair { grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:auto 1fr; gap:28px 48px; align-items:start; }
+.site-tour-item { display:flex; flex-direction:column; gap:28px; min-width:0; }
+/* two screens side by side share their rows, so both mockups start on one line whatever the copy wraps to */
+.is-pair > .site-tour-item { display:grid; grid-row:span 2; grid-template-rows:subgrid; grid-template-columns:minmax(0, 1fr); }
+.site-stage { min-width:0; }
+.site-tour-item.is-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr); gap:56px; align-items:center; }
+.site-tour-copy { min-width:0; }
+.site-tour-h { margin:10px 0 0; font-size:24px; line-height:1.2; font-weight:600; letter-spacing:-0.015em; text-wrap:balance; }
+.site-tour-body { margin:12px 0 0; max-width:440px; font-size:14px; line-height:1.65; color:var(--fg-70); text-wrap:pretty; }
+.is-pair .site-tour-h { font-size:20px; }
+.is-pair .site-tour-body { max-width:none; }
+.is-pair .site-stage::before { inset:-24px -48px -60px -48px; -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 80%); mask-image:linear-gradient(180deg, transparent 0%, #000 80%); }
+@media (max-width:900px) {
+  .site-tour-panel { min-height:0; padding:28px 24px 32px; }
+  .site-tour-panel.is-pair { grid-template-columns:minmax(0, 1fr); grid-template-rows:none; gap:40px; }
+  .is-pair > .site-tour-item { display:flex; grid-row:auto; }
+  .site-tour-item.is-row { grid-template-columns:minmax(0, 1fr); gap:28px; }
+  .site-tour-bar { padding:4px 24px 0; }
+}
+/* the smaller features, under the frame: the two that open a dialog, then the nine that are a sentence each */
+.site-extras { margin-top:16px; }
+.site-more-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap:16px; }
+.site-more { display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px 20px; }
+.site-more-in { flex:1 1 280px; min-width:0; }
+.site-more-t { margin-top:8px; font-size:16px; font-weight:600; letter-spacing:-0.01em; }
+.site-more p { margin:8px 0 0; font-size:13px; line-height:1.6; color:var(--fg-70); text-wrap:pretty; }
+.site-more > .site-explore { flex:none; margin:0 -10px -8px; }
+.site-extras-grid { margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:16px; }
 
 /* a tour mockup on its field of dots: the banner's grid in the page's accent, fading toward the copy */
 .site-stage { position:relative; }
 .site-stage::before { content:""; position:absolute; z-index:0; inset:-30px -60px -30px 34%; pointer-events:none;
   background-image:radial-gradient(color-mix(in srgb, var(--accent) 46%, transparent) 1px, transparent 1.2px); background-size:16px 16px;
   -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 78%); mask-image:linear-gradient(90deg, transparent 0%, #000 78%); }
-.site-stage.is-flip::before { inset:-30px 34% -30px -60px; -webkit-mask-image:linear-gradient(270deg, transparent 0%, #000 78%); mask-image:linear-gradient(270deg, transparent 0%, #000 78%); }
 .site-stage > * { position:relative; z-index:1; background:var(--bg); }
 
 /* For agents: two cards whose content is naturally the same height. The columns are weighted (measured at
@@ -5125,16 +5119,20 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-menu-sheet { animation:site-sheet-up var(--fx-slow) var(--fx-ease) both; }
   .site-menu[data-closing] .site-menu-sheet { animation:site-sheet-down var(--fx-fast) var(--fx-ease) both; }
 
-  /* rhythm: a phone's gutter, and sections a thumb-scroll apart rather than a screen apart */
-  .site-sec { padding:84px 20px 0 !important; }
+  /* rhythm: a phone's gutter, and bands a thumb-scroll apart rather than a screen apart */
+  .site-band { padding:64px 20px; }
+  .site-band.is-first { padding-top:56px; }
+  .site-band-plans { padding-left:0; padding-right:0; }
   .site-pricing { padding:84px 20px 0; }
+  .site-band-plans > .site-pricing { padding-top:0; }
   .site-pricing.is-page { padding-top:36px; }
-  /* a jump lands with the heading 16px under the 60px bar (sections carry 84px of top padding) */
-  .cnpy-site section[id^="site-"] { scroll-margin-top:-8px; }
+  /* a jump lands with the heading 16px under the 60px bar (a band carries 64px of top padding) */
+  .cnpy-site section[id^="site-"] { scroll-margin-top:12px; }
+  .cnpy-site .site-band-plans > section.site-pricing { scroll-margin-top:76px; }
+  .site-hero-stage { scroll-margin-top:72px; }
   .site-lede, .site-price-lede { font-size:16px !important; line-height:1.6 !important; }
   .site-card { padding:20px !important; }
   :where(.cnpy-site) .site-btn { box-sizing:border-box; min-height:44px; }
-  .site-how-grid { margin-top:32px !important; gap:12px !important; }
   .site-agents-row { margin-top:32px; gap:12px; }
   .site-agent-card { padding:22px 18px !important; }
 
@@ -5151,33 +5149,40 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-hero-note { margin-top:14px; font-size:13px; }
   .site-hero-stage { max-width:calc(100% - 16px); margin-top:-124px; }
 
-  /* the hero's Home, as a phone holds it: the headline, the status line, the bar, For you, and Activity's four cards
-     two by two; Repositories, Roadmap, Latest and Team are dropped, not shrunk. The window is as tall as what it
-     holds (nothing in its flow changes size as the loop plays: the answer and Needs attention are laid over it). */
-  .site-hero-win { height:auto !important; }
-  .hm-page.site-hm { padding:16px 14px 18px; }
-  .site-hm .hm-h { font-size:20px; }
-  .site-hm .hm-cols { grid-template-columns:minmax(0, 1fr); }
-  .site-hm .hm-col:not(:last-child), .site-hm .hm-lower, .site-hm .hm-kbd, .site-hm .hl-ask-x { display:none; }
-  .site-hm .hm-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .site-hm :is(.hm-card-x, .hm-count, .hm-kbd kbd) { font-size:11px; }
+  /* the hero's loop, as a phone holds it: the three steps one under the other in a narrower window; every word
+     in it is 11px or more as authored, and a panel is as tall as what it holds */
+  .site-loop { padding:16px 14px 16px; }
+  .site-loop-cap { font-size:14px; }
+  .site-loop-term-b { padding:12px 14px 14px; }
+  .site-loop-btn { height:36px; }
 
   /* the type floor: nothing a mockup SAYS renders under 11px (its sizes are inline, hence the value keys —
      the corners block's own idiom), and the avatars that hold initials grow with them */
-  :is(.site-hero-mock, .site-stage, .site-how-grid, .site-split-body, .site-agent-card, .site-contact-card, .site-fx-mock) :is([style*="font-size:7.5px"], [style*="font-size:8px"], [style*="font-size:10px"]) { font-size:11px !important; }
-  :is(.site-stage, .site-fx-mock) [style*="width:18px;height:18px"] { width:22px !important; height:22px !important; }
+  :is(.site-hero-mock, .site-stage, .site-split-body, .site-agent-card, .site-contact-card, .site-fx-mock) :is([style*="font-size:7.5px"], [style*="font-size:8px"], [style*="font-size:10px"]) { font-size:11px !important; }
+  :is(.site-hero-mock, .site-stage, .site-fx-mock) [style*="width:18px;height:18px"] { width:22px !important; height:22px !important; }
   :is(.site-stage, .site-fx-mock) [style*="width:20px;height:20px"] { width:24px !important; height:24px !important; }
   .fxm-art-eyebrow, .fxm-art-code, .fxm-art-num span { font-size:11px; }
 
-  /* tour: copy, then its mockup, on one beat; the dots run edge to edge behind the mockup */
-  .site-tour-list { margin-top:44px !important; gap:64px !important; }
-  .site-tour-row { gap:22px !important; }
-  .site-tour-row > * { flex-basis:100% !important; }
-  .site-tour-body { max-width:none !important; font-size:16px !important; }
-  .site-stage::before, .site-stage.is-flip::before { inset:-22px -20px -22px -20px; -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 70%); mask-image:linear-gradient(180deg, transparent 0%, #000 70%); }
+  /* tour: the frame runs to the gutters; a panel is its copy, then its mockup, on one beat; the bar's tabs are
+     thumb-sized and its long name is short (tabs.ts `short`); the dots run edge to edge behind the mockup */
+  .site-tour { margin-top:32px; }
+  .site-tour-bar { padding:0 16px; }
+  .site-tour-bar .cnpy-tabs { gap:20px; }
+  .site-tour-panel { padding:24px 16px 28px; }
+  .site-tour-panel.is-pair { gap:44px; }
+  .site-tour-item, .site-tour-item.is-row { gap:22px; }
+  .site-tour-h, .is-pair .site-tour-h { font-size:20px; }
+  .site-tour-body { max-width:none; font-size:16px; }
+  .site-more { padding:20px !important; }
+  /* the nine small cards: one sentence each, so closer together and tighter inside than the cards above them */
+  .site-extras-grid { gap:8px; }
+  .site-extras-grid > .site-card { padding:16px 18px !important; }
+  .site-more p { font-size:14px; }
+  .site-more > .site-explore { margin:8px 0 0; }
+  .site-proof li { font-size:16px; }
+  .site-stage::before, .is-pair .site-stage::before { inset:-22px -20px -22px -20px; -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 70%); mask-image:linear-gradient(180deg, transparent 0%, #000 70%); }
   .site-explore { margin:16px 0 0; min-height:44px; padding:0 16px; font-size:14px; border:1px solid color-mix(in srgb, var(--accent) 38%, transparent); }
   .site-tk-board { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) !important; }
-  .site-art-grid { grid-template-columns:minmax(0, 1fr) !important; }
 
   /* an install command keeps to its own line (it scrolls inside its box if a screen is narrower than it),
      and Copy is a labelled, thumb-sized button under it instead of a 26px icon in the corner
@@ -5491,6 +5496,14 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-caret { opacity:1 !important; }
   .site-check path { stroke-dashoffset:0 !important; }
   .site-bar { scale:none !important; }
+  .site-swap > :first-child { opacity:0 !important; }
+  .site-swap > :last-child { opacity:1 !important; translate:none !important; }
+  .site-dim { opacity:.45 !important; }
+  /* the tour: every panel shows, one under the other, each under its own name; a tab that cannot switch is not drawn */
+  .site-tour-bar { display:none; }
+  .site-tour-panel[hidden] { display:grid; }
+  .site-tour-panel + .site-tour-panel { border-top:1px solid var(--border); }
+  .site-tour-panel { min-height:0; }
 }
 
 /* Ask Trov (the `Ask: …` blocks, before the site's phone block): each class that declares a radius, at its authored value. */
