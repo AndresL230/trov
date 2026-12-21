@@ -4,7 +4,10 @@
 
 ## Env / bindings
 
-`src/env.ts` is the type; `wrangler.toml` holds the bindings, the `[vars]` and the cron triggers. A **secret**
+`src/env.ts` is the type; `wrangler.trov-dev.toml` (trov.dev's config, which every owner deploy script names with
+`-c`) holds the bindings, the `[vars]` and the cron triggers. Until the root `wrangler.toml` becomes the
+self-host template (`docs/deploying.md` › The trov.dev config), it is a byte-for-byte copy of that file, held
+equal by `test/trov-dev-config.test.ts`: change both. A **secret**
 is set with `wrangler secret put <NAME>` (local: `.dev.vars`, see `.dev.vars.example`) and never appears in
 the repo, a log or a response. A **var** is a plain value in `wrangler.toml` `[vars]`, and a deploy sets it
 from THERE — a value changed only in the Cloudflare dashboard is put back by the next deploy. **Changing a
@@ -227,7 +230,7 @@ RAILWAY_TOKEN_STAGING` and `RAILWAY_TOKEN_PRODUCTION`** once SaplingLearn's Rail
 
 ## Preview deployments
 
-`[previews.*]` in `wrangler.toml`; `pnpm run deploy:preview`. A Preview is a branch's code on its own URL, with
+`[previews.*]` in `wrangler.trov-dev.toml`; `pnpm run deploy:preview` (which reads that file). A Preview is a branch's code on its own URL, with
 ONLY the bindings of the `[previews]` section — the empty D1 `trov-preview` and the R2 bucket
 `trov-preview-artifacts`, `NOTIFICATIONS_MODE = "local"`, no GitHub App slug, no Stripe price, no sign-in
 secrets (nobody can sign in to one). `[env.preview]` exists solely so that database can be migrated by name;
@@ -236,7 +239,8 @@ nothing is deployed to it. Preview-only secrets: `wrangler preview secret put <N
 **The non-production deploy command in the Cloudflare dashboard (Workers Builds) must be `pnpm run
 deploy:preview` — never the production command**: Cloudflare refuses `wrangler deploy` from a branch build,
 but it does NOT refuse `wrangler d1 migrations apply trov --remote`, which applies an unreviewed branch's
-migration to production. Build command for both: `pnpm run build:web`. **This is a dashboard setting, not
+migration to production. Build command for both: `pnpm run build:web`. The production deploy command is to be
+`pnpm run deploy:trov-dev` (`docs/deploying.md` › The trov.dev config, step O5). **This is a dashboard setting, not
 something the repo can enforce, and as of 2026-10-09 it is not set this way**: a push of any branch applies
 that branch's new migrations to the PRODUCTION database (and does not deploy the Worker). `docs/deploying.md` ›
 "A push of any other branch" says how to check and what to do until it is changed.
@@ -246,6 +250,6 @@ that branch's new migrations to the PRODUCTION database (and does not deploy the
 `[triggers] crons` is three expressions: `*/10 * * * *` is the repo cron — its per-tick schedule and
 subrequest budget are described ONCE, under "The repo cron" in `repo-dashboard.md` — plus the two hourly
 digest candidates, `0 * * * *` and `0 * * * SUN,MON` (`notifications.md`). `REPO_CRON` in `src/repo/cron.ts`
-and the expression in `wrangler.toml` must stay identical (pinned by a test), Cloudflare cron weekdays are
-1–7 or SUN–SAT (never 0), and a change to this list needs `wrangler triggers deploy` after the merge — a
+and the expression in `wrangler.trov-dev.toml` must stay identical (pinned by a test), Cloudflare cron weekdays are
+1–7 or SUN–SAT (never 0), and a change to this list needs `pnpm run triggers:trov-dev` after the merge — a
 Workers Builds deploy does not update the schedule (`docs/deploying.md`).

@@ -13,7 +13,7 @@ import { apiErrorHint, hintAt } from "@shared/error-hints";
 import { publicOrigin } from "../src/instance";
 import { ORG_SLUG_RE, RESERVED_ORG_SLUGS } from "@shared/orgs";
 import { cookieFor } from "./helpers/persons";
-import wranglerToml from "../wrangler.toml?raw";
+import wranglerToml from "../wrangler.trov-dev.toml?raw";
 
 const LANDING = `<!doctype html><title>landing</title><link rel="canonical" href="${SITE_ORIGIN}/" /><div id="app">Shared memory for your team</div>`;
 const SHELL = `<!doctype html><title>Trov</title><meta name="robots" content="noindex" /><div id="app"></div>`;

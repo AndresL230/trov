@@ -34,9 +34,10 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
 - `pnpm run typecheck` — `tsc` over worker + web. NOT part of `pnpm test`; run it too.
 - `pnpm run dev` — build web, `wrangler dev`, and a `vite build --watch` beside it: a web change is live on a
   plain reload. Never run `build:web` (which empties `web/dist`) under a running `wrangler dev`.
-- `pnpm run build:web`, `pnpm run deploy`; `pnpm run db:create` / `db:migrate:local` / `db:migrate:remote`.
+- `pnpm run build:web`, `pnpm run deploy:trov-dev`; `pnpm run db:create` / `db:migrate:local` / `db:migrate:remote`.
+  trov.dev's config is `wrangler.trov-dev.toml` (owner scripts pass `-c`); root `wrangler.toml` must equal it for now.
 - A merge to `main` deploys to production (Workers Builds). A change to `[triggers] crons` also needs
-  `wrangler triggers deploy` after the merge. The deploy runbook is `docs/deploying.md`.
+  `pnpm run triggers:trov-dev` after the merge. The deploy runbook is `docs/deploying.md`.
 
 ## Layout
 
@@ -154,7 +155,7 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
 - **Deferred seams — do NOT activate:** Cloudflare Queue, Vectorize (`// SEAM:` comments only).
 - The product was renamed Canopy → Trov, but stored identifiers keep the old name on purpose: issued
   `canopy_mcp_` / `canopy_oat_` tokens (new: `trov_…`) and the `canopy/*` status contexts. Don't rename them.
-- `REPO_CRON` in `src/repo/cron.ts` must equal the expression in `wrangler.toml` (pinned by a test);
+- `REPO_CRON` in `src/repo/cron.ts` must equal the expression in `wrangler.trov-dev.toml` (pinned by a test);
   Cloudflare cron weekdays are 1–7 or SUN–SAT, never 0.
 
 ## Where the detail lives — read before changing the area
