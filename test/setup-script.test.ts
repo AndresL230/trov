@@ -18,7 +18,8 @@ describe("the example config", () => {
     expect(readTomlString(EXAMPLE, "database_id")).toBe("REPLACE_ME");
     expect(readTomlString(EXAMPLE, "PUBLIC_ORIGIN")).toBe("https://REPLACE_ME");
     expect(readTomlString(EXAMPLE, "STRIPE_PRICE_TEAM")).toBe("");
-    expect(readTomlString(EXAMPLE, "NOTIFICATIONS_MODE")).toBe("local");
+    // Empty reads as "local" (no mail is sent) until a Resend key is saved in Platform › Instance › Keys.
+    expect(readTomlString(EXAMPLE, "NOTIFICATIONS_MODE")).toBe("");
     expect(readTomlString(EXAMPLE, "TROV_SELF_HOSTED")).toBe("true");
     expect(EXAMPLE).not.toMatch(/^\[\[services\]\]/m);
     expect(EXAMPLE).toMatch(/^# \[\[services\]\]/m);
