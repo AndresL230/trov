@@ -485,7 +485,7 @@ export function membersTab(org: MyOrg, ui: OrgUi, me: string, identity: Identity
   const rows = members.map((m) => {
     const d = admin && ui.memberEdit && sameHandle(ui.memberEdit.handle, m.handle) ? ui.memberEdit : null;
     const name = m.name ?? m.handle;
-    return `<li style="border-bottom:1px solid var(--border);margin-bottom:-1px${d ? ";background:var(--hover)" : ""}">
+    return `<li style="border-bottom:1px solid var(--border);margin-bottom:-1px${d ? ";background:var(--fill-active)" : ""}">
       <div class="cnpy-mem-row${admin ? "" : " is-ro"}" data-member="${attr(m.handle)}">
         <button type="button" data-act="openPerson" data-arg="${attr(m.handle)}" class="cnpy-maint-person cnpy-mem-who" aria-label="Open ${attr(name)}'s card" style="min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:0">${personChip(m, 28, m.handle)}<span style="flex:0 1 auto;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>${sameHandle(m.handle, me) ? YOU : ""}</button>
         <span class="cnpy-mem-handle">${handleTag(m, m.handle, 12)}</span>

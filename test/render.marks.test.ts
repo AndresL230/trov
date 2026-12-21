@@ -127,7 +127,7 @@ describe("tooltips: every workflow mark says what its state means", () => {
   it("is ONE styled bubble: the app installs it once, it is themed, never on touch, still under reduced motion", () => {
     expect(mainSrc.match(/installMarkTips\(mount\)/g)).toHaveLength(1);
     const rule = /\.cnpy-mtip \{([^}]*)\}/.exec(css)?.[1] ?? "";
-    for (const d of ["position:fixed", "background:var(--bg)", "border:1px solid var(--border-strong)", "color:var(--fg)", "pointer-events:none", "max-width:260px"]) expect(rule, d).toContain(d);
+    for (const d of ["position:fixed", "background:var(--bg-overlay)", "border:1px solid var(--border-strong)", "color:var(--fg)", "pointer-events:none", "max-width:260px"]) expect(rule, d).toContain(d);
     expect(css).toMatch(/@media \(hover:none\) \{ \.cnpy-mtip \{ display:none; \} \}/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.cnpy-mtip[^{]*\{ transition:none; transform:none; \} \}/);
     expect(css).toContain("[data-cnpy-theme].cnpy-mtip { border-radius:calc(7px * var(--corner-scale)) !important; }");

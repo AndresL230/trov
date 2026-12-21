@@ -94,7 +94,7 @@ export function filterMenu(p: FilterMenuProps): string {
   const anyFilter = p.activeCount > 0;
   const rowBase = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:0 10px;border-radius:7px;font-size:12.5px;font-weight:500;";
 
-  const button = `<button data-act="fmToggle" data-arg="${attr(p.id)}" aria-haspopup="dialog" aria-expanded="${p.open}" class="cnpy-ghostbtn fm-btn" style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;${p.standalone ? "border-radius:7px;border:1px solid var(--border-strong)" : "border-radius:0 7px 7px 0;border:none"};height:100%;padding:0 11px 0 12px;white-space:nowrap;${p.open ? "color:var(--fg);background:var(--hover)" : "color:var(--fg-70)"}">
+  const button = `<button data-act="fmToggle" data-arg="${attr(p.id)}" aria-haspopup="dialog" aria-expanded="${p.open}" class="cnpy-ghostbtn fm-btn" style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;${p.standalone ? "border-radius:7px;border:1px solid var(--border-strong)" : "border-radius:0 7px 7px 0;border:none"};height:100%;padding:0 11px 0 12px;white-space:nowrap;${p.open ? "color:var(--fg);background:var(--fill-active)" : "color:var(--fg-70)"}">
     ${FILTER_ICON}Filter
     ${p.activeCount ? `<span style="font-family:var(--label);font-size:10.5px;font-weight:600;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:6px;text-align:center;color:var(--accent-fg);background:var(--accent)">${p.activeCount}</span>` : ""}
     ${CARET}
@@ -120,7 +120,7 @@ export function filterMenu(p: FilterMenuProps): string {
   }).join("")}</div>`).join("");
 
   const anchor = p.align === "right" ? "right:0;width:340px;max-width:calc(100 * var(--vw) - 32px)" : "left:0;right:0;min-width:300px";
-  const pop = `<div role="dialog" aria-label="${attr(p.ariaLabel)}" data-fm-pop="${attr(p.id)}" class="fm-pop${p.align === "right" ? " is-right" : ""}${p.opening ? " is-opening" : ""}" style="position:absolute;top:calc(100% + 6px);${anchor};z-index:30;background:var(--bg);border:1px solid var(--border-strong);border-radius:11px;box-shadow:0 14px 38px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden">
+  const pop = `<div role="dialog" aria-label="${attr(p.ariaLabel)}" data-fm-pop="${attr(p.id)}" class="fm-pop${p.align === "right" ? " is-right" : ""}${p.opening ? " is-opening" : ""}" style="position:absolute;top:calc(100% + 6px);${anchor};z-index:30;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;box-shadow:0 14px 38px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden">
     ${p.top ?? ""}<div style="display:grid;grid-template-columns:minmax(0,1fr) 136px;height:${bodyH}px">
       <div class="fm-scroll" style="overflow-y:auto;padding:6px;min-width:0">${panels}</div>
       <div style="position:relative;border-left:1px solid var(--border);padding:6px;display:flex;flex-direction:column;gap:${ROW_GAP}px">

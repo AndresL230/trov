@@ -107,7 +107,7 @@ const MOCK = "border:1px solid var(--border);border-radius:12px;box-shadow:var(-
 const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(100, "currentColor")}</span>`;
 
 function segTab(text: string, on: boolean, divider = false): string {
-  return `<span style="padding:3px 10px;${on ? "background:var(--hover);color:var(--fg)" : "color:var(--fg-55)"}${divider ? ";border-left:1px solid var(--border)" : ""}">${text}</span>`;
+  return `<span style="padding:3px 10px;${on ? "background:var(--fill-active);color:var(--fg)" : "color:var(--fg-55)"}${divider ? ";border-left:1px solid var(--border)" : ""}">${text}</span>`;
 }
 /** A section heading block (h2 + optional lede) that rises in on scroll. */
 function heading(key: string, title: string, lede = ""): string {

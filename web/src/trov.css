@@ -94,7 +94,7 @@ input, select { font-family: inherit; }
 .cnpy-lh-sub { top:calc(100% + 14px); font-family:var(--code); font-size:10.5px; color:var(--fg-40); }
 .is-person .cnpy-lh-name { font-size:11.5px; font-weight:500; color:var(--fg-55); }
 .cnpy-lh-node.is-asking .cnpy-lh-name { color:var(--accent); font-weight:600; }
-.cnpy-lh-card { position:absolute; left:50%; top:calc(100% + 26px); width:250px; transform:translate(-50%, 4px); padding:10px 12px; background:var(--surface); border:1px solid var(--border-strong); box-shadow:0 10px 28px rgba(0,0,0,.18); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .14s ease, transform .16s var(--fx-ease), visibility 0s linear .14s; text-align:left; }
+.cnpy-lh-card { position:absolute; left:50%; top:calc(100% + 26px); width:250px; transform:translate(-50%, 4px); padding:10px 12px; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:0 10px 28px rgba(0,0,0,.18); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .14s ease, transform .16s var(--fx-ease), visibility 0s linear .14s; text-align:left; }
 .cnpy-lh-card.is-up { top:auto; bottom:calc(100% + 6px); }
 /* The card opens toward the middle of the picture, so it never runs off the stage's edge. */
 .cnpy-lh-card.is-r { left:auto; right:-8px; transform:translate(0, 4px); }
@@ -552,7 +552,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .tl-out--r { left:calc(100% + 8px); }
 .tl-out--l { right:calc(100% + 8px); }
 @container tlbar (min-width: 104px) { .tl-in { display:flex; } .tl-out { display:none; } }
-.tl-pop { position:absolute; z-index:30; width:min(280px,100%); box-sizing:border-box; padding:12px 14px; background:var(--surface); border:1px solid var(--border-strong); box-shadow:var(--lift-shadow); text-align:left; pointer-events:none; visibility:hidden; opacity:0; transform:translateY(3px); transition:opacity .12s ease, transform .12s ease, visibility 0s linear .12s; }
+.tl-pop { position:absolute; z-index:30; width:min(280px,100%); box-sizing:border-box; padding:12px 14px; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:var(--lift-shadow); text-align:left; pointer-events:none; visibility:hidden; opacity:0; transform:translateY(3px); transition:opacity .12s ease, transform .12s ease, visibility 0s linear .12s; }
 .tl-barwrap:hover + .tl-pop, .tl-barwrap:focus-within + .tl-pop { visibility:visible; opacity:1; transform:none; transition:opacity .12s ease, transform .12s ease; }
 .tl-unsched { cursor:pointer; transition:background .12s ease, border-color .12s ease; }
 .tl-unsched:hover { background:var(--hover) !important; border-color:var(--border-strong) !important; }
@@ -583,7 +583,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
    One easing, one duration, so the pieces move as a single gesture. Labels fade
    FAST on the way out (they would otherwise be seen squeezed) and LATE on the way
    in (they arrive once there is room for them). */
-.cnpy-aside { --side-t:.24s; --side-e:cubic-bezier(.4,0,.2,1); width:228px; flex:none; display:flex; flex-direction:column; border-right:1px solid var(--border); background:var(--bg); transition:width var(--side-t) var(--side-e); position:relative; z-index:2; }
+.cnpy-aside { --side-t:.24s; --side-e:cubic-bezier(.4,0,.2,1); width:228px; flex:none; display:flex; flex-direction:column; border-right:1px solid color-mix(in srgb, var(--border) 50%, transparent); background:var(--bg-sunken); transition:width var(--side-t) var(--side-e); position:relative; z-index:2; }
 [data-collapsed="1"] .cnpy-aside { width:64px; }
 .cnpy-aside button:focus-visible, .cnpy-search:focus-within { outline:2px solid var(--focus); outline-offset:-2px; }
 
@@ -603,7 +603,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-search { display:flex; align-items:center; gap:9px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg-40); cursor:text; overflow:hidden; transition:border-color .12s ease, color .12s ease, background .15s ease, padding var(--side-t) var(--side-e); }
 .cnpy-search:hover { border-color:var(--border-strong); }
 .cnpy-search:focus-within { border-color:var(--border-strong); color:var(--fg-70); }
-.cnpy-search.is-active { background:var(--hover); color:var(--fg); }
+.cnpy-search.is-active { background:var(--fill-active); color:var(--fg); }
 .cnpy-search .cnpy-nav-ic { flex:none; }
 .cnpy-search-in { flex:1; min-width:0; background:none; border:none; outline:none; color:var(--fg); font-size:13px; font-family:inherit; padding:0; }
 .cnpy-search-in::placeholder { color:var(--fg-40); }
@@ -629,7 +629,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 
 .cnpy-navrow { display:flex; align-items:center; flex:none; border-radius:8px; transition:background .15s ease; }
 .cnpy-navrow:hover { background:var(--hover); }
-.cnpy-navrow.is-active { background:var(--hover); }
+.cnpy-navrow.is-active { background:var(--fill-active); }
 /* Light: the picked row is LIGHTER than the rail — a white card, like the tiles — not a darker fill. */
 [data-cnpy-theme="light"] .cnpy-navrow { transition:background .15s ease, box-shadow .15s ease; }
 [data-cnpy-theme="light"] .cnpy-navrow.is-active { background:var(--surface); box-shadow:var(--shadow), 0 0 0 1px var(--border); }
@@ -650,11 +650,12 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
    brightens on the active row / the picked tab. */
 .cnpy-badge { font-family:var(--label); font-size:11px; font-weight:600; flex:none; min-width:18px; height:18px; line-height:18px; padding:0 6px; border-radius:999px; text-align:center; color:var(--fg-55); background:var(--hover); box-shadow:inset 0 0 0 1px var(--border); }
 .cnpy-navrow.is-active .cnpy-badge, .cnpy-tab.is-on > .cnpy-badge { color:var(--fg); box-shadow:inset 0 0 0 1px var(--border-strong); }
+.cnpy-aside .cnpy-navrow:not(.is-active) .cnpy-badge { color:var(--fg-70); }
 /* Rows without a chevron reserve its 30px (24 wide + 6 margin), so every count sits in one column. */
 [data-collapsed="0"] .cnpy-navrow:not(:has(> .cnpy-chev)) .cnpy-nav-i { padding-right:41px; }
 .cnpy-badge[data-n="0"], .cnpy-dot[data-n="0"] { display:none; }
 /* the collapsed rail keeps the signal as a dot on the icon's shoulder */
-.cnpy-dot { position:absolute; left:27px; top:6px; width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--bg); opacity:0; transform:scale(.4); transition:opacity .16s ease, transform .2s cubic-bezier(.34,1.56,.64,1); pointer-events:none; }
+.cnpy-dot { position:absolute; left:27px; top:6px; width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--bg-sunken); opacity:0; transform:scale(.4); transition:opacity .16s ease, transform .2s cubic-bezier(.34,1.56,.64,1); pointer-events:none; }
 [data-collapsed="1"] .cnpy-dot { opacity:1; transform:none; transition-delay:.12s; }
 
 .cnpy-chev { flex:none; width:24px; height:30px; margin-right:6px; display:grid; place-items:center; color:var(--fg-40); opacity:.8; border-radius:6px; overflow:hidden; transition:opacity .16s ease .1s, color .12s ease, width var(--side-t) var(--side-e), margin var(--side-t) var(--side-e); }
@@ -707,14 +708,14 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 
 /* Collapsed-rail tooltip. Positioned by main.ts (the nav list scrolls, and a
    scroll container clips — so it cannot be a CSS ::after on the row). */
-.cnpy-tip { position:fixed; left:72px; top:0; z-index:60; padding:6px 10px; border-radius:7px; border:1px solid var(--border-strong); background:var(--bg); color:var(--fg); font-size:12.5px; font-weight:500; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.28); pointer-events:none; opacity:0; transform:translate(-4px,-50%); transition:opacity .12s ease, transform .16s var(--side-e); }
+.cnpy-tip { position:fixed; left:72px; top:0; z-index:60; padding:6px 10px; border-radius:7px; border:1px solid var(--border-strong); background:var(--bg-overlay); color:var(--fg); font-size:12.5px; font-weight:500; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.28); pointer-events:none; opacity:0; transform:translate(-4px,-50%); transition:opacity .12s ease, transform .16s var(--side-e); }
 .cnpy-tip[data-on="1"] { opacity:1; transform:translate(0,-50%); }
 
 /* A status mark's tooltip (web/src/tip.ts, marks.ts `data-mtip`): ONE bubble on <body>, placed by
    script and fixed to the viewport, so no scroll container or overflow:hidden surface clips it. It
    carries the theme attribute of the mark it explains (its tokens resolve on itself). The rail tip's
    look; wraps at 260px; never on a touch screen. Its radius is in the corners block. */
-.cnpy-mtip { position:fixed; left:0; top:0; z-index:1000; box-sizing:border-box; max-width:260px; padding:6px 9px; border:1px solid var(--border-strong); background:var(--bg); color:var(--fg); font-family:var(--sans); font-size:12px; font-weight:500; line-height:1.45; text-align:left; white-space:normal; box-shadow:0 8px 24px rgba(0,0,0,.22); pointer-events:none; opacity:0; visibility:hidden; transform:translateY(3px); transition:opacity .12s ease, transform .14s var(--fx-ease), visibility 0s linear .12s; }
+.cnpy-mtip { position:fixed; left:0; top:0; z-index:1000; box-sizing:border-box; max-width:260px; padding:6px 9px; border:1px solid var(--border-strong); background:var(--bg-overlay); color:var(--fg); font-family:var(--sans); font-size:12px; font-weight:500; line-height:1.45; text-align:left; white-space:normal; box-shadow:0 8px 24px rgba(0,0,0,.22); pointer-events:none; opacity:0; visibility:hidden; transform:translateY(3px); transition:opacity .12s ease, transform .14s var(--fx-ease), visibility 0s linear .12s; }
 .cnpy-mtip[data-below="1"] { transform:translateY(-3px); }
 .cnpy-mtip[data-on="1"] { opacity:1; visibility:visible; transform:none; transition:opacity .12s ease, transform .14s var(--fx-ease), visibility 0s; }
 @media (hover:none) { .cnpy-mtip { display:none; } }
@@ -779,7 +780,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 [data-author="all"] .cnpy-achip.a-all, [data-author="joel-a"] .cnpy-achip.a-joel-a, [data-author="melina"] .cnpy-achip.a-melina, [data-author="dev-raj"] .cnpy-achip.a-dev-raj, [data-author="sanneo"] .cnpy-achip.a-sanneo { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 /* A Review queue card: a surface (class="cnpy-titem cnpy-surface cnpy-card") — this only lays it out. */
 .cnpy-titem { display:block; width:100%; text-align:left; padding:13px 15px; margin-bottom:8px; position:relative; transition:all .12s ease; cursor:pointer; }
-.cnpy-selbar { position:absolute; inset:0; border-radius:inherit; border:1px solid var(--border-strong); background:var(--hover); box-shadow:inset 2px 0 0 var(--accent); pointer-events:none; }
+.cnpy-selbar { position:absolute; inset:0; border-radius:inherit; border:1px solid var(--border-strong); background:var(--fill-active); box-shadow:inset 2px 0 0 var(--accent); pointer-events:none; }
 /* Review list cards: selected state keeps the border + fill, no left accent bar. The bar is
    always in the card (the list is patched in place, so a card's structure never changes) and is
    shown by `aria-current`. */
@@ -825,7 +826,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
    state — the tag's square and word stay as the picker everywhere else draws them. */
 .cnpy-up-tag { display:inline-flex; align-items:center; min-height:30px; padding:0 10px; border:1px solid var(--border); background:transparent; transition:border-color .12s ease, background-color .12s ease; }
 .cnpy-up-tag:hover { border-color:var(--border-strong); }
-.cnpy-up-tag.is-on { border-color:var(--accent); background:var(--accent-soft); }
+.cnpy-up-tag.is-on { border-color:var(--accent); background:var(--fill-selected); }
 .cnpy-up-note { margin:0; font-size:12.5px; line-height:1.55; color:var(--fg-55); }
 .cnpy-up-place-btn[disabled] { cursor:default; }
 @media (prefers-reduced-motion: reduce) { .cnpy-up-tag { transition:none; } }
@@ -1260,7 +1261,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-set-orgs { list-style:none; margin:0 -8px; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:2px 14px; }
 .cnpy-set-org { display:flex; align-items:center; gap:10px; padding:7px 8px; text-decoration:none; color:inherit; transition:background .12s ease; }
 .cnpy-set-org:hover { background:var(--hover); }
-.cnpy-set-org[aria-current="true"] { background:var(--hover); }
+.cnpy-set-org[aria-current="true"] { background:var(--fill-active); }
 .cnpy-set-org:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .cnpy-set-orgsfoot { margin-top:auto; padding-top:14px; display:flex; flex-direction:column; gap:10px; }
 .cnpy-set-orgs + .cnpy-set-orgsfoot, .cnpy-skel + .cnpy-set-orgsfoot { border-top:1px solid var(--border); margin-top:14px; }
@@ -1436,6 +1437,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
    no box around it — the ring takes the pill's own colour. */
 .cnpy-statusbtn { transition:background .14s ease; }
 .cnpy-statusbtn:hover, .cnpy-statusbtn[aria-expanded="true"] { background:var(--hover); }
+.cnpy-statusbtn[aria-expanded="true"] { background:var(--fill-active); }
 .cnpy-statusbtn:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .cnpy-statusbtn svg:last-child { transition:transform .16s ease; }
 .cnpy-statusbtn[aria-expanded="true"] svg:last-child { transform:rotate(180deg); }
@@ -1451,6 +1453,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-lk:hover .cnpy-lkmore, .cnpy-lk:focus-within .cnpy-lkmore, .cnpy-lk.is-open .cnpy-lkmore { opacity:1; pointer-events:auto; }
 .cnpy-lk:hover .cnpy-lkarr, .cnpy-lk:focus-within .cnpy-lkarr, .cnpy-lk.is-open .cnpy-lkarr { opacity:0; }
 .cnpy-lkmore:hover, .cnpy-lk.is-open .cnpy-lkmore { color:var(--fg); background:var(--hover); }
+.cnpy-lk.is-open .cnpy-lkmore { background:var(--fill-active); }
 .cnpy-lkmenu { transform-origin:top left; animation:cnpy-lkpop .14s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes cnpy-lkpop { from { opacity:0; transform:scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .cnpy-lkmenu { animation:none; } }
@@ -1470,7 +1473,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-cmodal { position:fixed; inset:0; z-index:80; }
 .cnpy-cmodal-back { position:absolute; inset:0; background:rgba(0,0,0,.5); animation:cnpy-cm-fade .16s ease both; }
 .cnpy-cmodal-wrap { position:absolute; inset:0; display:grid; place-items:center; padding:16px; pointer-events:none; }
-.cnpy-cmodal-box { pointer-events:auto; box-sizing:border-box; width:min(420px, 100%); padding:20px 22px 18px; border-color:var(--border-strong) !important; box-shadow:0 20px 60px rgba(0,0,0,.45); outline:none; animation:cnpy-cm-in .18s cubic-bezier(.2,.8,.2,1) both; }
+.cnpy-cmodal-box { pointer-events:auto; box-sizing:border-box; width:min(420px, 100%); padding:20px 22px 18px; background:var(--bg-overlay); border-color:var(--border-strong) !important; box-shadow:0 20px 60px rgba(0,0,0,.45); outline:none; animation:cnpy-cm-in .18s cubic-bezier(.2,.8,.2,1) both; }
 /* Leaving, it takes no clicks: the click that comes straight after Cancel (a ⋯ menu under it) reaches the page, not
    the fading layer (main.ts `confirmOut` holds it for its exit). Reduced motion has no exit, so nothing to let through. */
 .cnpy-cmodal[data-closing], .cnpy-cmodal[data-closing] .cnpy-cmodal-box { pointer-events:none; }
@@ -1554,15 +1557,15 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-seg--bar { height:34px; box-sizing:border-box; padding:2px; }
 .cnpy-seg--bar > .cnpy-seg-btn { height:100%; padding-top:0; padding-bottom:0; }
 .cnpy-seg-btn:not(.is-on):not(:disabled):hover { color:var(--fg); }
-.cnpy-seg-btn.is-on { color:var(--fg); background:var(--hover); }
-.cnpy-seg-btn.is-on[data-tone="accent"] { color:var(--accent); background:var(--accent-soft); }
+.cnpy-seg-btn.is-on { color:var(--fg); background:var(--fill-active); }
+.cnpy-seg-btn.is-on[data-tone="accent"] { color:var(--accent); background:var(--fill-selected); }
 .cnpy-seg-btn:disabled { color:var(--fg-40); opacity:.55; cursor:not-allowed; }
 /* Once the indicator is placed the picked button's own fill goes at once — never faded
    (a fading fill under the sliding indicator reads as two selections). */
 .cnpy-seg.is-live > .cnpy-seg-btn.is-on { background:transparent; }
-.cnpy-seg-ind { position:absolute; z-index:0; top:0; left:0; width:0; height:0; border-radius:7px; background:var(--hover); opacity:0; pointer-events:none; }
+.cnpy-seg-ind { position:absolute; z-index:0; top:0; left:0; width:0; height:0; border-radius:7px; background:var(--fill-active); opacity:0; pointer-events:none; }
 .cnpy-seg--xs > .cnpy-seg-ind { border-radius:6px; }
-.cnpy-seg-ind[data-tone="accent"] { background:var(--accent-soft); }
+.cnpy-seg-ind[data-tone="accent"] { background:var(--fill-selected); }
 .cnpy-seg.is-live > .cnpy-seg-ind { opacity:1; }
 .cnpy-seg-ind.is-sliding { transition:transform .28s cubic-bezier(.3,.7,.2,1), width .28s cubic-bezier(.3,.7,.2,1), height .28s cubic-bezier(.3,.7,.2,1), background-color .2s ease; }
 @media (prefers-reduced-motion: reduce) { .cnpy-seg-ind.is-sliding { transition:none; } }
@@ -1611,7 +1614,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 [data-cnpy-theme="dark"] { --menu-shadow:0 14px 38px rgba(0,0,0,0.38); }
 .cnpy-dd-layer { position:fixed; inset:0; z-index:95; }
 .cnpy-dd-back { position:absolute; inset:0; }
-.cnpy-dd-pop { position:fixed; box-sizing:border-box; display:flex; flex-direction:column; gap:1px; width:max-content; max-width:min(440px, calc(100 * var(--vw) - 16px)); max-height:298px; padding:5px; overflow-y:auto; background:var(--surface); border:1px solid var(--border-strong); box-shadow:var(--menu-shadow); transform-origin:top left; outline:none; }
+.cnpy-dd-pop { position:fixed; box-sizing:border-box; display:flex; flex-direction:column; gap:1px; width:max-content; max-width:min(440px, calc(100 * var(--vw) - 16px)); max-height:298px; padding:5px; overflow-y:auto; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:var(--menu-shadow); transform-origin:top left; outline:none; }
 .cnpy-dd-pop[data-align="right"] { transform-origin:top right; }
 .cnpy-dd-pop[data-side="up"] { transform-origin:bottom left; }
 .cnpy-dd-pop[data-side="up"][data-align="right"] { transform-origin:bottom right; }
@@ -1791,7 +1794,7 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
    `.cnpy-field-anchor`), over whatever follows, so a message that appears while typing never moves the form.
    Its radius is inline (the corners layer scales it); the caret is a rotated square, so it needs none. */
 .cnpy-field-anchor { position:relative; }
-.cnpy-field-err { position:absolute; left:0; top:calc(100% + 7px); z-index:6; box-sizing:border-box; max-width:min(100%, 440px); padding:7px 11px; font-size:12.5px; line-height:1.45; color:var(--red); background:var(--surface); border:1px solid color-mix(in srgb, var(--red) 50%, var(--border)); box-shadow:0 6px 20px color-mix(in srgb, var(--fg) 14%, transparent); pointer-events:none; }
+.cnpy-field-err { position:absolute; left:0; top:calc(100% + 7px); z-index:6; box-sizing:border-box; max-width:min(100%, 440px); padding:7px 11px; font-size:12.5px; line-height:1.45; color:var(--red); background:var(--bg-overlay); border:1px solid color-mix(in srgb, var(--red) 50%, var(--border)); box-shadow:0 6px 20px color-mix(in srgb, var(--fg) 14%, transparent); pointer-events:none; }
 .cnpy-field-err::before { content:""; position:absolute; top:-5px; left:14px; width:8px; height:8px; background:var(--surface); border-left:1px solid color-mix(in srgb, var(--red) 50%, var(--border)); border-top:1px solid color-mix(in srgb, var(--red) 50%, var(--border)); transform:rotate(45deg); }
 .cnpy-hx-envhead { display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; min-height:52px; padding:9px 12px 9px 16px; border-bottom:1px solid var(--border); box-sizing:border-box; }
 .cnpy-hx-step { display:flex; align-items:flex-start; gap:10px 12px; flex-wrap:wrap; padding:11px 16px; border-bottom:1px solid var(--border); margin-bottom:-1px; }
@@ -1870,9 +1873,9 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 .cnpy-md a code { color:var(--accent); }
 
 /* code panel — a bordered card with an optional label-face language tag (added in markdown.ts) */
-.cnpy-code { margin:0 0 18px; border:1px solid var(--border); border-radius:11px; overflow:hidden; background:color-mix(in srgb, var(--fg) 4%, var(--bg)); }
+.cnpy-code { margin:0 0 18px; border:1px solid var(--border); border-radius:11px; overflow:hidden; background:var(--bg-sunken); }
 .cnpy-code-lang { font-family:var(--label); font-size:11.5px; font-weight:500; color:var(--fg-40); padding:8px 15px; border-bottom:1px solid var(--border); }
-.cnpy-md pre { background:color-mix(in srgb, var(--fg) 4%, var(--bg)); border:1px solid var(--border); border-radius:11px; padding:15px 16px; overflow-x:auto; margin:0 0 18px; }
+.cnpy-md pre { background:var(--bg-sunken); border:1px solid var(--border); border-radius:11px; padding:15px 16px; overflow-x:auto; margin:0 0 18px; }
 .cnpy-md .cnpy-code pre { margin:0; background:none; border:none; border-radius:0; }
 .cnpy-md pre code { font-family:var(--code); font-size:12.5px; line-height:1.65; color:var(--fg); background:none; border:none; padding:0; white-space:pre; }
 
@@ -1910,7 +1913,7 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 .cnpy-sw:hover { background:var(--hover); }
 .cnpy-sw i { width:28px; height:28px; border-radius:50%; background:var(--c); display:block; box-shadow:0 0 0 2px var(--bg), 0 0 0 3px transparent; }
 .cnpy-sw span { font-family:var(--label); font-size:10.5px; color:var(--fg-55); }
-.cnpy-sw.is-on { border-color:var(--border-strong); background:var(--hover); }
+.cnpy-sw.is-on { border-color:var(--border-strong); background:var(--fill-active); }
 .cnpy-sw.is-on i { box-shadow:0 0 0 2px var(--bg), 0 0 0 3px var(--c); }
 .cnpy-sw.is-on span { color:var(--fg); }
 .cnpy-sw.compact { padding:6px 2px; } .cnpy-sw.compact i { width:22px; height:22px; } .cnpy-sw.compact span { display:none; }
@@ -1995,7 +1998,7 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 /* The state preview's banner (web/src/preview.ts): fixed at the app's lower right, over every
    screen, for as long as `?preview=` is on. Amber, the app's "this is not live data" tone
    (the Repo dashboard's sample tag). It does not move. */
-.cnpy-preview { position:fixed; right:16px; bottom:16px; z-index:60; display:flex; align-items:center; gap:10px; max-width:min(560px, calc(100 * var(--vw) - 32px)); padding:9px 10px 9px 13px; border:1px solid color-mix(in srgb,var(--amber) 55%,transparent); border-radius:10px; background:var(--surface); box-shadow:0 8px 30px rgba(0,0,0,.22); font-size:12.5px; line-height:1.45; color:var(--fg-70); }
+.cnpy-preview { position:fixed; right:16px; bottom:16px; z-index:60; display:flex; align-items:center; gap:10px; max-width:min(560px, calc(100 * var(--vw) - 32px)); padding:9px 10px 9px 13px; border:1px solid color-mix(in srgb,var(--amber) 55%,transparent); border-radius:10px; background:var(--bg-overlay); box-shadow:0 8px 30px rgba(0,0,0,.22); font-size:12.5px; line-height:1.45; color:var(--fg-70); }
 .cnpy-preview-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--amber); }
 .cnpy-preview-t { min-width:0; }
 .cnpy-preview-t > strong { font-weight:600; color:var(--fg); }
@@ -2033,7 +2036,7 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 .repo-dot:hover, .repo-dot:focus-visible { box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 12%,transparent); }
 .repo-dot:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 [data-enter] .repo-dot { animation:cnpy-dot .3s cubic-bezier(.34,1.56,.64,1) both; animation-delay:calc(var(--i, 0) * 30ms + 140ms + var(--enter-t, 0ms)); }
-.repo-tip { position:absolute; bottom:24px; left:50%; z-index:30; display:block; background:var(--bg); border:1px solid var(--border-strong); border-radius:9px; padding:9px 12px; box-shadow:0 8px 30px rgba(0,0,0,.35); white-space:nowrap; pointer-events:none; opacity:0; visibility:hidden; transform:translate(-50%,6px) scale(.98); transition:opacity .15s ease, transform .15s ease, visibility 0s .15s; }
+.repo-tip { position:absolute; bottom:24px; left:50%; z-index:30; display:block; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:9px; padding:9px 12px; box-shadow:0 8px 30px rgba(0,0,0,.35); white-space:nowrap; pointer-events:none; opacity:0; visibility:hidden; transform:translate(-50%,6px) scale(.98); transition:opacity .15s ease, transform .15s ease, visibility 0s .15s; }
 .repo-dotwrap:hover .repo-tip, .repo-dot:focus-visible + .repo-tip { opacity:1; visibility:visible; transform:translate(-50%,0); transition-delay:0s; }
 /* Touch has no hover: a tapped (focused) deploy dot shows its tip. */
 @media (hover:none) { .repo-dot:focus + .repo-tip { opacity:1; visibility:visible; transform:translate(-50%,0); transition-delay:0s; } }
@@ -2132,7 +2135,7 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 /* ── repo-drift (web/src/repo-drift.ts): one strip, or the chain's step buttons ── */
 .repo-driftstep { display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 9px; border:1px solid var(--border); border-radius:7px; background:transparent; font-size:12.5px; color:var(--fg-70); transition:border-color .14s ease, color .14s ease, background .14s ease; }
 .repo-driftstep:hover { border-color:var(--border-strong); color:var(--fg); }
-.repo-driftstep.is-open { border-color:var(--border-strong); background:var(--hover); }
+.repo-driftstep.is-open { border-color:var(--border-strong); background:var(--fill-active); }
 .repo-driftstep:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 
 /* ── repo-apps-table (web/src/repo-apps-table.ts): a row per app, worst first; scrolls sideways inside on a phone ── */
@@ -2289,7 +2292,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-interval label { position:relative; padding:6px 14px; font-size:13px; font-weight:500; color:var(--fg-55); cursor:pointer; transition:color .15s ease, background .15s ease; }
 .site-interval input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
 .site-interval label:hover { color:var(--fg); }
-.site-interval label:has(:checked) { color:var(--fg); background:var(--hover); box-shadow:inset 0 0 0 1px var(--border-strong); }
+.site-interval label:has(:checked) { color:var(--fg); background:var(--fill-active); box-shadow:inset 0 0 0 1px var(--border-strong); }
 .site-interval label:has(:focus-visible) { outline:2px solid var(--focus); outline-offset:2px; }
 .site-pricing:not(:has(input[name="site-interval"][value="year"]:checked)) .is-year { display:none; }
 .site-pricing:has(input[name="site-interval"][value="year"]:checked) .is-month { display:none; }
@@ -2814,7 +2817,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 .site-signin-back { position:fixed; inset:0; z-index:60; animation:site-fade .16s ease both;
   background:radial-gradient(55% 60% at 50% 46%, color-mix(in srgb, var(--mark, #616acb) 30%, transparent) 0%, transparent 72%), rgba(12,11,9,.52); }
 .site-signin-wrap { position:fixed; inset:0; z-index:61; display:grid; place-items:center; padding:16px; pointer-events:none; overflow-y:auto; }
-.site-signin-card { pointer-events:auto; position:relative; width:min(364px, 100%); border:0; background:var(--surface); overflow:hidden;
+.site-signin-card { pointer-events:auto; position:relative; width:min(364px, 100%); border:0; background:var(--bg-overlay); overflow:hidden;
   box-shadow:0 0 0 1px rgba(20,22,60,.07), 0 1px 2px rgba(20,22,60,.06), 0 30px 70px -24px rgba(10,12,40,.5); animation:cnpy-pop .18s ease both; }
 /* No banner here: the dialog opens over the hero, which IS the banner — a second one in front of it was
    the same slab twice. A plain card: the mark, the title, the two ways in. */
@@ -2954,7 +2957,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 .art-ftable { border-collapse:separate; border-spacing:0; min-width:100%; font-size:12.5px; line-height:1.45; color:var(--fg); }
 .art-ftable th, .art-ftable td { padding:6px 12px; text-align:left; vertical-align:top; white-space:pre-wrap; overflow-wrap:break-word; max-width:28em; border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
 .art-ftable th:last-child, .art-ftable td:last-child { border-right:0; }
-.art-ftable th { position:sticky; top:0; z-index:1; background:var(--bg); font-weight:600; color:var(--fg-70); border-bottom-color:var(--border-strong); }
+.art-ftable th { position:sticky; top:0; z-index:1; background:var(--bg-sunken); font-weight:600; color:var(--fg-70); border-bottom-color:var(--border-strong); }
 .art-ftable tbody tr:hover td { background:var(--hover); }
 /* A workbook of several sheets: stacked, each under its name, each table a shorter scroll box. A Word document: the
    prose style (.cnpy-md) at the Markdown viewer's measure. No radius (an image keeps .cnpy-md's own). */
@@ -2985,7 +2988,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 .cnpy-qs-layer { position:fixed; inset:0; z-index:150; display:none; pointer-events:none; font-family:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; font-size:14px; line-height:1.45; color:var(--fg); -webkit-font-smoothing:antialiased; }
 .cnpy-qs-layer[data-open] { display:block; }
 .cnpy-qs-layer[data-mode="palette"] { pointer-events:auto; background:rgba(12,11,9,.42); animation:cnpy-qs-fade .14s ease both; }
-.cnpy-qs { position:absolute; pointer-events:auto; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--lift-shadow); overflow:hidden; transform-origin:top center; animation:cnpy-qs-in .2s cubic-bezier(.2,.7,.2,1) both; transition:height .22s cubic-bezier(.2,.7,.2,1); }
+.cnpy-qs { position:absolute; pointer-events:auto; display:flex; flex-direction:column; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--lift-shadow); overflow:hidden; transform-origin:top center; animation:cnpy-qs-in .2s cubic-bezier(.2,.7,.2,1) both; transition:height .22s cubic-bezier(.2,.7,.2,1); }
 /* Closing: MUST match CLOSE_MS in quicksearch.ts. */
 .cnpy-qs-layer[data-closing] { pointer-events:none; }
 .cnpy-qs-layer[data-closing] .cnpy-qs { pointer-events:none; animation:cnpy-qs-out .16s ease both; }
@@ -3046,6 +3049,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 .cnpy-orgsw-b { display:flex; align-items:center; gap:9px; width:100%; min-width:0; height:38px; box-sizing:border-box; padding:0 9px 0 6.5px; border:1px solid var(--border); background:var(--surface); color:var(--fg); text-align:left; overflow:hidden; transition:background .15s ease, border-color .15s ease, padding var(--side-t) var(--side-e); }
 .cnpy-orgsw-b:hover, .cnpy-orgsw-b.is-open, .cnpy-orgslot.is-active .cnpy-orgsw-b { border-color:var(--border-strong); }
 [data-cnpy-theme="dark"] .cnpy-orgsw-b:hover, [data-cnpy-theme="dark"] .cnpy-orgsw-b.is-open { background:var(--hover); }
+[data-cnpy-theme="dark"] .cnpy-orgsw-b.is-open { background:var(--fill-active); }
 .cnpy-orgsw-n { flex:1; min-width:0; font-family:'Geist','Geist Fallback',system-ui,sans-serif; font-size:13px; font-weight:600; letter-spacing:-0.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cnpy-orgsw-b .cnpy-dot { display:none; }
 /* The archived mark (org-switcher.ts): always in the DOM, shown only while the org IS archived. */
@@ -3053,10 +3057,11 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 .cnpy-orgsw-arch[data-n="0"] { display:none; }
 [data-collapsed="1"] .cnpy-orgsw-b { padding:0 0 0 9px; border-color:transparent; background:transparent; }
 [data-collapsed="1"] .cnpy-orgsw-b:hover, [data-collapsed="1"] .cnpy-orgsw-b.is-open { background:var(--hover); }
+[data-collapsed="1"] .cnpy-orgsw-b.is-open { background:var(--fill-active); }
 .cnpy-orgtile { display:inline-grid; place-items:center; flex:none; box-sizing:border-box; background:var(--hover); border:1px solid var(--border-strong); color:var(--fg-70); font-family:'Geist','Geist Fallback',system-ui,sans-serif; font-weight:600; line-height:1; }
 .cnpy-orgmenu-layer { position:fixed; inset:0; z-index:95; }
 .cnpy-orgmenu-back { position:absolute; inset:0; }
-.cnpy-orgmenu { position:absolute; top:calc(100px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); width:248px; max-width:calc(100 * var(--vw) - 20px); max-height:calc(100 * var(--dvh) - 116px); overflow-y:auto; box-sizing:border-box; background:var(--bg); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); transform-origin:top left; animation:cnpy-lkpop .14s cubic-bezier(.2,.9,.3,1.2) both; }
+.cnpy-orgmenu { position:absolute; top:calc(100px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); width:248px; max-width:calc(100 * var(--vw) - 20px); max-height:calc(100 * var(--dvh) - 116px); overflow-y:auto; box-sizing:border-box; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); transform-origin:top left; animation:cnpy-lkpop .14s cubic-bezier(.2,.9,.3,1.2) both; }
 [data-collapsed="1"] .cnpy-orgmenu { top:56px; left:70px; max-height:calc(100 * var(--dvh) - 72px); }
 .cnpy-orgmenu .cnpy-menurow:focus-visible, .cnpy-orgmenu button:focus-visible, .cnpy-orgs a:focus-visible, .cnpy-orgs button:focus-visible, [data-orgs-create] button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
 [data-orgs-create] .cnpy-input:focus-visible { border-color:var(--accent) !important; box-shadow:0 0 0 3px var(--accent-soft); }
@@ -3337,7 +3342,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 
 /* ── Ask: shell ── (ask-screen.ts, ask-layout.ts) */
 [data-cnpy-theme="light"] { --ask-row-on:#ffffff; --ask-row-ring:0 1px 2px rgba(28,26,22,0.05), 0 0 0 1px rgba(28,26,22,0.08); --ask-scrim:rgba(12,11,9,.42); }
-[data-cnpy-theme="dark"] { --ask-row-on:rgba(237,233,226,0.07); --ask-row-ring:none; --ask-scrim:rgba(0,0,0,.5); }
+[data-cnpy-theme="dark"] { --ask-row-on:var(--fill-active); --ask-row-ring:none; --ask-scrim:rgba(0,0,0,.5); }
 [data-screen="ask"] #cnpy-main { display:flex; flex-direction:column; overflow:hidden; }
 .ask-screen { position:relative; flex:1; display:flex; min-height:0; height:100%; overflow:hidden; }
 .ask-threads { flex:none; width:260px; overflow:hidden; border-right:1px solid var(--border); transition:width var(--fx-slow) var(--fx-ease), opacity var(--fx-base) var(--fx-ease), border-color var(--fx-base) var(--fx-ease); }
@@ -3488,8 +3493,9 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 .ask-th-in:hover .ask-th-more, .ask-th.is-menu .ask-th-more, .ask-th-more:focus-visible { opacity:1; }
 .ask-th-in:hover .ask-th-at, .ask-th.is-menu .ask-th-at { opacity:0; }
 .ask-th-more:hover, .ask-th-more[aria-expanded="true"] { background:var(--hover); color:var(--fg); }
+.ask-th-more[aria-expanded="true"] { background:var(--fill-active); }
 .ask-th-rename { width:100%; height:32px; box-sizing:border-box; padding:0 10px; border:1px solid var(--accent); border-radius:8px; background:var(--surface); outline:none; font:inherit; font-size:13px; color:var(--fg); }
-.ask-menu { position:absolute; z-index:30; display:flex; flex-direction:column; gap:1px; width:196px; box-sizing:border-box; padding:5px; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); }
+.ask-menu { position:absolute; z-index:30; display:flex; flex-direction:column; gap:1px; width:196px; box-sizing:border-box; padding:5px; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); }
 .ask-th-menu { top:calc(100% + 2px); right:4px; transform-origin:top right; }
 .ask-menu > button { display:flex; align-items:center; gap:9px; width:100%; padding:7px 9px; border-radius:6px; text-align:left; font-size:12.5px; font-weight:500; color:var(--fg-70); cursor:pointer; }
 .ask-menu > button:hover, .ask-menu > button:focus-visible { background:var(--hover); color:var(--fg); }
@@ -3581,7 +3587,7 @@ button.ask-step:hover { background:var(--hover); color:var(--fg-70); }
 .ask-ul { margin:0 0 14px; padding-left:20px; }
 .ask-ul > li { margin:0 0 4px; padding-left:2px; text-wrap:pretty; }
 .ask-code { padding:1px 4px; border-radius:4px; background:var(--hover); font-family:var(--code); font-size:.88em; }
-.ask-pre { margin:0 0 14px; padding:10px 12px; overflow-x:auto; border-radius:8px; background:var(--hover); font-family:var(--code); font-size:12.5px; line-height:1.55; }
+.ask-pre { margin:0 0 14px; padding:10px 12px; overflow-x:auto; border-radius:8px; background:var(--bg-sunken); font-family:var(--code); font-size:12.5px; line-height:1.55; }
 /* A code block's Copy (ask-conversation.ts `codeBlock`): the command box's corner button (ui.ts `COPY_BTN_LOOK`) on the
    frame, outside the scrolling <pre>, whose right padding keeps the first line clear of it. */
 .ask-pre-w { position:relative; margin:0 0 14px; }
@@ -3593,7 +3599,7 @@ button.ask-step:hover { background:var(--hover); color:var(--fg-70); }
 /* A rich block: its toolbar floats in on hover or focus (never on a phone). */
 .ask-rich { position:relative; margin:6px 0 16px; }
 .ask-part > .ask-rich { margin:0; }
-.ask-tools { position:absolute; top:-12px; right:8px; z-index:3; display:flex; gap:2px; padding:2px; background:var(--surface); border:1px solid var(--border-strong); border-radius:8px; box-shadow:var(--menu-shadow); opacity:0; pointer-events:none; transform:scale(.94) translateY(3px); transition:opacity .12s ease, transform .12s cubic-bezier(.2,.9,.3,1.2); }
+.ask-tools { position:absolute; top:-12px; right:8px; z-index:3; display:flex; gap:2px; padding:2px; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:8px; box-shadow:var(--menu-shadow); opacity:0; pointer-events:none; transform:scale(.94) translateY(3px); transition:opacity .12s ease, transform .12s cubic-bezier(.2,.9,.3,1.2); }
 .ask-rich:focus-within > .ask-tools { opacity:1; pointer-events:auto; transform:none; }
 @media (hover: hover) { .ask-rich:hover > .ask-tools { opacity:1; pointer-events:auto; transform:none; } }
 [data-phone="1"] .ask-tools { display:none; }
@@ -3766,6 +3772,7 @@ button.ask-dg-c:hover { border-color:color-mix(in srgb, var(--fg) 40%, var(--sur
 .ask-foot-sep { width:1px; height:14px; margin:0 4px; background:var(--border-strong); }
 .ask-fb { display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 8px; border-radius:7px; font-size:12px; font-weight:500; color:var(--fg-55); white-space:nowrap; cursor:pointer; transition:background .12s ease, color .12s ease; }
 .ask-fb:hover, .ask-fb[aria-expanded="true"] { background:var(--hover); color:var(--fg); }
+.ask-fb[aria-expanded="true"] { background:var(--fill-active); }
 .ask-fb:disabled { opacity:.55; cursor:default; background:none; color:var(--fg-55); }
 .ask-fb.is-static { cursor:default; background:none; color:var(--fg-55); }
 .ask-regen { position:relative; display:inline-flex; align-items:center; }
@@ -3892,9 +3899,10 @@ button.ask-dg-c:hover { border-color:color-mix(in srgb, var(--fg) 40%, var(--sur
 .ask-co-modewrap { position:relative; }
 .ask-co-modebtn { display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 8px; border-radius:7px; font-size:12px; font-weight:500; color:var(--fg-70); cursor:pointer; transition:background .12s ease, color .12s ease; }
 .ask-co-modebtn:hover, .ask-co-modebtn[aria-expanded="true"] { background:var(--hover); color:var(--fg); }
+.ask-co-modebtn[aria-expanded="true"] { background:var(--fill-active); }
 /* Held in its default while ask/state is out (ask-composer.ts `statePending`): its place, not a control yet. */
 .ask-co-modebtn:disabled, .ask-co-modebtn:disabled:hover { cursor:default; background:none; color:var(--fg-55); }
-.ask-co-menu { position:absolute; right:0; bottom:calc(100% + 8px); z-index:30; width:286px; box-sizing:border-box; display:flex; flex-direction:column; gap:1px; padding:5px; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); transform-origin:bottom right; animation:ask-pop-in .14s cubic-bezier(.2,.9,.3,1.2) both; }
+.ask-co-menu { position:absolute; right:0; bottom:calc(100% + 8px); z-index:30; width:286px; box-sizing:border-box; display:flex; flex-direction:column; gap:1px; padding:5px; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); transform-origin:bottom right; animation:ask-pop-in .14s cubic-bezier(.2,.9,.3,1.2) both; }
 .ask-co-menu[data-closing] { animation:ask-pop-out .12s cubic-bezier(.4,0,1,1) both; pointer-events:none; }
 .ask-co-mi { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; padding:7px 10px; border-radius:7px; text-align:left; cursor:pointer; }
 .ask-co-mi:hover, .ask-co-mi:focus-visible { background:var(--hover); }
@@ -3913,7 +3921,7 @@ button.ask-dg-c:hover { border-color:color-mix(in srgb, var(--fg) 40%, var(--sur
 .ask-send[aria-disabled="true"]:active { transform:none; }
 .ask-send--40 { width:40px; height:40px; border-radius:10px; flex:none; }
 /* The @ picker and the / commands: above the box, popping from its bottom-left corner. */
-.ask-co-pick { position:absolute; left:0; bottom:calc(100% - 6px); z-index:30; width:min(420px, 100%); max-height:330px; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--lift-shadow); transform-origin:bottom left; animation:ask-pop-in .14s cubic-bezier(.2,.9,.3,1.2) both; }
+.ask-co-pick { position:absolute; left:0; bottom:calc(100% - 6px); z-index:30; width:min(420px, 100%); max-height:330px; display:flex; flex-direction:column; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--lift-shadow); transform-origin:bottom left; animation:ask-pop-in .14s cubic-bezier(.2,.9,.3,1.2) both; }
 .ask-co-pick[data-closing] { animation:ask-pop-out .12s cubic-bezier(.4,0,1,1) both; pointer-events:none; }
 .ask-co-pick-list { flex:1; min-height:0; overflow-y:auto; padding:4px; }
 .ask-co-pick-h { padding:7px 8px 3px; font-family:var(--label); font-size:12px; font-weight:500; color:var(--fg-55); }
@@ -4263,7 +4271,7 @@ a.ask-btn { text-decoration:none; }
 .ask-chip-t { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ask-reftext { color:var(--fg-70); }
 .ask-hc-layer { position:fixed; inset:0; z-index:96; pointer-events:none; }
-.ask-hc { position:fixed; width:300px; box-sizing:border-box; padding:12px 14px; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); pointer-events:auto; transform-origin:top left; animation:ask-pop-in .14s cubic-bezier(.2,.9,.3,1.2) both; }
+.ask-hc { position:fixed; width:300px; box-sizing:border-box; padding:12px 14px; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); pointer-events:auto; transform-origin:top left; animation:ask-pop-in .14s cubic-bezier(.2,.9,.3,1.2) both; }
 .ask-hc-layer[data-closing] .ask-hc { animation:ask-pop-out .12s cubic-bezier(.4,0,1,1) both; }
 .ask-hc-eyebrow { display:flex; align-items:center; gap:6px; font-family:var(--label); font-size:11.5px; color:var(--fg-40); }
 .ask-hc-title { font-size:14px; font-weight:600; line-height:1.35; }
@@ -4282,7 +4290,7 @@ a.ask-btn { text-decoration:none; }
    class) in the `Ask: motion` block's reduced-motion switch. */
 .ask-panel-layer { position:fixed; inset:0; z-index:80; }
 .ask-scrim { position:absolute; inset:0; background:var(--ask-scrim); animation:ask-fade-in .16s ease both; }
-.ask-panel { position:absolute; top:0; right:0; bottom:0; z-index:2; display:flex; flex-direction:column; width:420px; max-width:100%; background:var(--surface); border-left:1px solid var(--border-strong); box-shadow:var(--lift-shadow); animation:ask-panel-in .28s cubic-bezier(.2,.7,.2,1) both; }
+.ask-panel { position:absolute; top:0; right:0; bottom:0; z-index:2; display:flex; flex-direction:column; width:420px; max-width:100%; background:var(--bg-overlay); border-left:1px solid var(--border-strong); box-shadow:var(--lift-shadow); animation:ask-panel-in .28s cubic-bezier(.2,.7,.2,1) both; }
 [data-phone="1"] .ask-panel { width:100%; border-left:0; box-shadow:none; }
 .ask-panel-layer[data-closing] .ask-panel { animation:ask-panel-out var(--fx-base) var(--fx-ease) both; }
 .ask-panel-layer[data-closing] .ask-scrim { animation:ask-fade-out var(--fx-base) ease both; }
@@ -4348,7 +4356,7 @@ a.ask-btn { text-decoration:none; }
 .ask-ph-send { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:10px; background:var(--hover); color:var(--fg-40); cursor:pointer; transition:background .15s ease, color .15s ease; }
 .ask-ph-send.is-on { background:var(--accent); color:var(--accent-fg); }
 .ask-ph-send.is-busy { background:var(--fg); color:var(--bg); }
-.ask-ph-plus { position:absolute; left:16px; right:16px; bottom:calc(100% - 6px); z-index:30; box-sizing:border-box; max-height:calc(100 * var(--dvh) - 140px); overflow-y:auto; padding:6px; background:var(--surface); border:1px solid var(--border-strong); border-radius:14px; box-shadow:var(--lift-shadow); transform-origin:bottom left; animation:ask-pop-in .2s cubic-bezier(.2,.9,.3,1.2) both; }
+.ask-ph-plus { position:absolute; left:16px; right:16px; bottom:calc(100% - 6px); z-index:30; box-sizing:border-box; max-height:calc(100 * var(--dvh) - 140px); overflow-y:auto; padding:6px; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:14px; box-shadow:var(--lift-shadow); transform-origin:bottom left; animation:ask-pop-in .2s cubic-bezier(.2,.9,.3,1.2) both; }
 .ask-ph-plus[data-closing] { animation:ask-pop-out .14s cubic-bezier(.4,0,1,1) both; pointer-events:none; }
 /* The chips' row above the box: a chip's × gets a 44px hit area (not a bigger look) — the row keeps 6px above the
    chips so the area fits inside it when it scrolls; past two rows it is one line that scrolls sideways. */
@@ -4427,7 +4435,7 @@ a.ask-btn { text-decoration:none; }
 .cnpy-libm-icons { display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:4px; }
 .cnpy-libm-ic { display:grid; place-items:center; aspect-ratio:1; min-width:0; border:1px solid var(--border); color:var(--fg-55); cursor:pointer; transition:border-color .12s ease, color .12s ease, background .12s ease; }
 .cnpy-libm-ic:hover { color:var(--fg); border-color:var(--border-strong); }
-.cnpy-libm-ic.is-on { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+.cnpy-libm-ic.is-on { border-color:var(--accent); background:var(--fill-selected); color:var(--accent); }
 .cnpy-libm-ic:focus-visible, .cnpy-libm-sw:focus-visible, .cnpy-libm-person:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .cnpy-libm-sws { display:flex; flex-wrap:wrap; gap:10px; padding:2px; }
 .cnpy-libm-sw { width:22px; height:22px; flex:none; cursor:pointer; }
@@ -4435,7 +4443,7 @@ a.ask-btn { text-decoration:none; }
 .cnpy-libm-people { display:flex; flex-direction:column; gap:2px; max-height:300px; overflow-y:auto; margin-top:14px; }
 .cnpy-libm-person { display:flex; align-items:center; gap:10px; width:100%; padding:6px 8px; text-align:left; cursor:pointer; }
 .cnpy-libm-person:hover { background:var(--hover); }
-.cnpy-libm-person.is-on { background:var(--accent-soft); }
+.cnpy-libm-person.is-on { background:var(--fill-selected); }
 .cnpy-libm-pn { font-size:13px; font-weight:500; color:var(--fg); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cnpy-libm-ph { font-size:12px; color:var(--fg-55); white-space:nowrap; }
 .cnpy-libm-ck { margin-left:auto; color:var(--accent); visibility:hidden; }
@@ -4462,6 +4470,7 @@ a.ask-btn { text-decoration:none; }
 .pj-menu-sep { height:1px; margin:4px 2px; background:var(--border); }
 .pj-sfbar .cnpy-dd { height:100%; border:none; background:transparent; color:var(--fg-70); }
 .pj-sfbar .cnpy-dd:hover:not(:disabled), .pj-sfbar .cnpy-dd.is-open { background:var(--hover); box-shadow:none; }
+.pj-sfbar .cnpy-dd.is-open { background:var(--fill-active); }
 .pj-archgo .pj-chev { transition:transform .14s ease; }
 .pj-archgo[aria-expanded="true"] .pj-chev { transform:rotate(90deg); }
 /* A project's home: the column (Ask's composer at its full width, the tabs) beside Instructions and Knowledge. */
@@ -4577,7 +4586,7 @@ a.ask-btn { text-decoration:none; }
 .cnpy-dp-act:focus-visible, .cnpy-dp-chev:focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
 /* The row's actions are masked (their faded left edge), which clips anything drawn outside their box: the ring goes inside. */
 .cnpy-dp-acts .cnpy-dp-act:focus-visible { outline-offset:-2px; }
-.cnpy-dp-menu { position:absolute; right:4px; top:calc(100% + 2px); z-index:20; min-width:180px; padding:4px; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--border-strong); box-shadow:0 10px 28px rgba(10,10,16,.16); cursor:default; }
+.cnpy-dp-menu { position:absolute; right:4px; top:calc(100% + 2px); z-index:20; min-width:180px; padding:4px; display:flex; flex-direction:column; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:0 10px 28px rgba(10,10,16,.16); cursor:default; }
 .cnpy-dp-mi { text-align:left; padding:7px 9px; font-size:12.5px; font-weight:400; color:var(--fg-70); }
 .cnpy-dp-mi:hover { background:var(--hover); color:var(--fg); }
 .cnpy-dp-mi:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
@@ -4603,7 +4612,7 @@ a.ask-btn { text-decoration:none; }
 .cnpy-dpg-by { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--fg-55); }
 .cnpy-dpg-btn { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 11px; border:1px solid var(--border); font-size:12.5px; font-weight:500; color:var(--fg-70); }
 .cnpy-dpg-btn:hover { background:var(--hover); color:var(--fg); }
-.cnpy-dpg-btn.is-on { background:var(--hover); color:var(--fg); border-color:var(--border-strong); }
+.cnpy-dpg-btn.is-on { background:var(--fill-active); color:var(--fg); border-color:var(--border-strong); }
 .cnpy-dpg-hist { margin-top:0; }
 /* The page's lead: a body's opening paragraph when its heading only repeated the title (doc-page.ts `splitLead`). */
 .cnpy-dpg-lead { margin:8px 0 0; max-width:680px; font-size:15px; line-height:1.55; color:var(--fg-70); }
@@ -4689,12 +4698,12 @@ a.cnpy-doclink:hover { text-decoration-color:var(--accent); }
 .cnpy-nd-loc { display:inline-flex; align-items:center; gap:8px; max-width:100%; height:30px; padding:0 10px; border:1px solid var(--border-strong); background:var(--surface); color:var(--fg); font-size:13px; cursor:pointer; transition:border-color .12s ease; }
 .cnpy-nd-loc:hover { border-color:var(--fg-40); }
 .cnpy-nd-locl { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.cnpy-nd-where { position:absolute; z-index:30; top:calc(100% + 6px); left:0; width:340px; max-width:calc(100 * var(--vw) - 32px); background:var(--surface); border:1px solid var(--border-strong); box-shadow:var(--lift-shadow); animation:cnpy-nd-pop .14s cubic-bezier(.2,.7,.2,1) both; }
+.cnpy-nd-where { position:absolute; z-index:30; top:calc(100% + 6px); left:0; width:340px; max-width:calc(100 * var(--vw) - 32px); background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:var(--lift-shadow); animation:cnpy-nd-pop .14s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes cnpy-nd-pop { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
 .cnpy-nd-wlist { max-height:300px; overflow-y:auto; padding:0 6px 6px; }
 .cnpy-nd-wrow { display:flex; align-items:center; gap:4px; height:30px; padding-right:8px; font-size:12.5px; color:var(--fg-70); }
 .cnpy-nd-wrow:hover { background:var(--hover); }
-.cnpy-nd-wrow.is-on { background:var(--accent-soft); color:var(--accent); font-weight:500; }
+.cnpy-nd-wrow.is-on { background:var(--fill-selected); color:var(--fg); font-weight:500; }
 .cnpy-nd-wchev { width:16px; height:16px; flex:none; display:grid; place-items:center; color:var(--fg-40); cursor:pointer; transition:transform .16s ease; }
 .cnpy-nd-wchev.is-empty { cursor:default; }
 .cnpy-nd-wchev.is-open { transform:rotate(90deg); }
@@ -4824,7 +4833,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
    (+ New space, Import), and a space row with files over it. */
 .cnpy-sub-i.cnpy-sub-imp { display:flex; align-items:center; gap:8px; }
 .cnpy-sub-imp > svg { flex:none; color:var(--fg-40); }
-.cnpy-sub-badge { margin-left:auto; min-width:16px; height:16px; padding:0 5px; box-sizing:border-box; display:inline-grid; place-items:center; border-radius:5px; font-family:var(--label); font-size:10.5px; font-weight:600; color:var(--accent); background:var(--accent-soft); }
+.cnpy-sub-badge { margin-left:auto; min-width:16px; height:16px; padding:0 5px; box-sizing:border-box; display:inline-grid; place-items:center; border-radius:5px; font-family:var(--label); font-size:10.5px; font-weight:600; color:var(--accent-fg); background:var(--accent); }
 .cnpy-sub-badge[data-n="0"] { display:none; }
 .cnpy-sub-acts { display:flex; align-items:center; flex-wrap:wrap; }
 /* Customize sidebar's picked rows: dragged into order (customize-drag.ts), a grip at the start. */
@@ -5019,7 +5028,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 .site-menu-back { position:fixed; inset:0; z-index:64; touch-action:none; background:rgba(12,11,9,.5); animation:site-fade var(--fx-slow) var(--fx-ease) both; }
 [data-cnpy-theme="dark"] .site-menu-back { background:rgba(10,9,7,.62); }
 .site-menu-wrap { position:fixed; inset:0; z-index:65; display:grid; place-items:start end; padding:68px 16px 16px; pointer-events:none; }
-.site-menu-sheet { pointer-events:auto; box-sizing:border-box; width:min(348px, 100%); max-height:100%; overflow-y:auto; overscroll-behavior:contain; padding:8px 12px 16px; background:var(--surface);
+.site-menu-sheet { pointer-events:auto; box-sizing:border-box; width:min(348px, 100%); max-height:100%; overflow-y:auto; overscroll-behavior:contain; padding:8px 12px 16px; background:var(--bg-overlay);
   box-shadow:0 0 0 1px rgba(20,22,60,.07), 0 1px 2px rgba(20,22,60,.06), 0 30px 70px -24px rgba(10,12,40,.5); transform-origin:top right; animation:site-menu-in var(--fx-base) var(--fx-ease) both; }
 [data-cnpy-theme="dark"] .site-menu-sheet { box-shadow:0 0 0 1px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3), 0 34px 80px -28px rgba(0,0,0,.7); }
 .site-menu-head { display:flex; align-items:center; justify-content:space-between; padding:2px 0 2px 12px; }
@@ -5035,6 +5044,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 .site-menu-ways > .site-btn { justify-content:center; min-height:48px; padding:0 12px; font-size:15px; }
 .site-menu-ways > :only-child { grid-column:1 / -1; }
 .site-menu-x:hover, .site-menu-link:hover, .site-menu-tool:hover, .site-menu-link:active, .site-menu-tool:active { background:var(--hover); color:var(--fg); text-decoration:none; }
+.site-menu-link:active, .site-menu-tool:active { background:var(--fill-active); }
 .site-menu-sheet :is(button, a):focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
 .site-menu[data-closing] .site-menu-back { animation:site-fx-fade-out var(--fx-fast) var(--fx-ease) both; }
 .site-menu[data-closing] .site-menu-sheet { animation:site-menu-out var(--fx-fast) var(--fx-ease) both; }
@@ -5199,7 +5209,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-contact-card { padding:22px 20px 0; scroll-padding-bottom:88px; }
   .site-contact-card .cnpy-input:not(textarea) { height:46px !important; }
   /* Send stays in reach while the form scrolls above the keyboard */
-  .site-contact-card .cnpy-cmodal-btns { position:sticky; bottom:0; z-index:1; margin:18px -20px 0 !important; padding:12px 20px 14px; background:var(--surface); border-top:1px solid var(--border); }
+  .site-contact-card .cnpy-cmodal-btns { position:sticky; bottom:0; z-index:1; margin:18px -20px 0 !important; padding:12px 20px 14px; background:var(--bg-overlay); border-top:1px solid var(--border); }
   .site-contact-card .cnpy-cmodal-btns > button { height:48px !important; font-size:14.5px !important; }
 
   /* pricing: three cards in a readable stack, each keeping its character; one column of questions */
@@ -5570,7 +5580,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 .sync-slot { display:flex; align-items:center; gap:10px; flex:none; }
 .sync-slot:empty { display:none; }
 .sync-btn:focus-visible, .sync-panel button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
-.sync-btn[aria-expanded="true"] { background:var(--hover); color:var(--fg) !important; }
+.sync-btn[aria-expanded="true"] { background:var(--fill-active); color:var(--fg) !important; }
 .sync-spin { animation:cnpy-spin .8s linear infinite; }
 [data-narrow="1"] .sync-sub, [data-phone="1"] .sync-sub { display:none; }
 [data-phone="1"] .sync-slot > button { min-height:40px; }
@@ -5579,7 +5589,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 @container repohead (max-width: 820px) { .sync-repo-l { display:none; } }
 .sync-layer { position:fixed; inset:0; z-index:60; }
 .sync-back { position:absolute; inset:0; }
-.sync-panel { position:absolute; top:var(--sync-top, 63px); right:var(--sync-right, 24px); box-sizing:border-box; width:384px; max-width:calc(100 * var(--vw) - 32px); max-height:calc(100 * var(--vh) - var(--sync-top, 63px) - 16px); display:flex; flex-direction:column; overflow:hidden; border-color:var(--border-strong) !important; border-radius:11px; box-shadow:0 14px 38px rgba(0,0,0,.3); outline:none; transform-origin:top right; animation:sync-in .16s cubic-bezier(.2,.8,.2,1) both; }
+.sync-panel { position:absolute; top:var(--sync-top, 63px); right:var(--sync-right, 24px); box-sizing:border-box; width:384px; max-width:calc(100 * var(--vw) - 32px); max-height:calc(100 * var(--vh) - var(--sync-top, 63px) - 16px); display:flex; flex-direction:column; overflow:hidden; background:var(--bg-overlay); border-color:var(--border-strong) !important; border-radius:11px; box-shadow:0 14px 38px rgba(0,0,0,.3); outline:none; transform-origin:top right; animation:sync-in .16s cubic-bezier(.2,.8,.2,1) both; }
 .sync-head { display:flex; align-items:center; gap:10px; padding:11px 11px 11px 16px; border-bottom:1px solid var(--border); flex:none; }
 .sync-repo { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--code); font-size:11.5px; color:var(--fg-55); }
 .sync-body { padding:14px 16px 16px; overflow-y:auto; min-height:0; }
@@ -5645,7 +5655,7 @@ button.hm-status:disabled { cursor:default; }
 .hm-status-chev { display:inline-flex; color:var(--fg-40); transition:transform .2s ease; }
 .hm-status-chev.is-open { transform:rotate(180deg); }
 .hm-scrim { position:fixed; inset:0; z-index:-1; }
-.hm-attn { position:absolute; top:calc(100% + 10px); left:50%; transform:translateX(-50%); width:min(440px, calc(100 * var(--vw) - 32px)); text-align:left; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); overflow:hidden; transform-origin:top center; animation:hm-pop .16s cubic-bezier(.2,.9,.3,1.2) both; }
+.hm-attn { position:absolute; top:calc(100% + 10px); left:50%; transform:translateX(-50%); width:min(440px, calc(100 * var(--vw) - 32px)); text-align:left; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--menu-shadow); overflow:hidden; transform-origin:top center; animation:hm-pop .16s cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes hm-pop { from { opacity:0; transform:translateX(-50%) scale(.94); } }
 .hm-attn-h { display:flex; align-items:baseline; gap:8px; padding:9px 12px 7px; font-size:12.5px; font-weight:500; color:var(--fg); }
 .hm-attn-n { font-size:12px; font-weight:400; color:var(--fg-40); }
@@ -5675,7 +5685,7 @@ button.hm-status:disabled { cursor:default; }
 .hm-kbd kbd { font-family:inherit; font-size:10.5px; border:1px solid var(--border-strong); border-radius:6px; padding:0 5px; color:var(--fg-55); }
 .hm-go { width:32px; height:32px; display:grid; place-items:center; flex:none; border-radius:8px; background:var(--accent); color:var(--accent-fg); transition:filter .12s ease; }
 .hm-go:hover { filter:brightness(1.08); }
-.hm-drop { position:absolute; left:0; right:0; top:calc(100% + 6px); text-align:left; background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--menu-shadow); overflow:hidden; transform-origin:top center; animation:hm-drop .18s cubic-bezier(.2,.8,.2,1) both; }
+.hm-drop { position:absolute; left:0; right:0; top:calc(100% + 6px); text-align:left; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--menu-shadow); overflow:hidden; transform-origin:top center; animation:hm-drop .18s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes hm-drop { from { opacity:0; transform:translateY(-4px) scale(.99); } }
 .hm-drop-list { max-height:320px; overflow-y:auto; padding:5px; }
 .hm-drop-none { padding:8px 9px 4px; font-size:12.5px; color:var(--fg-55); }
@@ -5756,7 +5766,7 @@ button.hm-row:hover { background:var(--hover); border-radius:6px; }
 [data-cnpy-theme] .hm-bar-b { border-radius:calc(2px * var(--corner-scale)) calc(2px * var(--corner-scale)) 0 0 !important; }
 [data-cnpy-theme] .hm-count, [data-cnpy-theme] .hm-live { border-radius:min(calc(12px * var(--corner-scale)), 25%) !important; }
 /* Home's answer under the bar (home.ts `homeAnswerView`): Ask's own answer, short, with its byline, sources and Wrong?. */
-.hm-ans { position:absolute; left:0; right:0; top:calc(100% + 6px); text-align:left; background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--menu-shadow); overflow:hidden; animation:hm-drop .2s cubic-bezier(.2,.8,.2,1) both; }
+.hm-ans { position:absolute; left:0; right:0; top:calc(100% + 6px); text-align:left; background:var(--bg-overlay); border:1px solid var(--border-strong); border-radius:12px; box-shadow:var(--menu-shadow); overflow:hidden; animation:hm-drop .2s cubic-bezier(.2,.8,.2,1) both; }
 .hm-ans-h { display:flex; align-items:center; gap:9px; padding:10px 7px 0 13px; }
 .hm-ans-ic { width:20px; height:20px; border-radius:7px; background:var(--accent-soft); display:inline-flex; align-items:center; justify-content:center; flex:none; }
 .hm-ans-q { flex:1; min-width:0; font-size:12.5px; font-weight:500; color:var(--fg-70); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -5842,7 +5852,8 @@ a.hm-src:hover, button.hm-src:hover { border-color:var(--border-strong); color:v
 .cnpy-tagcolor { position:relative; flex:none; display:inline-flex; align-self:center; }
 .cnpy-tagcolor-btn { display:grid; place-items:center; width:20px; height:20px; margin:-6px 0 -6px -6px; cursor:pointer; transition:background .12s ease; }
 .cnpy-tagcolor-btn:hover, .cnpy-tagcolor-btn:focus-visible, .cnpy-tagcolor-btn[aria-expanded="true"] { background:var(--hover); }
-.cnpy-tagcolor-box { position:absolute; top:calc(100% + 10px); left:-10px; z-index:30; padding:6px; background:var(--bg); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); animation:cnpy-pop .14s ease both; }
+.cnpy-tagcolor-btn[aria-expanded="true"] { background:var(--fill-active); }
+.cnpy-tagcolor-box { position:absolute; top:calc(100% + 10px); left:-10px; z-index:30; padding:6px; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); animation:cnpy-pop .14s ease both; }
 .cnpy-tagrow-name > .cnpy-tagmark { min-width:0; }
 /* One tag's page (web/src/tags.ts tagPageView): a hero, the type tabs, then a bento on a 12-column grid whose tiles
    say their own width (--span, and --md under a mid-width page); one column under an 820px page. The tag's own
@@ -6009,7 +6020,7 @@ a.hm-src:hover, button.hm-src:hover { border-color:var(--border-strong); color:v
 .cnpy-tagshead-more[aria-expanded="true"] { color:var(--fg); }
 /* "What is sent": a small popover under the link, over the page (a click outside or Escape closes it). */
 .cnpy-tagshead-pop { position:relative; display:inline-block; }
-.cnpy-tagshead-info { position:absolute; top:calc(100% + 8px); right:0; z-index:30; width:300px; max-width:calc(100 * var(--vw) - 32px); box-sizing:border-box; margin:0; padding:12px 14px; background:var(--bg); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); font-size:12.5px; line-height:1.55; color:var(--fg-70); text-align:left; transform-origin:top right; animation:cnpy-pop .14s ease both; }
+.cnpy-tagshead-info { position:absolute; top:calc(100% + 8px); right:0; z-index:30; width:300px; max-width:calc(100 * var(--vw) - 32px); box-sizing:border-box; margin:0; padding:12px 14px; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); font-size:12.5px; line-height:1.55; color:var(--fg-70); text-align:left; transform-origin:top right; animation:cnpy-pop .14s ease both; }
 @media (prefers-reduced-motion: reduce) { .cnpy-tagshead-info { animation:none; } }
 /* An agent's suggestion as a row of the list (web/src/tags.ts suggestionRow): not on the list yet, so not drawn
    like a tag — a HOLLOW square, the name muted, a "Suggested" mark. Approve is the row's action, in the accent. */
@@ -6029,10 +6040,10 @@ a.hm-src:hover, button.hm-src:hover { border-color:var(--border-strong); color:v
 /* A row's ⋯ menu (web/src/tags.ts rowMenu): Edit, Merge into…, Retire. Its radii are inline (the corners block). */
 .cnpy-tagmenu { position:relative; flex:none; }
 .cnpy-tagmenu-btn { display:grid; place-items:center; width:28px; height:28px; color:var(--fg-55); cursor:pointer; }
-.cnpy-tagmenu-btn[aria-expanded="true"] { background:var(--hover); color:var(--fg); }
+.cnpy-tagmenu-btn[aria-expanded="true"] { background:var(--fill-active); color:var(--fg); }
 .cnpy-tagmenu-btn:disabled { opacity:.45; cursor:default; }
 .cnpy-tagmenu-back { position:fixed; inset:0; z-index:29; }
-.cnpy-tagmenu-box { position:absolute; top:calc(100% + 6px); right:0; z-index:30; width:180px; padding:5px; background:var(--bg); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); animation:cnpy-pop .14s ease both; }
+.cnpy-tagmenu-box { position:absolute; top:calc(100% + 6px); right:0; z-index:30; width:180px; padding:5px; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:0 14px 38px rgba(0,0,0,.3); animation:cnpy-pop .14s ease both; }
 .cnpy-tagmenu-row { display:block; width:100%; padding:7px 10px; text-align:left; font-size:12.5px; font-weight:500; color:var(--fg-70); cursor:pointer; }
 .cnpy-tagmenu-row:hover, .cnpy-tagmenu-row:focus-visible { background:var(--hover); color:var(--fg); }
 .cnpy-tagmenu-row[data-danger] { color:var(--red); }

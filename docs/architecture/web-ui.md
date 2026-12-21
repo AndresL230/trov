@@ -702,7 +702,7 @@ because **the sidebar's structure is stable** (`web/src/sidebar.ts`): every labe
 sub-page list is ALWAYS emitted, and collapsed / open / active are attributes and classes that `trov.css`
 animates (`data-collapsed`, `.cnpy-sub[data-open]`, `.is-active`, `data-n="0"` hides a badge). Emitting a
 node conditionally there swaps it out from under its own animation — `test/render.sidebar.test.ts` pins the
-element tree across every state. `data-keep` marks a script-owned node (the collapsed-rail tooltip) the
+element tree across every state. The rail's ground is `--bg-sunken` (Contrast › Where each one goes). `data-keep` marks a script-owned node (the collapsed-rail tooltip) the
 patcher leaves alone. A sub-page list the app opened on entry folds again on leaving; one opened by hand
 sticks and is what persists (`trov.navOpen`). Only the **Library** owns a sub-page list (`NAV_GROUPS`): one row
 per live space (its 14px tile and name, from the `GET /spaces` read at boot), then "No spaces yet" with a hollow
@@ -1644,6 +1644,30 @@ regress silently:
   `--bg-sunken`). So on those two grounds a current or picked row is `--fill-active` with `--fg` / `--fg-70`
   text, never accent text on `--fill-selected`; and text on `--fill-active` is `--fg` or `--fg-70`, since the
   two quiet tiers drop under 4.5:1 on it.
+- **Where each one goes** (2026-12-21; a tone step, not a redesign: no page was restructured):
+  - *The sidebar* (`.cnpy-aside`) is `--bg-sunken`; its right hairline is `--border` at half strength, since the
+    tone step carries the separation. The current row is the white `--bg-raised` tile in light (as before) and
+    `--fill-active` in dark; hover is `--hover`. A count on the rail is `--fg-70` (it sits on its own fill over
+    the sunken ground) and the Imports count is the filled accent badge (`--accent-fg` on `--accent`).
+  - *Overlays* are `--bg-overlay` with `--border-strong`: `dropdown()`'s menu, the quick search and Home's
+    search drop, the org menu, the avatar / link / filter / tag / row menus, Ask's menus, pickers, hover card
+    and Cmd-J panel, the timeline and new-doc popovers, the Sync panel, every `confirmModal` and other
+    `.cnpy-cmodal-box` dialog, the artifact and prompt dialogs, the toast, the three tooltips (`.cnpy-tip`,
+    `.cnpy-mtip`, `.repo-tip`), a field's floating error, and the site's sign-in card and phone menu. In dark
+    that is a lighter panel with a stronger edge; in light it is white, as it was. NOT moved: drag ghosts (they
+    are the card being dragged), Ask's phone drawer, the landing's feature dialog (`.site-fx-panel`).
+  - *Wells* are `--bg-sunken`: fenced code (`.cnpy-md pre`, `.cnpy-code`, `.ask-pre`, the Guide's blocks), a
+    copyable command (`copyBox`), a file table's sticky head (`.art-ftable th`). Inline `code` keeps its tint.
+    The board's lanes have no ground of their own and were left alone; an artifact's preview well stays `--bg`
+    (Mermaid reads `--bg` as its canvas).
+  - *Fills*: `--hover` is only the pointer (and the keyboard's row in a menu, which is painted like hover on
+    purpose: `.cnpy-menurow.is-active`, `.cnpy-qs-row.is-sel`, `.ask-co-row.is-on`, `.hm-drop-i.is-active`).
+    A picked, current, pressed or open control is `--fill-active`: `segmented()`'s indicator, the current nav
+    row and Ask thread in dark, a selected Review card (`.cnpy-selbar`), Settings' current org, a picked colour
+    swatch, the rail search with a query, an open menu trigger (`[aria-expanded="true"]`, `.is-open`), a member
+    row being edited. Where a rule painted hover and open the same, the open state has its own line after it.
+    A state that was already the accent tint is `--fill-selected` (the accent `segmented()` option, a picked
+    icon / person / tag chip, the new-doc place).
 - **The light theme is warm** (the owner, 2026-12-21: both themes are one product; it was a cool blue-grey,
   `#f6f6f7` / `#16161a` / `rgba(20,20,30,…)`). Its ground, ink, text tiers and hairlines take the dark theme's
   hue (40°): `--bg` `#f8f6f2`, `--fg` `#1c1a16` (the dark `--bg`), `--fg-70` `#544f47`, `--fg-55` `#6f695e`,

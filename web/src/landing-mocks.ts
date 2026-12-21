@@ -66,7 +66,7 @@ const hbtn = (label: string, accent = false) =>
   `<span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:7px;font-size:11.5px;font-weight:600;white-space:nowrap;${accent ? "background:var(--accent);color:var(--accent-fg)" : "border:1px solid var(--border-strong);color:var(--fg-70)"}">${accent ? "+ " : ""}${label}</span>`;
 /** A pick-one switch (segmented.ts), drawn still. */
 const seg = (options: string[], on: number) =>
-  `<span style="display:inline-flex;border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px;font-size:11px;font-weight:500">${options.map((o, i) => `<span style="padding:3px 9px;border-radius:5px;white-space:nowrap;${i === on ? "background:var(--hover);color:var(--fg)" : "color:var(--fg-55)"}">${o}</span>`).join("")}</span>`;
+  `<span style="display:inline-flex;border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px;font-size:11px;font-weight:500">${options.map((o, i) => `<span style="padding:3px 9px;border-radius:5px;white-space:nowrap;${i === on ? "background:var(--fill-active);color:var(--fg)" : "color:var(--fg-55)"}">${o}</span>`).join("")}</span>`;
 /** One screen: its header line (the title and the screen's own controls), then its body. */
 function win(title: string, right: string, body: string, grow = true): string {
   return `<div class="fxm" style="border-radius:12px${grow ? "" : ";flex:none"}">

@@ -30,7 +30,7 @@ export const mcpStrong = (t: string) => `<strong style="font-weight:600;color:va
 /** A command with a small Copy icon in its corner, so the text keeps the box's full width —
  *  the MCP tile's install commands and the by-hand setup's `claude mcp add`. */
 export function copyBox(text: string, act: string, label: string): string {
-  return `<div style="position:relative;margin-top:7px;background:var(--hover);border:1px solid var(--border);border-radius:8px;padding:7px 36px 7px 11px">
+  return `<div style="position:relative;margin-top:7px;background:var(--bg-sunken);border:1px solid var(--border);border-radius:8px;padding:7px 36px 7px 11px">
         <pre style="margin:0;font-family:var(--code);font-size:11.5px;line-height:1.6;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere">${esc(text)}</pre>
         <button data-act="${act}" class="cnpy-copybtn" title="Copy" aria-label="${label}" style="position:absolute;top:5px;right:5px;${COPY_BTN_LOOK}">${COPY_GLYPH}</button>
       </div>`;
