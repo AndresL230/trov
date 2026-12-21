@@ -5854,7 +5854,7 @@ p.hm-status { margin:0; padding:0; }
 .hm-needs-a { padding:0; font-size:12px; font-weight:500; color:var(--fg-55); transition:color .12s ease; }
 .hm-needs-a:hover { color:var(--fg); text-decoration:underline; }
 /* Two lists now (Repositories, Roadmap): two columns at a laptop's width and up, one under each other on a phone. */
-.hm-page:not(.site-hm) .hm-cols { grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap:18px 40px; }
+.hm-page .hm-cols { grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap:18px 40px; }
 [data-phone="1"] .hm-need { grid-template-columns:16px minmax(0,1fr); }
 [data-phone="1"] .hm-need .hm-btn { grid-column:2; justify-self:start; }
 [data-phone="1"] .hm-need-title, [data-phone="1"] .hm-need-meta { white-space:normal; }

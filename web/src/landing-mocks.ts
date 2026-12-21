@@ -131,7 +131,7 @@ function reviewMock(): string {
       <div style="margin-top:8px">${meta}</div>
     </div>`;
   const list = `<div class="fxm-wide" style="width:244px;flex:none;border-right:1px solid var(--border);padding:14px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden">
-      <div style="font-size:12px;line-height:1.5;color:var(--fg-55)">Agent-produced changes waiting for a verdict.</div>
+      <div style="font-size:12px;line-height:1.5;color:var(--fg-55)">Everything that waits for a verdict from a person.</div>
       <div style="margin-bottom:4px">${seg(["All 2", "Imports 0", "Written by agents 2"], 0)}</div>
       ${qcard(WAITING.title, WAITING.summary, reviewMeta("MC", "Proposal", WAITING.where, "2h"), true)}
       ${qcard("Retry budget for webhook callers", "Three retries with backoff, then the delivery is dropped.", reviewMeta("LP", "Decision", `<span style="font-family:var(--label);font-size:11px">ADR-0012</span>`, "1d"))}
@@ -368,36 +368,28 @@ function roadmapMock(): string {
   return win("Roadmap", hbtn("New sprint", true), body);
 }
 
-// ── My Work: the four tiles ──────────────────────────────────────────────────
+// ── My Work: tickets, sessions, and the strip (Waiting in Review, Docs you own) ──────────────────────────────────────────────────
 function myworkMock(): string {
   const tileHead = (title: string, link: string, dot = false) => `<div style="display:flex;align-items:baseline;padding:12px 12px 0"><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">${dot ? DOT("accent", 6) : ""}${title}</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40);white-space:nowrap">${link} ${ARROW}</span></div>`;
   const sub = (html: string) => `<div style="padding:3px 12px 10px;font-size:11px;color:var(--fg-55)">${html}</div>`;
   const ticket = (prio: string, title: string, status: TicketStatus, sprint: string, due: string, c: string) => `<div style="display:flex;gap:10px;padding:8px 12px;border-top:1px solid var(--border)"><span style="width:38px;flex:none;font-size:11px;font-weight:${prio === "High" ? 600 : 500};color:var(--${prio === "High" ? "fg" : "fg-40"});padding-top:1px">${prio}</span><span style="min-width:0"><span style="display:block;font-size:12px;font-weight:600;line-height:1.35">${title}</span><span style="margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;color:var(--fg-55)">${ticketStatusIcon(status, 11, false)}${TICKET_STATUS_LABEL[status]}${SEP}${sprint}${SEP}<span style="color:var(--${c})">${due}</span></span></span></div>`;
-  const review = (title: string, kind: string, when: string, accept: string) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border)"><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="margin-top:3px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-55)">${kind}${SEP}${when}</span></span><span style="height:22px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;font-weight:500;color:var(--fg-70);display:inline-flex;align-items:center">Reject</span><span style="height:22px;padding:0 8px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:500;display:inline-flex;align-items:center">${accept}</span></div>`;
   const session = (title: string, when: string) => `<div style="display:flex;align-items:baseline;gap:10px;padding:8px 12px;border-top:1px solid var(--border)"><span style="flex:1;min-width:0;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
-  const pr = (title: string, ref: string, when: string, c: string) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--border)">${DOT(c, 6)}<span style="min-width:0;display:flex;align-items:baseline;gap:8px"><span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-family:var(--label);font-size:11px;color:var(--fg-40);flex:none">${ref}</span></span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
   const body = `<div class="fxm-mywork" style="padding:16px 16px 14px">
       <div style="font-size:20px;font-weight:600;letter-spacing:-0.015em">Good morning, Maya</div>
-      <div style="margin-top:3px;font-size:12px;color:var(--fg-55)">Thursday, October 9 · 2 tickets open, 2 to review, 1 handoff waiting</div>
+      <div style="margin-top:3px;font-size:12px;color:var(--fg-55)">Thursday, October 9 · 2 tickets open, 1 handoff waiting</div>
       <div class="fxm-tiles" style="margin-top:14px">
         <div style="${SURF};overflow:hidden">${tileHead("Tickets for you", "Queue")}${sub(`2 open · <span style="color:var(--amber)">1 due this week</span>`)}
           ${ticket("Normal", "Retry-After on 429 responses", "testing", "Hardening the public API", "due Oct 12", "amber")}
           ${ticket("High", "Digest de-dupe on Mondays", "in_progress", "Notifications and digests", "overdue Oct 3", "red")}
-        </div>
-        <div style="${SURF};overflow:hidden">${tileHead("Needs your review", "View all", true)}
-          <div style="display:flex;align-items:baseline;gap:8px;padding:2px 12px 10px"><span style="font-size:24px;font-weight:600;line-height:1.1">2</span><span style="font-size:11px;color:var(--fg-55)">1 to promote, 1 to ratify</span></div>
-          ${review("Deploy process", "Proposal", "2h", "Promote")}
-          ${review("ADR-0012 · Retry budget", "Decision", "1d", "Ratify")}
         </div>
         <div style="${SURF};overflow:hidden">${tileHead("Your sessions", "Feed")}${sub("1 handoff waiting for a fresh session")}
           ${session("Email digests de-duplicate on Mondays", "Oct 4")}
           ${session("Digest preferences moved to Settings", "Oct 1")}
           <div style="margin:8px 12px 12px;border:1px solid color-mix(in srgb, var(--blue) 40%, transparent);background:color-mix(in srgb, var(--blue) 7%, transparent);border-radius:7px;padding:8px 10px;display:flex;gap:8px;font-size:12px;line-height:1.45"><span style="margin-top:4px">${DOT("blue", 6)}</span><span><span style="${LBL};font-size:11px;color:var(--blue)">For you</span> Retry-After is wired, the tests aren't</span></div>
         </div>
-        <div class="fxm-wide" style="${SURF};overflow:hidden"><div style="display:flex;align-items:baseline;padding:12px 12px 0"><span style="font-size:13px;font-weight:600">Repo</span><span style="margin-left:8px;font-size:11px;color:var(--fg-40)">acme/api</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40)">Dashboard ${ARROW}</span></div>
-          <div style="padding:8px 12px 10px">${seg(["PRs", "CI", "Deploys"], 0)}</div>
-          ${pr("Retry-After on 429 responses", "#145", "2h", "green")}
-          ${pr("Digest de-dupe on Mondays", "#144", "1d", "amber")}
+        <div class="fxm-wide" style="${SURF};overflow:hidden;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr))">
+          <div style="padding:12px">${tileHead("Waiting in Review", "Review").replace("padding:12px 12px 0", "padding:0")}<div style="margin-top:6px;font-size:12px;color:var(--fg-55)">2 waiting for a verdict</div><div style="font-size:12px;color:var(--fg-40)">1 doc change · 1 decision</div></div>
+          <div style="padding:12px;border-left:1px solid var(--border)">${tileHead("Docs you own", "Library").replace("padding:12px 12px 0", "padding:0")}<div style="margin-top:6px;font-size:12px;color:var(--fg-55)">6 docs · <span style="color:var(--amber)">1 not updated in 30 days</span></div><div style="font-size:12px;color:var(--fg-40)">Deploy process</div></div>
         </div>
       </div>
     </div>`;

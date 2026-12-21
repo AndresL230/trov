@@ -448,7 +448,7 @@ export const TOUR_FACTS: Record<TourKey, readonly string[]> = {
   mywork: [
     "Your own page.",
     "Tickets for you: your open tickets, with their sprint and when it is due.",
-    "Needs your review: what agents staged, with Promote, Ratify and Reject right there.",
+    "Waiting in Review: how much waits for a verdict, one click from Review.",
     "It reads only what Trov has already captured, so it loads instantly.",
   ],
   handoffs: [
