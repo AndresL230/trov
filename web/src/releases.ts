@@ -137,7 +137,7 @@ export const RELEASES: Release[] = [
         "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
         "Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension (#246)",
         "Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` (#248)",
-        "Self-hosting: an operator listed in TROV_ADMINS can paste the optional keys (AI, email, GitHub App, a second sign-in) in Platform \u203a Instance (#248)",
+        "Self-hosting: an operator listed in TROV_ADMINS can paste the optional keys (AI, email, GitHub App, a second sign-in) in Platform \u203a Instance (#250)",
       ],
       changed: [
         "Design cleanup: a warm light theme, a quieter sidebar tone, and one scale for text sizes and spacing across the app and the site (#249)",
@@ -147,7 +147,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [245, 246, 247, 248, 249],
+    prs: [245, 246, 247, 248, 249, 250],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {
