@@ -19,6 +19,8 @@ import { registerPlanRoutes } from "../plans/routes";
 import { platformUsage, usageDays, USAGE_DEFAULT_DAYS } from "./usage";
 import { platformSandboxCosts } from "./sandbox-costs";
 import { SANDBOX_COSTS_ROUTE } from "@shared/sandbox-costs-core";
+import { INSTANCE_STATUS_ROUTE } from "@shared/instance-status-core";
+import { instanceStatusRoute } from "./instance-status";
 import { mailInvite, mailOrigin, welcomeFirstJoin } from "../orgs/mail";
 import { rateLimited } from "./limits";
 import type { AdminAssignment, PlatformOrgDetail, PlatformOrgRow } from "@shared/orgs";
@@ -198,3 +200,6 @@ platformApp.get("/usage", async (c) => c.json(await platformUsage(c.var.p, usage
 
 // ── sandbox costs (0091_sandbox_costs): what Daytona billed, from D1 only — ./sandbox-costs.ts ──
 platformApp.get(SANDBOX_COSTS_ROUTE, async (c) => c.json(await platformSandboxCosts(c.var.p, usageDays(c.req.query("days")))));
+
+// ── Platform › Instance: a self-hosted instance's setup, read from env only — ./instance-status.ts ──
+platformApp.get(INSTANCE_STATUS_ROUTE, instanceStatusRoute);

@@ -11,6 +11,7 @@
 //                   count of the open ones on the tab; one report at `#platform/support/<id>`.
 //   ADMINS        — the superadmins (grant / remove).
 //   AUDIT         — recent administration entries, filterable by org.
+//   INSTANCE      — platform-instance.ts: a self-hosted instance's setup, read-only (not shown on trov.dev).
 // The area exists only for a superadmin (`PlatState.superadmin`, read from GET /api/orgs);
 // a superadmin is NOT a member of the orgs listed and sees sizes and counts, never content.
 //
@@ -33,6 +34,7 @@ import { accountDeleteModal, orgDeleteModal, personDeleteSection, PERSON_DELETE_
 export const PLAT_ORG_DELETE_ID = "plat-org-delete-confirm";
 import { usageView, orgUsageBlock } from "./platform-usage";
 import { sandboxCostsView } from "./platform-sandboxes";
+import { instanceTab } from "./platform-instance";
 import { O_HEAD, tabLead, leadFlag, dangerLink, roleWord, YOU } from "./org-ui";
 import { emptyLayout, skRows, skRowsShape, skKey } from "./skeleton";
 // Plans and grants (shared/plans.ts): the Access tab, an org's Plan section, their dialogs.
@@ -54,7 +56,7 @@ import {
   platTabs, shownPlatTab, platformPageShell, adminError, cleanHandle,
   type PlatTab, type AdminKind, type AddOrgDraft, type PlatState,
 } from "./platform-core";
-const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", admins: "Admins", audit: "Audit" };
+const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", admins: "Admins", audit: "Audit", instance: "Instance" };
 
 
 /** What naming an admin did, said plainly. `another` = an org that already had an owner. */
@@ -333,6 +335,7 @@ export function platformView(p: PlatState, me: string | null = null, dd: Dropdow
     : tab === "access" ? accessTab(p.access)
     : tab === "support" ? supportTab(p.support, dd)
     : tab === "audit" ? auditTab(p)
+    : tab === "instance" ? instanceTab({ status: p.instance.status, data: p.instance.data })
     : orgsTab(p);
   return `<div class="plat" data-screen-label="Platform" style="${FRAME}">
     ${platformTabBar(p.tab, p.support.open)}

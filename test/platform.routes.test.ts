@@ -32,6 +32,7 @@ const ROUTES: [method: string, path: string, body?: unknown][] = [
   ["GET", "/api/platform/support/1"],
   ["POST", "/api/platform/support/1/resolve"],
   ["POST", "/api/platform/support/1/reopen"],
+  ["GET", "/api/platform/instance"],
   ["GET", "/api/platform/no-such-route"],
 ];
 

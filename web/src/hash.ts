@@ -37,8 +37,8 @@
 //   #releases         → Help › What's new: the grid of releases
 //   #releases/<v>     → one release's notes (<v> = "0.14" or "unreleased"); #releases/<v>/patches
 //                       its patch notes. The legacy #releases/patches opens the newest release's.
-//   #platform         → Platform (superadmin) › Organizations; #platform/usage, /support, /admins, /audit
-//                       its other tabs; #platform/orgs/<slug> one organization;
+//   #platform         → Platform (superadmin) › Organizations; #platform/usage, /support, /admins, /audit,
+//                       /instance (self-hosted only) its other tabs; #platform/orgs/<slug> one organization;
 //                       #platform/support/<id> one support report (in the Support tab)
 //   #org              → Org settings › Integrations; #org/repos, #org/environments, #org/hosting,
 //                       #org/members, #org/tags, #org/notifications and #org/general its other tabs;

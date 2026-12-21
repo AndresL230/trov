@@ -5,7 +5,7 @@
 
 import {
   listPlatformOrgs, getPlatformOrg, createPlatformOrg, assignPlatformOrgAdmin, setPlatformOrgSuspended,
-  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts,
+  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts, getPlatformInstance,
   getPlatformOrgDeletion, deletePlatformOrg, getPlatformPersonDeletion, deletePlatformPerson,
   Unauthorized, ApiError,
 } from "./api";
@@ -107,6 +107,13 @@ export function createPlatform(h: PlatformHost) {
     getPlatformSandboxCosts(p.sandboxCostDays).then((c) => { if (my !== sbxSeq) return; s().sandboxCosts = { status: "ok", data: c }; h.rerender(); })
       .catch((e) => { if (readFailed(e) || my !== sbxSeq) return; s().sandboxCosts = { status: "error", data: null }; h.rerender(); });
   }
+  /** Platform › Instance (self-hosted only): env read on the server, so a refresh is cheap and always fresh. */
+  function loadInstance(): void {
+    const p = s();
+    p.instance = { status: p.instance.status === "ok" ? "ok" : "loading", data: p.instance.data };
+    getPlatformInstance().then((d) => { s().instance = { status: "ok", data: d }; h.rerender(); })
+      .catch((e) => { if (readFailed(e)) return; s().instance = { status: "error", data: s().instance.data }; h.rerender(); });
+  }
   function loadAdmins(): void {
     const p = s();
     p.admins = { status: p.admins.status === "ok" ? "ok" : "loading", data: p.admins.data };
@@ -134,6 +141,7 @@ export function createPlatform(h: PlatformHost) {
       else if (p.tab === "usage") loadUsage(true);
       else if (p.tab === "sandboxes") loadSandboxCosts(true);
       else if (p.tab === "admins") loadAdmins();
+      else if (p.tab === "instance") loadInstance();
       else if (p.tab === "access") access.load();
       else if (p.tab === "support") support.load();
       else if (p.tab === "audit") { loadAudit(true); if (p.orgs.status === "idle") loadOrgs(); }
