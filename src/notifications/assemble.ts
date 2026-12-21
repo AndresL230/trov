@@ -339,6 +339,15 @@ export function subjectOf(sections: readonly Section[], window: Window, timeZone
   return sections.find((s) => s.subject)?.subject ?? DAILY_SUBJECT_FALLBACK;
 }
 
+/** An anchor whose href hangs off APP_BASE_TOKEN, as its words alone. */
+const unlinkAppAnchors = (html: string): string =>
+  html.replace(new RegExp(`<a\\b[^>]*href="${APP_BASE_TOKEN.replace(/[{}]/g, "\\$&")}[^"]*"[^>]*>([\\s\\S]*?)</a>`, "g"), "$1");
+
+/** The plain text's app links (` <{{trov-app}}/#…>`, or a bare `{{trov-app}}/#…`), gone. */
+const unlinkAppText = (text: string): string =>
+  text.split(` <${APP_BASE_TOKEN}`).map((part, i) => (i === 0 ? part : part.replace(/^[^>]*>/, ""))).join("")
+    .split(APP_BASE_TOKEN).map((part, i) => (i === 0 ? part : part.replace(/^\S*/, ""))).join("");
+
 export function assembleMessage(opts: {
   sections: Section[];
   window: Window;
@@ -348,8 +357,14 @@ export function assembleMessage(opts: {
   appBase?: string;
   login: string;
   unsubscribeUrl: string;
+  /** No absolute origin is known (src/notifications/run.ts `noLinks`): no "Open" buttons, no linked lines, no
+   *  in-section links and no Unsubscribe link; the text says where to change mail settings instead. */
+  noLinks?: boolean;
 }): AssembledMessage {
-  const { sections, window, timeZone, origin, login, unsubscribeUrl } = opts;
+  const { sections: given, window, timeZone, origin, login, unsubscribeUrl } = opts;
+  const bare = opts.noLinks === true;
+  // In-section links hang off APP_BASE_TOKEN: with no origin, each anchor keeps its words and loses its href.
+  const sections = bare ? given.map((s) => ({ ...s, html: unlinkAppAnchors(s.html), text: unlinkAppText(s.text) })) : given;
   const subject = subjectOf(sections, window, timeZone);
   const range = dateRange(window, timeZone);
   const base = opts.appBase ?? origin;
@@ -371,7 +386,7 @@ export function assembleMessage(opts: {
       `<tr><td data-section="block" style="padding:${SP.l}px 28px ${SP.l}px 28px;${i === 0 ? "" : `border-top:1px solid ${C.border};`}">` +
       `<div style="${heading}">${escapeHtml(s.heading)}</div>` +
       s.html +
-      `<div style="padding-top:${SP.m}px;"><a href="${escapeHtml(link(s))}" style="${button}">Open ${escapeHtml(label(s))} &rarr;</a></div>` +
+      (bare ? "" : `<div style="padding-top:${SP.m}px;"><a href="${escapeHtml(link(s))}" style="${button}">Open ${escapeHtml(label(s))} &rarr;</a></div>`) +
       `</td></tr>`
   );
   if (lines.length) {
@@ -379,7 +394,9 @@ export function assembleMessage(opts: {
       `<tr><td data-section="lines" style="padding:${SP.m}px 28px ${SP.m}px 28px;${blocks.length ? `border-top:1px solid ${C.border};` : ""}">` +
       lines.map((s) =>
         `<div data-line style="${SANS}font-size:13px;line-height:20px;color:${C.fg70};padding:${SP.xs}px 0;">` +
-        `<a href="${escapeHtml(link(s))}" style="color:${C.fg70};text-decoration:none;"><span style="font-weight:600;color:${C.fg};">${escapeHtml(s.heading)}:</span> ${s.html} <span style="color:${C.accentText};">&rarr;</span></a></div>`).join("") +
+        (bare
+          ? `<span style="font-weight:600;color:${C.fg};">${escapeHtml(s.heading)}:</span> ${s.html}</div>`
+          : `<a href="${escapeHtml(link(s))}" style="color:${C.fg70};text-decoration:none;"><span style="font-weight:600;color:${C.fg};">${escapeHtml(s.heading)}:</span> ${s.html} <span style="color:${C.accentText};">&rarr;</span></a></div>`)).join("") +
       `</td></tr>`
     );
   }
@@ -397,7 +414,9 @@ export function assembleMessage(opts: {
     rows.join("") +
     `<tr><td style="padding:${SP.l}px 28px ${SP.l}px 28px;border-top:1px solid ${C.border};${SANS}font-size:12px;line-height:20px;color:${C.fg40};">` +
     footnotes.map((f) => `<div data-footnote style="padding-bottom:${SP.xs}px;">${escapeHtml(f)}</div>`).join("") +
-    `You're getting the ${window.cadence} Trov digest for ${escapeHtml(login)}. <a href="${escapeHtml(unsubscribeUrl)}" style="color:${C.fg40};text-decoration:underline;text-underline-offset:2px;">Unsubscribe</a><br>` +
+    (bare
+      ? `You're getting the ${window.cadence} Trov digest for ${escapeHtml(login)}. To stop it, turn it off in Trov, Settings.<br>`
+      : `You're getting the ${window.cadence} Trov digest for ${escapeHtml(login)}. <a href="${escapeHtml(unsubscribeUrl)}" style="color:${C.fg40};text-decoration:underline;text-underline-offset:2px;">Unsubscribe</a><br>`) +
     `Sent by Trov &middot; ${escapeHtml(host)}</td></tr>` +
     EMAIL_CARD_CLOSE + `</td></tr></table></body></html>`
   ).split(APP_BASE_TOKEN).join(escapeHtml(base));
@@ -412,15 +431,14 @@ export function assembleMessage(opts: {
       "",
       s.text,
       "",
-      `  -> ${label(s)}: ${link(s)}`,
-      "",
+      ...(bare ? [] : [`  -> ${label(s)}: ${link(s)}`, ""]),
     ]),
-    ...lines.map((s) => `${s.text} -> ${link(s)}`),
+    ...lines.map((s) => (bare ? s.text : `${s.text} -> ${link(s)}`)),
     ...(lines.length ? [""] : []),
     "-".repeat(title.length),
     ...footnotes,
     `You're getting the ${window.cadence} Trov digest for ${login}.`,
-    `Unsubscribe: ${unsubscribeUrl}`,
+    bare ? "To stop it, turn it off in Trov, Settings." : `Unsubscribe: ${unsubscribeUrl}`,
     `Sent by Trov — ${host}`,
     "",
   ].join("\n").split(APP_BASE_TOKEN).join(base);

@@ -86,6 +86,7 @@ describe("signed out", () => {
     const html = render({ ...initialState(), authStep: "signupDenied" });
     expect(html).toContain("data-signup-denied");
     expect(html).toContain("only lets in people its operator allows");
+    expect(html).toContain("the email address or GitHub account the invitation names");
     expect(html).toContain("mailto:ops@example.com");
   });
 });

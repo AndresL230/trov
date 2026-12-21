@@ -8,7 +8,8 @@
 //      there is no default;
 //   2. asks for what it was not given: the instance name (the Worker; the D1 database and the R2 bucket are named
 //      after it), the public origin (blank: the workers.dev address the first deploy prints), the sign-in
-//      provider(s), the first admin, who may sign up. trov.dev's own names (RESERVED) are refused outright;
+//      provider(s), the first admin (a GitHub login is looked up on GitHub's public API and stored as
+//      `github:<id>`, which cannot change hands), who may sign up. trov.dev's own names (RESERVED) are refused outright;
 //   3. writes wrangler.self-host.toml from wrangler.example.toml (or edits the one already there, keeping the
 //      operator's own changes);
 //   4. looks before it touches anything: does the database exist, the bucket, the Worker, and (for a Worker that
@@ -71,9 +72,10 @@ Options:
                              (default: ${DEFAULT_INSTANCE}). trov.dev's own names are refused.
   --origin <url>             Public origin, e.g. https://trov.example.com. Omit to use the workers.dev address.
   --sign-in <github|google|both>   Sign-in provider(s) (default: github)
-  --admin <who>              First instance admin: a GitHub handle or an email address (comma-separate several)
+  --admin <who>              First instance admin: a GitHub login, an email address, github:<id> or google:<sub>
+                             (comma-separate several). A login is looked up on GitHub and stored as github:<id>
   --signup-allow <list>      Who may create an account: @example.com and/or github-org:<org>, comma-separated
-                             (default: anyone; invited people are always let in)
+                             (default: anyone; someone invited in the last TROV_INVITE_MAX_AGE_DAYS, 14, is let in)
   --account-id <id>          Cloudflare account. Required with --yes when your login has several.
   --db-name <name>           D1 database name (default: the instance name)
   --bucket <name>            R2 bucket name (default: <instance name>-artifacts)
@@ -135,6 +137,7 @@ export function parseArgs(argv) {
   errors.push(...reservedNameErrors({ name: opts.name, dbName: opts.dbName, bucket: opts.bucket }));
   if (opts.location !== undefined && !LOCATIONS.includes(opts.location)) errors.push(`--location must be one of ${LOCATIONS.join(", ")}`);
   if (opts.sourceRepo !== undefined && !/^https:\/\/\S+$/.test(opts.sourceRepo)) errors.push("--source-repo must be an https URL");
+  if (opts.admin !== undefined && !isAdminList(opts.admin)) errors.push(`--admin takes email addresses, GitHub logins, github:<id> or google:<sub>, comma-separated (got "${opts.admin}")`);
   if (opts.signupAllow !== undefined && !isSignupAllow(opts.signupAllow)) errors.push(`--signup-allow takes @example.com and github-org:<org> entries (got "${opts.signupAllow}")`);
   return { command, opts, errors };
 }
@@ -142,6 +145,52 @@ export function parseArgs(argv) {
 /** TROV_SIGNUP_ALLOW (src/auth/signup.ts): blank, or `@domain` and `github-org:<org>` entries. */
 export const isSignupAllow = (s) => String(s).split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
   .every((e) => /^@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e) || /^github-org:[a-z0-9](?:[a-z0-9-]{0,38})$/.test(e));
+
+// TROV_ADMINS (src/auth/admins.ts) matches only identities that cannot change hands: `github:<numeric id>`,
+// `google:<sub>`, or a provider-verified email. The Worker ignores a bare GitHub login (someone else could register or
+// rename into it), so setup turns each login it is given into `github:<id>` by asking GitHub's public API, once, here.
+const ADMIN_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ADMIN_ID = /^(?:github:[1-9][0-9]{0,19}|google:[A-Za-z0-9_-]{1,255})$/i;
+const ADMIN_LOGIN = /^@?[a-z0-9](?:[a-z0-9-]{0,38})$/i;
+const adminEntries = (s) => String(s).split(",").map((e) => e.trim()).filter(Boolean);
+/** A GitHub login in a TROV_ADMINS entry (a leading `@` dropped), or null when the entry is not one. */
+export const adminLogin = (e) => (!ADMIN_EMAIL.test(e) && !ADMIN_ID.test(e) && ADMIN_LOGIN.test(e) ? e.replace(/^@/, "") : null);
+/** Blank, or entries that are each an email, `github:<id>`, `google:<sub>` or a GitHub login (which setup converts). */
+export const isAdminList = (s) => adminEntries(s).every((e) => ADMIN_EMAIL.test(e) || ADMIN_ID.test(e) || ADMIN_LOGIN.test(e));
+
+/**
+ * TROV_ADMINS with every GitHub login replaced by `github:<numeric id>` (GET https://api.github.com/users/<login>, no
+ * token: public data). Emails, `github:` and `google:` entries are kept as written. `errors` names each entry that
+ * could not be resolved (no such user, an organization, GitHub unreachable); `resolved` lists what was converted.
+ */
+export async function resolveAdmins(raw, fetchImpl) {
+  const out = [];
+  const resolved = [];
+  const errors = [];
+  for (const e of adminEntries(raw)) {
+    const login = adminLogin(e);
+    if (!login) {
+      if (ADMIN_EMAIL.test(e) || ADMIN_ID.test(e)) out.push(e);
+      else errors.push(`"${e}" is not an email address, github:<id>, google:<sub> or a GitHub login`);
+      continue;
+    }
+    let res;
+    try {
+      res = await fetchImpl(`https://api.github.com/users/${encodeURIComponent(login)}`, { headers: { accept: "application/vnd.github+json", "user-agent": "trov-setup" } });
+    } catch (err) {
+      errors.push(`could not reach GitHub to look up ${login} (${err instanceof Error ? err.message : String(err)})`);
+      continue;
+    }
+    if (res.status === 404) { errors.push(`GitHub has no user called ${login}`); continue; }
+    if (!res.ok) { errors.push(`GitHub answered ${res.status} when looking up ${login}`); continue; }
+    const u = await res.json().catch(() => null);
+    if (!u || (typeof u.id !== "number" && typeof u.id !== "string") || !/^[1-9][0-9]*$/.test(String(u.id))) { errors.push(`GitHub gave no account id for ${login}`); continue; }
+    if (u.type && u.type !== "User") { errors.push(`${login} is a GitHub ${String(u.type).toLowerCase()}, not a person`); continue; }
+    out.push(`github:${u.id}`);
+    resolved.push({ login: typeof u.login === "string" ? u.login : login, id: String(u.id) });
+  }
+  return { value: out.join(","), resolved, errors };
+}
 
 export const isWorkerName = (s) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s);
 
@@ -334,6 +383,24 @@ export const callbackUrls = (origin) => ({
 
 export class SetupError extends Error {}
 
+/** The first admin(s), as TROV_ADMINS will hold them: asked (again, after a lookup fails) in an interactive run,
+ *  else from --admin or the config; every GitHub login converted to `github:<id>`. A lookup that fails with nothing
+ *  to ask stops setup before anything is created. */
+async function askAdmins(given, prior, { interactive, ask, log, fetchImpl }) {
+  let raw = given ?? (await ask("Your GitHub login or email address (becomes the instance admin)", prior));
+  for (;;) {
+    if (!raw) return "";
+    const bad = isAdminList(raw) ? null : `"${raw}" is not a list of email addresses, GitHub logins, github:<id> or google:<sub>`;
+    const r = bad ? { value: "", resolved: [], errors: [bad] } : await resolveAdmins(raw, fetchImpl ?? fetch);
+    for (const { login, id } of r.resolved) log(`GitHub login ${login} is account ${id}: TROV_ADMINS gets github:${id} (a login can change hands; the id cannot).`);
+    if (!r.errors.length) return r.value;
+    const why = r.errors.join("\n");
+    if (given !== undefined || !interactive) throw new SetupError(`TROV_ADMINS: ${why}\nGive an email address or github:<id> instead (GET https://api.github.com/users/<login> shows the id). Nothing was created or deployed.`);
+    log(why);
+    raw = await ask("Your GitHub login or email address (becomes the instance admin)", "");
+  }
+}
+
 /**
  * deps:
  *   wrangler(args, { input?, env? }) → Promise<{ code, stdout, stderr }>   runs `wrangler <args>`
@@ -342,6 +409,7 @@ export class SetupError extends Error {}
  *   readFile(path) → string | null, writeFile(path, text, { mode? }), removeFile(path), exists(path) → boolean
  *   random(bytes, "hex" | "base64") → string
  *   env: Record<string, string | undefined>     the caller's environment (GITHUB_CLIENT_SECRET, …)
+ *   fetch(url, init) → Promise<Response>        GitHub's public API only: a TROV_ADMINS login → its account id
  *   log(line)
  */
 export async function runSetup(opts, deps) {
@@ -396,7 +464,7 @@ export async function runSetup(opts, deps) {
     origin = origin ? normalizeOrigin(origin) : "";
   }
   const providers = opts.signIn ? parseProviders(opts.signIn) : parseProviders(await askValid(ask, "Sign-in with github, google or both", "github", (s) => parseProviders(s) !== null, "github, google or both", log));
-  const admins = opts.admin ?? (await ask("Your GitHub handle or email address (becomes the instance admin)", was("TROV_ADMINS") ?? ""));
+  const admins = await askAdmins(opts.admin, was("TROV_ADMINS") ?? "", { interactive, ask, log, fetchImpl: deps.fetch });
   if (!admins) log("No admin given: nobody will reach Platform until you set TROV_ADMINS in the config and deploy again.");
   const signupAllow = opts.signupAllow ?? (existing ? undefined : await askValid(ask, "Who may create an account? @example.com and/or github-org:<org>, comma-separated (blank: anyone who can reach it)", "", isSignupAllow, "entries like @example.com or github-org:acme", log, true));
   // The database and bucket follow the instance name; a config that already names this instance keeps its own.
@@ -587,9 +655,25 @@ export async function runSetup(opts, deps) {
   return { origin, databaseId, createdDb, generated: Object.keys(secrets), oauthSet: Object.keys(oauth), todo };
 }
 
+/** A config from before TROV_ADMINS refused logins: convert them (written back, logged). A failed lookup changes
+ *  nothing and does not stop the upgrade: the Worker ignores that entry and logs it. */
+async function upgradeAdmins(toml, deps) {
+  const raw = readTomlString(toml, "TROV_ADMINS") ?? "";
+  if (!adminEntries(raw).some((e) => adminLogin(e))) return toml;
+  const r = await resolveAdmins(raw, deps.fetch ?? fetch);
+  if (r.errors.length) {
+    deps.log(`TROV_ADMINS still lists a GitHub login, which the Worker ignores:\n${r.errors.join("\n")}\nReplace it with an email address or github:<id> in ${SELF_HOST_TOML}.`);
+    return toml;
+  }
+  for (const { login, id } of r.resolved) deps.log(`TROV_ADMINS: GitHub login ${login} is now github:${id}.`);
+  const next = setTomlString(toml, "TROV_ADMINS", r.value);
+  deps.writeFile(SELF_HOST_TOML, next);
+  return next;
+}
+
 /** `upgrade`: new migrations, a fresh web build, a deploy. Never touches a secret. */
 export async function runUpgrade(opts, deps) {
-  const toml = deps.readFile(SELF_HOST_TOML);
+  let toml = deps.readFile(SELF_HOST_TOML);
   if (!toml) throw new SetupError(`${SELF_HOST_TOML} is missing. Run \`pnpm run setup\` first.`);
   const refused = reservedNameErrors({
     name: /^name\s*=\s*"([^"]+)"/m.exec(toml)?.[1], dbName: readTomlString(toml, "database_name") ?? undefined, bucket: readTomlString(toml, "bucket_name") ?? undefined,
@@ -605,6 +689,7 @@ export async function runUpgrade(opts, deps) {
   const names = listed.code === 0 ? parseSecretNames(listed.stdout) : null;
   if (!names) throw new SetupError(`Could not read the Worker's secret list (to know which sign-in providers are set), so nothing was migrated or deployed. Check it with \`pnpm exec wrangler secret list -c ${SELF_HOST_TOML}\`:\n${(listed.stderr || listed.stdout || "(nothing)").trim()}`);
   const have = new Set(names);
+  toml = await upgradeAdmins(toml, deps);
   deps.log("Applying new database migrations…");
   const m = await wrangler(["d1", "migrations", "apply", "DB", "--remote", ...c], { env: { CI: "true" } });
   if (m.code !== 0) throw new SetupError(`Applying the migrations failed:\n${(m.stderr || m.stdout).trim()}`);

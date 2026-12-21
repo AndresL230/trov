@@ -99,6 +99,8 @@ export const RESET_STATEMENTS = [
   // (test/numbers.per-org.test.ts) or files into the second org.
   "DELETE FROM sqlite_sequence WHERE name IN ('tickets', 'handoffs', 'agent_links')",
   "DELETE FROM platform_admins",
+  // Instance keys (0096_instance_keys): a self-hosted instance's saved Worker keys, a platform table, no FK in or out.
+  "DELETE FROM instance_keys",
   "UPDATE cron_cursor SET last_key = ''",
   // Tickets (0024) first: the ticket_* children reference tickets, and tickets
   // references persons(handle) (and, from 0025, sprints(id)) — so the whole tree

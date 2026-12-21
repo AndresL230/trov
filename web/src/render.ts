@@ -20,6 +20,7 @@ import { initialOnboard, onboardView, personChip, personLink, personAvatarLink, 
 import { skipLink } from "./site-chrome";
 import { LEGAL_LINKS, NOTICES_PATH, SOURCE_PATH, consentHtml } from "@shared/legal-core";
 import { contactAddress, getInstanceConfig, hasSandboxes, isSelfHosted, showsLegalPages, signInProviders } from "./instance";
+import { firstRunGuide } from "@shared/first-run-core";
 import { personCardModal } from "./profile";
 import { AVATAR_TYPES } from "@shared/people";
 import type { DashboardData, MyWorkTicket } from "@shared/dashboard";
@@ -1017,6 +1018,8 @@ const AUTH_GOOGLE = `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden
  *  terms (this instance's operator is not TrovLabs), and the source link AGPL-3.0 asks for. */
 export function selfHostedSignInCard(): string {
   const cfg = getInstanceConfig();
+  // No provider has both halves of its client: the steps to add one, not buttons that lead nowhere.
+  if (!cfg.signIn.github && !cfg.signIn.google) return firstRunCard();
   const providers = signInProviders();
   const btn = (p: "github" | "google", first: boolean): string => p === "github"
     ? `<button data-act="signIn" data-signin-provider="github" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:13.5px;font-weight:600">${AUTH_GH}Continue with GitHub</button>`
@@ -1038,6 +1041,32 @@ export function selfHostedSignInCard(): string {
   </div>`;
 }
 
+/** Signed out on someone's own instance that has no sign-in provider yet (shared/first-run-core.ts, the same steps
+ *  the Worker's first-run page shows at `/`): the callback URLs for this address, the secrets to set and how. The app
+ *  knows only which providers work (`GET /api/instance`), so this names no other secret. */
+export function firstRunCard(): string {
+  const cfg = getInstanceConfig();
+  const g = firstRunGuide({ origin: cfg.publicOrigin, sourceRepo: cfg.sourceRepo, noSignIn: true, required: [], recommended: [] });
+  const code = "font-family:var(--code);font-size:12px;color:var(--fg);overflow-wrap:anywhere";
+  const providers = g.providers.map((p) => `<li style="margin-top:8px"><span style="font-weight:600;color:var(--fg)">${esc(p.name)}</span>: create an OAuth client at <a href="${attr(p.createUrl)}" target="_blank" rel="noopener" style="color:var(--fg-70)">${esc(p.createUrl.replace(/^https:\/\//, ""))}</a> with this ${esc(p.callbackLabel.toLowerCase())}: <span data-callback="${attr(p.provider)}" style="${code}">${esc(p.callbackUrl)}</span></li>`).join("");
+  return `<div style="width:520px;max-width:100%" data-first-run>
+    <div${surface("padding:30px;display:flex;flex-direction:column;gap:16px;text-align:left", { cls: "cnpy-authcard" })}>
+      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(24)}<span style="font-size:19px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div>
+        <h1 style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">${esc(g.title)}</h1>
+        <p style="margin:8px 0 0;font-size:13.5px;color:var(--fg-55);line-height:1.55">${esc(g.intro)}</p>
+      </div>
+      <div style="font-size:13px;color:var(--fg-55);line-height:1.55">
+        <div style="font-weight:600;color:var(--fg-70)">A sign-in provider (one is enough)</div>
+        <ol style="margin:0;padding-left:20px">${providers}</ol>
+      </div>
+      <pre style="margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;overflow-x:auto;font-family:var(--code);font-size:12px;line-height:1.6;color:var(--fg)">${g.commands.map(esc).join("\n")}</pre>
+      <p style="margin:0;font-size:12.5px;color:var(--fg-55);line-height:1.55">${esc(g.dashboard)} Step by step: <a href="${attr(g.docsUrl)}" target="_blank" rel="noopener" style="color:var(--fg-70)">SELF_HOSTING.md, First run</a>.</p>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-40)"><a href="${SOURCE_PATH}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">Source code (AGPL-3.0)</a></p>
+    </div>
+  </div>`;
+}
+
 /** A new person this instance does not let in (TROV_SIGNUP_ALLOW; the Worker sends `/?denied=signup`). */
 function signupDeniedCard(): string {
   const contact = contactAddress();
@@ -1046,7 +1075,7 @@ function signupDeniedCard(): string {
       ${DENIED_SEAL}
       <div>
         <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">This instance isn't open to new accounts.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. Ask them for an invitation${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. If you were invited, sign in with the email address or GitHub account the invitation names. An older invitation may no longer count, so ask for a new one${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
       </div>
       <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
     </div>
@@ -1057,10 +1086,11 @@ const DENIED_SEAL = `<div class="cnpy-seal" style="width:52px;height:52px;border
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
       </div>`;
 
-/** Where people write: trov.dev's address, or the instance's (instance.ts `contactEmail`). */
-const contactLink = (): string => {
-  const to = getInstanceConfig().contactEmail;
-  return `<a href="mailto:${attr(to)}" style="color:var(--fg-70)">${esc(to)}</a>`;
+/** Where people write, as a sentence's tail after "or": a mailto link to trov.dev's address or the instance's
+ *  (instance.ts `contactAddress`), or, on an instance that named no address, its operator in words. */
+const contactTail = (): string => {
+  const to = contactAddress();
+  return to ? `write to <a href="mailto:${attr(to)}" style="color:var(--fg-70)">${esc(to)}</a>` : "ask whoever runs this Trov";
 };
 
 /** A GitHub sign-in that was refused. Any GitHub account can sign in, so this is the one case left:
@@ -1072,7 +1102,7 @@ function nonmemberCard(): string {
       ${DENIED_SEAL}
       <div>
         <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">That GitHub account couldn't sign in.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to ${contactLink()}.</div>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or ${contactTail()}.</div>
       </div>
       <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
     </div>
@@ -1107,7 +1137,7 @@ function unverifiedCard(email: string | null): string {
 export function bootFailedCard(step: "unreachable" | "failed"): string {
   const [title, body] = step === "unreachable"
     ? ["Trov couldn't be reached.", "Nothing answered just now, so Trov can't tell whether you're signed in. Check your connection and try again."]
-    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, write to ${contactLink()}.`];
+    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, ${contactTail()}.`];
   return `<div style="width:400px;max-width:100%" role="alert" data-boot-failed="${step}">
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>

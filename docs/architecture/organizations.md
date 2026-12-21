@@ -9,12 +9,15 @@ each step is named in brackets; the rules those modules obey are in `data-layer.
 | | Scope | Becomes one by |
 |---|---|---|
 | **Superadmin** | the platform: the list of organizations, who owns each, suspension, usage, the audit trail | a row in `platform_admins` (0042_organizations seeds andres); another superadmin adds more in Platform › Admins & limits |
+| **Operator** (self-hosted only) | a superadmin who may also change the instance's keys (§6d, §7): power over every organization's mail, GitHub App and sign-in | being matched by `TROV_ADMINS` in the Worker's config; Platform › Admins alone never makes one |
 | **Owner** | one organization, everything in it | creating a Free organization (§1d) or one with a grant (§1b), signing up (their Sample workspace, §1e), accepting a superadmin's owner invitation, or being made one by another owner |
 | **Admin** | one organization, everything but owners and the encryption key | an invitation "as admin", or a role change by an admin or owner |
 | **Member** | one organization: reads and the everyday writes | an invitation "as member" |
 
 A person is one account (GitHub or Google sign-in) and may belong to any number of organizations, with a
-different role in each. Being a superadmin is **not** a membership: it grants nothing inside an organization.
+different role in each. Being a superadmin is **not** a membership: it grants nothing inside an organization. An
+operator's key changes are the exception that reaches into every organization without one (§7), which is why only
+the Worker's own config grants it.
 
 ## 1. The superadmin adds an organization and names its admin
 
@@ -171,7 +174,11 @@ organization lands on the **org picker**, which lists their invitations; **Accep
 [`POST /api/invites/:id/accept`]. The invitation is read again IN the statement that adds the member: one
 revoked, answered elsewhere, or whose organization was suspended since the picker showed it adds nobody and
 writes no stamp or audit row (404 `not_found`; a suspended org's invitation stays pending for when it is lifted).
-Pending invitations do not expire (each holds a seat until it is answered or revoked).
+Pending invitations do not expire (each holds a seat until it is answered or revoked). The one place an
+invitation's age matters is a self-hosted instance's sign-up allowlist: with `TROV_SIGNUP_ALLOW` set, an invitation
+lets a NEW person create an account only while it is younger than `TROV_INVITE_MAX_AGE_DAYS` (default 14) and its
+org is working and not a Sample workspace (`auth-identity-people.md` › Who may sign up); someone who already has an
+account accepts it as above, whatever its age.
 
 ### The guided setup (`#welcome`)
 
@@ -473,6 +480,75 @@ verified and which is labelled so). **Resolve** takes it off the open list; **Re
 back. A report holds what its reporter wrote plus the screen, the organization's slug, the app version and
 the browser — nothing read from the organization. All of it: `support.md`.
 
+## 6c. Instance (self-hosted only)
+
+Platform › **Instance** [`web/src/platform-instance.ts`, `GET /api/platform/instance`,
+`src/platform/instance-status.ts`, `shared/instance-status-core.ts`]: a read-only view of a self-hosted
+instance's setup. The tab is listed only when `GET /api/instance` says `selfHosted` (`platTabs`), last; a
+`#platform/instance` link elsewhere opens Organizations. The route sits behind the Platform gate like every
+other (cookie, superadmin, no Authorization header, 404 to anyone else) and answers 404 too when the deployment is
+not self-hosted, so trov.dev's Platform is unchanged. It reads the Env only, no D1 and no network: on a self-hosted
+instance that is the Env `withInstanceKeys` merged at the Worker's entry, so a key saved under Keys (6d) reads as
+present there too.
+
+It shows the public origin and where it came from, the sign-in providers, the sign-up policy with the
+`TROV_SIGNUP_ALLOW` entries, the `TROV_ADMINS` entries and their count, the mail mode and sending address and
+whether `RESEND_API_KEY` is present, where support mail goes, whether the AI key, the GitHub App and the
+`SANDBOX` binding are present, the cron subrequest budget, and whether `COOKIE_SECRET` and `TROV_KEK` are set.
+Decided: `TROV_ADMINS` and `TROV_SIGNUP_ALLOW` entries are shown as written, email addresses included. They are the
+operator's config, not secrets; the route is superadmin-only, and a superadmin already sees every superadmin in
+Admins. A secret is only ever present or not: no value, length or fingerprint leaves the Worker. Entries are split
+on commas as written, not as `src/auth/` parses them, so the panel shows what the operator typed. States follow
+the marks rules: the normal state and an optional feature that is off are plain words; a missing secret, no
+provider, an unset origin, no `TROV_ADMINS` or Resend without its key carry a `kindMark` with a tooltip. With
+`PUBLIC_ORIGIN` unset and the page opened on a `*.workers.dev` name (`origin.workersDev`), the origin row says to set
+`PUBLIC_ORIGIN`, and the Worker logs the same once per isolate (`src/first-run.ts` `logWorkersDevOrigin`).
+
+## 6d. Instance › Keys (self-hosted only; `src/platform/instance-keys.ts`, `web/src/platform-keys.ts`)
+
+On a deployment with `TROV_SELF_HOSTED` a superadmin may paste the instance's optional Worker keys instead of
+`wrangler secret put`: Anthropic, Resend (with `MAIL_FROM`), the GitHub App's four, and a sign-in provider's client id
+and secret, so a second provider can be added after the first sign-in. `COOKIE_SECRET`, `TROV_KEK`, Stripe and
+Daytona stay Worker secrets. Storage and precedence: `data-layer.md` › Instance keys and `env.md` › Keys saved in the
+app.
+
+**Who may write.** Every superadmin sees the list. Only a superadmin who is an OPERATOR, matched by `TROV_ADMINS` (the
+Worker's own config) through an identity linked to them (a GitHub identity's bound account id, a Google `sub`, or a
+provider-verified email; `src/auth/admins.ts` `isEnvAdminPerson`, the same rule as at sign-in), may save, clear or
+re-encrypt; anyone else gets 403 `not_operator` and the panel is read-only with one line saying why. A superadmin
+granted only in Platform › Admins is not an operator, and with `TROV_ADMINS` unset nobody writes here. A write also
+needs a sign-in from the last 15 minutes (`INSTANCE_KEYS_FRESH_SIGNIN_MINUTES`; the session row's `created_at`,
+`src/auth/session.ts` `sessionIssuedWithin`): 403 `sign_in_again`, and the panel says to sign out and in again. Why
+both: a key decides where the instance's mail, GitHub App and sign-in go (§7).
+
+Routes, under `/api/platform` and its gate (cookie only, superadmin only, 404 for anyone else), and the same 404 for a
+superadmin too when the instance is not self-hosted (trov.dev): `GET /instance/keys` (per key: `source` `env` |
+`stored` | `unreadable` | `none`, the stored row's last-4 `hint` (only for `stored`), `updated_at`, `updated_by`,
+`rewrap` (stored under `TROV_KEK_PREVIOUS`); `available` false without a usable `TROV_KEK`; `mailModeVar`; `write`
+`{ allowed, blocked }`; 503 `degraded` when the store cannot be read), `PUT /instance/keys/:group` (`{ values: { NAME:
+"…" } }`, JSON only; an empty field keeps what is stored), `DELETE /instance/keys/:group` and `POST
+/instance/keys/rewrap`. No route ever returns a value. A key's source is judged by whether it RESOLVES, read fresh
+(the isolate cache skipped): `stored` only when its row opens; a row that opens with neither `TROV_KEK` nor
+`TROV_KEK_PREVIOUS` is `unreadable`, is not used, and the panel marks it "Can't be read" with one line to paste it
+again.
+
+A save refuses a name the Worker sets (409 `set_in_cloudflare`: it would never be read), checks each value's shape
+(`instanceKeyProblem`; the App's .pem must also sign a JWT) and answers 400 `invalid_key` naming the key and the rule,
+never the value; 503 `secrets_unavailable` without `TROV_KEK`. A GitHub or Google sign-in pair (what was pasted, else
+what resolves now; both halves present) is then checked with the provider (`src/auth/client-check.ts`): a dummy-code
+exchange at its token endpoint must say the CODE is bad (GitHub `bad_verification_code`, Google `invalid_grant`). A
+client error (`incorrect_client_credentials`, `invalid_client`) or a callback the client does not list
+(`redirect_uri_mismatch`) is 400 `client_rejected`; a timeout (5 s), a network failure or any other answer is 502
+`client_check_failed`. Nothing is saved in either case. This is a save route, not a render path (CLAUDE.md
+invariant 7). A clear removes only stored rows and is refused (409 `last_sign_in_provider`) when the provider it clears
+works now and no provider would afterwards, where "works" means both halves resolve (set by the Worker, or stored in
+a row that opens); a provider that does not work, half-stored or unreadable, can always be cleared. Re-encrypt seals
+every row still under `TROV_KEK_PREVIOUS` again under the current `TROV_KEK` (`rewrapInstanceKeys`; rows neither key
+opens are left and named). Each change is one `org_admin_audit` row with no org (`instance.key.set` /
+`instance.key.clear` / `instance.key.rewrap`, the group or `instance_keys` as target, the key names as detail; actor
+and time; never a value or a hint), so it shows in Platform › Audit. Superadmins are exempt from the abuse limits, so
+these routes take none.
+
 ## 7. What the superadmin can and cannot see
 
 **Can:** every organization's name, slug, status, creation date and creator; the GitHub account its App
@@ -488,6 +564,22 @@ artifacts, the Repo dashboard, e-mail bodies — or any stored credential. The P
 content at all, and an organization's own routes answer a superadmin who is not a member exactly as they
 answer a stranger: 404. To see inside an organization a superadmin has to be invited like anyone else — or
 make themselves an owner through *Add another owner*, which is written to the audit trail under their name.
+
+**On a self-hosted instance, an OPERATOR (a superadmin matched by `TROV_ADMINS`) can also set, replace and clear the
+instance's optional keys** in Platform › Instance › Keys (6d). Write-only, so nobody reads a saved key back, but
+replacing one is real power over every organization, and it shows only in Platform › Audit (`instance.key.*`, key
+names only), never inside the organizations affected:
+- the **mail** key and `MAIL_FROM`: every invitation, digest and notice then goes through a Resend account they
+  control, whose dashboard shows each message's body, so digests' content is readable there;
+- the **GitHub App** keys: with a webhook secret they know they can forge App webhook deliveries (installation,
+  issue mirror, repo events) into any organization; with their own App's slug, id and key, every admin who clicks
+  Connect afterwards installs THEIR App and gives it repository access;
+- the **sign-in clients**: swapping one does not let another account become an existing person (identities are bound
+  to the provider's account id), but it decides which OAuth app every sign-in goes through;
+- the **Anthropic** key: AI calls are billed to and logged by the account it belongs to.
+So an operator must be trusted like whoever holds the Cloudflare account, which can do all of this with `wrangler
+secret put` anyway. That is why only `TROV_ADMINS` (the Worker's own config) grants it, on a sign-in from the last 15
+minutes: a superadmin made in Platform › Admins sees the keys' state read-only. On trov.dev none of this exists.
 
 **Can also delete** any organization, and any account but a superadmin's or their own (§8). Doing so shows
 them what the owner or the person would see before deleting — counts, the organizations' names and slugs,

@@ -11,6 +11,7 @@
 // Cookie only, never a token (a request with an `Authorization` header is refused, like every org
 // setting), and there is no MCP tool for any of it. The callback that finishes a connection is
 // `/auth/callback` — person-level, because GitHub returns there (src/auth/routes.ts).
+import { linkOrigin } from "../instance";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { GithubReposDTO } from "@shared/github-app";
@@ -32,7 +33,7 @@ import { forgetRepoList, visibleRepos } from "./repos";
 import { endInstallation, liveInstallation, recordInstallationOutcome, setInstallationSuspended } from "./store";
 
 type C = Context<AppEnv>;
-const originOf = (c: C): string => c.env.PUBLIC_ORIGIN ?? new URL(c.req.url).origin;
+const originOf = (c: C): string => linkOrigin(c.env, c.req.url);
 
 async function guard(c: C, fn: () => Promise<Response>): Promise<Response> {
   try {
