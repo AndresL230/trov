@@ -137,13 +137,15 @@ export const RELEASES: Release[] = [
         "Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension (#246)",
         "Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` (#248)",
       ],
-      changed: [],
+      changed: [
+        "Design cleanup: a warm light theme, a quieter sidebar tone, and one scale for text sizes and spacing across the app and the site (#249)",
+      ],
       fixed: [
         "Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard (#248)",
       ],
       removed: [],
     },
-    prs: [245, 246, 247, 248],
+    prs: [245, 246, 247, 248, 249],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {
