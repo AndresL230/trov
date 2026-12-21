@@ -328,7 +328,7 @@ const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke
 export function pricingView(dark: boolean, p: Pick<PricingProps, "plans" | "pricing"> = {}): string {
   return `<div class="cnpy-site">
     ${skipLink()}
-    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
+    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
       <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
         <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:9px;color:var(--fg);text-decoration:none">
           ${siteMark(20)}

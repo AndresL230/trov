@@ -43,7 +43,7 @@ export interface IdentityProps {
 export function personPicker(groupId: string, people: Person[], pick: string | null, confirming: boolean): string {
   const chips = people.map((pp) => {
     const on = pick === pp.id;
-    const st = `white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:all .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
+    const st = `white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
     return `<button data-act="identityPick" data-arg="${attr(`${groupId}:${pp.id}`)}" class="cnpy-pickchip" style="${st}">${chipOf(pp, 18, pp.id)}${esc(pp.name)}</button>`;
   }).join("");
   const pickedName = pick !== null ? (people.find((x) => x.id === pick)?.name ?? pick) : null;

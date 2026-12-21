@@ -367,7 +367,7 @@ export function reviewDetail(it: ReviewItem, diffView: DiffViewMode, aiUi: AiChi
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex:none;padding-top:2px">
         ${it.flagged ? `<span style="margin-right:4px">${LOW_CONFIDENCE()}</span>` : ""}
-        <button data-act="reviewReject" data-arg="${attr(it.id)}" class="cnpy-rejectbtn" style="${HEAD_BTN};background:transparent;border:1px solid var(--border-strong);padding:0 14px;font-weight:500;color:var(--fg-70);transition:all .12s ease">Reject</button>
+        <button data-act="reviewReject" data-arg="${attr(it.id)}" class="cnpy-rejectbtn" style="${HEAD_BTN};background:transparent;border:1px solid var(--border-strong);padding:0 14px;font-weight:500;color:var(--fg-70);transition:border-color .12s ease,color .12s ease,background-color .12s ease,transform .12s ease">Reject</button>
         <button data-act="reviewAccept" data-arg="${attr(it.id)}" class="cnpy-accentbtn" style="${HEAD_BTN};background:var(--accent);color:var(--accent-fg);border:1px solid var(--accent);padding:0 17px;font-weight:600">${acceptLabel}</button>
       </div>
     </div>

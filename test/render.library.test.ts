@@ -614,7 +614,7 @@ describe("your own Library view (0084_library_prefs)", () => {
     // Rows give way once the ghost is a third into them, only on the side it heads for, and quickly.
     expect(customizeDragSrc).toContain("const OVERLAP = 0.33;");
     expect(customizeDragSrc).toContain("const DRAG_SLIDE_MS = 110;");
-    expect(css).toMatch(/\.cnpy-libc-ghost \{ position:fixed !important; z-index:1000;/);
+    expect(css).toMatch(/\.cnpy-libc-ghost \{ position:fixed !important; z-index:var\(--z-top\);/);
     // Escape mid-drag is the drag's alone: the dialog the list sits in stays open.
     expect(pointerDragSrc).toMatch(/e\.key === "Escape" && live\?\.begun\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); end\(false\); \} \}, true\);/);
   });

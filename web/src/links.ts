@@ -317,7 +317,7 @@ export function linkStartCard(p: LinkStartProps): string {
   const others = p.persons.filter((x) => !same(x.handle, p.me));
   const chip = (h: string, label: string, av: string) => {
     const on = same(d.person, h);
-    return `<button type="button" data-act="linkStartPerson" data-arg="${attr(h)}" data-field="ls-person:${attr(h)}" class="cnpy-pickchip${on ? " is-on" : ""}" aria-pressed="${on}" style="white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:all .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}">${av}${esc(label)}</button>`;
+    return `<button type="button" data-act="linkStartPerson" data-arg="${attr(h)}" data-field="ls-person:${attr(h)}" class="cnpy-pickchip${on ? " is-on" : ""}" aria-pressed="${on}" style="white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}">${av}${esc(label)}</button>`;
   };
   const value = d.kind === "person"
     ? `<div role="group" aria-label="Who the link is with" style="display:flex;gap:6px;flex-wrap:wrap;max-height:132px;overflow-y:auto">${others.map((x) => chip(x.handle, x.name || x.handle, personChip(x, 20, x.handle))).join("")}</div>`

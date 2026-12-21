@@ -73,7 +73,7 @@ export interface PromptModalProps {
 
 /** The expanded prompt, over everything (render it at the root, like the connect modal). */
 export function promptModal(p: PromptModalProps): string {
-  return `<div data-act="${attr(p.closeAct)}" style="position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px">
+  return `<div data-act="${attr(p.closeAct)}" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) + 10);background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px">
     <div data-act="stop" role="dialog" aria-modal="true" aria-label="${attr(p.title)}" class="cnpy-surface" style="width:100%;max-width:620px;max-height:calc(100 * var(--vh) - 48px);display:flex;flex-direction:column;background:var(--bg-overlay);border:1px solid var(--border-strong);box-shadow:var(--modal-shadow);animation:cnpy-pop .2s ease both">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)">
         <div style="flex:1;font-size:14px;font-weight:600;letter-spacing:-0.005em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title)}</div>

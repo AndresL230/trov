@@ -53,7 +53,7 @@ describe("Only when something needs me (Phase E)", () => {
   it("moves like every switch: its knob slides and its track fades (inline .15s), and both stand still under reduced motion", () => {
     const html = emailNotificationsSection({ prefs: prefs({ onlyWhenNeeded: true }), loading: false, error: null, emailEditing: false, emailDraft: "" });
     const sw = /<button data-act="toggleOnlyWhenNeeded"[^>]*>[\s\S]*?<\/button>/.exec(html)![0];
-    expect(sw).toContain("transition:all .15s ease");
+    expect(sw).toContain("transition:background-color .15s ease,border-color .15s ease");
     expect(sw).toContain("transition:left .15s ease,background .15s ease");
     expect(css).toContain('@media (prefers-reduced-motion: reduce) { button[role="switch"], button[role="switch"] > span { transition:none !important; } }');
   });

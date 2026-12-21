@@ -134,7 +134,7 @@ export function needsAttention(t: { assignees: string[]; status: TicketStatus })
 const NEEDS_ATTENTION_CLASS = " cnpy-attn";
 
 const chipStyle = (on: boolean) =>
-  `padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap;transition:all .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
+  `padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
 /** The hover layer's hook for the chip pick idiom (trov.css). The state above
  *  is painted inline, so `is-on` is what tells the hover rule which chips to leave
  *  alone — an unpicked one firms its border, the current pick keeps its accent.
@@ -627,7 +627,7 @@ const TEXT_INPUT =
   "width:100%;height:40px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none";
 
 function personChipButton(act: string, arg: string, label: string, on: boolean, avatar: string): string {
-  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${chipClass(on)}" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:all .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}">${avatar}${esc(label)}</button>`;
+  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${chipClass(on)}" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}">${avatar}${esc(label)}</button>`;
 }
 
 export function newTicketView(p: NewTicketProps): string {
@@ -645,7 +645,7 @@ export function newTicketView(p: NewTicketProps): string {
   // with long labels, which crammed the rail and overflowed the card.
   const pickedSprint = p.sprintId === null ? null : p.sprints.find((sp) => sp.id === p.sprintId) ?? null;
   const sprintPicker = `<div style="position:relative">
-    <button data-act="ntSprintMenu" class="cnpy-outlinebtn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:38px;padding:0 11px;border:1px solid var(--border-strong);border-radius:9px;font-size:12.5px;font-weight:500;color:${p.sprintId === null ? "var(--fg-70)" : "var(--fg)"};transition:all .12s ease">
+    <button data-act="ntSprintMenu" class="cnpy-outlinebtn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:38px;padding:0 11px;border:1px solid var(--border-strong);border-radius:9px;font-size:12.5px;font-weight:500;color:${p.sprintId === null ? "var(--fg-70)" : "var(--fg)"};transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">
       <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pickedSprint ? pickedSprint.label : "Backlog")}</span>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;color:var(--fg-40)"><path d="m6 9 6 6 6-6"></path></svg>
     </button>
@@ -682,7 +682,7 @@ export function newTicketView(p: NewTicketProps): string {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
-        <button data-act="ticketsBack" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:all .12s ease">Cancel</button>
+        <button data-act="ticketsBack" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">Cancel</button>
         ${primaryBtn(p.busy ? "Submitting…" : "Submit ticket", canSubmit, "ntSubmit", "", "padding:8px 16px", !!p.busy)}
       </div>
     </div>
@@ -777,13 +777,13 @@ const checkMark = (on: boolean): string =>
 /** Defense in depth: a stored link url must be http(s) before it reaches an href. */
 const safeHref = (u: string): string => (/^https?:\/\//i.test(u) ? u : "#");
 
-const MENU_BOX = "position:absolute;top:calc(100% + 6px);right:0;z-index:30;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:var(--menu-shadow)";
-const MENU_BACKDROP = `<div data-act="closeTicketMenus" style="position:fixed;inset:0;z-index:29"></div>`;
+const MENU_BOX = "position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:var(--menu-shadow)";
+const MENU_BACKDROP = `<div data-act="closeTicketMenus" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>`;
 const RAIL_ROW = "display:flex;align-items:center;gap:10px;width:100%;text-align:left;height:38px;padding:0";
 const RAIL_BOX = "width:24px;height:24px;border-radius:6px;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55);font-size:11px;flex:none";
 const RAIL_TITLE = "display:block;font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 const RAIL_META = "display:block;font-family:var(--label);font-size:9.5px;font-weight:600;letter-spacing:.04em;color:var(--fg-40);white-space:nowrap;margin-top:2px";
-const ICON_BTN = "width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--fg-40);transition:all .12s ease";
+const ICON_BTN = "width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--fg-40);transition:background-color .12s ease,color .12s ease,opacity .12s ease,transform .12s ease";
 const RAIL_SECTION_HEAD = "display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px;margin-bottom:6px";
 const PROP_ROW = "display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;height:30px";
 const PROP_LABEL = "font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)";
@@ -883,7 +883,7 @@ function linkedWorkBlock(p: TicketDetailProps): string {
   // plain "Linked to engineering work" line (the field is still reachable
   // through the Add link toggle, which only appears once a link is there).
   const addToggle = hasLinks
-    ? `<button data-act="ticketLinkToggle" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;color:var(--fg-40);white-space:nowrap;opacity:.7;transition:all .12s ease"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Add link</button>`
+    ? `<button data-act="ticketLinkToggle" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;color:var(--fg-40);white-space:nowrap;opacity:.7;transition:opacity .12s ease,color .12s ease"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Add link</button>`
     : "";
   const chips = hasLinks
     ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${links.map((lk) =>
@@ -910,7 +910,7 @@ function linkedWorkBlock(p: TicketDetailProps): string {
   const field = !hasLinks || p.linkOpen
     ? `<div style="display:flex;gap:8px;margin-top:10px">
         <input data-act="ticketLinkDraft" data-field="ticketLinkDraft" value="${attr(p.linkDraft)}" placeholder="Paste a GitHub or Figma URL, or #issue — it links on paste or Enter" style="flex:1;height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:transparent;color:var(--fg);font-size:12.5px;font-family:var(--label);outline:none" />
-        <button data-act="ticketLinkAdd" class="cnpy-outlinebtn" style="padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:all .12s ease">Link</button>
+        <button data-act="ticketLinkAdd" class="cnpy-outlinebtn" style="padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">Link</button>
       </div>`
     : "";
   return `<div style="display:flex;align-items:baseline;gap:10px;margin-top:26px">
@@ -944,7 +944,7 @@ function mentionPicker(p: TicketDetailProps, boxHeight: number): string {
       <span style="font-size:13px;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name || c.handle)}</span>
       <span style="font-family:var(--sans);font-size:11.5px;color:var(--fg-55);margin-left:auto;flex:none">@${esc(c.handle)}</span>
     </button>`).join("");
-  return `<div role="listbox" aria-label="Mention someone" style="position:absolute;top:${top}px;left:0;right:0;min-width:220px;z-index:30;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:9px;box-shadow:var(--menu-shadow);padding:5px">
+  return `<div role="listbox" aria-label="Mention someone" style="position:absolute;top:${top}px;left:0;right:0;min-width:220px;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:9px;box-shadow:var(--menu-shadow);padding:5px">
     ${rows}
     <div style="font-family:var(--label);font-size:10.5px;color:var(--fg-40);padding:5px 9px 3px;border-top:1px solid var(--border);margin-top:4px">↑↓ to move · Enter to mention · Esc to close</div>
   </div>`;
@@ -1127,7 +1127,7 @@ function editBlock(e: { title: string; body: string }): string {
     <input data-act="ticketEditTitle" data-field="ticketEditTitle" aria-label="Title" value="${attr(e.title)}" style="height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:transparent;color:var(--fg);font-size:17px;font-weight:600;letter-spacing:-0.01em;outline:none" />
     <textarea data-act="ticketEditBody" data-field="ticketEditBody" aria-label="Description" placeholder="Describe the ticket (markdown)" style="width:100%;min-height:190px;padding:10px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;line-height:1.6;outline:none;resize:vertical">${esc(e.body)}</textarea>
     <div style="display:flex;justify-content:flex-end;gap:10px">
-      <button data-act="ticketEditCancel" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:all .12s ease">Cancel</button>
+      <button data-act="ticketEditCancel" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">Cancel</button>
       ${primaryBtn("Save", canSave, "ticketEditSave", "", "padding:8px 16px")}
     </div>
   </div>`;

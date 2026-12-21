@@ -331,12 +331,12 @@ const MONO_FIELD_LABEL = (color = "var(--fg-40)") => `display:block;font-family:
 
 /** The design's `primaryBtn` style (accent when armed, muted outline otherwise). */
 export function primaryStyle(enabled: boolean): string {
-  return `${enabled ? "background:var(--accent);color:var(--accent-fg);border:1px solid transparent;cursor:pointer" : "background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default"};border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:600;transition:all .12s ease;white-space:nowrap`;
+  return `${enabled ? "background:var(--accent);color:var(--accent-fg);border:1px solid transparent;cursor:pointer" : "background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default"};border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;white-space:nowrap`;
 }
 
 /** A person pick chip (avatar + label), the tickets form's assignee chip. */
 export function personPickStyle(on: boolean): string {
-  return `white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:all .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
+  return `white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
 }
 
 export function newHandoffView(p: NewHandoffProps): string {
@@ -393,7 +393,7 @@ export function newHandoffView(p: NewHandoffProps): string {
       </div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
-      <button data-act="goHandoffs" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:all .12s ease;white-space:nowrap">Cancel</button>
+      <button data-act="goHandoffs" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease;white-space:nowrap">Cancel</button>
       <button data-act="nhSend" class="${canSend && !p.busy ? "cnpy-accentbtn" : ""}"${p.busy ? ' disabled aria-busy="true"' : ""} style="${primaryStyle(canSend && !p.busy)}">${p.busy ? "Sending…" : "Send handoff"}</button>
     </div>
   </div>

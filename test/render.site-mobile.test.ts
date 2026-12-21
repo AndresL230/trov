@@ -128,7 +128,7 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(tablet).toContain(".site-nav-x { display:none; }");
     expect(tablet).toContain(".site-iconbtn.site-menubtn { display:grid; }");
     expect(tablet).toContain(".site-nav .site-iconbtn { width:44px; height:44px; }");
-    expect(block).toMatch(/\.site-menu-wrap \{ position:fixed; inset:0; z-index:65; display:grid; place-items:start end;/);
+    expect(block).toMatch(/\.site-menu-wrap \{ position:fixed; inset:0; z-index:calc\(var\(--z-overlay\) \+ 5\); display:grid; place-items:start end;/);
     expect(block).toMatch(/\.site-menu-link \{[^}]*min-height:52px;/);
     expect(block).toMatch(/\.site-menu-tool \{[^}]*min-height:48px;/);
     expect(block).toMatch(/\.site-menu-sheet :is\(button, a\):focus-visible \{ outline:2px solid/);

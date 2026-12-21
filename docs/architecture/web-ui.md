@@ -1763,6 +1763,36 @@ not elevation: its geometry is its own and its colour is a token (the one except
 bannered cards, `.site-split`, `.site-signin-card` and `.site-menu-sheet`, keep a near-black ring, since a pale
 one frames the purple banner). A new floating thing picks one of the four; do not write a fifth.
 
+## Layers — named z-index (`:root` in `trov.css`)
+
+Until 2026-12-21 the stylesheet and the templates held about thirty bare z-index numbers. Each one above a
+component's own 1 / 2 / 3 is now a named layer, or a named layer plus a small step, with the SAME number it
+had, so nothing restacked:
+
+| Layer | Value | What sits there |
+| --- | --- | --- |
+| `--z-raised` | 5 | a card or row lifted over its siblings while its menu is open, the import's sticky footer; `+ 1` its menu, a field's floating error |
+| `--z-dropdown` | 30 | a menu or popover anchored in the page; `- 1` its click-away backdrop; `- 10` / `- 5` the docs pane menu and the composer's drop target; `+ 5` / `+ 10` Home's status row, the landing's Home mock head and the prompt dialog's backdrop |
+| `--z-sticky`, `--z-toast` | 50 | the site's sticky nav; the toast (still UNDER a dialog, as before: raising it is a behaviour change nobody has asked for) |
+| `--z-overlay` | 60 | the rail tooltip, the link preview, the Sync layer, the drop target, the artifact and sign-in dialogs' backdrops (`+ 1` their cards; `+ 4` / `+ 5` the site's phone menu) |
+| `--z-sheet` | 70 | the landing's feature dialog (`+ 1` its wrap), Ask's inspector as a sheet |
+| `--z-modal` | 80 | `confirmModal` and every `.cnpy-cmodal`, Ask's Cmd-J panel (`+ 1` its inspector) |
+| `--z-drawer` | 90 | the phone drawer and the doc tree's drag ghost; `- 5` their scrims; `- 1` the drop line |
+| `--z-menu` | 95 | `dropdown()`'s layer and the org menu's (over a dialog and the drawer); `+ 1` Ask's hover card |
+| `--z-palette` | 150 | the quick search |
+| `--z-lightbox` | 200 | the image lightbox |
+| `--z-top` | 1000 | the mark tooltip and the drag ghosts |
+| `--z-skip` | 2000 | the site's skip link |
+
+They are declared once on `:root`, not in the theme blocks, so a bubble mounted on `<body>` and an inline
+`style="z-index:var(--z-dropdown)"` both resolve. Left as literals on purpose: `-1`, `0`, `1`, `2`, `3` (order
+among siblings inside one component: the tab underline, a segmented indicator, the rail over `<main>`, a
+sticky table head) and the avatar stack's `z-index:${9 - i}`. A new layer is a new name here, never a bare number.
+
+**No `transition:all`.** A transition names what changes (`border-color`, `color`, `background-color`, and
+`transform` / `filter` / `opacity` where a press or a hover moves them): the six rules and 28 inline styles
+that said `all` were rewritten that way (2026-12-21), so a layout property never animates by accident.
+
 ## Corners — tighter than the design file
 
 Every radius renders at `--corner-scale` (`.4`) of its authored value: ONE block at the end of

@@ -82,11 +82,11 @@ const OUTLINE_BTN = "padding:7px 15px;border-radius:8px;border:1px solid var(--b
 const PRIVATE_NOTE = "Only you can see this artifact. Teammates who open the link get a not-found page until you publish it to the org.";
 const ACCENT_BTN = "padding:7px 15px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap";
 
-const chipSt = (on: boolean): string => `padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap;transition:all .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
+const chipSt = (on: boolean): string => `padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
 const primarySt = (on: boolean): string => (on
   ? "background:var(--accent);color:var(--accent-fg);border:1px solid transparent;cursor:pointer"
   : "background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default")
-  + ";border-radius:8px;padding:7px 15px;font-size:12.5px;font-weight:600;transition:all .12s ease;display:inline-flex;align-items:center;gap:7px;white-space:nowrap";
+  + ";border-radius:8px;padding:7px 15px;font-size:12.5px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;display:inline-flex;align-items:center;gap:7px;white-space:nowrap";
 
 const svg = (w: number, sw: number, paths: string, extra = ""): string =>
   `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" aria-hidden="true"${extra}>${paths}</svg>`;
@@ -549,8 +549,8 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
     <span style="position:relative;width:30px;height:18px;border-radius:999px;flex:none;transition:background .18s ease;background:${tone}"><span style="position:absolute;top:2px;left:${isPriv ? 14 : 2}px;width:14px;height:14px;border-radius:999px;background:var(--bg);box-shadow:var(--shadow);transition:left .18s cubic-bezier(.4,0,.2,1)"></span></span>
   </button>`;
 
-  const verMenu = ui.verMenu ? `<div data-act="artCloseMenus" style="position:fixed;inset:0;z-index:29"></div>
-    <div role="menu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:320px;max-width:calc(100 * var(--vw) - 40px);${MENU};padding:5px;animation:cnpy-pop .14s ease both">
+  const verMenu = ui.verMenu ? `<div data-act="artCloseMenus" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
+    <div role="menu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);width:320px;max-width:calc(100 * var(--vw) - 40px);${MENU};padding:5px;animation:cnpy-pop .14s ease both">
       <div style="font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--fg-40);padding:6px 10px 4px">VERSIONS</div>
       <div class="cnpy-scroll" style="max-height:320px;overflow-y:auto">
       ${[...versions].reverse().map((x) => `<button data-act="artOpen" data-arg="${attr(vArg(x.version_no))}" role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;border-radius:7px">
@@ -581,8 +581,8 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
   // "Delete artifact" (author / admin only) closes the menu and opens the shared
   // confirmation modal (web/src/confirm.ts, rendered by artifactsDialogs) — never window.confirm.
   const canDelete = canDeleteArtifact(d, p.me, p.admin);
-  const dotMenu = ui.dotMenu ? `<div data-act="artCloseMenus" style="position:fixed;inset:0;z-index:29"></div>
-    <div role="menu" style="position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:210px;${MENU};padding:5px;animation:cnpy-pop .14s ease both">
+  const dotMenu = ui.dotMenu ? `<div data-act="artCloseMenus" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
+    <div role="menu" style="position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-dropdown);width:210px;${MENU};padding:5px;animation:cnpy-pop .14s ease both">
       ${[["artCopyLink", I.link(), "Copy link"], ["artDownload", I.download(), "Download raw"], ["artOpenTab", I.ext(), "Open in new tab"]].map(([act, icon, label]) =>
         `<button data-act="${act}" role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;font-weight:500;color:var(--fg-70)">${icon}${label}</button>`).join("")}
       ${canDelete ? `<div style="height:1px;background:var(--border);margin:5px 4px"></div>
@@ -928,8 +928,8 @@ export function artifactsDialogs(p: ArtProps): string {
     }) : "";
   }
   const vno = d.version.version_no;
-  const shell = (w: number, inner: string, label: string) => `<div data-act="artCloseDialogs" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);animation:cnpy-fade .14s ease"></div>
-    <div style="position:fixed;inset:0;z-index:61;display:grid;place-items:center;padding:16px;pointer-events:none">
+  const shell = (w: number, inner: string, label: string) => `<div data-act="artCloseDialogs" style="position:fixed;inset:0;z-index:var(--z-overlay);background:rgba(0,0,0,.5);animation:cnpy-fade .14s ease"></div>
+    <div style="position:fixed;inset:0;z-index:calc(var(--z-overlay) + 1);display:grid;place-items:center;padding:16px;pointer-events:none">
       <div role="dialog" aria-modal="true" aria-label="${label}"${surface(`pointer-events:auto;width:min(${w}px,100%);max-height:calc(100 * var(--vh) - 32px);display:flex;flex-direction:column;background:var(--bg-overlay);border:1px solid var(--border-strong);box-shadow:var(--modal-shadow);animation:cnpy-pop .2s ease both`)}>${inner}</div>
     </div>`;
 
@@ -969,7 +969,7 @@ export function artifactsDialogs(p: ArtProps): string {
       ${rows.map((t) => {
         const attached = linked.has(String(t.id));
         const on = pick === t.id;
-        return `<button data-act="artAttachPick" data-arg="${t.id}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:7px;font-size:13px;font-weight:500;text-align:left;width:100%;transition:all .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : attached ? "var(--fg-40)" : "var(--fg-70)"};background:${on ? "var(--accent-soft)" : "transparent"};cursor:${attached ? "default" : "pointer"};flex:none">
+        return `<button data-act="artAttachPick" data-arg="${t.id}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:7px;font-size:13px;font-weight:500;text-align:left;width:100%;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : attached ? "var(--fg-40)" : "var(--fg-70)"};background:${on ? "var(--accent-soft)" : "transparent"};cursor:${attached ? "default" : "pointer"};flex:none">
           <span style="font-family:var(--label);font-size:11.5px;font-weight:600;color:var(--fg-55);min-width:28px;flex:none">#${t.id}</span>
           <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.title)}</span>
           ${attached ? `<span style="font-size:12px;color:var(--fg-40);flex:none">Attached</span>` : ""}

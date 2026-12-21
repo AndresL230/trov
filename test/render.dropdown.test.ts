@@ -141,7 +141,7 @@ describe("dropdown — the styles (trov.css)", () => {
     expect(dd).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^\n]*\.cnpy-dd-pop\.is-opening, \.cnpy-dd-layer\[data-closing\] \.cnpy-dd-pop \{ animation:none !important; \}/);
   });
   it("overlays the page (fixed, at the root) instead of pushing it, and a closing one lets clicks through", () => {
-    expect(dd).toContain(".cnpy-dd-layer { position:fixed; inset:0; z-index:95; }");
+    expect(dd).toContain(".cnpy-dd-layer { position:fixed; inset:0; z-index:var(--z-menu); }");
     expect(dd).toMatch(/\.cnpy-dd-pop \{ position:fixed;[^}]*max-width:min\(440px, calc\(100 \* var\(--vw\) - 16px\)\);[^}]*overflow-y:auto;/);
     expect(dd).toContain(".cnpy-dd-layer[data-closing] { pointer-events:none; }");
   });

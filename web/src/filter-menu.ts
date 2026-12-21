@@ -79,7 +79,7 @@ const CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" strok
  * never "leave" the menu and the hover close could not run.
  */
 export function filterMenuBackdrop(p: Pick<FilterMenuProps, "id" | "open">): string {
-  return p.open ? `<div data-act="fmClose" data-arg="${attr(p.id)}" style="position:fixed;inset:0;z-index:29"></div>` : "";
+  return p.open ? `<div data-act="fmClose" data-arg="${attr(p.id)}" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>` : "";
 }
 
 /** The trigger button + popover, wrapped as one hover target. Place it inside a
@@ -120,7 +120,7 @@ export function filterMenu(p: FilterMenuProps): string {
   }).join("")}</div>`).join("");
 
   const anchor = p.align === "right" ? "right:0;width:340px;max-width:calc(100 * var(--vw) - 32px)" : "left:0;right:0;min-width:300px";
-  const pop = `<div role="dialog" aria-label="${attr(p.ariaLabel)}" data-fm-pop="${attr(p.id)}" class="fm-pop${p.align === "right" ? " is-right" : ""}${p.opening ? " is-opening" : ""}" style="position:absolute;top:calc(100% + 6px);${anchor};z-index:30;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--menu-shadow);display:flex;flex-direction:column;overflow:hidden">
+  const pop = `<div role="dialog" aria-label="${attr(p.ariaLabel)}" data-fm-pop="${attr(p.id)}" class="fm-pop${p.align === "right" ? " is-right" : ""}${p.opening ? " is-opening" : ""}" style="position:absolute;top:calc(100% + 6px);${anchor};z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--menu-shadow);display:flex;flex-direction:column;overflow:hidden">
     ${p.top ?? ""}<div style="display:grid;grid-template-columns:minmax(0,1fr) 136px;height:${bodyH}px">
       <div class="fm-scroll" style="overflow-y:auto;padding:6px;min-width:0">${panels}</div>
       <div style="position:relative;border-left:1px solid var(--border);padding:6px;display:flex;flex-direction:column;gap:${ROW_GAP}px">

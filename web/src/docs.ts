@@ -124,7 +124,7 @@ export function docsView(page: SitePage, markdown: string): string {
   const sections = doc.sections.map((s) => `<section id="${s.id}" class="site-legal-sec">${s.html.replace(/^<h2 id="[^"]+">/, "<h2>")}</section>`).join("");
   return `<div class="cnpy-site site-docs">
     ${skipLink()}
-    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
+    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
       <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
         <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:9px;color:var(--fg);text-decoration:none">
           ${siteMark(20)}

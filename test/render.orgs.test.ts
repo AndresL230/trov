@@ -159,7 +159,7 @@ describe("the org switcher — the sidebar's header", () => {
   it("CSS: the collapsed rail keeps the tile, the menu clears the rail and sits above the phone drawer, short windows tighten the rail", () => {
     expect(rules).toContain('[data-collapsed="1"] .cnpy-orgsw-b {');
     expect(rules).toContain('[data-collapsed="1"] .cnpy-orgmenu { top:56px; left:70px;');
-    expect(rules).toMatch(/\.cnpy-orgmenu-layer \{ position:fixed; inset:0; z-index:95; \}/);   // the drawer is z-index 90
+    expect(rules).toMatch(/\.cnpy-orgmenu-layer \{ position:fixed; inset:0; z-index:var\(--z-menu\); \}/);   // --z-menu (95) is over the drawer, --z-drawer (90)
     expect(rules).toContain("@media (max-height: 990px)");
     expect(rules).toContain("@media (max-height: 850px)");
     expect(rules).toMatch(/\.cnpy-orgmenu \.cnpy-menurow:focus-visible[^{]*\{ outline:2px solid/);

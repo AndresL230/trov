@@ -18,7 +18,7 @@ import { getInstanceConfig } from "./instance";
 const LABEL = "font-family:var(--label)";
 const cadCap = (c: Cadence): string => (c === "off" ? "Off" : c.charAt(0).toUpperCase() + c.slice(1));
 const trackStyle = (on: boolean): string =>
-  `width:36px;height:21px;border-radius:999px;border:1px solid ${on ? "var(--accent)" : "var(--border-strong)"};background:${on ? "var(--accent)" : "transparent"};position:relative;flex:none;padding:0;transition:all .15s ease;display:inline-block`;
+  `width:36px;height:21px;border-radius:999px;border:1px solid ${on ? "var(--accent)" : "var(--border-strong)"};background:${on ? "var(--accent)" : "transparent"};position:relative;flex:none;padding:0;transition:background-color .15s ease,border-color .15s ease;display:inline-block`;
 const knobStyle = (on: boolean): string =>
   `position:absolute;top:2px;left:${on ? "17px" : "2px"};width:15px;height:15px;border-radius:50%;background:${on ? "var(--accent-fg)" : "var(--fg-40)"};transition:left .15s ease,background .15s ease;display:block`;
 /** THE on/off switch (a `role="switch"` button): Settings' notification toggles, a connection's organizations
