@@ -295,6 +295,9 @@
   of the switcher, reversible — `organizations.md` › 5b].
   Then `0095_resource_holds` [`resource_holds` (one session's lease on a machine or team resource, and the waits),
   `resource_capacities`, `orgs.agent_holds` (may an agent take a hold by itself) — `handoffs-prompts.md` › Resource holds].
+  Then `0096_instance_keys` [`instance_keys`: a self-hosted instance's optional Worker keys saved by a superadmin in
+  Platform › Instance, sealed under TROV_KEK, no org_id; read only by `withInstanceKeys` (`src/data/instance-keys.ts`)
+  and never on trov.dev (`env.md` › Keys saved in the app)].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),

@@ -96,6 +96,9 @@ export const ORG_AUDIT_ACTIONS = [
   // An admin removed a provider's leftover per-environment tokens (repo-setups Phase 0, src/hosting/connections.ts).
   "hosting.leftovers_removed",
   "platform.org_limit", "platform.admin.grant", "platform.admin.revoke",
+  // A self-hosted instance's keys saved or cleared in Platform › Instance (0096_instance_keys): the group as target,
+  // the key NAMES in detail, never a value.
+  "instance.key.set", "instance.key.clear",
   // Plans and grants (0044_plans, src/plans): an org's plan / limits / status changed; a grant made, revoked, used.
   "plan.change", "plan.overrides", "plan.status", "grant.create", "grant.revoke", "grant.use",
   // A plan given for free until a date (0048_plan_gifts, src/plans/gifts.ts): given or extended; ended —
