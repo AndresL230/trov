@@ -11,7 +11,8 @@ from THERE — a value changed only in the Cloudflare dashboard is put back by t
 secret creates a new deployment at once** (`docs/deploying.md` › Secrets). A var and a secret must never share a
 name: the deploy fails.
 
-Per-organization credentials are NOT here. An organization's GitHub access is its App installation or its
+On a self-hosted instance some optional names may also be saved in the app by a superadmin (Keys
+saved in the app, below); a set secret or var always wins. Per-organization credentials are NOT here. An organization's GitHub access is its App installation or its
 stored token, its hosting providers' credentials (Cloudflare, Railway, Vercel, … — ONE org-wide each, on Org settings ›
 Hosting) and its app-metrics tokens (one per environment, in a part's editor — Org settings › Repositories › a repo ›
 Apps) are rows it enters in Org settings, envelope-encrypted under `TROV_KEK` (`data-layer.md` › Configuration and credentials,
@@ -116,7 +117,7 @@ a Worker secret.
 
 | Name | Kind | What it is | Missing → |
 |---|---|---|---|
-| `NOTIFICATIONS_MODE` | var | the delivery gate. `resend` (production) = mail is really sent, from the one platform address; `local` = rendered bodies go to a table and nothing is sent | absent reads as `local` |
+| `NOTIFICATIONS_MODE` | var | the delivery gate. `resend` (production) = mail is really sent, from the one platform address; `local` = rendered bodies go to a table and nothing is sent | absent (or empty) reads as `local`, except on a self-hosted instance with a Resend key saved in the app, where the resolver reads it as `resend` (Keys saved in the app, below) |
 | `RESEND_API_KEY` | secret | the Resend API key | needed only in `resend` mode, where every send is then a configuration error — never a silent fallback to `local` |
 | `PUBLIC_ORIGIN` | var | the absolute origin for links Trov hands out: mail deep links and unsubscribe, MCP tool results (artifact and handoff URLs), webhook URLs shown in Org settings. Its host is also the deployment's public host (`src/site.ts`): on any other host (a Preview) every Worker response is `noindex`, and `www.` / plain http on it are redirected there. The pages' canonical links and the sitemap use `SITE_ORIGIN` (`shared/site-pages.ts`), which a test pins to this value | a request-driven path uses the request's own origin; the digest cron, which has no request, writes relative links; the public host is `SITE_ORIGIN`'s |
 | `SUPPORT_NOTIFY_EMAIL` | var | where each bug report / support message is mailed — the operator's inbox; not a secret | empty or absent: the report is stored and shown in Platform › Support but NOT mailed (mail outcome `skipped`) |
@@ -145,6 +146,30 @@ secret).
 `PUBLIC_ORIGIN` (Mail, above) is also the instance's origin on every surface that names one: robots.txt and the
 sitemap, error hints' links (`hintAt`, `shared/error-hints.ts`), the MCP server's `websiteUrl` and instructions.
 
+### Keys saved in the app (self-hosted; `src/data/instance-keys.ts`, 0096_instance_keys)
+
+On a self-hosted instance a superadmin may save these names in Platform › Instance › Keys instead of setting them on
+the Worker: `ANTHROPIC_API_KEY`; `RESEND_API_KEY` and `MAIL_FROM`; `GITHUB_APP_ID`, `GITHUB_APP_SLUG`,
+`GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET`; `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`;
+`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (`shared/instance-keys-core.ts`). Never `COOKIE_SECRET` or `TROV_KEK`
+(which encrypts them), `TYPESAFE_API_KEY`, the hosting providers' apps, Stripe's names, or Daytona's (the
+trov-sandbox Worker's own).
+
+- **Precedence, per name.** A Worker secret or var that is SET (non-empty after trimming) always wins. Otherwise the
+  saved value, and only while `TROV_SELF_HOSTED` is on. Otherwise the name stays as the Worker left it. A saved Resend
+  key also makes an empty `NOTIFICATIONS_MODE` read `resend`; a set one wins.
+- **One resolver.** `withInstanceKeys(env)` runs once at the top of `fetch` and of `scheduled` (`src/index.ts`) and
+  returns the Env everything after it reads, so each existing reader of these names (`src/ai/*` and the summary
+  allowance, `src/notifications/*`, `src/github-app/*`, `src/auth/*`, `src/instance.ts`, Platform) needed no change.
+  No cross-request cache: one D1 statement (only for the names the Worker leaves empty) and a decrypt per saved row,
+  per request. Not self-hosted (trov.dev): the same Env object comes back and no statement runs.
+- **Storage.** Encrypted under `TROV_KEK` (a fresh per-row data key wrapped by it; `data-layer.md` › Instance keys).
+  Without a usable `TROV_KEK` the panel says so and a save answers 503 `secrets_unavailable`; a row that no longer
+  opens (a changed KEK) is skipped and logged by name.
+- **Never out.** No route returns a saved value: the panel gets each name's source (`env` | `stored` | `none`) and a
+  last-4 hint at most (an id, slug or address; a secret only from 16 characters; never the .pem). Logs name a key,
+  never its value. The routes are `organizations.md` › Platform › Instance › Keys.
+
 **Sandboxes on a self-hosted copy.** With `TROV_SELF_HOSTED` every org's plan includes unlimited sandboxes, so they
 work exactly when the `SANDBOX` binding is configured (Bindings, above; `sandboxes.md`): deploy trov-sandbox with
 its own `DAYTONA_API_KEY`, keep the `[[services]]` block, and the tools are listed. Without the binding nothing
@@ -161,7 +186,7 @@ sandbox-related is listed or read. A superadmin turns them off for one org with 
 
 | Name | Kind | What it is | Missing → |
 |---|---|---|---|
-| `TROV_KEK` | secret | the key-encryption key for per-organization integration secrets: 32 random bytes, base64. It wraps each organization's data key and never encrypts a credential itself (`src/data/secrets.ts`, `organizations.md`) | absent or malformed: every secret read and write fails closed — the Integrations API answers 503 `secrets_unavailable` and nothing is ever stored in plaintext. **Losing it loses every organization's stored credentials** — keep a copy outside Cloudflare |
+| `TROV_KEK` | secret | the key-encryption key for per-organization integration secrets: 32 random bytes, base64. It wraps each organization's data key and never encrypts a credential itself (`src/data/secrets.ts`, `organizations.md`). It also wraps the data key of each instance key saved in the app (self-hosted) | absent or malformed: every secret read and write fails closed — the Integrations API answers 503 `secrets_unavailable` and nothing is ever stored in plaintext; Platform › Instance › Keys saves nothing. **Losing it loses every organization's stored credentials** (and the keys saved in the app) — keep a copy outside Cloudflare |
 | `TROV_KEK_PREVIOUS` | secret | set ONLY during a KEK rotation: the old key, picked by fingerprint | normal state — unset |
 
 ### Billing — Stripe (`billing.md` › Configuration; `src/billing/config.ts` is the only reader)

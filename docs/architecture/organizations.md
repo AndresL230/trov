@@ -493,9 +493,32 @@ content at all, and an organization's own routes answer a superadmin who is not 
 answer a stranger: 404. To see inside an organization a superadmin has to be invited like anyone else — or
 make themselves an owner through *Add another owner*, which is written to the audit trail under their name.
 
+**On a self-hosted instance, can also save the instance's optional keys** in Platform › Instance › Keys (below):
+write-only, so not even a superadmin reads a saved key back.
+
 **Can also delete** any organization, and any account but a superadmin's or their own (§8). Doing so shows
 them what the owner or the person would see before deleting — counts, the organizations' names and slugs,
 the guard rails — and nothing of the content; each deletion is recorded in the audit trail under their name.
+
+### Platform › Instance › Keys (self-hosted only; `src/platform/instance-keys.ts`)
+
+On a deployment with `TROV_SELF_HOSTED` a superadmin may paste the instance's optional Worker keys instead of
+`wrangler secret put`: Anthropic, Resend (with `MAIL_FROM`), the GitHub App's four, and a sign-in provider's client id
+and secret, so a second provider can be added after the first sign-in. `COOKIE_SECRET`, `TROV_KEK`, Stripe and
+Daytona stay Worker secrets. Storage and precedence: `data-layer.md` › Instance keys and `env.md` › Keys saved in the
+app.
+
+Routes, under `/api/platform` and its gate (cookie only, superadmin only, 404 for anyone else), and the same 404 for a
+superadmin too when the instance is not self-hosted (trov.dev): `GET /instance/keys` (per key: `source` `env` |
+`stored` | `none`, the stored row's last-4 `hint`, `updated_at`, `updated_by`; `available` false without a usable
+`TROV_KEK`; `mailModeVar`), `PUT /instance/keys/:group` (`{ values: { NAME: "…" } }`, JSON only; an empty field keeps
+what is stored) and `DELETE /instance/keys/:group`. No route ever returns a value. A save refuses a name the Worker
+sets (409 `set_in_cloudflare`: it would never be read), checks each value's shape (`instanceKeyProblem`; the App's
+.pem must also sign a JWT) and answers 400 `invalid_key` naming the key and the rule, never the value; 503
+`secrets_unavailable` without `TROV_KEK`. A clear removes only stored rows and is refused (409
+`last_sign_in_provider`) when the provider it clears works now and no provider would afterwards. Each change is one
+`org_admin_audit` row with no org (`instance.key.set` / `instance.key.clear`, the group as target, the key names as
+detail), so it shows in Platform › Audit. Superadmins are exempt from the abuse limits, so these routes take none.
 
 ## 8. Deleting an account or an organization
 

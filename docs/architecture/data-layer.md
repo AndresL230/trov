@@ -188,7 +188,33 @@ of them is also in `ORG_TABLES` (`src/deletion/tables.ts`), what an organization
   and `org_grants`, `platform_outbox_bodies` (0044_plans — a grant is about a person before any org exists;
   its `used_org` is deliberately not named `org_id`), and `support_reports` (0049 — a person's report to the
   operator; the org it was sent from is `from_org`, for the same reason: `support.md`), and `sandbox_account_daily`
-  (0091 — the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`). An org's plan is columns on `orgs` (`plans.md`).
+  (0091 — the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`),
+  and `instance_keys` (0096: a self-hosted instance's optional Worker keys a superadmin saved in Platform ›
+  Instance; below). An org's plan is columns on `orgs` (`plans.md`).
+
+### Instance keys (`instance_keys`, 0096; `src/data/instance-keys.ts`)
+
+The only platform-level encrypted store. A row stands in for ONE Worker name (`ANTHROPIC_API_KEY`, `RESEND_API_KEY`,
+`MAIL_FROM`, the four `GITHUB_APP_*`, `GITHUB_CLIENT_ID` / `_SECRET`, `GOOGLE_CLIENT_ID` / `_SECRET`;
+`shared/instance-keys-core.ts` `INSTANCE_KEY_NAMES`). It belongs to no org, so it has no org data key: each row carries
+its own data key, made fresh on every save and wrapped by `TROV_KEK` with the same envelope as `org_keys`
+(`sealInstanceKey` / `openInstanceKey` in `src/data/secrets.ts`, still the only module that encrypts or decrypts; the
+KEK reaches it through `kekOf(p)`, which now takes a platform context too). Both AADs name the row, so a ciphertext
+moved to another name does not open. `updated_by` is a handle (`HANDLE_COLUMNS`).
+
+The ONE reader is `withInstanceKeys(env)`, called by `src/index.ts` at the top of `fetch` (after the canonical
+redirect) and of `scheduled`. It returns the Env every later line uses: each listed name the Worker leaves empty
+(unset or blank after trimming) is filled from the store, and a stored Resend key also sets `NOTIFICATIONS_MODE =
+"resend"` when that var is empty. A Worker value that is set always wins. Not self-hosted, it returns the SAME Env
+object and runs no statement, so trov.dev is unchanged. Nothing is cached across requests: one `SELECT … WHERE name IN
+(…)` (only the names the Worker leaves empty, none at all when it sets every one) and a decrypt per row, per request.
+A failed read (the table missing, D1 down) or a row that does not open (a changed KEK) is logged by NAME and skipped:
+the Worker's own value stands, never a 500. `rawEnvOf(env)` gives back the Worker's Env behind a merged one, which is
+how Platform tells a key set in Cloudflare from a stored one. Because the merge happens at the entry, every reader of
+these names (the AI client and eligibility, `aiKeySet`, the mail senders, the App's JWT and webhook HMAC, the OAuth
+login and callback, `GET /api/instance`) reads the stored value with no change of its own. `src/mcp.ts` never imports
+this module (it imports `./secrets`); the MCP endpoint gets the merged Env from `src/index.ts`, as it always got the
+Worker's.
 
 ## Writing a statement
 

@@ -147,7 +147,7 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 | `TROV_ADMINS` | Who becomes an instance admin when they sign in, comma-separated: `github:<id>` (a GitHub account's number: `curl https://api.github.com/users/<login>` shows it as `id`), `google:<sub>`, or an email address the provider has verified. A plain GitHub login is ignored, with a line in the Worker's logs: logins can change hands. Setup and `self-host:upgrade` convert one for you. Removing an entry does not take admin away; do that in Platform. |
 | `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` (a verified email at exactly that domain, not a subdomain) and `github-org:<org>` (an active member of that GitHub organization) entries, comma-separated. Existing accounts always get in. So does someone with a recent pending invitation: to their verified email, or to their GitHub login if their GitHub account is older than the invitation. Invitations from a suspended or archived organization do not count. |
 | `TROV_INVITE_MAX_AGE_DAYS` | With `TROV_SIGNUP_ALLOW` set, how many days an invitation lets a new person in. Default 14; `0` means only the list does. After that the invitee needs a new invitation, or a matching entry. People who already have an account can still accept an old invitation. |
-| `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. |
+| `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. Empty: `"local"`, unless a Resend key is saved in Platform › Instance › Keys, which then sends. |
 | `MAIL_FROM` | The address mail is sent from, on a domain you verified with Resend. |
 | `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. |
 | `LEGAL_ENTITY` | Who runs the instance, shown in the footer. Empty: no company line. |
@@ -173,18 +173,49 @@ Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`.
 
 `docs/architecture/env.md` has the full list, including the hosting providers' optional install apps.
 
+### Keys you can paste in the app
+
+Once you can sign in as a superadmin, Platform › Instance › Keys takes the optional keys too, so you do not need
+`wrangler secret put` for them:
+
+| Group | Keys |
+| --- | --- |
+| Anthropic | `ANTHROPIC_API_KEY` |
+| Email (Resend) | `RESEND_API_KEY`, and `MAIL_FROM` |
+| GitHub App | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET` |
+| GitHub sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+
+- **What wins.** A Worker secret or var that is set always wins. A key saved in the app is used only for a name the
+  Worker leaves empty (an empty var such as `GITHUB_APP_SLUG = ""` counts as empty). A key set in Cloudflare shows as
+  "Set in Cloudflare" and cannot be edited there; change or delete it with `wrangler`.
+- **Stored encrypted.** Each key is encrypted with `TROV_KEK` before it is saved, so the panel needs `TROV_KEK` set.
+  Keys are write-only: the panel shows whether each is set and its last 4 characters at most, never the value.
+  Every save and clear is in Platform › Audit, with the key names and who did it.
+- **Email.** Saving a Resend key turns sending on, unless `NOTIFICATIONS_MODE` is set in the file (then the var
+  decides). Set `MAIL_FROM` here or in the file to an address on a domain you verified with Resend.
+- **Sign-in.** Your first sign-in provider has to be a Worker secret: you need it to sign in and reach the panel.
+  After that you can add the other provider here. Clearing the only provider that works is refused, so nobody is
+  locked out.
+- **Not here.** `COOKIE_SECRET` and `TROV_KEK` must be Worker secrets (`TROV_KEK` is what encrypts the rest). So
+  must `TYPESAFE_API_KEY`, the hosting providers' install apps, anything Stripe, and `DAYTONA_API_KEY` (on the
+  `trov-sandbox` Worker).
+- **Losing `TROV_KEK`** loses the keys saved here as well as every organization's stored secrets. Paste them again
+  after you set a new one.
+
 ## Optional features
 
 - **Email.** Make a [Resend](https://resend.com) account and verify a sending domain. Set
   `NOTIFICATIONS_MODE = "resend"` and `MAIL_FROM = "trov@your-domain"`, then set the `RESEND_API_KEY` secret and
-  deploy. Without email, invitations still work: an invitation waits for the person in Trov, so tell them your
+  deploy. Or paste the key and the address in Platform › Instance › Keys. Without email, invitations still work: an invitation waits for the person in Trov, so tell them your
   instance's address and they see it when they sign in.
-- **AI.** Set `ANTHROPIC_API_KEY`. This turns on summaries on captured pull requests and issues, the My Work brief,
+- **AI.** Set `ANTHROPIC_API_KEY` (as a secret, or in Platform › Instance › Keys). This turns on summaries on captured pull requests and issues, the My Work brief,
   roadmap themes and Ask Trov. Your key pays for them. Without it, those features stay off.
 - **GitHub App (repo signals without pasted tokens).** Register a GitHub App with the callback URL
   `https://<your host>/auth/callback` and the webhook URL `https://<your host>/webhook/github/app`.
   `docs/architecture/github-app.md` lists its permissions and events. Set `GITHUB_APP_SLUG` and the three
-  `GITHUB_APP_*` secrets. Its client id and secret can be your GitHub sign-in credentials.
+  `GITHUB_APP_*` secrets, or paste all four in Platform › Instance › Keys. Its client id and secret can be your GitHub
+  sign-in credentials.
 - **Sandboxes.** The `sandbox_*` MCP tools run on a second Worker, `trov-sandbox` (`workers/sandbox`), with your own
   [Daytona](https://daytona.io) key. Deploy that Worker first, then turn on the binding:
 

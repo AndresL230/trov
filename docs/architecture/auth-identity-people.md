@@ -9,8 +9,14 @@ create an account (no org gate since multitenancy, no invitation gate on Google 
 that person can then do is `abuse-limits.md` and `organizations.md`), unless the deployment limits sign-up
 (`TROV_SIGNUP_ALLOW`, below). A provider is offered only when both its client id and secret are set
 (`signInProviders`, `src/instance.ts`): otherwise its `/auth/…/login` answers 503 `signin_unavailable`, the MCP
-sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). Three
-auth classes, kept separate:
+sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). On a
+self-hosted instance either half may instead be saved by a superadmin in Platform › Instance › Keys (`env.md` › Keys
+saved in the app): the Worker's Env is merged with the store once per request in `src/index.ts`, so the login, the
+callback's token exchange, Google's id-token audience check and `signInProviders` all read the saved value with no code
+of their own; a set Worker secret wins. The panel refuses to clear the only provider that works. The first provider
+must be a Worker secret (nobody can sign in to save one). A provider's identities are pinned by the account's own id
+(GitHub `provider_uid`, Google `sub`), not by the client, so replacing a client keeps every person's sign-in. Still
+three auth classes, kept separate (the panel is a cookie route behind the Platform gate):
 
 - **Session cookie** (humans, the Hono app): signed cookie; every route except the public auth paths
   passes `sessionGate`. The principal is `{ handle }`. Two providers feed ONE fork (`src/auth/onboard.ts`
