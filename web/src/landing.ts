@@ -41,7 +41,7 @@ import { trovMark } from "@shared/mark";
 import type { MyOrg } from "@shared/orgs";
 import { sidebarView } from "./sidebar";
 import { orgSwitcherButton } from "./org-switcher";
-import { TROV_REPO, siteFooter, siteMark as mark, skipLink } from "./site-chrome";
+import { SELF_HOSTING_PATH, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark as mark, skipLink } from "./site-chrome";
 import { pricingSection } from "./pricing";
 import { segmented } from "./segmented";
 import { PLANS, seatsPhrase } from "@shared/plans";
@@ -66,6 +66,9 @@ import { signInProviders } from "./instance";
 //   • agents propose, people decide ...... the authority card (the rule); Security lists every
 //                                          person-only verdict; a tour row does not restate it
 //   • whose data it is, where the source is  the pricing Questions (pricing.ts), not Security
+//   • running Trov yourself .............. the "Run it yourself" block (`selfHost`), just above the plans; so the
+//                                          plans' own self-hosting line is off here, and the Questions' answer
+//                                          keeps one sentence and a link to the guide
 //   • the install commands and the three connect steps  the plugin card (mcp-connect.ts)
 //   • a feature's detail ................. its dialog (TOUR_FACTS); the row keeps one paragraph
 //
@@ -154,6 +157,7 @@ function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
       </button>
       <div class="site-hide-sm" style="display:flex;gap:4px;margin-left:8px">
         ${SECTIONS.map(link).join("")}
+        ${selfHostNavLink()}
       </div>
       <div class="site-nav-r" style="margin-left:auto;display:flex;align-items:center;gap:10px">
         <a href="${TROV_REPO}" target="_blank" rel="noopener" title="GitHub" aria-label="Trov's source on GitHub" class="site-iconbtn site-nav-x">${GH_MARK(17)}</a>
@@ -171,7 +175,8 @@ function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
 }
 
 // ── the menu (under 900px) ───────────────────────────────────────────────────
-// What the bar dropped, as a sheet: the five sections, the theme, GitHub, and the two ways in. ONE
+// What the bar dropped, as a sheet: the five sections and Self-host (a link to its docs page, as in the bar),
+// the theme, GitHub, and the two ways in. ONE
 // root-level `data-overlay`, so opening it, toggling the theme inside it and closing it patch the page in
 // place (morph.ts) — nothing behind is rebuilt, and no reveal replays. site-menu.ts owns its focus, its
 // keys (Esc, the Tab trap), the scroll lock and its exit; a section link closes it, then scrolls ONCE.
@@ -190,7 +195,7 @@ function menuSheet(dark: boolean, signedIn: boolean): string {
           <span id="site-menu-t" class="site-menu-t">Menu</span>
           <button type="button" data-act="closeSiteMenu" aria-label="Close menu" class="site-menu-x" style="border-radius:8px">${CLOSE}</button>
         </div>
-        <nav aria-label="Sections" class="site-menu-links">${SECTIONS.map(jump).join("")}</nav>
+        <nav aria-label="Sections" class="site-menu-links">${SECTIONS.map(jump).join("")}${offersSelfHosting() ? `<a href="${SELF_HOSTING_PATH}" class="site-menu-link" style="border-radius:10px;text-decoration:none"><span>Self-host</span>${GO}</a>` : ""}</nav>
         <div class="site-menu-tools">
           <button type="button" data-act="cycleTheme" data-field="menuTheme" class="site-menu-tool" style="border-radius:10px"><span>Theme</span><span class="site-menu-val">${dark ? "Dark" : "Light"}${dark ? MOON : SUN}</span></button>
           <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-menu-tool" style="border-radius:10px"><span>Source on GitHub</span><span class="site-menu-val">${GH_MARK(16)}</span></a>
@@ -924,6 +929,31 @@ function security(): string {
   </section>`;
 }
 
+// ── 9 · run it yourself ──────────────────────────────────────────────────────
+// Trov is open source and self-hosting shipped (SELF_HOSTING.md, the ONLY source of every fact here): what it
+// runs on, that it is free, what the operator takes on, and the two ways to read more. A plain section, in the
+// problem cards' own shape (no banner, no mockup: web-ui.md › The signed-out site). Someone's own instance
+// (instance.ts) does not advertise itself, so it draws nothing here.
+function selfHost(): string {
+  if (!offersSelfHosting()) return "";
+  const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:26px 28px;${at(i * 110)}">
+      <div style="font-size:16px;font-weight:650;letter-spacing:-0.01em">${title}</div>
+      <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
+    </div>`;
+  return `<section id="site-selfhost" ${SEC} style="${section()}">
+    ${heading("selfhost-head", "Run it yourself", "Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of the same code. With a Cloudflare account ready, setup takes about 15 minutes.")}
+    <div ${rv("selfhost", "rv-static")} style="margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px">
+      ${card(0, "Your own Cloudflare account", "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.")}
+      ${card(1, "Free under AGPL-3.0", "On your instance there are no plan limits and nothing to buy. Cloudflare's Workers Paid plan is recommended.")}
+      ${card(2, "You run it", "The keys, backups and upgrades are yours to manage. Mail, AI, sandboxes and the GitHub App are off until you configure them.")}
+    </div>
+    <div ${rv("selfhost-links")} style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;${at(120)}">
+      <a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Read the self-hosting guide</a>
+      <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Repository on GitHub</a>
+    </div>
+  </section>`;
+}
+
 // ── sign-in dialog (opened from the landing) ─────────────────────────────────
 // The first-run card, bannered: banner (who is speaking), body (the two providers), foot (the one
 // thing a newcomer needs to know). ONE root-level `data-overlay`, so morph.ts adds and removes it
@@ -1038,7 +1068,8 @@ export function landingView(p: LandingProps): string {
     ${extras()}
     ${agents()}
     ${security()}
-    ${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions() })}
+    ${selfHost()}
+    ${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions(), selfHost: false })}
     </main>
     ${siteFooter("dialog")}
   </div>

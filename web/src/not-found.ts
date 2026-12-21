@@ -5,7 +5,7 @@
 // still paints it in the visitor's stored theme. The site's own look: the legal pages' banner header
 // (`.site-legal-band`, trov.css) and the shared footer.
 import { trovMark } from "@shared/mark";
-import { pricingNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
+import { pricingNavLink, selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 
 export const NOT_FOUND_TITLE = "Page not found";
 export const NOT_FOUND_LEDE = "There is no page at this address. The link may be mistyped, or the page may have moved.";
@@ -23,6 +23,7 @@ export function notFoundView(): string {
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
           ${pricingNavLink()}
+          ${selfHostNavLink()}
           <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
         </div>
       </div>

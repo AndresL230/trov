@@ -30,7 +30,7 @@ import {
   AI_LEGAL_DRAFT, LEGAL_EMAIL, LEGAL_ENTITY, LEGAL_STATE, MIN_AGE, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO,
 } from "@shared/legal-core";
 import { ASK_AUTO_WRITES_MAX } from "@shared/ai-ask-core";
-import { siteFooter, siteMark, skipLink } from "./site-chrome";
+import { selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 
 /** Who runs the service. */
 export const LEGAL_OPERATOR = LEGAL_ENTITY;
@@ -713,6 +713,7 @@ export function legalView(doc: LegalDoc, dark: boolean, tocOpen = false): string
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
           <a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>
+          ${selfHostNavLink()}
           <button type="button" data-legal-theme title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
           <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
         </div>

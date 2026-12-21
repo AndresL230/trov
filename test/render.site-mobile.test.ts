@@ -60,7 +60,7 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(page({ signedIn: true })).toContain('data-act="openSiteMenu"');
   });
 
-  it("opens as ONE root-level overlay beside the page: a modal dialog with the five sections, the theme, GitHub and both ways in", () => {
+  it("opens as ONE root-level overlay beside the page: a modal dialog with the five sections, Self-host, the theme, GitHub and both ways in", () => {
     const html = page({ menuOpen: true });
     const at = html.indexOf('<div data-overlay="sitemenu" class="site-menu">');
     expect(at).toBeGreaterThan(html.indexOf("</footer>")); // after the page, not inside it
@@ -72,6 +72,8 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(menu).toMatch(/<button type="button" data-act="closeSiteMenu" aria-label="Close menu" class="site-menu-x"/);
     expect([...menu.matchAll(/<button type="button" data-act="siteJump" data-arg="(\w+)" class="site-menu-link"[^>]*><span>([^<]+)<\/span>/g)].map((m) => `${m[1]}:${m[2]}`))
       .toEqual(["how:How it works", "tour:Tour", "agents:For agents", "security:Security", "pricing:Pricing"]);
+    // Self-host follows them, as in the bar: a link to its docs page, in the sections' own row.
+    expect(menu).toMatch(/Pricing<\/span><svg[^>]*>.*?<\/svg><\/button><a href="\/docs\/self-hosting" class="site-menu-link" style="border-radius:10px;text-decoration:none"><span>Self-host<\/span>/);
     expect(menu).toMatch(/data-act="cycleTheme" data-field="menuTheme" class="site-menu-tool"[^>]*><span>Theme<\/span><span class="site-menu-val">Light</);
     expect(page({ menuOpen: true, dark: true })).toMatch(/<span class="site-menu-val">Dark</);
     expect(menu).toMatch(/<a href="https:\/\/github\.com\/AndresL230\/trov" target="_blank" rel="noopener" class="site-menu-tool"/);
@@ -296,7 +298,7 @@ describe("pricing, the plugin card and the footer on a phone", () => {
 
   it("the footer: one line of links (Source is the AGPL link), the business details last; a phone drops the bare separators and lists the links as 44px rows", () => {
     for (const html of [siteFooter(), siteFooter("dialog")]) {
-      expect(html).toContain(' · <a href="/pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refunds">Refunds</a> · <a href="/source">Source (AGPL-3.0)</a> · ');
+      expect(html).toContain(' · <a href="/pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refunds">Refunds</a> · <a href="/source">Source (AGPL-3.0)</a> · <a href="/docs/self-hosting">Self-hosting</a> · ');
       expect(html).toMatch(/<span class="site-foot-biz">© \d{4} TrovLabs, Inc\. · New Jersey<\/span>/);
       // No bare text between the links but their separators: a phone's list drops those (font-size:0).
       const line = /<span class="site-foot-links">([\s\S]*?)<\/span>\n/.exec(html)![1];

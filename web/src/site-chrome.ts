@@ -4,6 +4,7 @@
 
 import { trovMark } from "@shared/mark";
 import { LEGAL_EMAIL, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO, copyrightLine } from "@shared/legal-core";
+import { pagePath } from "@shared/site-pages";
 import { contactAddress, getInstanceConfig } from "./instance";
 
 /** The Trov source repo (the site's "Read the code"). Not ./github's REPO_URL —
@@ -73,6 +74,17 @@ export function pricingNavLink(): string {
   return getInstanceConfig().selfHosted ? "" : `<a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>`;
 }
 
+/** The public Self-hosting page (docs-content.ts `selfHosting`, the short version of SELF_HOSTING.md): where the
+ *  nav, the menu, the footer, the landing's "Run it yourself" block and the pricing page's line all point. */
+export const SELF_HOSTING_PATH = pagePath("docs-self-hosting");
+/** trov.dev tells its visitors they can run Trov themselves. Someone's own instance (instance.ts) already is one:
+ *  it keeps the docs page among its docs, and says nothing about it in its nav, footer or anywhere else. */
+export const offersSelfHosting = (): boolean => !getInstanceConfig().selfHosted;
+/** The nav's Self-host link, beside Pricing. */
+export function selfHostNavLink(): string {
+  return offersSelfHosting() ? `<a href="${SELF_HOSTING_PATH}" class="site-navlink site-hide-sm" style="text-decoration:none">Self-host</a>` : "";
+}
+
 /** The footer's links. Another deployment (instance.ts) lists its own address, Pricing only where trov.dev's plans are
  *  sold, and the Terms only where they apply; trov.dev's line is as it always was. */
 function footLinks(contact: string): string {
@@ -86,6 +98,7 @@ function footLinks(contact: string): string {
     ...(cfg.selfHosted ? [] : [`<a href="/pricing">Pricing</a>`]),
     ...(cfg.legalPages ? [`<a href="${TERMS_PATH}">Terms</a>`, `<a href="${PRIVACY_PATH}">Privacy</a>`, `<a href="${REFUNDS_PATH}">Refunds</a>`] : []),
     `<a href="${SOURCE_PATH}">Source (AGPL-3.0)</a>`,
+    ...(cfg.selfHosted ? [] : [`<a href="${SELF_HOSTING_PATH}">Self-hosting</a>`]),
     `<a href="${NOTICES_PATH}">Licenses</a>`,
   ].join(" · ");
 }

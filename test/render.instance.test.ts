@@ -14,7 +14,9 @@ import {
   signInProviders, type InstanceConfig,
 } from "../web/src/instance";
 import { initialState, legalLinksRow, render, selfHostedSignInCard, accountSection } from "../web/src/render";
-import { siteFooter, pricingNavLink } from "../web/src/site-chrome";
+import { siteFooter, pricingNavLink, selfHostNavLink } from "../web/src/site-chrome";
+import { landingView } from "../web/src/landing";
+import { pricingSection } from "../web/src/pricing";
 import { planBlock } from "../web/src/org-plan";
 import { instanceFromEnv, swapOrigin, swapRepo } from "../web/instance-build";
 import { PLANS, type OrgPlanView } from "@shared/plans";
@@ -122,6 +124,19 @@ describe("the app's trov.dev parts", () => {
     expect(foot).toContain("Acme Inc.");
     expect(foot).not.toMatch(/TrovLabs|\/pricing|\/terms|hello@trov\.dev/);
     expect(pricingNavLink()).toBe("");
+  });
+  it("it does not advertise self-hosting: no nav or footer link, no Run it yourself block, no line under the plans", () => {
+    const landing = () => landingView({ dark: false, signInOpen: false, signedIn: true, seen: new Set(), menuOpen: true });
+    expect(selfHostNavLink()).toContain('href="/docs/self-hosting"');
+    expect(siteFooter()).toContain('<a href="/docs/self-hosting">Self-hosting</a>');
+    expect(landing()).toContain('id="site-selfhost"');
+    expect(landing().match(/>Self-host</g)).toHaveLength(2); // the bar and the menu
+    expect(pricingSection()).toContain("data-selfhost-note");
+    setInstanceConfig(SELF);
+    expect(selfHostNavLink()).toBe("");
+    expect(siteFooter()).not.toContain("self-hosting");
+    expect(landing()).not.toMatch(/site-selfhost|Run it yourself|>Self-host</); // the bar, the menu and the block
+    expect(pricingSection()).not.toContain("data-selfhost-note");
   });
   it("Settings › Account: no Link button for a provider the instance has no credentials for", () => {
     const me = { handle: "octo", name: null, identities: [{ provider: "google", label: "octo@example.com" }] };

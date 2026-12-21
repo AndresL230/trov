@@ -17,9 +17,9 @@ import trovCssRaw from "../web/src/trov.css?raw";
 import faqSrc from "../web/src/site-faq.ts?raw";
 import pricingPageSrc from "../web/src/pricing-page.ts?raw";
 import mainSrc from "../web/src/main.ts?raw";
-import { EVERY_PLAN, FREE_START_HREF, PRICING_TITLE, earlyAccessHref, pricingMarkdown, pricingQuestions, pricingSection, pricingView, talkHref, waitlistHref } from "../web/src/pricing";
+import { EVERY_PLAN, FREE_START_HREF, PRICING_TITLE, SELF_HOST_NOTE, earlyAccessHref, pricingMarkdown, pricingQuestions, pricingSection, pricingView, talkHref, waitlistHref } from "../web/src/pricing";
 import { landingView } from "../web/src/landing";
-import { siteFooter, SELF_HOSTING_GUIDE, SITE_CONTACT } from "../web/src/site-chrome";
+import { siteFooter, SELF_HOSTING_PATH, SITE_CONTACT } from "../web/src/site-chrome";
 import { LEGAL_CONTACT } from "../web/src/legal";
 
 /** The shipped table with Pro at another price — a test double: the page follows whatever it says. */
@@ -449,8 +449,8 @@ describe("pricing — questions say only what is true today", () => {
     // the operator of a copy takes on, in that file's own words. Nothing says there is no guide any more.
     expect(qs[6].a).toContain("AGPL-3.0");
     expect(qs[6].a).toContain("one Worker, with D1 for the data and R2 for files");
-    expect(qs[6].a).toContain(`<a href="${SELF_HOSTING_GUIDE}" target="_blank" rel="noopener">self-hosting guide</a>`);
-    expect(SELF_HOSTING_GUIDE).toBe("https://github.com/AndresL230/trov/blob/main/SELF_HOSTING.md");
+    expect(qs[6].a).toContain(`<a href="${SELF_HOSTING_PATH}">self-hosting guide</a>`);
+    expect(SELF_HOSTING_PATH).toBe("/docs/self-hosting");
     expect(qs[6].a).toContain("backups, the encryption key, upgrades and the admin list are yours to manage");
     expect(qs[6].a).toContain("on your own copy there are no plan limits and nothing to buy");
     expect(qs[6].a).not.toMatch(/no self-hosting guide|no support/);
@@ -484,6 +484,45 @@ describe("pricing — questions say only what is true today", () => {
     expect(all).toMatch(/no refunds for partial periods/);
     expect(all).not.toMatch(/full refund|refund(s|ed)? (on|upon) request/i);
     for (const word of [/seamless/i, /powerful/i, /unlock/i, /lorem/i, /\$X\b/]) expect(all).not.toMatch(word);
+  });
+});
+
+describe("pricing — self-hosting is one quiet line under the plans, never a plan", () => {
+  const page = pricingView(false);
+  const note = /<p class="site-plans-foot" data-selfhost-note>([\s\S]*?)<\/p>/;
+
+  it("says it is free under AGPL-3.0, on your own Cloudflare account, and yours to operate, and links the guide", () => {
+    const line = note.exec(page)![1];
+    expect(line.replace(/<[^>]+>/g, "")).toBe(`${SELF_HOST_NOTE} Read the self-hosting guide.`);
+    expect(SELF_HOST_NOTE).toBe("Or run Trov yourself. Self-hosting is free under AGPL-3.0: it runs on your own Cloudflare account with no plan limits, and you operate it.");
+    expect(line).toMatch(/<a href="\/docs\/self-hosting"[^>]*>self-hosting guide<\/a>/);
+    expect(line).not.toMatch(/\$|support/i);
+    // under the plans and their own foot line, above "In every plan"
+    expect(page.indexOf("Enterprise limits are where an organization starts")).toBeLessThan(page.indexOf("data-selfhost-note"));
+    expect(page.indexOf("data-selfhost-note")).toBeLessThan(page.indexOf("In every plan"));
+    expect(pricingSection()).toMatch(note);
+  });
+
+  it("adds no card, badge or button: three plans, as before", () => {
+    expect(page.match(/<article class="site-st site-plan\b/g)).toHaveLength(3);
+    expect(note.exec(page)![1]).not.toMatch(/<button|site-btn|site-plan-badge/);
+    expect(page).not.toMatch(/>Self-host(ed|ing)?<\/h\d>/);
+  });
+
+  it("is in pricing.md too, with the guide's absolute address", () => {
+    expect(pricingMarkdown()).toContain(`${SELF_HOST_NOTE} Read the [self-hosting guide](https://trov.dev/docs/self-hosting).`);
+  });
+
+  it("the landing turns it off: its Run it yourself block, just above the plans, has said it", () => {
+    expect(pricingSection({ selfHost: false })).not.toContain("data-selfhost-note");
+    const landing = landingView({ dark: false, signInOpen: false, seen: new Set() });
+    expect(landing).not.toContain("data-selfhost-note");
+    expect(landing).toContain('<section id="site-selfhost"');
+  });
+
+  it("/pricing's nav carries Self-host, and the footer Self-hosting, both to the docs page", () => {
+    expect(page).toContain('<a href="/docs/self-hosting" class="site-navlink site-hide-sm" style="text-decoration:none">Self-host</a>');
+    expect(siteFooter()).toContain('<a href="/source">Source (AGPL-3.0)</a> · <a href="/docs/self-hosting">Self-hosting</a> · <a href="/third-party-notices.txt">Licenses</a>');
   });
 });
 

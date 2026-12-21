@@ -384,9 +384,19 @@ a fourth banner or a second texture (the tour's dialog has none: its stage is th
   **Guide**; prices are never restated outside `shared/pricing.ts` (link `/pricing`).
 - **Each thing is said once** (the table at the top of `landing.ts`): open sign-up under the hero's buttons;
   the propose / decide rule on the authority card, with every person-only verdict listed in Security; whose
-  data it is and where the source is in the pricing Questions; the install commands and connect steps in the
+  data it is and where the source is in the pricing Questions; running Trov yourself in its own block (below); the install commands and connect steps in the
   plugin card (from `mcp-connect.ts`, never retyped); a feature's detail in its dialog. A new sentence that
   repeats one of these is a link or nothing.
+- **Run it yourself** (`selfHost` in `landing.ts`, `#site-selfhost`, between Security and the plans): the one place
+  the landing says Trov can be self-hosted. A plain section in the problem cards' shape (a heading and lede, three
+  `.site-card`s, two outline buttons): what it runs on, that it is free under AGPL-3.0, what the operator takes
+  on, then the guide (`/docs/self-hosting`) and the repository. Every sentence is `SELF_HOSTING.md`'s (the test
+  reads the file), and it states no price and nothing about support. Because it sits just above the plans, the
+  landing turns the plans' own self-hosting line off (`pricingSection({ selfHost: false })`, `plans.md` › The
+  pricing page); the Questions keep one sentence and the link. The bar's **Self-host** link (`selfHostNavLink`,
+  `site-chrome.ts`, after the five section jumps and on the pricing, legal, docs and 404 navs) and the footer's
+  **Self-hosting** go to the same page (`SELF_HOSTING_PATH`). Someone's own instance shows none of them
+  (`offersSelfHosting`): it keeps the docs page among its docs and does not advertise itself.
 - Radii are inline (`border-radius:16px` on the band, `14px` on the cards) so the corners block scales them by
   value. Tests: `test/render.landing.test.ts`, `test/render.site-feature.test.ts`.
 
@@ -577,7 +587,8 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   line of every code block, every backticked name and the sentences that carry a number or a duty must be in the
   guide. **Change the guide first, then the page.** It names no plan, price or address of the hosted service, so
   a self-hosted build serves the same text (`test/render.selfhost-connect.test.ts`). It makes no statement about
-  support, because the guide makes none. A new docs page is a new Vite input: a running `vite build --watch`
+  support, because the guide makes none. It is reached from the docs' tabs, the site navs' Self-host link, the
+  footer, the landing's Run it yourself block, the pricing page's line and the Questions. A new docs page is a new Vite input: a running `vite build --watch`
   (`pnpm run dev`) does not pick one up until it is restarted.
 - **Client configs** (Connect): Claude Code (plugin, and `claude mcp add --transport http --scope user`), Claude
   Desktop / claude.ai (custom connector), Cursor (`mcpServers.url`), VS Code (`servers` + `"type": "http"`,
@@ -603,7 +614,7 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
 - **The landing's FAQ** is the Questions accordion (`pricingSection`'s `lead`): the product questions
   (`web/src/site-questions.ts`: what Trov is, README / wiki, MCP clients) before the pricing ones (`pricingQuestions`,
   which now also answers what Pro adds — from the two plans' tables — and whether you can run Trov yourself: AGPL,
-  Cloudflare Workers + D1 + R2, a link to the self-hosting guide, and what the operator of a copy takes on, in
+  Cloudflare Workers + D1 + R2, a link to the Self-hosting page, and what the operator of a copy takes on, in
   SELF_HOSTING.md's words; it makes no claim about support, since that file makes none). The landing's head
   carries that SAME list as schema.org `FAQPage` (`faqPageLd`, passed to `siteHead` by the prerender); `/pricing` shows part of it unmarked,
   since a question is marked up on one page only.
@@ -648,7 +659,7 @@ dashboard, retention windows to verify) are listed in the release's `ops` and in
   page). The Pro side of Get started carries one more note than Free (`data-signin-terms`): the one place the
   two sides of the dialog differ in height, on purpose.
 - **The footer** (`siteFooter`): Contact · hello@trov.dev · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
-  Licenses, then `copyrightLine()` — "© <year> TrovLabs, Inc. · New Jersey". On a phone the links are the 44px
+  Self-hosting (`/docs/self-hosting`; not on someone's own instance) · Licenses, then `copyrightLine()` — "© <year> TrovLabs, Inc. · New Jersey". On a phone the links are the 44px
   two-column list (bare separators dropped by `font-size:0`); keep every item a link or a button.
 - **The source (AGPL-3.0 §13)** is `/source` (`SOURCE_PATH`): a 302 the BUILD writes into `_redirects` from Workers
   Builds' `WORKERS_CI_COMMIT_SHA` (`sourceRedirect`, `env.md`) — the deployed commit's tree on GitHub, or the
@@ -1279,8 +1290,9 @@ goes in that block; a template gets a class hook, never a second copy of its mar
 `test/render.site-mobile.test.ts` fails on an unguarded rule.
 
 - **The menu.** Under 900px the bar is one row: mark, name, the accent button, Menu. GitHub, the theme toggle
-  and Sign in carry `site-nav-x` and leave it; the menu button is ALWAYS emitted (a stable nav) and shown by
-  CSS. The menu is `menuSheet` in `landing.ts`: a root-level `data-overlay="sitemenu"` drawn from
+  and Sign in carry `site-nav-x` and leave it (the section links and Self-host are in a `site-hide-sm` group); the menu button is ALWAYS emitted (a stable nav) and shown by
+  CSS. The menu is `menuSheet` in `landing.ts` (the five sections, then Self-host as a link in the
+  same row style, the theme, GitHub and the two ways in): a root-level `data-overlay="sitemenu"` drawn from
   `state.siteMenu`, so opening it, toggling the theme in it and closing it patch the page (`data-morph`) and
   no reveal replays. `web/src/site-menu.ts` owns the scroll lock, focus (first link on open, the button on
   close), Esc, the Tab trap and the exit (`data-closing`, `MENU_EXIT_MS` = `--fx-fast`). A section link closes

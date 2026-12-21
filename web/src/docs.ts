@@ -16,7 +16,7 @@ import { Marked, type Token, type Tokens } from "marked";
 import { DOCS_PAGES, siteUrl, LLMS_TXT, type SitePage } from "@shared/site-pages";
 import { trovMark } from "@shared/mark";
 import { esc, attr } from "./ui";
-import { pricingNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
+import { pricingNavLink, selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 
 const escHtml = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -132,6 +132,7 @@ export function docsView(page: SitePage, markdown: string): string {
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
           ${pricingNavLink()}
+          ${selfHostNavLink()}
           <button type="button" data-docs-theme title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn" style="border:1px solid var(--border)"><span class="site-docs-sun">${SUN}</span><span class="site-docs-moon">${MOON}</span></button>
           <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
         </div>

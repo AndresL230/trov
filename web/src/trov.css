@@ -2170,6 +2170,9 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 :where(.cnpy-site) a:hover { text-decoration:underline; text-underline-offset:3px; }
 .site-navlink { color:var(--fg-55); font-size:13.5px; font-weight:500; padding:6px 10px; border-radius:7px; transition:color .12s ease, background .12s ease; }
 .site-navlink:hover { color:var(--fg); background:var(--hover); }
+/* The landing's bar holds six links (the five sections and Self-host) beside both ways in: one row from 961px.
+   From the menu's 900px up to there, the links sit closer, so none wraps onto a second line. */
+@media (min-width:901px) and (max-width:960px) { .site-navin .site-navlink { padding-left:6px; padding-right:6px; } }
 .site-iconbtn { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; color:var(--fg-55); transition:color .12s ease, background .12s ease; }
 .site-iconbtn:hover { background:var(--hover); color:var(--fg); text-decoration:none; }
 .site-btn { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:600; padding:11px 22px; border-radius:9px; text-decoration:none; transition:filter .12s ease, background .12s ease, scale .12s ease; }
