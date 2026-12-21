@@ -309,6 +309,10 @@
   profile boots, outside the MCP graph), `pending.ts` (the note between them), `costs.ts` (the hourly cost sync);
   `shared/sandboxes-core.ts` (DTOs, profile validation, the story rule), `shared/sandbox-costs-core.ts` (cost DTOs, list
   rates, formats); `src/platform/sandbox-costs.ts` + `web/src/platform-sandboxes.ts` (Platform › Sandboxes).
+- A self-hosted instance's setup: `src/first-run.ts` (the first-run page and the startup check, dispatched by
+  `src/index.ts`) and `shared/first-run-core.ts` (its steps, also drawn by `web/src/render.ts` `firstRunCard`);
+  `src/platform/instance-status.ts` + `shared/instance-status-core.ts` + `web/src/platform-instance.ts`
+  (Platform › Instance). See `env.md` › This instance and `organizations.md` › 6c.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),
   `src/orgs/archive.ts` (the core: `archiveOrg` / `restoreOrg`, the live-subscription refusal),
   `src/orgs/archive-guard.ts` (`archivedWriteRefused` — the read-only rule, as a pure function, for the one

@@ -6,6 +6,7 @@ import type { HomeData } from "@shared/home-core";
 // @shared rows. All requests carry the session cookie (credentials:"same-origin");
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
+import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
 import type { SidebarBadges } from "@shared/badges";
 import type {
   FeedRow, DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, AdrRow, NeedsTriageRow, EventRow,
@@ -1276,6 +1277,10 @@ export function getPlatformUsage(days: number): Promise<PlatformUsageResponse> {
 /** Platform › Sandboxes: what sandboxes cost over `days` (shared/sandbox-costs-core.ts; 0091_sandbox_costs). */
 export function getPlatformSandboxCosts(days: number): Promise<PlatformSandboxCosts> {
   return getJson<PlatformSandboxCosts>(`/api/platform${SANDBOX_COSTS_ROUTE}?days=${days}`);
+}
+/** Platform › Instance: a self-hosted instance's setup (404 anywhere else). */
+export function getPlatformInstance(): Promise<InstanceStatus> {
+  return getJson<InstanceStatus>(`/api/platform${INSTANCE_STATUS_ROUTE}`);
 }
 
 // ── deletion (shared/deletion-core.ts; src/deletion/; docs/architecture/organizations.md › What deletion

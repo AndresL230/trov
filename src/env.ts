@@ -29,7 +29,7 @@ export interface Env {
   TYPESAFE_API_KEY?: string; // TypeSafe AI key for Jev, the tag-suggestion classifier (the Jev provider src/tools/classify.ts, sent by the Sift run src/ai/sift.ts); absent → no tag suggestions (Find items answers no_key).
   LOCAL_UPSTREAM?: string; // LOCAL DEV ONLY (.dev.vars): a loopback http stand-in for GitHub + Anthropic during a Sync (src/sync/local-upstream.ts). Ignored unless http://127.0.0.1 or http://localhost, and always beside a live Stripe key (src/platform/loopback.ts).
   LOCAL_AI_PREVIEW?: string; // LOCAL DEV ONLY (.dev.vars): `ready` | `empty` | `capped` | `proposed` — the AI screens' sample content (src/ai/preview.ts). Honoured only for a request to a loopback http origin (`wrangler dev`), never beside a live Stripe key; anything else is ignored.
-  PUBLIC_ORIGIN?: string; // absolute origin for links in email (deep links, unsubscribe); absent → relative links
+  PUBLIC_ORIGIN?: string; // absolute origin for links in email (deep links, unsubscribe); absent (or empty) → the request's origin, relative links in the digest cron, none at all there on a self-hosted instance (src/instance.ts `configuredOrigin`)
   NOTIFICATIONS_MODE?: "local" | "resend"; // delivery gate; absent → local (bodies to the dev table, Resend never called)
   RESEND_API_KEY?: string; // Resend API key; required only when NOTIFICATIONS_MODE = "resend"
   SUPPORT_NOTIFY_EMAIL?: string; // VAR (wrangler.toml) — where each bug report / support message is mailed (the operator's inbox). Empty or absent → the report is stored and NOT mailed (mail outcome `skipped`)

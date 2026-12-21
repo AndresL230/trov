@@ -15,8 +15,11 @@ saved in the app): the Worker's Env is merged with the store once per request in
 callback's token exchange, Google's id-token audience check and `signInProviders` all read the saved value with no code
 of their own; a set Worker secret wins. The panel refuses to clear the only provider that works. The first provider
 must be a Worker secret (nobody can sign in to save one). A provider's identities are pinned by the account's own id
-(GitHub `provider_uid`, Google `sub`), not by the client, so replacing a client keeps every person's sign-in. Still
-three auth classes, kept separate (the panel is a cookie route behind the Platform gate):
+(GitHub `provider_uid`, Google `sub`), not by the client, so replacing a client keeps every person's sign-in. On a
+self-hosted instance with NO provider configured (by the Worker or saved), `src/index.ts` answers `/` (signed out) and
+both login routes with the first-run page before the app runs (`src/first-run.ts`; `env.md` › This instance), and the
+SPA's signed-out card is the same steps (`firstRunCard`); trov.dev keeps the 503 JSON. Still three auth classes, kept
+separate (the panel is a cookie route behind the Platform gate):
 
 - **Session cookie** (humans, the Hono app): signed cookie; every route except the public auth paths
   passes `sessionGate`. The principal is `{ handle }`. Two providers feed ONE fork (`src/auth/onboard.ts`
