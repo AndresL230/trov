@@ -500,7 +500,15 @@ script then takes over the SAME markup. Everything else is the app, and is never
   the landing — the API, sign-in, OAuth, MCP, the signed links, every app shell, every redirect; a POST is left
   alone (a webhook's bare 401 stays bare). On a host that is not PUBLIC_ORIGIN's (a Preview) the Worker tags
   everything, and `_headers` (`assetHeaders`) tags every static file on a `*.workers.dev` address, plus `/app`
-  and `/404` anywhere. Loopback counts as the public host, so `wrangler dev` answers as production does.
+  and `/404` anywhere. Loopback counts as the public host, so `wrangler dev` answers as production does. A
+  self-hosted instance with no `PUBLIC_ORIGIN` has no public host of its own: every host counts as it, the
+  `www.` / http redirect is off, and robots.txt and the sitemap name the request's origin (`instanceOrigin`,
+  `env.md` › This instance), never trov.dev's.
+- **First run** (self-hosted only; `src/first-run.ts`, `shared/first-run-core.ts`, SELF_HOSTING.md › First run): with
+  no sign-in provider configured, `/` signed out is the Worker's first-run page (the OAuth pages' shell,
+  `src/auth/oauth-pages.ts` `shell`, with the instance's foot), `noindex`, in place of the app's sign-in card; with
+  `COOKIE_SECRET` missing every page is that page with a 503. The SPA draws the same steps as `firstRunCard`
+  (web/src/render.ts) where its signed-out card would offer no working provider.
 - **Browser caching** (`_headers`, `ASSET_CACHE` in `shared/site-pages.ts` — the ONLY rules that say
   `Cache-Control`): Vite's `/assets/*` carry a content hash in their names, so they are `public,
   max-age=31536000, immutable`; the Guide's screenshots (`/guide/*.webp`, stable names) are `public, max-age=604800`.

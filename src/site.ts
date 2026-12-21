@@ -14,7 +14,7 @@
 //     which public page to send, never an authorization, so this is not a fourth auth class.
 import { APP_SHELL_PATH, DOCS_HOME, NOT_FOUND_PAGE, SITE_ORIGIN, SITE_PAGES } from "@shared/site-pages";
 import { SOURCE_PATH } from "@shared/legal-core";
-import { publicOrigin, sourceRepo } from "./instance";
+import { configuredOrigin, instanceOrigin, selfHosted, sourceRepo } from "./instance";
 import { SESSION_COOKIE } from "./auth/session";
 import { ONBOARD_COOKIE } from "./auth/onboard";
 import { devLogin } from "./auth/dev-signin";
@@ -100,25 +100,32 @@ export function sitemapXml(origin: string = SITE_ORIGIN): string {
 }
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
-/** The deployment's public host: PUBLIC_ORIGIN's (SITE_ORIGIN's without it). */
-function publicHost(env: Pick<Env, "PUBLIC_ORIGIN">): string {
+/** The deployment's public host: PUBLIC_ORIGIN's (SITE_ORIGIN's without it). A self-hosted instance with no
+ *  usable PUBLIC_ORIGIN has none (null): it answers on whatever host it is reached at, never trov.dev's. */
+function publicHost(env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">): string | null {
+  if (selfHosted(env)) {
+    const own = configuredOrigin(env);
+    return own ? new URL(own).host : null;
+  }
   try { if (env.PUBLIC_ORIGIN) return new URL(env.PUBLIC_ORIGIN).host; } catch { /* a malformed var: SITE_ORIGIN's */ }
   return new URL(SITE_ORIGIN).host;
 }
 /** Is this request on the deployment's own public host? A loopback host counts, so `wrangler dev`
  *  answers as production does. A Preview has PUBLIC_ORIGIN set to production's, so its own workers.dev
- *  address is not it. */
-export function isCanonicalHost(url: URL, env: Pick<Env, "PUBLIC_ORIGIN">): boolean {
-  return LOOPBACK.has(url.hostname) || url.host === publicHost(env);
+ *  address is not it. A self-hosted instance with no PUBLIC_ORIGIN: every host is its own. */
+export function isCanonicalHost(url: URL, env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">): boolean {
+  const host = publicHost(env);
+  return LOOPBACK.has(url.hostname) || host === null || url.host === host;
 }
 
 /** One address per page: a GET / HEAD on `www.` + the public host, or in plain http on it, is sent for
  *  good to the same path and query on https and the public host. Everything else: null. This covers what
  *  the Worker serves (`/` included); the static files on www or plain http are the zone's to redirect
  *  (a Redirect Rule and "Always Use HTTPS": the assets binding's `_redirects` takes relative rules only). */
-export function canonicalRedirect(request: Request, url: URL, env: Pick<Env, "PUBLIC_ORIGIN">): Response | null {
+export function canonicalRedirect(request: Request, url: URL, env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const host = publicHost(env);
+  if (host === null) return null; // no address to send anyone to
   if (url.host !== `www.${host}` && !(url.protocol === "http:" && url.host === host)) return null;
   return Response.redirect(`https://${host}${url.pathname}${url.search}`, 301);
 }
@@ -169,8 +176,8 @@ export async function sitePublic(request: Request, env: Env, url: URL): Promise<
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const canonical = isCanonicalHost(url, env);
   const tag = (res: Response) => (canonical ? res : noindex(res));
-  if (url.pathname === "/robots.txt") return tag(text(robotsTxt(AI_TRAINING_CRAWLERS, publicOrigin(env)), "text/plain; charset=utf-8", request.method));
-  if (url.pathname === "/sitemap.xml") return tag(text(sitemapXml(publicOrigin(env)), "application/xml; charset=utf-8", request.method));
+  if (url.pathname === "/robots.txt") return tag(text(robotsTxt(AI_TRAINING_CRAWLERS, instanceOrigin(env, request.url)), "text/plain; charset=utf-8", request.method));
+  if (url.pathname === "/sitemap.xml") return tag(text(sitemapXml(instanceOrigin(env, request.url)), "application/xml; charset=utf-8", request.method));
   if (docsEntry(url)) {
     const res = new Response(null, { status: 302, headers: { Location: DOCS_HOME, "Cache-Control": "no-store" } });
     return canonical ? res : noindex(res);

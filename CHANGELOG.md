@@ -22,6 +22,7 @@ Agent sessions now tell each other what they are using, so two of them never run
 - Merging applies `0095_resource_holds`. Nothing changes for an existing organization: agents' holds start switched on, and nothing is held.
 - Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.
 - After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.
+- Merging applies `0096_instance_keys`: one new, empty table. trov.dev never reads or writes it (it is for self-hosted instances only).
 
 **Added**
 
@@ -32,6 +33,11 @@ Agent sessions now tell each other what they are using, so two of them never run
 - Trov plugin: a `holds` skill that checks for another session's hold before a heavy command ([#245](https://github.com/AndresL230/trov/pull/245))
 - Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension ([#246](https://github.com/AndresL230/trov/pull/246))
 - Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` ([#248](https://github.com/AndresL230/trov/pull/248))
+- Self-hosting: an operator listed in TROV_ADMINS can paste the optional keys (AI, email, GitHub App, a second sign-in) in Platform › Instance ([#250](https://github.com/AndresL230/trov/pull/250))
+
+**Changed**
+
+- Design cleanup: a warm light theme, a quieter sidebar tone, and one scale for text sizes and spacing across the app and the site ([#249](https://github.com/AndresL230/trov/pull/249))
 
 **Fixed**
 

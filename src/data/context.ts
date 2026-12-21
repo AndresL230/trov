@@ -41,10 +41,11 @@ export interface PlatformContext {
 /** …except through this accessor, which is for `src/data/*` ONLY (sql.ts, platform-sql.ts, legacy.ts). */
 export const d1Of = (ctx: TenantContext | PlatformContext): D1Database => ctx[DB];
 
-/** The key-encryption keys, for src/data/secrets.ts ONLY: a secret is sealed and opened with the KEK of
- *  the Env its context was built from, so no caller has to hand an Env to `getSecret` (§8.7). It returns
- *  those two values and nothing else — the rest of the Env stays out of a repository's reach. */
-export const kekOf = (ctx: TenantContext): Pick<Env, "TROV_KEK" | "TROV_KEK_PREVIOUS"> =>
+/** The key-encryption keys, for src/data/secrets.ts and src/data/instance-keys.ts ONLY: a secret is sealed and
+ *  opened with the KEK of the Env its context was built from, so no caller has to hand an Env to `getSecret` (§8.7).
+ *  It returns those two values and nothing else: the rest of the Env stays out of a repository's reach. A platform
+ *  context's is for the instance keys (0096_instance_keys), which belong to no org. */
+export const kekOf = (ctx: TenantContext | PlatformContext): Pick<Env, "TROV_KEK" | "TROV_KEK_PREVIOUS"> =>
   ({ TROV_KEK: ctx[ENV].TROV_KEK, TROV_KEK_PREVIOUS: ctx[ENV].TROV_KEK_PREVIOUS });
 
 /** Whether this deployment has an Anthropic key — a BOOLEAN, never the key — for THE read rule of every computed AI

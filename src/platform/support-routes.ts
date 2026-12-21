@@ -20,7 +20,7 @@ import { resolveTenant } from "../data/context";
 import { cookieOnly } from "../orgs/routes";
 import { welcomeRecipient } from "../orgs/repo";
 import { mailOrigin } from "../orgs/mail";
-import { contactEmail } from "../instance";
+import { contactAddress } from "../instance";
 import { getPerson } from "../auth/persons";
 import { hmacSeal } from "../auth/crypto";
 import { sendSupportNotice } from "../notifications/support";
@@ -131,7 +131,7 @@ supportApp.post("/public", async (c) => {
   const perIp = await takeLimit(c.var.p, await clientSubject(c), "support_anon_ip");
   if (perIp !== null) return c.json({ error: "rate_limited", retry_after: perIp }, 429, { "retry-after": String(perIp) });
   const all = await takeLimit(c.var.p, ANON_SUBJECT, "support_anon_all");
-  if (all !== null) return c.json({ error: "support_closed", retry_after: all, contact: contactEmail(c.env) }, 429, { "retry-after": String(all) });
+  if (all !== null) return c.json({ error: "support_closed", retry_after: all, contact: contactAddress(c.env) }, 429, { "retry-after": String(all) });
 
   const { replyTo } = await file(c, { contactEmail: b.email }, report);
   return c.json({ ok: true, reply_to: replyTo } satisfies SupportPublicResponse, 201);

@@ -19,11 +19,13 @@ export type InstanceEnv = Pick<Env,
 /** `TROV_SELF_HOSTED`: on for "true" (any case, spaces trimmed) and nothing else, so a typo is the hosted default. */
 export const selfHosted = (env: Pick<Env, "TROV_SELF_HOSTED">): boolean => (env.TROV_SELF_HOSTED ?? "").trim().toLowerCase() === "true";
 
-/** An http(s) origin from a var, no trailing slash, or null for an empty or malformed one. */
+/** An http(s) origin from a var, no trailing slash, or null for an empty or malformed one. The template's
+ *  placeholder (`https://REPLACE_ME`, wrangler.example.toml) counts as unset. */
 function originOf(v: string | undefined): string | null {
   if (!v || !v.trim()) return null;
   try {
     const u = new URL(v.trim());
+    if (u.hostname === "replace_me") return null;
     return u.protocol === "https:" || u.protocol === "http:" ? u.origin : null;
   } catch { return null; }
 }
@@ -31,6 +33,21 @@ function originOf(v: string | undefined): string | null {
 /** The instance's public origin: `PUBLIC_ORIGIN`, else `fallback` (a request's own origin), else trov.dev's. */
 export const publicOrigin = (env: Pick<Env, "PUBLIC_ORIGIN">, fallback?: string | null): string =>
   originOf(env.PUBLIC_ORIGIN) ?? originOf(fallback ?? undefined) ?? SITE_ORIGIN;
+
+/** `PUBLIC_ORIGIN` as an origin, or null when it is unset, empty or malformed. What a job with no request (a cron,
+ *  a digest) may use: it has no request to fall back on, and never guesses. */
+export const configuredOrigin = (env: Pick<Env, "PUBLIC_ORIGIN">): string | null => originOf(env.PUBLIC_ORIGIN);
+
+/** The origin a request's answer names where trov.dev's used to be the default (error hints, robots.txt and the
+ *  sitemap, the MCP server's hints): `PUBLIC_ORIGIN`, else, on a self-hosted instance, the request's own origin, never
+ *  trov.dev's. On any other deployment exactly `publicOrigin(env)`, so trov.dev is unchanged. */
+export const instanceOrigin = (env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">, requestUrl: string): string =>
+  publicOrigin(env, selfHosted(env) ? new URL(requestUrl).origin : null);
+
+/** The origin for links a request builds (mail, OAuth installs, hosting callbacks): `PUBLIC_ORIGIN`, else the request's
+ *  own. An empty or malformed `PUBLIC_ORIGIN` is unset (it used to yield "" and relative links). */
+export const linkOrigin = (env: Pick<Env, "PUBLIC_ORIGIN">, requestUrl: string): string =>
+  configuredOrigin(env) ?? new URL(requestUrl).origin;
 
 /** An http(s) URL from a var with no trailing slash, or null. */
 function urlOf(v: string | undefined): string | null {
@@ -82,6 +99,24 @@ export const platformFromHeader = (env: Pick<Env, "MAIL_FROM">): string => `${PL
 export function contactEmail(env: Pick<Env, "SUPPORT_NOTIFY_EMAIL" | "MAIL_FROM">): string {
   const s = (env.SUPPORT_NOTIFY_EMAIL ?? "").trim();
   return EMAIL.test(s) ? s : mailFromAddress(env);
+}
+
+/** `contactEmail`, or null on a self-hosted instance that named no address of its own: there the fallback is the
+ *  hosted service's (hello@trov.dev), which is not who runs it. Everywhere else exactly `contactEmail`. */
+export function contactAddress(env: Pick<Env, "SUPPORT_NOTIFY_EMAIL" | "MAIL_FROM" | "TROV_SELF_HOSTED">): string | null {
+  const to = contactEmail(env);
+  return selfHosted(env) && to === PLATFORM_FROM_ADDRESS ? null : to;
+}
+
+/** The secrets this instance cannot run without, by NAME, missing ones only (never a value, never which are set):
+ *  `COOKIE_SECRET` signs every session and sealed cookie; `TROV_KEK` encrypts stored credentials. An empty value is
+ *  missing. `required` is what every signed-in request needs; `recommended` only some features. */
+export function missingSecrets(env: Pick<Env, "COOKIE_SECRET" | "TROV_KEK">): { required: string[]; recommended: string[] } {
+  const unset = (v: string | undefined): boolean => !v || !v.trim();
+  return {
+    required: unset(env.COOKIE_SECRET) ? ["COOKIE_SECRET"] : [],
+    recommended: unset(env.TROV_KEK) ? ["TROV_KEK"] : [],
+  };
 }
 
 /** Which sign-in providers work: both halves of the client must be set. */

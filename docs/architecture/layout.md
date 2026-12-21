@@ -295,6 +295,9 @@
   of the switcher, reversible — `organizations.md` › 5b].
   Then `0095_resource_holds` [`resource_holds` (one session's lease on a machine or team resource, and the waits),
   `resource_capacities`, `orgs.agent_holds` (may an agent take a hold by itself) — `handoffs-prompts.md` › Resource holds].
+  Then `0096_instance_keys` [`instance_keys`: a self-hosted instance's optional Worker keys saved by a superadmin in
+  Platform › Instance, sealed under TROV_KEK, no org_id; read only by `withInstanceKeys` (`src/data/instance-keys.ts`)
+  and never on trov.dev (`env.md` › Keys saved in the app)].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),
@@ -306,6 +309,14 @@
   profile boots, outside the MCP graph), `pending.ts` (the note between them), `costs.ts` (the hourly cost sync);
   `shared/sandboxes-core.ts` (DTOs, profile validation, the story rule), `shared/sandbox-costs-core.ts` (cost DTOs, list
   rates, formats); `src/platform/sandbox-costs.ts` + `web/src/platform-sandboxes.ts` (Platform › Sandboxes).
+- A self-hosted instance's setup: `src/first-run.ts` (the first-run page and the startup check, dispatched by
+  `src/index.ts`) and `shared/first-run-core.ts` (its steps, also drawn by `web/src/render.ts` `firstRunCard`);
+  `src/platform/instance-status.ts` + `shared/instance-status-core.ts` + `web/src/platform-instance.ts`
+  (Platform › Instance). See `env.md` › This instance and `organizations.md` › 6c. Its Keys section (keys saved in the
+  app, 0096_instance_keys): `shared/instance-keys-core.ts` (the names, groups, shape rules, DTOs),
+  `src/data/instance-keys.ts` (the store and `withInstanceKeys`, the one resolver, called by `src/index.ts`),
+  `src/platform/instance-keys.ts` (the routes), `web/src/platform-keys.ts` + `web/src/platform-keys-actions.ts`.
+  See `env.md` › Keys saved in the app and `organizations.md` › 6d.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),
   `src/orgs/archive.ts` (the core: `archiveOrg` / `restoreOrg`, the live-subscription refusal),
   `src/orgs/archive-guard.ts` (`archivedWriteRefused` — the read-only rule, as a pure function, for the one

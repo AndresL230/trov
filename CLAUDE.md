@@ -113,7 +113,9 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
 12. **Credentials go through their one resolver; secrets never reach logs or responses.** A GitHub read
     uses `resolveGithubCredential`, any other integration `resolveCredential` — never a Worker secret or
     var directly. Scrub (`scrubbedMessage` / `scrubbedLog`) BEFORE any cut. Nothing reachable from
-    `src/mcp.ts` may import `src/github-app/`.
+    `src/mcp.ts` may import `src/github-app/`. A self-hosted instance's saved keys are read only through
+    `withInstanceKeys` at the Worker's entry (`fetch` and `scheduled`); a new entry point must call it too, and
+    only an operator matched by `TROV_ADMINS` may write them.
 13. **A per-org limit goes in `PLANS` and is enforced with `requirePlan`** (402 `plan_limit`) — never an
     ad-hoc check.
 14. **A model is called only from five places**, all through `src/ai/client.ts`: the AI pass, the summary seams
