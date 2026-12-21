@@ -3,6 +3,7 @@
 // (a notification: a person's FIRST membership of any org). Both are sent AS the org concerned — its sender name over
 // the platform's address (src/notifications/resend.ts) — and neither ever throws: the invite or the
 // membership is already written, and the mail is reported, not required.
+import { linkOrigin } from "../instance";
 import type { Env } from "../env";
 import { systemTenant } from "../data/context";
 import { type PlatformContext, first } from "../data/platform-sql";
@@ -12,7 +13,7 @@ import type { OrgInvite } from "@shared/orgs";
 import { welcomeRecipient } from "./repo";
 
 /** The absolute origin mail links are built on: the configured public one, else the request's. */
-export const mailOrigin = (env: Env, requestUrl: string): string => env.PUBLIC_ORIGIN ?? new URL(requestUrl).origin;
+export const mailOrigin = (env: Env, requestUrl: string): string => linkOrigin(env, requestUrl);
 
 const orgOf = (p: PlatformContext, orgId: string) =>
   first<{ slug: string; name: string }>(p, `SELECT slug, name FROM orgs WHERE id = ?`, orgId);
