@@ -1113,7 +1113,8 @@ export function buildConnectionMcpServer(env: Env, conn: BearerConnection, opts:
   const toolsFor = (o: OrgTenant) => orgTools(env, o.ctx, { origin: opts.origin, orgSlug: o.slug || undefined, sandboxes: opts.sandboxes === true && !!env.SANDBOX });
   const template = conn.orgs.find((o) => hasRole(o.ctx, "admin")) ?? conn.current ?? conn.orgs[0];
   // Hints name the instance's PUBLIC origin (as the HTTP API's do), whatever host the request came in on.
-  const hintsAt = { origin: publicOrigin(env), selfHosted: selfHosted(env) };
+  // A self-hosted instance with no PUBLIC_ORIGIN names the origin the client connected to, never trov.dev's.
+  const hintsAt = { origin: publicOrigin(env, selfHosted(env) ? opts.origin : null), selfHosted: selfHosted(env) };
 
   for (const [name, def] of toolsFor(template)) {
     const ownRepo = "repo" in def.shape; // upload_asset: `repo` is also the page's own field

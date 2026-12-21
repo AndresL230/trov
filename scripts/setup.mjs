@@ -66,6 +66,7 @@ const deps = {
   exists: (p) => existsSync(p),
   random: (n, enc) => randomBytes(n).toString(enc),
   env: process.env,
+  fetch: (url, init) => fetch(url, init), // GitHub's public API: a TROV_ADMINS login → its account id
   log: (s) => console.log(s),
 };
 

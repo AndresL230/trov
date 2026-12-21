@@ -20,6 +20,9 @@ export interface SetupOptions {
 export function parseArgs(argv: string[]): { command: "setup" | "upgrade"; opts: SetupOptions; errors: string[] };
 export function isWorkerName(s: string): boolean;
 export function isSignupAllow(s: string): boolean;
+export function isAdminList(s: string): boolean;
+export function adminLogin(entry: string): string | null;
+export function resolveAdmins(raw: string, fetchImpl: typeof fetch): Promise<{ value: string; resolved: { login: string; id: string }[]; errors: string[] }>;
 export function parseProviders(s: string): ("github" | "google")[] | null;
 export function normalizeOrigin(s: string): string | null;
 export function isWorkersDev(origin: string): boolean;
@@ -64,6 +67,8 @@ export interface SetupDeps {
   exists(path: string): boolean;
   random(bytes: number, encoding: "hex" | "base64"): string;
   env: Record<string, string | undefined>;
+  /** GitHub's public API only (a TROV_ADMINS login → its account id). Absent: the global fetch. */
+  fetch?: typeof fetch;
   log(line: string): void;
 }
 export interface SetupResult {

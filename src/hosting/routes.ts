@@ -28,6 +28,7 @@
 // outright (403), as on the Integrations routes; the callback reads the session COOKIE alone, so a bearer can
 // never finish a connection. There is no MCP tool for any of this. Every refusal maps to a status with fixed
 // text; nothing answers 500 with an Error's own words — and the callback answers nothing but a redirect.
+import { linkOrigin } from "../instance";
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -58,7 +59,7 @@ export interface HostingRouteOptions {
   fetchImpl?: typeof fetch;
 }
 
-const originOf = (c: C): string => c.env.PUBLIC_ORIGIN ?? new URL(c.req.url).origin;
+const originOf = (c: C): string => linkOrigin(c.env, c.req.url);
 
 const personOnly: MiddlewareHandler<AppEnv> = async (c, next) =>
   c.req.header("authorization")

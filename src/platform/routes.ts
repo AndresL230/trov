@@ -19,12 +19,15 @@ import { registerPlanRoutes } from "../plans/routes";
 import { platformUsage, usageDays, USAGE_DEFAULT_DAYS } from "./usage";
 import { platformSandboxCosts } from "./sandbox-costs";
 import { SANDBOX_COSTS_ROUTE } from "@shared/sandbox-costs-core";
+import { INSTANCE_STATUS_ROUTE } from "@shared/instance-status-core";
+import { instanceStatusRoute } from "./instance-status";
 import { mailInvite, mailOrigin, welcomeFirstJoin } from "../orgs/mail";
 import { rateLimited } from "./limits";
 import type { AdminAssignment, PlatformOrgDetail, PlatformOrgRow } from "@shared/orgs";
 import type { PlatformContext } from "../data/platform-sql";
 import { platformBillingBySlug } from "../billing/store";
 import { registerSupportRoutes } from "./support-routes";
+import { registerInstanceKeyRoutes } from "./instance-keys";
 import { confirmMismatch, deleteOrganization, deletionRefusal, orgDeletionPreview, orgForDeletion } from "../deletion/org";
 import { accountDeletionPreview, deleteAccount } from "../deletion/person";
 import { confirms } from "@shared/deletion-core";
@@ -169,6 +172,9 @@ registerPlanRoutes(platformApp, (slug, p) => platformRows(p, slug).then((rows) =
 // ── support reports (0049_support_reports): /support… — ./support-routes.ts ──
 registerSupportRoutes(platformApp);
 
+// ── instance keys (0096_instance_keys): /instance/keys…, ./instance-keys.ts; a self-hosted instance only ──
+registerInstanceKeyRoutes(platformApp);
+
 // ── superadmins ──────────────────────────────────────────────────────────────
 platformApp.get("/admins", async (c) => c.json({ admins: await listAdmins(c.var.p) }));
 platformApp.post("/admins", async (c) => {
@@ -198,3 +204,6 @@ platformApp.get("/usage", async (c) => c.json(await platformUsage(c.var.p, usage
 
 // ── sandbox costs (0091_sandbox_costs): what Daytona billed, from D1 only — ./sandbox-costs.ts ──
 platformApp.get(SANDBOX_COSTS_ROUTE, async (c) => c.json(await platformSandboxCosts(c.var.p, usageDays(c.req.query("days")))));
+
+// ── Platform › Instance: a self-hosted instance's setup, read from env only (./instance-status.ts) ──
+platformApp.get(INSTANCE_STATUS_ROUTE, instanceStatusRoute);

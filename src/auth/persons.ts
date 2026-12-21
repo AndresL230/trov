@@ -298,6 +298,8 @@ export const HANDLE_COLUMNS: ReadonlyArray<readonly [table: string, column: stri
   ["platform_admins", "person"], ["platform_admins", "granted_by"],
   // The org + platform backend (0042_organizations).
   ["orgs", "suspended_by"], ["org_usage_daily", "actor"], ["org_admin_audit", "actor"],
+  // A self-hosted instance's keys saved in Platform › Instance (0096_instance_keys): who saved each last.
+  ["instance_keys", "updated_by"],
   // The org's image (0042_organizations): who uploaded it.
   ["orgs", "logo_by"],
   // Sandboxes (0089_sandboxes): who created and who deleted each.

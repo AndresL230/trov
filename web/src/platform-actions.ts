@@ -5,7 +5,7 @@
 
 import {
   listPlatformOrgs, getPlatformOrg, createPlatformOrg, assignPlatformOrgAdmin, setPlatformOrgSuspended,
-  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts,
+  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts, getPlatformInstance,
   getPlatformOrgDeletion, deletePlatformOrg, getPlatformPersonDeletion, deletePlatformPerson,
   Unauthorized, ApiError,
 } from "./api";
@@ -23,6 +23,7 @@ import { SANDBOX_COST_WINDOWS, type SandboxCostWindow } from "@shared/sandbox-co
 import { isPlanId } from "@shared/plans";
 import { createAccess } from "./platform-access-actions";
 import { createSupportTab } from "./platform-support-actions";
+import { createKeysTab } from "./platform-keys-actions";
 
 export interface PlatformHost {
   /** The live state (main.ts's single object). */
@@ -66,6 +67,9 @@ export function createPlatform(h: PlatformHost) {
 
   // Platform › Support (platform-support-actions.ts): the reports people send from the app and the site.
   const support = createSupportTab({ state: h.state, mount: h.mount, rerender: h.rerender, flash: h.flash, unauth: h.unauth });
+  // Platform › Instance › Keys (platform-keys-actions.ts): the optional keys a superadmin pastes on a self-hosted instance.
+  // A save or clear reads the status rows above again (`loadInstance`, hoisted).
+  const keys = createKeysTab({ state: h.state, mount: h.mount, rerender: h.rerender, flash: h.flash, unauth: h.unauth, confirmOut: h.confirmOut, reloadStatus: () => loadInstance() });
 
   // Every read here is a REFRESH once its slice holds an answer: what is on screen stays (status
   // "ok", the same rows) and the fresh answer replaces it when it lands. Only a first read — or
@@ -107,6 +111,13 @@ export function createPlatform(h: PlatformHost) {
     getPlatformSandboxCosts(p.sandboxCostDays).then((c) => { if (my !== sbxSeq) return; s().sandboxCosts = { status: "ok", data: c }; h.rerender(); })
       .catch((e) => { if (readFailed(e) || my !== sbxSeq) return; s().sandboxCosts = { status: "error", data: null }; h.rerender(); });
   }
+  /** Platform › Instance (self-hosted only): env read on the server, so a refresh is cheap and always fresh. */
+  function loadInstance(): void {
+    const p = s();
+    p.instance = { status: p.instance.status === "ok" ? "ok" : "loading", data: p.instance.data };
+    getPlatformInstance().then((d) => { s().instance = { status: "ok", data: d }; h.rerender(); })
+      .catch((e) => { if (readFailed(e)) return; s().instance = { status: "error", data: s().instance.data }; h.rerender(); });
+  }
   function loadAdmins(): void {
     const p = s();
     p.admins = { status: p.admins.status === "ok" ? "ok" : "loading", data: p.admins.data };
@@ -134,6 +145,7 @@ export function createPlatform(h: PlatformHost) {
       else if (p.tab === "usage") loadUsage(true);
       else if (p.tab === "sandboxes") loadSandboxCosts(true);
       else if (p.tab === "admins") loadAdmins();
+      else if (p.tab === "instance") { loadInstance(); keys.load(); }
       else if (p.tab === "access") access.load();
       else if (p.tab === "support") support.load();
       else if (p.tab === "audit") { loadAudit(true); if (p.orgs.status === "idle") loadOrgs(); }
@@ -373,6 +385,7 @@ export function createPlatform(h: PlatformHost) {
     if (p.superadmin !== true) return;
     if (access.act(name, arg, value)) return;
     if (support.act(name, arg, value)) return;
+    if (keys.act(name, arg, value)) return;
     switch (name) {
       case "platGo": go("orgs"); return;
       case "platTab": if ((platTabs() as readonly string[]).includes(arg ?? "")) go(arg as PlatTab); return;
@@ -494,5 +507,5 @@ export function createPlatform(h: PlatformHost) {
     }
   });
 
-  return { boot, load, act };
+  return { boot, load, act, afterPaint: keys.afterPaint };
 }

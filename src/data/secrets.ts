@@ -163,6 +163,10 @@ async function kekFor(env: KekEnv, fingerprint: string): Promise<Kek> {
   throw new SecretsUnavailableError("no configured key matches the one that wrapped this org's data key");
 }
 
+/** The current TROV_KEK's fingerprint, or null without a usable one. Not a secret (a truncated hash); what tells a row
+ *  sealed under TROV_KEK_PREVIOUS from one sealed under the current key. Never throws. */
+export const currentKekFingerprint = (env: KekEnv): Promise<string | null> => currentKek(env).then((k) => k.fingerprint, () => null);
+
 /** Is the platform key usable? What the Integrations page shows a banner for. Never throws. */
 export const secretsAvailable = (env: KekEnv): Promise<boolean> => currentKek(env).then(() => true, () => false);
 
@@ -568,4 +572,45 @@ export async function resolveIntegrationConfig(ctx: TenantContext, kind: Integra
 /** Cloudflare's account id (not a secret — `org_integration_config`), or null. */
 export async function resolveCloudflareAccountId(ctx: TenantContext): Promise<string | null> {
   return (await resolveIntegrationConfig(ctx, "cloudflare_analytics", "")).account_id || null;
+}
+
+// ── instance keys (0096_instance_keys) ───────────────────────────────────────
+//
+// A self-hosted instance's own optional Worker keys, saved in Platform › Instance (src/data/instance-keys.ts holds the
+// SQL and the one resolver). They belong to no org, so there is no org DEK: each row carries its OWN data key, made
+// fresh on every save and wrapped by the current TROV_KEK, with the same AES-256-GCM and the same rule as above (the
+// KEK only ever wraps a key). Both AADs name the row's Worker name, so a ciphertext or a wrapped key moved to another
+// row fails authentication instead of decrypting. Nothing reachable from src/mcp.ts reaches these either.
+
+/** What `instance_keys` stores of one value. */
+export interface InstanceSealed { ciphertext: string; iv: string; wrapped_key: string; wrap_iv: string; kek_fingerprint: string }
+
+const instanceKeyAad = (name: string): Uint8Array => utf8.encode(`instance_key:${name}`);
+const instanceValueAad = (name: string): Uint8Array => utf8.encode(`instance:${name}`);
+
+/** Seal `value` for the row `name` under a fresh data key wrapped by the CURRENT TROV_KEK. Throws
+ *  `SecretsUnavailableError` (fixed text) without a usable KEK; nothing is ever stored in plaintext instead. */
+export async function sealInstanceKey(env: KekEnv, name: string, value: string): Promise<InstanceSealed> {
+  const { key, fingerprint } = await currentKek(env);
+  const dek = (await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"])) as CryptoKey;
+  const wrapIv = randomIv();
+  const wrapped = await crypto.subtle.wrapKey("raw", dek, key, { name: "AES-GCM", iv: wrapIv, additionalData: instanceKeyAad(name) });
+  const sealed = await seal(dek, instanceValueAad(name), value);
+  return { ...sealed, wrapped_key: b64(wrapped), wrap_iv: b64(wrapIv), kek_fingerprint: fingerprint };
+}
+
+/** Open the row `name`. The ONLY decrypt path for an instance key; its callers are the resolver and the re-encrypt
+ *  after a KEK rotation (src/data/instance-keys.ts `withInstanceKeys`, `rewrapInstanceKeys`), both of which keep the
+ *  value inside the Worker. Throws `SecretsUnavailableError` / `SecretDecryptError`, value-free. */
+export async function openInstanceKey(env: KekEnv, name: string, row: InstanceSealed): Promise<string> {
+  const { key } = await kekFor(env, row.kek_fingerprint);
+  let dek: CryptoKey;
+  try {
+    dek = await crypto.subtle.unwrapKey("raw", unb64(row.wrapped_key), key,
+      { name: "AES-GCM", iv: unb64(row.wrap_iv), additionalData: instanceKeyAad(name) },
+      { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  } catch {
+    throw new SecretDecryptError(`instance_keys:${name}`);
+  }
+  return open(dek, instanceValueAad(name), row.ciphertext, row.iv, `instance_keys:${name}`);
 }
