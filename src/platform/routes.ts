@@ -25,6 +25,7 @@ import type { AdminAssignment, PlatformOrgDetail, PlatformOrgRow } from "@shared
 import type { PlatformContext } from "../data/platform-sql";
 import { platformBillingBySlug } from "../billing/store";
 import { registerSupportRoutes } from "./support-routes";
+import { registerInstanceKeyRoutes } from "./instance-keys";
 import { confirmMismatch, deleteOrganization, deletionRefusal, orgDeletionPreview, orgForDeletion } from "../deletion/org";
 import { accountDeletionPreview, deleteAccount } from "../deletion/person";
 import { confirms } from "@shared/deletion-core";
@@ -168,6 +169,9 @@ registerPlanRoutes(platformApp, (slug, p) => platformRows(p, slug).then((rows) =
 
 // ── support reports (0049_support_reports): /support… — ./support-routes.ts ──
 registerSupportRoutes(platformApp);
+
+// ── instance keys (0096_instance_keys): /instance/keys…, ./instance-keys.ts; a self-hosted instance only ──
+registerInstanceKeyRoutes(platformApp);
 
 // ── superadmins ──────────────────────────────────────────────────────────────
 platformApp.get("/admins", async (c) => c.json({ admins: await listAdmins(c.var.p) }));
