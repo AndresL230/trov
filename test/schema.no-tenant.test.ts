@@ -6,6 +6,8 @@
  * and given the migrations, as a fresh self-hosted install would be.
  *
  *   · no column DEFAULT, in any table after every migration, is an 'org_…' id or an 'owner/repo' literal;
+ *   · every org_id, in every table, REFERENCES orgs(id), and only a connection that follows the repository (and its
+ *     code) or a platform-wide audit line may name no org — as NULL, never '';
  *   · a fresh database ends with no organization, no row of the one 0042 seeds, and nothing for the cron to ping;
  *   · 0097 leaves that org exactly as it is the moment anyone joined, was invited to or wrote to it;
  *   · its rebuilds keep every row, rowid and AUTOINCREMENT counter, and a row that names no org is refused.
@@ -84,6 +86,20 @@ describe("no column DEFAULT names a tenant", () => {
     expect(hits.filter((h) => h.endsWith(".repo")).sort()).toEqual(["events.repo", "issue_summaries.repo", "pr_summaries.repo", "repo_events.repo"]);
   });
 
+  it("every org_id REFERENCES orgs(id); NULL (no org) only where a row can belong to none", async () => {
+    await applyD1Migrations(db(), env.TEST_MIGRATIONS);
+    const missing: string[] = [];
+    const nullable: string[] = [];
+    for (const t of await orgTables()) {
+      const fks = await q<{ table: string; from: string; to: string }>(`SELECT "table", "from", "to" FROM pragma_foreign_key_list(?)`, t);
+      if (!fks.some((f) => f.from === "org_id" && f.table === "orgs" && f.to === "id")) missing.push(t);
+      if ((await q<{ notnull: number }>(`SELECT "notnull" FROM pragma_table_info(?) WHERE name = 'org_id'`, t))[0].notnull === 0) nullable.push(t);
+    }
+    expect(missing).toEqual([]);
+    // A `repo` connection and its code (src/auth/oauth.ts NO_ORG) and an instance-wide audit line belong to no org.
+    expect(nullable.sort()).toEqual(["oauth_codes", "oauth_grants", "org_admin_audit"]);
+  });
+
   it("the file stays under D1's 100 KB request limit", () => {
     expect(new TextEncoder().encode(migration).length).toBeLessThan(100_000);
   });
@@ -159,6 +175,10 @@ describe("the rebuilds", () => {
     `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_two', 'gate', 'reference', 'Gate', 'the gate reconciles', 1, 't', 'ann')`,
     `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES ('org_two', 'gate', 1, 'the gate reconciles', 'promoted', 't', 'ann')`,
     `INSERT INTO feed (org_id, author, summary, created_at) VALUES ('org_two', 'ann', 'searchable entry', 't')`,
+    // A connection that follows the repository, and its code, as they were written before 0097: org_id ''.
+    `INSERT INTO oauth_clients (client_id, client_name, redirect_uris, created_at) VALUES ('c1', 'Client', '[]', 't')`,
+    `INSERT INTO oauth_grants (org_id, person, client_id, client_name, created_at, mode) VALUES ('', 'ann', 'c1', 'Client', 't', 'repo'), ('org_two', 'ann', 'c1', 'Client', 't', 'manual')`,
+    `INSERT INTO oauth_codes (org_id, code_hash, client_id, person, grant_id, redirect_uri, code_challenge, created_at, expires_at) VALUES ('', 'h1', 'c1', 'ann', 1, 'r', 'x', 't', 't')`,
   ];
   const TABLES = ["tickets", "ticket_assignees", "ticket_comments", "events", "pr_summaries", "docs", "doc_versions", "feed"];
   const dump = async () => {
@@ -185,5 +205,24 @@ describe("the rebuilds", () => {
     // No default to fall back on.
     await expect(exec([`INSERT INTO feed (author, summary, created_at) VALUES ('ann', 'orphan', 't')`])).rejects.toThrow(/NOT NULL/);
     await expect(exec([`INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, recorded_at, recorded_by) VALUES ('org_two', 'k', 'pr_merged', 1, 'ann', '{}', 'webhook', 't', 'ann')`])).rejects.toThrow(/NOT NULL/);
+    // …and none to an org that does not exist: a column ALTER TABLE added (feed's) is a reference now too.
+    await expect(exec([`INSERT INTO feed (org_id, author, summary, created_at) VALUES ('org_nowhere', 'ann', 'orphan', 't')`])).rejects.toThrow(/FOREIGN KEY/);
+    // The repo connection's '' became NULL; the manual one keeps its org.
+    expect(await q(`SELECT id, org_id, mode FROM oauth_grants ORDER BY id`)).toEqual([{ id: 1, org_id: null, mode: "repo" }, { id: 2, org_id: "org_two", mode: "manual" }]);
+    expect(await q(`SELECT org_id FROM oauth_codes`)).toEqual([{ org_id: null }]);
+  });
+
+  it("a row naming an org that does not exist fails the WHOLE migration: nothing rebuilt, nothing removed, 0097 unrecorded", async () => {
+    await applyD1Migrations(db(), before());
+    await exec([
+      // Possible before 0097: feed.org_id was a column ALTER TABLE added, with no reference.
+      `INSERT INTO feed (org_id, author, summary, created_at) VALUES ('org_gone', 'ann', 'orphan', 't')`,
+    ]);
+    const schema = async () => q(`SELECT type, name, sql FROM sqlite_master ORDER BY type, name`);
+    const was = await schema();
+    await expect(applyD1Migrations(db(), env.TEST_MIGRATIONS)).rejects.toThrow();
+    expect(await schema()).toEqual(was);
+    expect(await q(`SELECT name FROM d1_migrations WHERE name = ?`, `${NAME}.sql`)).toEqual([]);
+    expect(await q(`SELECT id FROM orgs`)).toEqual([{ id: SEED_ORG }]);
   });
 });

@@ -300,7 +300,8 @@
   and never on trov.dev (`env.md` › Keys saved in the app)].
   Then `0097_no_tenant_defaults` [NOTHING IN THE SCHEMA NAMES A TENANT: the 41 tables whose `org_id` defaulted to
   `'org_saplinglearn'` and the four whose `repo` defaulted to `'SaplingLearn/sapling'` REBUILT exactly as they were with
-  those defaults gone (0042 §3's pattern, ending in the same foreign-key GUARD; ~79 KB, one batch), and the org 0042
+  those defaults gone, and every `org_id` made a `REFERENCES orgs(id)` (42 tables; a `repo` OAuth grant's and code's
+  `org_id` is NULL, no longer ''; 0042 §3's pattern, ending in the same foreign-key GUARD; ~81 KB, one batch), and the org 0042
   seeds removed where it is provably untouched (a fresh install; never trov.dev's) — `data-layer.md` › No tenant in
   the schema; `test/schema.no-tenant.test.ts`].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),

@@ -98,7 +98,8 @@ describe("0024_tickets — tables and constraints", () => {
     // SQLite resolves a table's FKs when it PREPARES a statement against it, so a
     // real `REFERENCES sprints(id)` here makes every `DELETE FROM tickets` throw
     // `no such table: main.sprints` until 0025 has run. See 0024_tickets.sql.
-    expect(pairs).toEqual(["parent_id→tickets.id", "requester→persons.handle"]);
+    // org_id → orgs.id is 0097_no_tenant_defaults' (every org_id references its org).
+    expect(pairs).toEqual(["org_id→orgs.id", "parent_id→tickets.id", "requester→persons.handle"]);
     // …and the column itself is still there, nullable (NULL = backlog).
     await seedPerson("melina");
     const now = nowIso();
@@ -107,7 +108,7 @@ describe("0024_tickets — tables and constraints", () => {
 
     for (const t of ["ticket_assignees", "ticket_links", "ticket_comments", "ticket_events"]) {
       const child = await all<{ table: string; from: string }>(env.DB, `PRAGMA foreign_key_list(${t})`);
-      expect(child.map((f) => `${f.from}→${f.table}`)).toEqual(["ticket_id→tickets"]);
+      expect(child.map((f) => `${f.from}→${f.table}`).sort()).toEqual(["org_id→orgs", "ticket_id→tickets"]);
     }
   });
 

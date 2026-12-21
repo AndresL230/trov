@@ -93,9 +93,9 @@ describe("0025: the table was RENAMED in place, never re-created", () => {
 });
 
 describe("0025: the progress cache followed the table", () => {
-  it("sprint_progress is keyed by sprint_id and its FK targets sprints", async () => {
+  it("sprint_progress is keyed by sprint_id and its FK targets sprints (and, since 0097, its org)", async () => {
     const fks = await all<{ table: string; from: string; to: string }>(env.DB, `PRAGMA foreign_key_list(sprint_progress)`);
-    expect(fks.map((f) => `${f.from}→${f.table}.${f.to}`)).toEqual(["sprint_id→sprints.id"]);
+    expect(fks.map((f) => `${f.from}→${f.table}.${f.to}`).sort()).toEqual(["org_id→orgs.id", "sprint_id→sprints.id"]);
   });
 
   it("the cache round-trips through upsertProgress/getProgress on the renamed table", async () => {

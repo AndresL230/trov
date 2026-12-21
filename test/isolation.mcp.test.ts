@@ -552,12 +552,14 @@ describe("membership lifecycle over a bearer", () => {
     expect((await refresh(oauthA)).status).toBe(200); // the refresh token was not rotated by the refused attempt
   });
 
-  it("a token whose org no longer exists is a 401, like any other unknown credential", async () => {
+  it("a token for an org that does not exist cannot be stored (0097: every org_id REFERENCES orgs(id)); one for an org its person is not in is a 401", async () => {
     const raw = "trov_mcp_for-an-org-that-is-gone";
-    await env.DB.prepare(`PRAGMA foreign_keys = OFF`).run();
+    await expect(env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_gone', 'dana', ?, '2026-01-01T00:00:00Z')`).bind(await sha256Hex(raw)).run()).rejects.toThrow(/FOREIGN KEY/);
+    await env.DB.prepare(`INSERT INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_gone', 'gone', 'Gone', '2026-01-01T00:00:00Z', 'test')`).run();
     await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_gone', 'dana', ?, '2026-01-01T00:00:00Z')`).bind(await sha256Hex(raw)).run();
     expect(await resolveBearerTenant(e, bearerReq(raw))).toEqual({ ok: false, reason: "unauthorized" });
     await env.DB.prepare(`DELETE FROM mcp_tokens WHERE org_id = 'org_gone'`).run();
+    await env.DB.prepare(`DELETE FROM orgs WHERE id = 'org_gone'`).run();
   });
 
   it("a token row written before tokens were org-scoped (no org_id given) is Mossgrove's, and works as it always did", async () => {

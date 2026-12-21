@@ -7,11 +7,12 @@
 --     captured row with no repository was filed under that org's repository (the bug #248 fixed at the capture sites);
 --   · and the org itself (`org_saplinglearn`, its repository, its two environments and their parts, apps, tags,
 --     spaces, counters, settings, and identity tasks naming its team's logins), seeded into every new database.
--- Every writer already names its org and its repository (a captured row with no repository at all is filed under '':
--- src/repo/config.ts `repoColumn`), so this changes no behaviour; test/schema.no-tenant.test.ts keeps it from coming
--- back (no column DEFAULT may name an org id or an owner/repo).
+-- Every writer names its org and its repository (a captured row with no repository at all is filed under '':
+-- src/repo/config.ts `captureRepo`). test/schema.no-tenant.test.ts keeps it from coming back: no column DEFAULT may
+-- name an org id or an owner/repo, and every org_id REFERENCES orgs(id).
 --
---   1 · Rebuilds       the 41 tables, each exactly as it was with that DEFAULT gone; ends in the foreign-key GUARD
+--   1 · Rebuilds       the 41 tables with that DEFAULT gone, and every org_id made a reference to orgs(id) (42 tables:
+--                      handoff_upload_tokens, which had no default, only gains the reference); ends in the GUARD
 --   2 · The seed org   removed from a database where it is provably an untouched seed — a fresh install — and left
 --                      alone everywhere else (on trov.dev it is a real organization with members)
 --
@@ -21,27 +22,33 @@
 -- the same rebuild the other way round; the removed seed org held nothing but what the migrations wrote.
 
 
--- ═══ 1 · Rebuilds — the 41 tables, with their tenant DEFAULTs gone ═════════════════════════════════════════════
+-- ═══ 1 · Rebuilds — no tenant DEFAULT, and every org_id a reference ═════════════════════════════════════════════
 -- 0042 §3's pattern: create `x_new` from the table's own CREATE TABLE text (every column in its order, every CHECK,
 -- UNIQUE, PRIMARY KEY, COLLATE, REFERENCES and comment kept; only `DEFAULT 'org_saplinglearn'` and
 -- `DEFAULT 'SaplingLearn/sapling'` dropped), copy every row (with its rowid, where the rowid is not the INTEGER
 -- PRIMARY KEY), carry the AUTOINCREMENT counter (a copy alone would restart it at MAX(id) and reissue deleted ids),
 -- drop the old tables (children first), rename (parents first). A child rebuilt here references its parent's `_new`
 -- name, which the rename rewrites; the two children NOT rebuilt (oauth_tokens, oauth_grant_orgs → oauth_grants)
--- keep resolving by name, because every row keeps its id. The tables' 47 indexes and 23 triggers went with the old
+-- keep resolving by name, because every row keeps its id. The tables' 48 indexes and 23 triggers went with the old
 -- tables and are re-created after the renames, verbatim and in their original order. No FTS table changes: each is
 -- keyed by its base row's id or slug, which the copy keeps, and the copy fires no trigger (the new tables have none
 -- yet).
 --
--- The org_id column keeps its own form: a column 0042 built into a rebuilt table also REFERENCES orgs(id); one it
--- ADDED (ALTER TABLE … ADD COLUMN, the last column of feed, tickets, mcp_tokens, …) never did and still does not.
+-- EVERY org_id becomes `REFERENCES orgs(id)`. A column 0042 built into a table already was; one it ADDED (ALTER TABLE …
+-- ADD COLUMN, the last column of feed, tickets, mcp_tokens, …: SQLite cannot add a NOT NULL reference) and
+-- handoff_upload_tokens' were not, and gain it here, in place. No org's row is orphaned: the GUARD below checks the
+-- new references too, so a row naming an org that does not exist fails the whole migration rather than survive it.
+--
+-- oauth_grants.org_id and oauth_codes.org_id become NULLABLE: a connection that FOLLOWS THE REPOSITORY (mode 'repo',
+-- 0051) belongs to no organization, which was written as '' (src/auth/oauth.ts NO_ORG) and is now NULL — the copy
+-- turns every '' into NULL (NULLIF). Every other org_id stays NOT NULL.
 --
 -- Foreign keys are deferred for this section only, and switching the deferral off at its end is what lets the
 -- parent drops through (SQLite's deferred counter would otherwise count the dropped parents). So the section does
 -- not rely on SQLite to check them: the GUARD inserts the violation count of every table touched here into a
 -- CHECK (violations = 0) column, and any dangling reference fails the whole migration.
 --
--- Order (parents first): adrs, artifact_pages, artifact_links, artifact_upload_tokens, artifact_versions, doc_image_upload_tokens, doc_images, docs, doc_versions, entry_tags, events, feed, handoffs, identity_tasks, issue_summaries, mcp_tokens, needs_triage, notification_outbox, notification_outbox_bodies, notification_policy, notification_prefs, notification_settings, oauth_codes, oauth_grants, plan, plan_versions, pr_summaries, processed_items, prompts, prompt_versions, repo_events, repo_metrics, repo_snapshots, sprints, sprint_progress, sprint_resources, tickets, ticket_assignees, ticket_comments, ticket_events, ticket_links.
+-- Order (parents first): adrs, artifact_pages, artifact_links, artifact_upload_tokens, artifact_versions, doc_image_upload_tokens, doc_images, docs, doc_versions, entry_tags, events, feed, handoff_upload_tokens, handoffs, identity_tasks, issue_summaries, mcp_tokens, needs_triage, notification_outbox, notification_outbox_bodies, notification_policy, notification_prefs, notification_settings, oauth_codes, oauth_grants, plan, plan_versions, pr_summaries, processed_items, prompts, prompt_versions, repo_events, repo_metrics, repo_snapshots, sprints, sprint_progress, sprint_resources, tickets, ticket_assignees, ticket_comments, ticket_events, ticket_links.
 
 PRAGMA defer_foreign_keys = true;
 
@@ -54,7 +61,7 @@ CREATE TABLE adrs_new (
   confidence TEXT,
   created_at TEXT NOT NULL,
   created_by TEXT NOT NULL
-, content_hash TEXT, org_id TEXT NOT NULL);
+, content_hash TEXT, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO adrs_new (id, title, context, decision, rationale, status, confidence, created_at, created_by, content_hash, org_id) SELECT id, title, context, decision, rationale, status, confidence, created_at, created_by, content_hash, org_id FROM adrs;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'adrs_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'adrs_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'adrs'), 0)) WHERE name = 'adrs_new';
@@ -95,7 +102,7 @@ CREATE TABLE artifact_links_new (
   target_type TEXT NOT NULL CHECK (target_type IN ('ticket','sprint','pr','issue')),
   target_ref TEXT NOT NULL,
   created_by TEXT NOT NULL,                      -- a person handle
-  created_at TEXT NOT NULL, org_id TEXT NOT NULL,
+  created_at TEXT NOT NULL, org_id TEXT NOT NULL REFERENCES orgs(id),
   UNIQUE (page_id, target_type, target_ref)
 );
 INSERT INTO artifact_links_new (rowid, page_id, target_type, target_ref, created_by, created_at, org_id) SELECT rowid, page_id, target_type, target_ref, created_by, created_at, org_id FROM artifact_links;
@@ -114,7 +121,7 @@ CREATE TABLE artifact_upload_tokens_new (
   expires_at TEXT NOT NULL,
   used_at TEXT,
   created_at TEXT NOT NULL
-, org_id TEXT NOT NULL);
+, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO artifact_upload_tokens_new (rowid, token_hash, principal, page_id, kind, size_bytes, sha256, content_type, filename, summary, expires_at, used_at, created_at, org_id) SELECT rowid, token_hash, principal, page_id, kind, size_bytes, sha256, content_type, filename, summary, expires_at, used_at, created_at, org_id FROM artifact_upload_tokens;
 
 -- ── artifact_versions ───────────────────────────────────────────────────────────────────────────────────
@@ -130,7 +137,7 @@ CREATE TABLE artifact_versions_new (
   sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
   filename TEXT,
   created_by TEXT NOT NULL,                      -- a person handle
-  created_at TEXT NOT NULL, org_id TEXT NOT NULL,
+  created_at TEXT NOT NULL, org_id TEXT NOT NULL REFERENCES orgs(id),
   CHECK ((content IS NULL) <> (r2_key IS NULL)),
   CHECK (content IS NULL OR size_bytes <= 768000),
   UNIQUE (page_id, version_no)
@@ -149,7 +156,7 @@ CREATE TABLE doc_image_upload_tokens_new (
   expires_at TEXT NOT NULL,
   used_at TEXT,
   created_at TEXT NOT NULL
-, org_id TEXT NOT NULL);
+, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO doc_image_upload_tokens_new (rowid, token_hash, principal, sha256, size_bytes, content_type, expires_at, used_at, created_at, org_id) SELECT rowid, token_hash, principal, sha256, size_bytes, content_type, expires_at, used_at, created_at, org_id FROM doc_image_upload_tokens;
 
 -- ── doc_images ──────────────────────────────────────────────────────────────────────────────────────────
@@ -240,10 +247,29 @@ CREATE TABLE feed_new (
   body TEXT,
   artifacts TEXT,
   created_at TEXT NOT NULL
-, brief TEXT, org_id TEXT NOT NULL, importance TEXT CHECK (importance IS NULL OR importance IN ('routine', 'notable', 'breaking')), origin TEXT NOT NULL DEFAULT 'agent' CHECK (origin IN ('agent', 'ai')), model TEXT, subject TEXT);
+, brief TEXT, org_id TEXT NOT NULL REFERENCES orgs(id), importance TEXT CHECK (importance IS NULL OR importance IN ('routine', 'notable', 'breaking')), origin TEXT NOT NULL DEFAULT 'agent' CHECK (origin IN ('agent', 'ai')), model TEXT, subject TEXT);
 INSERT INTO feed_new (id, author, summary, body, artifacts, created_at, brief, org_id, importance, origin, model, subject) SELECT id, author, summary, body, artifacts, created_at, brief, org_id, importance, origin, model, subject FROM feed;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'feed_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'feed_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'feed'), 0)) WHERE name = 'feed_new';
+
+-- ── handoff_upload_tokens ───────────────────────────────────────────────────────────────────────────────
+CREATE TABLE handoff_upload_tokens_new (
+  token_hash   TEXT PRIMARY KEY,
+  org_id       TEXT NOT NULL REFERENCES orgs(id),
+  principal    TEXT NOT NULL,
+  recipient    TEXT NOT NULL,
+  body         TEXT NOT NULL,
+  context      TEXT NOT NULL,
+  prompt_title TEXT NOT NULL,
+  sha256       TEXT NOT NULL CHECK (length(sha256) = 64),
+  size_bytes   INTEGER NOT NULL CHECK (size_bytes >= 1 AND size_bytes <= 32768),
+  session_id   TEXT,
+  link_base    TEXT NOT NULL,
+  expires_at   TEXT NOT NULL,
+  used_at      TEXT,
+  created_at   TEXT NOT NULL
+);
+INSERT INTO handoff_upload_tokens_new (rowid, token_hash, org_id, principal, recipient, body, context, prompt_title, sha256, size_bytes, session_id, link_base, expires_at, used_at, created_at) SELECT rowid, token_hash, org_id, principal, recipient, body, context, prompt_title, sha256, size_bytes, session_id, link_base, expires_at, used_at, created_at FROM handoff_upload_tokens;
 
 -- ── handoffs ────────────────────────────────────────────────────────────────────────────────────────────
 CREATE TABLE handoffs_new (
@@ -259,7 +285,7 @@ CREATE TABLE handoffs_new (
   claimed_at TEXT,
   claimed_by TEXT,
   claimed_by_session TEXT,
-  expires_at TEXT NOT NULL, org_id TEXT NOT NULL, number INTEGER,
+  expires_at TEXT NOT NULL, org_id TEXT NOT NULL REFERENCES orgs(id), number INTEGER,
   CHECK ((prompt_title IS NULL) = (prompt_body IS NULL))
 );
 INSERT INTO handoffs_new (id, sender, recipient, status, body, context, prompt_title, prompt_body, created_at, claimed_at, claimed_by, claimed_by_session, expires_at, org_id, number) SELECT id, sender, recipient, status, body, context, prompt_title, prompt_body, created_at, claimed_at, claimed_by, claimed_by_session, expires_at, org_id, number FROM handoffs;
@@ -300,7 +326,7 @@ CREATE TABLE mcp_tokens_new (
   created_at TEXT NOT NULL,
   last_used_at TEXT,
   revoked INTEGER NOT NULL DEFAULT 0
-, token_hint TEXT, org_id TEXT NOT NULL);
+, token_hint TEXT, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO mcp_tokens_new (id, person, token_hash, created_at, last_used_at, revoked, token_hint, org_id) SELECT id, person, token_hash, created_at, last_used_at, revoked, token_hint, org_id FROM mcp_tokens;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'mcp_tokens_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'mcp_tokens_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'mcp_tokens'), 0)) WHERE name = 'mcp_tokens_new';
@@ -313,7 +339,7 @@ CREATE TABLE needs_triage_new (
   source_author TEXT,
   resolved INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
-, resolved_at  TEXT, resolved_by  TEXT, resolution   TEXT, assigned_ref TEXT, org_id TEXT NOT NULL);
+, resolved_at  TEXT, resolved_by  TEXT, resolution   TEXT, assigned_ref TEXT, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO needs_triage_new (id, raw, reason, source_author, resolved, created_at, resolved_at, resolved_by, resolution, assigned_ref, org_id) SELECT id, raw, reason, source_author, resolved, created_at, resolved_at, resolved_by, resolution, assigned_ref, org_id FROM needs_triage;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'needs_triage_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'needs_triage_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'needs_triage'), 0)) WHERE name = 'needs_triage_new';
@@ -330,7 +356,7 @@ CREATE TABLE notification_outbox_new (
   error TEXT,
   created_at TEXT NOT NULL,
   sent_at TEXT
-, org_id TEXT NOT NULL, attempted_at TEXT);
+, org_id TEXT NOT NULL REFERENCES orgs(id), attempted_at TEXT);
 INSERT INTO notification_outbox_new (rowid, idempotency_key, user_id, cadence, window_id, kinds, status, resend_id, error, created_at, sent_at, org_id, attempted_at) SELECT rowid, idempotency_key, user_id, cadence, window_id, kinds, status, resend_id, error, created_at, sent_at, org_id, attempted_at FROM notification_outbox;
 
 -- ── notification_outbox_bodies ──────────────────────────────────────────────────────────────────────────
@@ -341,7 +367,7 @@ CREATE TABLE notification_outbox_bodies_new (
   html TEXT NOT NULL,
   text TEXT NOT NULL,
   created_at TEXT NOT NULL
-, org_id TEXT NOT NULL);
+, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO notification_outbox_bodies_new (rowid, idempotency_key, to_address, subject, html, text, created_at, org_id) SELECT rowid, idempotency_key, to_address, subject, html, text, created_at, org_id FROM notification_outbox_bodies;
 
 -- ── notification_policy ─────────────────────────────────────────────────────────────────────────────────
@@ -388,8 +414,8 @@ CREATE TABLE oauth_codes_new (
   created_at     TEXT NOT NULL,
   expires_at     TEXT NOT NULL,
   used_at        TEXT
-, org_id TEXT NOT NULL);
-INSERT INTO oauth_codes_new (rowid, code_hash, client_id, person, grant_id, redirect_uri, code_challenge, resource, created_at, expires_at, used_at, org_id) SELECT rowid, code_hash, client_id, person, grant_id, redirect_uri, code_challenge, resource, created_at, expires_at, used_at, org_id FROM oauth_codes;
+, org_id TEXT REFERENCES orgs(id));
+INSERT INTO oauth_codes_new (rowid, code_hash, client_id, person, grant_id, redirect_uri, code_challenge, resource, created_at, expires_at, used_at, org_id) SELECT rowid, code_hash, client_id, person, grant_id, redirect_uri, code_challenge, resource, created_at, expires_at, used_at, NULLIF(org_id, '') FROM oauth_codes;
 
 -- ── oauth_grants ────────────────────────────────────────────────────────────────────────────────────────
 CREATE TABLE oauth_grants_new (
@@ -401,8 +427,8 @@ CREATE TABLE oauth_grants_new (
   last_used_at   TEXT,
   revoked_at     TEXT,
   revoked_reason TEXT
-, org_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'manual' CHECK (mode IN ('manual', 'repo')));
-INSERT INTO oauth_grants_new (id, person, client_id, client_name, created_at, last_used_at, revoked_at, revoked_reason, org_id, mode) SELECT id, person, client_id, client_name, created_at, last_used_at, revoked_at, revoked_reason, org_id, mode FROM oauth_grants;
+, org_id TEXT REFERENCES orgs(id), mode TEXT NOT NULL DEFAULT 'manual' CHECK (mode IN ('manual', 'repo')));
+INSERT INTO oauth_grants_new (id, person, client_id, client_name, created_at, last_used_at, revoked_at, revoked_reason, org_id, mode) SELECT id, person, client_id, client_name, created_at, last_used_at, revoked_at, revoked_reason, NULLIF(org_id, ''), mode FROM oauth_grants;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'oauth_grants_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'oauth_grants_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'oauth_grants'), 0)) WHERE name = 'oauth_grants_new';
 
@@ -556,7 +582,7 @@ CREATE TABLE sprints_new (
   created_at TEXT NOT NULL,
   created_by TEXT NOT NULL,
   updated_at TEXT
-, phase TEXT, dates TEXT, summary TEXT, urgency TEXT NOT NULL DEFAULT 'normal' CHECK (urgency IN ('low', 'normal', 'high')), lead TEXT, domain TEXT CHECK (domain IN ('notifications', 'tickets', 'gate', 'feed', 'search', 'infra')), start_date TEXT, org_id TEXT NOT NULL, completed_at TEXT, source_key TEXT);
+, phase TEXT, dates TEXT, summary TEXT, urgency TEXT NOT NULL DEFAULT 'normal' CHECK (urgency IN ('low', 'normal', 'high')), lead TEXT, domain TEXT CHECK (domain IN ('notifications', 'tickets', 'gate', 'feed', 'search', 'infra')), start_date TEXT, org_id TEXT NOT NULL REFERENCES orgs(id), completed_at TEXT, source_key TEXT);
 INSERT INTO sprints_new (id, title, description, target_date, status, github_ref, created_at, created_by, updated_at, phase, dates, summary, urgency, lead, domain, start_date, org_id, completed_at, source_key) SELECT id, title, description, target_date, status, github_ref, created_at, created_by, updated_at, phase, dates, summary, urgency, lead, domain, start_date, org_id, completed_at, source_key FROM sprints;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'sprints_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'sprints_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'sprints'), 0)) WHERE name = 'sprints_new';
@@ -568,7 +594,7 @@ CREATE TABLE sprint_progress_new (
   total INTEGER NOT NULL,
   source TEXT NOT NULL,                -- 'event' | 'recompute'
   computed_at TEXT NOT NULL
-, org_id TEXT NOT NULL);
+, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO sprint_progress_new (sprint_id, closed, total, source, computed_at, org_id) SELECT sprint_id, closed, total, source, computed_at, org_id FROM sprint_progress;
 
 -- ── sprint_resources ────────────────────────────────────────────────────────────────────────────────────
@@ -579,7 +605,7 @@ CREATE TABLE sprint_resources_new (
   kind TEXT NOT NULL CHECK (kind IN ('github', 'figma', 'plain')),
   label TEXT NOT NULL,
   meta TEXT NOT NULL
-, org_id TEXT NOT NULL);
+, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO sprint_resources_new (id, sprint_id, url, kind, label, meta, org_id) SELECT id, sprint_id, url, kind, label, meta, org_id FROM sprint_resources;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'sprint_resources_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'sprint_resources_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'sprint_resources'), 0)) WHERE name = 'sprint_resources_new';
@@ -602,7 +628,7 @@ CREATE TABLE tickets_new (
   source_author TEXT,
   source_updated_at TEXT,
   board_rank REAL
-, org_id TEXT NOT NULL, number INTEGER);
+, org_id TEXT NOT NULL REFERENCES orgs(id), number INTEGER);
 INSERT INTO tickets_new (id, title, body, category, priority, status, requester, parent_id, sprint_id, created_at, updated_at, source, source_ref, source_author, source_updated_at, board_rank, org_id, number) SELECT id, title, body, category, priority, status, requester, parent_id, sprint_id, created_at, updated_at, source, source_ref, source_author, source_updated_at, board_rank, org_id, number FROM tickets;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'tickets_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'tickets_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'tickets'), 0)) WHERE name = 'tickets_new';
@@ -610,7 +636,7 @@ UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_seque
 -- ── ticket_assignees ────────────────────────────────────────────────────────────────────────────────────
 CREATE TABLE ticket_assignees_new (
   ticket_id INTEGER NOT NULL REFERENCES tickets_new(id),
-  login TEXT NOT NULL, org_id TEXT NOT NULL,
+  login TEXT NOT NULL, org_id TEXT NOT NULL REFERENCES orgs(id),
   PRIMARY KEY (ticket_id, login)
 );
 INSERT INTO ticket_assignees_new (rowid, ticket_id, login, org_id) SELECT rowid, ticket_id, login, org_id FROM ticket_assignees;
@@ -622,7 +648,7 @@ CREATE TABLE ticket_comments_new (
   author TEXT NOT NULL,                -- a person handle
   body TEXT NOT NULL,
   created_at TEXT NOT NULL
-, org_id TEXT NOT NULL);
+, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO ticket_comments_new (id, ticket_id, author, body, created_at, org_id) SELECT id, ticket_id, author, body, created_at, org_id FROM ticket_comments;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'ticket_comments_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'ticket_comments_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'ticket_comments'), 0)) WHERE name = 'ticket_comments_new';
@@ -635,7 +661,7 @@ CREATE TABLE ticket_events_new (
   from_status TEXT CHECK (from_status IS NULL OR from_status IN ('submitted','in_progress','testing','done','declined')),
   to_status TEXT NOT NULL CHECK (to_status IN ('submitted','in_progress','testing','done','declined')),
   created_at TEXT NOT NULL
-, org_id TEXT NOT NULL);
+, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO ticket_events_new (id, ticket_id, actor, from_status, to_status, created_at, org_id) SELECT id, ticket_id, actor, from_status, to_status, created_at, org_id FROM ticket_events;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'ticket_events_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'ticket_events_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'ticket_events'), 0)) WHERE name = 'ticket_events_new';
@@ -650,7 +676,7 @@ CREATE TABLE ticket_links_new (
   meta TEXT NOT NULL,
   created_by TEXT NOT NULL,            -- a person handle
   created_at TEXT NOT NULL
-, locked INTEGER NOT NULL DEFAULT 0, org_id TEXT NOT NULL);
+, locked INTEGER NOT NULL DEFAULT 0, org_id TEXT NOT NULL REFERENCES orgs(id));
 INSERT INTO ticket_links_new (id, ticket_id, url, kind, label, meta, created_by, created_at, locked, org_id) SELECT id, ticket_id, url, kind, label, meta, created_by, created_at, locked, org_id FROM ticket_links;
 INSERT INTO sqlite_sequence (name, seq) SELECT 'ticket_links_new', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'ticket_links_new');
 UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'ticket_links'), 0)) WHERE name = 'ticket_links_new';
@@ -685,6 +711,7 @@ DROP TABLE mcp_tokens;
 DROP TABLE issue_summaries;
 DROP TABLE identity_tasks;
 DROP TABLE handoffs;
+DROP TABLE handoff_upload_tokens;
 DROP TABLE feed;
 DROP TABLE events;
 DROP TABLE entry_tags;
@@ -711,6 +738,7 @@ ALTER TABLE doc_versions_new RENAME TO doc_versions;
 ALTER TABLE entry_tags_new RENAME TO entry_tags;
 ALTER TABLE events_new RENAME TO events;
 ALTER TABLE feed_new RENAME TO feed;
+ALTER TABLE handoff_upload_tokens_new RENAME TO handoff_upload_tokens;
 ALTER TABLE handoffs_new RENAME TO handoffs;
 ALTER TABLE identity_tasks_new RENAME TO identity_tasks;
 ALTER TABLE issue_summaries_new RENAME TO issue_summaries;
@@ -783,6 +811,7 @@ CREATE INDEX idx_artifact_pages_author ON artifact_pages(author_id);
 CREATE INDEX idx_adrs_hash_org ON adrs(org_id, content_hash);
 CREATE INDEX idx_entry_tags_lookup ON entry_tags(entry_type, entry_id);
 CREATE INDEX idx_entry_tags_item ON entry_tags(org_id, entry_type, entry_id);
+CREATE INDEX idx_handoff_upload_tokens_expires ON handoff_upload_tokens(expires_at);
 CREATE INDEX idx_docs_tree ON docs(org_id, space, parent_slug);
 CREATE INDEX idx_doc_versions_import ON doc_versions(org_id, import_id);
 CREATE INDEX idx_doc_versions_promoted ON doc_versions(org_id, promoted_at);
@@ -913,6 +942,7 @@ INSERT INTO _nd_fk_guard (violations) SELECT
   + (SELECT COUNT(*) FROM pragma_foreign_key_check('entry_tags'))
   + (SELECT COUNT(*) FROM pragma_foreign_key_check('events'))
   + (SELECT COUNT(*) FROM pragma_foreign_key_check('feed'))
+  + (SELECT COUNT(*) FROM pragma_foreign_key_check('handoff_upload_tokens'))
   + (SELECT COUNT(*) FROM pragma_foreign_key_check('handoffs'))
   + (SELECT COUNT(*) FROM pragma_foreign_key_check('identity_tasks'))
   + (SELECT COUNT(*) FROM pragma_foreign_key_check('issue_summaries'))
