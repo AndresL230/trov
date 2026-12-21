@@ -126,7 +126,8 @@ describe("the hold tools over MCP: an agent takes, renews and releases by itself
     const bob = await pasted("bob", ORG_A);
     const r = await hold(bob, { resource: "staging-db", scope: "shared", session: "b1" });
     expect(r.json).toMatchObject({ held: false, holders: [{ holder: "dana", mine: false, session: null, note: "migrating" }] });
-    expect(r.text).not.toContain("d1");
+    // Quoted: a random hold id can contain the letters d1.
+    expect(r.text).not.toContain('"d1"');
     // dana's own machine things are not bob's to see.
     await hold(await pasted("dana", ORG_A), { resource: "mbp/heavy-job", session: "d1" });
     expect(((await call(bob, "list_holds")).json as { personal: unknown[] }).personal).toEqual([]);
