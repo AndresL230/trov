@@ -1,15 +1,20 @@
 // The instance's first superadmins, from config (`TROV_ADMINS`; docs/architecture/auth-identity-people.md ›
-// Superadmins from config): a comma-separated list of GitHub logins and/or email addresses. At each sign-in a
-// person who matches is ensured a row in `platform_admins` (0042_organizations), the same row Platform › Admins
-// grants, so a fresh self-hosted instance gets its operator without any SQL.
+// Superadmins from config): a comma-separated list of STABLE identities. At each sign-in a person who matches is
+// ensured a row in `platform_admins` (0042_organizations), the same row Platform › Admins grants, so a fresh
+// self-hosted instance gets its operator without any SQL.
 //
-// What matches is what the PROVIDER vouched for at this sign-in, never a Trov handle (anyone picks their handle at
-// onboarding, so `anya` in the list would go to whoever took it first):
-//   • a login matches a GitHub sign-in whose login it is (case ignored; a leading `@` is dropped);
-//   • an address matches the sign-in's provider-VERIFIED email (GitHub's primary verified address, Google's
-//     `email_verified` one), case ignored.
+// An entry names what the PROVIDER vouches for and cannot change hands:
+//   • `github:<numeric id>` : the GitHub account with that immutable id (`GET /user` `id`, our `profile.uid`);
+//   • `google:<sub>`        : the Google account with that `sub` (our identity subject for Google);
+//   • `name@example.com`    : the sign-in's provider-VERIFIED email (GitHub's primary verified address, Google's
+//                             `email_verified` one; `completeSignIn`'s contract), case ignored.
+// A bare GitHub LOGIN is refused and ignored (logged): a login can be renamed away and re-registered, and one that
+// nobody holds yet can be registered by anyone, who would then sign in as the instance's admin. `pnpm run setup`
+// turns a login it is given into `github:<id>` by asking GitHub's public API at setup time (scripts/setup/core.mjs
+// `resolveAdmins`). Never a Trov handle either: anyone picks their handle at onboarding.
+//
 // Idempotent (INSERT OR IGNORE), audited as `platform.admin.grant` by `TROV_ADMINS` only when it added the row,
-// and logged. It NEVER removes anyone: taking a name out of the list leaves the admin in place (Platform › Admins
+// and logged. It NEVER removes anyone: taking an entry out of the list leaves the admin in place (Platform › Admins
 // revokes one), and an admin revoked there while still listed is granted again at their next sign-in. Unset or
 // blank: nothing is read or written. A failure is logged and the sign-in carries on.
 import type { Env } from "../env";
@@ -20,26 +25,56 @@ import type { ProviderProfile } from "./onboard";
 export const ENV_ADMIN_GRANTOR = "TROV_ADMINS";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GITHUB_ID = /^github:([1-9][0-9]{0,19})$/i;
+// Google's `sub` is an ASCII string of at most 255 characters (in practice digits); kept exactly as written.
+const GOOGLE_SUB = /^google:([A-Za-z0-9_-]{1,255})$/i;
 
-export interface EnvAdmins { logins: Set<string>; emails: Set<string> }
+export interface EnvAdmins {
+  /** GitHub numeric account ids, as strings. */
+  githubIds: Set<string>;
+  /** Google `sub` values, exactly as listed. */
+  googleSubs: Set<string>;
+  /** Lowercased addresses. */
+  emails: Set<string>;
+  /** Entries that were refused (a bare login, or neither form), as written, for the log. */
+  ignored: string[];
+}
 
-/** The list, or null when unset or blank. */
+// Each refused entry is logged once per isolate, not at every sign-in.
+const warned = new Set<string>();
+function warnIgnored(entry: string): void {
+  if (warned.has(entry)) return;
+  warned.add(entry);
+  const shown = JSON.stringify(entry.slice(0, 80));
+  if (/^@?[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(entry)) {
+    console.error(`TROV_ADMINS: ignored ${shown}: a GitHub login can change hands, so it never grants admin. Use github:<numeric id> (GET https://api.github.com/users/<login> gives "id"), or a verified email address; pnpm run setup converts a login for you.`);
+  } else {
+    console.error(`TROV_ADMINS: ignored ${shown}: use github:<numeric id>, google:<sub> or a verified email address.`);
+  }
+}
+
+/** The list, or null when unset, blank, or with no usable entry (refused entries are logged). */
 export function envAdmins(env: Pick<Env, "TROV_ADMINS">): EnvAdmins | null {
   const raw = (env.TROV_ADMINS ?? "").trim();
   if (!raw) return null;
-  const out: EnvAdmins = { logins: new Set(), emails: new Set() };
+  const out: EnvAdmins = { githubIds: new Set(), googleSubs: new Set(), emails: new Set(), ignored: [] };
   for (const part of raw.split(",")) {
-    const e = part.trim().toLowerCase();
+    const e = part.trim();
     if (!e) continue;
-    if (EMAIL.test(e)) out.emails.add(e);
-    else out.logins.add(e.replace(/^@/, ""));
+    const gh = GITHUB_ID.exec(e);
+    const g = gh ? null : GOOGLE_SUB.exec(e);
+    if (gh) out.githubIds.add(gh[1]);
+    else if (g) out.googleSubs.add(g[1]);
+    else if (EMAIL.test(e)) out.emails.add(e.toLowerCase());
+    else { out.ignored.push(e); warnIgnored(e); }
   }
-  return out.logins.size || out.emails.size ? out : null;
+  return out.githubIds.size || out.googleSubs.size || out.emails.size ? out : null;
 }
 
-/** Does this sign-in match the list? */
-export function matchesEnvAdmins(admins: EnvAdmins, profile: Pick<ProviderProfile, "provider" | "subject" | "email">): boolean {
-  if (profile.provider === "github" && admins.logins.has(profile.subject.toLowerCase())) return true;
+/** Does this sign-in match the list? `profile.email` is provider-verified or null (`completeSignIn`'s contract). */
+export function matchesEnvAdmins(admins: EnvAdmins, profile: Pick<ProviderProfile, "provider" | "subject" | "email" | "uid">): boolean {
+  if (profile.provider === "github" && profile.uid && admins.githubIds.has(String(profile.uid))) return true;
+  if (profile.provider === "google" && admins.googleSubs.has(profile.subject)) return true;
   return !!profile.email && admins.emails.has(profile.email.toLowerCase());
 }
 
@@ -47,7 +82,7 @@ export function matchesEnvAdmins(admins: EnvAdmins, profile: Pick<ProviderProfil
  * After a sign-in resolved to `handle` (an existing person, or one just created by onboarding): make them a
  * superadmin if `profile` matches `TROV_ADMINS`. True when this call added the row.
  */
-export async function ensureEnvAdmin(p: PlatformContext, env: Pick<Env, "TROV_ADMINS">, handle: string, profile: Pick<ProviderProfile, "provider" | "subject" | "email">): Promise<boolean> {
+export async function ensureEnvAdmin(p: PlatformContext, env: Pick<Env, "TROV_ADMINS">, handle: string, profile: Pick<ProviderProfile, "provider" | "subject" | "email" | "uid">): Promise<boolean> {
   const admins = envAdmins(env);
   if (!admins || !matchesEnvAdmins(admins, profile)) return false;
   try {
