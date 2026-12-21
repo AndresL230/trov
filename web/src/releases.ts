@@ -104,12 +104,11 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
-  // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md): the working tree's batch. The PR that
-  // merges it cuts it to the next 0.N.
+  // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md), artifact previews, self-hosting and the
+  // design cleanup: #245–#250, cut by #250.
   {
-    version: "Unreleased",
-    date: "2026-12-19",
-    unreleased: true,
+    version: "0.21",
+    date: "2026-12-21",
     title: "Holds: agents stay off what another is using",
     headline: "Agent sessions now tell each other what they are using, so two of them never run the heavy thing at once.",
     highlights: [
@@ -126,6 +125,7 @@ export const RELEASES: Release[] = [
       "Merging applies `0095_resource_holds`. Nothing changes for an existing organization: agents' holds start switched on, and nothing is held.",
       "Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.",
       "After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.",
+      "Merging applies `0096_instance_keys`: one new, empty table. trov.dev never reads or writes it (it is for self-hosted instances only).",
     ],
     patches: {
       added: [
@@ -136,17 +136,17 @@ export const RELEASES: Release[] = [
         "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
         "Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension (#246)",
         "Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` (#248)",
+        "Self-hosting: an operator listed in TROV_ADMINS can paste the optional keys (AI, email, GitHub App, a second sign-in) in Platform \u203a Instance (#250)",
       ],
       changed: [
         "Design cleanup: a warm light theme, a quieter sidebar tone, and one scale for text sizes and spacing across the app and the site (#249)",
-        "Redesign: Review is the one queue for every verdict, Home lists what needs you, Help is one menu, and the landing page shows the loop (#251)",
       ],
       fixed: [
         "Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard (#248)",
       ],
       removed: [],
     },
-    prs: [245, 246, 247, 248, 249, 251],
+    prs: [245, 246, 247, 248, 249, 250, 254],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {

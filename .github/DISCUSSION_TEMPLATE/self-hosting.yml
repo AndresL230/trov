@@ -1,0 +1,22 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For running your own Trov. Start with SELF_HOSTING.md. Remove tokens, secrets and account ids from anything you paste.
+  - type: textarea
+    id: question
+    attributes:
+      label: What you are trying to do
+      description: The step you are on, what you expected, and what happened.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit
+      description: The commit of main you deployed.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or errors
+      render: shell

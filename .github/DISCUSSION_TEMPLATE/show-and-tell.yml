@@ -1,0 +1,13 @@
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you made
+      description: A workflow, a skill, an integration, a setup. Links and screenshots welcome. Remove other people's data first.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How it works
+      description: What others would need to try it.

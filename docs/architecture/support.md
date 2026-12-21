@@ -81,7 +81,7 @@ the session itself (`resolveSessionPrincipal`) to tell a signed-in sender. What 
 - **Limits** (`LIMITS`): `support_anon_ip` 3 a client address a UTC day — the subject is
   `ip:<HMAC-SHA256 of the address under COOKIE_SECRET>`, never the address — then `support_anon_all` 50 a
   UTC day for every signed-out report together. Past the first: 429 `rate_limited` with `Retry-After`. Past
-  the second: 429 `support_closed` with `contact`, and the form says to write to `hello@trov.dev` instead.
+  the second: 429 `support_closed` with `contact`, and the form says to write to the contact address instead (`contact`: `contactAddress`, hello@trov.dev on trov.dev; `null` on a self-hosted instance that set neither `SUPPORT_NOTIFY_EMAIL` nor `MAIL_FROM`, where the form says to try tomorrow or tell whoever runs it).
 - **Honeypot** (`website`): a field off screen, `tabindex="-1"`, `autocomplete="off"`, hidden from assistive
   technology. A body that fills it is answered 201 exactly like a success; nothing is stored, counted or mailed.
 - **Time on the form:** `elapsed_ms` under 3,000 (or absent) is 400 `too_fast`; the dialog says to send again.

@@ -504,6 +504,11 @@ const PLATFORM: Record<string, string> = {
   "POST /api/support/public": "public: the site's Contact form — no session; stores a report with no reporter and the typed (unverified) address, mails only the operator, bounded per client address and by a global daily cap; with a session cookie it is the signed-in path and the principal wins (test/support.routes.test.ts)",
   "GET /api/platform/support": "requireSuperadmin", "GET /api/platform/support/:id": "requireSuperadmin",
   "POST /api/platform/support/:id/resolve": "requireSuperadmin", "POST /api/platform/support/:id/reopen": "requireSuperadmin",
+  // Self-hosted instance status and keys (src/platform/instance-*.ts): GLOBAL, 404 unless TROV_SELF_HOSTED. Keys are
+  // write-only (never a value back), and writes also need a TROV_ADMINS operator on a recent sign-in.
+  "GET /api/platform/instance": "requireSuperadmin", "GET /api/platform/instance/keys": "requireSuperadmin",
+  "PUT /api/platform/instance/keys/:group": "requireSuperadmin", "DELETE /api/platform/instance/keys/:group": "requireSuperadmin",
+  "POST /api/platform/instance/keys/rewrap": "requireSuperadmin",
   // Billing (0045_billing, src/billing/routes.ts) — person-level: a purchase is made before the buyer has any org.
   "GET /billing/start": "public: reads the session itself — signed out, a sign-in page; signed in, a Stripe Checkout Session bound to the CALLER (their handle on the row, their own verified e-mail), rate-limited per person; touches no org",
   "GET /api/billing/config": "public: which plans can be bought (config only) and, signed in, the caller's OWN paid orgs (owner memberships)",

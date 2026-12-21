@@ -6,6 +6,8 @@ import type { HomeData } from "@shared/home-core";
 // @shared rows. All requests carry the session cookie (credentials:"same-origin");
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
+import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
+import { INSTANCE_KEYS_REWRAP_ROUTE, INSTANCE_KEYS_ROUTE, type InstanceKeyGroup, type InstanceKeysDTO } from "@shared/instance-keys-core";
 import type { SidebarBadges } from "@shared/badges";
 import type { ReviewRequests } from "@shared/review";
 import type {
@@ -1282,6 +1284,27 @@ export function getPlatformUsage(days: number): Promise<PlatformUsageResponse> {
 /** Platform › Sandboxes: what sandboxes cost over `days` (shared/sandbox-costs-core.ts; 0091_sandbox_costs). */
 export function getPlatformSandboxCosts(days: number): Promise<PlatformSandboxCosts> {
   return getJson<PlatformSandboxCosts>(`/api/platform${SANDBOX_COSTS_ROUTE}?days=${days}`);
+}
+/** Platform › Instance: a self-hosted instance's setup (404 anywhere else). */
+export function getPlatformInstance(): Promise<InstanceStatus> {
+  return getJson<InstanceStatus>(`/api/platform${INSTANCE_STATUS_ROUTE}`);
+}
+/** Platform › Instance › Keys (self-hosted only): where each optional key comes from. Never a value. */
+export function getPlatformInstanceKeys(): Promise<InstanceKeysDTO> {
+  return getJson<InstanceKeysDTO>(`/api/platform${INSTANCE_KEYS_ROUTE}`);
+}
+/** Save some of a group's keys (write-only: the answer is the list again). A refusal is an `OrgApiError` whose `field`
+ *  names the key and whose `detail` is the rule, never the value. */
+export function savePlatformInstanceKeys(group: InstanceKeyGroup, values: Record<string, string>): Promise<{ ok: true; keys: InstanceKeysDTO }> {
+  return orgSend("PUT", `/api/platform${INSTANCE_KEYS_ROUTE}/${encodeURIComponent(group)}`, { values });
+}
+/** Re-encrypt every saved key still sealed under TROV_KEK_PREVIOUS with the current TROV_KEK. */
+export function rewrapPlatformInstanceKeys(): Promise<{ ok: true; rewrapped: string[]; unreadable: string[]; keys: InstanceKeysDTO }> {
+  return orgSend("POST", `/api/platform${INSTANCE_KEYS_REWRAP_ROUTE}`, {});
+}
+/** Clear a group's saved keys (the Worker's own stay). */
+export function clearPlatformInstanceKeys(group: InstanceKeyGroup): Promise<{ ok: true; keys: InstanceKeysDTO }> {
+  return orgSend("DELETE", `/api/platform${INSTANCE_KEYS_ROUTE}/${encodeURIComponent(group)}`);
 }
 
 // ── deletion (shared/deletion-core.ts; src/deletion/; docs/architecture/organizations.md › What deletion

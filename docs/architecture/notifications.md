@@ -159,6 +159,14 @@ and left out, so a quiet day can be one line. No per-event mail, no reply-to on 
 existing return-to sign-in; an in-app link inside a section is written `appHref("#tickets/14")` and resolved by the
 assembler to the org's address (`<origin>/<slug>/#…`).
 
+**Digest links.** The cron has no request, so its origin is `PUBLIC_ORIGIN` alone (`src/notifications/cron.ts`). On a
+self-hosted instance where it is empty or unusable (`configuredOrigin` is null) the run passes `noLinks`
+(`src/notifications/run.ts` `DeliverOptions`): `assembleMessage` drops the "Open …" buttons, unlinks every line and
+every `appHref` anchor (their words stay), leaves out the Unsubscribe link and says "turn it off in Trov, Settings"
+instead, and the send carries no `List-Unsubscribe` header. One `console.warn` per isolate names `PUBLIC_ORIGIN`.
+Anywhere else nothing changed: trov.dev's `PUBLIC_ORIGIN` as set, and relative links on a deployment that is not
+self-hosted and sets none (the tests).
+
 - **Daily** (aim: read in 20 seconds; `test/notifications.digest-length.test.ts` holds it under half the old
   daily's words on one busy day):
   - **Subject** (`subjectOf`, owner ruling Q41) — the brief's top Next item, "Netlify test failing, plus 1 more"

@@ -14,7 +14,9 @@ import type { PlanId } from "@shared/plans";
 import type { AccountDeletionPreview, OrgDeletionPreview } from "@shared/deletion-core";
 import { trovMark } from "@shared/mark";
 import { esc } from "./ui";
-import { hasSandboxes } from "./instance";
+import { hasSandboxes, isSelfHosted } from "./instance";
+import type { InstanceStatus } from "@shared/instance-status-core";
+import { initialKeysUi, type KeysUi } from "./platform-keys";
 import { initialDeleteUi, type DeleteUi } from "./deletion";
 import type { UsageWindow } from "./platform-usage";
 import type { PlatformSandboxCosts, SandboxCostWindow } from "@shared/sandbox-costs-core";
@@ -22,10 +24,11 @@ import type { AccessState } from "./platform-access";
 import type { SupportTabState } from "./platform-support";
 
 // ── state ────────────────────────────────────────────────────────────────────
-export type PlatTab = "orgs" | "access" | "usage" | "sandboxes" | "support" | "admins" | "audit";
-export const PLAT_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "sandboxes", "support", "admins", "audit"];
-/** The tabs this instance shows: Sandboxes only where it runs them (`hasSandboxes`, web/src/instance.ts). */
-export const platTabs = (): PlatTab[] => PLAT_TABS.filter((t) => t !== "sandboxes" || hasSandboxes());
+export type PlatTab = "orgs" | "access" | "usage" | "sandboxes" | "support" | "admins" | "audit" | "instance";
+export const PLAT_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "sandboxes", "support", "admins", "audit", "instance"];
+/** The tabs this instance shows: Sandboxes only where it runs them (`hasSandboxes`), Instance only on someone's own
+ *  instance (`isSelfHosted`, web/src/instance.ts), so trov.dev's Platform is unchanged. */
+export const platTabs = (): PlatTab[] => PLAT_TABS.filter((t) => (t !== "sandboxes" || hasSandboxes()) && (t !== "instance" || isSelfHosted()));
 /** The tab on screen: the picked one, or Organizations for one this instance does not show. */
 export const shownPlatTab = (tab: PlatTab): PlatTab => (platTabs().includes(tab) ? tab : "orgs");
 
@@ -72,6 +75,10 @@ export interface PlatState {
   sandboxCostDays: SandboxCostWindow;
   admins: PlatSlice<PlatformAdmin[]>;
   audit: PlatSlice<PlatformAuditRow[]>;
+  /** Platform › Instance (platform-instance.ts; self-hosted only): this instance's setup. */
+  instance: PlatSlice<InstanceStatus | null>;
+  /** Platform › Instance › Keys (platform-keys.ts; self-hosted only): the optional keys saved here. */
+  keys: KeysUi;
   /** The Audit tab's org filter ("" = every org). */
   auditOrg: string;
   add: AddOrgDraft | null;
@@ -108,6 +115,8 @@ export function initialPlat(): PlatState {
     sandboxCosts: { status: "idle", data: null }, sandboxCostDays: 30,
     admins: { status: "idle", data: [] },
     audit: { status: "idle", data: [] }, auditOrg: "",
+    instance: { status: "idle", data: null },
+    keys: initialKeysUi(),
     add: null, owner: blankOwner(), ownerOpen: false,
     suspendArm: null, suspendBusy: false,
     grantDraft: "", grantBusy: false, grantError: null,

@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import type { LegacyEnv } from "./helpers/org-config";
 import { env } from "cloudflare:test";
 import { systemCtx, platformCtx } from "./helpers/tenant";
-import wranglerToml from "../wrangler.toml?raw";
+import wranglerToml from "../wrangler.trov-dev.toml?raw";
 import worker from "../src/index";
 import { all, first, run } from "./helpers/db";
 import { ingestAdrDraft } from "../src/consumer";
@@ -39,7 +39,7 @@ const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as Execut
 const localEnv = (): Env => ({ ...(env as unknown as Env), NOTIFICATIONS_MODE: undefined, PUBLIC_ORIGIN: "https://trov.example" });
 
 describe("cron triggers", () => {
-  it("wrangler.toml declares both notification triggers", () => {
+  it("wrangler.trov-dev.toml declares both notification triggers", () => {
     expect(wranglerToml).toContain(`"${DAILY_CRON}"`);
     expect(wranglerToml).toContain(`"${WEEKLY_CRON}"`);
     expect(DAILY_CRON).not.toBe(WEEKLY_CRON);

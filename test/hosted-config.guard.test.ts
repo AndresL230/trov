@@ -1,11 +1,11 @@
-// wrangler.toml is trov.dev's own config. One var in it can flip the hosted service into self-hosted mode
+// wrangler.trov-dev.toml is trov.dev's own config. One var in it can flip the hosted service into self-hosted mode
 // (TROV_SELF_HOSTED: every org reads as Enterprise, billing hidden, Terms and Privacy gone), or hand out instance
-// admin (TROV_ADMINS) or gate sign-up (TROV_SIGNUP_ALLOW). Those belong in wrangler.self-host.toml only. This test
-// fails if any of them appears in a vars table of wrangler.toml, so the change can never ride in by accident.
+// admin (TROV_ADMINS) or gate sign-up (TROV_SIGNUP_ALLOW, TROV_INVITE_MAX_AGE_DAYS). Those belong in wrangler.self-host.toml only. This test
+// fails if any of them appears in a vars table of wrangler.trov-dev.toml, so the change can never ride in by accident.
 import { describe, expect, it } from "vitest";
-import PROD from "../wrangler.toml?raw";
+import PROD from "../wrangler.trov-dev.toml?raw";
 
-const SELF_HOST_ONLY = ["TROV_SELF_HOSTED", "TROV_ADMINS", "TROV_SIGNUP_ALLOW"];
+const SELF_HOST_ONLY = ["TROV_SELF_HOSTED", "TROV_ADMINS", "TROV_SIGNUP_ALLOW", "TROV_INVITE_MAX_AGE_DAYS"];
 
 /** The keys of every vars table: `[vars]`, `[previews.vars]`, `[env.<name>.vars]`, and a `vars = { ... }` inline
  *  table anywhere. Comment lines are skipped. */
@@ -30,7 +30,7 @@ function varKeys(toml: string): { table: string; key: string }[] {
 
 const offenders = (toml: string) => varKeys(toml).filter((v) => SELF_HOST_ONLY.includes(v.key));
 
-describe("wrangler.toml (trov.dev) stays the hosted config", () => {
+describe("wrangler.trov-dev.toml (trov.dev) stays the hosted config", () => {
   it("has [vars] and [previews.vars] to check", () => {
     const tables = new Set(varKeys(PROD).map((v) => v.table));
     expect(tables).toContain("vars");

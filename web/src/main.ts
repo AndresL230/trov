@@ -166,6 +166,9 @@ const state: AppState = initialState();
 // paints `fn` asks for into one, made before it returns (the boot, a screen's loaders).
 const paints = createPaintQueue(() => paintApp());
 function rerender(): void { paints.now(); }
+/** Platform's after-paint (platform-keys-actions.ts), once its chunk has made the controller. Declared up here so a
+ *  paint never reaches a binding that is not initialised yet. */
+let platformAfterPaint: (() => void) | null = null;
 function rerenderSoon(): void { paints.soon(); }
 function batchRender<T>(fn: () => T): T { return paints.batch(fn); }
 // marked + DOMPurify are their own chunk (markdown-load.ts): a body drawn before it is in is a
@@ -739,6 +742,7 @@ function paintApp(): void {
   helpCtl.afterPaint();   // the Help menu follows its row (help-menu-actions.ts)
   askCtl.afterPaint();
   projCtl.afterPaint();
+  platformAfterPaint?.(); // Platform › Instance › Keys: what was typed back into its fields (platform-keys-actions.ts)
   if (hasSandboxes()) sbxCtl.afterPaint(); // no runner here (instance.ts): nothing to read
   if (pendingFlash) {
     for (const el of Array.from(mount.querySelectorAll(pendingFlash))) el.classList.add("cnpy-flash");
@@ -3166,6 +3170,7 @@ const platform = {
         // On the standalone page there is no My Work to fall back to: the picker.
         leave: () => { if (state.view === "platform") { showPicker(null); return; } state.screen = "home"; loadForScreen("home"); },
       });
+      platformAfterPaint = platformCtl.afterPaint;
       fn(platformCtl);
     });
   },
