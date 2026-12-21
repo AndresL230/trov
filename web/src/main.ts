@@ -101,7 +101,7 @@ import { SENDER_NAME_HELP, senderNamePart, senderNameProblem } from "@shared/sen
 import { platformChunk } from "./platform-lazy";
 import type { LazyChunk } from "./lazy-chunk";
 import { createTagsController } from "./tags-actions";
-import { PLATFORM_PATH, isPlatformPath } from "./platform-core";
+import { PLATFORM_PATH, isPlatformPath, homePlatTab } from "./platform-core";
 import { NAV_GROUPS, navGroupOf, type NavGroup } from "./sidebar";
 import { formatCount, repoPollFor, repoUpdatedLabel } from "./repo-core";
 import { repoChunk } from "./repo-lazy";
@@ -1345,7 +1345,7 @@ function enterPlatform(hash: string): void {
   state.drawer = false;
   state.view = "platform";
   const r = parseHash(hash);
-  applyRoute(r.screen === "platform" || r.screen === "platformorg" ? r : { ...r, screen: "platform", platTab: "orgs" });
+  applyRoute(r.screen === "platform" || r.screen === "platformorg" ? r : { ...r, screen: "platform", platTab: homePlatTab() });
   if (!isPlatformPath(location.pathname)) history.replaceState(null, "", withPreview(`${PLATFORM_PATH}${hashForRoute(currentRoute())}`, state.preview));
   platform.load();
 }

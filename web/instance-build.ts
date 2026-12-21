@@ -57,9 +57,38 @@ export function instanceFromEnv(env: Record<string, string | undefined> = proces
   return Object.keys(out).length ? out : null;
 }
 
-/** Vite's `define` for it: `__TROV_BUILD_INSTANCE__` (web/src/instance.ts). */
-export function instanceDefine(build: Partial<InstanceConfig> | null): Record<string, string> {
-  return { __TROV_BUILD_INSTANCE__: JSON.stringify(build) };
+/** A commit id: 7 to 40 hex characters (shared/legal-core.ts `sourceUrl`'s rule). */
+const COMMIT = /^[0-9a-f]{7,40}$/;
+type Git = (args: string[]) => string | null;
+/** `git <args>` in the repository this build runs from, or null (no git, not a clone, any failure). Node's
+ *  child_process is reached lazily, so importing this file needs no Node (the test pool). */
+const runGit: Git = (args) => {
+  try {
+    const cp = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule?.("node:child_process") as
+      { execFileSync(cmd: string, args: string[], o: object): string } | undefined;
+    return cp ? cp.execFileSync("git", args, { cwd: __dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 }) : null;
+  } catch { return null; }
+};
+
+/**
+ * The commit this build is made from (web/src/instance.ts `buildCommit`; Instance › Status › About), or null when it
+ * cannot tell. Workers Builds names it (`WORKERS_CI_COMMIT_SHA`); `TROV_BUILD_COMMIT` does the same for any other
+ * pipeline; otherwise the clone's own HEAD, marked `dirty` when tracked files differ from it. Never a network call.
+ */
+export function buildCommit(env: Record<string, string | undefined> = process.env, git: Git = runGit): { sha: string; dirty: boolean } | null {
+  for (const name of ["WORKERS_CI_COMMIT_SHA", "TROV_BUILD_COMMIT"]) {
+    const v = env[name]?.trim().toLowerCase();
+    if (v && COMMIT.test(v)) return { sha: v, dirty: false };
+  }
+  const head = git(["rev-parse", "HEAD"])?.trim().toLowerCase();
+  if (!head || !COMMIT.test(head)) return null;
+  const changed = git(["status", "--porcelain", "--untracked-files=no"]);
+  return { sha: head, dirty: changed === null || changed.trim() !== "" };
+}
+
+/** Vite's `define`s for it: `__TROV_BUILD_INSTANCE__` and `__TROV_BUILD_COMMIT__` (web/src/instance.ts). */
+export function instanceDefine(build: Partial<InstanceConfig> | null, commit: { sha: string; dirty: boolean } | null = buildCommit()): Record<string, string> {
+  return { __TROV_BUILD_INSTANCE__: JSON.stringify(build), __TROV_BUILD_COMMIT__: JSON.stringify(commit) };
 }
 
 /** Every `https://trov.dev` in `text` (not `https://trov.dev.example`, not `https://trov.devx`) as `to`. */

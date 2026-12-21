@@ -63,7 +63,7 @@ import type { ArtRoute } from "./artifacts";
 import { parseSlugVersion } from "@shared/artifacts-core";
 import type { ReleasePage } from "./releases";
 import { LATEST_RELEASE } from "./release-latest";
-import { PLAT_TABS, type PlatTab } from "./platform-core";
+import { PLAT_TABS, homePlatTab, type PlatTab } from "./platform-core";
 import { ORG_SLUG_RE } from "@shared/orgs";
 import { isOrgTab, type OrgTab } from "./org-core";
 import { isWelcomeStep, type WelcomeStep } from "./welcome";
@@ -323,7 +323,8 @@ export function parseHash(hash: string): Route {
     return none;
   }
   if (parts[0] === "platform") {
-    if (parts.length === 1) return { screen: "platform", ...base, platTab: "orgs" };
+    // The bare `#platform` is the area's home tab: Organizations on trov.dev, Status on someone's own instance.
+    if (parts.length === 1) return { screen: "platform", ...base, platTab: homePlatTab() };
     // `#platform/orgs` is not canonical (the bare `#platform` is), but it still resolves.
     if (parts.length === 2 && (PLAT_TABS as readonly string[]).includes(parts[1])) return { screen: "platform", ...base, platTab: parts[1] as PlatTab };
     if (parts.length === 3 && parts[1] === "orgs" && ORG_SLUG_RE.test(parts[2])) return { screen: "platformorg", ...base, platOrg: parts[2] };
@@ -411,7 +412,7 @@ export function hashForRoute(r: Route): string {
     return `#releases/${encodeURIComponent(r.releaseVersion)}${r.releasePage === "patches" ? "/patches" : ""}`;
   }
   if (r.screen === "review") return r.reviewView === "unplaced" ? "#review/unplaced" : "#review";
-  if (r.screen === "platform") return !r.platTab || r.platTab === "orgs" ? "#platform" : r.platTab === "support" && r.platReport ? `#platform/support/${r.platReport}` : `#platform/${r.platTab}`;
+  if (r.screen === "platform") return !r.platTab || r.platTab === homePlatTab() ? "#platform" : r.platTab === "support" && r.platReport ? `#platform/support/${r.platReport}` : `#platform/${r.platTab}`;
   if (r.screen === "platformorg") return r.platOrg ? `#platform/orgs/${r.platOrg}` : "#platform";
   if (r.screen === "org") {
     const p = r.orgRepo;

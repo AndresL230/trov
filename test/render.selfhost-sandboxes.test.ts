@@ -58,15 +58,15 @@ describe("an instance with no sandbox runner", () => {
     expect(orgTabsFor("member")).not.toContain("sandboxes");
     expect(effectiveOrgTab("sandboxes", "owner")).toBe(orgTabsFor("owner")[0]);
   });
-  it("has no Platform tab, and a link to it opens Organizations", () => {
+  it("has no Sandboxes tab in the Instance area, and a link to it opens its home tab, Status", () => {
     setInstanceConfig(SELF);
     expect(platTabs()).not.toContain("sandboxes");
-    expect(shownPlatTab("sandboxes")).toBe("orgs");
+    expect(shownPlatTab("sandboxes")).toBe("status");
     expect(platformTabBar("sandboxes")).not.toContain(">Sandboxes<");
     const p: PlatState = { ...initialPlat(), superadmin: true, tab: "sandboxes" };
     const h = platformView(p);
     expect(h).not.toContain("Daytona");
-    expect(h).toContain('aria-labelledby="plat-tab-orgs"');
+    expect(h).toContain('aria-labelledby="plat-tab-status"');
   });
   it("lists no Sandboxes limit", () => {
     setInstanceConfig(SELF);

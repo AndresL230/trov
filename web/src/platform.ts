@@ -14,6 +14,11 @@
 // The area exists only for a superadmin (`PlatState.superadmin`, read from GET /api/orgs);
 // a superadmin is NOT a member of the orgs listed and sees sizes and counts, never content.
 //
+// On someone's own instance (instance.ts `isSelfHosted`) the area is called INSTANCE and opens on STATUS
+// (platform-status.ts): what is configured, how the background work is doing, what the build is. There it has no
+// Access tab, no plan picker and no gifts (no plan applies), an organization's Plan section is its Limits, and
+// Admins reads "People and admins". trov.dev's Platform is unchanged.
+//
 // Purely presentational: state in, markup out. Interactions dispatch `plat…` acts, which
 // main.ts hands to platform-actions.ts.
 
@@ -45,16 +50,20 @@ import { supportTab, supportTabBadge, supportKindDropdown } from "./platform-sup
 // app's first download: the boot, the hash routes and the org picker need them); this module is the
 // lazy Platform chunk (platform-lazy.ts) and re-exports them unchanged.
 export {
-  PLAT_TABS, platTabs, shownPlatTab, ADMIN_KINDS, blankAddOrg, blankOwner, initialPlat,
+  PLAT_TABS, platTabs, shownPlatTab, homePlatTab, platformAreaName, platformAdminNoun, ADMIN_KINDS, blankAddOrg, blankOwner, initialPlat,
   slugFromName, slugError, nameError, adminError, adminTarget, addOrgErrors, addOrgServerError, ownerServerError,
   platformHeaderControls, platformCrumb, PLATFORM_PATH, isPlatformPath, platformPageShell,
   type PlatTab, type PlatSlice, type AdminKind, type AddOrgErrors, type AddOrgDraft, type OwnerDraft, type PlatState,
 } from "./platform-core";
 import {
-  platTabs, shownPlatTab, platformPageShell, adminError, cleanHandle,
+  platTabs, shownPlatTab, platformPageShell, platformAreaName, platformAdminNoun, adminError, cleanHandle,
   type PlatTab, type AdminKind, type AddOrgDraft, type PlatState,
 } from "./platform-core";
-const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", admins: "Admins", audit: "Audit" };
+import { isSelfHosted } from "./instance";
+import { statusTab } from "./platform-status";
+const TAB_LABEL: Record<PlatTab, string> = { status: "Status", orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", admins: "Admins", audit: "Audit" };
+/** A tab's label here: Admins is "People and admins" on someone's own instance (it also holds Accounts). */
+const tabLabel = (t: PlatTab): string => (t === "admins" && isSelfHosted() ? "People and admins" : TAB_LABEL[t]);
 
 
 /** What naming an admin did, said plainly. `another` = an org that already had an owner. */
@@ -71,7 +80,7 @@ export function suspendCopy(org: Pick<PlatformOrgRow, "name" | "member_count">, 
     : { title: `Unsuspend ${org.name}?`, body: "Its members get access again, and its MCP tokens and connected apps work again. Nothing else changes." };
 }
 export const lastSuperadminSentence = (handle: string): string =>
-  `@${handle} is the only superadmin, so they can't be removed. Grant someone else first, then remove them.`;
+  `@${handle} is the only ${platformAdminNoun()}, so they can't be removed. Grant someone else first, then remove them.`;
 
 // ── shared atoms ─────────────────────────────────────────────────────────────
 const QUIET = "font-size:12px;color:var(--fg-40)";
@@ -117,6 +126,8 @@ const roleBadge = (r: OrgRole): string => roleWord(r);
 
 /** The standing note: what a superadmin is, and is not. */
 export const NOT_A_MEMBER = "You are not a member of this organization. As superadmin you can manage it and see its sizes and counts, but you cannot open or read its content.";
+/** The same note in the words of someone's own instance. */
+const notAMember = (): string => (isSelfHosted() ? NOT_A_MEMBER.replace("As superadmin", "As an instance admin") : NOT_A_MEMBER);
 const infoNote = (text: string): string =>
   `<div role="note" style="display:flex;align-items:flex-start;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:9px;font-size:13px;line-height:1.5;color:var(--fg-55)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>${esc(text)}</span></div>`;
 
@@ -147,10 +158,11 @@ function orgRow(o: PlatformOrgRow): string {
   const cell = (label: string, inner: string, cls = "") => `<div class="plat-c${cls ? ` ${cls}` : ""}" style="min-width:0"><span class="plat-cl">${label}</span>${inner}</div>`;
   const n = (v: number) => `<span style="font-variant-numeric:tabular-nums;font-size:13px;font-weight:500;color:${v ? "var(--fg-70)" : "var(--fg-40)"}">${v}</span>`;
   const sus = o.status === "suspended";
-  return `<button type="button" data-act="platOpenOrg" data-arg="${attr(o.slug)}" class="plat-row plat-orgs-grid${sus ? " is-suspended" : ""}" aria-label="${attr(`${o.name}${sus ? ", suspended" : ""} — open`)}" style="width:100%;text-align:left;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
+  const noPlan = isSelfHosted(); // no plan applies there: every organization reads the same, so the column says nothing
+  return `<button type="button" data-act="platOpenOrg" data-arg="${attr(o.slug)}" class="plat-row plat-orgs-grid${noPlan ? " is-noplan" : ""}${sus ? " is-suspended" : ""}" aria-label="${attr(`${o.name}${sus ? ", suspended" : ""} — open`)}" style="width:100%;text-align:left;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
     <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:10px">${orgTile(o.name, 28, o.logo_url)}<span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;color:${sus ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span><span style="display:block;font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="font-family:var(--code)">${esc(o.slug)}</span>${o.github_account ? ` &middot; <span data-plat-github title="Connected to GitHub through the Trov App on ${attr(o.github_account)}">GitHub App on ${esc(o.github_account)}</span>` : ""}</span></span></div>
     ${cell("Status", orgStatus(o))}
-    ${cell("Plan", o.plan ? `<span style="display:block;font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">${esc(PLANS[o.plan.plan].name)}</span><span title="Members and pending invitations, of the plan's seats; and whether the plan is paid for through Stripe or granted by Trov" style="display:block;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--fg-40);overflow-wrap:anywhere">${esc(seatsCell(o.plan))} ${o.plan.entitlements.seats === 1 || (o.plan.entitlements.seats === null && o.plan.seats_used === 1) ? "seat" : "seats"} &middot; ${esc(planSourceWord(o.plan))}</span>` : `<span style="font-size:13px;color:var(--fg-40)">&mdash;</span>`)}
+    ${noPlan ? "" : cell("Plan", o.plan ? `<span style="display:block;font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">${esc(PLANS[o.plan.plan].name)}</span><span title="Members and pending invitations, of the plan's seats; and whether the plan is paid for through Stripe or granted by Trov" style="display:block;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--fg-40);overflow-wrap:anywhere">${esc(seatsCell(o.plan))} ${o.plan.entitlements.seats === 1 || (o.plan.entitlements.seats === null && o.plan.seats_used === 1) ? "seat" : "seats"} &middot; ${esc(planSourceWord(o.plan))}</span>` : `<span style="font-size:13px;color:var(--fg-40)">&mdash;</span>`)}
     ${cell("Owners", `<span style="display:block;font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${owners}</span>`, "plat-c-wide")}
     ${cell("Members", n(o.member_count))}
     ${cell("Invites", n(o.pending_invites))}
@@ -172,7 +184,7 @@ export function orgsTab(p: Pick<PlatState, "orgs">): string {
   const n = p.orgs.data.length;
   return `${tabLead(`<strong>${n}</strong> ${n === 1 ? "organization" : "organizations"}${suspended ? ` &middot; ${leadFlag(`${suspended} suspended`)}` : ""}${ownerless ? ` &middot; ${leadFlag(`${ownerless} with no owner yet`, "amber")}` : ""}. Select one to manage it.`, ADD_ORG)}
     <div${surface("overflow:hidden", { cls: "plat-table" })}>
-      <div class="plat-thead plat-orgs-grid" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)"><span>Organization</span><span>Status</span><span>Plan</span><span>Owners</span><span>Members</span><span>Invites</span><span>Created</span><span>Last activity</span></div>
+      <div class="plat-thead plat-orgs-grid${isSelfHosted() ? " is-noplan" : ""}" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)"><span>Organization</span><span>Status</span>${isSelfHosted() ? "" : "<span>Plan</span>"}<span>Owners</span><span>Members</span><span>Invites</span><span>Created</span><span>Last activity</span></div>
       ${p.orgs.data.map(orgRow).join("")}
     </div>`;
 }
@@ -228,7 +240,7 @@ export function platformOrgView(p: PlatState): string {
     </div>
     ${p.orgDelete.preview.status === "error" && !p.orgDelete.open ? `<div role="alert" style="margin-top:10px;font-size:13px;line-height:1.5;color:var(--red)">${esc(p.orgDelete.error ?? "Trov couldn't check what deleting it involves. Try again.")}</div>` : ""}
     ${sus ? `<div role="status" style="margin-top:14px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 8%,transparent);border-radius:9px;font-size:13px;line-height:1.5;color:var(--fg-70)">Suspended${o.suspended_at ? ` ${esc(relTime(o.suspended_at))}` : ""}${o.suspended_by ? ` by @${esc(o.suspended_by)}` : ""}. Members can't open it and its MCP tokens and connected apps don't work. No data was deleted.</div>` : ""}
-    <div role="note" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--fg-40)">${esc(NOT_A_MEMBER)}</div>
+    <div role="note" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--fg-40)">${esc(notAMember())}</div>
   </div>`;
 
   const w = p.owner;
@@ -261,7 +273,7 @@ export function platformOrgView(p: PlatState): string {
     : `<div style="${QUIET};padding:2px 0">No audit entries for this organization.</div>`;
 
   return wrap(`${head}
-    ${o.plan ? `${sectionHead("Plan")}${orgPlanSection(o, d.usage?.sizes.artifact_bytes ?? null)}` : ""}
+    ${o.plan ? `${sectionHead(isSelfHosted() ? "Limits" : "Plan")}${orgPlanSection(o, d.usage?.sizes.artifact_bytes ?? null)}` : ""}
     ${sectionHead("People", ownerToggle, false, d.members.length + pending.length)}${ownerForm}${people}
     ${sectionHead("Usage", "last 30 days")}${orgUsageBlock(d.usage, 30, d.summaries_enabled)}
     ${sectionHead("Recent audit entries")}${audit}`);
@@ -270,27 +282,28 @@ export function platformOrgView(p: PlatState): string {
 // ── ADMINS ───────────────────────────────────────────────────────────────────
 export function adminsTab(p: PlatState, me: string | null): string {
   const n = p.admins.data.length;
-  const intro = tabLead(`${n ? `<strong>${n}</strong> ${n === 1 ? "superadmin" : "superadmins"}. ` : ""}They add, suspend and delete organizations, grant them, see usage, and can delete an account; it is not a membership of any organization.`);
-  const list = p.admins.status === "error" && !p.admins.data.length ? errorLine("the superadmins")
-    : p.admins.status !== "ok" && !p.admins.data.length ? loadingLine("superadmins")
+  const noun = platformAdminNoun();
+  const intro = tabLead(`${n ? `<strong>${n}</strong> ${n === 1 ? noun : `${noun}s`}. ` : ""}They add, suspend and delete organizations, ${isSelfHosted() ? "set their limits" : "grant them"}, see usage, and can delete an account; it is not a membership of any organization.`);
+  const list = p.admins.status === "error" && !p.admins.data.length ? errorLine(`the ${noun}s`)
+    : p.admins.status !== "ok" && !p.admins.data.length ? loadingLine(`${noun}s`)
     : `<div${surface("overflow:hidden")}>${p.admins.data.map((a) => `<div style="${ROW}">
         <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name ?? a.handle)}</div><div style="${QUIET};overflow-wrap:anywhere">${handleText(a.handle)} · granted ${esc(relTime(a.granted_at))} by @${esc(a.granted_by)}</div></div>
         ${me && a.handle.toLowerCase() === me.toLowerCase() ? YOU : ""}
-        ${dangerLink("Remove", "platRevokeArm", { arg: a.handle, field: `platRevoke:${a.handle}`, label: `Remove @${a.handle} as superadmin` }).replace("<button ", `<button${p.revokeArm === a.handle ? " data-confirm-trigger" : ""} `)}
+        ${dangerLink("Remove", "platRevokeArm", { arg: a.handle, field: `platRevoke:${a.handle}`, label: `Remove @${a.handle} as ${noun}` }).replace("<button ", `<button${p.revokeArm === a.handle ? " data-confirm-trigger" : ""} `)}
       </div>`).join("")}</div>`;
   const canGrant = !p.grantBusy && cleanHandle(p.grantDraft) !== "";
   return `${intro}
-    ${sectionHead("Superadmins", "", true, p.admins.data.length)}
+    ${sectionHead(isSelfHosted() ? "Instance admins" : "Superadmins", "", true, p.admins.data.length)}
     ${list}
     ${p.revokeError ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:10px">${esc(p.revokeError)}</div>` : ""}
     <div${surface("padding:16px 20px;margin-top:12px")}>
-      <label for="plat-grant" style="${FIELD_LABEL}">Grant superadmin to a person</label>
+      <label for="plat-grant" style="${FIELD_LABEL}">${isSelfHosted() ? "Make a person an instance admin" : "Grant superadmin to a person"}</label>
       <div class="plat-inline">
         <input id="plat-grant" data-act="platGrantDraft" data-field="platGrantDraft" data-enter="platGrantSubmit" value="${attr(p.grantDraft)}" placeholder="Their Trov handle" autocomplete="off" autocapitalize="off" spellcheck="false"${p.grantError ? ` aria-invalid="true" aria-describedby="plat-grant-err"` : ""} class="cnpy-input" style="${FIELD};flex:1;min-width:0${p.grantError ? ";border-color:var(--red)" : ""}" />
         ${goBtn(p.grantBusy ? "Granting…" : "Grant", canGrant, "platGrantSubmit")}
       </div>
       ${fieldError("plat-grant-err", p.grantError)}
-      <div style="${QUIET};margin-top:8px;line-height:1.45">They can then do everything on this page, including removing other superadmins.</div>
+      <div style="${QUIET};margin-top:8px;line-height:1.45">They can then do everything on this page, including removing other ${noun}s.</div>
     </div>
     ${sectionHead("Accounts")}
     <div${surface("padding:16px 20px")}>${personDeleteSection(p.personDraft, p.personDelete, "platPersonDraft")}</div>`;
@@ -320,7 +333,7 @@ function gateNotice(p: Pick<PlatState, "superadmin">): string {
 
 /** `openReports` = how many support reports are open (null = not read yet): the Support tab's count. */
 export function platformTabBar(tab: PlatTab, openReports: number | null = null): string {
-  return tabBar({ id: "plat-tab", ariaLabel: "Platform sections", act: "platTab", value: shownPlatTab(tab), tabs: platTabs().map((t) => ({ value: t, label: TAB_LABEL[t], ...(t === "support" ? { trail: supportTabBadge(openReports) } : {}) })) });
+  return tabBar({ id: "plat-tab", ariaLabel: `${platformAreaName()} sections`, act: "platTab", value: shownPlatTab(tab), tabs: platTabs().map((t) => ({ value: t, label: tabLabel(t), ...(t === "admins" && isSelfHosted() ? { short: "People" } : {}), ...(t === "support" ? { trail: supportTabBadge(openReports) } : {}) })) });
 }
 
 export function platformView(p: PlatState, me: string | null = null, dd: DropdownUi = initialDropdownUi()): string {
@@ -333,8 +346,9 @@ export function platformView(p: PlatState, me: string | null = null, dd: Dropdow
     : tab === "access" ? accessTab(p.access)
     : tab === "support" ? supportTab(p.support, dd)
     : tab === "audit" ? auditTab(p)
+    : tab === "status" ? statusTab(p.status)
     : orgsTab(p);
-  return `<div class="plat" data-screen-label="Platform" style="${FRAME}">
+  return `<div class="plat" data-screen-label="${platformAreaName()}" style="${FRAME}">
     ${platformTabBar(p.tab, p.support.open)}
     <div${tabPanelAttrs("plat-tab", tab)} style="padding-top:18px">${body}</div>
   </div>`;
@@ -384,11 +398,11 @@ export function addOrgModal(d: AddOrgDraft, dd: DropdownUi = initialDropdownUi()
       ${input("plat-add-slug", "platAddSlug", d.slug, e.slug, `maxlength="39" autocapitalize="off" placeholder="acme-robotics"`).replace(`style="${FIELD}`, `style="${FIELD};font-family:var(--code);font-size:13px`)}
       ${e.slug ? "" : `<div style="${QUIET};margin-top:6px;line-height:1.45">The organization's address. Lowercase letters, digits and hyphens.</div>`}
     </div>
-    <div style="margin-top:14px">
+    ${isSelfHosted() ? "" : `<div style="margin-top:14px">
       <div id="plat-add-plan-l" style="${FIELD_LABEL}">Plan</div>
       ${dropdown(planDropdown("plat-add-plan", "platAddPlan", d.plan, d.busy), dd)}
       <div style="${QUIET};margin-top:6px;line-height:1.45">${esc(PLANS[d.plan].description)} Its limits can be set on its page afterwards.</div>
-    </div>
+    </div>`}
     <fieldset style="margin:18px 0 0;padding:0;border:none;min-width:0">
       <legend style="${FIELD_LABEL};padding:0;margin-bottom:8px">Org admin</legend>
       ${adminField({ segId: "plat-add-kind", kindAct: "platAddKind", valueAct: "platAddAdmin", field: "platAddAdmin", enter: "platAddSubmit", kind: d.adminKind, value: d.adminValue, error: e.admin, disabled: d.busy, inputId: "plat-add-admin" })}
@@ -427,13 +441,13 @@ export function platformDialogs(p: PlatState, screen: string, dd: DropdownUi = i
   }
   if (screen === "platform" && p.revokeArm) {
     return confirmModal({
-      id: "plat-revoke-confirm", title: `Remove @${p.revokeArm} as superadmin?`,
-      body: "They lose the Platform area: organizations, usage, admins and the audit log. Their own organizations and memberships don't change.",
+      id: "plat-revoke-confirm", title: `Remove @${p.revokeArm} as ${platformAdminNoun()}?`,
+      body: `They lose the ${platformAreaName()} area: organizations, usage, admins and the audit log. Their own organizations and memberships don't change.`,
       confirmLabel: "Remove", busyLabel: "Removing…",
       confirmAct: "platRevokeGo", cancelAct: "platRevokeCancel", arg: p.revokeArm, busy: p.revokeBusy,
     });
   }
-  if (screen === "platform" && p.add) return addOrgModal(p.add, dd) + (p.add.done ? "" : dropdownMenu([planDropdown("plat-add-plan", "platAddPlan", p.add.plan, p.add.busy)], dd));
+  if (screen === "platform" && p.add) return addOrgModal(p.add, dd) + (p.add.done || isSelfHosted() ? "" : dropdownMenu([planDropdown("plat-add-plan", "platAddPlan", p.add.plan, p.add.busy)], dd));
   // Platform › Support: the kind filter's menu (its trigger is in the tab's lead line).
   if (screen === "platform" && p.tab === "support" && p.support.reportId === null) return dropdownMenu([supportKindDropdown(p.support.kind)], dd);
   return "";

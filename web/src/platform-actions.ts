@@ -5,7 +5,7 @@
 
 import {
   listPlatformOrgs, getPlatformOrg, createPlatformOrg, assignPlatformOrgAdmin, setPlatformOrgSuspended,
-  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts,
+  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts, getInstanceStatus,
   getPlatformOrgDeletion, deletePlatformOrg, getPlatformPersonDeletion, deletePlatformPerson,
   Unauthorized, ApiError,
 } from "./api";
@@ -21,6 +21,7 @@ import {
 import { USAGE_WINDOWS, type UsageWindow } from "./platform-usage";
 import { SANDBOX_COST_WINDOWS, type SandboxCostWindow } from "@shared/sandbox-costs-core";
 import { isPlanId } from "@shared/plans";
+import { isSelfHosted } from "./instance";
 import { createAccess } from "./platform-access-actions";
 import { createSupportTab } from "./platform-support-actions";
 
@@ -113,6 +114,19 @@ export function createPlatform(h: PlatformHost) {
     listPlatformAdmins().then((rows) => { s().admins = { status: "ok", data: rows }; h.rerender(); })
       .catch((e) => { if (readFailed(e)) return; s().admins = { status: "error", data: s().admins.data }; h.rerender(); });
   }
+  /** Instance › Status: a refresh keeps the rows on screen; a failed FIRST read is the tab's error state. */
+  function loadStatus(): void {
+    const p = s();
+    p.status = { status: p.status.status === "ok" ? "ok" : "loading", data: p.status.data };
+    getInstanceStatus().then((st) => { s().status = { status: "ok", data: st }; h.rerender(); })
+      .catch((e) => { if (readFailed(e)) return; s().status = { status: "error", data: null }; h.rerender(); });
+  }
+  /** Copy a command (Status's boxes). The text is the act's own argument: nothing is read from the page. */
+  function copy(text: string): void {
+    const done = (): void => h.flash("Copied.", 2000);
+    const failed = (): void => h.flash("Couldn't copy. Select the command and copy it by hand.", 4000);
+    try { void navigator.clipboard.writeText(text).then(done, failed); } catch { failed(); }
+  }
   let auditSeq = 0;
   /** `quiet` as for `loadUsage`: re-opening the tab keeps its rows; a new org filter shows "loading". */
   function loadAudit(quiet = false): void {
@@ -131,6 +145,7 @@ export function createPlatform(h: PlatformHost) {
     if (p.superadmin === true) {
       p.tab = shownPlatTab(p.tab); // a link to a tab this instance does not show opens Organizations
       if (h.state.screen === "platformorg") { if (p.orgSlug) loadDetail(p.orgSlug); }
+      else if (p.tab === "status") loadStatus();
       else if (p.tab === "usage") loadUsage(true);
       else if (p.tab === "sandboxes") loadSandboxCosts(true);
       else if (p.tab === "admins") loadAdmins();
@@ -145,7 +160,7 @@ export function createPlatform(h: PlatformHost) {
         if (p.usage.status === "idle") loadUsage();
         if (p.admins.status === "idle") loadAdmins();
         if (p.audit.status === "idle") loadAudit();
-        if (p.access.grants.status === "idle") access.load();
+        if (p.access.grants.status === "idle" && !isSelfHosted()) access.load(); // no Access tab on someone's own instance
         // …and Support's, which also carries the count of open reports the tab bar shows on every tab.
         if (p.support.list.status === "idle") support.loadList();
       }
@@ -377,6 +392,7 @@ export function createPlatform(h: PlatformHost) {
       case "platGo": go("orgs"); return;
       case "platTab": if ((platTabs() as readonly string[]).includes(arg ?? "")) go(arg as PlatTab); return;
       case "platReload": load(); return;
+      case "platCopy": if (arg) copy(arg); return;
       case "platOpenOrg": if (arg) openOrg(arg); return;
 
       case "platAddOpen": p.add = blankAddOrg(); h.rerender(); focus("#plat-add-name"); return;

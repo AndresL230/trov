@@ -33,6 +33,13 @@ export function buildInstanceConfig(build: Partial<InstanceConfig> | null = BUIL
   return out;
 }
 
+/** Set by the build (web/instance-build.ts `buildCommit`): the commit it was built from, or null when it could not
+ *  tell (no git, no `WORKERS_CI_COMMIT_SHA`). `dirty` = the working tree had changes that commit does not hold. */
+declare const __TROV_BUILD_COMMIT__: { sha: string; dirty: boolean } | null | undefined;
+/** The commit this build was made from, as far as the build knew (Instance › Status › About). */
+export const buildCommit = (): { sha: string; dirty: boolean } | null =>
+  typeof __TROV_BUILD_COMMIT__ !== "undefined" && __TROV_BUILD_COMMIT__ && /^[0-9a-f]{7,40}$/.test(__TROV_BUILD_COMMIT__.sha) ? __TROV_BUILD_COMMIT__ : null;
+
 let current: InstanceConfig = buildInstanceConfig();
 let loaded: Promise<InstanceConfig> | null = null;
 

@@ -26,6 +26,7 @@ import { confirmModal } from "./confirm";
 import { dropdown, dropdownMenu, initialDropdownUi, type DropdownProps, type DropdownUi } from "./dropdown";
 import { tabLead, dangerLink, orgEmpty, loadingNote } from "./org-ui";
 import { adminField, adminError, adminTarget, type AdminKind } from "./platform";
+import { isSelfHosted } from "./instance";
 
 // ── state ────────────────────────────────────────────────────────────────────
 /** Every limit as the dialogs' text fields: "" = the plan's own value. */
@@ -182,7 +183,7 @@ function limitFields(o: { idPrefix: string; act: string; plan: PlanId; limits: L
   }).join("");
   return `<div class="plat-limits">${fields}</div>
     ${o.error ? `<div id="${attr(o.idPrefix)}-err" role="alert" style="font-size:12px;line-height:1.45;color:var(--red);margin-top:8px">${esc(o.error)}</div>`
-      : `<div id="${attr(o.idPrefix)}-help" style="${QUIET};margin-top:8px;line-height:1.45">Leave a limit blank for the ${esc(PLANS[o.plan].name)} plan's own (shown in the field). Type a number, or “unlimited”.</div>`}`;
+      : `<div id="${attr(o.idPrefix)}-help" style="${QUIET};margin-top:8px;line-height:1.45">Leave a limit blank for ${isSelfHosted() ? "this instance's own" : `the ${esc(PLANS[o.plan].name)} plan's own`} (shown in the field). Type a number, or “unlimited”.</div>`}`;
 }
 
 // ── ACCESS: the grants ───────────────────────────────────────────────────────
@@ -381,6 +382,17 @@ export function orgPlanSection(o: { slug: string; name: string; plan?: PlatformO
       <div style="font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)">${esc(value)}${used === undefined || cap !== null ? "" : ` <span style="font-weight:400;color:var(--fg-40)">&middot; unlimited</span>`}${over ? ` <span style="font-size:12px;color:var(--amber)">over the limit</span>` : ""}</div>
     </div>`;
   }).join("");
+  // Someone's own instance: no plan applies (every organization reads Enterprise), so the section is its limits
+  // alone: no plan name, no billing line, no gift, and the one action sets limits.
+  if (isSelfHosted()) {
+    return `<div${surface("padding:16px 20px")} data-plat-limits>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div style="min-width:0;font-size:13px;color:var(--fg-55);line-height:1.5">No plan applies on this instance. A limit you set here replaces the instance's own for this organization.</div>
+        <button type="button" data-act="platPlanOpen" data-plat-plan-trigger class="cnpy-outlinebtn" aria-haspopup="dialog" style="${OUTLINE};height:32px">Set limits</button>
+      </div>
+      <div class="plat-limits" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">${cells}</div>
+    </div>`;
+  }
   return `<div${surface("padding:16px 20px")} data-plat-plan="${p.plan}">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div style="min-width:0">
@@ -402,7 +414,7 @@ export function orgPlanSection(o: { slug: string; name: string; plan?: PlatformO
 export function planChangeCopy(d: Pick<PlanDraft, "name" | "current" | "plan" | "artifactBytes">, overrides: PlanOverrides): { title: string; body: string } {
   const next = resolveEntitlements(d.plan, overrides);
   const from = PLANS[d.current.plan].name, to = PLANS[d.plan].name;
-  const title = d.plan === d.current.plan ? `Change ${d.name}'s limits?` : `Move ${d.name} from ${from} to ${to}?`;
+  const title = d.plan === d.current.plan || isSelfHosted() ? `Change ${d.name}'s limits?` : `Move ${d.name} from ${from} to ${to}?`;
   const over: string[] = [];
   if (next.seats !== null && d.current.seats_used > next.seats) over.push(`${d.current.seats_used} seats (members and pending invitations) where the new limit is ${next.seats}`);
   if (next.artifact_bytes !== null && d.artifactBytes !== null && d.artifactBytes > next.artifact_bytes) over.push(`${formatBytes(d.artifactBytes)} of artifacts where the new limit is ${formatBytes(next.artifact_bytes)}`);
@@ -430,7 +442,20 @@ export function planModal(d: PlanDraft, dd: DropdownUi = initialDropdownUi()): s
   if (d.confirm) {
     const parsed = parseLimitDraft(d.limits);
     const copy = planChangeCopy(d, "overrides" in parsed ? parsed.overrides : {});
-    return confirmModal({ id: "plat-plan-confirm", title: copy.title, body: copy.body, confirmLabel: "Change plan", busyLabel: "Changing…", confirmAct: "platPlanGo", cancelAct: "platPlanBack", busy: d.busy, tone: "neutral" });
+    return confirmModal({ id: "plat-plan-confirm", title: copy.title, body: copy.body, confirmLabel: isSelfHosted() ? "Set limits" : "Change plan", busyLabel: "Changing…", confirmAct: "platPlanGo", cancelAct: "platPlanBack", busy: d.busy, tone: "neutral" });
+  }
+  // Someone's own instance: the limits alone (no plan to pick, nothing billed).
+  if (isSelfHosted()) {
+    return shell("plat-plan", "platPlanClose", "plat-plan-t", `<div id="plat-plan-t" style="padding-right:32px;font-size:16px;font-weight:600;letter-spacing:-0.01em;overflow-wrap:anywhere">Set ${esc(d.name)}'s limits</div>
+    <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55)">It uses ${esc(formatUse("seats", d.current.seats_used, d.current.entitlements.seats))} seats. Setting a limit never removes anything from the organization.</p>
+    <fieldset style="margin:16px 0 0;padding:0;border:none;min-width:0">
+      <legend style="${FIELD_LABEL};padding:0;margin-bottom:8px">Limits for this organization</legend>
+      ${limitFields({ idPrefix: "plat-plan-limit", act: "platPlanLimit", plan: d.plan, limits: d.limits, error: d.error, disabled: false, enter: "platPlanReview" })}
+    </fieldset>
+    <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button type="button" data-act="platPlanClose" class="cnpy-outlinebtn" style="${OUTLINE}">Cancel</button>
+      ${goBtn("Review change", true, "platPlanReview")}
+    </div>`);
   }
   return shell("plat-plan", "platPlanClose", "plat-plan-t", `<div id="plat-plan-t" style="padding-right:32px;font-size:16px;font-weight:600;letter-spacing:-0.01em;overflow-wrap:anywhere">Change ${esc(d.name)}'s plan</div>
     <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55)">It is on ${esc(PLANS[d.current.plan].name)} and uses ${esc(formatUse("seats", d.current.seats_used, d.current.entitlements.seats))} seats. Changing a plan never removes anything from the organization.</p>

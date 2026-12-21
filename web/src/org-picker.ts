@@ -23,7 +23,8 @@ import { esc, attr, relTime, surface } from "./ui";
 import { O_HEAD, accentBtn, quietBtn, orgBanner, roleWord } from "./org-ui";
 import { kindMark } from "./marks";
 import { ARCHIVED_SECTION_LEAD } from "./org-archive";
-import { nameError, addOrgServerError } from "./platform-core";
+import { nameError, addOrgServerError, platformAreaName } from "./platform-core";
+import { isSelfHosted } from "./instance";
 import { orgHref } from "./org-context";
 import { orgTile } from "./org-logo";
 import { skeleton, skLine } from "./skeleton";
@@ -198,7 +199,7 @@ export function orgMenu(p: OrgMenuProps): string {
         <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px">${rows}</ul>
       </div>
       ${inviteBlock}
-      <div style="border-top:1px solid var(--border);padding:6px;display:flex;flex-direction:column;gap:1px">${settings}${create}${sample}${p.superadmin ? `<a href="${PLATFORM_HREF}" data-orgs-item data-orgs-platform class="cnpy-menurow" style="${MENU_ROW};text-decoration:none;box-sizing:border-box">${SHIELD}<span style="flex:1;min-width:0">Platform</span></a>` : ""}</div>
+      <div style="border-top:1px solid var(--border);padding:6px;display:flex;flex-direction:column;gap:1px">${settings}${create}${sample}${p.superadmin ? `<a href="${PLATFORM_HREF}" data-orgs-item data-orgs-platform class="cnpy-menurow" style="${MENU_ROW};text-decoration:none;box-sizing:border-box">${SHIELD}<span style="flex:1;min-width:0">${platformAreaName()}</span></a>` : ""}</div>
     </div>
   </div>`;
 }
@@ -356,8 +357,10 @@ export function orgPickerView(p: OrgPickerProps): string {
     free,
     sample,
     p.orgs && nothing ? optRow(grants.length ? "Or wait for an invitation" : "Wait for an invitation", `If your team already uses Trov, ask one of its admins to invite ${esc(askFor)}. The invitation appears on this page the next time you open it.`, "") : "",
-    p.superadmin ? optRow("Platform", "You are a superadmin: add an organization and name its admin, suspend one, and see usage. No membership needed.",
-      `<a href="${PLATFORM_HREF}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box">Open Platform</a>`, " data-orgs-platform") : "",
+    p.superadmin ? optRow(platformAreaName(), isSelfHosted()
+      ? "You are an instance admin: see what is configured and how the instance is doing, add or suspend an organization, and see usage. No membership needed."
+      : "You are a superadmin: add an organization and name its admin, suspend one, and see usage. No membership needed.",
+      `<a href="${PLATFORM_HREF}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box">Open ${platformAreaName()}</a>`, " data-orgs-platform") : "",
   ].filter(Boolean).join("");
   const own = grants.length + (free ? 1 : 0);
   const createBlock = options ? `${sectionHead(own ? (orgs.length || invites.length ? "Set up your own" : "Get started") : orgs.length || invites.length ? "More" : "Get started", own)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${options}</ul>` : "";

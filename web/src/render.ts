@@ -89,7 +89,7 @@ import {
 import type { RepoDashboard, RepoScreenTab, RepoRange } from "@shared/repo";
 // Platform is its own chunk (platform-lazy.ts draws a skeleton until it is in); its state is platform-core.ts.
 import { platformView, platformOrgView, platformDialogs, platformPage } from "./platform-lazy";
-import { platformHeaderControls, platformCrumb, initialPlat, type PlatState } from "./platform-core";
+import { platformHeaderControls, platformCrumb, platformAreaName, initialPlat, type PlatState } from "./platform-core";
 import { reviewItemsFromReads, reviewHeadsFromReads, ASSIGN_OPTIONS, unplacedFromRow, identityFromTask, discardedFromRow, peopleFromPersons } from "./triage-map";
 // Org settings (org-settings.ts / integrations.ts): the screen, its root overlays and its state.
 import { dropdown, dropdownMenu, initialDropdownUi, type DropdownProps, type DropdownUi } from "./dropdown";
@@ -1246,7 +1246,7 @@ function header(s: AppState): string {
     prompts: "Prompt Library", prompt: "Prompt Library", promptedit: "Prompt Library",
     newdoc: "Library", import: "Library", imports: "Library",
     releases: "What's new",
-    platform: "Platform", platformorg: "Platform",
+    platform: platformAreaName(), platformorg: platformAreaName(), // "Instance" on someone's own instance
     org: "Org settings", tag: "Tags",
     ask: "Trov",
     projects: "Projects", project: "Projects",

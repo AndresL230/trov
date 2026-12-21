@@ -14,7 +14,8 @@ import type { PlanId } from "@shared/plans";
 import type { AccountDeletionPreview, OrgDeletionPreview } from "@shared/deletion-core";
 import { trovMark } from "@shared/mark";
 import { esc } from "./ui";
-import { hasSandboxes } from "./instance";
+import { getInstanceConfig, hasSandboxes, isSelfHosted } from "./instance";
+import type { InstanceStatus } from "@shared/instance-status-core";
 import { initialDeleteUi, type DeleteUi } from "./deletion";
 import type { UsageWindow } from "./platform-usage";
 import type { PlatformSandboxCosts, SandboxCostWindow } from "@shared/sandbox-costs-core";
@@ -22,12 +23,24 @@ import type { AccessState } from "./platform-access";
 import type { SupportTabState } from "./platform-support";
 
 // ── state ────────────────────────────────────────────────────────────────────
-export type PlatTab = "orgs" | "access" | "usage" | "sandboxes" | "support" | "admins" | "audit";
-export const PLAT_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "sandboxes", "support", "admins", "audit"];
-/** The tabs this instance shows: Sandboxes only where it runs them (`hasSandboxes`, web/src/instance.ts). */
-export const platTabs = (): PlatTab[] => PLAT_TABS.filter((t) => t !== "sandboxes" || hasSandboxes());
-/** The tab on screen: the picked one, or Organizations for one this instance does not show. */
-export const shownPlatTab = (tab: PlatTab): PlatTab => (platTabs().includes(tab) ? tab : "orgs");
+export type PlatTab = "status" | "orgs" | "access" | "usage" | "sandboxes" | "support" | "admins" | "audit";
+/** Every tab the area can have (the routes, hash.ts). Which of them a deployment shows is `platTabs`. */
+export const PLAT_TABS: readonly PlatTab[] = ["status", "orgs", "access", "usage", "sandboxes", "support", "admins", "audit"];
+/** trov.dev's tabs, in its order: no Status (its operator reads the Cloudflare dashboard). */
+const HOSTED_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "sandboxes", "support", "admins", "audit"];
+/** Someone's own instance: Status first (what is configured, and how the background work is doing), no Access
+ *  (grants and gifts belong to the hosted plans; here anyone creates an organization and no plan applies). */
+const INSTANCE_TABS: readonly PlatTab[] = ["status", "orgs", "admins", "usage", "sandboxes", "support", "audit"];
+/** The tabs this deployment shows: Sandboxes only where it runs them (`hasSandboxes`, web/src/instance.ts). */
+export const platTabs = (): PlatTab[] => (isSelfHosted() ? INSTANCE_TABS : HOSTED_TABS).filter((t) => t !== "sandboxes" || hasSandboxes());
+/** The tab the bare `#platform` opens: Status on someone's own instance, Organizations on trov.dev. */
+export const homePlatTab = (): PlatTab => (isSelfHosted() ? "status" : "orgs");
+/** The tab on screen: the picked one, or the home tab for one this deployment does not show. */
+export const shownPlatTab = (tab: PlatTab): PlatTab => (platTabs().includes(tab) ? tab : homePlatTab());
+/** What the area is called: Instance on someone's own instance (its operator's page), Platform on trov.dev. */
+export const platformAreaName = (): string => (isSelfHosted() ? "Instance" : "Platform");
+/** What its admins are called there: SELF_HOSTING.md's "instance admin"; a superadmin on trov.dev. */
+export const platformAdminNoun = (): string => (isSelfHosted() ? "instance admin" : "superadmin");
 
 export interface PlatSlice<T> { status: "idle" | "loading" | "ok" | "error"; data: T }
 
@@ -71,6 +84,8 @@ export interface PlatState {
   sandboxCosts: PlatSlice<PlatformSandboxCosts | null>;
   sandboxCostDays: SandboxCostWindow;
   admins: PlatSlice<PlatformAdmin[]>;
+  /** Instance › Status (platform-status.ts): what is configured and how the background work is doing. */
+  status: PlatSlice<InstanceStatus | null>;
   audit: PlatSlice<PlatformAuditRow[]>;
   /** The Audit tab's org filter ("" = every org). */
   auditOrg: string;
@@ -107,6 +122,7 @@ export function initialPlat(): PlatState {
     usage: { status: "idle", data: null }, usageDays: 30, usageOpen: null,
     sandboxCosts: { status: "idle", data: null }, sandboxCostDays: 30,
     admins: { status: "idle", data: [] },
+    status: { status: "idle", data: null },
     audit: { status: "idle", data: [] }, auditOrg: "",
     add: null, owner: blankOwner(), ownerOpen: false,
     suspendArm: null, suspendBusy: false,
@@ -212,11 +228,14 @@ const OUTLINE = `${BTN};border:1px solid var(--border-strong);font-weight:500;co
  */
 export function platformPageShell(p: PlatState, screen: string, main: string): string {
   const child = screen === "platformorg";
+  const area = platformAreaName();
+  // Someone's own instance says WHICH one this is: its host, beside the title.
+  const host = isSelfHosted() ? `<span class="plat-host">${esc(getInstanceConfig().publicOrigin.replace(/^https?:\/\//, ""))}</span>` : "";
   const title = child
-    ? `<h1 class="cnpy-platpage-t"><button type="button" data-act="platGo" style="font:inherit;letter-spacing:inherit;padding:0;color:var(--fg-55);cursor:pointer">Platform</button></h1><span aria-hidden="true" style="color:var(--fg-40);font-size:13px">›</span><span style="font-size:13px;font-weight:500;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(platformCrumb(p))}</span>`
-    : `<h1 class="cnpy-platpage-t">Platform</h1>`;
+    ? `<h1 class="cnpy-platpage-t"><button type="button" data-act="platGo" style="font:inherit;letter-spacing:inherit;padding:0;color:var(--fg-55);cursor:pointer">${area}</button></h1><span aria-hidden="true" style="color:var(--fg-40);font-size:13px">›</span><span style="font-size:13px;font-weight:500;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(platformCrumb(p))}</span>`
+    : `<h1 class="cnpy-platpage-t">${area}</h1>${host}`;
   // `data-morph`: the page is patched in place while it stays the same screen (morph.ts `paint`).
-  return `<div class="cnpy-platpage plat" data-morph="${child ? "platformorg" : "platform"}" data-screen-label="Platform (outside an organization)">
+  return `<div class="cnpy-platpage plat" data-morph="${child ? "platformorg" : "platform"}" data-screen-label="${area} (outside an organization)">
     <header class="cnpy-platpage-hdr">
       <div class="cnpy-platpage-l">
         <a href="/" aria-label="Trov: back to your organizations" class="cnpy-platpage-home">${trovMark(22)}<span>Trov</span></a>

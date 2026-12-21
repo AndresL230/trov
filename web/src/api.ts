@@ -6,6 +6,7 @@ import type { HomeData } from "@shared/home-core";
 // @shared rows. All requests carry the session cookie (credentials:"same-origin");
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
+import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
 import type { SidebarBadges } from "@shared/badges";
 import type {
   FeedRow, DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, AdrRow, NeedsTriageRow, EventRow,
@@ -1271,6 +1272,12 @@ export function listPlatformAudit(org = "", limit = 100): Promise<PlatformAuditR
 }
 export function getPlatformUsage(days: number): Promise<PlatformUsageResponse> {
   return getJson<PlatformUsageResponse>(`/api/platform/usage?days=${days}`);
+}
+
+/** Instance › Status: what this deployment is configured to do and how its background work is doing
+ *  (shared/instance-status-core.ts). Presence of each secret only, never a value. */
+export function getInstanceStatus(): Promise<InstanceStatus> {
+  return getJson<InstanceStatus>(`/api/platform${INSTANCE_STATUS_ROUTE}`);
 }
 
 /** Platform › Sandboxes: what sandboxes cost over `days` (shared/sandbox-costs-core.ts; 0091_sandbox_costs). */

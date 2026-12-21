@@ -3341,6 +3341,29 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
   .plat-hide-sm { display:none; }
 }
 @media (prefers-reduced-motion: reduce) { .plat-row, .plat-chev, .plat-busy { transition:none; } }
+/* Someone's own instance (platform-core.ts `platTabs`): the organizations table has no Plan column, and the page's
+   title carries the instance's host. */
+.plat-orgs-grid.is-noplan { grid-template-columns:minmax(0,2fr) 92px minmax(0,1.5fr) 68px 60px 96px 96px; }
+.plat-host { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--code); font-size:12px; color:var(--fg-55); }
+/* Instance › Status (platform-status.ts): a capability, a health line or an About fact is its name beside what it
+   means; under 640px of its own card the name goes on top. A command is a box with Copy in its corner. */
+.plat-st-row { display:grid; grid-template-columns:minmax(0,200px) minmax(0,1fr); gap:4px 24px; padding:14px 20px; border-bottom:1px solid var(--border); margin-bottom:-1px; }
+.plat-st-row.is-health { padding-top:12px; padding-bottom:12px; }
+.plat-st-name { font-size:14px; font-weight:600; line-height:1.4; color:var(--fg); }
+.plat-st-state { margin-top:4px; }
+.plat-st-body { min-width:0; }
+.plat-st-say { margin:0; font-size:13px; line-height:1.55; color:var(--fg-70); overflow-wrap:anywhere; }
+.plat-st-how { margin:10px 0 0; font-size:13px; line-height:1.55; color:var(--fg-55); overflow-wrap:anywhere; }
+.plat-st-say code, .plat-st-how code { font-family:var(--code); font-size:12px; color:var(--fg); overflow-wrap:anywhere; }
+.plat-st-inline { margin-right:8px; }
+.plat-st-cmd { position:relative; margin-top:8px; padding:8px 36px 8px 12px; background:var(--bg-sunken); border:1px solid var(--border); }
+.plat-st-cmd > pre { margin:0; font-family:var(--code); font-size:12px; line-height:1.6; color:var(--fg); white-space:pre-wrap; overflow-wrap:anywhere; }
+.plat-st-link { color:var(--fg); font-weight:500; text-decoration:underline; text-underline-offset:2px; }
+.plat-st-fail { padding:10px 0; font-size:13px; color:var(--fg-70); }
+@container (max-width: 640px) {
+  .plat-st-row { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .plat-st-state { margin-top:2px; }
+}
 
 /* ══ Ask Trov (web/src/ask-*.ts; design: docs/superpowers/specs/ask-trov.dc.html, map: ask-trov-inventory.md) ══
    One sub-block per PART, each owned by the agent that builds that part, so no two edit the same lines:

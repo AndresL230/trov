@@ -13,7 +13,7 @@ import {
   accessTab, accessDialogs, grantModal, planModal, orgPlanSection, planChangeCopy, parseLimitDraft, limitDraftOf, grantSentence, grantServerError, seatsCell, planSourceWord,
   blankGrant, blankLimits, initialAccess, type AccessState, type PlanDraft,
 } from "../web/src/platform-access";
-import { platformView, platformDialogs, addOrgModal, blankAddOrg, initialPlat, orgsTab, PLAT_TABS, type PlatState } from "../web/src/platform";
+import { platformView, platformDialogs, addOrgModal, blankAddOrg, initialPlat, orgsTab, platTabs, type PlatState } from "../web/src/platform";
 import { initialDropdownUi } from "../web/src/dropdown";
 import { LISTED_LIMIT_KEYS, PLANS, resolveEntitlements, type MyGrant, type OrgPlanView, type PlatformGrant, type PlatformOrgPlan, type PlanId } from "@shared/plans";
 import type { MyOrg, MyOrgsResponse, OrgMember, PlatformOrgRow } from "@shared/orgs";
@@ -308,7 +308,7 @@ const draft = (o: Partial<PlanDraft> = {}): PlanDraft => ({ slug: "acme", name: 
 
 describe("Platform › Access — the grants", () => {
   it("is a tab of Platform, beside Organizations", () => {
-    expect(PLAT_TABS).toEqual(["orgs", "access", "usage", "sandboxes", "support", "admins", "audit"]);
+    expect(platTabs()).toEqual(["orgs", "access", "usage", "sandboxes", "support", "admins", "audit"]); // trov.dev's; an instance's are render.platform-status.test.ts
     const p: PlatState = { ...initialPlat(), superadmin: true, tab: "access", access: access({ grants: { status: "ok", data: [pg()] } }) };
     const html = platformView(p, "anya");
     expect(html).toMatch(/>Access<\/[a-z]+>/);

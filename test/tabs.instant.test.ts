@@ -14,7 +14,7 @@ import { pageKey, parseHash, hashForRoute, type Route } from "../web/src/hash";
 import { createOrgController } from "../web/src/org-actions";
 import { createPlatform } from "../web/src/platform-actions";
 import { ORG_TABS, orgTabsFor } from "../web/src/org-settings";
-import { PLAT_TABS } from "../web/src/platform";
+import { PLAT_TABS, platTabs } from "../web/src/platform";
 import { render, initialState, type AppState } from "../web/src/render";
 import { tabBar, tabPanelAttrs } from "../web/src/tabs";
 import { segmented } from "../web/src/segmented";
@@ -190,7 +190,7 @@ describe("Platform — switching tabs", () => {
     const row = { id: 1, at: "2026-10-01T00:00:00Z", actor: "a", action: "org.create", target: "acme", org: "acme", detail: {} };
     p.orgs = { status: "ok", data: [] }; p.admins = { status: "ok", data: [] };
     p.usage = { status: "ok", data: { days: 30 } as never }; p.audit = { status: "ok", data: [row as never] };
-    for (const tab of PLAT_TABS) {
+    for (const tab of platTabs()) { // the tabs this deployment shows (trov.dev's: no Status)
       h.ctl.act("platTab", tab, null);
       expect(p.tab).toBe(tab);
       expect([p.orgs.status, p.usage.status, p.admins.status, p.audit.status]).toEqual(["ok", "ok", "ok", "ok"]);
