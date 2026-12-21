@@ -2191,7 +2191,7 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 /* The legal pages (/terms, /privacy — web/src/legal.ts). The site's own page: the brand banner carries the
    title (the landing hero's `.site-banner`), then the text with its contents riding beside it. Under 900px
    the contents sit above the text as a box. Section anchors clear the 60px sticky nav. */
-.site-legal-band { padding:clamp(34px, 4.6 * var(--vw), 58px) var(--hero-pad) clamp(36px, 4.8 * var(--vw), 60px); }
+.site-legal-band { --hero-pad:clamp(22px, 5 * var(--vw), 66px); padding:clamp(34px, 4.6 * var(--vw), 58px) var(--hero-pad) clamp(36px, 4.8 * var(--vw), 60px); }
 .site-legal-band > .site-banner-art { width:clamp(220px, 30 * var(--vw), 400px); aspect-ratio:1; right:clamp(-70px, -4 * var(--vw), -30px); top:clamp(-90px, -6 * var(--vw), -50px); }
 .site-legal-band-in { max-width:1060px; margin:0 auto; }
 .site-legal-tabs { display:inline-flex; gap:2px; padding:3px; border-radius:11px; background:rgba(255,255,255,.14); }
@@ -2310,8 +2310,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-pricing:has(input[name="site-interval"][value="year"]:checked) .is-month { display:none; }
 .site-plans { margin-top:48px; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
 /* Three cards that climb: Free is a plain card, the plan most teams buy is lit in the accent, and the plan
-   above the priced ones wears the site's banner (`.site-banner`: the hero's gradient, dots and tilted mark).
-   No border on any of them — the edge is a ring in the shadow, as on every bannered card. */
+   above the priced ones is a plain dark card (the dark theme's tokens, in both themes).
+   No border on any of them — the edge is a ring in the shadow, as on every raised card. */
 .site-plan { position:relative; display:flex; flex-direction:column; min-width:0; padding:26px 28px 28px; background:var(--surface);
   box-shadow:0 0 0 1px var(--border), var(--shadow);
   transition:translate var(--fx-fast) var(--fx-ease), box-shadow var(--fx-fast) var(--fx-ease); }
@@ -2319,17 +2319,10 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-plan.is-accent { background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 11%, var(--surface)) 0%, var(--surface) 52%);
   box-shadow:0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent), var(--shadow), 0 22px 44px -22px color-mix(in srgb, var(--accent) 55%, transparent); }
 .site-plan.is-accent .site-plan-badge { background:var(--accent-soft); color:var(--accent); }
-.site-plan.is-top { box-shadow:var(--shadow), 0 24px 48px -22px color-mix(in srgb, var(--mark, #616acb) 70%, transparent); }
-.site-plan.is-top > .site-banner-art { width:230px; aspect-ratio:1; right:-58px; top:-64px; opacity:.14; }
-.site-plan.is-top .site-plan-name { color:rgba(255,255,255,.92); }
-.site-plan.is-top .site-plan-for { color:#fff; }
-.site-plan.is-top .site-plan-tba, .site-plan.is-top .site-plan-per { color:rgba(255,255,255,.92); }
-.site-plan.is-top .site-plan-tba { font-size:20px; font-weight:600; letter-spacing:-0.01em; color:#fff; }
-.site-plan.is-top .site-plan-cta, .site-plan.is-top .site-plan-cta:hover { border-color:transparent; background:#fff; color:#333c8f; }
-.site-plan.is-top .site-plan-cta:hover { filter:brightness(.96); }
-.site-plan.is-top .site-plan-limits { border-color:rgba(255,255,255,.24); color:rgba(255,255,255,.92); }
-.site-plan.is-top .site-plan-limits b { color:#fff; }
-.site-plan.is-top .site-plan-limits li::before { background:#fff; }
+.site-plan.is-top { color:var(--fg); }
+.site-plan.is-top .site-plan-tba { font-size:20px; font-weight:600; letter-spacing:-0.01em; color:var(--fg); }
+.site-plan.is-top .site-plan-cta, .site-plan.is-top .site-plan-cta:hover { border-color:transparent; background:var(--fg); color:var(--bg); }
+.site-plan.is-top .site-plan-cta:hover { filter:brightness(.92); }
 @media (prefers-reduced-motion: reduce) { .site-plan { transition:none; } .site-plan:hover { translate:none; } }
 .site-plan-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; min-height:24px; }
 .site-plan-name { margin:0; font-family:var(--label); font-size:13px; font-weight:500; color:var(--accent); }
@@ -2434,7 +2427,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
               transform var(--fx-slow) var(--fx-ease);
 }
 /* a nav jump lands with the heading a line under the sticky nav (a band carries 96px of top padding) */
-.cnpy-site section[id^="site-"] { scroll-margin-top:-4px; }
+.cnpy-site section[id^="site-"] { scroll-margin-top:60px; }
 
 /* hover: cards and mockups rise a little (transform, so it composes with the reveal's translate) */
 .site-card, .site-lift { transition:transform var(--fx-slow) var(--fx-ease), box-shadow var(--fx-slow) var(--fx-ease); }
@@ -2479,12 +2472,9 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .is-play .site-dim, .is-done .site-dim { opacity:.45; }
 .is-play .site-dim { transition:opacity var(--fx-base) var(--fx-ease) var(--d, 0ms); }
 
-/* ── the banner, carried through the page ─────────────────────────────────────
-   One idea: the brand's purple banner is Trov speaking (`.site-banner`, defined with `.cnpy-orgs-banner`),
-   and the product is the card in front of it. The hero is the banner with the loop's window standing on
-   its lower edge; "Only people decide" is the same card laid on its side; and each tour mockup stands on a
-   field of the banner's dots, in the page's own accent.
-   Everything here is static paint: no filter, no backdrop-filter, nothing that repaints on scroll. */
+/* ── the banner ───────────────────────────────────────────────────────────────
+   The brand's purple slab (`.site-banner`, defined with `.cnpy-orgs-banner`): the first run, the legal pages
+   and the 404. The LANDING and the plans have none (the owner, 2026-12-21). Static paint, no filter. */
 /* On the dark page the site's banners sit a step deeper, so a slab this size does not glare; same hue. The dark
    accent is the light one's purple (2026-10-17), so the banner is the brand's purple in both themes: the same
    gradient, highlight, dots and faint mark, one step deeper (white text 4.9:1 at the lightest corner). It was a
@@ -2497,46 +2487,41 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-banner ::selection { background:#fff; color:#3a4399; }
 .site-banner a:focus-visible, .site-banner button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 
-/* hero */
-.site-hero { max-width:1240px; margin:0 auto; padding:14px 24px 0; --hero-pad:clamp(22px, 5 * var(--vw), 66px); }
-.site-hero-band { padding:clamp(48px, 5.2 * var(--vw), 68px) var(--hero-pad) clamp(170px, 19.6 * var(--vw), 248px); }
-.site-hero-band > .site-banner-art { width:clamp(280px, 44 * var(--vw), 600px); aspect-ratio:1; right:clamp(-90px, -5 * var(--vw), -40px); top:clamp(-110px, -7 * var(--vw), -60px); }
-.site-hero-in { max-width:1060px; margin:0 auto; }
-.site-hero-h { margin:0; max-width:780px; font-size:clamp(32px, 5.4 * var(--vw), 60px); line-height:1.06; font-weight:600; letter-spacing:-0.032em; text-wrap:balance; }
-.site-hero-lede { margin:22px 0 0; max-width:600px; font-size:16px; line-height:1.6; color:rgba(255,255,255,.94); text-wrap:pretty; }
-.site-hero-cta { margin-top:32px; display:flex; gap:12px; flex-wrap:wrap; }
-.site-hero-note { margin:18px 0 0; font-size:14px; line-height:1.55; color:rgba(255,255,255,.92); }
-.site-hero-note a { color:#fff; text-decoration:underline; text-decoration-color:rgba(255,255,255,.45); text-underline-offset:3px; }
-.site-hero-note a:hover { color:#fff; text-decoration-color:#fff; }
 .site-btn-onb { background:#fff; color:#333c8f; }
 .site-btn-onb:hover { color:#333c8f; filter:brightness(.96); }
 .site-btn-onb-line { border:1px solid rgba(255,255,255,.4); color:#fff; }
 .site-btn-onb-line:hover { color:#fff; background:rgba(255,255,255,.12); }
-/* The loop's window stands on the banner's lower edge, the banner's glow carrying on under it (the first run's
-   `.cnpy-fr-bg::after`, as a plain gradient). `#site-how` is the bar's "How it works" jump: it lands the window
-   a line under the sticky nav. */
-.site-hero-stage { position:relative; max-width:min(1060px, calc(100% - 2 * var(--hero-pad))); margin:calc(-1 * clamp(120px, 16 * var(--vw), 200px)) auto 0; scroll-margin-top:84px; }
-.site-hero-stage::before { content:""; position:absolute; z-index:0; inset:34% -9% -9% -9%; pointer-events:none;
-  background:radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--mark, #616acb) 20%, transparent) 0%, transparent 72%); }
-.site-hero-mock { position:relative; z-index:1; text-align:left; border:1px solid var(--border-strong); background:var(--bg); overflow:hidden;
-  box-shadow:var(--lift-shadow); }
-@media (max-width:640px) {
-  .site-hero { padding:8px 16px 0; }
-  .site-hero-lede { font-size:16px; }
-  .site-hero-stage { max-width:calc(100% - 20px); }
-}
+
+/* hero: plain ground, centred copy (the label is drawn over the headline, which stays the page's first words), then the loop ruled into the frame. `#site-how` is the "How it works" jump. */
+/* the docs, legal and 404 pages' opening block: their banner, inset (the landing's hero is a band) */
+.site-hero:not(.site-band) { max-width:1240px; margin:0 auto; padding:14px 24px 0; }
+.site-hero-in { padding:clamp(64px, 8 * var(--vw), 112px) 24px clamp(56px, 6 * var(--vw), 88px); display:flex; flex-direction:column; align-items:center; text-align:center; }
+.site-hero-k { order:-1; display:flex; align-items:center; gap:8px; margin:0 0 28px; font-family:var(--code); font-size:13px; color:var(--fg-55); }
+.site-hero-k > span { width:8px; height:8px; background:var(--accent); }
+.site-hero-k i { font-style:normal; color:var(--fg-40); }
+.site-hero-k b { font-weight:500; color:var(--fg); }
+.site-hero-h { margin:0; max-width:900px; font-size:clamp(32px, 5.4 * var(--vw), 60px); line-height:1.06; font-weight:500; letter-spacing:-0.04em; text-wrap:balance; }
+.site-hero-lede { margin:24px 0 0; max-width:600px; font-size:16px; line-height:1.6; color:var(--fg-70); text-wrap:balance; }
+.site-hero-cta { margin-top:32px; display:flex; gap:12px; flex-wrap:wrap; }
+.site-hero-in > .site-hero-cta { justify-content:center; }
+.site-hero-note { margin:18px 0 0; font-size:14px; line-height:1.55; color:var(--fg-55); }
+.site-hero-note a { color:var(--fg-70); text-decoration:underline; text-decoration-color:var(--border-strong); text-underline-offset:3px; }
+.site-hero-note a:hover { color:var(--fg); }
+.site-hero-stage { border-top:1px solid var(--border); scroll-margin-top:60px; }
+.site-hero-mock { text-align:left; }
 
 /* ── the hero's loop (landing.ts `heroLoop`) ──────────────────────────────────
-   ONE window, three steps side by side: an agent's session, Review, the team's memory. A step is its number and
+   Three ruled columns, one step each: an agent's session, Review, the team's memory. A step is its number and
    label, the track that runs on to the next step, one sentence, and its panel; the three share their rows
    (subgrid), so labels, sentences and panels line up whatever a sentence wraps to. The track crosses the gap
    between two steps and fills in the accent as the work is handed over. It plays once on the page's reveal
    helpers (above) and rests on its last frame, which is every element's settled style. Tokens only, so the dark
    theme shows the dark app; the session is the site's terminal (`--term`). One column under 900px. */
-.site-loop { padding:20px 24px 24px; }
-.site-loop-steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:auto auto 1fr; column-gap:24px; }
-.site-loop-step { display:grid; grid-template-rows:subgrid; grid-row:span 3; min-width:0; }
-.site-loop-head { display:flex; align-items:center; gap:8px; min-width:0; margin-right:-18px; font-family:var(--label); font-size:13px; font-weight:500; line-height:20px; white-space:nowrap; }
+.site-loop { padding:0; }
+.site-loop-steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:auto auto 1fr; }
+.site-loop-step { display:grid; grid-template-rows:subgrid; grid-row:span 3; min-width:0; padding:24px 24px 28px; }
+.site-loop-step + .site-loop-step { border-left:1px solid var(--border); }
+.site-loop-head { display:flex; align-items:center; gap:8px; min-width:0; margin-right:-42px; font-family:var(--label); font-size:13px; font-weight:500; line-height:20px; white-space:nowrap; }
 .site-loop-step:last-child > .site-loop-head { margin-right:0; }
 .site-loop-n { flex:none; color:var(--accent); font-variant-numeric:tabular-nums; }
 .site-loop-l { min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:600; color:var(--fg); }
@@ -2562,7 +2547,6 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 /* a narrower window (a laptop's): the window takes the page's width, and the code steps down one size, so a line
    of the session or the diff stays one line */
 @media (min-width:901px) and (max-width:1200px) {
-  .site-hero-stage { max-width:calc(100% - 32px); }
   .site-loop-term-b, .site-loop-diff { font-size:11px; }
 }
 .site-loop-by { margin-top:8px; display:flex; align-items:center; gap:6px; min-height:20px; font-size:12px; color:var(--fg-55); white-space:nowrap; }
@@ -2584,95 +2568,100 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
   /* stacked: each step under the one before it; the track is a rule out to the window's edge */
   .site-loop-steps { grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
   .site-loop-step { display:block; grid-row:auto; }
-  .site-loop-step + .site-loop-step { margin-top:28px; }
+  .site-loop-step + .site-loop-step { border-left:0; border-top:1px solid var(--border); }
   .site-loop-head { margin-right:0; }
   .site-loop-chev { display:none; }
   .site-loop-empty { min-height:120px; }
 }
 
-/* ── the page in bands ────────────────────────────────────────────────────────
-   Every section under the hero is a band (landing.ts `band`): a full-width ground, `--bg` or `--bg-sunken` in
-   turn, around one 1120px column, with the same space above and below, so headings and ledes keep one rhythm
-   down the page. A card on a band is `--bg-raised`. The plans' section brings its own gutters. */
-.site-band { padding:96px 24px; background:var(--bg); }
-.site-band.is-sunken { background:var(--bg-sunken); }
-.site-band.is-first { padding-top:80px; }
-.site-band-in { max-width:1120px; margin:0 auto; }
-.site-band-plans { padding-left:0; padding-right:0; }
-.site-band-plans > .site-pricing { padding-top:0; }
-.cnpy-site .site-band-plans > section.site-pricing { scroll-margin-top:92px; }
+/* ── the page's frame ─────────────────────────────────────────────────────────
+   Every section is a band (landing.ts `band`): a full-width ground around ONE hairline column, ruled off from the
+   section above, with a small square where the rules cross. What a section holds is ruled into the column too
+   (cells, halves, the picker), never a floating card. The page's one dark band wears the dark theme's tokens. */
+.site-band { padding:0 24px; background:var(--bg); color:var(--fg); }
+.site-band-in { position:relative; max-width:1200px; margin:0 auto; border:solid var(--border); border-width:0 1px; }
+.site-band:not(.site-hero) > .site-band-in { border-top-width:1px; }
+.site-band:not(.site-hero) > .site-band-in::before, .site-band:not(.site-hero) > .site-band-in::after { content:""; position:absolute; z-index:1; top:-4px; width:7px; height:7px; background:var(--border-strong); }
+.site-band > .site-band-in::before { left:-4px; }
+.site-band > .site-band-in::after { right:-4px; }
+.site-band.is-dark { background:var(--bg-sunken); }
+.site-band-k { padding:20px 48px; border-bottom:1px solid var(--border); font-family:var(--code); font-size:12px; color:var(--fg-55); }
+.site-band-h { padding:88px 48px 64px; }
+.site-band-f { display:flex; gap:12px; flex-wrap:wrap; padding:28px 48px; border-top:1px solid var(--border); }
+.site-band-plans .site-pricing { max-width:none; padding:88px 48px 96px; }
+.cnpy-site .site-band-plans section.site-pricing { scroll-margin-top:0; }
 .cnpy-site[data-morph="landing"] > #site-main + .site-foot { margin-top:0 !important; }
-.site-card, .site-agent-card { background:var(--bg-raised); }
 
-/* the card on its side: banner | body. The claim on the banner; beside it, the security points that prove it. */
-.site-split { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); border:0; background:var(--surface); overflow:hidden;
-  box-shadow:0 0 0 1px var(--border), var(--lift-shadow); }
-.site-split-banner { padding:clamp(30px, 4.6 * var(--vw), 56px) clamp(24px, 4.4 * var(--vw), 52px); display:flex; flex-direction:column; justify-content:center; }
-.site-split-banner > .site-banner-art { width:clamp(220px, 26 * var(--vw), 330px); aspect-ratio:1; right:-56px; top:-70px; }
-.site-split-eyebrow { margin-bottom:12px; font-family:var(--label); font-size:13px; font-weight:500; color:rgba(255,255,255,.92); }
-.site-split-banner h2 { margin:0; font-size:clamp(28px, 3.4 * var(--vw), 38px); line-height:1.12; font-weight:600; letter-spacing:-0.025em; text-wrap:balance; }
-.site-split-banner p { margin:16px 0 0; max-width:480px; font-size:16px; line-height:1.65; color:rgba(255,255,255,.94); text-wrap:pretty; }
-.site-split-body { display:flex; flex-direction:column; justify-content:center; padding:clamp(18px, 2.6 * var(--vw), 28px) clamp(22px, 4 * var(--vw), 44px); }
-.site-proof { list-style:none; margin:0; }
-.site-proof li { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--border); font-size:14px; line-height:1.55; color:var(--fg-70); text-wrap:pretty; }
+/* a ruled row of cells: each draws its own left and top rule, tucked under its neighbour's */
+.site-cells { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); overflow:hidden; }
+.site-cells.is-two { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.site-cell { margin:-1px 0 0 -1px; padding:36px 48px 40px; border:solid var(--border); border-width:1px 0 0 1px; }
+.site-cell h3 { margin:0; font-size:16px; line-height:1.35; font-weight:500; letter-spacing:-0.01em; }
+.site-cell p { margin:8px 0 0; font-size:14px; line-height:1.6; color:var(--fg-70); text-wrap:pretty; }
+.site-band-h + .site-cells { border-top:1px solid var(--border); }
+
+/* two halves: the claim, and the security points that prove it */
+.site-split { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
+.site-split-claim { padding:88px 48px; }
+.site-split-body { border-left:1px solid var(--border); }
+.site-proof { list-style:none; margin:0; padding:0; }
+.site-proof li { display:flex; gap:12px; align-items:flex-start; padding:18px 48px 18px 32px; border-bottom:1px solid var(--border); font-size:14px; line-height:1.55; color:var(--fg-70); text-wrap:pretty; }
 .site-proof li:last-child { border-bottom:0; }
-@media (max-width:860px) { .site-split { grid-template-columns:minmax(0, 1fr); } }
 
-/* ── the tour: one tabbed frame (landing.ts `tour`) ───────────────────────────
-   The app's tab bar (tabs.ts) over five panels that are ALL in the page; the picked one shows and the rest
-   carry `hidden`. A tab with one screen lays its copy beside the mockup (`.is-row`); a tab with two lays them
-   side by side, each its copy over its mockup (`.is-pair`). The panel keeps a floor, so the frame does not
-   jump as the tabs change. With scripting off (the block at the end of the site's motion rules) every panel
-   shows, stacked under its own name, and the bar is not drawn. */
-.site-tour { margin-top:48px; border:1px solid var(--border); background:var(--bg-raised); box-shadow:var(--shadow); overflow:hidden; }
-.site-tour-bar { padding:4px 32px 0; border-bottom:1px solid var(--border); }
-.site-tour-bar .cnpy-tabs { gap:28px; box-shadow:none; }
-.site-tour-bar .cnpy-tab { height:48px; }
-.site-tour-panel { display:grid; align-items:center; min-height:468px; box-sizing:border-box; padding:40px 40px 44px; }
+/* ── the module picker (landing.ts `tour`) ────────────────────────────────────
+   Three ruled columns: the modules (tabs.ts, drawn as a column), the picked one's copy, its teaser. ALL ten panels
+   are in the page; the picked one shows and the rest carry `hidden`. The row keeps a floor, so the page does not
+   jump as modules change. With scripting off (the block at the end of the site's motion rules) every panel shows,
+   stacked under its own name, and the bar is not drawn. */
+.site-tour { display:grid; grid-template-columns:200px minmax(0, 1fr); border-top:1px solid var(--border); }
+.site-tour-bar { border-right:1px solid var(--border); padding:28px 0; }
+.site-tour-bar .cnpy-tabs { flex-direction:column; gap:0; overflow:visible; box-shadow:none; }
+.site-tour-bar .cnpy-tab { height:40px; padding:0 24px 0 48px; justify-content:flex-start; }
+.site-tour-bar .cnpy-tab.is-on { box-shadow:inset 2px 0 0 var(--accent) !important; }
+.site-tour-bar .cnpy-tabs-ind { display:none; }
+.site-tour-panel { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.5fr); min-height:480px; }
 .site-tour-panel[hidden] { display:none; }
-.site-tour-panel.is-pair { grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:auto 1fr; gap:28px 48px; align-items:start; }
-.site-tour-item { display:flex; flex-direction:column; gap:28px; min-width:0; }
-/* two screens side by side share their rows, so both mockups start on one line whatever the copy wraps to */
-.is-pair > .site-tour-item { display:grid; grid-row:span 2; grid-template-rows:subgrid; grid-template-columns:minmax(0, 1fr); }
-.site-stage { min-width:0; }
-.site-tour-item.is-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr); gap:56px; align-items:center; }
-.site-tour-copy { min-width:0; }
-.site-tour-h { margin:10px 0 0; font-size:24px; line-height:1.2; font-weight:600; letter-spacing:-0.015em; text-wrap:balance; }
-.site-tour-body { margin:12px 0 0; max-width:440px; font-size:14px; line-height:1.65; color:var(--fg-70); text-wrap:pretty; }
-.is-pair .site-tour-h { font-size:20px; }
-.is-pair .site-tour-body { max-width:none; }
-.is-pair .site-stage::before { inset:-24px -48px -60px -48px; -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 80%); mask-image:linear-gradient(180deg, transparent 0%, #000 80%); }
-@media (max-width:900px) {
-  .site-tour-panel { min-height:0; padding:28px 24px 32px; }
-  .site-tour-panel.is-pair { grid-template-columns:minmax(0, 1fr); grid-template-rows:none; gap:40px; }
-  .is-pair > .site-tour-item { display:flex; grid-row:auto; }
-  .site-tour-item.is-row { grid-template-columns:minmax(0, 1fr); gap:28px; }
-  .site-tour-bar { padding:4px 24px 0; }
-}
-/* the smaller features, under the frame: the two that open a dialog, then the nine that are a sentence each */
-.site-extras { margin-top:16px; }
-.site-more-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap:16px; }
+.site-tour-copy { min-width:0; padding:36px 40px 40px; }
+.site-tour-n { font-family:var(--code); font-size:12px; color:var(--fg-55); }
+.site-tour-h { margin:20px 0 0; font-size:24px; line-height:1.2; font-weight:500; letter-spacing:-0.02em; text-wrap:balance; }
+.site-tour-body { margin:16px 0 0; font-size:14px; line-height:1.65; color:var(--fg-70); text-wrap:pretty; }
+.site-stage { min-width:0; display:grid; align-items:center; padding:40px; border-left:1px solid var(--border); overflow:hidden; }
+.site-stage > * { min-width:0; }
+
+/* the smaller features, under the picker */
+.site-extras > .site-cells { border-top:1px solid var(--border); }
 .site-more { display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px 20px; }
 .site-more-in { flex:1 1 280px; min-width:0; }
-.site-more-t { margin-top:8px; font-size:16px; font-weight:600; letter-spacing:-0.01em; }
-.site-more p { margin:8px 0 0; font-size:13px; line-height:1.6; color:var(--fg-70); text-wrap:pretty; }
 .site-more > .site-explore { flex:none; margin:0 -10px -8px; }
-.site-extras-grid { margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:16px; }
 
-/* a tour mockup on its field of dots: the banner's grid in the page's accent, fading toward the copy */
-.site-stage { position:relative; }
-.site-stage::before { content:""; position:absolute; z-index:0; inset:-30px -60px -30px 34%; pointer-events:none;
-  background-image:radial-gradient(color-mix(in srgb, var(--accent) 46%, transparent) 1px, transparent 1.2px); background-size:16px 16px;
-  -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 78%); mask-image:linear-gradient(90deg, transparent 0%, #000 78%); }
-.site-stage > * { position:relative; z-index:1; background:var(--bg); }
+@media (max-width:900px) {
+  .site-tour { grid-template-columns:minmax(0, 1fr); }
+  .site-tour-bar { border-right:0; border-bottom:1px solid var(--border); padding:0; }
+  .site-tour-bar .cnpy-tabs { flex-direction:row; gap:24px; padding:0 24px; overflow-x:auto; overflow-y:hidden; }
+  .site-tour-bar .cnpy-tab { height:48px; padding:0; }
+  .site-tour-bar .cnpy-tab.is-on { box-shadow:inset 0 -2px 0 var(--accent) !important; }
+  .site-tour-panel { grid-template-columns:minmax(0, 1fr); min-height:0; }
+  .site-tour-copy { padding:28px 24px; }
+  .site-stage { border-left:0; border-top:1px solid var(--border); padding:28px 24px; }
+  .site-cells, .site-cells.is-two, .site-split { grid-template-columns:minmax(0, 1fr); }
+  .site-split-body { border-left:0; border-top:1px solid var(--border); }
+  .site-band-k, .site-cell, .site-split-claim, .site-band-f, .site-proof li { padding-left:24px; padding-right:24px; }
+  .site-band-h { padding:64px 24px 48px; }
+  .site-split-claim { padding-top:64px; padding-bottom:48px; }
+  .site-band-plans .site-pricing { padding:64px 24px 72px; }
+}
+
+.site-stage > * { background:var(--bg); }
 
 /* For agents: two cards whose content is naturally the same height. The columns are weighted (measured at
    1440 and 1100: 603px of tools beside 576px of plugin) so the pair ends on one line with nothing to pad;
    the few pixels left over sit above the plugin card's last button. One column under 900px. */
-.site-agents-row { margin-top:48px; display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(0, 1fr); gap:16px; align-items:stretch; }
+.site-agents-row { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(0, 1fr); align-items:stretch; border-top:1px solid var(--border); }
+.site-agent-card { padding:36px 48px 40px; }
+.site-agent-card + .site-agent-card { padding:36px 32px 40px; border-left:1px solid var(--border); }
 .site-agents-ref, .site-agents-more a { color:var(--fg-55); text-decoration:underline; text-decoration-color:var(--border-strong); text-underline-offset:3px; }
 .site-agents-ref:hover, .site-agents-more a:hover { color:var(--fg); }
-@media (max-width:900px) { .site-agents-row { grid-template-columns:minmax(0, 1fr); } }
+@media (max-width:900px) { .site-agents-row { grid-template-columns:minmax(0, 1fr); } .site-agent-card, .site-agent-card + .site-agent-card { padding:28px 24px 32px; } .site-agent-card + .site-agent-card { border-left:0; border-top:1px solid var(--border); } }
 
 /* ── the tour, explorable ─────────────────────────────────────────────────────
    A tour mockup is a card that opens its feature in a large dialog (landing.ts `featureDialog`,
@@ -5119,39 +5108,32 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-menu-sheet { animation:site-sheet-up var(--fx-slow) var(--fx-ease) both; }
   .site-menu[data-closing] .site-menu-sheet { animation:site-sheet-down var(--fx-fast) var(--fx-ease) both; }
 
-  /* rhythm: a phone's gutter, and bands a thumb-scroll apart rather than a screen apart */
-  .site-band { padding:64px 20px; }
-  .site-band.is-first { padding-top:56px; }
-  .site-band-plans { padding-left:0; padding-right:0; }
+  /* rhythm: the frame runs to a thin gutter */
+  .site-band { padding:0 12px; }
+  .site-band-h { padding:56px 20px 36px; }
+  .site-band-k, .site-cell, .site-split-claim, .site-band-f, .site-proof li { padding-left:20px; padding-right:20px; }
   .site-pricing { padding:84px 20px 0; }
-  .site-band-plans > .site-pricing { padding-top:0; }
+  .site-band-plans .site-pricing { padding:56px 20px 64px; }
   .site-pricing.is-page { padding-top:36px; }
-  /* a jump lands with the heading 16px under the 60px bar (a band carries 64px of top padding) */
-  .cnpy-site section[id^="site-"] { scroll-margin-top:12px; }
-  .cnpy-site .site-band-plans > section.site-pricing { scroll-margin-top:76px; }
-  .site-hero-stage { scroll-margin-top:72px; }
+  .cnpy-site .site-band-plans section.site-pricing { scroll-margin-top:24px; }
   .site-lede, .site-price-lede { font-size:16px !important; line-height:1.6 !important; }
-  .site-card { padding:20px !important; }
   :where(.cnpy-site) .site-btn { box-sizing:border-box; min-height:44px; }
-  .site-agents-row { margin-top:32px; gap:12px; }
-  .site-agent-card { padding:22px 18px !important; }
+  .site-agent-card, .site-agent-card + .site-agent-card { padding:28px 20px 32px; }
 
-  /* hero: the banner is composed for a tall narrow canvas — the copy in a clear field up top, the dots and
-     the tilted mark gathered at the foot, where the product stands on it */
-  .site-hero { padding:4px 12px 0; --hero-pad:20px; }
-  .site-hero-band { padding:38px var(--hero-pad) 156px; }
-  .site-hero-band::after { -webkit-mask-image:linear-gradient(180deg, transparent 42%, #000 100%); mask-image:linear-gradient(180deg, transparent 42%, #000 100%); }
-  .site-hero-band > .site-banner-art { width:330px; right:-118px; top:auto; bottom:-64px; opacity:.1; }
+  /* hero */
+  .site-hero:not(.site-band) { padding:4px 12px 0; }
+  .site-hero-in { padding:56px 20px 48px; }
+  .site-hero-k { margin-bottom:20px; font-size:12px; }
   .site-hero-h { font-size:clamp(32px, 9.4 * var(--vw), 40px); line-height:1.07; }
   .site-hero-lede { margin-top:16px; font-size:16px; line-height:1.55; }
+  .site-hero-in > .site-hero-cta { align-self:stretch; }
   .site-hero-cta { margin-top:26px; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; }
   .site-hero-cta > .site-btn { justify-content:center; box-sizing:border-box; min-height:50px; padding:0 14px; font-size:16px; }
   .site-hero-note { margin-top:14px; font-size:13px; }
-  .site-hero-stage { max-width:calc(100% - 16px); margin-top:-124px; }
 
   /* the hero's loop, as a phone holds it: the three steps one under the other in a narrower window; every word
      in it is 11px or more as authored, and a panel is as tall as what it holds */
-  .site-loop { padding:16px 14px 16px; }
+  .site-loop-step { padding:20px 16px 24px; }
   .site-loop-cap { font-size:14px; }
   .site-loop-term-b { padding:12px 14px 14px; }
   .site-loop-btn { height:36px; }
@@ -5163,24 +5145,14 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   :is(.site-stage, .site-fx-mock) [style*="width:20px;height:20px"] { width:24px !important; height:24px !important; }
   .fxm-art-eyebrow, .fxm-art-code, .fxm-art-num span { font-size:11px; }
 
-  /* tour: the frame runs to the gutters; a panel is its copy, then its mockup, on one beat; the bar's tabs are
-     thumb-sized and its long name is short (tabs.ts `short`); the dots run edge to edge behind the mockup */
-  .site-tour { margin-top:32px; }
-  .site-tour-bar { padding:0 16px; }
-  .site-tour-bar .cnpy-tabs { gap:20px; }
-  .site-tour-panel { padding:24px 16px 28px; }
-  .site-tour-panel.is-pair { gap:44px; }
-  .site-tour-item, .site-tour-item.is-row { gap:22px; }
-  .site-tour-h, .is-pair .site-tour-h { font-size:20px; }
-  .site-tour-body { max-width:none; font-size:16px; }
-  .site-more { padding:20px !important; }
-  /* the nine small cards: one sentence each, so closer together and tighter inside than the cards above them */
-  .site-extras-grid { gap:8px; }
-  .site-extras-grid > .site-card { padding:16px 18px !important; }
-  .site-more p { font-size:14px; }
+  /* the picker: a panel is its copy, then its teaser; the row of modules scrolls */
+  .site-tour-bar .cnpy-tabs { gap:20px; padding:0 20px; }
+  .site-tour-copy { padding:24px 20px; }
+  .site-tour-h { font-size:20px; }
+  .site-tour-body { font-size:16px; }
+  .site-stage { padding:20px 16px 24px; }
   .site-more > .site-explore { margin:8px 0 0; }
   .site-proof li { font-size:16px; }
-  .site-stage::before, .is-pair .site-stage::before { inset:-22px -20px -22px -20px; -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 70%); mask-image:linear-gradient(180deg, transparent 0%, #000 70%); }
   .site-explore { margin:16px 0 0; min-height:44px; padding:0 16px; font-size:14px; border:1px solid color-mix(in srgb, var(--accent) 38%, transparent); }
   .site-tk-board { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) !important; }
 
@@ -5261,7 +5233,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-faq p { padding:0 0 18px; font-size:16px; }
 
   /* terms and privacy: a reading page */
-  .site-legal-band { padding:28px var(--hero-pad) 32px; }
+  .site-legal-band { --hero-pad:20px; padding:28px var(--hero-pad) 32px; }
   .site-legal-band > .site-banner-art { width:240px; right:-84px; top:auto; bottom:-70px; opacity:.1; }
   .site-legal-tabs { display:flex; }
   .site-legal-tab { flex:1 1 0; padding:12px 10px; font-size:14px; line-height:20px; text-align:center; }
@@ -5500,6 +5472,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-swap > :last-child { opacity:1 !important; translate:none !important; }
   .site-dim { opacity:.45 !important; }
   /* the tour: every panel shows, one under the other, each under its own name; a tab that cannot switch is not drawn */
+  .site-tour { display:block; }
   .site-tour-bar { display:none; }
   .site-tour-panel[hidden] { display:grid; }
   .site-tour-panel + .site-tour-panel { border-top:1px solid var(--border); }

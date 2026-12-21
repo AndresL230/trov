@@ -16,10 +16,9 @@
 //     inside the app, that button opens the Guide instead.
 //   • Pricing (not in the canvas): the last section is web/src/pricing.ts, the same
 //     render the standalone /pricing page uses.
-//   • The banner (not in the canvas; 2026-10): the first-run card's purple banner
-//     (`.site-banner` in trov.css, one definition with `.cnpy-orgs-banner`) is carried
-//     through the page — the hero stands the loop on it and "Only people decide" is the
-//     same card on its side.
+//   • The frame (2026-12-21, the owner: voidzero.dev's direction, and no banner or background behind the hero):
+//     one hairline column down the page, sections divided by full-width hairlines with a small square where
+//     they cross, a plain centred hero, and ONE dark band (the module picker). No purple slab on this page.
 //   • The page is `data-morph="landing"` and the dialog a `data-overlay`, so opening
 //     or closing Sign in patches the page in place: nothing in it is rebuilt or replays.
 //   • The tour is explorable (2026-10): each mockup is a card that opens the feature
@@ -28,15 +27,14 @@
 //     site-feature.ts owns its opening, stepping, closing, keys and focus.
 //   • A phone (2026-10): under 900px the nav is one row and the rest is the menu (`menuSheet`, a third
 //     `data-overlay`; site-menu.ts). Under 640px the page is re-laid by ONE block in trov.css ("the site on
-//     a phone") through the class hooks this file emits (`site-band`, `site-tour-item`, `site-hero-*`,
+//     a phone") through the class hooks this file emits (`site-band`, `site-tour-copy`, `site-hero-*`,
 //     `site-hide-ph`, …): never a second copy of the markup. docs/architecture/web-ui.md has the rules.
 //   • Motion (not in the canvas): the mockups act out the product. Elements carry
 //     `data-rv` and render hidden; landing-motion.ts plays them as they scroll in
 //     and the CSS in trov.css runs the choreography, each step timed by `--d`.
-//   • The page in bands (2026-12): the hero is the loop shown happening, once (`heroLoop`); the problem; "Only
-//     people decide" with the security points as its proof; ONE tabbed tour frame (`tour`, five tabs in the
-//     sidebar's order, every panel in the markup) over the smaller features; For agents; Run it yourself; the
-//     plans. Bands alternate `--bg` and `--bg-sunken` (`band`).
+//   • The page (2026-12): the hero over the loop shown happening, once (`heroLoop`); the problem; the module picker
+//     (`tour`: a column of ten modules, every panel in the markup) over the smaller features; "Only people
+//     decide" with the security points as its proof; For agents; Run it yourself; the plans.
 
 import { esc } from "./ui";
 import { trovMark } from "@shared/mark";
@@ -51,18 +49,18 @@ import { CONNECTION_NOTE, connectSteps } from "./mcp-connect";
 import { MCP_TOOL_NAMES } from "@shared/mcp-tools.generated";
 import { MCP_TOOL_GROUPS, mcpToolCountPhrase } from "@shared/mcp-tools-core";
 import { productQuestions } from "./site-questions";
-import { TOUR_TABS, tourTab, type FeatureState, type TourTab } from "./site-feature-core";
+import { TOUR_TABS, tourTab, type FeatureState, type PlainKey, type TourTab } from "./site-feature-core";
 import { pagePath } from "@shared/site-pages";
 import { AGENT_TAG, DOC_BUTTONS, DOC_CRUMB, LINK_CARDS, PROPOSAL, WAITING, diffLine, docBanner, docState, featureMock, initials, linkCardMock, linksDiagram, paneHead, paneRows, reviewMeta, verdictButtons } from "./landing-mocks";
 import { LINK_LIVE_MAX } from "@shared/links";
-import { glyphMark, handoffMark } from "./marks";
+import { glyphMark, handoffMark, stateMark } from "./marks";
 import { signInProviders } from "./instance";
 
 
 // Who says what, ONCE (the 2026-10 redundancy pass — keep it that way):
 //   • open sign-up, no invitation ........ the line under the hero's buttons
 //   • the loop ........................... the hero's three steps (`heroLoop`), nowhere else
-//   • only people decide ................. the authority card (the rule) with every person-only verdict
+//   • only people decide ................. the authority section (the rule) with every person-only verdict
 //                                          listed beside it as its proof; a tour panel does not restate it
 //   • whose data it is, where the source is  the pricing Questions (pricing.ts), not Security
 //   • running Trov yourself .............. the "Run it yourself" block (`selfHost`), just above the plans; so the
@@ -101,52 +99,50 @@ const MONO_EYEBROW = "font-family:var(--label);font-size:13px;font-weight:500;co
 const GROUP_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:600;letter-spacing:-0.025em";
 const LEDE = "margin:14px 0 0;max-width:560px;font-size:16px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
-/** One band of the page: a full-width ground (`--bg`, or `--bg-sunken` when `sunken`) around a 1120px column.
- *  Every section is one, so the page has ONE rhythm (trov.css `.site-band`); `id` is its nav jump target. */
-function band(inner: string, o: { id?: string; sunken?: boolean; cls?: string } = {}): string {
-  return `<section${o.id ? ` id="site-${o.id}"` : ""} class="site-sec site-band${o.sunken ? " is-sunken" : ""}${o.cls ? ` ${o.cls}` : ""}">
-    <div class="site-band-in">${inner}</div>
+/** One section of the page, in the frame (trov.css `.site-band`): a full-width ground around the hairline column,
+ *  ruled off from the one above. `kicker` is the small code-face label in the section's own ruled row; `dark` is
+ *  the page's one dark band, which reads the dark theme's tokens in both themes. `id` is its nav jump target. */
+function band(inner: string, o: { id?: string; kicker?: string; dark?: boolean } = {}): string {
+  return `<section${o.id ? ` id="site-${o.id}"` : ""} class="site-sec site-band${o.dark ? " is-dark" : ""}"${o.dark ? ' data-cnpy-theme="dark"' : ""}>
+    <div class="site-band-in">${o.kicker ? `<div class="site-band-k">${o.kicker}</div>` : ""}${inner}</div>
   </section>`;
 }
 const MOCK = "border:1px solid var(--border);border-radius:12px;box-shadow:var(--lift-shadow);overflow:hidden";
-/** The Trov mark, large, faint and tilted behind a banner's text (the first-run card's `.cnpy-orgs-art`). */
-const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(100, "currentColor")}</span>`;
 
 function segTab(text: string, on: boolean, divider = false): string {
   return `<span style="padding:3px 10px;${on ? "background:var(--fill-active);color:var(--fg)" : "color:var(--fg-55)"}${divider ? ";border-left:1px solid var(--border)" : ""}">${text}</span>`;
 }
 /** A section heading block (h2 + optional lede) that rises in on scroll. */
 function heading(key: string, title: string, lede = ""): string {
-  return `<div ${rv(key)}>
+  return `<div ${rv(key, "site-band-h")}>
     <h2 style="${H2}">${title}</h2>
     ${lede ? `<p class="site-lede" style="${LEDE}">${lede}</p>` : ""}
   </div>`;
 }
 /** One feature of the tour: its copy and teaser on the page AND the dialog it opens into. */
-interface TourItem { key: TourKey; name: string; title: string; body: string; mockStyle: string; mock: string }
+interface TourItem { key: TourKey | PlainKey; name: string; title: string; body: string; mockStyle: string; mock: string }
 const EXPAND = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-7 7"></path><path d="M10 20H4v-6"></path><path d="M4 20l7-7"></path></svg>`;
 /** The ONE labelled control that opens a feature's dialog (site-feature.ts returns focus to it on close). */
 const exploreBtn = (key: TourKey, name: string) =>
   `<button type="button" data-act="openFeature" data-arg="${key}:btn" aria-haspopup="dialog" class="site-explore" style="border-radius:8px">Explore ${name}${EXPAND}</button>`;
-/** A feature in a tour panel: its name, promise and one paragraph, then its teaser on the dot field. The Explore
- *  button opens the dialog; the mockup is the same action for a pointer (a card under the `hitArea` pattern, out
- *  of the tab order and hidden from a screen reader, so the feature has ONE control). `row`: copy beside the
- *  mockup (a tab with one screen); otherwise copy over it (a tab with two). */
-function tourItem(it: TourItem, row: boolean): string {
-  return `<div class="site-tour-item${row ? " is-row" : ""}">
-    <div class="site-tour-copy">
-      <div style="${MONO_EYEBROW}">${it.name}</div>
+/** A module in its panel: its promise, one paragraph and its teaser. Where it has a dialog, Explore opens it and the
+ *  mockup is the same action for a pointer (a card under the `hitArea` pattern, out of the tab order and hidden
+ *  from a screen reader, so the module has ONE control). */
+const hasDialog = (k: TourItem["key"]): k is TourKey => (TOUR_KEYS as readonly string[]).includes(k);
+function tourItem(it: TourItem): string {
+  const fx = hasDialog(it.key);
+  return `<div class="site-tour-copy">
+      <div class="site-tour-n">${it.name}</div>
       <h3 class="site-tour-h">${it.title}</h3>
       <p class="site-tour-body">${it.body}</p>
-      ${exploreBtn(it.key, it.name)}
+      ${fx ? exploreBtn(it.key as TourKey, it.name) : ""}
     </div>
-    <div class="site-stage"><div class="site-lift site-fxcard cnpy-hitbox" data-fx="${it.key}" style="${it.mockStyle}">${it.mock}<button type="button" data-act="openFeature" data-arg="${it.key}" class="cnpy-hit" tabindex="-1" aria-hidden="true"></button></div></div>
-  </div>`;
+    <div class="site-stage"><div class="site-lift${fx ? " site-fxcard cnpy-hitbox" : ""}"${fx ? ` data-fx="${it.key}"` : ' aria-hidden="true"'} style="${it.mockStyle}">${it.mock}${fx ? `<button type="button" data-act="openFeature" data-arg="${it.key}" class="cnpy-hit" tabindex="-1" aria-hidden="true"></button>` : ""}</div></div>`;
 }
 
 // ── nav ──────────────────────────────────────────────────────────────────────
-// The bar's jumps, in the page's order: the hero's loop, the authority strip, the tour, For agents, the plans.
-const SECTIONS: readonly (readonly [string, string])[] = [["how", "How it works"], ["security", "Security"], ["tour", "Tour"], ["agents", "For agents"], ["pricing", "Pricing"]];
+// The bar's jumps, in the page's order: the hero's loop, the modules, the authority section, For agents, the plans.
+const SECTIONS: readonly (readonly [string, string])[] = [["how", "How it works"], ["tour", "Modules"], ["security", "Security"], ["agents", "For agents"], ["pricing", "Pricing"]];
 const MENU = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>`;
 const CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>`;
 const GO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>`;
@@ -157,7 +153,7 @@ const GO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="
 function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
   const link = ([arg, label]: readonly [string, string]) => `<button data-act="siteJump" data-arg="${arg}" class="site-navlink">${label}</button>`;
   return `<nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
-    <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
+    <div class="site-navin" style="max-width:1200px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
       <button data-act="siteJump" data-arg="top" class="site-nav-home" style="display:flex;align-items:center;gap:8px;padding:0;color:var(--fg)">
         ${mark(20)}
         <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
@@ -217,7 +213,7 @@ function menuSheet(dark: boolean, signedIn: boolean): string {
 
 // ── 1 · hero: the loop, shown happening ──────────────────────────────────────
 // The signature moment: the headline rises in word by word, and under it ONE composition shows what only Trov
-// does, as three linked steps in one window standing on the banner's lower edge:
+// does, as three linked steps ruled into the page's frame:
 //   01  an agent's session: it loads context, builds on it, records the session and says what it staged
 //   02  Review: that change arrives as a proposal (its diff, whose agent wrote it), and a person presses Promote
 //   03  the team's memory: the Library page at its new version, and the Feed entry for what shipped
@@ -333,7 +329,7 @@ function heroLoop(): string {
 }
 
 function hero(signedIn: boolean): string {
-  const HEADLINE = "Shared memory for your team and its coding agents.";
+  const HEADLINE = "Everything you and your coding agents need, in one place.";
   const words = HEADLINE.split(" ").map((w, i) => `<span class="site-st st-word" style="${at(80 + i * 55)}">${w}</span>`).join(" ");
   // The window reveals with the copy (in ms after page load); its sequence starts as it lands.
   const MOCK_IN = 300;
@@ -341,58 +337,55 @@ function hero(signedIn: boolean): string {
   // Signed out, the first button opens Sign in (which is also sign-up: either provider creates the
   // account, no invitation needed). Reopened from inside the app, it goes to the Guide instead.
   const primary = signedIn
-    ? `<button data-act="siteGuide" class="site-btn site-btn-onb">Open the Guide</button>`
-    : `<button data-act="openSignIn" data-arg="signup" class="site-btn site-btn-onb">Get started</button>`;
+    ? `<button data-act="siteGuide" class="site-btn site-btn-accent">Open the Guide</button>`
+    : `<button data-act="openSignIn" data-arg="signup" class="site-btn site-btn-accent">Get started</button>`;
   // The second button is the other way to have Trov: run it yourself (the guide; the code is one click from
   // there, and in the bar). Someone's own instance does not advertise itself, so there it is the code.
   const second = offersSelfHosting()
-    ? `<a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-onb-line">Run it yourself</a>`
-    : `<a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-onb-line">${GH_MARK(15)}Read the code</a>`;
-  return `<header id="site-top" class="site-hero">
-    <div class="site-banner site-hero-band" style="border-radius:16px">
-      ${BANNER_ART}
+    ? `<a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Run it yourself</a>`
+    : `<a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Read the code</a>`;
+  return `<header id="site-top" class="site-hero site-band">
+    <div class="site-band-in">
       <div class="site-rv rv-static site-hero-in is-done">
         <h1 class="site-hero-h">${words}</h1>
-        <p class="site-st site-hero-lede" style="${at(520)}">Agents load what your team already decided, record what actually shipped, and wait for a person to approve anything that becomes official.</p>
+        <p class="site-st site-hero-lede" style="${at(520)}">Docs, tickets, roadmap, reviews, handoffs and deploys, for solo developers and small teams who don't want to commit to a big org tool.</p>
         <div class="site-st site-hero-cta" style="${at(640)}">
           ${primary}
           ${second}
         </div>
         <p class="site-st site-hero-note" style="${at(740)}">Sign up with GitHub or Google. No invitation needed.${offersSelfHosting() ? ` Or <a href="${TROV_REPO}" target="_blank" rel="noopener">read the code</a>.` : ""}</p>
+        <p class="site-st site-hero-k"><span aria-hidden="true"></span>agents propose <i>/</i> <b>people decide</b></p>
       </div>
+      <div id="site-how" class="site-hero-stage"><div ${rv("hero-loop", "site-hero-mock site-loop")} style="${at(MOCK_IN)}">
+        ${heroLoop()}
+      </div></div>
     </div>
-
-    <div id="site-how" class="site-hero-stage"><div ${rv("hero-loop", "rv-lift site-hero-mock site-loop")} style="border-radius:13px;${at(MOCK_IN)}">
-      ${heroLoop()}
-    </div></div>
   </header>`;
 }
 
 // ── 2 · problem ──────────────────────────────────────────────────────────────
-function problem(): string {
-  const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:26px 28px;${at(i * 110)}">
-      <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
-      <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
+/** One cell of a ruled row (`.site-cells`): a title and a sentence or two. */
+const cell = (i: number, title: string, body: string) => `<div class="site-st site-cell" style="${at(i * 90)}">
+      <h3>${title}</h3>
+      <p>${body}</p>
     </div>`;
-  return band(`<div ${rv("problem", "rv-static")} style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px">
-      ${card(0, "Agents start every session cold.", "They re-derive conventions and guess at decisions the team already made.")}
-      ${card(1, "Wikis rot.", "Writing back is a chore nobody does after the work ships.")}
-      ${card(2, "Unchecked agent docs spread mistakes.", "One confident error gets read as fact by every agent after it.")}
-    </div>`, { cls: "is-first" });
+function problem(): string {
+  return band(`<div ${rv("problem", "rv-static site-cells")}>
+      ${cell(0, "Agents start every session cold.", "They re-derive conventions and guess at decisions the team already made.")}
+      ${cell(1, "Wikis rot.", "Writing back is a chore nobody does after the work ships.")}
+      ${cell(2, "Unchecked agent docs spread mistakes.", "One confident error gets read as fact by every agent after it.")}
+    </div>`);
 }
 
 // ── 3 · only people decide: the rule, and the security points that prove it ──
-// The authority card on its side (banner | body): the claim on the banner, and beside it every person-only
-// verdict and the rest of what used to be the Security section, as the proof under the claim. ONE section; the
-// bar's Security jump lands here.
+// Two ruled halves: the claim, and beside it every person-only verdict and the rest of what used to be the Security
+// section, as the proof under the claim. ONE section; the bar's Security jump lands here.
 function decide(): string {
   const row = (i: number, text: string) => `<li>${check(15, 200 + i * 110, "margin-top:3px;")}<span class="site-st st-l" style="${at(260 + i * 110)}">${text}</span></li>`;
-  return band(`<div ${rv("authority", "site-split")} style="border-radius:14px">
-      <div class="site-banner site-split-banner">
-        ${BANNER_ART}
-        <div class="site-split-eyebrow">Security, in plain terms</div>
-        <h2>Only people decide.</h2>
-        <p>No agent tool can approve, promote, or reject anything. Those actions only exist in the signed-in web app. Rejecting a proposal doesn't erase it, and every earlier version stays in the history.</p>
+  return band(`<div ${rv("authority", "site-split")}>
+      <div class="site-split-claim">
+        <h2 style="${H2}">Only people decide.</h2>
+        <p class="site-lede" style="${LEDE}">No agent tool can approve, promote, or reject anything. Those actions only exist in the signed-in web app. Rejecting a proposal doesn't erase it, and every earlier version stays in the history.</p>
       </div>
       <ul class="site-split-body site-proof">
         ${row(0, "Agents connect by browser sign-in; only hashes of their tokens are stored.")}
@@ -403,13 +396,13 @@ function decide(): string {
         ${row(5, "Artifact pages run in a sandbox, cut off from your session.")}
         ${row(6, "GitHub webhooks are signature-verified.")}
       </ul>
-    </div>`, { id: "security", sunken: true });
+    </div>`, { id: "security", kicker: "Security, in plain terms" });
 }
 
 // ── 5 · product tour ─────────────────────────────────────────────────────────
 // The tour's order is site-feature-core.ts's (the dialog's controller steps through it before this module loads).
 export { TOUR_KEYS, TOUR_TABS, type TourKey, type TourTab } from "./site-feature-core";
-import type { TourKey } from "./site-feature-core";
+import { TOUR_KEYS, type TourKey } from "./site-feature-core";
 
 /** What the dialog says about each feature: three or four statements, each one taken from Help › Guide
  *  (render.ts `guideView`: "How it works" for Docs, the Tour's own section for the rest). Nothing here
@@ -605,6 +598,39 @@ function tourItems(): TourItem[] {
       <div class="site-st" style="padding:8px 22px 0;${at(S + 100)}">${linksDiagram()}</div>
       <div class="site-st" style="padding:4px 16px 16px;${at(S + 450)}">${linkCardMock(LINK_CARDS[0])}</div>`;
 
+  // Repo › Overview, small: each app's part in production, what it serves and its checks (marks.ts). Sample data.
+  const top = (name: string, right = "") => `<div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600">${name}<span style="margin-left:auto;font-weight:400;font-family:var(--code);font-size:11px;color:var(--fg-55)">${right}</span></div>`;
+  const part = (i: number, app: string, host: string, sha: string, when: string, state: string) => `<div class="site-st st-l" style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--border);font-size:12px;${at(S + i * 110)}">
+        <span style="min-width:0"><b style="font-weight:600">${app}</b> <span style="color:var(--fg-55)">${host}</span></span>
+        <span style="font-family:var(--code);font-size:11px;color:var(--fg-55)">${sha} · ${when}</span>${state}
+      </div>`;
+  const live = glyphMark("done", "var(--green)", "Serving", 12), bad = stateMark("Failing", "var(--red)", "diamond", 12);
+  const repo = `${top("Repo", "acme/api")}
+      <div style="padding:12px 16px;font-size:12px;color:var(--fg-55)">Production</div>
+      ${part(0, "API", "Cloudflare", "3f2a9c1", "12m", live)}
+      ${part(1, "Dashboard", "Vercel", "3f2a9c1", "14m", live)}
+      ${part(2, "Worker", "Railway", "b81e04d", "2h", bad)}
+      <div class="site-st" style="padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--fg-55);${at(S + 380)}">2 merged pull requests have not reached Worker yet.</div>`;
+
+  // Ask Trov, small: a question in plain words and an answer with its sources (ask-screen.ts).
+  const src = (kind: string, id: string) => `<span style="border:1px solid var(--border);border-radius:5px;padding:2px 8px"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
+  const ask = `${top("Ask Trov")}
+      <div style="padding:18px 18px 20px;display:flex;flex-direction:column;gap:16px;font-size:13px;line-height:1.6">
+        <div class="site-st" style="align-self:flex-end;max-width:85%;padding:8px 12px;border-radius:9px;background:var(--fill-active);${at(S)}">Why do we limit per organization and not per token?</div>
+        <div class="site-st" style="color:var(--fg-70);${at(S + 260)}">ADR-0012 chose one budget per organization, so a team with many tokens can't go around it. It shipped in #142.</div>
+        <div class="site-st" style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;${at(S + 420)}">${src("Decision", "ADR-0012")}${src("PR", "#142")}${src("Doc", "Rate limiting")}</div>
+      </div>`;
+
+  // Sandboxes: an agent's own session driving one, in the server's tool names (src/mcp.ts `sandbox_*`).
+  const sl = (i: number, text: string, tone: string) => `<div class="site-st" style="color:${tone};${at(S + i * 130)}">${text}</div>`;
+  const A = "var(--term-accent)", T = "rgba(237,233,226,0.85)", Q = "rgba(237,233,226,0.6)";
+  const sandboxes = `<div style="background:var(--term);color:var(--term-fg);padding:18px 20px 22px;font-family:var(--code);font-size:12px;line-height:1.8;overflow-wrap:anywhere">
+        ${sl(0, "&gt; run the tests on feat/retry-after in a sandbox", Q)}
+        ${sl(1, "⏺ trov · sandbox_create", A)}${sl(2, "retry-after is ready", T)}
+        ${sl(3, "⏺ trov · sandbox_exec", A)}${sl(4, "$ pnpm test", Q)}${sl(5, "Tests passed", T)}
+        ${sl(6, "⏺ trov · sandbox_preview_url", A)}${sl(7, "The dev server is open in your browser", T)}
+      </div>`;
+
   // In the dialog's order (site-feature-core.ts `TOUR_KEYS`). My Work and Artifacts have no teaser: on the page
   // they are cards under the tour (`extras`), and their dialogs draw the screen.
   return [
@@ -617,32 +643,30 @@ function tourItems(): TourItem[] {
     { key: "links", name: "Links", title: "Sessions that keep each other posted", body: "Two of your sessions, or yours and a teammate's, share a link while their work overlaps. Each side leaves the other short notes, like what it just renamed or when it merges, so neither works from a stale picture.", mockStyle: MOCK, mock: links },
     { key: "mywork", name: "My Work", title: "Your day on one page", body: "Your tickets, what's waiting on your review, your recent sessions and handoffs, and the repo at a glance.", mockStyle: MOCK, mock: "" },
     { key: "artifacts", name: "Artifacts", title: "Designs and reports, versioned", body: "HTML pages, markdown reports, diagrams, images, and PDFs, linked to the ticket or sprint they came from.", mockStyle: MOCK, mock: "" },
+    { key: "repo", name: "Repo", title: "Every deploy, in one view", body: "Each app and environment's deploys, CI, drift, and usage from captured data, whichever host it runs on. Unknown reads as unknown, never zero.", mockStyle: MOCK, mock: repo },
+    { key: "ask", name: "Ask Trov", title: "Answers from what you already recorded", body: "Ask about your organization in plain words, with every source linked. Share a conversation with the whole organization or with chosen people.", mockStyle: MOCK, mock: ask },
+    { key: "sandboxes", name: "Sandboxes", title: "A machine for your agent to work on", body: "Your agents can clone a repo into a cloud Linux VM, install, run the tests, start a dev server, and open it in a browser. Included in Pro and Enterprise.", mockStyle: MOCK, mock: sandboxes },
   ];
 }
 
-// ONE tabbed frame: five tabs in the sidebar's order (site-feature-core.ts `TOUR_TABS`), the app's own tab bar
-// (tabs.ts `tabBar`: a tablist with a roving tabindex, ←/→ and Home/End, the sliding underline). EVERY panel is
-// in the markup, so a crawler and a reader with no script get all five: the picked one is shown and the rest
-// carry `hidden`; with scripting off, trov.css shows them all, stacked under their own names, and drops the bar
-// (a tab that cannot switch is not offered). The picked panel is the bar's tabpanel (`tabPanelAttrs`' id and
-// label, written here because a panel keeps its place when another is picked: no morph key). A tab with one
-// screen lays its copy beside the mockup; a tab with two (Tickets and Roadmap, Relay's Handoffs and Links) lays
-// them side by side, each with its own Explore.
+// The module picker, on the page's one dark band: ten modules in a column (tabs.ts `tabBar`, `vertical`: a tablist
+// with a roving tabindex, arrows and Home/End), the picked one's copy, and its teaser. EVERY panel is in the markup,
+// so a crawler and a reader with no script get all ten: the picked one is shown and the rest carry `hidden`; with
+// scripting off, trov.css shows them all, stacked under their own names, and drops the bar (a tab that cannot switch
+// is not offered). The picked panel is the bar's tabpanel (`tabPanelAttrs`' id and label, written here because a
+// panel keeps its place when another is picked: no morph key). Under 900px the column is a row that scrolls.
 function tour(tab: TourTab): string {
   const items = new Map(tourItems().map((it) => [it.key, it]));
   const panel = (t: (typeof TOUR_TABS)[number]) => {
-    const on = t.key === tab;
-    const feats = t.features.map((k) => items.get(k)).filter((it): it is TourItem => !!it);
-    return `<div class="site-tour-panel${feats.length > 1 ? " is-pair" : ""}" data-tour="${t.key}"${on ? ` role="tabpanel" id="tour-panel" aria-labelledby="tour-${t.key}"` : " hidden"}>
-        ${feats.map((it) => tourItem(it, feats.length === 1)).join("")}
-      </div>`;
+    const it = items.get(t.feature);
+    return `<div class="site-tour-panel" data-tour="${t.key}"${t.key === tab ? ` role="tabpanel" id="tour-panel" aria-labelledby="tour-${t.key}"` : " hidden"}>${it ? tourItem(it) : ""}</div>`;
   };
-  return band(`${heading("tour-head", "One place for what the team knows.", "Open any screen for a closer look.")}
-    <div ${rv("tour", "site-tour")} style="border-radius:14px">
-      <div class="site-tour-bar">${tabBar({ id: "tour", ariaLabel: "Product tour", value: tab, act: "siteTour", tabs: TOUR_TABS.map((t) => ({ value: t.key, label: t.label, ...("short" in t ? { short: t.short } : {}) })) })}</div>
+  return band(`${heading("tour-head", "Everything, already connected.", "Every module reads from the same memory, and so do your agents. Use one, or all of them.")}
+    <div ${rv("tour", "site-tour")}>
+      <div class="site-tour-bar">${tabBar({ id: "tour", ariaLabel: "Modules", value: tab, act: "siteTour", vertical: true, tabs: TOUR_TABS.map((t) => ({ value: t.key, label: t.label })) })}</div>
       ${TOUR_TABS.map(panel).join("")}
     </div>
-    ${extras()}`, { id: "tour" });
+    ${extras()}`, { id: "tour", kicker: "Modules", dark: true });
 }
 
 // ── a feature, opened: the tour's dialog ─────────────────────────────────────
@@ -655,7 +679,7 @@ function tour(tab: TourTab): string {
 // entrance, "none" = reduced motion. It never changes while the dialog is open, so nothing replays.
 const CHEV = (d: "l" | "r") => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d === "l" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"></path></svg>`;
 function featureDialog(f: FeatureState): string {
-  const items = tourItems();
+  const items = tourItems().filter((it): it is TourItem & { key: TourKey } => hasDialog(it.key));
   const i = Math.max(0, items.findIndex((it) => it.key === f.key));
   const it = items[i];
   const n = items.length;
@@ -692,39 +716,29 @@ function featureDialog(f: FeatureState): string {
 }
 
 // ── the smaller features, under the tour ─────────────────────────────────────
-// Two screens that have a dialog but no tab (My Work, Artifacts: a card each, with its own Explore; the card is
-// the box the dialog grows out of), then the nine that are a sentence each. No heading: they continue the tour.
+// Two screens that have a dialog but no entry in the picker (My Work, Artifacts: a cell each, with its own Explore;
+// the cell is the box the dialog grows out of), then the six that are a sentence each. No heading: they continue it.
 function extras(): string {
-  const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:22px 24px;${at(i * 70)}">
-      ${title}
-      <p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--fg-70)">${body}</p>
-    </div>`;
-  const t = (text: string) => `<div style="font-size:14px;font-weight:600">${text}</div>`;
-  const swatch = (bg: string, i: number) => `<span class="site-st st-pop" style="width:14px;height:14px;border-radius:50%;background:${bg};border:1px solid var(--border-strong);${at(780 + i * 80)}"></span>`;
   const items = new Map(tourItems().map((it) => [it.key, it]));
   const more = (key: TourKey, i: number) => {
     const it = items.get(key);
-    return it ? `<div class="site-st site-card site-more" data-fx="${it.key}" style="border:1px solid var(--border);border-radius:12px;padding:22px 24px;${at(i * 70)}">
+    return it ? `<div class="site-st site-cell site-more" data-fx="${key}" style="${at(i * 70)}">
       <div class="site-more-in">
-        <div style="${MONO_EYEBROW}">${it.name}</div>
-        <div class="site-more-t">${it.title}</div>
+        <h3>${it.name}</h3>
         <p>${it.body}</p>
       </div>
-      ${exploreBtn(it.key, it.name)}
+      ${exploreBtn(key, it.name)}
     </div>` : "";
   };
   return `<div ${rv("extras", "rv-static site-extras")}>
-      <div class="site-more-row">${more("mywork", 0)}${more("artifacts", 1)}</div>
-      <div class="site-extras-grid">
-      ${card(2, t("Ask Trov"), "Ask about your organization in plain words, with every source linked. Share a conversation with the whole organization or with chosen people.")}
-      ${card(3, t("Trov writes the short version"), "With your organization's AI on: your brief on My Work, where each repository stands, and what each session shipped, with sources.")}
-      ${card(4, t("Search everything"), "One box jumps to any ticket, doc, sprint, artifact, prompt, or person. Agents also see pending proposals, labeled.")}
-      ${card(5, t("Decisions"), "Architecture decision records. Agents draft them, and read them before they work in that area.")}
-      ${card(6, t("Prompt Library"), "Reusable prompts with variables, and a new version on every save.")}
-      ${card(7, t("Repo dashboard"), "Each app and environment's deploys, CI, drift, and usage from captured data. Unknown reads as unknown, never zero.")}
-      ${card(8, t("Any host"), "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
-      ${card(9, t("Email digests"), "Daily or weekly, per section, so nobody has to poll the feed.")}
-      ${card(10,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:600">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f8f6f2", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
+      <div class="site-cells is-two">${more("mywork", 0)}${more("artifacts", 1)}</div>
+      <div class="site-cells">
+      ${cell(2, "Trov writes the short version", "With your organization's AI on: your brief on My Work, where each repository stands, and what each session shipped, with sources.")}
+      ${cell(3, "Search everything", "One box jumps to any ticket, doc, sprint, artifact, prompt, or person. Agents also see pending proposals, labeled.")}
+      ${cell(4, "Decisions", "Architecture decision records. Agents draft them, and read them before they work in that area.")}
+      ${cell(5, "Prompt Library", "Reusable prompts with variables, and a new version on every save.")}
+      ${cell(6, "Any host", "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
+      ${cell(7, "Email digests", "Daily or weekly, per section, so nobody has to poll the feed.")}
       </div>
     </div>`;
 }
@@ -765,7 +779,7 @@ function agents(): string {
   // same height at desktop width.
   return band(`${heading("agents-head", "For agents", "An MCP server agents connect to directly, and a Claude Code plugin that wires it up with the skills that drive the loop.")}
     <div class="site-agents-row">
-      <div ${rv("agents-mcp", "site-agent-card")} style="border:1px solid var(--border);border-radius:13px;padding:26px 28px">
+      <div ${rv("agents-mcp", "site-agent-card")}>
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
           <span style="font-size:16px;font-weight:600">MCP server</span>
           <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${mcpToolCountPhrase(MCP_TOOL_NAMES)}</span>
@@ -774,7 +788,7 @@ function agents(): string {
         <div style="margin-top:20px;display:flex;flex-direction:column;gap:16px">${tools}
         </div>
       </div>
-      <div ${rv("agents-plugin", "site-agent-card")} style="display:flex;flex-direction:column;border:1px solid var(--border);border-radius:13px;padding:26px 28px;${at(120)}">
+      <div ${rv("agents-plugin", "site-agent-card")} style="display:flex;flex-direction:column;${at(120)}">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
           <span style="font-size:16px;font-weight:600">Claude Code plugin</span>
           <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${SKILLS.length} skills</span>
@@ -787,7 +801,7 @@ function agents(): string {
         </div>
         <div style="margin-top:auto;padding-top:18px"><button data-act="siteGuide" class="site-btn site-btn-outline">How Trov works, in the Guide</button></div>
       </div>
-    </div>`, { id: "agents", sunken: true });
+    </div>`, { id: "agents", kicker: "MCP" });
 }
 
 // ── 6 · run it yourself ──────────────────────────────────────────────────────
@@ -797,20 +811,16 @@ function agents(): string {
 // (instance.ts) does not advertise itself, so it draws nothing here.
 function selfHost(): string {
   if (!offersSelfHosting()) return "";
-  const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:26px 28px;${at(i * 110)}">
-      <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
-      <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
-    </div>`;
   return band(`${heading("selfhost-head", "Run it yourself", "Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of the same code. With a Cloudflare account ready, setup takes about 15 minutes.")}
-    <div ${rv("selfhost", "rv-static")} style="margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px">
-      ${card(0, "Your own Cloudflare account", "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.")}
-      ${card(1, "Free under AGPL-3.0", "On your instance there are no plan limits and nothing to buy. Cloudflare's Workers Paid plan is recommended.")}
-      ${card(2, "You run it", "The keys, backups and upgrades are yours to manage. Mail, AI, sandboxes and the GitHub App are off until you configure them.")}
+    <div ${rv("selfhost", "rv-static site-cells")}>
+      ${cell(0, "Your own Cloudflare account", "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.")}
+      ${cell(1, "Free under AGPL-3.0", "On your instance there are no plan limits and nothing to buy. Cloudflare's Workers Paid plan is recommended.")}
+      ${cell(2, "You run it", "The keys, backups and upgrades are yours to manage. Mail, AI, sandboxes and the GitHub App are off until you configure them.")}
     </div>
-    <div ${rv("selfhost-links")} style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;${at(120)}">
+    <div ${rv("selfhost-links", "site-band-f")} style="${at(120)}">
       <a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Read the self-hosting guide</a>
       <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Repository on GitHub</a>
-    </div>`, { id: "selfhost" });
+    </div>`, { id: "selfhost", kicker: "AGPL-3.0" });
 }
 
 // ── sign-in dialog (opened from the landing) ─────────────────────────────────
@@ -923,11 +933,11 @@ export function landingView(p: LandingProps): string {
     <main id="site-main" tabindex="-1">
     ${hero(p.signedIn ?? false)}
     ${problem()}
-    ${decide()}
     ${tour(tourTab(p.tour))}
+    ${decide()}
     ${agents()}
     ${selfHost()}
-    <div class="site-band is-sunken site-band-plans">${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions(), selfHost: false })}</div>
+    <div class="site-band site-band-plans"><div class="site-band-in">${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions(), selfHost: false })}</div></div>
     </main>
     ${siteFooter("dialog")}
   </div>

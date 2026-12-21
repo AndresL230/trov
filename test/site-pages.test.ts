@@ -141,16 +141,16 @@ describe("head tags", () => {
         referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "seat" }, billingDuration: "P1M",
       },
     });
-    expect(JSON.stringify(ld)).not.toMatch(/Enterprise|aggregateRating|review/);
+    expect(JSON.stringify(ld)).not.toMatch(/Enterprise|aggregateRating|"reviews?"/);
   });
 });
 
 describe("the built documents", () => {
   it("each public page carries its words, its head and the script that boots it — and one canonical", () => {
     const words: Record<string, string[]> = {
-      "/": ['<h1 class="site-hero-h"><span class="site-st st-word" style="--d:80ms;">Shared</span>', "Agents load what your team already decided", "Only people decide.", "Orient, work, record", "One product, three sizes.",
-        // the tour's five panels are all in the document (a crawler and a reader with no script get every one)
-        'data-tour="review"', 'data-tour="library"', 'data-tour="feed"', 'data-tour="plan"', 'data-tour="relay"', "One queue for everything awaiting a decision", "Sessions that keep each other posted"],
+      "/": ['<h1 class="site-hero-h"><span class="site-st st-word" style="--d:80ms;">Everything</span>', "for solo developers and small teams", "Only people decide.", "Orient, work, record", "One product, three sizes.",
+        // the picker's ten panels are all in the document (a crawler and a reader with no script get every one)
+        'data-tour="review"', 'data-tour="library"', 'data-tour="feed"', 'data-tour="tickets"', 'data-tour="roadmap"', 'data-tour="repo"', 'data-tour="handoffs"', 'data-tour="links"', 'data-tour="ask"', 'data-tour="sandboxes"', "One queue for everything awaiting a decision", "Sessions that keep each other posted"],
       "/pricing": ["One product, three sizes.", ">Choose Pro</a>", "What counts as a seat?"],
       "/terms": ["<h1 class=\"site-legal-h\">Terms of Service</h1>", "The service</span>"],
       "/privacy": ["<h1 class=\"site-legal-h\">Privacy Policy</h1>", "What we collect</span>"],
@@ -603,6 +603,6 @@ describe("the home page's first words say what Trov is and who it is for", () =>
     const app = render(initialState());
     const afterNav = app.slice(app.indexOf("</nav>"));
     const text = afterNav.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    expect(text.startsWith(`Shared memory for your team and its coding agents. ${page("/").description}`)).toBe(true);
+    expect(text.startsWith(`Everything you and your coding agents need, in one place. ${page("/").description}`)).toBe(true);
   });
 });

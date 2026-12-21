@@ -23,7 +23,6 @@
 import { LISTED_LIMIT_KEYS, LIMITS, PLAN_IDS, PLANS, formatLimit, limitNoun, limitPhrase, type LimitKey, type PlanDef, type PlanId } from "@shared/plans";
 import { CHECKOUT_TAX, PRICING, RENEWAL_TERMS, canPurchase, canPurchasePlan, formatPrice, hasYearly, isFreePrice, purchaseHref, seatMath, type PlanPricing } from "@shared/pricing";
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
-import { trovMark } from "@shared/mark";
 import { esc, attr } from "./ui";
 import { SELF_HOSTING_PATH, SITE_CONTACT, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 import { SITE_ORIGIN } from "@shared/site-pages";
@@ -117,19 +116,15 @@ export function planTerms(def: PlanDef, price: PlanPricing): string {
       </div>`;
 }
 
-/** The faint tilted mark the site's banners carry (`.site-banner-art`, trov.css). */
-const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(100, "currentColor")}</span>`;
-
-/** `top`: the plan above the ones with a price — it wears the site's banner (`.site-banner`), so the row
- *  climbs from a plain card (Free) through the accented one (the plan on sale) to the banner. */
+/** `top`: the plan above the ones with a price — a plain dark card in both themes (it reads the dark theme's
+ *  tokens), so the row climbs from a plain card (Free) through the accented one (the plan on sale) to it. */
 function planCard(def: PlanDef, price: PlanPricing, i: number, accent: boolean, signedIn: boolean, h: number, top = false): string {
   const limits = LISTED_LIMIT_KEYS.map((k) => {
     // The value, then what it counts: "3" + "seats", "5 GB" + "artifact storage", "3,000" + "AI summaries per month".
     const [value, what] = limitPhrase(k, def.entitlements[k]);
     return `<li><b>${esc(limitValue(def, price, k, value))}</b> ${esc(what)}</li>`;
   }).join("");
-  return `<article class="site-st site-plan${accent ? " is-accent" : ""}${top ? " is-top site-banner" : ""}" style="border-radius:12px;${at(i * 110)}" aria-labelledby="site-plan-${def.id}">
-      ${top ? BANNER_ART : ""}
+  return `<article class="site-st site-plan${accent ? " is-accent" : ""}${top ? " is-top" : ""}"${top ? ' data-cnpy-theme="dark"' : ""} style="border-radius:12px;${at(i * 110)}" aria-labelledby="site-plan-${def.id}">
       <div class="site-plan-head">
         <h${h} id="site-plan-${def.id}" class="site-plan-name">${esc(def.name)}</h${h}>
         ${price.badge ? `<span class="site-plan-badge" style="border-radius:4px">${esc(price.badge)}</span>` : ""}

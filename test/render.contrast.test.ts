@@ -166,9 +166,8 @@ describe("contrast — every text and control token meets WCAG AA (web/src/trov.
     };
     // Every text the banner carries, and how white it is.
     const TEXT_ON_BANNER = [
-      ".site-legal-tab", ".site-legal-lede", ".site-legal-date", ".site-plan.is-top .site-plan-name",
-      ".site-plan.is-top .site-plan-tba, .site-plan.is-top .site-plan-per", ".site-plan.is-top .site-plan-limits",
-      ".site-hero-lede", ".site-hero-note", ".site-split-banner p", ".cnpy-onb-step", ".cnpy-orgs-lede",
+      ".site-legal-tab", ".site-legal-lede", ".site-legal-date",
+      ".cnpy-onb-step", ".cnpy-orgs-lede",
       ".cnpy-orgs-banner .cnpy-mutelink",
     ];
     const alphaOf = (sel: string): number => {

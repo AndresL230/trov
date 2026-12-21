@@ -1051,7 +1051,7 @@ export function selfHostedSignInCard(): string {
       <div style="display:flex;align-items:center;gap:12px;opacity:.95">${logo(28)}<span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
       <div>
         <h1 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">Sign in</h1>
-        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Shared memory for your team and its coding agents. Your first sign-in creates your account.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Everything you and your coding agents need, in one place. Your first sign-in creates your account.</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;width:100%">${providers.map((p, i) => btn(p, i === 0)).join("")}</div>
       ${restricted}

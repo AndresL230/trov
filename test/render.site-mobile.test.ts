@@ -71,7 +71,7 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(menu).toContain('<div data-act="closeSiteMenu" class="site-menu-back"></div>');
     expect(menu).toMatch(/<button type="button" data-act="closeSiteMenu" aria-label="Close menu" class="site-menu-x"/);
     expect([...menu.matchAll(/<button type="button" data-act="siteJump" data-arg="(\w+)" class="site-menu-link"[^>]*><span>([^<]+)<\/span>/g)].map((m) => `${m[1]}:${m[2]}`))
-      .toEqual(["how:How it works", "security:Security", "tour:Tour", "agents:For agents", "pricing:Pricing"]);
+      .toEqual(["how:How it works", "tour:Modules", "security:Security", "agents:For agents", "pricing:Pricing"]);
     // Self-host follows them, as in the bar: a link to its docs page, in the sections' own row.
     expect(menu).toMatch(/Pricing<\/span><svg[^>]*>.*?<\/svg><\/button><a href="\/docs\/self-hosting" class="site-menu-link" style="border-radius:10px;text-decoration:none"><span>Self-host<\/span>/);
     expect(menu).toMatch(/data-act="cycleTheme" data-field="menuTheme" class="site-menu-tool"[^>]*><span>Theme<\/span><span class="site-menu-val">Light</);
@@ -170,17 +170,14 @@ describe("the hero on a phone", () => {
     // stacked from 900px down; the panels keep their words at 11px and up
     const tablet = rules.slice(rules.indexOf(".site-loop { padding"));
     expect(tablet).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-loop-step \{ display:block; grid-row:auto; \}/);
-    expect(phone).toContain(".site-loop { padding:16px 14px 16px; }");
+    expect(phone).toContain(".site-loop-step { padding:20px 16px 24px; }");
     expect(phone).toContain(".site-loop-btn { height:36px; }");
   });
 
-  it("the rules: a stacked headline block with 50px buttons, the banner's art placed for the narrow canvas", () => {
+  it("the rules: a stacked headline block with 50px buttons", () => {
     expect(phone).toContain(".site-hero-h { font-size:clamp(32px, 9.4 * var(--vw), 40px); line-height:1.07; }");
     expect(phone).toMatch(/\.site-hero-cta > \.site-btn \{[^}]*min-height:50px;/);
     expect(media("(max-width:480px)")).toContain(".site-hero-cta { grid-template-columns:minmax(0, 1fr); }");
-    // The banner's art is placed for the narrow canvas, not left where the wide one put it.
-    expect(phone).toMatch(/\.site-hero-band > \.site-banner-art \{ width:330px; right:-118px; top:auto; bottom:-64px;/);
-    expect(phone).toMatch(/\.site-hero-band::after \{[^}]*mask-image:linear-gradient\(180deg, transparent 42%, #000 100%\); \}/);
   });
 });
 
@@ -211,12 +208,11 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
     expect(phone).toContain(".fxm-hrow > :first-child { grid-column:1 / -1; }");
   });
 
-  it("the tour is one frame of five tabs; a panel is copy then mockup, and Explore is a 44px bordered button", () => {
-    expect(page().match(/class="site-tour-panel/g)).toHaveLength(5);
-    expect(rules).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-tour-item\.is-row \{ grid-template-columns:minmax\(0, 1fr\); gap:28px; \}/);
-    expect(phone).toContain(".site-tour-bar .cnpy-tabs { gap:20px; }");
-    // the long tab name is short on a phone (tabs.ts `short`), so the five fit without scrolling
-    expect(page()).toContain('<span class="cnpy-tab-full">Tickets and Roadmap</span><span class="cnpy-tab-short" aria-hidden="true">Plan</span>');
+  it("the picker is one frame of ten modules; under 900px its column is a row that scrolls, a panel is copy then teaser, and Explore is a 44px bordered button", () => {
+    expect(page().match(/class="site-tour-panel/g)).toHaveLength(10);
+    expect(rules).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-tour-bar \.cnpy-tabs \{ flex-direction:row;[^}]*overflow-x:auto;/);
+    expect(rules).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-tour-panel \{ grid-template-columns:minmax\(0, 1fr\);/);
+    expect(phone).toContain(".site-tour-bar .cnpy-tabs { gap:20px; padding:0 20px; }");
     expect(phone).toMatch(/\.site-explore \{[^}]*min-height:44px;[^}]*border:1px solid/);
   });
 });

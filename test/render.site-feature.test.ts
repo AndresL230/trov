@@ -325,7 +325,7 @@ describe("For agents — the plugin card", () => {
     expect(landingSrc).not.toContain("/plugin install");
   });
   it("the row is two weighted columns, one under 900px", () => {
-    expect(rules).toContain(".site-agents-row { margin-top:48px; display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(0, 1fr); gap:16px; align-items:stretch; }");
-    expect(rules).toContain("@media (max-width:900px) { .site-agents-row { grid-template-columns:minmax(0, 1fr); } }");
+    expect(rules).toContain(".site-agents-row { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(0, 1fr); align-items:stretch; border-top:1px solid var(--border); }");
+    expect(rules).toContain("@media (max-width:900px) { .site-agents-row { grid-template-columns:minmax(0, 1fr); }");
   });
 });

@@ -104,6 +104,38 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
+  // The redesign: the shell, Home, Review and the public site: #251.
+  {
+    version: "0.22",
+    date: "2026-12-21",
+    title: "One place to decide, and a calmer Trov",
+    headline: "Review now holds every verdict, Home shows what needs you, and the sidebar and the public site are redrawn.",
+    highlights: [
+      "Review is one queue for doc changes, decisions, prompts and artifacts, and the buttons stay in view while you read a long change.",
+      "Home lists what needs you, each with one button, and links to where the rest lives.",
+      "The sidebar is grouped into Plan, Knowledge and Operate. Guide, What's new, the theme and reporting a bug are in one Help menu at its foot.",
+      "Quick search also opens Ask Trov, Projects, Relay, Holds and Sandboxes.",
+    ],
+    headsUp: [
+      "The bug and theme buttons left the top of each screen: both are in the Help menu at the foot of the sidebar.",
+      "My Work no longer repeats the repository and the review list. Those live on Repo and Review.",
+    ],
+    patches: {
+      added: [
+        "Help: one menu for the Guide, What's new, docs, reporting a bug and the theme (#251)",
+        "Landing page: a picker that shows ten parts of Trov, with Ask Trov, Repo and Sandboxes among them (#251)",
+      ],
+      changed: [
+        "Review: doc changes, decisions, prompts and artifacts wait in one queue, with the verdict buttons pinned (#251)",
+        "Home: what needs you is a short list with one button each (#251)",
+        "Sidebar: Monitor is now Operate, and the rows are regrouped (#251)",
+        "Landing page: a new headline and layout, with the banner gone (#251)",
+      ],
+      fixed: [],
+      removed: [],
+    },
+    prs: [251],
+  },
   // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md), artifact previews, self-hosting and the
   // design cleanup: #245–#250, cut by #250.
   {
