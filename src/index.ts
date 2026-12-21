@@ -25,6 +25,7 @@ import { orgPath, orgSlugOfPath, orgSlugProblem } from "@shared/orgs";
 import { APP_SHELL_PATH, assetPage, canonicalRedirect, noindex, notFound, sitePublic } from "./site";
 import { withErrorHint } from "./error-hints";
 import { publicOrigin, selfHosted } from "./instance";
+import { withInstanceKeys } from "./data/instance-keys";
 
 /** The app shell (web/app.html, asked for at its clean path `/app`) from the assets binding — never the
  *  landing page, which is `/` signed out (src/site.ts). */
@@ -122,11 +123,15 @@ async function serve(request: Request, env: Env, ctx: ExecutionContext, url: URL
 }
 
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, workerEnv: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     // One address per page (src/site.ts): `www.` and plain http go to the public origin, for good.
-    const moved = canonicalRedirect(request, url, env);
+    const moved = canonicalRedirect(request, url, workerEnv);
     if (moved) return moved;
+    // A self-hosted instance's keys saved in Platform › Instance fill in what the Worker leaves empty, for this request
+    // only (src/data/instance-keys.ts: a set Worker secret or var always wins). Everything below reads THIS Env. Not
+    // self-hosted (trov.dev): the same Env, and the store is never read.
+    const env = await withInstanceKeys(workerEnv);
     // The public site first (src/site.ts): /robots.txt, /sitemap.xml and `/`, before any session check.
     const site = await sitePublic(request, env, url);
     if (site) return site;
@@ -150,7 +155,9 @@ export default {
   //    budget at that dispatcher. On every tick with no heavy job the AI pass
   //    (src/ai/pass.ts) follows the health pings on the same budget; its job
   //    registry is empty, so today it does nothing.
-  async scheduled(controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, workerEnv: Env, _ctx: ExecutionContext): Promise<void> {
+    // The same resolver as `fetch` (above): a cron run reads the keys saved in Platform › Instance too.
+    const env = await withInstanceKeys(workerEnv);
     if (controller.cron === DAILY_CRON || controller.cron === WEEKLY_CRON) {
       // The hourly housekeeping rides the DAILY trigger only: on Sunday and Monday the weekly one fires at the same
       // minute, and the two invocations run side by side — so it would run twice at once (the doc-links backfill's
