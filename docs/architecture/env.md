@@ -118,7 +118,7 @@ a Worker secret.
 |---|---|---|---|
 | `NOTIFICATIONS_MODE` | var | the delivery gate. `resend` (production) = mail is really sent, from the one platform address; `local` = rendered bodies go to a table and nothing is sent | absent reads as `local` |
 | `RESEND_API_KEY` | secret | the Resend API key | needed only in `resend` mode, where every send is then a configuration error — never a silent fallback to `local` |
-| `PUBLIC_ORIGIN` | var | the absolute origin for links Trov hands out: mail deep links and unsubscribe, MCP tool results (artifact and handoff URLs), webhook URLs shown in Org settings. Its host is also the deployment's public host (`src/site.ts`): on any other host (a Preview) every Worker response is `noindex`, and `www.` / plain http on it are redirected there. The pages' canonical links and the sitemap use `SITE_ORIGIN` (`shared/site-pages.ts`), which a test pins to this value | a request-driven path uses the request's own origin; the digest cron, which has no request, writes relative links; the public host is `SITE_ORIGIN`'s |
+| `PUBLIC_ORIGIN` | var | the absolute origin for links Trov hands out: mail deep links and unsubscribe, MCP tool results (artifact and handoff URLs), webhook URLs shown in Org settings. Its host is also the deployment's public host (`src/site.ts`): on any other host (a Preview) every Worker response is `noindex`, and `www.` / plain http on it are redirected there. The pages' canonical links and the sitemap use `SITE_ORIGIN` (`shared/site-pages.ts`), which a test pins to this value | a request-driven path uses the request's own origin; the digest cron, which has no request, writes relative links (on a self-hosted instance: no links, and a logged warning); the public host is `SITE_ORIGIN`'s (on a self-hosted instance: none, every host is its own). Empty or `https://REPLACE_ME` counts as absent (This instance, below) |
 | `SUPPORT_NOTIFY_EMAIL` | var | where each bug report / support message is mailed — the operator's inbox; not a secret | empty or absent: the report is stored and shown in Platform › Support but NOT mailed (mail outcome `skipped`) |
 
 `MAIL_FROM` (var, this instance's) is the address every mail is sent from (This instance, below).
@@ -143,6 +143,28 @@ secret).
 
 `PUBLIC_ORIGIN` (Mail, above) is also the instance's origin on every surface that names one: robots.txt and the
 sitemap, error hints' links (`hintAt`, `shared/error-hints.ts`), the MCP server's `websiteUrl` and instructions.
+Empty, malformed or the template's `https://REPLACE_ME` all count as unset (`configuredOrigin`). Unset on a
+self-hosted instance, a request's answer names the request's own origin and never trov.dev's (`instanceOrigin`:
+robots.txt, the sitemap, error hints, the MCP 401's and tools' hints), the canonical-host redirect is off and every
+host counts as the public one. Links a request builds (invite and test mail, the GitHub App install, hosting and
+integration callbacks) take `linkOrigin`: `PUBLIC_ORIGIN`, else the request's origin, so an empty var no longer
+yields relative links. A job with no request never guesses: the digest cron on a self-hosted instance with no
+`PUBLIC_ORIGIN` sends its mail without links or an unsubscribe header and logs one warning naming the var
+(`notifications.md` › Digest links). Not self-hosted, every one of these answers as before.
+
+**First run and the startup check** (`src/first-run.ts`, `shared/first-run-core.ts`; SELF_HOSTING.md › First run).
+Self-hosted only. `COOKIE_SECRET` empty or unset: every request but robots.txt, the sitemap, `/source` and the
+webhook POSTs answers 503 with the first-run page (HTML to a browser that accepts it, else
+`{ error: "instance_not_configured", missing: ["COOKIE_SECRET"] }`), logged once per isolate by name. Without the
+check, Web Crypto refuses the zero-length HMAC key and sign-in throws (a 500); that is still what a deployment that
+is not self-hosted does. No sign-in provider with both halves: `/` signed out answers the page with 200, and
+`/auth/login` / `/auth/google/login` with 503 (`missing: ["sign-in provider"]` as JSON). `TROV_KEK` missing alone
+blocks nothing (its routes answer `secrets_unavailable`, below) and is logged once. The page and the logs name
+missing secrets only, never a value and never which secrets are set beyond the providers.
+
+**Platform › Instance** (`GET /api/platform/instance`, `src/platform/instance-status.ts`; `organizations.md`):
+the superadmin's read-only view of these vars, the providers, the mail mode, the AI key, the GitHub App, the
+`SANDBOX` binding, the cron budget, and `COOKIE_SECRET` / `TROV_KEK` as present or not. 404 when not self-hosted.
 
 **Sandboxes on a self-hosted copy.** With `TROV_SELF_HOSTED` every org's plan includes unlimited sandboxes, so they
 work exactly when the `SANDBOX` binding is configured (Bindings, above; `sandboxes.md`): deploy trov-sandbox with

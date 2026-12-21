@@ -11,7 +11,7 @@
 //                   count of the open ones on the tab; one report at `#platform/support/<id>`.
 //   ADMINS        — the superadmins (grant / remove).
 //   AUDIT         — recent administration entries, filterable by org.
-//   INSTANCE      — platform-instance.ts: a self-hosted instance's setup, read-only (not shown on trov.dev).
+//   INSTANCE      : platform-instance.ts: a self-hosted instance's setup, read-only (not shown on trov.dev).
 // The area exists only for a superadmin (`PlatState.superadmin`, read from GET /api/orgs);
 // a superadmin is NOT a member of the orgs listed and sees sizes and counts, never content.
 //

@@ -104,6 +104,50 @@ the Worker already has. If you change the instance name, setup treats it as a ne
    this command with your address. To keep the plugin's skills and hooks, see
    [The Claude Code plugin](#the-claude-code-plugin).
 
+## First run
+
+Until an instance has what it needs to sign anyone in, it says so instead of showing a sign-in that cannot work.
+This only happens on a self-hosted instance (`TROV_SELF_HOSTED = "true"`); trov.dev never shows it.
+
+- **No sign-in provider.** While neither GitHub nor Google has both its client id and its secret set, `/` (signed
+  out) and the sign-in routes (`/auth/login`, `/auth/google/login`) show a setup page instead. It lists:
+  - the callback URL to register for this instance, built from `PUBLIC_ORIGIN`, or from the address you opened the
+    page on when `PUBLIC_ORIGIN` is empty: `https://<your host>/auth/callback` for GitHub and
+    `https://<your host>/auth/google/callback` for Google;
+  - the `wrangler secret put` commands for the two secrets of each provider;
+  - where to set them in the dashboard instead (Workers & Pages, your Worker, Settings, Variables and Secrets);
+  - a link back to this section on your instance's source repository (`TROV_SOURCE_REPO`).
+
+  Set one provider's two secrets and reload. The page then becomes the normal sign-in.
+- **`COOKIE_SECRET` missing.** Nothing can sign a session, so every page and API call answers 503 with the same
+  setup page naming `COOKIE_SECRET` and the command to set it (a JSON error naming it for API clients). `robots.txt`,
+  the sitemap, `/source` and the webhooks still answer. The Worker logs the missing name once.
+- **`TROV_KEK` missing.** The instance runs, but saving or using a stored credential (a repository token, a hosting
+  provider key) fails with "the encryption key is missing". The Worker logs the missing name once, and the setup
+  page lists it as recommended when it is shown for another reason.
+
+The page and the logs name what is missing and nothing else: no secret's value, and no list of the secrets that are
+set. Platform › Instance (below) shows the whole setup to an instance admin once someone can sign in.
+
+### Platform › Instance
+
+Instance admins (Platform) on a self-hosted instance get an **Instance** tab: a read-only view of how the instance
+is set up. It shows:
+
+- the public address, and whether it comes from `PUBLIC_ORIGIN` or from the address you opened Platform on;
+- which sign-in providers are configured;
+- who may sign up: anyone, or the `TROV_SIGNUP_ALLOW` entries as you wrote them;
+- the `TROV_ADMINS` entries, with their count. The entries are shown as written, email addresses included: only
+  instance admins can open this tab, and they already see every instance admin in Platform › Admins;
+- mail: local or Resend, the sending address, whether `RESEND_API_KEY` is set, and where support reports go;
+- whether AI (`ANTHROPIC_API_KEY`), the GitHub App and the `SANDBOX` binding are set up;
+- the cron subrequest budget in force;
+- whether `COOKIE_SECRET` and `TROV_KEK` are set. Yes or no only: no secret's value ever leaves the Worker;
+- the source repository and who runs the instance.
+
+To change anything there, edit `wrangler.self-host.toml` or the secrets and deploy (`pnpm run self-host:upgrade`).
+The tab does not exist on trov.dev.
+
 ## The manual path
 
 Everything setup does, by hand. Pass `-c wrangler.self-host.toml` to every wrangler command. Without it, wrangler
@@ -139,13 +183,13 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 
 | Var | What it does |
 | --- | --- |
-| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. |
+| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. Empty: each request's own address is used instead (never trov.dev's), and digest mail, which the cron sends with no request to go by, goes out without links. Set it once you know your address. |
 | `TROV_SELF_HOSTED` | `"true"`: no plan limits (every organization reads as Enterprise), anyone may create organizations, and no pricing, billing or trov.dev marketing pages. |
 | `TROV_ADMINS` | GitHub logins or verified email addresses, comma-separated. Each becomes an instance admin when they sign in. Removing a name does not take admin away; do that in Platform. |
 | `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` and `github-org:<org>` entries, comma-separated. Existing accounts and invited people always get in. |
 | `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. |
 | `MAIL_FROM` | The address mail is sent from, on a domain you verified with Resend. |
-| `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. |
+| `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. It is also the address error cards and the support form tell people to write to (else `MAIL_FROM`); with neither set they name no address and say to ask whoever runs the instance. |
 | `LEGAL_ENTITY` | Who runs the instance, shown in the footer. Empty: no company line. |
 | `TROV_SOURCE_REPO` | Where your instance's source code is. `/source` and the MCP server point to it. If you changed the code, point it at your fork (AGPL-3.0 section 13). |
 | `TROV_CRON_SUBREQUEST_BUDGET` | Subrequests each run of the repo cron may use. `900` on Workers Paid, `45` on Free. |
@@ -223,7 +267,8 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
 
 - **No plans.** Every organization has Enterprise limits: unlimited seats and AI use, and 10 repositories and 10
   environments per organization, which keep the cron within its budget. There is no pricing, checkout or billing.
-- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up. `/pricing`,
+- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up (the
+  [first-run page](#first-run) until there is one). `/pricing`,
   `/terms`, `/privacy` and `/refunds` go to `/`. You are the operator, so TrovLabs' terms do not apply. Publish your
   own if your users need them. The public docs at `/docs` and `llms.txt` name your instance and no plans.
 - **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their
@@ -248,6 +293,8 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
   `bucket_name` in that file to your own instance's.
 - **The deploy asks for a workers.dev subdomain**: open Workers & Pages in the dashboard once, or pass `--origin`
   with a custom domain.
+- **`/` shows "Finish setting up this Trov instance"**: a sign-in provider or `COOKIE_SECRET` is missing. The page
+  says which, with the commands. See [First run](#first-run).
 - **Sign-in sends you to an error page**: check that the callback URL on the OAuth app matches `PUBLIC_ORIGIN`
   exactly, including `https://`.
 - **Nobody can open Platform**: set `TROV_ADMINS` to your GitHub login or email, run

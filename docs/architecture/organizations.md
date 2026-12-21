@@ -473,6 +473,26 @@ verified and which is labelled so). **Resolve** takes it off the open list; **Re
 back. A report holds what its reporter wrote plus the screen, the organization's slug, the app version and
 the browser — nothing read from the organization. All of it: `support.md`.
 
+## 6c. Instance (self-hosted only)
+
+Platform › **Instance** [`web/src/platform-instance.ts`, `GET /api/platform/instance`,
+`src/platform/instance-status.ts`, `shared/instance-status-core.ts`]: a read-only view of a self-hosted
+instance's setup. The tab is listed only when `GET /api/instance` says `selfHosted` (`platTabs`), last; a
+`#platform/instance` link elsewhere opens Organizations. The route sits behind the Platform gate like every
+other (cookie, superadmin, no Authorization header, 404 to anyone else) and answers 404 too when the deployment is
+not self-hosted, so trov.dev's Platform is unchanged. It reads env only, no D1 and no network.
+
+It shows the public origin and where it came from, the sign-in providers, the sign-up policy with the
+`TROV_SIGNUP_ALLOW` entries, the `TROV_ADMINS` entries and their count, the mail mode and sending address and
+whether `RESEND_API_KEY` is present, where support mail goes, whether the AI key, the GitHub App and the
+`SANDBOX` binding are present, the cron subrequest budget, and whether `COOKIE_SECRET` and `TROV_KEK` are set.
+Decided: `TROV_ADMINS` and `TROV_SIGNUP_ALLOW` entries are shown as written, email addresses included. They are the
+operator's config, not secrets; the route is superadmin-only, and a superadmin already sees every superadmin in
+Admins. A secret is only ever present or not: no value, length or fingerprint leaves the Worker. Entries are split
+on commas as written, not as `src/auth/` parses them, so the panel shows what the operator typed. States follow
+the marks rules: the normal state and an optional feature that is off are plain words; a missing secret, no
+provider, an unset origin, no `TROV_ADMINS` or Resend without its key carry a `kindMark` with a tooltip.
+
 ## 7. What the superadmin can and cannot see
 
 **Can:** every organization's name, slug, status, creation date and creator; the GitHub account its App

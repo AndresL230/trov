@@ -9,7 +9,10 @@ create an account (no org gate since multitenancy, no invitation gate on Google 
 that person can then do is `abuse-limits.md` and `organizations.md`), unless the deployment limits sign-up
 (`TROV_SIGNUP_ALLOW`, below). A provider is offered only when both its client id and secret are set
 (`signInProviders`, `src/instance.ts`): otherwise its `/auth/…/login` answers 503 `signin_unavailable`, the MCP
-sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). Three
+sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). On a
+self-hosted instance with NO provider configured, `src/index.ts` answers `/` (signed out) and both login routes with
+the first-run page before the app runs (`src/first-run.ts`; `env.md` › This instance), and the SPA's signed-out card is
+the same steps (`firstRunCard`); trov.dev keeps the 503 JSON. Three
 auth classes, kept separate:
 
 - **Session cookie** (humans, the Hono app): signed cookie; every route except the public auth paths
