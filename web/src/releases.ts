@@ -139,13 +139,14 @@ export const RELEASES: Release[] = [
       ],
       changed: [
         "Design cleanup: a warm light theme, a quieter sidebar tone, and one scale for text sizes and spacing across the app and the site (#249)",
+        "Redesign: Review is the one queue for every verdict, Home lists what needs you, Help is one menu, and the landing page shows the loop (#251)",
       ],
       fixed: [
         "Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard (#248)",
       ],
       removed: [],
     },
-    prs: [245, 246, 247, 248, 249],
+    prs: [245, 246, 247, 248, 249, 251],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {
