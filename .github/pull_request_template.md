@@ -14,3 +14,4 @@
 - [ ] The matching `docs/architecture/` file is updated if I changed how an area works
 - [ ] Any new migration is a new file, additive, and says how to undo it. No existing migration is edited
 - [ ] No secrets, `.dev.vars`, dumps or real people's data in the diff
+- [ ] I have signed the CLA (the bot asks on your first pull request; see CONTRIBUTING.md)

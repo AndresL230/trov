@@ -1,0 +1,28 @@
+# Weekly dependency updates. Minor and patch bumps come grouped in one pull request per ecosystem; a major
+# bump gets its own. pnpm is covered by the "npm" ecosystem (it reads pnpm-lock.yaml). Only the root
+# package.json is scanned, so the fixtures under fixtures/ are left alone.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
