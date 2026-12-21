@@ -46,7 +46,7 @@ const safeUrl = (u: string | null): string => (u && /^https?:\/\//i.test(u) ? u 
 // optional one-line summary, then hairline-separated rows.
 const TILE = "min-width:0;display:flex;flex-direction:column;overflow:hidden";
 const ROW = "display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:10px 16px;border-top:1px solid var(--border)";
-const META = "display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12.5px;color:var(--fg-40)";
+const META = "display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:13px;color:var(--fg-40)";
 const ROW_TITLE = "display:block;font-size:14px;font-weight:500;color:var(--fg);line-height:1.4;text-wrap:pretty";
 const ARROW = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>`;
 const CHEV = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" style="flex:none;margin-top:4px"><path d="M9 6l6 6-6 6"></path></svg>`;
@@ -58,7 +58,7 @@ const sep = `<span>·</span>`;
 /** Tile header: title (+ an optional trailing bit, e.g. the repo name) and a quiet link. */
 function tileHead(title: string, link: { act: string; label: string; arg?: string } | null, trail = ""): string {
   const go = link
-    ? `<button data-act="${attr(link.act)}"${link.arg ? ` data-arg="${attr(link.arg)}"` : ""} class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--fg-40);white-space:nowrap;padding:0">${esc(link.label)}${ARROW}</button>`
+    ? `<button data-act="${attr(link.act)}"${link.arg ? ` data-arg="${attr(link.arg)}"` : ""} class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">${esc(link.label)}${ARROW}</button>`
     : "";
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 0">
     <span style="display:inline-flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap"><span style="font-size:14px;font-weight:500">${title}</span>${trail}</span>${go}
@@ -75,7 +75,7 @@ interface TileRowShape { lead?: number; trail?: number; pad?: string; top?: numb
 function tileRows(n: number, o: TileRowShape = {}): string {
   const row = (i: number) => `<div style="display:flex;align-items:flex-start;gap:12px;padding:${o.pad ?? "10px 16px"};border-top:1px solid var(--border)">
       ${o.lead ? skBar(o.lead, 9, "margin-top:6px") : ""}
-      <span class="cnpy-skcol">${skLine(skW(i), 14, 1.4)}<span style="display:block;margin-top:3px">${skLine(skW(i + 1, ["42%", "34%", "50%"]), 12.5, 1.5)}</span></span>
+      <span class="cnpy-skcol">${skLine(skW(i), 14, 1.4)}<span style="display:block;margin-top:3px">${skLine(skW(i + 1, ["42%", "34%", "50%"]), 13, 1.5)}</span></span>
       ${o.trail ? skBar(o.trail, 9, "margin-top:6px") : ""}
     </div>`;
   return skList(n, row);
@@ -110,7 +110,7 @@ export function mwTicketRow(t: MyWorkTicket, due: MwDue | null = null, beside = 
     <span style="flex:1;min-width:0;display:block">
       <span${beside ? ` class="mw-side-title"${sideTip(t.title)}` : ""} style="${ROW_TITLE}">${esc(t.title)}</span>
       <span${beside ? ` class="mw-side-meta"` : ""} style="${META}">
-        <span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap">${ticketStatusIcon(t.status, 12, false)}${esc(TICKET_STATUS_LABEL[t.status])}</span>
+        <span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${ticketStatusIcon(t.status, 12, false)}${esc(TICKET_STATUS_LABEL[t.status])}</span>
         ${sep}<span style="white-space:nowrap">${esc(t.sprint?.label ?? "Backlog")}</span>
         ${due ? `${sep}<span style="white-space:nowrap;color:${due.overdue ? "var(--red)" : due.soon ? "var(--amber)" : "var(--fg-40)"}">${due.overdue ? "overdue" : "due"} ${esc(due.label)}</span>` : ""}
       </span>
@@ -138,7 +138,7 @@ const sidePads = (n: number): string =>
   Array.from({ length: Math.max(0, MW_BESIDE_ROWS - n) }, () => `<div class="mw-side-row mw-side-pad" aria-hidden="true"></div>`).join("");
 /** The "N more" line's place: the line itself, or kept empty. */
 const sideFoot = (line: string): string => line || `<div class="mw-side-foot mw-side-foot-pad" aria-hidden="true"></div>`;
-const FOOT_BTN = "padding:9px 16px;font-size:12.5px;color:var(--fg-40);text-align:left";
+const FOOT_BTN = "padding:8px 16px;font-size:13px;color:var(--fg-40);text-align:left";
 /** "Show N more" reveals only rows already loaded (N is what a click can actually
  *  show); what lies past the capped read is a link to where it lives. */
 function capped<T>(sl: MwListSlice<T>, area: string, row: (x: T) => string, beyond: { act: string; label: (n: number) => string } | null = null): string {
@@ -195,7 +195,7 @@ export function ticketsTile(sl: MwListSlice<MyWorkTicket>, degraded: boolean, sp
 /** Needs your review: the Review queue's top three, each with its verdict buttons (the
  *  same reviewAccept / reviewReject acts the Review screen dispatches). */
 export function reviewTile(items: ReviewHead[], load: MwLoad, span: number, beside = false): string {
-  const head = tileHead(`<span style="display:inline-flex;align-items:center;gap:7px">${dot("var(--accent)")}Needs your review</span>`, { act: "goReview", label: "View all" });
+  const head = tileHead(`<span style="display:inline-flex;align-items:center;gap:8px">${dot("var(--accent)")}Needs your review</span>`, { act: "goReview", label: "View all" });
   // Beside the brief every state sits in the one fixed body (trov.css `.mw-side-body`), so the tile never changes height.
   const body = (inner: string): string => (beside ? `<div class="mw-side-body" data-side="review">${inner}</div>` : inner);
   if (load === "pending") return tile("review", span, "Needs your review", `${head}${body(tileSkeleton("review", 2, { trail: 96, top: 12 }))}`);
@@ -219,16 +219,16 @@ export function reviewTile(items: ReviewHead[], load: MwLoad, span: number, besi
         </span>
       </button>
       <div style="display:flex;align-items:center;gap:6px;flex:none">
-        <button data-act="reviewReject" data-arg="${attr(it.id)}" class="mw-reject" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border);font-size:12px;font-weight:500;color:var(--fg-70)">Reject</button>
+        <button data-act="reviewReject" data-arg="${attr(it.id)}" class="mw-reject" style="height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;font-weight:500;color:var(--fg-70)">Reject</button>
         <button data-act="reviewAccept" data-arg="${attr(it.id)}" class="cnpy-accentbtn" style="height:26px;padding:0 10px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:500">${it.kind === "decision" ? "Ratify" : "Promote"}</button>
       </div>
     </div>`).join("");
   const more = items.length > n
-    ? `<button data-act="goReview" class="mw-more${beside ? " mw-side-foot" : ""}" style="padding:9px 16px;border-top:1px solid var(--border);font-size:12.5px;color:var(--fg-40);margin-top:auto;text-align:left">${items.length - n} more in Review</button>`
+    ? `<button data-act="goReview" class="mw-more${beside ? " mw-side-foot" : ""}" style="padding:8px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-40);margin-top:auto;text-align:left">${items.length - n} more in Review</button>`
     : "";
   const count = `<div${beside ? ` class="mw-side-count"` : ""} style="display:flex;align-items:baseline;gap:10px;padding:8px 16px 12px;flex-wrap:wrap">
       <span style="font-size:32px;font-weight:500;letter-spacing:-0.03em;line-height:1;font-variant-numeric:tabular-nums">${items.length}</span>
-      <span style="font-size:13.5px;color:var(--fg-55);white-space:nowrap">${sentence}</span>
+      <span style="font-size:14px;color:var(--fg-55);white-space:nowrap">${sentence}</span>
     </div>`;
   if (beside) return tile("review", span, "Needs your review", `${head}${body(`${count}<div class="mw-side-rows">${rows}${sidePads(Math.min(items.length, n))}${sideFoot(more)}</div>`)}`);
   return tile("review", span, "Needs your review", `${head}
@@ -249,14 +249,14 @@ export function sessionsTile(sessions: MwSession[], feedLoad: MwLoad, handoffs: 
     : `<div style="height:12px"></div>`;
   const rows = sessions.map((x) => `<button data-act="goFeed" class="mw-row" style="${ROW};display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px">
       <span style="min-width:0;font-size:14px;font-weight:500;color:var(--fg);line-height:1.4;text-wrap:pretty" class="cnpy-md-inline">${x.trov ? `<span data-ai="session" style="display:inline-flex;vertical-align:-1px;margin-right:6px">${aiMark(12, AI_TIP.session)}</span>` : ""}${x.summaryHtml}</span>
-      <span style="font-size:12.5px;color:var(--fg-40);white-space:nowrap;padding-top:2px">${relTime(x.at)}</span>
-      ${x.brief ? `<span style="font-size:12.5px;line-height:1.5;color:var(--fg-40);grid-column:span 2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.brief)}</span>` : ""}
+      <span style="font-size:13px;color:var(--fg-40);white-space:nowrap;padding-top:2px">${relTime(x.at)}</span>
+      ${x.brief ? `<span style="font-size:13px;line-height:1.5;color:var(--fg-40);grid-column:span 2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.brief)}</span>` : ""}
     </button>`).join("");
   const body = feedLoad === "pending" && sessions.length === 0 ? tileSkeleton("sessions", 2, { trail: 40 })
     : feedLoad === "error" && sessions.length === 0 ? tileNote("Couldn't load your recent sessions.")
     : sessions.length === 0 ? tileEmpty("sessions", MW_EMPTY.sessions, null, 2, { trail: 40 })
     : rows;
-  const pills = handoffs.slice(0, 1).map((h) => `<button data-act="openHandoff" data-arg="${h.id}" class="mw-handoff" style="display:flex;align-items:flex-start;gap:8px;min-width:0;width:100%;text-align:left;padding:7px 10px;border-radius:7px;background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)">
+  const pills = handoffs.slice(0, 1).map((h) => `<button data-act="openHandoff" data-arg="${h.id}" class="mw-handoff" style="display:flex;align-items:flex-start;gap:8px;min-width:0;width:100%;text-align:left;padding:8px 10px;border-radius:7px;background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)">
       ${dot("var(--blue)", ";margin-top:6px")}
       <span style="min-width:0;flex:1;font-size:13px;line-height:1.45;color:var(--fg);text-wrap:pretty"><span style="font-family:var(--label);font-size:13px;font-weight:500;color:var(--blue);margin-right:8px">For you</span>${esc(h.title)}</span>
       ${CHEV}
@@ -332,7 +332,7 @@ export function repoTile(repo: RepoDashboard | null, load: MwLoad, tab: MwRepoTa
   // Sample data (the Repo screen's "Preview with sample data", session-only)
   // replaces `state.repo` wholesale — there is no live payload left to show
   // instead — so it stays on the tile, but never unlabelled.
-  const sampleTag = repo?.sample ? `<span class="mw-repo-sample">${kindMark("Sample data", "warn", 11.5, "Placeholder values from the Repo screen's preview, not this repository's.")}</span>` : "";
+  const sampleTag = repo?.sample ? `<span class="mw-repo-sample">${kindMark("Sample data", "warn", 12, "Placeholder values from the Repo screen's preview, not this repository's.")}</span>` : "";
   const name = repo?.repo || sampleTag ? `<span style="display:inline-flex;align-items:center;gap:8px;min-width:0">${sampleTag}${repo?.repo ? `<span style="font-family:var(--label);font-size:12px;color:var(--fg-40)${o.beside ? ";min-width:0;overflow:hidden;text-overflow:ellipsis" : ""}"${o.beside ? ` title="${attr(repo.repo)}"` : ""}>${esc(repo.repo)}</span>` : ""}</span>` : "";
   const head = tileHead("Repo", { act: "goRepo", label: "Dashboard" }, name);
   const tabs = `<div style="padding:10px 16px 12px">${segmented({
@@ -340,7 +340,7 @@ export function repoTile(repo: RepoDashboard | null, load: MwLoad, tab: MwRepoTa
     options: [{ value: "prs", label: "PRs" }, { value: "ci", label: "CI" }, { value: "deploys", label: "Deploys" }],
   })}</div>`;
   // Three rows (a dot, a title, a stamp) — the panel's own boxes, for the skeleton and the empty layout.
-  const row = (i: number) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--border)">${skBox(7, 7)}${skLine(skW(i), 14, 1.45)}${skBar(34, 9)}</div>`;
+  const row = (i: number) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--border)">${skBox(7, 7)}${skLine(skW(i), 14, 1.45)}${skBar(34, 9)}</div>`;
   // The organization has no repository (`GET /me` said so — read, not guessed): nothing to monitor yet.
   // Only an admin can connect one, so only an admin is offered the way there.
   if (o.noRepo && !repo?.sample) {
@@ -349,21 +349,21 @@ export function repoTile(repo: RepoDashboard | null, load: MwLoad, tab: MwRepoTa
   }
   if (!repo && load !== "error") {
     // The summary line, then the three rows.
-    const sk = skeleton("mw-repo", "Loading&hellip;", `<div style="padding:10px 16px;border-top:1px solid var(--border)">${skLine("46%", 13.5, 1.5)}</div>${skList(nRows, row)}`);
+    const sk = skeleton("mw-repo", "Loading&hellip;", `<div style="padding:10px 16px;border-top:1px solid var(--border)">${skLine("46%", 14, 1.5)}</div>${skList(nRows, row)}`);
     return tile("repo", span, "Repo monitor", `${head}${tabs}${o.beside ? `<div class="mw-side-swap">${sk}</div>` : sk}`);
   }
   if (!repo) return tile("repo", span, "Repo monitor", `${head}${tabs}${o.beside ? `<div class="mw-side-swap">${tileNote("Couldn't load the Repo dashboard.")}</div>` : tileNote("Couldn't load the Repo dashboard.")}`);
   const p = repoPanel(repo, tab);
   const inner = p.note
     ? tileNote(p.note)
-    : `<div class="mw-repo-sum" style="display:flex;align-items:baseline;gap:6px;padding:10px 16px;border-top:1px solid var(--border);font-size:13.5px">${p.head ? `<span style="font-weight:500;color:${p.headColor};font-variant-numeric:tabular-nums;flex:none">${esc(p.head)}</span>` : ""}<span style="color:var(--fg-55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.sub)}</span></div>
+    : `<div class="mw-repo-sum" style="display:flex;align-items:baseline;gap:6px;padding:10px 16px;border-top:1px solid var(--border);font-size:14px">${p.head ? `<span style="font-weight:500;color:${p.headColor};font-variant-numeric:tabular-nums;flex:none">${esc(p.head)}</span>` : ""}<span style="color:var(--fg-55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.sub)}</span></div>
       ${(o.beside ? p.rows.slice(0, nRows) : p.rows).map((r) => {
         const open = r.href ? `<a href="${attr(safeUrl(r.href))}" target="_blank" rel="noopener" class="mw-row mw-repo-row" style="text-decoration:none;color:inherit;` : `<div class="mw-repo-row" style="`;
         const close = r.href ? "</a>" : "</div>";
-        return `${open}display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--border)">
+        return `${open}display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--border)">
           ${dot(r.tone)}
           <span style="min-width:0;display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"${r.title ? ` title="${attr(r.title)}"` : ""}>${esc(r.title)}</span>${r.ref ? `<span style="font-family:var(--label);font-size:12px;color:var(--fg-40);white-space:nowrap;flex:none">${esc(r.ref)}</span>` : ""}</span>
-          <span style="font-size:12.5px;color:var(--fg-40);white-space:nowrap">${esc(r.time)}</span>
+          <span style="font-size:13px;color:var(--fg-40);white-space:nowrap">${esc(r.time)}</span>
         ${close}`;
       }).join("")}`;
   if (o.beside) {
@@ -386,12 +386,12 @@ export interface MwLibrary {
 function libraryCells(lib: MwLibrary): { docs: string; arts: string; handoffs: string } {
   const cell = (title: string, link: { act: string; label: string }, body: string): string =>
     `<div style="min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px 16px">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px"><span style="font-size:14px;font-weight:500;white-space:nowrap">${title}</span><button data-act="${link.act}" class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--fg-40);white-space:nowrap;padding:0">${esc(link.label)}${ARROW}</button></div>${body}</div>`;
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px"><span style="font-size:14px;font-weight:500;white-space:nowrap">${title}</span><button data-act="${link.act}" class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">${esc(link.label)}${ARROW}</button></div>${body}</div>`;
   const line = (html: string) => `<div style="font-size:13px;color:var(--fg-55)">${html}</div>`;
-  const quiet = (html: string) => `<div style="font-size:12.5px;color:var(--fg-40);text-wrap:pretty">${html}</div>`;
+  const quiet = (html: string) => `<div style="font-size:13px;color:var(--fg-40);text-wrap:pretty">${html}</div>`;
   // A cell's two lines (the count, then the quiet detail) while its read is out.
   const pending = (l: MwLoad, key: string) => (l === "pending"
-    ? skeleton(`mw-lib-${key}`, "Loading&hellip;", `${skLine("38%", 13, 1.5)}<span style="display:block;margin-top:6px">${skLine("64%", 12.5, 1.5)}</span>`)
+    ? skeleton(`mw-lib-${key}`, "Loading&hellip;", `${skLine("38%", 13, 1.5)}<span style="display:block;margin-top:6px">${skLine("64%", 13, 1.5)}</span>`)
     : line("Couldn't load."));
 
   const d = lib.docs;
@@ -400,11 +400,11 @@ function libraryCells(lib: MwLibrary): { docs: string; arts: string; handoffs: s
     : `${line(`${d.total} doc${d.total === 1 ? "" : "s"}${d.stale.length ? ` · <span style="color:var(--amber)">${d.stale.length} not updated in 30 days</span>` : ""}`)}${d.stale.length ? quiet(esc(d.stale.slice(0, 3).join(", "))) : quiet("Everything touched in the last month.")}`;
   const a = lib.artifacts;
   const arts = a.load !== "ok" ? pending(a.load, "arts")
-    : `${line(`${a.publishedThisWeek} published this week`)}${a.latest ? `<button data-act="artOpen" data-arg="${attr(a.latest.slug)}" class="mw-more" style="text-align:left;padding:0;font-size:12.5px;color:var(--fg-40)">Latest: ${esc(a.latest.title)} · ${relTime(a.latest.at)}</button>` : quiet("No artifacts yet.")}`;
+    : `${line(`${a.publishedThisWeek} published this week`)}${a.latest ? `<button data-act="artOpen" data-arg="${attr(a.latest.slug)}" class="mw-more" style="text-align:left;padding:0;font-size:13px;color:var(--fg-40)">Latest: ${esc(a.latest.title)} · ${relTime(a.latest.at)}</button>` : quiet("No artifacts yet.")}`;
   const h = lib.handoffs;
   const handoffs = h.load !== "ok" ? pending(h.load, "handoffs")
     : h.newest
-      ? `${line(`${h.count} for you`)}<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><button data-act="openHandoff" data-arg="${h.newest.id}" class="mw-more" style="min-width:0;flex:1;display:flex;flex-direction:column;text-align:left;padding:0"><span style="font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.newest.title)}</span><span style="font-size:12.5px;color:var(--fg-40)">Newest · ${relTime(h.newest.at)}</span></button><button data-act="mwHandoffClaim" data-arg="${h.newest.id}" title="Claim it — it is yours from then on — and copy it as a prompt to paste into a fresh session" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:500;white-space:nowrap;flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>Claim &amp; copy</button></div>`
+      ? `${line(`${h.count} for you`)}<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><button data-act="openHandoff" data-arg="${h.newest.id}" class="mw-more" style="min-width:0;flex:1;display:flex;flex-direction:column;text-align:left;padding:0"><span style="font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.newest.title)}</span><span style="font-size:13px;color:var(--fg-40)">Newest · ${relTime(h.newest.at)}</span></button><button data-act="mwHandoffClaim" data-arg="${h.newest.id}" title="Claim it — it is yours from then on — and copy it as a prompt to paste into a fresh session" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:500;white-space:nowrap;flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>Claim &amp; copy</button></div>`
       : quiet("No handoffs queued.")
 
   return {
@@ -454,19 +454,19 @@ export function mwSpans(order: string[], strips: string[]): Record<string, numbe
 // Next, each line with its sources; a Next row is a real item (its title is the item's own, from its
 // row) with the model's one muted "why". The kit's pieces (ai-ui.ts) say who wrote it and offer "Wrong?".
 
-const BRIEF_LABEL = "font-family:var(--label);font-weight:600;color:var(--fg-55);font-size:13.5px;padding-top:1px";
+const BRIEF_LABEL = "font-family:var(--label);font-weight:600;color:var(--fg-55);font-size:14px;padding-top:1px";
 const ARROW_MARK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:none"><path d="M4 12h12M12 6l6 6-6 6"></path></svg>`;
 const TICKET_BOX = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:none"><rect x="4" y="5" width="16" height="14" rx="2"></rect></svg>`;
 const kindWord = (icon: string, word: string): string =>
-  `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fg-70);white-space:nowrap">${icon}${esc(word)}</span>`;
+  `<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--fg-70);white-space:nowrap">${icon}${esc(word)}</span>`;
 
 /** A Next row's lead: Failing (the app's failing mark), Overdue (the danger tone: its date has passed), Due soon,
  *  Handoff (an arrow), or the ticket's `#N`. An older stored brief may carry `due` on an item already past its date
  *  (before the `overdue` kind, BR-OWNER-1): it still renders, as Due soon — the row carries no date to tell. */
 export function briefNextMark(it: AiBriefNextItem): string {
-  if (it.kind === "failing") return kindMark("Failing", "bad", 12.5, "Its last CI run failed.");
-  if (it.kind === "overdue") return kindMark("Overdue", "bad", 12.5, "In a sprint whose date has passed.");
-  if (it.kind === "due") return kindMark("Due soon", "warn", 12.5, "In a sprint that is due within the week.");
+  if (it.kind === "failing") return kindMark("Failing", "bad", 13, "Its last CI run failed.");
+  if (it.kind === "overdue") return kindMark("Overdue", "bad", 13, "In a sprint whose date has passed.");
+  if (it.kind === "due") return kindMark("Due soon", "warn", 13, "In a sprint that is due within the week.");
   if (it.kind === "handoff") return kindWord(ARROW_MARK, "Handoff");
   return kindWord(TICKET_BOX, it.cites[0]?.label ?? "Ticket");
 }
@@ -569,10 +569,10 @@ export function myWorkLayout(p: MyWorkLayout): string {
   return `<div class="cnpy-scroll" style="max-width:var(--frame-dash);margin:0 auto;padding:${fit ? "20px 32px 16px" : "28px 32px 80px"}">
     <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:${fit ? 16 : 22}px;min-width:0">
       <div style="min-width:0">
-        <h2 style="font-size:22px;font-weight:500;letter-spacing:-0.02em;margin:0;line-height:1.2">${p.greeting}</h2>
-        ${p.stat ? `<div style="font-size:13.5px;color:var(--fg-55);margin-top:6px;text-wrap:balance">${p.stat}</div>` : ""}
+        <h2 style="font-size:24px;font-weight:500;letter-spacing:-0.02em;margin:0;line-height:1.2">${p.greeting}</h2>
+        ${p.stat ? `<div style="font-size:14px;color:var(--fg-55);margin-top:6px;text-wrap:balance">${p.stat}</div>` : ""}
       </div>
-      <div style="font-size:13.5px;color:var(--fg-55);white-space:nowrap">${p.date}</div>
+      <div style="font-size:14px;color:var(--fg-55);white-space:nowrap">${p.date}</div>
     </div>
     <div class="mw-main"><div class="mw-bento${p.bento === "brief" ? " mw-bento-brief" : ""} cnpy-stagger">${p.tiles.join("")}</div></div>
   </div>`;

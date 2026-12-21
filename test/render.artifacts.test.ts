@@ -817,7 +817,7 @@ describe("artifacts — surface cards", () => {
     artAcceptNvFile(p.ui, "image", { name: "mock-v2.png", size: 2048, text: null, blob: new Blob([new Uint8Array(2048)], { type: "image/png" }) });
     const dlg = artifactsDialogs(p);
     // The floating layer keeps its strong edge and deep shadow; the picked file inside it is NOT a second surface.
-    expect(dlg).toMatch(/role="dialog"[^>]*class="cnpy-surface" style="[^"]*border:1px solid var\(--border-strong\);box-shadow:0 20px 60px/);
+    expect(dlg).toMatch(/role="dialog"[^>]*class="cnpy-surface" style="[^"]*border:1px solid var\(--border-strong\);box-shadow:var\(--modal-shadow\)/);
     expect(surfaces(dlg)).toBe(1);
     expect(dlg).not.toContain(OLD_TINT);
     expect(dlg).not.toContain("background:var(--bg);box-shadow");

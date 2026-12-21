@@ -37,7 +37,7 @@ export function llmsTxt(): string {
   const docs = (key: string) => link(byKey(key));
   return [
     intro(),
-    `## Docs\n\n${[docs("docs-setup"), docs("docs-connect"), docs("docs-concepts"), docs("docs-mcp-tools")].join("\n")}`,
+    `## Docs\n\n${[docs("docs-setup"), docs("docs-connect"), docs("docs-concepts"), docs("docs-mcp-tools"), docs("docs-self-hosting")].join("\n")}`,
     ...(self ? [] : [`## Pricing\n\n${link(byKey("pricing"))}`]),
     `## Changelog\n\n${docs("docs-changelog")}`,
     `## Optional\n\n${[
@@ -51,7 +51,7 @@ export function llmsTxt(): string {
 
 /** Every Markdown page, in llms.txt's order. */
 export function markdownPages(): { page: SitePage; markdown: string }[] {
-  const order = ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", ...(isSelfHosted() ? [] : ["pricing"]), "docs-changelog"];
+  const order = ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", "docs-self-hosting", ...(isSelfHosted() ? [] : ["pricing"]), "docs-changelog"];
   return order.map((key) => {
     const page = byKey(key);
     return { page, markdown: page.kind === "docs" ? docsMarkdown(page) : pricingMarkdown() };

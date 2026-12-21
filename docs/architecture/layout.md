@@ -397,7 +397,7 @@
   reference, from the generated list), `docs-changelog.ts` (from `releases.ts`, release notes only), `docs.ts`
   (the Markdown rendered into the page), `docs-page.ts` (the page's small script), `llms.ts` (llms.txt, llms-full.txt);
   `site-questions.ts` holds the landing's product questions (its FAQPage).
-  The build also writes `fonts/`; `web/src/fonts/` holds the vendored Geist and Archivo Narrow woff2 files and
+  The build also writes `fonts/`; `web/src/fonts/` holds the vendored Geist and Geist Mono woff2 files and
   their `*-OFL.txt` licenses.
   `web/src/releases.ts` is Help › **What's new**: `#releases` the newest release featured over a timeline; each release has TWO pages,
   `#releases/<v>` (release notes — for USERS: no PRs, no migrations) and `#releases/<v>/patches` (patch notes — for

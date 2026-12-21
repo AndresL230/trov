@@ -212,7 +212,7 @@ export function capabilityChips(p: HostingProviderDTO): string {
 }
 
 const EXT = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 4h6v6"></path><path d="M20 4 10 14"></path><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"></path></svg>`;
-const LINK_BTN = "display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:8px;font-size:12.5px;white-space:nowrap;text-decoration:none;box-sizing:border-box";
+const LINK_BTN = "display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;white-space:nowrap;text-decoration:none;box-sizing:border-box";
 /** A captured URL must be https — never `javascript:` / `data:`. */
 const safeUrl = (u: string | null): string | null => (u && /^https:\/\//i.test(u) ? u : null);
 /** A quiet link out to the provider's own page, in a new tab. */
@@ -224,7 +224,7 @@ function outLink(text: string, href: string | null, label?: string): string {
 const OK_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5"></path></svg>`;
 const FAIL_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
 const CLOSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
-const box = (tone: string) => `border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:9px 11px;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--fg-70)`;
+const box = (tone: string) => `border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--fg-70)`;
 const LIST = "overflow:hidden;list-style:none;margin:0;padding:0";
 const B = (s: string): string => `<strong style="font-weight:600;color:var(--fg)">${esc(s)}</strong>`;
 
@@ -276,7 +276,7 @@ export function hostingNotice(n: HostingNotice | null, d: HostingSetupDTO | null
   const tone = TONE_VAR[c.tone];
   return `<div role="${c.tone === "red" ? "alert" : "status"}" data-org-hosting-notice="${attr(n.outcome)}" style="border:1px solid color-mix(in srgb,${tone} 45%,transparent);background:color-mix(in srgb,${tone} 9%,transparent);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;margin:0 0 20px">
     ${NOTICE_ICON[c.tone]}
-    <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">${esc(c.title)}</div><div style="font-size:12.5px;line-height:1.55;color:var(--fg-70);margin-top:2px">${c.body}</div></div>
+    <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">${esc(c.title)}</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:2px">${c.body}</div></div>
     <button type="button" data-act="orgHxNoticeClose" data-field="orgHxNoticeClose" aria-label="Dismiss" title="Dismiss" class="cnpy-iconbtn" style="flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:7px;color:var(--fg-40)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
   </div>`;
 }
@@ -353,7 +353,7 @@ export function hostingChecklist(d: HostingSetupDTO, h: HostingUi): string {
   const shown = h.doneOpen ? items : todo;
   return `<section${surface("padding:0;margin-bottom:24px;overflow:hidden")} data-org-hosting-setup aria-labelledby="org-hx-setup-t">
     <div style="display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border)">
-      <h2 id="org-hx-setup-t" style="margin:0;font-size:13.5px;font-weight:600;letter-spacing:-0.005em">Set up hosting</h2>
+      <h2 id="org-hx-setup-t" style="margin:0;font-size:14px;font-weight:600;letter-spacing:-0.005em">Set up hosting</h2>
       <span style="font-size:12px;color:var(--fg-55)" data-hx-progress>${done} of ${items.length} done</span>
       ${done ? `<button type="button" data-act="orgHxDoneToggle" data-field="orgHxDoneToggle" aria-expanded="${h.doneOpen}" class="cnpy-mutelink" style="margin-left:auto;padding:0;font-size:12px;font-weight:500;color:var(--fg-55)">${h.doneOpen ? "Hide what is done" : `Show the ${done} done`}</button>` : ""}
     </div>
@@ -380,7 +380,7 @@ export function hostingDetected(d: HostingSetupDTO, h: HostingUi): string {
     const full = !!env && env.parts.length >= MAX_PARTS_PER_ENVIRONMENT;
     return `<div${surface("display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px")} role="status" data-org-hosting-detected="${attr(x.provider)}">
       ${providerGlyph(x.provider, 22)}
-      <div style="flex:1 1 280px;min-width:0;font-size:12.5px;line-height:1.5;color:var(--fg-55)"><strong style="font-weight:600;color:var(--fg)">Detected: ${esc(p.label)}</strong> &middot; Trov saw ${esc(x.evidence)} on your repository, last ${esc(relTime(x.last_seen))}. Nothing is connected yet.</div>
+      <div style="flex:1 1 280px;min-width:0;font-size:13px;line-height:1.5;color:var(--fg-55)"><strong style="font-weight:600;color:var(--fg)">Detected: ${esc(p.label)}</strong> &middot; Trov saw ${esc(x.evidence)} on your repository, last ${esc(relTime(x.last_seen))}. Nothing is connected yet.</div>
       ${env ? quietBtn(`Add a ${p.label} part`, "orgHxPartNew", { arg: `${env.key}|${x.provider}`, field: `orgHxDetected:${x.provider}`, disabled: full, title: full ? `${env.label} already has ${MAX_PARTS_PER_ENVIRONMENT} parts` : undefined, label: `Add a ${p.label} part to ${env.label}` }) : goLink("Add an environment first", "orgTab", "environments")}
       <button type="button" data-act="orgHxDetectDismiss" data-arg="${attr(x.provider)}" data-field="${attr(`orgHxDetectDismiss:${x.provider}`)}" aria-label="Dismiss the ${attr(p.label)} suggestion" title="Dismiss" class="cnpy-iconbtn" style="flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:7px;color:var(--fg-40)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
     </div>`;
@@ -418,7 +418,7 @@ export function detectionStatus(d: HostingSetupDTO): string {
   };
   const c = copy[s.state];
   return `<div${surface("display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px")} role="status" data-org-hosting-detection="${attr(s.state)}">
-      <div style="flex:1 1 280px;min-width:0;font-size:12.5px;line-height:1.5;color:var(--fg-55)"><div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap"><strong style="font-weight:600;color:var(--fg)">${c.title}</strong>${c.mark}</div><div style="margin-top:2px">${c.body}${s.checked_at && s.state === "none" ? ` Last looked ${esc(relTime(s.checked_at))}.` : ""}</div></div>
+      <div style="flex:1 1 280px;min-width:0;font-size:13px;line-height:1.5;color:var(--fg-55)"><div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap"><strong style="font-weight:600;color:var(--fg)">${c.title}</strong>${c.mark}</div><div style="margin-top:2px">${c.body}${s.checked_at && s.state === "none" ? ` Last looked ${esc(relTime(s.checked_at))}.` : ""}</div></div>
       ${c.action}
     </div>`;
 }
@@ -512,10 +512,10 @@ function partRow(x: TabCtx, env: HostingEnvironmentDTO, part: EnvironmentPartDTO
 export const partRowsShape = (n = 2): string => skRowsShape(n, { trail: 52, pad: "12px 16px" });
 /** The Parts lines as a shape: one environment's line each — its name, then where its parts are set. */
 export const partsListShape = (envs = 2): string =>
-  skCard(Array.from({ length: envs }, () => `<div class="cnpy-hx-envhead">${skLine(96, 13.5, 1.4)}<span style="margin-left:auto">${skLine(220, 12, 1.4)}</span></div>`).join(""), "padding:0;overflow:hidden;min-width:0");
+  skCard(Array.from({ length: envs }, () => `<div class="cnpy-hx-envhead">${skLine(96, 14, 1.4)}<span style="margin-left:auto">${skLine(220, 12, 1.4)}</span></div>`).join(""), "padding:0;overflow:hidden;min-width:0");
 /** The whole tab while its one read is out: a lead line, the provider cards, the parts list. */
 const hostingTabShape = (): string =>
-  `${skLine("62%", 13, 1.55, "margin-bottom:24px")}${skLine(90, 10.5, 1.9, "margin-bottom:9px")}${skCard(skRowsShape(4, { trail: 110, pad: "12px 16px" }), "padding:0;overflow:hidden")}${skLine(110, 10.5, 1.9, "margin:30px 0 9px")}${partsListShape()}`;
+  `${skLine("62%", 13, 1.55, "margin-bottom:24px")}${skLine(90, 11, 1.9, "margin-bottom:8px")}${skCard(skRowsShape(4, { trail: 110, pad: "12px 16px" }), "padding:0;overflow:hidden")}${skLine(110, 11, 1.9, "margin:30px 0 8px")}${partsListShape()}`;
 /** What each empty region says (exported: the tests and the Guide read the same words). */
 export const HOSTING_ENVS_EMPTY = "The parts each environment runs are listed here: the web app, the API, a worker. Add the places your app runs first, such as staging and production.";
 /** The repository whose Apps page sets parts: the primary one (Org settings' Repositories list), or null. */
@@ -527,12 +527,12 @@ function envParts(x: TabCtx, env: HostingEnvironmentDTO): string {
   const n = env.parts.length;
   const repo = appsRepoOf(x.ui);
   const where = repo
-    ? `<button type="button" data-act="orgAppsGo" data-arg="${attr(`repo:${repo}`)}" data-field="${attr(`orgHxApps:${env.key}`)}" class="cnpy-mutelink cnpy-org-link" style="padding:0;font-size:12.5px;font-weight:500;color:var(--fg-55);text-align:left">Parts are set per app in Repositories › ${esc(repo)} › Apps &rarr;</button>`
-    : `<button type="button" data-act="orgTab" data-arg="repos" data-field="${attr(`orgHxApps:${env.key}`)}" class="cnpy-mutelink cnpy-org-link" style="padding:0;font-size:12.5px;font-weight:500;color:var(--fg-55);text-align:left">Parts are set per app: connect a repository first &rarr;</button>`;
+    ? `<button type="button" data-act="orgAppsGo" data-arg="${attr(`repo:${repo}`)}" data-field="${attr(`orgHxApps:${env.key}`)}" class="cnpy-mutelink cnpy-org-link" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-55);text-align:left">Parts are set per app in Repositories › ${esc(repo)} › Apps &rarr;</button>`
+    : `<button type="button" data-act="orgTab" data-arg="repos" data-field="${attr(`orgHxApps:${env.key}`)}" class="cnpy-mutelink cnpy-org-link" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-55);text-align:left">Parts are set per app: connect a repository first &rarr;</button>`;
   return `<li data-org-hosting-env="${attr(env.key)}" aria-labelledby="${attr(`org-hx-env-${env.key}`)}" style="border-bottom:1px solid var(--border);margin-bottom:-1px">
     <div class="cnpy-hx-envhead">
       <h3 id="${attr(`org-hx-env-${env.key}`)}" style="margin:0;font-size:13px;font-weight:600;letter-spacing:-0.005em;overflow-wrap:anywhere">${esc(env.label)}</h3>
-      <code title="The branch this environment deploys from" style="font-family:var(--code);font-size:11.5px;color:var(--fg-55)">${esc(env.branch)}</code>
+      <code title="The branch this environment deploys from" style="font-family:var(--code);font-size:12px;color:var(--fg-55)">${esc(env.branch)}</code>
       <span data-hx-env-count style="font-size:12px;color:var(--fg-40)">${n === 0 ? "No parts" : `${n} ${n === 1 ? "part" : "parts"}`}</span>
       <span data-hx-parts-where style="margin-left:auto">${where}</span>
     </div>
@@ -675,7 +675,7 @@ export function manageModal(d: HostingSetupDTO, h: HostingUi): string {
   const meta = connectionMeta(d, p, c);
 
   const method = p.connection_methods.find((m) => m.method === c.method) ?? best;
-  const grants = method?.grants.length ? `<div style="margin-top:16px"><div style="${O_LABEL}">${stored ? "What this connection can do" : `What ${esc(p.label)} grants`}</div><ul data-hx-grants style="margin:7px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg-70)">${method.grants.map((g) => `<li>${esc(g)}</li>`).join("")}</ul></div>` : "";
+  const grants = method?.grants.length ? `<div style="margin-top:16px"><div style="${O_LABEL}">${stored ? "What this connection can do" : `What ${esc(p.label)} grants`}</div><ul data-hx-grants style="margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg-70)">${method.grants.map((g) => `<li>${esc(g)}</li>`).join("")}</ul></div>` : "";
   const facts = stored ? `<div style="margin-top:4px">Connected${c.connected_by ? ` by ${esc(c.connected_by)}` : ""}${c.connected_at ? ` ${esc(relTime(c.connected_at))}` : ""} &middot; ${c.last_used_at ? `last used ${esc(relTime(c.last_used_at))}` : "not used yet"}</div>` : "";
   const usedBy = users.length ? `<div style="margin-top:4px">Used by ${esc(listed(users))}.</div>` : stored ? `<div style="margin-top:4px">No part uses it: it can be disconnected without breaking anything.</div>` : "";
   const config = stored ? p.org_config_fields.map((f) => {
@@ -709,20 +709,20 @@ export function manageModal(d: HostingSetupDTO, h: HostingUi): string {
       <div id="org-hx-manage" role="dialog" aria-modal="true" aria-labelledby="org-hx-manage-t" tabindex="-1" data-hx-dialog data-org-hosting-manage="${attr(ck)}" data-state="${st.state}" data-scroll-keep="org-hx-manage" class="cnpy-surface cnpy-cmodal-box cnpy-hx-dialog cnpy-scroll" style="position:relative">
         <button type="button" data-act="orgHxManageClose" aria-label="Close" title="Close" class="cnpy-iconbtn" style="position:absolute;top:12px;right:12px;width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--fg-40)">${CLOSE}</button>
         <div style="display:flex;align-items:center;gap:10px;padding-right:36px">${providerGlyph(p.id, 22)}<h2 id="org-hx-manage-t" style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em;line-height:1.35">${esc(p.label)}${who ? ` <span style="font-weight:500;color:var(--fg-55)">&middot; ${esc(who)}</span>` : ""}</h2>${statusDot(st.state, st.word)}</div>
-        <div style="margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--fg-55)">
+        <div style="margin-top:8px;font-size:13px;line-height:1.6;color:var(--fg-55)">
           ${meta ? `<div>${meta}</div>` : ""}${facts}${usedBy}${config}
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${lastErrorBox(c)}${testAnswer(test)}</div>
-        ${p.plan_note ? `<p style="margin:12px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-55)">${esc(p.plan_note)}</p>` : ""}
+        ${p.plan_note ? `<p style="margin:12px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55)">${esc(p.plan_note)}</p>` : ""}
         ${grants}
         <p data-hx-sentto style="margin:10px 0 0;font-size:12px;color:var(--fg-40)">${esc(sentOnlyTo(p))}</p>
-        <div style="font-size:12.5px">${unavailable}</div>
+        <div style="font-size:13px">${unavailable}</div>
         <div class="cnpy-cmodal-btns" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px">
           ${live ? quietBtn(running ? "Testing…" : "Test connection", "orgHxTest", { arg: ck, disabled: running, busy: running, field: `orgHxTest:${ck}`, label: `Test the ${p.label} connection`, extra: "height:36px;color:var(--fg);border-color:var(--border-strong)" }) : ""}
           ${more.join("")}
           ${disconnect ? `<span style="margin-left:auto">${disconnect}</span>` : ""}
         </div>
-        <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55)">${manual}${leftoverRows(d, p)}</div>
+        <div style="font-size:13px;line-height:1.55;color:var(--fg-55)">${manual}${leftoverRows(d, p)}</div>
       </div>
     </div>
   </div>`;
@@ -767,14 +767,14 @@ function hostingLead(d: HostingSetupDTO, action: string): string {
 const INFO = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>`;
 /** While previewing: what is shown, which state, and the way back. */
 function sampleBar(h: HostingUi, dd: DropdownUi = initialDropdownUi()): string {
-  return `<div data-org-hosting-sample="${attr(h.sample ?? "")}" style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 18px;font-size:12.5px;color:var(--fg-55)">${INFO}
+  return `<div data-org-hosting-sample="${attr(h.sample ?? "")}" style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 18px;font-size:13px;color:var(--fg-55)">${INFO}
     <span><strong style="font-weight:600;color:var(--fg)">Sample data</strong> &mdash; placeholder values, not this organization's. Nothing you do here is saved.</span>
     <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="org-hx-sample-flow-l" style="font-size:12px;color:var(--fg-40)">Flow</span>${segmented({ id: "org-hx-sample", ariaLabel: "Sample flow", act: "orgHxSample", value: h.sample ?? "start", size: "xs", inertOn: true, options: HOSTING_SAMPLE_KEYS.map((k) => ({ value: k, label: SAMPLE_LABEL[k] })) })}</span>
     <span style="display:inline-flex;align-items:center;gap:8px"><span id="org-hx-sample-stack-l" style="font-size:12px;color:var(--fg-40)">Stack</span><span style="min-width:190px">${dropdown(sampleStackDropdown(h), dd)}</span></span>
-    <button type="button" data-act="orgHxSample" data-arg="off" data-field="orgHxSampleOff" class="cnpy-mutelink" style="margin-left:auto;padding:0;font-size:12.5px;font-weight:500;color:var(--accent);white-space:nowrap">Back to live data</button>
+    <button type="button" data-act="orgHxSample" data-arg="off" data-field="orgHxSampleOff" class="cnpy-mutelink" style="margin-left:auto;padding:0;font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap">Back to live data</button>
   </div>`;
 }
-const sampleFoot = (): string => `<div style="display:flex;align-items:center;gap:9px;margin-top:22px;font-size:12px;color:var(--fg-40)">${INFO}<span>Want to see every state of this page?</span>
+const sampleFoot = (): string => `<div style="display:flex;align-items:center;gap:8px;margin-top:22px;font-size:12px;color:var(--fg-40)">${INFO}<span>Want to see every state of this page?</span>
     <button type="button" data-act="orgHxSample" data-arg="start" data-field="orgHxSampleOn" class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--accent);white-space:nowrap">Preview with sample data</button></div>`;
 
 export function hostingTab(org: MyOrg, ui: OrgUi, dd: DropdownUi = initialDropdownUi()): string {
@@ -904,18 +904,18 @@ export function partEditorModal(d: HostingSetupDTO, dr: PartDraft, h: HostingUi,
 
   const providerBlock = `<div class="cnpy-org-field">
       <div id="org-hx-provider-l" style="${O_LABEL}">Host</div>
-      ${anchoredField(`<div style="margin-top:7px">${dropdown(partProviderDropdown(dr, d), dd)}</div>`, errOf("provider") ? fieldError(null, errOf("provider") ?? "") : "")}
-      ${p ? `<div data-hx-provider-about style="margin-top:9px;font-size:12.5px;line-height:1.55;color:var(--fg-55)">${detected ? `<div data-hx-detected-hint style="margin-bottom:5px;color:var(--fg-70)"><strong style="font-weight:600;color:var(--fg)">Detected.</strong> Trov saw ${esc(detected.evidence)} on your repository.</div>` : ""}${esc(p.summary)}
-          <div style="margin-top:7px">${capabilityChips(p)}</div>
-          ${p.plan_note ? `<div style="margin-top:7px;color:var(--fg-40)">${esc(p.plan_note)}</div>` : ""}</div>`
+      ${anchoredField(`<div style="margin-top:8px">${dropdown(partProviderDropdown(dr, d), dd)}</div>`, errOf("provider") ? fieldError(null, errOf("provider") ?? "") : "")}
+      ${p ? `<div data-hx-provider-about style="margin-top:8px;font-size:13px;line-height:1.55;color:var(--fg-55)">${detected ? `<div data-hx-detected-hint style="margin-bottom:4px;color:var(--fg-70)"><strong style="font-weight:600;color:var(--fg)">Detected.</strong> Trov saw ${esc(detected.evidence)} on your repository.</div>` : ""}${esc(p.summary)}
+          <div style="margin-top:8px">${capabilityChips(p)}</div>
+          ${p.plan_note ? `<div style="margin-top:8px;color:var(--fg-40)">${esc(p.plan_note)}</div>` : ""}</div>`
         : `<div style="${O_HELP}">${later.length ? `${esc(listed(later.map((x) => x.label)))}: coming later.` : ""}</div>`}
     </div>`;
 
   const roleBlock = !p ? "" : p.roles.length > 1
     ? `<div class="cnpy-org-field"><div id="org-hx-role-l" style="${O_LABEL}">Role</div>
-        <div style="margin-top:7px">${segmented({ id: "org-hx-role", ariaLabel: "Role", act: "orgHxPartRole", value: dr.role, size: "sm", inertOn: true, options: p.roles.map((r) => ({ value: r, label: ROLE_WORD[r] })) })}</div>
+        <div style="margin-top:8px">${segmented({ id: "org-hx-role", ariaLabel: "Role", act: "orgHxPartRole", value: dr.role, size: "sm", inertOn: true, options: p.roles.map((r) => ({ value: r, label: ROLE_WORD[r] })) })}</div>
         <div style="${O_HELP}">${esc(ROLE_HINT[dr.role])}</div></div>`
-    : `<div class="cnpy-org-field"><div style="${O_LABEL}">Role</div><div data-hx-role-fixed style="margin-top:7px;font-size:13.5px">${esc(ROLE_WORD[p.roles[0]])}</div><div style="${O_HELP}">${esc(ROLE_HINT[p.roles[0]])} ${esc(p.label)} serves only this role.</div></div>`;
+    : `<div class="cnpy-org-field"><div style="${O_LABEL}">Role</div><div data-hx-role-fixed style="margin-top:8px;font-size:14px">${esc(ROLE_WORD[p.roles[0]])}</div><div style="${O_HELP}">${esc(ROLE_HINT[p.roles[0]])} ${esc(p.label)} serves only this role.</div></div>`;
 
   const fixedKey = !adding || !!dr.app;
   const keyBlock = !p ? "" : `<div class="cnpy-org-grid">
@@ -932,7 +932,7 @@ export function partEditorModal(d: HostingSetupDTO, dr: PartDraft, h: HostingUi,
     if (opts) {
       const shown = opts.includes(value) ? value : opts.includes(f.placeholder ?? "") ? f.placeholder ?? opts[0] : opts[0];
       return `<div class="cnpy-org-field" data-hx-setting="${attr(f.key)}"><div style="${O_LABEL}">${esc(f.label)}</div>
-        ${anchoredField(`<div style="margin-top:7px">${segmented({ id: `org-hx-set-${f.key}`, ariaLabel: f.label, act: "orgHxPartPick", value: `${f.key}=${shown}`, size: "sm", inertOn: true, options: opts.map((o) => ({ value: `${f.key}=${o}`, label: cap(o) })) })}</div>`, errOf(field) ? fieldError(null, errOf(field) ?? "") : "")}
+        ${anchoredField(`<div style="margin-top:8px">${segmented({ id: `org-hx-set-${f.key}`, ariaLabel: f.label, act: "orgHxPartPick", value: `${f.key}=${shown}`, size: "sm", inertOn: true, options: opts.map((o) => ({ value: `${f.key}=${o}`, label: cap(o) })) })}</div>`, errOf(field) ? fieldError(null, errOf(field) ?? "") : "")}
         <div style="${O_HELP}">${esc(f.description)}</div></div>`;
     }
     return `<div data-hx-setting="${attr(f.key)}">${textField({ id: `org-hx-set-${f.key}`, label: f.label, act: "orgHxPartSetting", arg: f.key, field: `orgHxPartSetting:${f.key}`, value, required: f.required, placeholder: f.placeholder ?? undefined, max: 300, disabled: dr.saving, enter: "orgHxPartSave", help: esc(f.description), error: errOf(field) })}</div>`;
@@ -996,8 +996,8 @@ export function appMetricsBlock(env: HostingEnvironmentDTO, dr: PartDraft, h: Ho
     </div>` : "";
   return `<div class="cnpy-org-field" data-hx-metrics="${attr(env.key)}" data-state="${m.configured ? (m.last_error ? "error" : "set") : "unset"}" style="margin-top:4px">
       <label for="org-hx-metrics" style="${O_LABEL}">App metrics token</label>
-      <div style="display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;margin-top:7px;font-size:12.5px;color:var(--fg-55)">${state}</div>
-      ${anchoredField(`<input id="org-hx-metrics" data-hx-metrics-input data-act="orgHxPartMetrics" data-field="orgHxPartMetrics" data-enter="orgHxPartSave" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${off ? " disabled" : ""}${err ? ' aria-invalid="true"' : ""} aria-describedby="org-hx-metrics-h${err ? " org-hx-metrics-e" : ""}" placeholder="${m.configured ? "Paste a new token to replace it" : "Optional: paste the token"}" class="cnpy-input" style="${O_FIELD};margin-top:7px;font-family:var(--code);font-size:12.5px;${err ? "border-color:var(--red);" : ""}" />`, err ? fieldError("org-hx-metrics-e", err) : "")}
+      <div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--fg-55)">${state}</div>
+      ${anchoredField(`<input id="org-hx-metrics" data-hx-metrics-input data-act="orgHxPartMetrics" data-field="orgHxPartMetrics" data-enter="orgHxPartSave" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${off ? " disabled" : ""}${err ? ' aria-invalid="true"' : ""} aria-describedby="org-hx-metrics-h${err ? " org-hx-metrics-e" : ""}" placeholder="${m.configured ? "Paste a new token to replace it" : "Optional: paste the token"}" class="cnpy-input" style="${O_FIELD};margin-top:8px;font-family:var(--code);font-size:13px;${err ? "border-color:var(--red);" : ""}" />`, err ? fieldError("org-hx-metrics-e", err) : "")}
       <div id="org-hx-metrics-h" style="${O_HELP}">Active users and product counters, read every hour from ${endpoint ?? `this environment's API URL, which ${esc(env.label)} does not have yet: set it in Environments`} with <code style="font-family:var(--code)">Authorization: Bearer</code> and this token. One token per environment: every part of ${esc(env.label)} shares it. Saved with the part, encrypted, and never shown again.</div>
       ${m.configured && m.last_error ? `<div data-org-lasterror style="${box("var(--red)")};margin-top:8px">${FAIL_ICON}<div style="min-width:0;overflow-wrap:anywhere"><strong style="font-weight:600;color:var(--fg)">Last error.</strong> ${esc(m.last_error)}</div></div>` : ""}
       ${testAnswer(test)}
@@ -1024,14 +1024,14 @@ export function connectModal(d: HostingSetupDTO, cd: ConnectDraft): string {
         <p id="org-hx-connect-d" style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55)">You leave Trov for ${esc(p.label)}, approve there, and come back to this page. No token to paste.</p>
         ${replacing ? `<div data-hx-replaces style="${box("var(--amber)")};margin-top:14px"><div style="min-width:0"><strong style="font-weight:600;color:var(--fg)">This replaces ${esc(held)}.</strong> The old one is ended${conn?.method === "token" ? " here" : ` and removed on ${esc(p.label)}`} once the new one is connected.</div></div>` : ""}
         <div style="margin-top:16px"><div style="${O_LABEL}">${esc(p.label)} will ask for</div>
-          <ul data-hx-grants style="margin:7px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg-70)">${m.grants.map((g) => `<li>${esc(g)}</li>`).join("")}</ul></div>
-        <div style="margin:12px 0 0;font-size:12.5px;line-height:1.6;color:var(--fg-55);overflow-wrap:anywhere">${howToHtml(m.how_to)}</div>
+          <ul data-hx-grants style="margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg-70)">${m.grants.map((g) => `<li>${esc(g)}</li>`).join("")}</ul></div>
+        <div style="margin:12px 0 0;font-size:13px;line-height:1.6;color:var(--fg-55);overflow-wrap:anywhere">${howToHtml(m.how_to)}</div>
         <p data-hx-sentto style="margin:10px 0 0;font-size:12px;color:var(--fg-40)">${esc(sentOnlyTo(p))}</p>
         ${cd.error ? `<div role="alert" style="${O_ERR};margin-top:12px">${esc(cd.error)}</div>` : ""}
         <div class="cnpy-cmodal-btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px">
           ${accentBtn(cd.busy ? `Opening ${p.label}…` : `Continue to ${p.label}`, "orgHxConnectGo", { disabled: cd.busy, busy: cd.busy, field: "orgHxConnectGo", extra: "height:36px" })}
           ${quietBtn("Cancel", "orgHxConnectClose", { disabled: cd.busy, extra: "height:36px" })}
-          ${token && !replacing ? `<button type="button" data-act="orgHxToken" data-arg="${attr(`set:${p.id}:`)}" data-field="orgHxConnectToken"${cd.busy ? " disabled" : ""} class="cnpy-mutelink" style="margin-left:auto;padding:0 2px;height:36px;font-size:12.5px;font-weight:500;color:var(--fg-55)">${esc(cap(token.label))} instead</button>` : ""}
+          ${token && !replacing ? `<button type="button" data-act="orgHxToken" data-arg="${attr(`set:${p.id}:`)}" data-field="orgHxConnectToken"${cd.busy ? " disabled" : ""} class="cnpy-mutelink" style="margin-left:auto;padding:0 2px;height:36px;font-size:13px;font-weight:500;color:var(--fg-55)">${esc(cap(token.label))} instead</button>` : ""}
         </div>
       </div>
     </div>
@@ -1068,7 +1068,7 @@ export function tokenModal(d: HostingSetupDTO, f: TokenForm): string {
   const formErr = f.error && (f.errorField === null || (f.errorField !== "secret" && !p.org_config_fields.some((c) => `config.${c.key}` === f.errorField))) ? f.error : null;
   const secretField = f.mode === "config" ? "" : `<div class="cnpy-org-field">
       <label for="org-hx-secret" style="${O_LABEL}">${esc(f.mode === "rotate" && !over ? `New ${word}` : cap(word))}</label>
-      ${anchoredField(`<input id="org-hx-secret" data-hx-secret-input data-act="orgHxTokenInput" data-field="orgHxTokenValue" data-enter="orgHxTokenSave" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${f.saving ? " disabled" : ""}${secretErr ? ' aria-invalid="true"' : ""} aria-describedby="org-hx-secret-h${secretErr ? " org-hx-secret-e" : ""}" placeholder="Paste it here" class="cnpy-input" style="${O_FIELD};margin-top:7px;font-family:var(--code);font-size:12.5px;${secretErr ? "border-color:var(--red);" : ""}" />`, secretErr ? fieldError("org-hx-secret-e", secretErr) : "")}
+      ${anchoredField(`<input id="org-hx-secret" data-hx-secret-input data-act="orgHxTokenInput" data-field="orgHxTokenValue" data-enter="orgHxTokenSave" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${f.saving ? " disabled" : ""}${secretErr ? ' aria-invalid="true"' : ""} aria-describedby="org-hx-secret-h${secretErr ? " org-hx-secret-e" : ""}" placeholder="Paste it here" class="cnpy-input" style="${O_FIELD};margin-top:8px;font-family:var(--code);font-size:13px;${secretErr ? "border-color:var(--red);" : ""}" />`, secretErr ? fieldError("org-hx-secret-e", secretErr) : "")}
       <div id="org-hx-secret-h" style="${O_HELP}">${over ? `It replaces the ${conn?.method === "install" ? "installed integration" : "OAuth connection"} the moment you save. ` : f.mode === "rotate" ? `It replaces the current value${conn?.hint_last4 ? ` (ends in ${esc(conn.hint_last4)})` : ""} the moment you save. ` : ""}Spaces around a pasted value are removed. It is encrypted before it is stored, and Trov never shows it again: only its last four characters. To change it, rotate it.</div>
     </div>`;
   const configFields = f.mode === "rotate" ? "" : p.org_config_fields.map((c) => {
@@ -1079,10 +1079,10 @@ export function tokenModal(d: HostingSetupDTO, f: TokenForm): string {
   const saveLabel = f.saving ? "Saving…" : f.mode === "config" ? "Save settings" : f.mode === "rotate" ? `Replace ${over ? "connection" : word}` : `Save ${word}`;
   const how = `<aside class="cnpy-org-how" aria-labelledby="org-hx-how">
       <div id="org-hx-how" style="${O_LABEL}">${f.mode === "config" ? "About these settings" : "Where to get it"}</div>
-      <div style="margin:8px 0 0;font-size:12.5px;line-height:1.6;color:var(--fg-70);overflow-wrap:anywhere">${howToHtml(m.how_to)}</div>
+      <div style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--fg-70);overflow-wrap:anywhere">${howToHtml(m.how_to)}</div>
       ${m.grants.length ? `<div style="${O_LABEL};margin-top:16px">What this ${esc(word)} can do</div>
-      <ul data-hx-grants style="margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--fg-70)">${m.grants.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
-      ${f.mode === "set" ? `<div style="font-size:12.5px">${methodsOff(p)}</div>` : ""}
+      <ul data-hx-grants style="margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg-70)">${m.grants.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
+      ${f.mode === "set" ? `<div style="font-size:13px">${methodsOff(p)}</div>` : ""}
     </aside>`;
   return `<div data-overlay="org-hx-token" class="cnpy-cmodal">
     <div data-act="orgHxTokenClose" class="cnpy-cmodal-back" aria-hidden="true"></div>

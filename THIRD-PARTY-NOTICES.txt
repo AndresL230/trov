@@ -97,8 +97,8 @@ wrangler@4.104.0  —  MIT OR Apache-2.0  (worker)
 xmlbuilder@10.1.1  —  MIT  (browser)
 zod@4.4.3  —  MIT  (worker)
 zod-to-json-schema@3.25.2  —  ISC  (worker)
-ArchivoNarrow (font)  —  OFL-1.1  (browser; also served at /fonts/)
 Geist (font)  —  OFL-1.1  (browser; also served at /fonts/)
+GeistMono (font)  —  OFL-1.1  (browser; also served at /fonts/)
 
 Lucide icons (several of Trov's inline SVG icons are Lucide's paths, or adapted from them)  —  ISC, with
   portions from Feather (MIT)  (browser)
@@ -3995,15 +3995,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-ArchivoNarrow — font
+Geist — font
 Licence: SIL Open Font License 1.1
 Included in: browser (web/src/fonts, and /fonts/ on trov.dev)
 
-Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow)
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
+https://openfontlicense.org
 
 
 -----------------------------------------------------------
@@ -4094,15 +4094,15 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ==============================================================================
-Geist — font
+GeistMono — font
 Licence: SIL Open Font License 1.1
 Included in: browser (web/src/fonts, and /fonts/ on trov.dev)
 
-Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git) GeistMono-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://openfontlicense.org
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------
@@ -4118,7 +4118,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
+fonts, including any derivative works, can be bundled, embedded,
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The

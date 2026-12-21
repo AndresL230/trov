@@ -25,7 +25,7 @@ import { CHECKOUT_TAX, PRICING, RENEWAL_TERMS, canPurchase, canPurchasePlan, for
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
 import { trovMark } from "@shared/mark";
 import { esc, attr } from "./ui";
-import { SITE_CONTACT, TROV_REPO, siteFooter, siteMark, skipLink } from "./site-chrome";
+import { SELF_HOSTING_PATH, SITE_CONTACT, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 import { SITE_ORIGIN } from "@shared/site-pages";
 
 export interface PricingProps {
@@ -41,6 +41,9 @@ export interface PricingProps {
   /** Questions asked before the pricing ones: the landing's about the product (site-questions.ts). The
    *  landing's whole list is also its FAQPage structured data (site-prerender.ts), so it shows them all. */
   lead?: readonly PricingQuestion[];
+  /** The line under the plans that says self-hosting is free (`selfHostNote`). Default: shown. The landing
+   *  turns it off: its "Run it yourself" block, just above the plans, has already said it. */
+  selfHost?: boolean;
 }
 
 const settled = (_key: string, extra = "") => `class="site-rv is-done${extra ? ` ${extra}` : ""}"`;
@@ -162,6 +165,13 @@ function sizedNote(defs: PlanDef[], pricing: Record<PlanId, PlanPricing>): strin
   return sized.length ? `<p class="site-plans-foot">${esc(sized.join(" and "))} limits are where an organization starts: each one can be set for the organization.</p>` : "";
 }
 
+/** Under the plans, one quiet line and never a fourth card: running Trov yourself is not a plan. What it says
+ *  is SELF_HOSTING.md's (free under AGPL-3.0, your own Cloudflare account, no plan limits, yours to operate). */
+export const SELF_HOST_NOTE = "Or run Trov yourself. Self-hosting is free under AGPL-3.0: it runs on your own Cloudflare account with no plan limits, and you operate it.";
+function selfHostNote(): string {
+  return offersSelfHosting() ? `<p class="site-plans-foot" data-selfhost-note>${SELF_HOST_NOTE} Read the <a href="${SELF_HOSTING_PATH}" style="color:var(--fg-70);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)">self-hosting guide</a>.</p>` : "";
+}
+
 /** What no plan withholds — a plan is a table of limits, never a feature switch. */
 export const EVERY_PLAN: readonly string[] = [
   "An MCP server and a Claude Code plugin for your agents",
@@ -204,7 +214,7 @@ export function pricingQuestions(all: PlanDef[], pricing: Record<PlanId, PlanPri
       ? { q: "Can we change plans?", a: `Yes.${free ? ` Anyone signed in can create a ${esc(free.name)} organization (one they own at a time), and its owner upgrades it to ${esc(paid.name)} from Org settings › General.` : ""} An owner manages seats, the card and invoices there too. If ${esc(paid.name)} is cancelled, the organization moves to ${free ? esc(free.name) : "a smaller plan"} when the paid period ends, and the answer above applies.` }
       : { q: "Can we change plans?", a: `Yes. Until paid plans are available, a plan is changed by us: write to <a href="${attr(mailHref("Changing our Trov plan"))}">${SITE_CONTACT}</a>. If the new plan is smaller than what the organization uses, the answer above applies.` },
     { q: "Is our data separate from other organizations?", a: "Yes. Everything in Trov belongs to one organization, and in Trov only its members and the agents they connect can read its content. The people who run Trov see an organization's name, members and usage, not its content, and step in only for support, security or legal reasons; the services Trov runs on process it for us (<a href=\"/privacy\">Privacy Policy</a>)." },
-    { q: "Can we read the source, or run Trov ourselves?", a: `Yes. Trov's source is <a href="${TROV_REPO}" target="_blank" rel="noopener">published on GitHub</a> under AGPL-3.0, and it runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy your own copy to your own Cloudflare account. A copy you run is yours to operate: there is no self-hosting guide, and no support for one. The plans on this page are for the hosted service.` },
+    { q: "Can we read the source, or run Trov ourselves?", a: `Yes. Trov's source is <a href="${TROV_REPO}" target="_blank" rel="noopener">published on GitHub</a> under AGPL-3.0, and it runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy your own copy to your own Cloudflare account. The <a href="${SELF_HOSTING_PATH}">self-hosting guide</a> has the steps. A copy you run is yours to operate: backups, the encryption key, upgrades and the admin list are yours to manage. The plans on this page are for the hosted service; on your own copy there are no plan limits and nothing to buy.` },
   );
   if (byTalk) qs.push({ q: `How does ${byTalk.name} work?`, a: `<a href="${attr(talkHref(byTalk))}">Talk to us about ${esc(byTalk.name)}</a>. Its ${list} are each set for your organization, and can be changed later.` });
   return qs;
@@ -269,6 +279,7 @@ export function pricingSection(p: PricingProps = {}): string {
       ${defs.map((def, i) => planCard(def, pricing[def.id], i, def.id === accent, signedIn, level + 1, i === defs.length - 1 && defs.length > 1 && !pricing[def.id].selfServe)).join("")}
     </div>
     ${sizedNote(defs, pricing)}
+    ${p.selfHost === false ? "" : selfHostNote()}
     ${accent === null ? `<div ${rv("pricing-note")}>${notAnnounced(signedIn)}</div>` : ""}
     <div ${rv("pricing-all", "site-price-block")}>${everyPlan(level + 1)}</div>
     <div ${rv("pricing-faq", "site-price-block")}>${questions(defs, pricing, level + 1, p.lead)}</div>
@@ -312,6 +323,7 @@ export function pricingMarkdown(p: Pick<PricingProps, "plans" | "pricing"> = {})
     `# Pricing\n\n${PRICING_TITLE} ${PRICING_LEDE}`,
     ...defs.map(plan),
     ...(note.length ? [`${note.join(" and ")} limits are where an organization starts: each one can be set for the organization.`] : []),
+    ...(offersSelfHosting() ? [`${SELF_HOST_NOTE} Read the [self-hosting guide](${SITE_ORIGIN}${SELF_HOSTING_PATH}).`] : []),
     `## In every plan\n\n${EVERY_PLAN.map((t) => `- ${t}`).join("\n")}`,
     `## Questions\n\n${pricingQuestions(defs, pricing).map((x) => `### ${answerMarkdown(x.q)}\n\n${answerMarkdown(x.a)}`).join("\n\n")}`,
     `Something this doesn't answer? Write to ${SITE_CONTACT}.`,
@@ -328,15 +340,16 @@ const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke
 export function pricingView(dark: boolean, p: Pick<PricingProps, "plans" | "pricing"> = {}): string {
   return `<div class="cnpy-site">
     ${skipLink()}
-    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
+    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
       <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
-        <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:9px;color:var(--fg);text-decoration:none">
+        <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:8px;color:var(--fg);text-decoration:none">
           ${siteMark(20)}
-          <span style="font-size:16.5px;font-weight:650;letter-spacing:-0.01em">Trov</span>
+          <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+          ${selfHostNavLink()}
           <button type="button" data-site-theme title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
-          <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
+          <a href="/" class="cnpy-accentbtn" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
         </div>
       </div>
     </nav>

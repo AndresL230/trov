@@ -11,6 +11,7 @@ import sidebarSrc from "../web/src/sidebar.ts?raw";
 import { STARTER_SPACES } from "../shared/docs-core";
 import { initialState, render } from "../web/src/render";
 import css from "../web/src/trov.css?raw";
+import selfHostingGuide from "../SELF_HOSTING.md?raw";
 import motionSrc from "../web/src/landing-motion.ts?raw";
 import mainSrc from "../web/src/main.ts?raw";
 import landingActionsSrc from "../web/src/landing-actions.ts?raw";
@@ -64,7 +65,7 @@ describe("landing — the facts it states", () => {
     expect(html).not.toContain("Only a signed-in person sees these buttons");
     // Whose data it is: the pricing Questions answer it, so Security does not.
     expect(html.match(/only its members and the agents they connect can read its content/g)?.length).toBe(1);
-    const security = html.slice(html.indexOf('id="site-security"'), html.indexOf('id="site-pricing"'));
+    const security = html.slice(html.indexOf('id="site-security"'), html.indexOf('id="site-selfhost"'));
     expect(security).not.toMatch(/its members|sign up|Sign-in with/i);
     expect(security.match(/class="site-check"/g)?.length).toBe(7);
     // No section restates its own heading, and no card its own title.
@@ -77,8 +78,40 @@ describe("landing — the facts it states", () => {
 
   it("keeps every section and its jump target", () => {
     const html = out();
-    for (const id of ["site-top", "site-how", "site-tour", "site-agents", "site-security", "site-pricing"]) expect(html).toContain(`id="${id}"`);
-    for (const h of ["Orient, work, record.", "Agents propose, people decide.", "One place for what the team knows.", "For agents", "Security, in plain terms"]) expect(html).toContain(h);
+    for (const id of ["site-top", "site-how", "site-tour", "site-agents", "site-security", "site-selfhost", "site-pricing"]) expect(html).toContain(`id="${id}"`);
+    for (const h of ["Orient, work, record.", "Agents propose, people decide.", "One place for what the team knows.", "For agents", "Security, in plain terms", "Run it yourself"]) expect(html).toContain(h);
+  });
+
+  it("Run it yourself: one plain block between Security and the plans, in SELF_HOSTING.md's words, linking the guide and the repository", () => {
+    const html = out();
+    const at = html.indexOf('<section id="site-selfhost" class="site-sec"');
+    expect(at).toBeGreaterThan(html.indexOf('id="site-security"'));
+    expect(at).toBeLessThan(html.indexOf('id="site-pricing"'));
+    const block = html.slice(at, html.indexOf('id="site-pricing"'));
+    const said = (t: string): boolean => selfHostingGuide.replace(/\s+/g, " ").includes(t);
+    expect(block).toContain('<h2 style="margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:600;letter-spacing:-0.025em">Run it yourself</h2>');
+    // what it runs on, that it is free, what the operator takes on: each a sentence the guide says
+    for (const fact of [
+      "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.",
+      "On your instance there are no plan limits and nothing to buy.",
+      "Mail, AI, sandboxes and the GitHub App are off until you configure them",
+      "setup takes about 15 minutes",
+    ]) {
+      expect(block, fact).toContain(fact);
+      expect(said(fact.replace(/^One Worker/, "one Worker")), fact).toBe(true);
+    }
+    for (const t of ["Your own Cloudflare account", "Free under AGPL-3.0", "You run it", "The keys, backups and upgrades are yours to manage."]) expect(block).toContain(t);
+    expect(block.match(/class="site-st site-card"/g)).toHaveLength(3);
+    expect(block).toContain('<a href="/docs/self-hosting" class="site-btn site-btn-outline">Read the self-hosting guide</a>');
+    expect(block).toMatch(/<a href="https:\/\/github\.com\/AndresL230\/trov" target="_blank" rel="noopener" class="site-btn site-btn-outline">[\s\S]*?Repository on GitHub<\/a>/);
+    // plain: no banner, no mockup, no state pill, no price, no promise of support, and no control inside another
+    expect(block).not.toMatch(/site-banner|site-stage|site-plan-badge|text-transform|\$\d|support/i);
+    expect(block).not.toMatch(/<(button|a)\b[^>]*>(?:(?!<\/\1>)[\s\S])*<(button|a)\b/);
+    // said once on the page: the plans' own self-hosting line is off here
+    expect(html.match(/three cron triggers/g)).toHaveLength(1);
+    expect(html).not.toContain("data-selfhost-note");
+    // the bar's link goes to the docs page, after the five sections
+    expect(html).toContain('<button data-act="siteJump" data-arg="pricing" class="site-navlink">Pricing</button>\n        <a href="/docs/self-hosting" class="site-navlink site-hide-sm" style="text-decoration:none">Self-host</a>');
   });
 });
 
@@ -206,7 +239,7 @@ describe("landing — a rerender replays nothing", () => {
     expect(html).toMatch(/Continue with GitHub<\/button>\s*<div class="site-signin-or" aria-hidden="true"><span><\/span>or<span><\/span><\/div>\s*<button data-act="signInGoogle"/);
     expect(rules).toContain(".site-signin-body > * { width:100%; max-width:280px; }");
     // A bannered card has no border (it showed as a pale frame round the banner): its edge is a ring in the shadow.
-    expect(rules).toMatch(/\.site-signin-card \{[^}]*border:0;[^}]*box-shadow:0 0 0 1px rgba\(20,22,60,\.07\),/);
+    expect(rules).toMatch(/\.site-signin-card \{[^}]*border:0;[^}]*box-shadow:0 0 0 1px var\(--border\),/);
     expect(rules).toMatch(/\.site-split \{[^}]*border:0;/);
     expect(rules).toContain(".cnpy-surface.cnpy-orgs-card { border:0; }");
     expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/);

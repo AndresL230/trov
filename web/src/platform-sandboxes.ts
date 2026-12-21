@@ -19,7 +19,7 @@ import { sparkline, tiles } from "./platform-usage";
 
 const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
-const QUIET = "font-size:11.5px;color:var(--fg-40)";
+const QUIET = "font-size:12px;color:var(--fg-40)";
 const TROV_COLOR = "var(--accent)";
 const OTHER_COLOR = "var(--border-strong)";
 
@@ -59,13 +59,13 @@ export function costBars(series: SandboxCostDay[]): string {
 }
 
 const head = (cols: string, labels: string[]): string =>
-  `<div class="plat-thead ${cols}" aria-hidden="true" style="padding:12px 20px 9px;border-bottom:1px solid var(--border)">${labels.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
+  `<div class="plat-thead ${cols}" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)">${labels.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
 const cell = (label: string, inner: string, cls = ""): string =>
   `<div class="plat-c${cls ? ` ${cls}` : ""}" style="min-width:0"><span class="plat-cl">${esc(label)}</span>${inner}</div>`;
 const num = (s: string, dim = false): string => `<span style="${NUM};font-size:13px;color:${dim ? "var(--fg-40)" : "var(--fg)"}">${esc(s)}</span>`;
 const quiet = (s: string): string => `<span style="font-size:12px;color:var(--fg-55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(s)}</span>`;
 const boxName = (name: string, id: string, extra = ""): string =>
-  `<span style="min-width:0;display:block"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>${extra}</span><span style="display:block;font-family:var(--code);font-size:11px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${attr(id)}">${esc(id)}</span></span>`;
+  `<span style="min-width:0;display:block"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>${extra}</span><span style="display:block;font-family:var(--code);font-size:11px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${attr(id)}">${esc(id)}</span></span>`;
 
 function runningRow(r: SandboxCostRunning): string {
   return `<div class="plat-row plat-sbx-run-grid" data-sbx-running="${attr(r.id)}" style="padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
@@ -81,7 +81,7 @@ function runningRow(r: SandboxCostRunning): string {
 
 function orgRow(o: SandboxCostOrg): string {
   return `<div class="plat-row plat-sbx-org-grid" data-sbx-org="${attr(o.slug)}" style="padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
-    <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:9px">${orgTile(o.name, 24, o.logo_url)}<span style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span><span style="display:block;font-family:var(--code);font-size:11.5px;color:var(--fg-40)">${esc(o.slug)}</span></span></div>
+    <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:8px">${orgTile(o.name, 24, o.logo_url)}<span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span><span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-40)">${esc(o.slug)}</span></span></div>
     ${cell("Cost", num(formatUsd(o.cost_usd)))}
     ${cell("Sandboxes", num(String(o.sandboxes), !o.sandboxes))}
     ${cell("Ran", num(formatRunTime(o.run_s), o.run_s === null))}
@@ -103,7 +103,7 @@ const section = (title: string, aside: string): string =>
   `<div class="cnpy-sechead"><h2 style="${O_HEAD};margin:0">${esc(title)}</h2>${aside ? `<span class="cnpy-sechead-a">${aside}</span>` : ""}</div>`;
 
 const dashed = (title: string, sub: string): string =>
-  `<div style="border:1px dashed var(--border-strong);border-radius:11px;padding:22px 24px;text-align:center"><div style="font-size:13.5px;font-weight:600;color:var(--fg-70)">${esc(title)}</div><div style="font-size:12.5px;color:var(--fg-40);margin-top:4px;line-height:1.5">${esc(sub)}</div></div>`;
+  `<div style="border:1px dashed var(--border-strong);border-radius:11px;padding:22px 24px;text-align:center"><div style="font-size:14px;font-weight:600;color:var(--fg-70)">${esc(title)}</div><div style="font-size:13px;color:var(--fg-40);margin-top:4px;line-height:1.5">${esc(sub)}</div></div>`;
 
 export const NEVER_SYNCED = "Trov reads Daytona's bill every hour. Nothing has been read yet: the sandbox runner needs its usage ops (redeploy trov-sandbox), and the first figures arrive at the next hour.";
 

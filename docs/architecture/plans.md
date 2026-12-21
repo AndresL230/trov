@@ -518,6 +518,12 @@ like `/terms`, linked from the footer — `web-ui.md` › The public pages, for 
   Get started and the embedded payment card; a live subscription's Cancel plan carries `CANCEL_TERMS` and the
   policy (`cancelTerms`). The pricing questions say the policy too. Nothing pre-ticked, no upsell, no
   confirmshaming: "Cancel plan", "Keep Pro by paying", "Upgrade to Pro" are the whole vocabulary.
+- **Self-hosting is a line, not a plan.** Under the cards and `sizedNote`, `selfHostNote` is one quiet
+  `.site-plans-foot` sentence (`SELF_HOST_NOTE`: free under AGPL-3.0, your own Cloudflare account, no plan limits,
+  you operate it) with a link to `/docs/self-hosting`; `/pricing.md` carries the same sentence. There is no
+  fourth card: the grid is three columns, and running Trov yourself is not something Trov sells. The landing
+  passes `selfHost: false`, since its Run it yourself block sits just above the plans (`web-ui.md` › The
+  signed-out site); someone's own instance never shows it (`offersSelfHosting`).
 - **No badge.** `PRICING.team.badge` is null: "Most teams start here" read as a statistic nobody could show. The
   accent action falls back to the plan on sale (`accentPlan`), so nothing on the page or its OG card moved.
 

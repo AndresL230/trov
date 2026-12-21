@@ -87,7 +87,7 @@ export function caretLine(text: string, caret: number): number {
  * browser actually lays the text out with.
  */
 export const COMMENT_BOX = {
-  fontSize: 13.5,
+  fontSize: 14,
   lineRatio: 1.6,
   padTop: 2,
   /** Bottom clearance for the Comment button parked in the box's corner. */
@@ -100,7 +100,7 @@ export const COMMENT_BOX = {
   gap: 4,
 } as const;
 
-/** One rendered line box: 13.5px × 1.6 = 21.6px. */
+/** One rendered line box: 14px × 1.6 = 22.4px. */
 export const COMMENT_LINE_HEIGHT = COMMENT_BOX.fontSize * COMMENT_BOX.lineRatio;
 
 export interface MentionPickerMetrics {

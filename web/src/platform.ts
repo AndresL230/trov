@@ -74,13 +74,13 @@ export const lastSuperadminSentence = (handle: string): string =>
   `@${handle} is the only superadmin, so they can't be removed. Grant someone else first, then remove them.`;
 
 // ── shared atoms ─────────────────────────────────────────────────────────────
-const QUIET = "font-size:11.5px;color:var(--fg-40)";
-const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
+const QUIET = "font-size:12px;color:var(--fg-40)";
+const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
 // A field's label: the same sentence-case label as Org settings' fields (org-ui.ts `O_LABEL`).
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
-const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
+const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 const OUTLINE = `${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)`;
-const ROW = "display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px";
+const ROW = "display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px";
 const FRAME = "width:100%;max-width:1180px;margin:0 auto;padding:18px clamp(20px,2.6 * var(--vw),46px) 100px;box-sizing:border-box";
 const PLUS = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>`;
 
@@ -103,7 +103,7 @@ const errorLine = (what: string): string =>
   `<div role="alert" style="font-size:13px;color:var(--fg-70);padding:10px 0">Couldn't load ${esc(what)}. <button type="button" data-act="platReload" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">Try again</button></div>`;
 const fieldError = (id: string, msg: string | undefined | null): string =>
   msg ? `<div id="${attr(id)}" role="alert" style="font-size:12px;line-height:1.45;color:var(--red);margin-top:6px">${esc(msg)}</div>` : "";
-const handleText = (h: string): string => `<span style="font-size:12.5px;font-weight:500;color:var(--fg-70)">@${esc(h)}</span>`;
+const handleText = (h: string): string => `<span style="font-size:13px;font-weight:500;color:var(--fg-70)">@${esc(h)}</span>`;
 const dateTitle = (iso: string | null): string => (iso ? ` title="${attr(new Date(iso).toLocaleString("en-US"))}"` : "");
 const shortDate = (iso: string): string => {
   const d = new Date(iso);
@@ -118,7 +118,7 @@ const roleBadge = (r: OrgRole): string => roleWord(r);
 /** The standing note: what a superadmin is, and is not. */
 export const NOT_A_MEMBER = "You are not a member of this organization. As superadmin you can manage it and see its sizes and counts, but you cannot open or read its content.";
 const infoNote = (text: string): string =>
-  `<div role="note" style="display:flex;align-items:flex-start;gap:9px;padding:11px 14px;border:1px solid var(--border);border-radius:9px;font-size:12.5px;line-height:1.5;color:var(--fg-55)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>${esc(text)}</span></div>`;
+  `<div role="note" style="display:flex;align-items:flex-start;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:9px;font-size:13px;line-height:1.5;color:var(--fg-55)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>${esc(text)}</span></div>`;
 
 /** The admin-kind switch + its one field, shared by the modal, "Add another owner" and "Grant an
  *  organization" (platform-access.ts — which passes its own `help`: a grantee is not made an owner). */
@@ -145,13 +145,13 @@ function orgRow(o: PlatformOrgRow): string {
     ? o.owners.map((w) => `<span style="white-space:nowrap">${esc(w.name ?? w.handle)} <span style="color:var(--fg-40)">@${esc(w.handle)}</span></span>`).join(`<span style="color:var(--fg-40)">, </span>`)
     : `<span style="color:var(--amber)">No owner yet${o.pending_invites ? " — invite pending" : ""}</span>`;
   const cell = (label: string, inner: string, cls = "") => `<div class="plat-c${cls ? ` ${cls}` : ""}" style="min-width:0"><span class="plat-cl">${label}</span>${inner}</div>`;
-  const n = (v: number) => `<span style="font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:500;color:${v ? "var(--fg-70)" : "var(--fg-40)"}">${v}</span>`;
+  const n = (v: number) => `<span style="font-variant-numeric:tabular-nums;font-size:13px;font-weight:500;color:${v ? "var(--fg-70)" : "var(--fg-40)"}">${v}</span>`;
   const sus = o.status === "suspended";
   return `<button type="button" data-act="platOpenOrg" data-arg="${attr(o.slug)}" class="plat-row plat-orgs-grid${sus ? " is-suspended" : ""}" aria-label="${attr(`${o.name}${sus ? ", suspended" : ""} — open`)}" style="width:100%;text-align:left;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
-    <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:10px">${orgTile(o.name, 28, o.logo_url)}<span style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:600;color:${sus ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span><span style="display:block;font-size:11.5px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="font-family:var(--code)">${esc(o.slug)}</span>${o.github_account ? ` &middot; <span data-plat-github title="Connected to GitHub through the Trov App on ${attr(o.github_account)}">GitHub App on ${esc(o.github_account)}</span>` : ""}</span></span></div>
+    <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:10px">${orgTile(o.name, 28, o.logo_url)}<span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;color:${sus ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span><span style="display:block;font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="font-family:var(--code)">${esc(o.slug)}</span>${o.github_account ? ` &middot; <span data-plat-github title="Connected to GitHub through the Trov App on ${attr(o.github_account)}">GitHub App on ${esc(o.github_account)}</span>` : ""}</span></span></div>
     ${cell("Status", orgStatus(o))}
-    ${cell("Plan", o.plan ? `<span style="display:block;font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap">${esc(PLANS[o.plan.plan].name)}</span><span title="Members and pending invitations, of the plan's seats; and whether the plan is paid for through Stripe or granted by Trov" style="display:block;font-size:11.5px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--fg-40);overflow-wrap:anywhere">${esc(seatsCell(o.plan))} ${o.plan.entitlements.seats === 1 || (o.plan.entitlements.seats === null && o.plan.seats_used === 1) ? "seat" : "seats"} &middot; ${esc(planSourceWord(o.plan))}</span>` : `<span style="font-size:12.5px;color:var(--fg-40)">&mdash;</span>`)}
-    ${cell("Owners", `<span style="display:block;font-size:12.5px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${owners}</span>`, "plat-c-wide")}
+    ${cell("Plan", o.plan ? `<span style="display:block;font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">${esc(PLANS[o.plan.plan].name)}</span><span title="Members and pending invitations, of the plan's seats; and whether the plan is paid for through Stripe or granted by Trov" style="display:block;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--fg-40);overflow-wrap:anywhere">${esc(seatsCell(o.plan))} ${o.plan.entitlements.seats === 1 || (o.plan.entitlements.seats === null && o.plan.seats_used === 1) ? "seat" : "seats"} &middot; ${esc(planSourceWord(o.plan))}</span>` : `<span style="font-size:13px;color:var(--fg-40)">&mdash;</span>`)}
+    ${cell("Owners", `<span style="display:block;font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${owners}</span>`, "plat-c-wide")}
     ${cell("Members", n(o.member_count))}
     ${cell("Invites", n(o.pending_invites))}
     ${cell("Created", `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap"${dateTitle(o.created_at)}>${esc(shortDate(o.created_at))}</span>`)}
@@ -159,7 +159,7 @@ function orgRow(o: PlatformOrgRow): string {
   </button>`;
 }
 
-const ADD_ORG = `<button type="button" data-act="platAddOpen" data-plat-add-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap">${PLUS}Add organization</button>`;
+const ADD_ORG = `<button type="button" data-act="platAddOpen" data-plat-add-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${PLUS}Add organization</button>`;
 
 export function orgsTab(p: Pick<PlatState, "orgs">): string {
   if (p.orgs.status === "error" && !p.orgs.data.length) return errorLine("organizations");
@@ -172,7 +172,7 @@ export function orgsTab(p: Pick<PlatState, "orgs">): string {
   const n = p.orgs.data.length;
   return `${tabLead(`<strong>${n}</strong> ${n === 1 ? "organization" : "organizations"}${suspended ? ` &middot; ${leadFlag(`${suspended} suspended`)}` : ""}${ownerless ? ` &middot; ${leadFlag(`${ownerless} with no owner yet`, "amber")}` : ""}. Select one to manage it.`, ADD_ORG)}
     <div${surface("overflow:hidden", { cls: "plat-table" })}>
-      <div class="plat-thead plat-orgs-grid" aria-hidden="true" style="padding:12px 20px 9px;border-bottom:1px solid var(--border)"><span>Organization</span><span>Status</span><span>Plan</span><span>Owners</span><span>Members</span><span>Invites</span><span>Created</span><span>Last activity</span></div>
+      <div class="plat-thead plat-orgs-grid" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)"><span>Organization</span><span>Status</span><span>Plan</span><span>Owners</span><span>Members</span><span>Invites</span><span>Created</span><span>Last activity</span></div>
       ${p.orgs.data.map(orgRow).join("")}
     </div>`;
 }
@@ -180,7 +180,7 @@ export function orgsTab(p: Pick<PlatState, "orgs">): string {
 // ── one organization ─────────────────────────────────────────────────────────
 function inviteRow(i: OrgInvite): string {
   return `<div style="${ROW};flex-wrap:wrap">
-    <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:13.5px;font-weight:500;color:var(--fg-70);overflow-wrap:anywhere">${esc(i.github_login ?? i.email ?? "")}</div><div style="${QUIET}">${i.github_login ? "GitHub login" : "Email"} · invited ${esc(relTime(i.created_at))} by @${esc(i.invited_by)}${i.email ? ` · ${i.mail_status === "sent" ? "email sent" : i.mail_status === "failed" ? "email not sent" : "no email sent"}` : ""}</div></div>
+    <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:14px;font-weight:500;color:var(--fg-70);overflow-wrap:anywhere">${esc(i.github_login ?? i.email ?? "")}</div><div style="${QUIET}">${i.github_login ? "GitHub login" : "Email"} · invited ${esc(relTime(i.created_at))} by @${esc(i.invited_by)}${i.email ? ` · ${i.mail_status === "sent" ? "email sent" : i.mail_status === "failed" ? "email not sent" : "no email sent"}` : ""}</div></div>
     ${roleBadge(i.role)}${kindMark("Pending", "waiting", 12, "Invited, not accepted yet.")}
   </div>`;
 }
@@ -190,8 +190,8 @@ export function auditList(rows: PlatformAuditRow[], showOrg: boolean): string {
     const detail = Object.entries(r.detail).filter(([, v]) => v !== null && v !== "" && typeof v !== "object").map(([k, v]) => `${k}: ${String(v)}`).join(" · ");
     return `<div class="plat-audit" style="padding:10px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
       <span style="font-family:var(--code);font-size:12px;color:var(--fg);white-space:nowrap">${esc(r.action)}</span>
-      <span style="min-width:0;font-size:12.5px;color:var(--fg-70);overflow-wrap:anywhere">${esc(r.target)}${detail ? ` <span style="color:var(--fg-40)">· ${esc(detail)}</span>` : ""}</span>
-      ${showOrg ? `<span class="plat-au-org" style="font-family:var(--code);font-size:11.5px;color:var(--fg-55);white-space:nowrap">${r.org ? esc(r.org) : `<span style="color:var(--fg-40)">platform</span>`}</span>` : ""}
+      <span style="min-width:0;font-size:13px;color:var(--fg-70);overflow-wrap:anywhere">${esc(r.target)}${detail ? ` <span style="color:var(--fg-40)">· ${esc(detail)}</span>` : ""}</span>
+      ${showOrg ? `<span class="plat-au-org" style="font-family:var(--code);font-size:12px;color:var(--fg-55);white-space:nowrap">${r.org ? esc(r.org) : `<span style="color:var(--fg-40)">platform</span>`}</span>` : ""}
       <span class="plat-au-actor" style="font-size:12px;color:var(--fg-55);white-space:nowrap">@${esc(r.actor)}</span>
       <span class="plat-au-time" style="font-size:12px;color:var(--fg-40);white-space:nowrap"${dateTitle(r.at)}>${esc(relTime(r.at))}</span>
     </div>`;
@@ -221,13 +221,13 @@ export function platformOrgView(p: PlatState): string {
   const head = `<div${surface("padding:18px 20px")}>
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
       <div style="min-width:0">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${orgTile(o.name, 32, o.logo_url, 8)}<h2 style="margin:0;font-size:19px;font-weight:600;letter-spacing:-0.01em;overflow-wrap:anywhere">${esc(o.name)}</h2>${orgStatus(o)}</div>
-        <div style="margin-top:4px;font-size:12.5px;color:var(--fg-55);line-height:1.5"><span style="font-family:var(--code);font-size:12px">${esc(o.slug)}</span> · <strong style="font-weight:600;color:var(--fg-70)">${d.members.length}</strong> ${d.members.length === 1 ? "member" : "members"}${owners === 0 ? ` · <span style="color:var(--amber);font-weight:500">no owner yet</span>` : ""}${pending.length ? ` · ${pending.length} pending ${pending.length === 1 ? "invite" : "invites"}` : ""} · created ${esc(shortDate(o.created_at))} by @${esc(o.created_by)}${o.last_activity_at ? ` · last activity ${esc(relTime(o.last_activity_at))}` : " · no activity yet"} · <span data-plat-github>${o.github_account ? `GitHub through the App on <strong style="font-weight:600;color:var(--fg-70)">${esc(o.github_account)}</strong>` : "GitHub not connected through the App"}</span></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${orgTile(o.name, 32, o.logo_url, 8)}<h2 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em;overflow-wrap:anywhere">${esc(o.name)}</h2>${orgStatus(o)}</div>
+        <div style="margin-top:4px;font-size:13px;color:var(--fg-55);line-height:1.5"><span style="font-family:var(--code);font-size:12px">${esc(o.slug)}</span> · <strong style="font-weight:600;color:var(--fg-70)">${d.members.length}</strong> ${d.members.length === 1 ? "member" : "members"}${owners === 0 ? ` · <span style="color:var(--amber);font-weight:500">no owner yet</span>` : ""}${pending.length ? ` · ${pending.length} pending ${pending.length === 1 ? "invite" : "invites"}` : ""} · created ${esc(shortDate(o.created_at))} by @${esc(o.created_by)}${o.last_activity_at ? ` · last activity ${esc(relTime(o.last_activity_at))}` : " · no activity yet"} · <span data-plat-github>${o.github_account ? `GitHub through the App on <strong style="font-weight:600;color:var(--fg-70)">${esc(o.github_account)}</strong>` : "GitHub not connected through the App"}</span></div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${action}${del}</div>
     </div>
-    ${p.orgDelete.preview.status === "error" && !p.orgDelete.open ? `<div role="alert" style="margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--red)">${esc(p.orgDelete.error ?? "Trov couldn't check what deleting it involves. Try again.")}</div>` : ""}
-    ${sus ? `<div role="status" style="margin-top:14px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 8%,transparent);border-radius:9px;font-size:12.5px;line-height:1.5;color:var(--fg-70)">Suspended${o.suspended_at ? ` ${esc(relTime(o.suspended_at))}` : ""}${o.suspended_by ? ` by @${esc(o.suspended_by)}` : ""}. Members can't open it and its MCP tokens and connected apps don't work. No data was deleted.</div>` : ""}
+    ${p.orgDelete.preview.status === "error" && !p.orgDelete.open ? `<div role="alert" style="margin-top:10px;font-size:13px;line-height:1.5;color:var(--red)">${esc(p.orgDelete.error ?? "Trov couldn't check what deleting it involves. Try again.")}</div>` : ""}
+    ${sus ? `<div role="status" style="margin-top:14px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 8%,transparent);border-radius:9px;font-size:13px;line-height:1.5;color:var(--fg-70)">Suspended${o.suspended_at ? ` ${esc(relTime(o.suspended_at))}` : ""}${o.suspended_by ? ` by @${esc(o.suspended_by)}` : ""}. Members can't open it and its MCP tokens and connected apps don't work. No data was deleted.</div>` : ""}
     <div role="note" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--fg-40)">${esc(NOT_A_MEMBER)}</div>
   </div>`;
 
@@ -239,7 +239,7 @@ export function platformOrgView(p: PlatState): string {
       ${adminField({ segId: "plat-owner-kind", kindAct: "platOwnerKind", valueAct: "platOwnerValue", field: "platOwnerValue", enter: "platOwnerSubmit", kind: w.kind, value: w.value, error: w.error, disabled: w.busy, inputId: "plat-owner-input" })}
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px">
         ${goBtn(w.busy ? "Adding…" : "Add owner", canAdd, "platOwnerSubmit", ";height:32px")}
-        ${w.done ? `<span role="status" style="font-size:12.5px;color:var(--fg-70)">${esc(assignmentSentence(w.done, true))}</span>` : ""}
+        ${w.done ? `<span role="status" style="font-size:13px;color:var(--fg-70)">${esc(assignmentSentence(w.done, true))}</span>` : ""}
       </div>
     </div>
   </div>` : "";
@@ -247,7 +247,7 @@ export function platformOrgView(p: PlatState): string {
 
   // People: members and the invitations still out, in ONE list.
   const memberRows = d.members.map((m) => `<div style="${ROW}">
-        <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name ?? m.handle)}</div><div style="display:flex;gap:8px;min-width:0;${QUIET}">${handleText(m.handle)}${m.title ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· ${esc(m.title)}</span>` : ""}</div></div>
+        <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name ?? m.handle)}</div><div style="display:flex;gap:8px;min-width:0;${QUIET}">${handleText(m.handle)}${m.title ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· ${esc(m.title)}</span>` : ""}</div></div>
         <span class="plat-hide-sm" style="${QUIET};white-space:nowrap"${dateTitle(m.joined_at)}>joined ${esc(relTime(m.joined_at))}</span>
         ${roleBadge(m.role)}
       </div>`).join("");
@@ -274,7 +274,7 @@ export function adminsTab(p: PlatState, me: string | null): string {
   const list = p.admins.status === "error" && !p.admins.data.length ? errorLine("the superadmins")
     : p.admins.status !== "ok" && !p.admins.data.length ? loadingLine("superadmins")
     : `<div${surface("overflow:hidden")}>${p.admins.data.map((a) => `<div style="${ROW}">
-        <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name ?? a.handle)}</div><div style="${QUIET};overflow-wrap:anywhere">${handleText(a.handle)} · granted ${esc(relTime(a.granted_at))} by @${esc(a.granted_by)}</div></div>
+        <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name ?? a.handle)}</div><div style="${QUIET};overflow-wrap:anywhere">${handleText(a.handle)} · granted ${esc(relTime(a.granted_at))} by @${esc(a.granted_by)}</div></div>
         ${me && a.handle.toLowerCase() === me.toLowerCase() ? YOU : ""}
         ${dangerLink("Remove", "platRevokeArm", { arg: a.handle, field: `platRevoke:${a.handle}`, label: `Remove @${a.handle} as superadmin` }).replace("<button ", `<button${p.revokeArm === a.handle ? " data-confirm-trigger" : ""} `)}
       </div>`).join("")}</div>`;
@@ -282,7 +282,7 @@ export function adminsTab(p: PlatState, me: string | null): string {
   return `${intro}
     ${sectionHead("Superadmins", "", true, p.admins.data.length)}
     ${list}
-    ${p.revokeError ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:10px">${esc(p.revokeError)}</div>` : ""}
+    ${p.revokeError ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:10px">${esc(p.revokeError)}</div>` : ""}
     <div${surface("padding:16px 20px;margin-top:12px")}>
       <label for="plat-grant" style="${FIELD_LABEL}">Grant superadmin to a person</label>
       <div class="plat-inline">
@@ -302,7 +302,7 @@ export function auditTab(p: Pick<PlatState, "audit" | "auditOrg" | "orgs">): str
     .concat(p.orgs.data.map((o) => `<option value="${attr(o.slug)}"${p.auditOrg === o.slug ? " selected" : ""}>${esc(o.name)} (${esc(o.slug)})</option>`)).join("");
   const n = p.audit.data.length;
   const head = tabLead(`${p.audit.status === "ok" ? `<strong>${n}${n >= 100 ? "+" : ""}</strong> ${n === 1 ? "entry" : "entries"}, newest first. ` : ""}Who changed an organization, a member, an invite, a superadmin, a limit or an integration secret.`,
-    `<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg-55);min-width:0"><span style="white-space:nowrap">Organization</span><select data-act="platAuditOrg" data-field="platAuditOrg" class="cnpy-select" style="max-width:240px;min-width:0;height:32px">${options}</select></label>`);
+    `<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-55);min-width:0"><span style="white-space:nowrap">Organization</span><select data-act="platAuditOrg" data-field="platAuditOrg" class="cnpy-select" style="max-width:240px;min-width:0;height:32px">${options}</select></label>`);
   const body = p.audit.status === "error" ? errorLine("the audit log")
     : p.audit.status !== "ok" && !p.audit.data.length ? loadingLine("the audit log")
     : p.audit.data.length ? auditList(p.audit.data, p.auditOrg === "")
@@ -362,8 +362,8 @@ export function addOrgModal(d: AddOrgDraft, dd: DropdownUi = initialDropdownUi()
   </div>`;
   if (d.done) {
     return shell(`<div id="plat-add-t" style="padding-right:32px;font-size:16px;font-weight:600;letter-spacing:-0.01em;overflow-wrap:anywhere">${esc(d.done.name)} was created</div>
-      <p id="plat-add-d" role="status" style="margin:8px 0 0;font-size:13.5px;line-height:1.55;color:var(--fg-70)">${esc(assignmentSentence(d.done.admin))}</p>
-      <p style="margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-55)">Its address is <span style="font-family:var(--code);font-size:12px">${esc(d.done.slug)}</span>. The owner invites the rest of the team and sets up its integrations.</p>
+      <p id="plat-add-d" role="status" style="margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--fg-70)">${esc(assignmentSentence(d.done.admin))}</p>
+      <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55)">Its address is <span style="font-family:var(--code);font-size:12px">${esc(d.done.slug)}</span>. The owner invites the rest of the team and sets up its integrations.</p>
       <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
         <button type="button" data-act="platOpenOrg" data-arg="${attr(d.done.slug)}" class="cnpy-outlinebtn" style="${OUTLINE}">Open organization</button>
         <button type="button" data-act="platAddClose" data-plat-focus class="cnpy-accentbtn" style="${BTN};background:var(--accent);color:var(--accent-fg)">Done</button>
@@ -393,7 +393,7 @@ export function addOrgModal(d: AddOrgDraft, dd: DropdownUi = initialDropdownUi()
       <legend style="${FIELD_LABEL};padding:0;margin-bottom:8px">Org admin</legend>
       ${adminField({ segId: "plat-add-kind", kindAct: "platAddKind", valueAct: "platAddAdmin", field: "platAddAdmin", enter: "platAddSubmit", kind: d.adminKind, value: d.adminValue, error: e.admin, disabled: d.busy, inputId: "plat-add-admin" })}
     </fieldset>
-    ${e.form ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:14px">${esc(e.form)}</div>` : ""}
+    ${e.form ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:14px">${esc(e.form)}</div>` : ""}
     <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
       <button type="button" data-act="platAddClose" class="cnpy-outlinebtn"${off} style="${OUTLINE}">Cancel</button>
       ${goBtn(d.busy ? "Creating…" : "Create organization", !d.busy, "platAddSubmit")}

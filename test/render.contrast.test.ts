@@ -2,10 +2,13 @@
  * WCAG AA contrast, computed from the tokens themselves (web/src/trov.css), in BOTH themes — so a retuned
  * token that drops a pair under AA fails here, not in an audit. docs/architecture/web-ui.md › Contrast.
  *
- *  - Text (1.4.3): 4.5:1 for every token used as text, on --bg and on --surface; a tone also on its own chip
- *    (the app's `tint` idiom: the tone at 12% over the ground) and --accent on --accent-soft; the ink of a
+ *  - Text (1.4.3): 4.5:1 for every token used as text, on --bg and on --surface, and on the two ends of the
+ *    surface scale, --bg-sunken (the sidebar, wells) and --bg-overlay (menus, dialogs); a tone also on its own chip
+ *    (the app's `tint` idiom: the tone at 12% over the ground) and --accent on --accent-soft (its picked
+ *    chip: on all four grounds, since a menu, a dialog and the sidebar draw it too); the ink of a
  *    filled control on its fill (--accent-fg on --accent, --red-fg on --red, --p-ink on every person color).
- *  - Non-text (1.4.11): 3:1 for a text field's edge (--border-input) and the focus ring (--focus).
+ *  - Non-text (1.4.11): 3:1 for a text field's edge (--border-input) and the focus ring (--focus), on the
+ *    same four grounds.
  *  - The brand banner: every white text on it at 4.5:1 at its two light points (the first gradient stop, top
  *    left; the highlight's peak over the middle stop, top right).
  * Alpha tokens are composited over the ground they sit on, as the browser does (sRGB).
@@ -58,6 +61,10 @@ const tint = (c: RGBA, pct: number, ground: RGB): RGB => over([c[0], c[1], c[2],
 const TEXT = ["fg", "fg-70", "fg-55", "fg-40", "accent", "green", "amber", "blue", "red", "purple"];
 const TONES = ["accent", "green", "amber", "blue", "red", "purple"];
 const PEOPLE = ["moss", "fern", "sky", "slate", "plum", "rose", "rust", "ochre", "clay", "stone"];
+/** The darkest and the lightest ground of each theme's surface scale (web-ui.md › Surfaces). */
+const SCALE_ENDS = ["bg-sunken", "bg-overlay"];
+const SURFACES = ["bg-sunken", "bg", "bg-raised", "bg-overlay", "bg-inset", "bg-inverse"];
+const FILLS = ["fill-hover", "fill-active", "fill-selected"];
 
 /** Every pair the app draws, with the ratio it must reach. */
 function pairs(theme: Theme): { pair: string; fg: RGBA; bg: RGB; min: number }[] {
@@ -71,6 +78,17 @@ function pairs(theme: Theme): { pair: string; fg: RGBA; bg: RGB; min: number }[]
   for (const [gn, g] of grounds) {
     for (const k of TEXT) out.push({ pair: `--${k} on --${gn}`, fg: c(k), bg: g, min: 4.5 });
     for (const k of TONES) out.push({ pair: `--${k} on its 12% chip over --${gn}`, fg: c(k), bg: tint(c(k), 12, g), min: 4.5 });
+    out.push({ pair: `--accent on --accent-soft over --${gn}`, fg: c("accent"), bg: over(c("accent-soft"), g), min: 4.5 });
+    for (const p of PEOPLE) out.push({ pair: `--p-${p} (a handle) on --${gn}`, fg: c(`p-${p}`), bg: g, min: 4.5 });
+    out.push({ pair: `--border-input on --${gn}`, fg: c("border-input"), bg: g, min: 3 });
+    out.push({ pair: `--focus on --${gn}`, fg: c("focus"), bg: g, min: 3 });
+  }
+  // The ends of the surface scale: text and handles at 4.5:1, the accent on its own soft fill (a picked chip
+  // in a menu or a dialog, the Imports count on the sidebar) at 4.5:1, a field's edge and the ring at 3:1.
+  // (The 12% tone chips are held on --bg and --surface only.)
+  for (const gn of SCALE_ENDS) {
+    const g = opaque(c(gn));
+    for (const k of TEXT) out.push({ pair: `--${k} on --${gn}`, fg: c(k), bg: g, min: 4.5 });
     out.push({ pair: `--accent on --accent-soft over --${gn}`, fg: c("accent"), bg: over(c("accent-soft"), g), min: 4.5 });
     for (const p of PEOPLE) out.push({ pair: `--p-${p} (a handle) on --${gn}`, fg: c(`p-${p}`), bg: g, min: 4.5 });
     out.push({ pair: `--border-input on --${gn}`, fg: c("border-input"), bg: g, min: 3 });
@@ -95,9 +113,26 @@ describe("contrast — every text and control token meets WCAG AA (web/src/trov.
   it("reads both themes' full token sets (the parser found what it checks)", () => {
     for (const theme of ["light", "dark"] as const) {
       const t = tokens(theme);
-      for (const k of [...TEXT, "bg", "surface", "accent-soft", "accent-fg", "red-fg", "border-input", "focus", "p-ink", ...PEOPLE.map((p) => `p-${p}`)]) {
+      for (const k of [...TEXT, ...SURFACES, ...FILLS, "hover", "bg", "surface", "accent-soft", "accent-fg", "red-fg", "border-input", "focus", "p-ink", ...PEOPLE.map((p) => `p-${p}`)]) {
         expect(t[k], `${theme} --${k}`).toMatch(/^(#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))$/);
       }
+    }
+  });
+
+  it("the surface scale steps one way and its three fills differ (hover < active; selected is the accent)", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const t = tokens(theme);
+      const l = (k: string) => lum(opaque(parse(t[k])));
+      // Light steps up to white, dark steps up from the sunken tone; light's raised and overlay are both white.
+      expect(l("bg-sunken"), `${theme} sunken < bg`).toBeLessThan(l("bg"));
+      expect(l("bg"), `${theme} bg < raised`).toBeLessThan(l("bg-raised"));
+      expect(l("bg-raised"), `${theme} raised <= overlay`).toBeLessThanOrEqual(l("bg-overlay"));
+      expect(t["bg-raised"], `${theme} --bg-raised is --surface`).toBe(t.surface);
+      expect(t["fill-hover"], `${theme} --fill-hover is --hover`).toBe(t.hover);
+      expect(t["fill-selected"], `${theme} --fill-selected is --accent-soft`).toBe(t["accent-soft"]);
+      expect(parse(t["fill-active"])[3], `${theme} active is a stronger fill than hover`).toBeGreaterThan(parse(t["fill-hover"])[3]);
+      // The inverse ground carries the other theme's ink: the page's own text colour must read on it reversed.
+      expect(ratio(parse(t.bg), opaque(parse(t["bg-inverse"]))), `${theme} --bg on --bg-inverse`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

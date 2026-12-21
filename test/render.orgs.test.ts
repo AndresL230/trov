@@ -159,7 +159,7 @@ describe("the org switcher — the sidebar's header", () => {
   it("CSS: the collapsed rail keeps the tile, the menu clears the rail and sits above the phone drawer, short windows tighten the rail", () => {
     expect(rules).toContain('[data-collapsed="1"] .cnpy-orgsw-b {');
     expect(rules).toContain('[data-collapsed="1"] .cnpy-orgmenu { top:56px; left:70px;');
-    expect(rules).toMatch(/\.cnpy-orgmenu-layer \{ position:fixed; inset:0; z-index:95; \}/);   // the drawer is z-index 90
+    expect(rules).toMatch(/\.cnpy-orgmenu-layer \{ position:fixed; inset:0; z-index:var\(--z-menu\); \}/);   // --z-menu (95) is over the drawer, --z-drawer (90)
     expect(rules).toContain("@media (max-height: 990px)");
     expect(rules).toContain("@media (max-height: 850px)");
     expect(rules).toMatch(/\.cnpy-orgmenu \.cnpy-menurow:focus-visible[^{]*\{ outline:2px solid/);
@@ -780,7 +780,7 @@ describe("Settings › MCP access — a connection is for one organization", () 
       expect(html).toContain('data-seg="grant-mode-1"');
       expect(html).toContain('data-act="grantMode" data-arg="1:repo"');
       expect(html).not.toContain('data-arg="1:manual"'); // the picked option is inert
-      expect(html).toContain(`data-grant-mode-says="manual" style="margin:0;font-size:12.5px;line-height:1.55;color:var(--fg-55)">${GRANT_MODE_SENTENCE.manual}</p>`);
+      expect(html).toContain(`data-grant-mode-says="manual" style="margin:0;font-size:13px;line-height:1.55;color:var(--fg-55)">${GRANT_MODE_SENTENCE.manual}</p>`);
       expect(html).toContain("only you can add one");
       expect(html).toContain('data-dd="grant-current-1"');
       expect(html).not.toContain("<select");

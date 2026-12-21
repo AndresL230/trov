@@ -41,15 +41,15 @@ export const HOLDS_EMPTY = {
   shared: "Nothing the organization shares is held.",
 } as const;
 
-const OUTLINE = "padding:5px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap";
+const OUTLINE = "padding:4px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap";
 const STEP = "width:24px;height:24px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);display:inline-grid;place-items:center;line-height:1";
 const CODE = "font-family:var(--code);font-size:.92em";
 
 const notice = (text: string): string => `<div style="text-align:center;padding:60px;color:var(--fg-40);font-size:13px">${esc(text)}</div>`;
 const sectionHead = (label: string, count: number, top = false): string =>
-  `<div style="${top ? "" : "margin-top:36px"}"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px"><h2 style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg-55);white-space:nowrap;margin:0">${esc(label)}</h2><div style="font-family:var(--label);font-size:10.5px;font-weight:600;color:var(--fg-40);white-space:nowrap">${count}</div></div></div>`;
+  `<div style="${top ? "" : "margin-top:36px"}"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px"><h2 style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg-55);white-space:nowrap;margin:0">${esc(label)}</h2><div style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);white-space:nowrap">${count}</div></div></div>`;
 const emptyLine = (text: string): string =>
-  `<div data-holds-empty style="text-align:center;padding:24px 28px;color:var(--fg-40);font-size:12.5px;line-height:1.55;max-width:560px;margin:0 auto">${esc(text)}</div>`;
+  `<div data-holds-empty style="text-align:center;padding:24px 28px;color:var(--fg-40);font-size:13px;line-height:1.55;max-width:560px;margin:0 auto">${esc(text)}</div>`;
 
 /** `in 7 min`, `in under a minute`, `in 1 h 5 min` — how long a lease still runs. */
 export function holdEndsIn(expiresAt: string, now: number): string {
@@ -79,8 +79,8 @@ function holdRow(h: HoldView, p: HoldsProps): string {
     ? `<button type="button" data-act="holdRelease" data-arg="${attr(h.id)}"${p.busy ? " disabled" : ""} style="${OUTLINE}" aria-label="${attr(`${waiting ? "Stop waiting for" : "Release"} ${h.resource}`)}">${waiting ? "Stop waiting" : "Release"}</button>`
     : "";
   return `<div class="cnpy-trow" data-hold-row="${attr(h.id)}" data-hold-state="${h.state}" style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 116px;gap:14px;align-items:center;padding:10px 16px;border-top:1px solid var(--border)">
-      <div style="min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${who}</div>
-      <div style="min-width:0"><div style="font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${what}</div><div style="font-size:11.5px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${when}</div></div>
+      <div style="min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${who}</div>
+      <div style="min-width:0"><div style="font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${what}</div><div style="font-size:12px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${when}</div></div>
       <div style="display:flex;justify-content:flex-end">${release}</div>
     </div>`;
 }
@@ -100,10 +100,10 @@ function resourceCard(r: HoldResourceView, p: HoldsProps): string {
   const others = r.waiting - r.mine_waiting.length;
   const waitingWords = r.waiting ? `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">${r.waiting} waiting</span>` : "";
   const free = r.holds.length === 0
-    ? `<div style="padding:10px 16px;border-top:1px solid var(--border);font-size:12.5px;color:var(--fg-40)">Free${others > 0 ? ` — ${others} ${others === 1 ? "session is" : "sessions are"} about to be told` : ""}</div>`
+    ? `<div style="padding:10px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-40)">Free${others > 0 ? ` — ${others} ${others === 1 ? "session is" : "sessions are"} about to be told` : ""}</div>`
     : "";
   return `<div${surface("overflow:hidden;margin-top:10px")} data-hold-resource="${attr(r.resource)}" data-hold-scope="${r.scope}">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px">
         <div style="min-width:0;display:flex;align-items:baseline;gap:10px"><span style="font-family:var(--code);font-size:13px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.resource)}</span>${waitingWords}</div>
         ${capacityControl(r, p)}
       </div>
@@ -125,7 +125,7 @@ function agentsSwitch(p: HoldsProps): string {
 }
 
 export function holdsView(p: HoldsProps): string {
-  const intro = `<div data-holds-intro style="font-size:12.5px;color:var(--fg-55);margin:6px auto 28px;max-width:620px;line-height:1.55;text-align:center">${esc(HOLDS_LEAD)}</div>`;
+  const intro = `<div data-holds-intro style="font-size:13px;color:var(--fg-55);margin:6px auto 28px;max-width:620px;line-height:1.55;text-align:center">${esc(HOLDS_LEAD)}</div>`;
   let body: string;
   if (!p.board && (p.status === "idle" || p.status === "loading")) {
     const block = (top: boolean) => `<div style="${top ? "" : "margin-top:36px;"}padding:0 2px">${skLine(120, 11, 1.5)}</div><div${surface("margin-top:10px;padding:14px 16px")}>${skLine("46%", 13, 1.5)}<div style="margin-top:10px">${skLine("72%", 12, 1.5)}</div></div>`;

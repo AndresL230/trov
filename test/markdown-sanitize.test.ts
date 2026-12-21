@@ -150,8 +150,8 @@ describe("what the renderer writes BEFORE sanitizing survives the config (doc-pa
   });
 
   it("the Archived mark's inline style does not survive, so the stylesheet restates its look", () => {
-    expect(out).toMatch(/<span class="cnpy-doclink-arch">[^<]*<span data-mtip="[^"]*" style="display:inline-flex;align-items:center;gap:5px;font-size:11\.5px;color:var\(--fg-70\);white-space:nowrap"><svg [^>]*style="flex:none;display:block;color:var\(--fg-40\)"/);
-    expect(cssSrc).toContain(".cnpy-doclink-arch > span { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--fg-70); white-space:nowrap; }");
+    expect(out).toMatch(/<span class="cnpy-doclink-arch">[^<]*<span data-mtip="[^"]*" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var\(--fg-70\);white-space:nowrap"><svg [^>]*style="flex:none;display:block;color:var\(--fg-40\)"/);
+    expect(cssSrc).toContain(".cnpy-doclink-arch > span { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--fg-70); white-space:nowrap; }");
     expect(cssSrc).toContain(".cnpy-doclink-arch > span > svg { flex:none; display:block; color:var(--fg-40); }");
   });
 });

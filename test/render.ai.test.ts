@@ -328,9 +328,9 @@ describe("My Work › Your brief", () => {
 // ── Repo › Summary › State ──────────────────────────────────────────────────
 
 describe("Repo › Summary › State", () => {
-  it("ready: an 18px headline, a strip of counts, three lanes of item cards with source chips, 'from 6 events', Wrong?", () => {
+  it("ready: a 20px headline, a strip of counts, three lanes of item cards with source chips, 'from 6 events', Wrong?", () => {
     const h = repoStateSection(repoStateFixture("ready", NOW), rp());
-    expect(h).toContain("font-size:18px");
+    expect(h).toContain("font-size:20px");
     expect(text(h)).toContain("Release 0.30 is live; hosting screens are the open front, and main is green.");
     expect(text(h)).toContain("Written by Trov from 6 events, 2h ago");
     const cols = ["shipped", "inFlight", "attention"].map((k) => h.slice(h.indexOf(`data-ai-col="${k}"`)));

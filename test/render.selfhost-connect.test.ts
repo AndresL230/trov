@@ -97,6 +97,15 @@ describe("a self-hosted build's public docs", () => {
     expect(connect).toContain("The Trov plugin connects to the hosted service, so it does not reach this instance.");
     expect(connect).toContain("claude mcp add --transport http --scope user trov");
   });
+  it("Self-hosting: the same text as trov.dev's, which names no plan, price or address of the hosted service", () => {
+    const hosted = docs("docs-self-hosting");
+    setInstanceConfig(SELF);
+    const own = docs("docs-self-hosting");
+    expect(own).toBe(hosted);
+    expect(own).not.toMatch(/trov\.dev\/|hello@trov\.dev|\/pricing|\bPro\b|\bEnterprise\b|per seat/);
+    expect(llmsTxt()).toContain("/docs/self-hosting.md");
+    expect(markdownPages().map((p) => p.page.key)).toContain("docs-self-hosting");
+  });
   it("Concepts and the MCP reference: no billing, and the instance's own hints", () => {
     setInstanceConfig(SELF);
     expect(docs("docs-concepts")).not.toMatch(/billing/);

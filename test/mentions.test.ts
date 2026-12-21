@@ -203,14 +203,14 @@ describe("caretLine", () => {
 });
 
 describe("mentionPickerTop", () => {
-  // The geometry the comment textarea is built from: 13.5px × 1.6 = 21.6px a
+  // The geometry the comment textarea is built from: 14px × 1.6 = 22.4px a
   // line, off a 2px top padding, with 4px of gap under the line being typed.
   it("hangs one line-height under the caret's line", () => {
-    expect(COMMENT_LINE_HEIGHT).toBeCloseTo(21.6, 5);
-    expect(mentionPickerTop(0)).toBe(27.6);
-    expect(mentionPickerTop(1)).toBe(49.2);
-    expect(mentionPickerTop(2)).toBe(70.8);
-    expect(mentionPickerTop(3)).toBe(92.4);
+    expect(COMMENT_LINE_HEIGHT).toBeCloseTo(22.4, 5);
+    expect(mentionPickerTop(0)).toBe(28.4);
+    expect(mentionPickerTop(1)).toBe(50.8);
+    expect(mentionPickerTop(2)).toBe(73.2);
+    expect(mentionPickerTop(3)).toBe(95.6);
   });
 
   it("steps by exactly one line height", () => {
@@ -227,7 +227,7 @@ describe("mentionPickerTop", () => {
   });
 
   it("takes the cap from the box's ACTUAL height (the grip can have grown it)", () => {
-    expect(mentionPickerTop(9, { height: 300 })).toBe(222);        // still under the line
+    expect(mentionPickerTop(9, { height: 300 })).toBe(230);        // still under the line
     expect(mentionPickerTop(40, { height: 300 })).toBe(304);       // capped at 300 + gap
     expect(mentionPickerTop(2, { height: 60 })).toBe(64);          // a shrunk box caps sooner
   });

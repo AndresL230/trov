@@ -41,7 +41,7 @@ import { trovMark } from "@shared/mark";
 import type { MyOrg } from "@shared/orgs";
 import { sidebarView } from "./sidebar";
 import { orgSwitcherButton } from "./org-switcher";
-import { TROV_REPO, siteFooter, siteMark as mark, skipLink } from "./site-chrome";
+import { SELF_HOSTING_PATH, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark as mark, skipLink } from "./site-chrome";
 import { pricingSection } from "./pricing";
 import { segmented } from "./segmented";
 import { PLANS, seatsPhrase } from "@shared/plans";
@@ -66,6 +66,9 @@ import { signInProviders } from "./instance";
 //   • agents propose, people decide ...... the authority card (the rule); Security lists every
 //                                          person-only verdict; a tour row does not restate it
 //   • whose data it is, where the source is  the pricing Questions (pricing.ts), not Security
+//   • running Trov yourself .............. the "Run it yourself" block (`selfHost`), just above the plans; so the
+//                                          plans' own self-hosting line is off here, and the Questions' answer
+//                                          keeps one sentence and a link to the guide
 //   • the install commands and the three connect steps  the plugin card (mcp-connect.ts)
 //   • a feature's detail ................. its dialog (TOUR_FACTS); the row keeps one paragraph
 //
@@ -95,10 +98,10 @@ const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke
 const check = (size: number, start: number, extra = "") => `<svg class="site-check" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" style="flex:none;${at(start)}${extra}"><path d="M20 6 9 17l-5-5"></path></svg>`;
 
 // ── shared pieces of the canvas's repeated markup ────────────────────────────
-const MONO_EYEBROW = "font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--accent)";
-const GROUP_LABEL = "font-family:var(--label);font-size:11.5px;font-weight:500;color:var(--fg-40)";
-const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:650;letter-spacing:-0.025em";
-const LEDE = "margin:14px 0 0;max-width:560px;font-size:15.5px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
+const MONO_EYEBROW = "font-family:var(--label);font-size:13px;font-weight:500;color:var(--accent)";
+const GROUP_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
+const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:600;letter-spacing:-0.025em";
+const LEDE = "margin:14px 0 0;max-width:560px;font-size:16px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
 const section = (top = 150) => `max-width:1120px;margin:0 auto;padding:${top}px 24px 0`;
 /** Every section of the page: a phone retunes its top padding and gutter by this class (trov.css). */
 const SEC = `class="site-sec"`;
@@ -107,7 +110,7 @@ const MOCK = "border:1px solid var(--border);border-radius:12px;box-shadow:var(-
 const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(100, "currentColor")}</span>`;
 
 function segTab(text: string, on: boolean, divider = false): string {
-  return `<span style="padding:3px 10px;${on ? "background:var(--hover);color:var(--fg)" : "color:var(--fg-55)"}${divider ? ";border-left:1px solid var(--border)" : ""}">${text}</span>`;
+  return `<span style="padding:3px 10px;${on ? "background:var(--fill-active);color:var(--fg)" : "color:var(--fg-55)"}${divider ? ";border-left:1px solid var(--border)" : ""}">${text}</span>`;
 }
 /** A section heading block (h2 + optional lede) that rises in on scroll. */
 function heading(key: string, title: string, lede = ""): string {
@@ -127,8 +130,8 @@ function tourRow(it: TourItem, flip: boolean): string {
   return `<div class="site-tour-row" style="display:flex;gap:56px;align-items:center;flex-wrap:wrap${flip ? ";flex-direction:row-reverse" : ""}">
     <div ${rv(`${it.key}-copy`, flip ? "rv-r" : "rv-l")} style="flex:1 1 320px;min-width:0">
       <div style="${MONO_EYEBROW}">${it.name}</div>
-      <h3 style="margin:10px 0 0;font-size:23px;font-weight:650;letter-spacing:-0.015em">${it.title}</h3>
-      <p class="site-tour-body" style="margin:12px 0 0;max-width:420px;font-size:14.5px;line-height:1.65;color:var(--fg-70);text-wrap:pretty">${it.body}</p>
+      <h3 style="margin:10px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.015em">${it.title}</h3>
+      <p class="site-tour-body" style="margin:12px 0 0;max-width:420px;font-size:14px;line-height:1.65;color:var(--fg-70);text-wrap:pretty">${it.body}</p>
       <button type="button" data-act="openFeature" data-arg="${it.key}:btn" aria-haspopup="dialog" class="site-explore" style="border-radius:8px">Explore ${it.name}${EXPAND}</button>
     </div>
     <div ${rv(`${it.key}-mock`, `${flip ? "rv-l is-flip" : "rv-r"} site-stage`)} style="flex:1.3 1 400px;min-width:0;${at(120)}"><div class="site-lift site-fxcard cnpy-hitbox" data-fx="${it.key}" style="${it.mockStyle}">${it.mock}<button type="button" data-act="openFeature" data-arg="${it.key}" class="cnpy-hit" tabindex="-1" aria-hidden="true"></button></div></div>
@@ -146,24 +149,25 @@ const GO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="
 // always emitted (the nav's structure never changes); trov.css shows it under 900px only.
 function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
   const link = ([arg, label]: readonly [string, string]) => `<button data-act="siteJump" data-arg="${arg}" class="site-navlink">${label}</button>`;
-  return `<nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
+  return `<nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
     <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
-      <button data-act="siteJump" data-arg="top" class="site-nav-home" style="display:flex;align-items:center;gap:9px;padding:0;color:var(--fg)">
+      <button data-act="siteJump" data-arg="top" class="site-nav-home" style="display:flex;align-items:center;gap:8px;padding:0;color:var(--fg)">
         ${mark(20)}
-        <span style="font-size:16.5px;font-weight:650;letter-spacing:-0.01em">Trov</span>
+        <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
       </button>
       <div class="site-hide-sm" style="display:flex;gap:4px;margin-left:8px">
         ${SECTIONS.map(link).join("")}
+        ${selfHostNavLink()}
       </div>
       <div class="site-nav-r" style="margin-left:auto;display:flex;align-items:center;gap:10px">
         <a href="${TROV_REPO}" target="_blank" rel="noopener" title="GitHub" aria-label="Trov's source on GitHub" class="site-iconbtn site-nav-x">${GH_MARK(17)}</a>
         <button data-act="cycleTheme" title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn site-nav-x" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
         ${signedIn
-          ? `<button data-act="siteBack" class="cnpy-accentbtn site-nav-cta" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap">Back to the app</button>`
+          ? `<button data-act="siteBack" class="cnpy-accentbtn site-nav-cta" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Back to the app</button>`
           // Two ways in, said apart: a quiet Sign in for someone with an account, and the page's one accent
           // button for someone without (Get started, the hero's label), which opens the dialog on its plan choice.
           : `<button data-act="openSignIn" data-field="navSignIn" class="site-nav-signin site-nav-x" style="border-radius:8px">Sign in</button>
-        <button data-act="openSignIn" data-arg="signup" data-field="navStart" class="cnpy-accentbtn site-nav-cta" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap">Get started</button>`}
+        <button data-act="openSignIn" data-arg="signup" data-field="navStart" class="cnpy-accentbtn site-nav-cta" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Get started</button>`}
         <button type="button" data-act="openSiteMenu" data-field="siteMenuBtn" aria-haspopup="dialog" aria-expanded="${menuOpen}" aria-controls="site-menu" aria-label="Menu" class="site-iconbtn site-menubtn" style="border:1px solid var(--border)">${MENU}</button>
       </div>
     </div>
@@ -171,7 +175,8 @@ function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
 }
 
 // ── the menu (under 900px) ───────────────────────────────────────────────────
-// What the bar dropped, as a sheet: the five sections, the theme, GitHub, and the two ways in. ONE
+// What the bar dropped, as a sheet: the five sections and Self-host (a link to its docs page, as in the bar),
+// the theme, GitHub, and the two ways in. ONE
 // root-level `data-overlay`, so opening it, toggling the theme inside it and closing it patch the page in
 // place (morph.ts) — nothing behind is rebuilt, and no reveal replays. site-menu.ts owns its focus, its
 // keys (Esc, the Tab trap), the scroll lock and its exit; a section link closes it, then scrolls ONCE.
@@ -190,7 +195,7 @@ function menuSheet(dark: boolean, signedIn: boolean): string {
           <span id="site-menu-t" class="site-menu-t">Menu</span>
           <button type="button" data-act="closeSiteMenu" aria-label="Close menu" class="site-menu-x" style="border-radius:8px">${CLOSE}</button>
         </div>
-        <nav aria-label="Sections" class="site-menu-links">${SECTIONS.map(jump).join("")}</nav>
+        <nav aria-label="Sections" class="site-menu-links">${SECTIONS.map(jump).join("")}${offersSelfHosting() ? `<a href="${SELF_HOSTING_PATH}" class="site-menu-link" style="border-radius:10px;text-decoration:none"><span>Self-host</span>${GO}</a>` : ""}</nav>
         <div class="site-menu-tools">
           <button type="button" data-act="cycleTheme" data-field="menuTheme" class="site-menu-tool" style="border-radius:10px"><span>Theme</span><span class="site-menu-val">${dark ? "Dark" : "Light"}${dark ? MOON : SUN}</span></button>
           <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-menu-tool" style="border-radius:10px"><span>Source on GitHub</span><span class="site-menu-val">${GH_MARK(16)}</span></a>
@@ -423,7 +428,7 @@ function hero(signedIn: boolean): string {
       <div class="site-hero-win" style="display:flex;height:680px;overflow:hidden" aria-hidden="true" inert>
         <div class="site-hide-sm site-hero-side">${heroSidebar()}</div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:center;padding:13px 22px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600">Home</div>
+          <div style="display:flex;align-items:center;padding:12px 22px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600">Home</div>
           <div class="site-hm-view">${heroHome()}</div>
         </div>
       </div>
@@ -434,7 +439,7 @@ function hero(signedIn: boolean): string {
 // ── 2 · problem ──────────────────────────────────────────────────────────────
 function problem(): string {
   const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:26px 28px;${at(i * 110)}">
-      <div style="font-size:16px;font-weight:650;letter-spacing:-0.01em">${title}</div>
+      <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
       <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
     </div>`;
   return `<section ${SEC} style="max-width:1120px;margin:0 auto;padding:130px 24px 0">
@@ -466,7 +471,7 @@ function loop(): string {
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--fg-55)"><span>${meta}</span>${state}</div>
     </div>`;
   const orient = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
-      <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:11.5px;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>${search}</div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>${search}</div>
       ${hit("Rate limiting on the public API", "Doc · Engineering / API", "", true, searchEnd + 200)}
       ${hit("Retry budget for webhook callers", "Decision · ADR-0012", authorityMark("staged_pending", 11), false, searchEnd + 360)}
     </div>`;
@@ -477,9 +482,9 @@ function loop(): string {
   const tline = (text: string, color: string, start: number) => `<div class="site-st" style="color:${color};${at(start)}">${text}</div>`;
   const tdot = `<span style="width:8px;height:8px;border-radius:50%;background:rgba(237,233,226,0.25)"></span>`;
   const work = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--term);color:var(--term-fg)">
-      <div style="display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid rgba(237,233,226,0.11)">
+      <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(237,233,226,0.11)">
         ${tdot}${tdot}${tdot}
-        <span style="margin-left:6px;font-family:var(--label);font-size:10px;color:rgba(237,233,226,0.5)">claude</span>
+        <span style="margin-left:6px;font-family:var(--label);font-size:11px;color:rgba(237,233,226,0.5)">claude</span>
       </div>
       <div style="padding:12px 14px 14px;font-family:var(--code);font-size:11px;line-height:1.75">
         <div style="color:rgba(237,233,226,0.6)">${cmd}</div>
@@ -494,8 +499,8 @@ function loop(): string {
   const [rec, recEnd] = typed("> record this session", b + 550, 34);
   const done = (text: string, start: number) => `<div style="display:flex;align-items:center;gap:8px">${check(12, start)}<span class="site-st st-l" style="${at(start + 80)}">${text}</span></div>`;
   const record = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
-      <div style="padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:11.5px;color:var(--fg-55)">${rec}</div>
-      <div style="padding:11px 12px;display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--fg-70)">
+      <div style="padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)">${rec}</div>
+      <div style="padding:12px 12px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--fg-70)">
         ${done("2 feed entries posted", recEnd + 250)}${done("3 docs: 1 staged, 2 unchanged", recEnd + 500)}${done("1 decision drafted", recEnd + 750)}
       </div>
     </div>`;
@@ -521,12 +526,12 @@ function authority(): string {
       </div>
       <div class="site-split-body">
         <div class="site-st" style="display:flex;align-items:center;gap:12px;${at(260)}">
-          <span style="font-size:17px;font-weight:650">Deploy process</span>
+          <span style="font-size:16px;font-weight:600">Deploy process</span>
         </div>
-        <div class="site-st" style="margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--fg-55);${at(340)}">Waiting for a verdict since Tuesday.</div>
+        <div class="site-st" style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg-55);${at(340)}">Waiting for a verdict since Tuesday.</div>
         <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
-          <span class="site-st" style="border:1px solid var(--border-strong);color:var(--fg-70);font-size:14.5px;font-weight:600;padding:11px 26px;border-radius:10px;${at(450)}">Reject</span>
-          <span class="site-st site-ring" style="background:var(--accent);color:var(--accent-fg);font-size:14.5px;font-weight:600;padding:11px 30px;border-radius:10px;${at(560)}--ring:1100ms">Promote</span>
+          <span class="site-st" style="border:1px solid var(--border-strong);color:var(--fg-70);font-size:14px;font-weight:600;padding:12px 26px;border-radius:10px;${at(450)}">Reject</span>
+          <span class="site-st site-ring" style="background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;padding:12px 30px;border-radius:10px;${at(560)}--ring:1100ms">Promote</span>
         </div>
       </div>
     </div>
@@ -602,57 +607,57 @@ function tourItems(): TourItem[] {
       <div style="display:flex;min-height:262px">
         <div class="site-hide-sm" style="width:172px;flex:none;border-right:1px solid var(--border);padding:12px 8px">
           ${paneHead(12)}
-          ${paneRows(11.5).map((r, i) => st(i, r)).join("")}
+          ${paneRows(12).map((r, i) => st(i, r)).join("")}
         </div>
         <div style="flex:1;min-width:0;padding:14px 18px 16px">
-          ${st(2, docBanner(11.5), "site-st")}
-          ${st(4, `<div style="margin-top:12px;font-size:19px;font-weight:650;letter-spacing:-0.02em">Deploy process</div>`, "site-st")}
-          ${st(5, `<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border)">${docState(11.5)}${DOC_BUTTONS.history}</div>`, "site-st")}
-          ${st(7, `<div style="margin-top:12px;font-size:13.5px;font-weight:600">Migrations</div><div style="margin-top:4px;font-size:12px;line-height:1.65;color:var(--fg-70)">Merges to main deploy automatically. CI applies D1 migrations before the deploy step, so schema and code land together.</div>`, "site-st")}
+          ${st(2, docBanner(12), "site-st")}
+          ${st(4, `<div style="margin-top:12px;font-size:20px;font-weight:600;letter-spacing:-0.02em">Deploy process</div>`, "site-st")}
+          ${st(5, `<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border)">${docState(12)}${DOC_BUTTONS.history}</div>`, "site-st")}
+          ${st(7, `<div style="margin-top:12px;font-size:14px;font-weight:600">Migrations</div><div style="margin-top:4px;font-size:12px;line-height:1.65;color:var(--fg-70)">Merges to main deploy automatically. CI applies D1 migrations before the deploy step, so schema and code land together.</div>`, "site-st")}
         </div>
       </div>`;
 
-  const ref = (kind: string, id: string, i: number) => `<span class="site-st st-pop" style="border:1px solid var(--border);border-radius:5px;padding:2px 7px;${at(S + 450 + i * 90)}"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
+  const ref = (kind: string, id: string, i: number) => `<span class="site-st st-pop" style="border:1px solid var(--border);border-radius:5px;padding:2px 8px;${at(S + 450 + i * 90)}"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
   const feed = `
       <div class="site-st" style="border:1px solid var(--border);border-radius:10px;padding:14px 16px;${at(S)}">
-        <div style="display:flex;gap:11px">
+        <div style="display:flex;gap:12px">
           ${initials("LP")}
           <div style="min-width:0">
             <div style="font-size:13px;font-weight:600">Rate limiting shipped on the public API</div>
-            <div style="margin-top:3px;font-size:11.5px;line-height:1.55;color:var(--fg-70)">Token bucket per org, 429s carry Retry-After. Follows ADR-0012.</div>
-            <div style="margin-top:7px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">Leo Park${AGENT_TAG}· 1d ago</div>
-            <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;font-family:var(--label);font-size:10px">
+            <div style="margin-top:3px;font-size:12px;line-height:1.55;color:var(--fg-70)">Token bucket per org, 429s carry Retry-After. Follows ADR-0012.</div>
+            <div style="margin-top:8px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">Leo Park${AGENT_TAG}· 1d ago</div>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;font-family:var(--label);font-size:11px">
               ${ref("PR", "#142", 0)}${ref("commit", "3f2a9c1", 1)}${ref("issue", "#128", 2)}
             </div>
           </div>
         </div>
       </div>
       <div class="site-st" style="border:1px solid var(--border);border-radius:10px;padding:14px 16px;${at(S + 160)}">
-        <div style="display:flex;gap:11px">
+        <div style="display:flex;gap:12px">
           ${initials("SO")}
           <div style="min-width:0">
             <div style="font-size:13px;font-weight:600">Tickets move freely on the board</div>
-            <div style="margin-top:3px;font-size:11.5px;line-height:1.55;color:var(--fg-70)">Drag a ticket to any column. The order you leave it in is saved for everyone.</div>
-            <div style="margin-top:7px;font-size:11px;color:var(--fg-55)">Sam Ortiz · 3d ago</div>
+            <div style="margin-top:3px;font-size:12px;line-height:1.55;color:var(--fg-70)">Drag a ticket to any column. The order you leave it in is saved for everyone.</div>
+            <div style="margin-top:8px;font-size:11px;color:var(--fg-55)">Sam Ortiz · 3d ago</div>
           </div>
         </div>
       </div>`;
 
   const prio = (p: "High" | "Low") => `<span style="font-weight:${p === "High" ? "600;color:var(--fg)" : "500"}">${p}</span>`;
-  const nobody = `<span style="width:18px;height:18px;border-radius:50%;border:1px dashed var(--border-strong);display:grid;place-items:center;font-size:8px;font-weight:600;color:var(--fg-40);flex:none">–</span>`;
-  const card = (i: number, title: string, meta: string, who: string) => `<div class="site-st st-pop" style="border:1px solid var(--border);border-radius:8px;padding:8px 9px;background:var(--bg);${at(S + 250 + i * 110)}">
+  const nobody = `<span style="width:18px;height:18px;border-radius:50%;border:1px dashed var(--border-strong);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--fg-40);flex:none">–</span>`;
+  const card = (i: number, title: string, meta: string, who: string) => `<div class="site-st st-pop" style="border:1px solid var(--border);border-radius:8px;padding:8px 8px;background:var(--bg);${at(S + 250 + i * 110)}">
       <div style="font-size:11px;font-weight:600;line-height:1.35">${title}</div>
-      <div style="margin-top:7px;display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--fg-40)">${meta}<span style="margin-left:auto;display:flex">${who}</span></div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40)">${meta}<span style="margin-left:auto;display:flex">${who}</span></div>
     </div>`;
   // `hide`: the column a tablet drops ("sm", under 900px) and the one a phone drops as well ("ph", under 640px).
-  const column = (name: string, color: string, cards: string[], hide: "" | "sm" | "ph" = "") => `<div${hide ? ` class="site-hide-${hide}"` : ""} style="min-width:0;display:flex;flex-direction:column;gap:7px">
-      <div style="display:flex;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:10.5px;font-weight:500;color:var(--${color})">${name}<span style="margin-left:auto;color:var(--fg-40)">${cards.length}</span></div>
+  const column = (name: string, color: string, cards: string[], hide: "" | "sm" | "ph" = "") => `<div${hide ? ` class="site-hide-${hide}"` : ""} style="min-width:0;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:11px;font-weight:500;color:var(--${color})">${name}<span style="margin-left:auto;color:var(--fg-40)">${cards.length}</span></div>
       ${cards.join("")}
     </div>`;
   const tickets = `
       <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border)">
         <span style="font-size:12px;font-weight:600">Tickets</span>
-        <span style="margin-left:auto;display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;font-size:10.5px;font-weight:500">${segTab("Board", true)}${segTab("Table", false, true)}</span>
+        <span style="margin-left:auto;display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;font-size:11px;font-weight:500">${segTab("Board", true)}${segTab("Table", false, true)}</span>
       </div>
       <div class="site-tk-board" style="padding:14px 16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:10px;align-items:start">
         ${column("Triage", "blue", [card(0, "Email digest lands twice on Mondays", "#218", nobody), card(3, "Onboarding checklist is stale", `#230 · ${prio("Low")}`, initials("SO", 18, "7.5px"))])}
@@ -664,15 +669,15 @@ function tourItems(): TourItem[] {
   const lane = (i: number, label: string, left: number, width: number, pct: number, color: string, count: string) => `<div class="site-st st-l" style="position:relative;height:30px;${at(S + i * 150)}">
       <div style="position:absolute;left:${left}%;width:${width}%;top:3px;bottom:3px;border:1px solid color-mix(in srgb, var(--${color}) 50%, transparent);background:color-mix(in srgb, var(--${color}) 9%, transparent);border-radius:6px;overflow:hidden">
         <span class="site-bar" style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:color-mix(in srgb, var(--${color}) 26%, transparent);${at(S + 250 + i * 150)}"></span>
-        <span style="position:relative;display:flex;align-items:center;height:100%;padding:0 8px;gap:6px;font-size:10.5px;font-weight:600;white-space:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${label}</span><span style="margin-left:auto;font-family:var(--label);font-size:9.5px;font-weight:500;color:var(--fg-55)">${count}</span></span>
+        <span style="position:relative;display:flex;align-items:center;height:100%;padding:0 8px;gap:6px;font-size:11px;font-weight:600;white-space:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${label}</span><span style="margin-left:auto;font-family:var(--label);font-size:11px;font-weight:500;color:var(--fg-55)">${count}</span></span>
       </div>
     </div>`;
-  const month = (label: string, left: number) => `<span style="position:absolute;left:${left}%;top:0;font-family:var(--label);font-size:9.5px;color:var(--fg-40)">${label}</span>`;
-  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:16px;font-weight:650;color:var(--${c})">${n}</div><div style="margin-top:2px;font-family:var(--label);font-size:10px;font-weight:500;color:var(--fg-40)">${label}</div></div>`;
+  const month = (label: string, left: number) => `<span style="position:absolute;left:${left}%;top:0;font-family:var(--label);font-size:11px;color:var(--fg-40)">${label}</span>`;
+  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:16px;font-weight:600;color:var(--${c})">${n}</div><div style="margin-top:2px;font-family:var(--label);font-size:11px;font-weight:500;color:var(--fg-40)">${label}</div></div>`;
   const roadmap = `
       <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border)">
         <span style="font-size:12px;font-weight:600">Roadmap</span>
-        <span style="margin-left:auto;display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;font-size:10.5px;font-weight:500">${segTab("Narrative", false)}${segTab("Timeline", true, true)}</span>
+        <span style="margin-left:auto;display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;font-size:11px;font-weight:500">${segTab("Narrative", false)}${segTab("Timeline", true, true)}</span>
       </div>
       <div style="padding:16px 18px 20px">
         <div style="display:flex;gap:22px;padding-bottom:14px;border-bottom:1px solid var(--border)">${stat("2", "In progress")}${stat("1", "Upcoming")}${stat("Oct 2", "Next due")}</div>
@@ -685,12 +690,12 @@ function tourItems(): TourItem[] {
         </div>
       </div>`;
 
-  const tileHead = (title: string, sub: string) => `<div style="padding:11px 13px 9px"><div style="font-size:12px;font-weight:600">${title}</div><div style="margin-top:2px;font-size:10px;color:var(--fg-55)">${sub}</div></div>`;
-  const tRow = (i: number, title: string, meta: string) => `<div class="site-st st-l" style="padding:8px 13px;border-top:1px solid var(--border);${at(S + 200 + i * 120)}"><div style="font-size:11px;font-weight:600;line-height:1.35">${title}</div><div style="margin-top:3px;font-size:9.5px;color:var(--fg-55)">${meta}</div></div>`;
-  const rRow = (i: number, title: string, kind: string, btn: string) => `<div class="site-st st-l" style="display:flex;align-items:center;gap:8px;padding:8px 13px;border-top:1px solid var(--border);${at(S + 320 + i * 120)}"><div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;font-size:9.5px;color:var(--fg-55)">${kind}</div></div><span style="flex:none;background:var(--accent);color:var(--accent-fg);font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:5px">${btn}</span></div>`;
+  const tileHead = (title: string, sub: string) => `<div style="padding:12px 12px 8px"><div style="font-size:12px;font-weight:600">${title}</div><div style="margin-top:2px;font-size:11px;color:var(--fg-55)">${sub}</div></div>`;
+  const tRow = (i: number, title: string, meta: string) => `<div class="site-st st-l" style="padding:8px 12px;border-top:1px solid var(--border);${at(S + 200 + i * 120)}"><div style="font-size:11px;font-weight:600;line-height:1.35">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${meta}</div></div>`;
+  const rRow = (i: number, title: string, kind: string, btn: string) => `<div class="site-st st-l" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);${at(S + 320 + i * 120)}"><div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${kind}</div></div><span style="flex:none;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:600;padding:3px 8px;border-radius:5px">${btn}</span></div>`;
   const tileBox = "min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg)";
   const mywork = `
-      <div class="site-st" style="font-size:17px;font-weight:650;letter-spacing:-0.015em;${at(S)}">Good morning, Maya</div>
+      <div class="site-st" style="font-size:16px;font-weight:600;letter-spacing:-0.015em;${at(S)}">Good morning, Maya</div>
       <div class="site-st" style="margin-top:3px;font-size:11px;color:var(--fg-55);${at(S + 80)}">2 tickets open · 2 to review · 1 handoff waiting</div>
       <div style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px">
         <div style="${tileBox}">
@@ -706,20 +711,20 @@ function tourItems(): TourItem[] {
       </div>`;
 
   const hsec = (label: string, items: string[], start: number) => `<div style="margin-top:12px">
-        <div style="font-family:var(--label);font-size:10.5px;font-weight:500;color:var(--fg-40)">${label}</div>
-        ${items.map((t, i) => `<div class="site-st st-l" style="margin-top:5px;display:flex;gap:8px;font-size:11.5px;line-height:1.5;color:var(--fg-70);${at(start + i * 90)}"><span style="color:var(--fg-40)">·</span>${t}</div>`).join("")}
+        <div style="font-family:var(--label);font-size:11px;font-weight:500;color:var(--fg-40)">${label}</div>
+        ${items.map((t, i) => `<div class="site-st st-l" style="margin-top:4px;display:flex;gap:8px;font-size:12px;line-height:1.5;color:var(--fg-70);${at(start + i * 90)}"><span style="color:var(--fg-40)">·</span>${t}</div>`).join("")}
       </div>`;
   const handoffs = `
-      <div style="display:flex;align-items:center;gap:9px;padding:12px 16px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)">
         <span style="font-family:var(--label);font-size:11px;color:var(--fg-40)">#17</span>
-        <span style="font-size:12.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Retry-After is wired, the tests aren't</span>
+        <span style="font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Retry-After is wired, the tests aren't</span>
         <span class="site-swap" style="margin-left:auto;${at(S + 1500)}">${handoffMark("pending", 11)}${handoffMark("claimed", 11)}</span>
       </div>
       <div style="padding:12px 16px 16px">
-        <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">${initials("LP", 20, "8px")}Leo Park → Maya Chen<span style="font-family:var(--label);font-size:10px;color:var(--fg-40);margin-left:auto">feat/retry-after</span></div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">${initials("LP", 20, "8px")}Leo Park → Maya Chen<span style="font-family:var(--label);font-size:11px;color:var(--fg-40);margin-left:auto">feat/retry-after</span></div>
         ${hsec("Done", ["429s carry Retry-After from the bucket's reset time"], S + 150)}
         ${hsec("Next", ["Add limiter tests for the reset edge", "Note the header in the API doc"], S + 330)}
-        <div class="site-st" style="margin-top:14px;border-radius:8px;background:var(--term);color:var(--term-fg);padding:10px 12px;font-family:var(--code);font-size:10.5px;line-height:1.75;${at(S + 800)}">
+        <div class="site-st" style="margin-top:14px;border-radius:8px;background:var(--term);color:var(--term-fg);padding:10px 12px;font-family:var(--code);font-size:11px;line-height:1.75;${at(S + 800)}">
           <div style="color:var(--term-accent)">⏺ trov · load-context</div>
           <div style="color:rgba(237,233,226,0.85)">1 handoff waiting: #17 from @leo. Claim it?</div>
           <div class="site-st" style="color:rgba(237,233,226,0.6);${at(S + 1350)}">&gt; yes</div>
@@ -729,29 +734,29 @@ function tourItems(): TourItem[] {
   // Relay › Links: the arc diagram, still, over the open link between two of Maya's own sessions (landing-mocks.ts
   // draws both, from links.ts `linksHero` and `linkCard`). The dots never move; the copy reveals as the row does.
   const links = `
-      <div style="display:flex;align-items:center;gap:6px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600"><span style="color:var(--fg-40);font-weight:500">Relay ›</span> Links</div>
+      <div style="display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600"><span style="color:var(--fg-40);font-weight:500">Relay ›</span> Links</div>
       <div class="site-st" style="padding:8px 22px 0;${at(S + 100)}">${linksDiagram()}</div>
       <div class="site-st" style="padding:4px 16px 16px;${at(S + 450)}">${linkCardMock(LINK_CARDS[0])}</div>`;
 
-  const kindTag = (k: string) => `<span style="font-size:10.5px;color:var(--fg-55)">${artifactKindLabel(k)}</span>`;
-  const bars = (ws: number[]) => ws.map((w) => `<span style="display:block;height:5px;width:${w}%;border-radius:3px;background:var(--border-strong);margin-top:5px"></span>`).join("");
+  const kindTag = (k: string) => `<span style="font-size:11px;color:var(--fg-55)">${artifactKindLabel(k)}</span>`;
+  const bars = (ws: number[]) => ws.map((w) => `<span style="display:block;height:5px;width:${w}%;border-radius:3px;background:var(--border-strong);margin-top:4px"></span>`).join("");
   const artCard = (i: number, preview: string, title: string, kind: string, badge: string) => `<div class="site-st st-pop" style="border:1px solid var(--border);border-radius:9px;overflow:hidden;${at(S + 150 + i * 110)}">
       <div style="height:62px;padding:10px 12px;background:var(--hover)">${preview}</div>
-      <div style="padding:9px 12px 11px">
-        <div style="font-size:11.5px;font-weight:600;line-height:1.35">${title}</div>
+      <div style="padding:8px 12px 12px">
+        <div style="font-size:12px;font-weight:600;line-height:1.35">${title}</div>
         <div style="margin-top:6px;display:flex;align-items:center;gap:6px">${kindTag(kind)}<span style="margin-left:auto">${badge}</span></div>
       </div>
     </div>`;
-  const flow = `<div style="display:flex;align-items:center;gap:5px;height:100%">${["Cron", "Render", "Send"].map((t) => `<span style="font-size:8.5px;border:1px solid var(--border-strong);border-radius:4px;padding:3px 5px;background:var(--bg);color:var(--fg-55)">${t}</span>`).join(`<span style="color:var(--fg-40);font-size:9px">→</span>`)}</div>`;
+  const flow = `<div style="display:flex;align-items:center;gap:3px;height:100%">${["Cron", "Render", "Send"].map((t) => `<span style="font-size:11px;border:1px solid var(--border-strong);border-radius:4px;padding:2px 4px;background:var(--bg);color:var(--fg-55)">${t}</span>`).join(`<span style="color:var(--fg-40);font-size:11px">→</span>`)}</div>`;
   const artifacts = `
       <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border)">
         <span style="font-size:12px;font-weight:600">Artifacts</span>
-        <span style="margin-left:auto;font-family:var(--label);font-size:10px;color:var(--fg-40)">ticket #212 · 3 pages</span>
+        <span style="margin-left:auto;font-family:var(--label);font-size:11px;color:var(--fg-40)">ticket #212 · 3 pages</span>
       </div>
       <div class="site-art-grid" style="padding:14px 16px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px">
-        ${artCard(0, bars([70, 45, 88, 30]), "Rate limit headers: design", "html", `<span class="site-swap" style="${at(S + 1300)}">${artifactStatusMark("published", 10.5)}${artifactStatusMark("ratified", 10.5)}</span>`)}
-        ${artCard(1, flow, "Digest pipeline", "svg", artifactStatusMark("published", 10.5))}
-        ${artCard(2, bars([55, 80, 62]), "429 rates by org, last 7 days", "markdown", artifactStatusMark("draft", 10.5))}
+        ${artCard(0, bars([70, 45, 88, 30]), "Rate limit headers: design", "html", `<span class="site-swap" style="${at(S + 1300)}">${artifactStatusMark("published", 11)}${artifactStatusMark("ratified", 11)}</span>`)}
+        ${artCard(1, flow, "Digest pipeline", "svg", artifactStatusMark("published", 11))}
+        ${artCard(2, bars([55, 80, 62]), "429 rates by org, last 7 days", "markdown", artifactStatusMark("draft", 11))}
       </div>`;
 
   return [
@@ -827,7 +832,7 @@ function extras(): string {
       ${title}
       <p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--fg-70)">${body}</p>
     </div>`;
-  const t = (text: string) => `<div style="font-size:14.5px;font-weight:650">${text}</div>`;
+  const t = (text: string) => `<div style="font-size:14px;font-weight:600">${text}</div>`;
   const swatch = (bg: string, i: number) => `<span class="site-st st-pop" style="width:14px;height:14px;border-radius:50%;background:${bg};border:1px solid var(--border-strong);${at(780 + i * 80)}"></span>`;
   return `<section ${SEC} style="max-width:1120px;margin:0 auto;padding:130px 24px 0">
     <div ${rv("extras", "rv-static")} style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr));gap:16px">
@@ -839,7 +844,7 @@ function extras(): string {
       ${card(5, t("Repo dashboard"), "Each app and environment's deploys, CI, drift, and usage from captured data. Unknown reads as unknown, never zero.")}
       ${card(6, t("Any host"), "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
       ${card(7, t("Email digests"), "Daily or weekly, per section, so nobody has to poll the feed.")}
-      ${card(8,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14.5px;font-weight:650">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f6f6f7", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
+      ${card(8,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:600">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f8f6f2", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
     </div>
   </section>`;
 }
@@ -883,23 +888,23 @@ function agents(): string {
     <div class="site-agents-row">
       <div ${rv("agents-mcp", "site-agent-card")} style="border:1px solid var(--border);border-radius:13px;padding:26px 28px">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-          <span style="font-size:17px;font-weight:650">MCP server</span>
+          <span style="font-size:16px;font-weight:600">MCP server</span>
           <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${mcpToolCountPhrase(MCP_TOOL_NAMES)}</span>
-          <a href="${pagePath("docs-mcp-tools")}" class="site-agents-ref" style="margin-left:auto;font-size:12.5px;color:var(--fg-55)">Reference</a>
+          <a href="${pagePath("docs-mcp-tools")}" class="site-agents-ref" style="margin-left:auto;font-size:13px;color:var(--fg-55)">Reference</a>
         </div>
         <div style="margin-top:20px;display:flex;flex-direction:column;gap:16px">${tools}
         </div>
       </div>
       <div ${rv("agents-plugin", "site-agent-card")} style="display:flex;flex-direction:column;border:1px solid var(--border);border-radius:13px;padding:26px 28px;${at(120)}">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-          <span style="font-size:17px;font-weight:650">Claude Code plugin</span>
+          <span style="font-size:16px;font-weight:600">Claude Code plugin</span>
           <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${SKILLS.length} skills</span>
         </div>
         <div style="margin-top:12px">${skills}</div>
         <div style="margin-top:22px;padding-top:20px;border-top:1px solid var(--border)">
           <div style="${GROUP_LABEL};margin-bottom:12px">Connect in three steps</div>
           ${connectSteps("", "the connection shows up in Settings, under MCP access")}
-          <p class="site-agents-more" style="margin:14px 0 0;font-size:12.5px;line-height:1.6;color:var(--fg-55);text-wrap:pretty">${CONNECTION_NOTE} <a href="${pagePath("docs-connect")}">Other clients, step by step</a>.</p>
+          <p class="site-agents-more" style="margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--fg-55);text-wrap:pretty">${CONNECTION_NOTE} <a href="${pagePath("docs-connect")}">Other clients, step by step</a>.</p>
         </div>
         <div style="margin-top:auto;padding-top:18px"><button data-act="siteGuide" class="site-btn site-btn-outline">How Trov works, in the Guide</button></div>
       </div>
@@ -909,7 +914,7 @@ function agents(): string {
 
 // ── 8 · security ─────────────────────────────────────────────────────────────
 function security(): string {
-  const row = (i: number, text: string) => `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">${check(15, 200 + i * 130, "margin-top:3px;")}<span class="site-st st-l" style="font-size:14.5px;line-height:1.55;color:var(--fg-70);${at(260 + i * 130)}">${text}</span></div>`;
+  const row = (i: number, text: string) => `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">${check(15, 200 + i * 130, "margin-top:3px;")}<span class="site-st st-l" style="font-size:14px;line-height:1.55;color:var(--fg-70);${at(260 + i * 130)}">${text}</span></div>`;
   return `<section id="site-security" ${SEC} style="${section()}">
     ${heading("security-head", "Security, in plain terms")}
     <div ${rv("security", "rv-static")} style="margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr));gap:14px 40px;max-width:900px">
@@ -920,6 +925,31 @@ function security(): string {
       ${row(4, "Only a person can ratify a decision or an artifact, or publish a prompt.")}
       ${row(5, "Artifact pages run in a sandbox, cut off from your session.")}
       ${row(6, "GitHub webhooks are signature-verified.")}
+    </div>
+  </section>`;
+}
+
+// ── 9 · run it yourself ──────────────────────────────────────────────────────
+// Trov is open source and self-hosting shipped (SELF_HOSTING.md, the ONLY source of every fact here): what it
+// runs on, that it is free, what the operator takes on, and the two ways to read more. A plain section, in the
+// problem cards' own shape (no banner, no mockup: web-ui.md › The signed-out site). Someone's own instance
+// (instance.ts) does not advertise itself, so it draws nothing here.
+function selfHost(): string {
+  if (!offersSelfHosting()) return "";
+  const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:26px 28px;${at(i * 110)}">
+      <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
+      <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
+    </div>`;
+  return `<section id="site-selfhost" ${SEC} style="${section()}">
+    ${heading("selfhost-head", "Run it yourself", "Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of the same code. With a Cloudflare account ready, setup takes about 15 minutes.")}
+    <div ${rv("selfhost", "rv-static")} style="margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px">
+      ${card(0, "Your own Cloudflare account", "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.")}
+      ${card(1, "Free under AGPL-3.0", "On your instance there are no plan limits and nothing to buy. Cloudflare's Workers Paid plan is recommended.")}
+      ${card(2, "You run it", "The keys, backups and upgrades are yours to manage. Mail, AI, sandboxes and the GitHub App are off until you configure them.")}
+    </div>
+    <div ${rv("selfhost-links")} style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;${at(120)}">
+      <a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Read the self-hosting guide</a>
+      <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Repository on GitHub</a>
     </div>
   </section>`;
 }
@@ -990,8 +1020,8 @@ function signInDialog(mode: SignInMode = "signin", plan: SignUpPlan = "free"): s
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"></path></svg>
           </button>
           ${trovMark(30)}
-          <h2 id="signin-title" style="margin:14px 0 0;font-size:21px;font-weight:650;letter-spacing:-0.02em">${c.title}</h2>
-          <p style="margin:6px 0 0;max-width:270px;font-size:13.5px;line-height:1.55;color:var(--fg-55);text-wrap:balance">${choosing ? PLAN_LEDE : c.lede}</p>
+          <h2 id="signin-title" style="margin:14px 0 0;font-size:20px;font-weight:600;letter-spacing:-0.02em">${c.title}</h2>
+          <p style="margin:6px 0 0;max-width:270px;font-size:14px;line-height:1.55;color:var(--fg-55);text-wrap:balance">${choosing ? PLAN_LEDE : c.lede}</p>
         </div>
         <div class="site-signin-body">
           ${choosing ? planChoice(plan) : ""}
@@ -1038,7 +1068,8 @@ export function landingView(p: LandingProps): string {
     ${extras()}
     ${agents()}
     ${security()}
-    ${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions() })}
+    ${selfHost()}
+    ${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions(), selfHost: false })}
     </main>
     ${siteFooter("dialog")}
   </div>

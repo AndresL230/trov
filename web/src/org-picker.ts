@@ -122,10 +122,10 @@ function inviteRow(i: MyInvite, ui: Pick<OrgsUi, "inviteBusy">, compact: boolean
   const busy = ui.inviteBusy === i.id;
   const off = ui.inviteBusy !== null;
   const sent = i.github_login ? `to @${i.github_login}` : i.email ? `to ${i.email}` : "";
-  return `<li class="cnpy-orgs-inv" style="${compact ? "padding:9px 10px" : "padding:13px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px"}">
+  return `<li class="cnpy-orgs-inv" style="${compact ? "padding:8px 10px" : "padding:12px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px"}">
     ${orgTile(i.org.name, compact ? 24 : 28, i.org.logo_url)}
     <div style="flex:1 1 160px;min-width:0;line-height:1.35">
-      <div style="font-size:13.5px;font-weight:600;overflow-wrap:anywhere">${esc(i.org.name)}</div>
+      <div style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(i.org.name)}</div>
       <div style="font-size:12px;color:var(--fg-55);overflow-wrap:anywhere">${esc(inviteSentence(i))}${compact ? "" : ` &middot; sent ${esc(sent)} ${esc(relTime(i.created_at))}`}</div>
     </div>
     <div style="display:flex;gap:6px;flex:none">
@@ -204,9 +204,9 @@ export function orgMenu(p: OrgMenuProps): string {
 }
 
 // ── the create dialog ────────────────────────────────────────────────────────
-const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
-const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
+const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
+const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 
 /** "Create an organization": a name and its handle (the address). The person who creates it is its owner. */
 export function createOrgModal(d: CreateOrgDraft): string {
@@ -228,17 +228,17 @@ export function createOrgModal(d: CreateOrgDraft): string {
         <div style="margin-top:16px">
           <label for="orgs-create-name" style="${FIELD_LABEL}">Name</label>
           ${input("orgs-create-name", "orgsCreateName", d.name, e.name, `maxlength="${ORG_NAME_MAX}" placeholder="Acme Robotics"`)}
-          ${e.name ? "" : `<div id="orgs-create-name-h" style="font-size:11.5px;color:var(--fg-40);margin-top:6px;line-height:1.45">Your team or company. You can rename it later.</div>`}
+          ${e.name ? "" : `<div id="orgs-create-name-h" style="font-size:12px;color:var(--fg-40);margin-top:6px;line-height:1.45">Your team or company. You can rename it later.</div>`}
         </div>
         <div style="margin-top:14px">
           <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
             <label for="orgs-create-slug" style="${FIELD_LABEL}">Handle</label>
-            <span data-orgs-handle-check="${d.check}" aria-live="polite" style="font-size:11.5px;color:${d.check === "available" ? "var(--green)" : d.check === "taken" ? "var(--red)" : "var(--fg-40)"}">${d.check === "checking" ? "checking…" : d.check === "idle" ? "" : d.check}</span>
+            <span data-orgs-handle-check="${d.check}" aria-live="polite" style="font-size:12px;color:${d.check === "available" ? "var(--green)" : d.check === "taken" ? "var(--red)" : "var(--fg-40)"}">${d.check === "checking" ? "checking…" : d.check === "idle" ? "" : d.check}</span>
           </div>
           ${input("orgs-create-slug", "orgsCreateSlug", d.slug, e.slug, `maxlength="39" autocapitalize="off" placeholder="acme-robotics"`, ";font-family:var(--code);font-size:13px")}
-          ${e.slug ? "" : `<div id="orgs-create-slug-h" style="font-size:11.5px;color:var(--fg-40);margin-top:6px;line-height:1.45;overflow-wrap:anywhere">Unique across Trov: its links start with <span style="font-family:var(--code);font-size:11.5px;color:var(--fg-55)">/${esc(d.slug || "acme-robotics")}/</span>. Lowercase letters, digits and hyphens. It can't be changed later.</div>`}
+          ${e.slug ? "" : `<div id="orgs-create-slug-h" style="font-size:12px;color:var(--fg-40);margin-top:6px;line-height:1.45;overflow-wrap:anywhere">Unique across Trov: its links start with <span style="font-family:var(--code);font-size:12px;color:var(--fg-55)">/${esc(d.slug || "acme-robotics")}/</span>. Lowercase letters, digits and hyphens. It can't be changed later.</div>`}
         </div>
-        ${e.form ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:14px">${esc(e.form)}</div>` : ""}
+        ${e.form ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:14px">${esc(e.form)}</div>` : ""}
         <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
           <button type="button" data-act="orgsCreateClose" class="cnpy-outlinebtn"${off} style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">Cancel</button>
           <button type="button" data-act="orgsCreateSubmit"${d.busy ? ' disabled aria-busy="true"' : ' class="cnpy-accentbtn"'} style="${BTN};border:1px solid transparent;background:var(--accent);color:var(--accent-fg)">${d.busy ? "Creating…" : "Create organization"}</button>
@@ -297,7 +297,7 @@ export function orgPickerView(p: OrgPickerProps): string {
         ${orgTile(o.name, 32, o.logo_url)}
         <span style="flex:1;min-width:0;line-height:1.35">
           <span style="display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(o.name)}</span>
-          <span style="display:block;font-family:var(--code);font-size:11.5px;color:var(--fg-40);overflow-wrap:anywhere">/${esc(o.slug)}/</span>
+          <span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-40);overflow-wrap:anywhere">/${esc(o.slug)}/</span>
         </span>
         ${o.archived ? kindMark("Archived", "off", 12, "Read-only: everything in it is here to read, and nothing can be written.") : ""}
         ${roleWord(o.role)}
@@ -306,10 +306,10 @@ export function orgPickerView(p: OrgPickerProps): string {
     </li>`;
   const orgsBlock = orgs.length ? `${sectionHead("Your organizations", orgs.length)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${orgs.map(orgRow).join("")}</ul>` : "";
   const archivedBlock = archivedOrgs.length
-    ? `${sectionHead("Archived", archivedOrgs.length)}<div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin:-2px 0 8px">${esc(ARCHIVED_SECTION_LEAD)}</div><ul${surface("overflow:hidden;list-style:none;margin:0;padding:0", { cls: "cnpy-orgs-archived" })}>${archivedOrgs.map(orgRow).join("")}</ul>`
+    ? `${sectionHead("Archived", archivedOrgs.length)}<div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin:-2px 0 8px">${esc(ARCHIVED_SECTION_LEAD)}</div><ul${surface("overflow:hidden;list-style:none;margin:0;padding:0", { cls: "cnpy-orgs-archived" })}>${archivedOrgs.map(orgRow).join("")}</ul>`
     : "";
   const invitesBlock = invites.length ? `${sectionHead("Invitations", invites.length)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${invites.map((i) => inviteRow(i, p.ui, false)).join("")}</ul>
-      ${p.ui.inviteError ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:8px">${esc(p.ui.inviteError)}</div>` : ""}` : "";
+      ${p.ui.inviteError ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:8px">${esc(p.ui.inviteError)}</div>` : ""}` : "";
 
   const ids = p.me?.identities ?? [];
   const gh = ids.find((i) => i.provider === "github");
@@ -321,8 +321,8 @@ export function orgPickerView(p: OrgPickerProps): string {
   // only for someone with no organization to open; otherwise opening one is, and this is quiet.
   const optRow = (title: string, sub: string, action: string, attrs = "") => `<li class="cnpy-orgs-opt"${attrs}>
       <div style="flex:1 1 240px;min-width:0">
-        <div style="font-size:13.5px;font-weight:600">${title}</div>
-        <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:1px;overflow-wrap:anywhere">${sub}</div>
+        <div style="font-size:14px;font-weight:600">${title}</div>
+        <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:1px;overflow-wrap:anywhere">${sub}</div>
       </div>
       ${action}
     </li>`;
@@ -357,14 +357,14 @@ export function orgPickerView(p: OrgPickerProps): string {
     sample,
     p.orgs && nothing ? optRow(grants.length ? "Or wait for an invitation" : "Wait for an invitation", `If your team already uses Trov, ask one of its admins to invite ${esc(askFor)}. The invitation appears on this page the next time you open it.`, "") : "",
     p.superadmin ? optRow("Platform", "You are a superadmin: add an organization and name its admin, suspend one, and see usage. No membership needed.",
-      `<a href="${PLATFORM_HREF}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box">Open Platform</a>`, " data-orgs-platform") : "",
+      `<a href="${PLATFORM_HREF}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box">Open Platform</a>`, " data-orgs-platform") : "",
   ].filter(Boolean).join("");
   const own = grants.length + (free ? 1 : 0);
   const createBlock = options ? `${sectionHead(own ? (orgs.length || invites.length ? "Set up your own" : "Get started") : orgs.length || invites.length ? "More" : "Get started", own)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${options}</ul>` : "";
   const platformBlock = "";
 
-  const state = loading ? skeleton("orgs", "Loading your organizations&hellip;", skLine(210, 12.5, 1.5), "padding:4px 0 0")
-    : p.status === "error" && !p.orgs ? `<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-55);padding:4px 0 0">Couldn't load your invitations. Check your connection, then ${quietBtn("Try again", "orgsReload")}</div>` : "";
+  const state = loading ? skeleton("orgs", "Loading your organizations&hellip;", skLine(210, 13, 1.5), "padding:4px 0 0")
+    : p.status === "error" && !p.orgs ? `<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--fg-55);padding:4px 0 0">Couldn't load your invitations. Check your connection, then ${quietBtn("Try again", "orgsReload")}</div>` : "";
 
   // One card, sized to sit in the window without scrolling the page: the brand banner (the mark,
   // who is being welcomed, what Trov is), the things to do, and who is signed in.
@@ -376,9 +376,9 @@ export function orgPickerView(p: OrgPickerProps): string {
       <div${surface("overflow:hidden", { cls: "cnpy-orgs-card" })}>
         <header class="cnpy-orgs-banner">
           <span class="cnpy-orgs-art" aria-hidden="true">${trovMark(230, "currentColor")}</span>
-          <div style="position:relative;display:flex;align-items:center;gap:9px">${trovMark(20, "currentColor")}<span style="font-size:15px;font-weight:600;letter-spacing:-0.01em">Trov</span>${orgs.length === 0 ? `<span class="cnpy-onb-step" data-flow-step="2">Step 2 of 3</span>` : ""}</div>
-          <h1 style="position:relative;margin:22px 0 0;font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;overflow-wrap:anywhere">${esc(title)}</h1>
-          <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:13.5px;line-height:1.55;max-width:500px">${esc(lead)}</p>
+          <div style="position:relative;display:flex;align-items:center;gap:8px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>${orgs.length === 0 ? `<span class="cnpy-onb-step" data-flow-step="2">Step 2 of 3</span>` : ""}</div>
+          <h1 style="position:relative;margin:22px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;overflow-wrap:anywhere">${esc(title)}</h1>
+          <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:14px;line-height:1.55;max-width:500px">${esc(lead)}</p>
         </header>
         <div class="cnpy-orgs-body">
           ${p.ui.lost ? `<div style="margin-bottom:18px">${orgBanner("That organization didn't open", esc(lostOrgSentence(p.ui.lost)))}</div>` : ""}

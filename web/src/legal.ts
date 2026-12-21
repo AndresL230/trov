@@ -30,7 +30,7 @@ import {
   AI_LEGAL_DRAFT, LEGAL_EMAIL, LEGAL_ENTITY, LEGAL_STATE, MIN_AGE, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO,
 } from "@shared/legal-core";
 import { ASK_AUTO_WRITES_MAX } from "@shared/ai-ask-core";
-import { siteFooter, siteMark, skipLink } from "./site-chrome";
+import { selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 
 /** Who runs the service. */
 export const LEGAL_OPERATOR = LEGAL_ENTITY;
@@ -705,16 +705,17 @@ export function legalView(doc: LegalDoc, dark: boolean, tocOpen = false): string
     .join("");
   return `<div class="cnpy-site">
     ${skipLink()}
-    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
+    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
       <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
-        <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:9px;color:var(--fg);text-decoration:none">
+        <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:8px;color:var(--fg);text-decoration:none">
           ${siteMark(20)}
-          <span style="font-size:16.5px;font-weight:650;letter-spacing:-0.01em">Trov</span>
+          <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
           <a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>
+          ${selfHostNavLink()}
           <button type="button" data-legal-theme title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
-          <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
+          <a href="/" class="cnpy-accentbtn" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
         </div>
       </div>
     </nav>

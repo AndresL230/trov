@@ -215,7 +215,7 @@ function editBlocks(live: string, proposed: string, seen: Set<Change>): string {
 }
 
 const SWATCH = "display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:baseline";
-const NOTE = "font-size:11.5px;color:var(--fg-40)";
+const NOTE = "font-size:12px;color:var(--fg-40)";
 
 let memo: { key: string; html: string } | null = null;
 

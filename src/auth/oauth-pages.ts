@@ -25,12 +25,12 @@ export const esc = (s: string): string =>
 /** The mark as a CSS image (white), for the banner's large faint mark. */
 const MARK_URI = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#fff" d="${TROV_MARK_PATH}"/></svg>`)}`;
 
-// Geist and Archivo Narrow from Trov's own origin: the build's stable copies (shared/fonts.ts), so the page's
+// Geist (and Geist Mono, declared but not drawn here) from Trov's own origin: the build's stable copies (shared/fonts.ts), so the page's
 // CSP needs only `font-src 'self'` and no third party is asked for anything.
 const FONT_FACES = stableFontFaceCss();
 
 const CSS = `
-:root{color-scheme:light;--bg:#f6f6f7;--card:#ffffff;--fg:#16161a;--fg-70:#4f4f58;--fg-55:#6e6e78;--fg-40:#70707a;--border:rgba(20,20,30,.08);--border-strong:rgba(20,20,30,.15);--hover:rgba(20,20,30,.04);--accent:#525cc3;--mark:#616ACB;--accent-fg:#fff;--accent-soft:rgba(82,92,195,.12);--red:#c53030;--red-soft:rgba(197,48,48,.08);--shadow:0 32px 64px -24px rgba(20,20,30,.18),0 4px 12px -4px rgba(20,20,30,.08);--label:'Archivo Narrow',system-ui,sans-serif;--code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root{color-scheme:light;--bg:#f6f6f7;--card:#ffffff;--fg:#16161a;--fg-70:#4f4f58;--fg-55:#6e6e78;--fg-40:#70707a;--border:rgba(20,20,30,.08);--border-strong:rgba(20,20,30,.15);--hover:rgba(20,20,30,.04);--accent:#525cc3;--mark:#616ACB;--accent-fg:#fff;--accent-soft:rgba(82,92,195,.12);--red:#c53030;--red-soft:rgba(197,48,48,.08);--shadow:0 32px 64px -24px rgba(20,20,30,.18),0 4px 12px -4px rgba(20,20,30,.08);--label:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;--code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:radial-gradient(55% 60% at 50% 46%,rgba(97,106,203,.2) 0%,rgba(97,106,203,0) 72%),var(--bg);color:var(--fg);font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
 .card{width:min(420px,100%);border:0;border-radius:5.6px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px rgba(20,22,60,.07),0 1px 2px rgba(20,22,60,.04),0 12px 40px -12px rgba(20,22,60,.18)}

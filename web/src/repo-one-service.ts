@@ -96,7 +96,7 @@ export function oneServiceBlock(d: RepoAppsSetupDTO, held: OneServiceDraft | nul
   const hostWord = (id: HostingProviderId) => d.providers?.find((p) => p.id === id)?.label ?? id;
   const seen = `<p data-one-seen style="margin:0;font-size:13px;line-height:1.6;color:var(--fg-70)">Trov sees one host deploying ${esc(d.repo)}: ${esc(o.evidence)}${o.suggestion ? `, and the scan found one app to deploy (${esc(o.kind)} <code style="font-family:var(--code);font-size:12px">${esc(o.key)}</code>${o.folder === "/" ? "" : ` in ${esc(o.folder)}`})` : ""}. So it looks like one service.</p>`;
   const what = `<div class="cnpy-org-field" style="margin-top:14px"><div id="org-apps-one-what-l" style="${O_LABEL}">What is it?</div>
-      <div style="margin-top:7px">${segmented({ id: "org-apps-one-what", ariaLabel: "What is it?", act: "orgAppsOneWhat", value: dr.what, size: "sm", inertOn: true,
+      <div style="margin-top:8px">${segmented({ id: "org-apps-one-what", ariaLabel: "What is it?", act: "orgAppsOneWhat", value: dr.what, size: "sm", inertOn: true,
         options: [{ value: "one", label: "One service that does everything" }, { value: "other", label: "Something else" }] })}</div>
       <div style="${O_HELP}">${dr.what === "one"
         ? "A Worker or a single app server that serves the site, its API and everything else, deployed to one place."
@@ -113,7 +113,7 @@ export function oneServiceBlock(d: RepoAppsSetupDTO, held: OneServiceDraft | nul
   const live = !!p && !!h && providerStatusOf(h, p.id).live;
   const canSave = !dr.saving && !!p && Object.keys(problems).length === 0;
   const host = `<div class="cnpy-org-field"><div id="org-apps-one-host-l" style="${O_LABEL}">Host</div>
-      ${anchoredField(`<div style="margin-top:7px">${dropdown(oneHostDropdown(d, dr), dd)}</div>`, errOf("provider") ? fieldError(null, errOf("provider") ?? "") : "")}
+      ${anchoredField(`<div style="margin-top:8px">${dropdown(oneHostDropdown(d, dr), dd)}</div>`, errOf("provider") ? fieldError(null, errOf("provider") ?? "") : "")}
       ${p ? `<div data-one-host-about style="${O_HELP}">${esc(p.summary)}</div>` : ""}
     </div>`;
   const fields = `<div class="cnpy-org-grid" style="margin-top:16px">
@@ -133,7 +133,7 @@ export function oneServiceBlock(d: RepoAppsSetupDTO, held: OneServiceDraft | nul
     if (opts) {
       const shown = opts.includes(value) ? value : opts.includes(f.placeholder ?? "") ? f.placeholder ?? opts[0] : opts[0];
       return `<div class="cnpy-org-field" data-one-setting="${attr(f.key)}"><div style="${O_LABEL}">${esc(f.label)}</div>
-        ${anchoredField(`<div style="margin-top:7px">${segmented({ id: `org-apps-one-set-${f.key}`, ariaLabel: f.label, act: "orgAppsOnePick", value: `${f.key}=${shown}`, size: "sm", inertOn: true, options: opts.map((x) => ({ value: `${f.key}=${x}`, label: x[0].toUpperCase() + x.slice(1) })) })}</div>`, errOf(field) ? fieldError(null, errOf(field) ?? "") : "")}
+        ${anchoredField(`<div style="margin-top:8px">${segmented({ id: `org-apps-one-set-${f.key}`, ariaLabel: f.label, act: "orgAppsOnePick", value: `${f.key}=${shown}`, size: "sm", inertOn: true, options: opts.map((x) => ({ value: `${f.key}=${x}`, label: x[0].toUpperCase() + x.slice(1) })) })}</div>`, errOf(field) ? fieldError(null, errOf(field) ?? "") : "")}
         <div style="${O_HELP}">${esc(f.description)}</div></div>`;
     }
     return `<div data-one-setting="${attr(f.key)}">${textField({ id: `org-apps-one-set-${f.key}`, label: f.label, act: "orgAppsOneSetting", arg: f.key, field: `orgAppsOneSetting:${f.key}`, value, required: f.required, placeholder: f.placeholder ?? undefined, max: 300, disabled: dr.saving, enter: "orgAppsOneSave", help: esc(f.description), error: errOf(field) })}</div>`;
@@ -142,7 +142,7 @@ export function oneServiceBlock(d: RepoAppsSetupDTO, held: OneServiceDraft | nul
   const where = o.env.exists
     ? `It goes in ${esc(o.env.label)}, which deploys from <code style="font-family:var(--code);font-size:12px">${esc(o.env.branch)}</code>.`
     : `Trov makes one environment for it, ${esc(o.env.label)}.`;
-  const reads = p ? `<div data-one-reads style="margin-top:16px;font-size:12.5px;line-height:1.6;color:var(--fg-55)">${esc(ONE_SERVICE_READS)} ${where}
+  const reads = p ? `<div data-one-reads style="margin-top:16px;font-size:13px;line-height:1.6;color:var(--fg-55)">${esc(ONE_SERVICE_READS)} ${where}
       ${capabilityChips(p) ? `<div style="margin-top:6px">${capabilityChips(p)}</div>` : ""}</div>` : "";
   const connect = !p ? "" : live
     ? `<div data-one-connected style="${O_HELP}">${esc(p.label)} is connected.</div>`

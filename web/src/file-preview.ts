@@ -49,10 +49,10 @@ export const FILE_PREVIEW_HUGE = `This file unpacks to more than ${FILE_PREVIEW_
 const fmtN = (n: number): string => n.toLocaleString("en-US");
 /** A sentence under (or instead of) a preview. */
 export const fileNote = (text: string): string =>
-  `<div style="padding:10px 14px;border-top:1px solid var(--border);font-size:12.5px;color:var(--fg-55)">${esc(text)}</div>`;
+  `<div style="padding:10px 14px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-55)">${esc(text)}</div>`;
 /** A sentence that stands in for the preview (empty, or can't be shown). */
 export const fileAlone = (text: string): string =>
-  `<div style="padding:28px 20px;font-size:12.5px;color:var(--fg-55);text-align:center">${esc(text)}</div>`;
+  `<div style="padding:28px 20px;font-size:13px;color:var(--fg-55);text-align:center">${esc(text)}</div>`;
 const emptyNote = fileAlone("This file is empty.");
 
 function textOf(bytes: ArrayBuffer): string {
@@ -210,7 +210,7 @@ let busy = false;
 export const filePreviewKey = (kind: FilePreviewKind, raw: string): string => `${kind}|${raw}`;
 
 const BOX = "background:var(--bg)";
-const WAIT = "display:grid;place-items:center;min-height:200px;padding:24px;background:var(--bg);color:var(--fg-40);font-size:12.5px";
+const WAIT = "display:grid;place-items:center;min-height:200px;padding:24px;background:var(--bg);color:var(--fg-40);font-size:13px";
 
 /** The viewer's preview box for one version: the drawn preview from the cache, its failure sentence, or the
  *  placeholder the post-paint pass fills. Never fetches. */

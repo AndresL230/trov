@@ -259,7 +259,7 @@ describe("surface cards — handoffs, prompts, new doc", () => {
       expect(html).not.toContain(OLD_TINT);
     }
     // The FROM HANDOFF banner is a surface that keeps its accent edge.
-    expect(doc).toContain('class="cnpy-surface" style="border-left:2px solid var(--accent);padding:11px 15px;');
+    expect(doc).toContain('class="cnpy-surface" style="border-left:2px solid var(--accent);padding:12px 16px;');
   });
 });
 

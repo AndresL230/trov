@@ -12,7 +12,7 @@ export const driftKey = (d: Pick<FactsDriftStep, "fromEnv" | "toEnv">): string =
 
 const BRANCH_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" style="flex:none" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>`;
 const ARROW = `<svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="var(--fg-40)" stroke-width="1.6" aria-hidden="true"><path d="M1 5h11M8.5 1.5 12 5 8.5 8.5"></path></svg>`;
-const BR = "font-family:var(--label);font-size:12.5px";
+const BR = "font-family:var(--label);font-size:13px";
 const N = "font-family:var(--label);font-weight:600;color:var(--fg)";
 
 /** "9 commits ahead of production" — and how far behind, when the later branch has commits the earlier lacks. */
@@ -21,8 +21,8 @@ const aheadText = (d: FactsDriftStep): string =>
 
 /** What one step opens on. In the chain form it first says which step it is. */
 const stepBody = (d: FactsDriftStep, x: OverviewCtx, chain: boolean): string =>
-  `${chain ? `<div style="padding:9px 22px;${TOP};font-size:12px;color:var(--fg-55)">On <span style="font-family:var(--label);font-size:11.5px">${esc(d.from)}</span>, not yet on <span style="font-family:var(--label);font-size:11.5px">${esc(d.to)}</span></div>` : ""}${
-    d.groups.length ? commitGroups(d.groups, x, { into: chain ? d.from : null }) : `<div style="padding:10px 22px;${TOP};font-size:12.5px;color:var(--fg-55)">${d.ahead > 0 ? `${plural(d.ahead, "commit")} on ${esc(d.from)}; Trov has not listed them yet.` : `Nothing on ${esc(d.from)} is missing from ${esc(d.to)}.`}</div>`}`;
+  `${chain ? `<div style="padding:8px 22px;${TOP};font-size:12px;color:var(--fg-55)">On <span style="font-family:var(--label);font-size:12px">${esc(d.from)}</span>, not yet on <span style="font-family:var(--label);font-size:12px">${esc(d.to)}</span></div>` : ""}${
+    d.groups.length ? commitGroups(d.groups, x, { into: chain ? d.from : null }) : `<div style="padding:10px 22px;${TOP};font-size:13px;color:var(--fg-55)">${d.ahead > 0 ? `${plural(d.ahead, "commit")} on ${esc(d.from)}; Trov has not listed them yet.` : `Nothing on ${esc(d.from)} is missing from ${esc(d.to)}.`}</div>`}`;
 
 export const driftBlock: OverviewBlock = (f, x) => {
   const steps = f.drift;

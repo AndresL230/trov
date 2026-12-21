@@ -148,7 +148,7 @@ export function giftNote(v: OrgPlanView, now: number = Date.now()): string {
   const lead = soon && left > 0 ? `<strong style="font-weight:600;color:var(--fg)">${left === 1 ? "1 day left." : `${left} days left.`}</strong> ` : "";
   return soon
     ? `<p data-plan-gift="soon" role="status" class="cnpy-plan-note" style="border-radius:9px;margin:10px 0 0">${lead}${esc(text)}</p>`
-    : `<p data-plan-gift="on" style="margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-70)">${esc(text)}</p>`;
+    : `<p data-plan-gift="on" style="margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--fg-70)">${esc(text)}</p>`;
 }
 
 /** The chip beside the plan's name, the sentence under it, the owner's actions, the closing line. */
@@ -247,10 +247,10 @@ export function planBlock(s: OrgSlice<OrgPlanView | null>, role: OrgRole, b: Org
   const foot = pay ? pay.foot : role === "owner" ? (gift ? `To keep or change your plan, contact Trov.` : `To change your plan, contact Trov.`) : `An owner of this organization can ask Trov to change the plan.`;
   return `<section${surface("", { cls: "cnpy-tile cnpy-org-gen-plan" })} aria-labelledby="org-plan-t" data-org-plan="${v.plan}"${pay ? ` data-org-billing="${pay.state}"` : ""}>
       ${eyebrow("Plan", "org-plan-t")}
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:15px;font-weight:600;letter-spacing:-0.005em">${esc(v.name)}</span>${STATUS_CHIP[v.status]}${pay?.chip ?? ""}</div>
-      <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:2px">${esc(v.description)}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:16px;font-weight:600;letter-spacing:-0.005em">${esc(v.name)}</span>${STATUS_CHIP[v.status]}${pay?.chip ?? ""}</div>
+      <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:2px">${esc(v.description)}</div>
       ${gift}
-      ${pay ? `<p data-plan-billing style="margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-70)">${esc(pay.line)}</p>` : ""}
+      ${pay ? `<p data-plan-billing style="margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--fg-70)">${esc(pay.line)}</p>` : ""}
       ${pay?.actions ? `<div class="cnpy-plan-actions">${pay.actions}</div>` : ""}
       ${pay?.actions ? pay.terms : ""}
       ${pay && b.error ? `<div role="alert" style="${O_ERR}">${esc(b.error)}</div>` : ""}

@@ -153,7 +153,7 @@ export function welcomeStepper(steps: readonly WelcomeStep[], current: WelcomeSt
 function sayCard(title: string, body: string, action = "", attrs = ""): string {
   return `<div${surface("padding:18px 20px")}${attrs}>
     <div style="${CARD_T}">${title}</div>
-    <p style="${P};margin-top:5px">${body}</p>
+    <p style="${P};margin-top:4px">${body}</p>
     ${action ? `<div class="cnpy-wel-acts">${action}</div>` : ""}
   </div>`;
 }
@@ -174,10 +174,10 @@ export function githubStep(p: WelcomeProps): string {
   const byName = goLink("Add a repository by name instead", "orgGo", "repos");
 
   if (repos.length > 0) {
-    const rows = repos.map((r) => `<li class="cnpy-wel-row" data-welcome-repo="${attr(r.repo_full_name)}">${OK_RING}<span style="flex:1 1 200px;min-width:0;font-family:var(--code);font-size:12.5px;color:var(--fg);overflow-wrap:anywhere">${esc(r.repo_full_name)}</span>${r.is_primary ? `<span style="font-size:12px;font-weight:500;color:var(--fg-55);flex:none">Primary</span>` : ""}</li>`).join("");
+    const rows = repos.map((r) => `<li class="cnpy-wel-row" data-welcome-repo="${attr(r.repo_full_name)}">${OK_RING}<span style="flex:1 1 200px;min-width:0;font-family:var(--code);font-size:13px;color:var(--fg);overflow-wrap:anywhere">${esc(r.repo_full_name)}</span>${r.is_primary ? `<span style="font-size:12px;font-weight:500;color:var(--fg-55);flex:none">Primary</span>` : ""}</li>`).join("");
     return `${notice}<div${surface("padding:18px 20px")} data-welcome-github="tracked">
       <div style="${CARD_T}">${repos.length === 1 ? "Your repository is connected" : `${repos.length} repositories are connected`}</div>
-      <p style="${P};margin-top:5px">Trov reads ${repos.length === 1 ? "its" : "the primary one's"} pull requests, issues, checks and deployments${inst ? ` ${appLeadPhrase(inst)}` : ""}.</p>
+      <p style="${P};margin-top:4px">Trov reads ${repos.length === 1 ? "its" : "the primary one's"} pull requests, issues, checks and deployments${inst ? ` ${appLeadPhrase(inst)}` : ""}.</p>
       <ul class="cnpy-wel-list">${rows}</ul>
       <div class="cnpy-wel-quiet">${goLink("Track another, or manage them in Org settings", "orgGo", "repos")}</div>
     </div>`;
@@ -230,15 +230,15 @@ export function agentStatus(p: Pick<WelcomeProps, "grants" | "tokens">, org: Pic
     const what = g
       ? `${mcpStrong(esc(g.client_name))} ${g.mode === "repo" ? `follows the repository you are in, so it works in ${mcpStrong(esc(org.name))} once a repository is connected here` : `is connected to ${mcpStrong(esc(org.name))}`}${mine.grants.length > 1 ? `, and ${mine.grants.length - 1} more` : ""}. Connected ${esc(relTime(g.created_at))} &middot; ${g.last_used_at ? `last used ${esc(relTime(g.last_used_at))}` : "not used yet"}.`
       : `An access token of yours reaches ${mcpStrong(esc(org.name))}${mine.tokens[0]?.last_used_at ? `, last used ${esc(relTime(mine.tokens[0].last_used_at))}` : ""}.`;
-    return box("connected", "var(--green)", `${OK_RING}<div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Your agent is connected</div><div style="font-size:12.5px;line-height:1.55;color:var(--fg-70);margin-top:1px;overflow-wrap:anywhere">${what}</div></div>`);
+    return box("connected", "var(--green)", `${OK_RING}<div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Your agent is connected</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:1px;overflow-wrap:anywhere">${what}</div></div>`);
   }
   if (st === "todo") {
-    return box("waiting", "var(--fg-40)", `<span class="cnpy-wel-pulse" aria-hidden="true" style="border-radius:50%"></span><div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Not connected yet</div><div style="font-size:12.5px;line-height:1.55;color:var(--fg-70);margin-top:1px">This page notices by itself once you click Allow in the browser.</div></div>`);
+    return box("waiting", "var(--fg-40)", `<span class="cnpy-wel-pulse" aria-hidden="true" style="border-radius:50%"></span><div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Not connected yet</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:1px">This page notices by itself once you click Allow in the browser.</div></div>`);
   }
   if (p.grants.status === "error" || p.tokens.status === "error") {
-    return box("unknown", "var(--amber)", `<div style="flex:1 1 220px;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Couldn't check your connections</div><div style="font-size:12.5px;line-height:1.55;color:var(--fg-70);margin-top:1px">Trov could not read whether an agent of yours is connected. The steps below work either way.</div></div>${quietBtn("Check again", "welcomeRecheck", { field: "welcomeRecheck" })}`);
+    return box("unknown", "var(--amber)", `<div style="flex:1 1 220px;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Couldn't check your connections</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:1px">Trov could not read whether an agent of yours is connected. The steps below work either way.</div></div>${quietBtn("Check again", "welcomeRecheck", { field: "welcomeRecheck" })}`);
   }
-  return `<div data-welcome-agent="checking" class="cnpy-wel-status" style="border:1px solid var(--border);border-radius:10px">${skeleton("wel-agent", "Checking your connections&hellip;", `${skLine(150, 13, 1.5)}${skLine(260, 12.5, 1.55)}`, "flex:1;min-width:0")}</div>`;
+  return `<div data-welcome-agent="checking" class="cnpy-wel-status" style="border:1px solid var(--border);border-radius:10px">${skeleton("wel-agent", "Checking your connections&hellip;", `${skLine(150, 13, 1.5)}${skLine(260, 13, 1.55)}`, "flex:1;min-width:0")}</div>`;
 }
 
 /** Connect your coding agent — the SAME three steps Settings › MCP access shows (mcp-connect.ts),
@@ -254,11 +254,11 @@ export function agentStep(p: WelcomeProps): string {
       <div style="font-size:12px;line-height:1.55;color:var(--fg-40);margin-top:6px">Not using Claude Code? ${otherClientsLink()}</div>
     </div>
     ${connectsByHand() ? "" : `<div class="cnpy-wel-quiet">
-      <button type="button" data-act="welcomeByHand" data-field="welcomeByHand" aria-expanded="${open}" aria-controls="wel-byhand" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px;font-weight:500;color:var(--fg-55);text-align:left"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" class="cnpy-xrow-c" style="transform:${open ? "rotate(90deg)" : "none"}"><path d="M9 6l6 6-6 6"></path></svg>Set it up without the plugin</button>
+      <button type="button" data-act="welcomeByHand" data-field="welcomeByHand" aria-expanded="${open}" aria-controls="wel-byhand" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:13px;font-weight:500;color:var(--fg-55);text-align:left"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" class="cnpy-xrow-c" style="transform:${open ? "rotate(90deg)" : "none"}"><path d="M9 6l6 6-6 6"></path></svg>Set it up without the plugin</button>
       <div id="wel-byhand"${open ? "" : " hidden"} style="padding-top:4px">
-        <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55)">Add the Trov server to Claude Code by hand &mdash; skip this if you installed the plugin, or you'll have two Trov servers.</div>
+        <div style="font-size:13px;line-height:1.55;color:var(--fg-55)">Add the Trov server to Claude Code by hand &mdash; skip this if you installed the plugin, or you'll have two Trov servers.</div>
         ${copyBox(browserConnectCommand(), "copyBrowserConnect", "Copy the command")}
-        <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55);margin-top:8px">Then run ${mcpCode("/mcp")}, choose ${mcpStrong("trov")}, then ${mcpStrong("Authenticate")}. Any other agent that signs in through the browser connects to the same address.</div>
+        <div style="font-size:13px;line-height:1.55;color:var(--fg-55);margin-top:8px">Then run ${mcpCode("/mcp")}, choose ${mcpStrong("trov")}, then ${mcpStrong("Authenticate")}. Any other agent that signs in through the browser connects to the same address.</div>
       </div>
     </div>`}`;
 }
@@ -275,7 +275,7 @@ export function teamStep(p: WelcomeProps): string {
   // The form's gate is the plan's seats: until the plan and the people are read, no form is shown
   // that the server might refuse on arrival.
   if (ui.members.status !== "ok" || (ui.plan.status !== "ok" && ui.plan.status !== "error")) {
-    return `<div${surface("padding:18px 20px")} data-welcome-team="loading">${skeleton("wel-team", "Loading your team&hellip;", `${skLine("36%", 13, 1.5)}<div style="margin-top:10px">${skBox("100%", 36)}</div>${skLine("70%", 11.5, 1.5)}`)}</div>`;
+    return `<div${surface("padding:18px 20px")} data-welcome-team="loading">${skeleton("wel-team", "Loading your team&hellip;", `${skLine("36%", 13, 1.5)}<div style="margin-top:10px">${skBox("100%", 36)}</div>${skLine("70%", 12, 1.5)}`)}</div>`;
   }
   const pending = ui.invites.data.filter((i) => i.status === "pending");
   const others = ui.members.data.length - 1;
@@ -286,7 +286,7 @@ export function teamStep(p: WelcomeProps): string {
     const who = i.github_login ? `@${i.github_login}` : i.email ?? "";
     const mail = inviteMailNote(i);
     return `<li class="cnpy-wel-row" data-welcome-invite="${i.id}">
-      <span style="flex:1 1 200px;min-width:0;line-height:1.35"><span style="display:block;font-size:13.5px;font-weight:600;color:var(--fg-70);overflow-wrap:anywhere">${esc(i.name ? `${i.name} · ${who}` : who)}</span><span style="display:block;font-size:12px;color:${mail.bad ? "var(--red)" : "var(--fg-40)"}">${esc(mail.text)}</span></span>
+      <span style="flex:1 1 200px;min-width:0;line-height:1.35"><span style="display:block;font-size:14px;font-weight:600;color:var(--fg-70);overflow-wrap:anywhere">${esc(i.name ? `${i.name} · ${who}` : who)}</span><span style="display:block;font-size:12px;color:${mail.bad ? "var(--red)" : "var(--fg-40)"}">${esc(mail.text)}</span></span>
       ${roleWord(i.role)}
     </li>`;
   }).join("");
@@ -307,7 +307,7 @@ const FIRST_SESSION: readonly { title: string; what: string }[] = [
 export function firstSession(): string {
   return `<ol${surface("padding:4px 18px;list-style:none;margin:0", { cls: "cnpy-wel-first" })} data-welcome-first>${FIRST_SESSION.map((x, i) => `<li class="cnpy-wel-row" style="align-items:flex-start;flex-wrap:nowrap">
       <span class="cnpy-wel-mark" aria-hidden="true" style="margin-top:1px">${i + 1}</span>
-      <span style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:600;color:var(--fg)">${x.title}</span><span style="display:block;font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:1px">${x.what}</span></span>
+      <span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;color:var(--fg)">${x.title}</span><span style="display:block;font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:1px">${x.what}</span></span>
     </li>`).join("")}</ol>`;
 }
 
@@ -326,7 +326,7 @@ export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeSt
     return `<li class="cnpy-wel-row" data-welcome-recap="${s}" data-state="${st}">${icon}<span style="flex:1 1 200px;min-width:0;font-size:13px;color:${st === "done" ? "var(--fg)" : "var(--fg-70)"}">${RECAP[s][st]}</span>${st === "todo" ? quietBtn("Do it now", "welcomeGo", { arg: s, field: `welcomeRecap:${s}`, label: `${STEP_LABEL[s]}: do it now` }) : ""}</li>`;
   }).join("");
   return `<div${surface("padding:6px 20px")} data-welcome-recaps><ul class="cnpy-wel-list is-flush">${recap}</ul></div>
-    <h2 style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin:24px 0 9px">Your first session</h2>
+    <h2 style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin:24px 0 8px">Your first session</h2>
     ${firstSession()}
     <div class="cnpy-wel-acts" style="margin-top:14px;align-items:baseline">
       <span style="${O_HELP};flex:1 1 260px;min-width:0">Home is where Trov opens: what needs you, your repositories, sprints and tickets, and how the team is doing. The Guide explains the rest: review, every screen, troubleshooting.</span>
@@ -353,7 +353,7 @@ function stepCopy(step: WelcomeStep, org: MyOrg, admin: boolean, states: Record<
 
 /** The guided setup, as a full page (no sidebar: there is nothing to navigate to yet). */
 export function welcomeView(p: WelcomeProps): string {
-  const brand = `<div style="display:flex;align-items:center;gap:9px;min-width:0">${trovMark(20, "currentColor")}<span style="font-size:15px;font-weight:600;letter-spacing:-0.01em">Trov</span></div>`;
+  const brand = `<div style="display:flex;align-items:center;gap:8px;min-width:0">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span></div>`;
   if (!p.org) {
     // The org in the address bar is not (yet) known to be this person's: nothing is derived for it.
     return `<div class="cnpy-orgs cnpy-org cnpy-wel" data-morph="welcome" data-screen-label="Guided setup" data-welcome="loading">${p.backdrop ?? ""}<div class="cnpy-orgs-col cnpy-wel-col"><div${surface("overflow:hidden", { cls: "cnpy-orgs-card" })}>
@@ -391,12 +391,12 @@ export function welcomeView(p: WelcomeProps): string {
         <div class="cnpy-wel-top">
           ${brand}
           <span style="margin-left:auto"></span>
-          ${next === null ? "" : `<button type="button" data-act="goHome" data-field="welcomeExit" class="cnpy-mutelink" style="flex:none;padding:0;font-size:12.5px;font-weight:500">Skip setup &rarr;</button>`}
+          ${next === null ? "" : `<button type="button" data-act="goHome" data-field="welcomeExit" class="cnpy-mutelink" style="flex:none;padding:0;font-size:13px;font-weight:500">Skip setup &rarr;</button>`}
           ${p.wel.firstRun ? `<span class="cnpy-onb-step" data-flow-step="3" style="margin-left:0">${firstRunStepLabel(3)}</span>` : ""}
         </div>
         <div data-welcome-eyebrow style="position:relative;margin-top:20px;font-family:var(--label);font-size:12px;font-weight:500;color:rgba(255,255,255,.92)">${esc(eyebrow)}</div>
         <h1 id="wel-t" tabindex="-1" style="position:relative;margin:6px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.25;overflow-wrap:anywhere;outline:none">${esc(copy.title)}</h1>
-        <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:13.5px;line-height:1.55;max-width:520px">${esc(copy.lead)}</p>
+        <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:14px;line-height:1.55;max-width:520px">${esc(copy.lead)}</p>
       </header>
       <div class="cnpy-orgs-body cnpy-wel-body">
         ${welcomeStepper(steps, step, states)}

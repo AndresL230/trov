@@ -141,14 +141,14 @@ describe("dropdown — the styles (trov.css)", () => {
     expect(dd).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^\n]*\.cnpy-dd-pop\.is-opening, \.cnpy-dd-layer\[data-closing\] \.cnpy-dd-pop \{ animation:none !important; \}/);
   });
   it("overlays the page (fixed, at the root) instead of pushing it, and a closing one lets clicks through", () => {
-    expect(dd).toContain(".cnpy-dd-layer { position:fixed; inset:0; z-index:95; }");
+    expect(dd).toContain(".cnpy-dd-layer { position:fixed; inset:0; z-index:var(--z-menu); }");
     expect(dd).toMatch(/\.cnpy-dd-pop \{ position:fixed;[^}]*max-width:min\(440px, calc\(100 \* var\(--vw\) - 16px\)\);[^}]*overflow-y:auto;/);
     expect(dd).toContain(".cnpy-dd-layer[data-closing] { pointer-events:none; }");
   });
   it("uses the app's tokens only: no raw colour outside the shadow token's own definition", () => {
     const body = dd.split("\n").filter((l) => !l.includes("--menu-shadow:")).join("\n");
     expect(body).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
-    expect(body).toMatch(/\.cnpy-dd-pop \{[^}]*background:var\(--surface\); border:1px solid var\(--border-strong\); box-shadow:var\(--menu-shadow\);/);
+    expect(body).toMatch(/\.cnpy-dd-pop \{[^}]*background:var\(--bg-overlay\); border:1px solid var\(--border-strong\); box-shadow:var\(--menu-shadow\);/);
     expect(dd).toMatch(/\[data-cnpy-theme="light"\] \{ --menu-shadow:[^}]+\}\n\[data-cnpy-theme="dark"\] \{ --menu-shadow:[^}]+\}/);
   });
   it("shows where the keyboard is, on the trigger and on a row, and what is disabled", () => {

@@ -202,7 +202,7 @@ export function platformCrumb(p: Pick<PlatState, "detail" | "orgSlug">): string 
 export const PLATFORM_PATH = "/platform/";
 export const isPlatformPath = (pathname: string): boolean => pathname === "/platform" || pathname.startsWith("/platform/");
 
-const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
+const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 const OUTLINE = `${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)`;
 
 /**

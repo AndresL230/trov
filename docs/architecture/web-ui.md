@@ -343,7 +343,7 @@ ONE story on a 14s loop (`--hl`), starting `--hs` (700ms) after the mockup is re
 - **Out of view it holds.** `landing-motion.ts` observes the mockup and sets `data-hold` while it is off screen, which
   pauses every `hl-*` animation at once, so the steps stay in time with each other.
 - **Phone** (the phone block): the window is as tall as what it holds; Repositories, Roadmap, Latest, Team, ⌘K and the
-  clear button are dropped; For you, then Activity two by two. Home's 10.5px parts are raised to 11px.
+  clear button are dropped; For you, then Activity two by two. Home's smallest parts are 11px, the scale's floor.
 
 The sign-in dialog (`.site-signin-card`) has NO banner: it opens over the hero, which is the banner, and a
 second slab in front of the first read as the same thing twice. It is a plain card — the mark, the title, the
@@ -384,9 +384,19 @@ a fourth banner or a second texture (the tour's dialog has none: its stage is th
   **Guide**; prices are never restated outside `shared/pricing.ts` (link `/pricing`).
 - **Each thing is said once** (the table at the top of `landing.ts`): open sign-up under the hero's buttons;
   the propose / decide rule on the authority card, with every person-only verdict listed in Security; whose
-  data it is and where the source is in the pricing Questions; the install commands and connect steps in the
+  data it is and where the source is in the pricing Questions; running Trov yourself in its own block (below); the install commands and connect steps in the
   plugin card (from `mcp-connect.ts`, never retyped); a feature's detail in its dialog. A new sentence that
   repeats one of these is a link or nothing.
+- **Run it yourself** (`selfHost` in `landing.ts`, `#site-selfhost`, between Security and the plans): the one place
+  the landing says Trov can be self-hosted. A plain section in the problem cards' shape (a heading and lede, three
+  `.site-card`s, two outline buttons): what it runs on, that it is free under AGPL-3.0, what the operator takes
+  on, then the guide (`/docs/self-hosting`) and the repository. Every sentence is `SELF_HOSTING.md`'s (the test
+  reads the file), and it states no price and nothing about support. Because it sits just above the plans, the
+  landing turns the plans' own self-hosting line off (`pricingSection({ selfHost: false })`, `plans.md` › The
+  pricing page); the Questions keep one sentence and the link. The bar's **Self-host** link (`selfHostNavLink`,
+  `site-chrome.ts`, after the five section jumps and on the pricing, legal, docs and 404 navs) and the footer's
+  **Self-hosting** go to the same page (`SELF_HOSTING_PATH`). Someone's own instance shows none of them
+  (`offersSelfHosting`): it keeps the docs page among its docs and does not advertise itself.
 - Radii are inline (`border-radius:16px` on the band, `14px` on the cards) so the corners block scales them by
   value. Tests: `test/render.landing.test.ts`, `test/render.site-feature.test.ts`.
 
@@ -445,7 +455,7 @@ smaller: never pad one out.
 ## The public pages, for crawlers (`shared/site-pages.ts`, `web/site-build.ts`, `src/site.ts`)
 
 `/`, `/pricing`, `/terms`, `/privacy`, `/refunds` and the docs (`/docs/setup`, `/docs/connect`, `/docs/concepts`,
-`/docs/mcp-tools`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
+`/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
 canonical link, Open Graph and Twitter tags, JSON-LD on `/` and `/pricing` — before any script runs, and the
 script then takes over the SAME markup. Everything else is the app, and is never indexed.
 
@@ -530,8 +540,8 @@ script then takes over the SAME markup. Everything else is the app, and is never
 
 ## Docs for people and agents (`/docs/<page>`, their Markdown, `/llms.txt`)
 
-The public docs are five `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
-client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MCP tools and Changelog.
+The public docs are six `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
+client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MCP tools, Self-hosting and Changelog.
 
 - **A self-hosted build** (`TROV_SELF_HOSTED`, `isSelfHosted()` at build time, SELF_HOSTING.md): Setup says to open
   this instance and sign in with its providers, and names no plan, price or Privacy Policy; Setup and Connect add
@@ -567,6 +577,19 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   count — "43 tools, plus 1 admin-only" — and its chips) reads the same file, grouped by `MCP_TOOL_GROUPS`
   (`shared/mcp-tools-core.ts`). **A new or changed tool**: `pnpm run build:web` rewrites the file, and a new tool
   needs a line in `MCP_TOOL_GROUPS`; `test/mcp-catalog.test.ts` fails on either until done.
+- **Self-hosting** (`/docs/self-hosting`, `selfHosting` in `docs-content.ts`) is the short version of
+  `SELF_HOSTING.md` at the repository's root, which is the ONLY source of its facts: what you need, how long it
+  takes, the commands, what the operator takes on, upgrading and what differs from the hosted service, with two
+  links to the file on GitHub (`SELF_HOSTING_GUIDE`, `site-chrome.ts`) for the full text. It is written, not
+  rendered from the file: the guide's first paragraph is longer than a description may be, its links are relative
+  to the repository, and most of it (the manual path, the var and secret tables, troubleshooting) is reference the
+  page leaves to the file. So `test/site-pages.test.ts` reads `SELF_HOSTING.md` and holds the page to it: every
+  line of every code block, every backticked name and the sentences that carry a number or a duty must be in the
+  guide. **Change the guide first, then the page.** It names no plan, price or address of the hosted service, so
+  a self-hosted build serves the same text (`test/render.selfhost-connect.test.ts`). It makes no statement about
+  support, because the guide makes none. It is reached from the docs' tabs, the site navs' Self-host link, the
+  footer, the landing's Run it yourself block, the pricing page's line and the Questions. A new docs page is a new Vite input: a running `vite build --watch`
+  (`pnpm run dev`) does not pick one up until it is restarted.
 - **Client configs** (Connect): Claude Code (plugin, and `claude mcp add --transport http --scope user`), Claude
   Desktop / claude.ai (custom connector), Cursor (`mcpServers.url`), VS Code (`servers` + `"type": "http"`,
   `inputs` for a token), Codex (`[mcp_servers.trov]`, `codex mcp add --url` / `codex mcp login`,
@@ -583,16 +606,17 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   `scopeError`'s hints say about "no checkout"; change them together. In the app, `otherClientsLink`
   (`mcp-connect.ts`) is the one link there: the guided setup's agent step, Settings › MCP access, the Guide.
 - **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary, a paragraph of context, then
-  `## Docs`, `## Pricing`, `## Changelog`, `## Optional` — links to the Markdown versions, each with its page's
-  description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
+  `## Docs` (Setup, Connect, Concepts, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
+  to the Markdown versions, each with its page's description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
   static files written by the build (`text/plain; charset=utf-8` by `_headers`), so the assets binding serves
   them before the Worker, with no session check. `/pricing.md` is `pricingMarkdown` (`pricing.ts`): the same
   tables and questions as the page.
 - **The landing's FAQ** is the Questions accordion (`pricingSection`'s `lead`): the product questions
   (`web/src/site-questions.ts`: what Trov is, README / wiki, MCP clients) before the pricing ones (`pricingQuestions`,
   which now also answers what Pro adds — from the two plans' tables — and whether you can run Trov yourself: AGPL,
-  Cloudflare Workers + D1 + R2, no self-hosting guide or support). The landing's head carries that SAME list as
-  schema.org `FAQPage` (`faqPageLd`, passed to `siteHead` by the prerender); `/pricing` shows part of it unmarked,
+  Cloudflare Workers + D1 + R2, a link to the Self-hosting page, and what the operator of a copy takes on, in
+  SELF_HOSTING.md's words; it makes no claim about support, since that file makes none). The landing's head
+  carries that SAME list as schema.org `FAQPage` (`faqPageLd`, passed to `siteHead` by the prerender); `/pricing` shows part of it unmarked,
   since a question is marked up on one page only.
 - **The home page's first words** (after the nav) stay the hero: "Shared memory for your team and its coding
   agents." and its one-sentence lede — what Trov is, who it is for, and how it behaves (a test holds this).
@@ -635,7 +659,7 @@ dashboard, retention windows to verify) are listed in the release's `ops` and in
   page). The Pro side of Get started carries one more note than Free (`data-signin-terms`): the one place the
   two sides of the dialog differ in height, on purpose.
 - **The footer** (`siteFooter`): Contact · hello@trov.dev · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
-  Licenses, then `copyrightLine()` — "© <year> TrovLabs, Inc. · New Jersey". On a phone the links are the 44px
+  Self-hosting (`/docs/self-hosting`; not on someone's own instance) · Licenses, then `copyrightLine()` — "© <year> TrovLabs, Inc. · New Jersey". On a phone the links are the 44px
   two-column list (bare separators dropped by `font-size:0`); keep every item a link or a button.
 - **The source (AGPL-3.0 §13)** is `/source` (`SOURCE_PATH`): a 302 the BUILD writes into `_redirects` from Workers
   Builds' `WORKERS_CI_COMMIT_SHA` (`sourceRedirect`, `env.md`) — the deployed commit's tree on GitHub, or the
@@ -702,7 +726,7 @@ because **the sidebar's structure is stable** (`web/src/sidebar.ts`): every labe
 sub-page list is ALWAYS emitted, and collapsed / open / active are attributes and classes that `trov.css`
 animates (`data-collapsed`, `.cnpy-sub[data-open]`, `.is-active`, `data-n="0"` hides a badge). Emitting a
 node conditionally there swaps it out from under its own animation — `test/render.sidebar.test.ts` pins the
-element tree across every state. `data-keep` marks a script-owned node (the collapsed-rail tooltip) the
+element tree across every state. The rail's ground is `--bg-sunken` (Contrast › Where each one goes). `data-keep` marks a script-owned node (the collapsed-rail tooltip) the
 patcher leaves alone. A sub-page list the app opened on entry folds again on leaving; one opened by hand
 sticks and is what persists (`trov.navOpen`). Only the **Library** owns a sub-page list (`NAV_GROUPS`): one row
 per live space (its 14px tile and name, from the `GET /spaces` read at boot), then "No spaces yet" with a hollow
@@ -1266,8 +1290,9 @@ goes in that block; a template gets a class hook, never a second copy of its mar
 `test/render.site-mobile.test.ts` fails on an unguarded rule.
 
 - **The menu.** Under 900px the bar is one row: mark, name, the accent button, Menu. GitHub, the theme toggle
-  and Sign in carry `site-nav-x` and leave it; the menu button is ALWAYS emitted (a stable nav) and shown by
-  CSS. The menu is `menuSheet` in `landing.ts`: a root-level `data-overlay="sitemenu"` drawn from
+  and Sign in carry `site-nav-x` and leave it (the section links and Self-host are in a `site-hide-sm` group); the menu button is ALWAYS emitted (a stable nav) and shown by
+  CSS. The menu is `menuSheet` in `landing.ts` (the five sections, then Self-host as a link in the
+  same row style, the theme, GitHub and the two ways in): a root-level `data-overlay="sitemenu"` drawn from
   `state.siteMenu`, so opening it, toggling the theme in it and closing it patch the page (`data-morph`) and
   no reveal replays. `web/src/site-menu.ts` owns the scroll lock, focus (first link on open, the button on
   close), Esc, the Tab trap and the exit (`data-closing`, `MENU_EXIT_MS` = `--fx-fast`). A section link closes
@@ -1286,10 +1311,12 @@ goes in that block; a template gets a class hook, never a second copy of its mar
   panel alone does nothing.
 - **The mockup rule.** A mockup on a phone is never a shrunken desktop window. It shows the screen's most
   telling pane in one column (`site-hide-sm` under 900px, `site-hide-ph` and `.fxm-wide` under 640px drop the
-  rest), and **no text in it renders under 11px**: one rule in the block keys on the inline sizes
-  (`[style*="font-size:9px"]`, the corners block's idiom) inside every mockup scope. A new mockup size under
-  11px needs its key there, and the test names the size that is missing. The hero's Home keeps its head, its bar,
-  For you and Activity (two by two), and raises Home's own 10.5px parts to 11px.
+  rest), and **no text in it renders under 11px**. Since the type scale (2026-12-21) a mockup's words are
+  authored at 11px or more like the app's; the only smaller inline sizes left are its avatars' initials (7.5px,
+  8px, 10px), and one rule in the block keys on those (`[style*="font-size:8px"]`, the corners block's idiom)
+  inside every mockup scope and raises them with their avatars. A new size under 11px needs its key there, and
+  the test names the size that is missing. The hero's Home keeps its head, its bar, For you and Activity (two
+  by two).
 - **Touch.** Hover lifts are off under `(hover:none)` and a press answers instead. A hover-only `title` is
   never the only label: in the menu the theme and GitHub rows are labelled.
 - **Checking it.** Phone widths are measured in a real phone-sized viewport (Playwright with `isMobile`, or an
@@ -1517,7 +1544,7 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
   scrolling inside its box at phone width (`overflow-x:auto`, a min-width inner grid; the label column narrows
   to 136px under 640px through `--lane-w`).
 - **Labels** in the brief's Now / Recently / Next and State's heading use `var(--label)` — the existing label
-  style, which is Geist outside the sidebar (Archivo Narrow stays the sidebar's face only).
+  style, which is Geist everywhere.
 - Radii are inline, at values the corners block already scales; nothing new needed a line there.
 - **The brief's one shape** (BR-OWNER-1; `trov.css` `.mw-brief-*`, the caps `AI_BRIEF_*`): Now, Recently and Next
   are always drawn ("Nothing new." in an empty part), in boxes of a FIXED height — a sentence in a two-line box (44px)
@@ -1561,12 +1588,26 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
 
 ### Fonts — self-hosted (`web/src/fonts/`, `shared/fonts.ts`)
 
-- **No page asks a third party for anything.** Geist (latin + latin-ext) and Archivo Narrow (latin, the sidebar's
-  face) are vendored in `web/src/fonts/` — the variable woff2 subsets Google Fonts serves (Geist v5, Archivo
-  Narrow v35), SIL Open Font License 1.1, each family's `*-OFL.txt` beside the files. `trov.css` declares them at
-  its top (`@font-face`, `font-weight` = the variable axis, so 640 is 640; `font-display:swap`; Google's
-  `unicode-range`, held equal to `shared/fonts.ts` by `test/render.fonts.test.ts`); Vite hashes them into
-  `/assets/`. latin-ext and Archivo Narrow are fetched only when a page draws a character in their range.
+- **No page asks a third party for anything.** Geist (latin + latin-ext) and Geist Mono (latin, the code face)
+  are vendored in `web/src/fonts/`, SIL Open Font License 1.1, each family's `*-OFL.txt` beside the files. Geist
+  is the variable woff2 subsets Google Fonts serves (v5); Geist Mono is the variable latin subset copied from the
+  npm package `@fontsource-variable/geist-mono` **5.3.1** (`files/geist-mono-latin-wght-normal.woff2` and its
+  `LICENSE`; the package is NOT a dependency: to update, copy the two files from a newer version and change the
+  number here, in `shared/fonts.ts` and in `trov.css`'s header). `trov.css` declares them at its top
+  (`@font-face`, `font-weight` = the variable axis's range; `font-display:swap`; Google's `unicode-range`,
+  the same for both latin files, held equal to `shared/fonts.ts` by `test/render.fonts.test.ts`); Vite hashes
+  them into `/assets/`. latin-ext and Geist Mono are fetched only when a page draws a character in their range
+  in that face.
+- **One sans, one mono** (2026-12-21). `--code` is `'Geist Mono'` and then the system monospace stack
+  (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`) in both themes, so code, hashes and slugs look
+  the same on every OS once the file arrives and read in the system face until then (it is not preloaded, and
+  it has no metric-matched fallback: a line of code may reflow once on first load). Archivo Narrow, the second
+  sans the sidebar kept for its badges and the ⌘K key, is gone with its file, license and `@font-face`: those
+  three (`.cnpy-badge`, `.cnpy-sub-badge`, `.cnpy-kbd` inside `.cnpy-aside`) are Geist Mono at 11px with
+  `font-variant-numeric:tabular-nums`, and nothing else was restyled in mono. The Worker's own pages drew
+  their small labels in Archivo Narrow from `/fonts/`; they take Geist, as the app's labels do. A few
+  hard-coded monospace stacks (the artifact mock's `.fxm-art-*`) do not go through `--code` and stay on the
+  system face.
 - **One preload.** Every built document — the four public pages, the 404 and the app shell — carries
   `FONT_PRELOAD` (`web/src/site-prerender.ts`): Geist latin, `as="font" crossorigin`. Vite rewrites its href to
   the same hashed file the stylesheet's `url()` resolves to, so it is one download. Nothing else is preloaded.
@@ -1594,15 +1635,80 @@ headers, eyebrows) was letter-spaced capitals at 10–11.5px. Now each one is wr
 body face, with no tracking:
 
 - **A section head inside a tab** (`orgHead`, and Platform's and the plan tiles' `<h2>`) is `O_HEAD` in
-  `org-ui.ts`: 13.5px / 600 / fg, the row name's size, so it reads as a heading and not as a stamp.
+  `org-ui.ts`: 14px / 600 / fg, the row name's size, so it reads as a heading and not as a stamp.
 - **A field label, an eyebrow or a table header** is 12px / 500 / fg-40 (`O_LABEL`, `ui.ts` `MONO_LABEL`, and
-  the screens' local copies). Where the capitals were 11px or 11.5px, the label is 12.5px.
+  the screens' local copies). Where the capitals were 11px or 11.5px, the label is 13px.
 - **The sidebar's section heads** (`.cnpy-sec`: Workspace, Monitor, Knowledge, Help) are Geist (`var(--sans)`)
-  at 12px / 500 / fg-40. Archivo Narrow stays only on the rail's badges and the ⌘K key.
+  at 12px / 500 / fg-40. The rail's badges and the ⌘K key are Geist Mono (› Fonts).
 
 No file in `trov.css` or `web/src/**/*.ts` sets `text-transform:uppercase`, and the test enforces it. Write a
 label's words in the case they should read in. The e-mails' own styles (`src/notifications/`) are a separate
 surface and keep their capitals.
+
+### The scales — type, weight and spacing (`test/render.scales.test.ts`)
+
+Until 2026-12-21 `trov.css` held 36 distinct px font sizes and the templates' inline styles 31 (38 between
+them, 7.5px to 34px, most of them half-pixel steps; 12.5px was the most used). Every px size is now one of:
+
+| Where | Sizes |
+| --- | --- |
+| the app | 11, 12, 13, 14, 16, 20, 24 |
+| display (the site's headlines, Home's headline, a page or doc title, a big figure) | also 32, 44, 60 |
+
+- **How the old sizes moved:** 10.5 and under → 11; 11.5 → 12; 12.5 → 13; 13.5 and 14.5 → 14; 15 to 17.5 → 16;
+  18 to 21 → 20; 22 to 27 → 24; 28 to 34 → 32. So dense rows and labels are 12 or 13, a row's name and a
+  field's text 14, and a title, a lede and reading prose (`.cnpy-md`, the legal and docs pages) 16. Every 15px
+  went to 16: each was a title, a lede, prose, a phone's larger copy of a 14px control, or the palette's input.
+- **Hierarchy kept by hand** where two sizes that differed would have landed on one: `segmented()`'s three
+  sizes are 13 / 12 / 11 (`xs` went down, not up); the hero's Home mock stays a step under the real Home (its
+  figures 20, its phone headline 20); a narrow variant stays under its wide one (`.site-fx-titles h2`,
+  `.plat-tile-n`: 20 under 24); a tag page's figures are 24 under its 32 name; a FAQ's question is 16 over its
+  14 answer. Left equal on purpose: a pair half a pixel apart that weight or colour already separates (a 13px
+  name over 13px meta), and `h3` in prose, which is the body's 16px in bold.
+- **Fluid sizes stay fluid.** `clamp()` headlines, `em` / `%` sizes and the container-unit mocks (`cqw`) are
+  not on the scale and the test does not hold them; of the clamp bounds only the hero's (36 → 32, 62 → 60) and
+  the legal page's phone minimum (30 → 32) were rounded.
+- **A size passed as a number** (a mark's `size`, a handle's, `skLine`'s font size, `COMMENT_BOX.fontSize`) is
+  a whole pixel from the same list; a skeleton line takes the size of the text it stands for.
+- **Not on the scale, on purpose:** an avatar's initials, which are sized from the avatar (`people.ts`: 36% of
+  its side; `.cnpy-lcard-strip .cnpy-av` 8px in an 18px avatar; the mocks' `initials()`), the letter in an
+  org tile, and SVG text drawn to a shape. The e-mails and the Worker's own pages are a separate surface.
+
+The test scans `trov.css` and every `web/src/**/*.ts` and fails on a px font size off the list (an inline
+style, a size a template picks between two strings, or a half-pixel number given to a `size` / `fs`
+parameter). An exception is a line in the test's list with its reason.
+
+**Three weights: 400, 500, 600** (2026-12-21). 400 is body text, 500 a label, a button or a row's name, 600 a
+heading. There were six: the 22 rules and 33 inline styles at 640 or 650 (headlines, doc headings, prose
+`strong`) and the one 700 (a code token in the artifact mock) are 600. Geist is variable, so nothing else had
+to change, and no heading on the site keeps 700. The same test fails on any other number and on `bold` /
+`bolder` / `lighter`; `@font-face` blocks, whose `font-weight` is the range a file covers, are skipped.
+
+**Spacing sits on a 4px grid** (2026-12-21). In `padding`, `margin` and `gap` (and their longhands) an odd
+whole pixel of 5 or more became the nearest multiple of 4: 5 → 4, 7 and 9 → 8, 11 and 13 → 12, 15 and 17 →
+16, 19 and 21 → 20, 23 → 24, 37 → 36. That was 1,055 values (328 in `trov.css`, 727 inline; 9px, 7px and 11px
+the most used). What is in use now is 0 to 3 (hairline nudges, left alone), the grid (4, 8, 12, 16, 20, 24…)
+and its even half-steps (6, 10, 14, 18…), which were not touched.
+
+- **A control's height keeps its parity**: both sides of a vertical padding move by one pixel, so a padded
+  button is 2px taller or shorter and an even height stays even. The header's accent button and `segmented()`
+  `md` are both 33px (they were 31 and 35) beside the 32px icon buttons; a `segmented()` button is 25px, a
+  Library sub-row 25px, a pick chip 28px. Controls with a fixed `height` did not move.
+- **Sums were kept by hand.** The sidebar's text starts 10px (the list) + 12px (the row) in, so the ghost row
+  is `0 22px` and a row without a chevron reserves `42px`; the sub-list's line sits at `20px`, under the
+  icon's centre. An inline-edit field that bleeds out by its own padding moved its padding, its negative
+  margin and its `calc(100% + 8px)` together. A negative margin follows the padding it cancels when that
+  padding moved; one that pairs with a border (`-15px` for `14px` + a 1px rule), an avatar overlap or a
+  centring `margin-top` is as it was.
+- **Left alone:** fractional values (`17.5px`, `13.5px`, `12.5px`, `6.5px`, `5.5px`: they centre a mark or
+  an icon in the collapsed rail), anything inside `calc()` / `clamp()`, and positioning (`top`, `left`,
+  `inset`), which is geometry. Two indents are odd on purpose and listed in the test: `17px` (a 7px dot + its
+  10px gap) in the Repo's stale line and `41px` (20 + 13 + 8) under a Platform usage row.
+- **A gap passed as a number** follows: a mark's gap is 4px under 12px text and 6px from 12px up;
+  `personLink`'s default is 8.
+
+The test fails on an odd whole px of 5 or more in those properties, in a rule, an inline style or a px string
+a template picks between.
 
 ### Contrast — WCAG AA, computed from the tokens (`test/render.contrast.test.ts`)
 
@@ -1611,10 +1717,10 @@ regress silently:
 
 | Pair | Minimum |
 | --- | --- |
-| every text token (`--fg`, `--fg-70`, `--fg-55`, `--fg-40`, `--accent`, the five tones, the ten `--p-*` handle colors) on `--bg` and `--surface` | 4.5:1 |
-| each tone (and `--accent`) on its own chip — the `tint` idiom, the tone at 12% over the ground — and `--accent` on `--accent-soft` | 4.5:1 |
+| every text token (`--fg`, `--fg-70`, `--fg-55`, `--fg-40`, `--accent`, the five tones, the ten `--p-*` handle colors) on `--bg` and `--surface`, and on the ends of the surface scale, `--bg-sunken` and `--bg-overlay` | 4.5:1 |
+| each tone (and `--accent`) on its own chip — the `tint` idiom, the tone at 12% over the ground — on `--bg` and `--surface`; `--accent` on `--accent-soft` on those two and on `--bg-sunken` and `--bg-overlay` | 4.5:1 |
 | the ink of a filled control on its fill: `--accent-fg` / `--accent`, `--red-fg` / `--red`, `--p-ink` / every `--p-*` (avatar initials) | 4.5:1 |
-| `--border-input` (a text field's edge) and `--focus` (the ring) on `--bg` and `--surface` | 3:1 |
+| `--border-input` (a text field's edge) and `--focus` (the ring) on `--bg`, `--surface`, `--bg-sunken` and `--bg-overlay` | 3:1 |
 | white text on the brand banner, at its two light points (the first gradient stop; the highlight's peak over the middle stop) | 4.5:1 |
 
 - **Fixed at the token, hue kept, the least that passes** (2026-10): light `--fg-40` #8e8e98 → #70707a, `--accent`
@@ -1623,10 +1729,70 @@ regress silently:
   `--fg-40` .40 → .52, `--red` #cc6262 → #df7372. The banner's gradient went one step deeper in both themes and
   its text is at least 92% white. `--fg-55` is unchanged, so light `--fg-55` and `--fg-40` now sit close
   (4.67 / 4.53 on `--bg`).
+- **Surfaces and fills, by role** (2026-12-21; the same names in both themes, declared in the two theme blocks):
+
+  | Token | Job | Dark | Light |
+  | --- | --- | --- | --- |
+  | `--bg-sunken` | the sidebar, wells, board lanes, table heads, code | `#151310` | `#efede8` |
+  | `--bg` | the canvas | `#1c1a16` | `#f8f6f2` |
+  | `--bg-raised` (= `--surface`) | cards, panels | `#221f1b` | `#ffffff` |
+  | `--bg-overlay` | menus, popovers, the palette, dialogs, toasts, with `--border-strong` | `#282520` | `#ffffff` |
+  | `--bg-inset` (= `--bg`) | a field inside a raised surface | | |
+  | `--bg-inverse` | a small emphasis ground in the other theme's ink | `#ede9e2` | `#1c1a16` |
+  | `--fill-hover` (= `--hover`) | under the pointer | fg at 7% | ink at 5% (was 4%) |
+  | `--fill-active` | pressed, current, open | fg at 11% | ink at 9% |
+  | `--fill-selected` (= `--accent-soft`) | picked | accent at 11% | accent at 12% |
+
+  `--surface`, `--hover` and `--accent-soft` keep their values and the new names point at them, so every older
+  rule still works. The test holds the order (sunken < bg < raised <= overlay), the aliases and hover < active.
+  The 12% tone chips are held on `--bg` and `--surface` only. `--accent` on `--accent-soft` is held on all
+  four grounds: at the ends of the scale it read 4.1:1 (dark `--bg-overlay`) and 4.2:1 (light `--bg-sunken`),
+  so three tokens moved the least that passes (2026-12-21): dark `--bg-overlay` `#2b2823` → `#282520` and dark
+  `--accent-soft` 14% → 11% (4.50 on the overlay), light `--accent` `#525cc3` → `#4b55c1` (hue and saturation
+  kept; 4.53 on `--bg-sunken`, and `--accent-soft` follows it). A current row on those grounds is still
+  `--fill-active` with `--fg` / `--fg-70` text; text on `--fill-active` is `--fg` or `--fg-70`, since the two
+  quiet tiers drop under 4.5:1 on it.
+- **Where each one goes** (2026-12-21; a tone step, not a redesign: no page was restructured):
+  - *The sidebar* (`.cnpy-aside`) is `--bg-sunken`; its right hairline is `--border` at half strength, since the
+    tone step carries the separation. The current row is the white `--bg-raised` tile in light (as before) and
+    `--fill-active` in dark; hover is `--hover`. A count on the rail is `--fg-70` (it sits on its own fill over
+    the sunken ground) and the Imports count is the tinted badge it always was (`--accent` on `--accent-soft`).
+  - *Overlays* are `--bg-overlay` with `--border-strong`: `dropdown()`'s menu, the quick search and Home's
+    search drop, the org menu, the avatar / link / filter / tag / row menus, Ask's menus, pickers, hover card
+    and Cmd-J panel, the timeline and new-doc popovers, the Sync panel, every `confirmModal` and other
+    `.cnpy-cmodal-box` dialog, the artifact and prompt dialogs, the toast, the three tooltips (`.cnpy-tip`,
+    `.cnpy-mtip`, `.repo-tip`), a field's floating error, and the site's sign-in card and phone menu. In dark
+    that is a lighter panel with a stronger edge; in light it is white, as it was. NOT moved: drag ghosts (they
+    are the card being dragged), Ask's phone drawer, the landing's feature dialog (`.site-fx-panel`).
+  - *Wells* are `--bg-sunken`: fenced code (`.cnpy-md pre`, `.cnpy-code`, `.ask-pre`, the Guide's blocks), a
+    copyable command (`copyBox`), a file table's sticky head (`.art-ftable th`). Inline `code` keeps its tint.
+    The board's lanes have no ground of their own and were left alone; an artifact's preview well stays `--bg`
+    (Mermaid reads `--bg` as its canvas).
+  - *Fills*: `--hover` is only the pointer (and the keyboard's row in a menu, which is painted like hover on
+    purpose: `.cnpy-menurow.is-active`, `.cnpy-qs-row.is-sel`, `.ask-co-row.is-on`, `.hm-drop-i.is-active`).
+    A picked, current, pressed or open control is `--fill-active`: `segmented()`'s indicator, the current nav
+    row and Ask thread in dark, a selected Review card (`.cnpy-selbar`), Settings' current org, a picked colour
+    swatch, the rail search with a query, an open menu trigger (`[aria-expanded="true"]`, `.is-open`), a member
+    row being edited. Where a rule painted hover and open the same, the open state has its own line after it.
+    A state that was already the accent tint is `--fill-selected` (the accent `segmented()` option, a picked
+    icon / person / tag chip, the new-doc place).
+- **The light theme is warm** (the owner, 2026-12-21: both themes are one product; it was a cool blue-grey,
+  `#f6f6f7` / `#16161a` / `rgba(20,20,30,…)`). Its ground, ink, text tiers and hairlines take the dark theme's
+  hue (40°): `--bg` `#f8f6f2`, `--fg` `#1c1a16` (the dark `--bg`), `--fg-70` `#544f47`, `--fg-55` `#6f695e`,
+  `--fg-40` `#716b60`, `--border` / `--border-strong` / `--border-input` the ink at 8% / 15% / 48%, the shadows'
+  ink `rgba(28,26,22,…)`. The accent and the tones are unchanged. `--bg` keeps the old canvas's luminance on
+  purpose: the research's starter `#f5f3ef` dropped every 12% tone chip to 4.4:1, and holding the ground cost
+  nothing while moving it would have meant darkening the accent and five tones. `--fg-55` and `--fg-40` are a
+  step darker than before (5.04 / 4.90 on `--bg`, was 4.67 / 4.53) because they must also read on
+  `--bg-sunken` (4.65 / 4.52). For the same reason light `--p-moss` `#607a29` → `#5b7427`, `--p-fern` `#2f7d57`
+  → `#2e7954`, `--p-rust` `#b4562c` → `#ab522a`, `--p-ochre` `#966800` → `#8f6300` (hue and saturation kept),
+  and dark `--fg-40` .52 → .53 (4.52 on `--bg-overlay`). `PAGE_BG` (`web/src/site-chrome.ts`) and the three
+  static pages' first paint carry the new `--bg`. NOT moved: the Worker's own pages (`src/auth/oauth-pages.ts`,
+  the unsubscribe page) and the e-mails, which keep their own copies of the cool palette.
 - **The dark accent is the light accent's purple** (the owner, 2026-10-17: "the same purple instead of that
-  green"). `#525cc3` itself reads only 3.0:1 on the dark `--bg`, so dark `--accent` (and `--mark`, the tab icon,
+  green"). The light accent (then `#525cc3`) reads only 3.0:1 on the dark `--bg`, so dark `--accent` (and `--mark`, the tab icon,
   `TROV_MARK_COLORS.dark`) is the same hue (235°) and saturation lifted the least that passes: `#8d94d8` — 6.1:1 on
-  `--bg`, 5.8:1 on `--surface`, 4.6:1 on its own 14% `--accent-soft` (the tightest pair) — with `--accent-fg`
+  `--bg`, 5.8:1 on `--surface`, 4.5:1 on its own 11% `--accent-soft` over `--bg-overlay` (the tightest pair) — with `--accent-fg`
   `#11132e` (6.4:1) as the ink on it. It was the olive `#9aab65` / `#131a07`; the dark banner went back to the
   brand purple with it. The semantic `--green` and the `--p-moss` handle colour are unchanged. The landing's
   terminal mocks (`--term`, dark in both themes) draw their "⏺ trov · load-context" line in `--term-accent`, the
@@ -1681,6 +1847,59 @@ colour. Ask uses it in place of its spinner, clock and lone cursor (`ask.md`), a
 **Each orb means one thing** (the owner removed the picker, 2026-10-16): the cube ("solving") while Trov thinks, the
 ribbon ("composing") while it writes, the globe ("searching") while it searches, the orbits ("working") for other work;
 "listening" and "shaping" are the engine's, unused in Ask.
+
+## Shadows — four elevation tokens (`trov.css`)
+
+A shadow says a thing floats; a line between two things on one plane is a border. Since 2026-12-21 every
+elevation shadow in `trov.css` and in the templates is one of four tokens, set per theme (two layers in light
+in the warm shadow ink `rgba(28,26,22,…)`; one quiet layer in dark, where the lighter `--bg-overlay` and
+`--border-strong` carry the lift):
+
+| Token | For | Light | Dark |
+| --- | --- | --- | --- |
+| `--shadow` | resting: a card (`.cnpy-surface`), a switch knob, the scrolled site nav | `0 1px 2px` 5% + `0 1px 1px` 3% | `0 1px 2px` black 35% |
+| `--lift-shadow` | lifted: a hovered card or image, a drag ghost, the site's big cards and mocks (not the pricing plans: they rest on `--shadow`), the quick search | `0 32px 64px -24px` 18% + `0 4px 12px -4px` 8% | `0 16px 40px -16px` black 50% |
+| `--menu-shadow` | overlays: menus, popovers, `dropdown()`, tooltips, the toast | `0 2px 6px` 6% + `0 14px 38px -6px` 18% | `0 8px 24px` black 30% |
+| `--modal-shadow` | dialogs (`.cnpy-cmodal-box`), drawers, the lightbox, the site's sign-in card | `0 4px 12px` 8% + `0 24px 64px -12px` 28% | `0 20px 60px` black 45% |
+
+There were 29 distinct hand-written elevation shadows; 6 are left, on purpose: the two accent glows of the
+pricing page's lit plans (a brand colour, over `--shadow`), and the first-run card and the landing's feature
+dialog, light and dark, which a view transition morphs: their `::view-transition-group` hangs off `<html>`,
+outside any `[data-cnpy-theme]`, so it cannot read a theme token and the card keeps the same literal (now in
+the warm ink). A ring or hairline drawn with `box-shadow` (`0 0 0 1px …`, `inset 0 -1px 0 …`) is a border,
+not elevation: its geometry is its own and its colour is a token (the one exception: in dark the site's
+bannered cards, `.site-split`, `.site-signin-card` and `.site-menu-sheet`, keep a near-black ring, since a pale
+one frames the purple banner). A new floating thing picks one of the four; do not write a fifth.
+
+## Layers — named z-index (`:root` in `trov.css`)
+
+Until 2026-12-21 the stylesheet and the templates held about thirty bare z-index numbers. Each one above a
+component's own 1 / 2 / 3 is now a named layer, or a named layer plus a small step, with the SAME number it
+had, so nothing restacked:
+
+| Layer | Value | What sits there |
+| --- | --- | --- |
+| `--z-raised` | 5 | a card or row lifted over its siblings while its menu is open, the import's sticky footer; `+ 1` its menu, a field's floating error |
+| `--z-dropdown` | 30 | a menu or popover anchored in the page; `- 1` its click-away backdrop; `- 10` / `- 5` the docs pane menu and the composer's drop target; `+ 5` / `+ 10` Home's status row, the landing's Home mock head and the prompt dialog's backdrop |
+| `--z-sticky`, `--z-toast` | 50 | the site's sticky nav; the toast (still UNDER a dialog, as before: raising it is a behaviour change nobody has asked for) |
+| `--z-overlay` | 60 | the rail tooltip, the link preview, the Sync layer, the drop target, the artifact and sign-in dialogs' backdrops (`+ 1` their cards; `+ 4` / `+ 5` the site's phone menu) |
+| `--z-sheet` | 70 | the landing's feature dialog (`+ 1` its wrap), Ask's inspector as a sheet |
+| `--z-modal` | 80 | `confirmModal` and every `.cnpy-cmodal`, Ask's Cmd-J panel (`+ 1` its inspector) |
+| `--z-drawer` | 90 | the phone drawer and the doc tree's drag ghost; `- 5` their scrims; `- 1` the drop line |
+| `--z-menu` | 95 | `dropdown()`'s layer and the org menu's (over a dialog and the drawer); `+ 1` Ask's hover card |
+| `--z-palette` | 150 | the quick search |
+| `--z-lightbox` | 200 | the image lightbox |
+| `--z-top` | 1000 | the mark tooltip and the drag ghosts |
+| `--z-skip` | 2000 | the site's skip link |
+
+They are declared once on `:root`, not in the theme blocks, so a bubble mounted on `<body>` and an inline
+`style="z-index:var(--z-dropdown)"` both resolve. Left as literals on purpose: `-1`, `0`, `1`, `2`, `3` (order
+among siblings inside one component: the tab underline, a segmented indicator, the rail over `<main>`, a
+sticky table head) and the avatar stack's `z-index:${9 - i}`. A new layer is a new name here, never a bare number.
+
+**No `transition:all`.** A transition names what changes (`border-color`, `color`, `background-color`, and
+`transform` / `filter` / `opacity` where a press or a hover moves them): the six rules and 28 inline styles
+that said `all` were rewritten that way (2026-12-21), so a layout property never animates by accident.
 
 ## Corners — tighter than the design file
 

@@ -132,7 +132,7 @@ const STATE_MARK: Record<string, { word: string; kind: "off" | "waiting" | "bad"
 const stateMarkOf = (state: string | null): string => {
   if (!state || state === "started") return "";
   const m = STATE_MARK[state] ?? { word: state[0].toUpperCase() + state.slice(1).replace(/_/g, " "), kind: "waiting" as const, tip: "What the runner reports." };
-  return kindMark(m.word, m.kind, 12.5, m.tip);
+  return kindMark(m.word, m.kind, 13, m.tip);
 };
 
 /** The boot, from Trov's record (no refresh needed). Nothing when it is ready or there was none. */
@@ -222,10 +222,10 @@ function activity(r: SandboxRowView): string {
 }
 
 function liveCell(l: SandboxLive | undefined, failed: boolean): string {
-  if (!l) return `<div class="cnpy-sbx-state"><span style="font-size:12.5px;color:var(--fg-40)" title="Not known until you refresh">—</span><span class="cnpy-sbx-sub">${failed ? "Runner didn't answer" : "State loads on Refresh"}</span></div>`;
+  if (!l) return `<div class="cnpy-sbx-state"><span style="font-size:13px;color:var(--fg-40)" title="Not known until you refresh">—</span><span class="cnpy-sbx-sub">${failed ? "Runner didn't answer" : "State loads on Refresh"}</span></div>`;
   const mark = stateMarkOf(l.state);
   const size = l.cpu !== null ? `${l.cpu} CPU · ${gib(l.memory_gib)} · ${gib(l.disk_gib)} disk` : "";
-  return `<div class="cnpy-sbx-state">${mark || `<span style="font-size:12.5px;font-weight:500;color:var(--fg-70)">Running</span>`}${size ? `<span class="cnpy-sbx-sub" style="font-variant-numeric:tabular-nums">${esc(size)}</span>` : ""}</div>`;
+  return `<div class="cnpy-sbx-state">${mark || `<span style="font-size:13px;font-weight:500;color:var(--fg-70)">Running</span>`}${size ? `<span class="cnpy-sbx-sub" style="font-variant-numeric:tabular-nums">${esc(size)}</span>` : ""}</div>`;
 }
 
 function rightNow(r: SandboxRowView, l: SandboxLive | undefined, ui: SandboxesUi): string {
@@ -244,15 +244,15 @@ function rightNow(r: SandboxRowView, l: SandboxLive | undefined, ui: SandboxesUi
     const pct = l.disk_used_gib !== null && l.disk_gib ? Math.min(100, Math.round((l.disk_used_gib / l.disk_gib) * 100)) : null;
     const busy = ui.busy[r.id] === "preview";
     const ports = l.ports.length
-      ? l.ports.map((port) => `<span style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-family:var(--code);color:var(--fg)">:${port}</span><button type="button" data-act="sbxPreview" data-arg="${attr(`${r.id}:${port}`)}"${busy ? " disabled" : ""} class="cnpy-mutelink" style="padding:0;font-size:12.5px;font-weight:500;color:var(--fg-70);text-decoration:underline;text-underline-offset:2px">Open preview</button></span>`).join("")
+      ? l.ports.map((port) => `<span style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-family:var(--code);color:var(--fg)">:${port}</span><button type="button" data-act="sbxPreview" data-arg="${attr(`${r.id}:${port}`)}"${busy ? " disabled" : ""} class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:underline;text-underline-offset:2px">Open preview</button></span>`).join("")
         + `<span class="cnpy-sbx-sub">A signed link, good for an hour</span>`
       : `<span style="color:var(--fg-40)">None listening</span>`;
     const procs = l.processes.length
-      ? l.processes.slice(0, 8).map((p) => `<span style="font-family:var(--code);font-size:11.5px;color:var(--fg-70);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${attr(p)}">${esc(p)}</span>`).join("")
+      ? l.processes.slice(0, 8).map((p) => `<span style="font-family:var(--code);font-size:12px;color:var(--fg-70);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${attr(p)}">${esc(p)}</span>`).join("")
       : `<span style="color:var(--fg-40)">Nothing in the background</span>`;
     body = `<dl class="cnpy-sbx-dl">
       <dt>Machine</dt><dd style="font-variant-numeric:tabular-nums">${l.cpu === null ? "—" : `${l.cpu} CPU · ${gib(l.memory_gib)} memory`}</dd>
-      <dt>Disk</dt><dd style="display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums"><span>${l.disk_used_gib === null ? gib(l.disk_gib) : `${gib(l.disk_used_gib)} of ${gib(l.disk_gib)} used`}</span>${pct === null ? "" : `<span class="cnpy-sbx-meter" aria-hidden="true" style="border-radius:3px"><span style="width:${pct}%"></span></span>`}</dd>
+      <dt>Disk</dt><dd style="display:flex;flex-direction:column;gap:4px;font-variant-numeric:tabular-nums"><span>${l.disk_used_gib === null ? gib(l.disk_gib) : `${gib(l.disk_used_gib)} of ${gib(l.disk_gib)} used`}</span>${pct === null ? "" : `<span class="cnpy-sbx-meter" aria-hidden="true" style="border-radius:3px"><span style="width:${pct}%"></span></span>`}</dd>
       <dt>Running</dt><dd style="display:flex;flex-direction:column;gap:4px;min-width:0">${procs}</dd>
       <dt>Ports</dt><dd style="display:flex;flex-direction:column;gap:4px">${ports}</dd>
       <dt>Auto-stop</dt><dd>${l.auto_stop_minutes === null || l.auto_stop_minutes === undefined ? "—" : l.auto_stop_minutes === 0 ? "Never" : `After ${plural(l.auto_stop_minutes, "idle minute")}`}</dd>
@@ -285,7 +285,7 @@ function rowView(r: SandboxRowView, p: SandboxesProps, canAct: boolean): string 
   const detail = open ? `<div class="cnpy-sbx-detail" id="sbx-d-${attr(r.id)}">
       <section aria-label="What the agent did" class="cnpy-sbx-story">
         <div class="cnpy-sbx-now-h"><h3 class="cnpy-sbx-h3">What the agent did</h3><span class="cnpy-sbx-sub">From Trov's own record · no refresh needed</span></div>
-        <p style="margin:0;font-size:12.5px;color:var(--fg-55)">${esc(heads)}</p>
+        <p style="margin:0;font-size:13px;color:var(--fg-55)">${esc(heads)}</p>
         ${stories.length ? `<ol class="cnpy-sbx-sts">${[...stories].reverse().map((st, i) => storyLine(st, i === stories.length - 1, booting, p.now, nameOf(p))).join("")}</ol>` : ""}
       </section>
       <aside aria-label="Right now" class="cnpy-sbx-side">
@@ -301,10 +301,10 @@ function rowView(r: SandboxRowView, p: SandboxesProps, canAct: boolean): string 
       <div class="cnpy-sbx-id">
         <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;min-width:0">
           <span class="cnpy-sbx-name">${esc(r.name)}</span>
-          <span style="font-family:var(--code);font-size:11.5px;color:var(--fg-40)">${esc(r.id)}</span>
+          <span style="font-family:var(--code);font-size:12px;color:var(--fg-40)">${esc(r.id)}</span>
           ${l?.public ? PUBLIC_MARK : ""}${bootMark(r.boot_state)}
         </div>
-        <div style="display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;color:var(--fg-55)">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;color:var(--fg-55)">
           ${personChip(person ? { handle: person.handle, name: person.name, color: person.color, avatar_url: person.avatar_url } : null, 18, r.created_by)}
           <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(who)} <span style="color:var(--fg-40)">· ${esc(whenOf(r.created_at, p.now))}</span>${r.profile ? `<span style="color:var(--fg-40)"> · from </span><span style="color:var(--fg-70)">${esc(r.profile)}</span>` : `<span style="color:var(--fg-40)"> · no profile</span>`}${ranWords(p.ui.page.data?.compute, r.id, " · ")}</span>
         </div>
@@ -343,16 +343,16 @@ function historyRow(r: SandboxRowView, p: SandboxesProps): string {
   const end = r.deleted_by ? `Deleted by ${nameOf(p)(r.deleted_by)}` : "Removed automatically after it stopped";
   return `<li class="cnpy-sbx-hist">
     <div style="flex:1 1 220px;min-width:0;line-height:1.4">
-      <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap"><span style="font-size:13.5px;font-weight:600;color:var(--fg-70)">${esc(r.name)}</span><span style="font-family:var(--code);font-size:11.5px;color:var(--fg-40)">${esc(r.id)}</span></div>
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:600;color:var(--fg-70)">${esc(r.name)}</span><span style="font-family:var(--code);font-size:12px;color:var(--fg-40)">${esc(r.id)}</span></div>
       <div style="font-size:12px;color:var(--fg-40)">Created ${esc(whenOf(r.created_at, p.now))} by ${esc(by)}${r.profile ? ` from ${esc(r.profile)}` : ""} · ${esc(plural(r.event_count, "call"))} recorded${ranWords(p.ui.page.data?.compute, r.id, " · ", false)}</div>
     </div>
-    <span style="font-size:12.5px;color:var(--fg-55);text-align:right">${esc(end)}${r.deleted_at ? ` · ${esc(whenOf(r.deleted_at, p.now))}` : ""}</span>
+    <span style="font-size:13px;color:var(--fg-55);text-align:right">${esc(end)}${r.deleted_at ? ` · ${esc(whenOf(r.deleted_at, p.now))}` : ""}</span>
   </li>`;
 }
 
 // ── the screen ───────────────────────────────────────────────────────────────
 
-const rowShape = (): string => `<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border)">${skBox(18, 18, "border-radius:50%")}<div style="flex:1;display:flex;flex-direction:column;gap:7px">${skLine("34%", 13)}${skLine("52%", 11)}</div>${skBox(140, 24)}${skBox(64, 30)}</div>`;
+const rowShape = (): string => `<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border)">${skBox(18, 18, "border-radius:50%")}<div style="flex:1;display:flex;flex-direction:column;gap:8px">${skLine("34%", 13)}${skLine("52%", 11)}</div>${skBox(140, 24)}${skBox(64, 30)}</div>`;
 
 /** May this viewer stop, start or delete here (the org's rule, `sandbox_members_act`, else admin)? */
 export const viewerCanAct = (page: SandboxesPage | null): boolean => !!page?.can_act;
@@ -363,7 +363,7 @@ export function sandboxesView(p: SandboxesProps): string {
   const shell = (inner: string) => `<div class="cnpy-sbx" style="width:100%;max-width:1180px;margin:0 auto;padding:18px clamp(20px,2.6 * var(--vw),46px) 100px;box-sizing:border-box">${inner}</div>`;
   if (!page) {
     if (ui.page.status === "error") {
-      return shell(`<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-55);padding:10px 0">Sandboxes couldn't be read right now. ${quietBtn("Try again", "sbxReload")}</div>`);
+      return shell(`<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--fg-55);padding:10px 0">Sandboxes couldn't be read right now. ${quietBtn("Try again", "sbxReload")}</div>`);
     }
     return shell(skeleton("sandboxes", "Loading sandboxes&hellip;", `<div style="height:32px;margin-bottom:24px">${skLine("46%", 13)}</div><div class="cnpy-surface" style="overflow:hidden">${skList(2, rowShape)}</div>`));
   }
@@ -396,7 +396,7 @@ export function sandboxesView(p: SandboxesProps): string {
         : { title: "No sandboxes yet", text: page.profiles.length
           ? `Agents create sandboxes when they need a machine to work in. Ask yours to "spin up a ${page.profiles[0].key} sandbox and run the tests": it boots from your ${page.profiles[0].name} profile and shows up here.`
           : "Agents create sandboxes when they need a machine to work in. Ask yours to \"spin up a sandbox, clone the repo and run the tests\", and it shows up here. A profile in Org settings › Sandboxes lets it boot one ready to use.", action: { label: "Connect an agent", act: "welcomeOpen", arg: "agent" }, note: "" };
-    const shapes = `<div style="border:1px dashed var(--border-strong);border-radius:10px;padding:0 16px">${[0, 1].map(() => `<div style="display:flex;align-items:center;gap:12px;padding:12px 0">${skBox(22, 22, "border-radius:50%")}<span style="flex:1;display:flex;flex-direction:column;gap:7px">${skLine("40%", 12)}${skLine("56%", 10)}</span>${skBox(64, 28)}</div>`).join("")}</div>`;
+    const shapes = `<div style="border:1px dashed var(--border-strong);border-radius:10px;padding:0 16px">${[0, 1].map(() => `<div style="display:flex;align-items:center;gap:12px;padding:12px 0">${skBox(22, 22, "border-radius:50%")}<span style="flex:1;display:flex;flex-direction:column;gap:8px">${skLine("40%", 12)}${skLine("56%", 11)}</span>${skBox(64, 28)}</div>`).join("")}</div>`;
     return shell(`${lead}${emptyLayout("sandboxes", { title: empty.title, text: empty.text, action: empty.action, shapes, sayStyle: "margin-bottom:8px" })}${empty.note ? `<p style="margin:8px 0 0;font-size:12px;color:var(--fg-40)">${esc(empty.note)}</p>` : ""}${historyBlock(p, page)}`);
   }
 
@@ -425,7 +425,7 @@ function historyBlock(p: SandboxesProps, page: SandboxesPage): string {
 export function sandboxesHeaderControls(ui: SandboxesUi): string {
   if (!ui.page.data?.sandboxes.length) return "";
   const spin = ui.refreshing ? "animation:cnpy-sbx-spin .8s linear infinite" : "";
-  return `<button type="button" data-act="sbxRefresh"${ui.refreshing ? ' disabled aria-busy="true"' : ""} class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap"><span style="display:grid;place-items:center;width:13px;height:13px;${spin}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 4v5h-5"></path></svg></span>${ui.refreshing ? "Refreshing…" : "Refresh"}</button>`;
+  return `<button type="button" data-act="sbxRefresh"${ui.refreshing ? ' disabled aria-busy="true"' : ""} class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap"><span style="display:grid;place-items:center;width:13px;height:13px;${spin}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 4v5h-5"></path></svg></span>${ui.refreshing ? "Refreshing…" : "Refresh"}</button>`;
 }
 
 /** The delete confirmation (Monitor) and the profile's (Org settings). */
@@ -435,7 +435,7 @@ export function sandboxesOverlays(ui: SandboxesUi): string {
     const running = l?.state === "started" ? " It is running now; anyone using its preview loses it." : "";
     return confirmModal({
       id: "sbx-del", title: `Delete "${ui.del.name}"?`, body: "This ends the sandbox and deletes its disk right away. It can't be undone.",
-      detail: `<ul style="margin:12px 0 0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.55;color:var(--fg-70)">
+      detail: `<ul style="margin:12px 0 0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.55;color:var(--fg-70)">
         <li><strong style="color:var(--fg);font-weight:600">Goes:</strong> its files, anything still running, and its preview links.${esc(running)}</li>
         <li><strong style="color:var(--fg);font-weight:600">Stays:</strong> Trov's record, under Deleted: who created it, who deleted it, and what its agent ran.</li>
       </ul>`,

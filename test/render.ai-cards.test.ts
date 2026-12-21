@@ -5,7 +5,8 @@
  * FIELD ABSENT renders exactly what it rendered before: the snapshots under "field absent" were written by
  * THIS file against `ai/screens` at 15b639ef (before any of these screens drew a suggestion), at a fixed
  * clock — so a change to these screens' field-absent markup fails here. Re-pinned after #186 (main 2b7d0183) was
- * merged in: its app shell adds one empty whitespace line, nothing else.
+ * merged in: its app shell adds one empty whitespace line, nothing else. Re-pinned again 2026-12-21 (the UI
+ * cleanup): six inline `transition:all` declarations became explicit property lists, nothing else.
  */
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 

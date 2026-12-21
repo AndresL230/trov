@@ -175,7 +175,7 @@ describe("QA-5: a repo node in a diagram shows its CI state", () => {
     expect(f).toBeTruthy();
     const h = node(repoView(f));
     expect(h).toContain("Checks failing");
-    expect(h).toContain(repoCiMark(f!, 11.5));
+    expect(h).toContain(repoCiMark(f!, 12));
     expect(h).not.toMatch(/>(Live|Healthy)</);
   });
   it("passing and running use the same vocabulary", () => {
@@ -185,7 +185,7 @@ describe("QA-5: a repo node in a diagram shows its CI state", () => {
     }
   });
   it("no checks captured, or no facts: Unknown — never guessed", () => {
-    expect(repoCiMark(null)).toBe(stateMark(VERDICT.unknown.word, VERDICT.unknown.tone, VERDICT.unknown.shape, 12.5, "Trov has no reading of this repository yet."));
+    expect(repoCiMark(null)).toBe(stateMark(VERDICT.unknown.word, VERDICT.unknown.tone, VERDICT.unknown.shape, 13, "Trov has no reading of this repository yet."));
     expect(node(repoView(null))).toContain("Unknown");
   });
 });

@@ -588,7 +588,7 @@ describe("sprintScreen", () => {
     });
     expect(html).toContain("SEP 22 – OCT 3");
     expect(html).toContain("Oct 17");
-    expect(html).toContain(priorityMark("high", 12.5, "High urgency"));
+    expect(html).toContain(priorityMark("high", 13, "High urgency"));
     expect(html).toContain(">tickets</span>");
     expect(html).toContain("Joel Alvarez");
     expect(html).toContain("4/7 done");

@@ -34,7 +34,7 @@ if (root) {
   const apply = () => {
     const t = resolved();
     root.setAttribute("data-cnpy-theme", t);
-    document.documentElement.style.background = t === "dark" ? "#1c1a16" : "#f6f6f7";
+    document.documentElement.style.background = t === "dark" ? "#1c1a16" : "#f8f6f2";
     syncFavicon(t);
   };
   apply();

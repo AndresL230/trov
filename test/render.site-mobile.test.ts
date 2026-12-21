@@ -60,7 +60,7 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(page({ signedIn: true })).toContain('data-act="openSiteMenu"');
   });
 
-  it("opens as ONE root-level overlay beside the page: a modal dialog with the five sections, the theme, GitHub and both ways in", () => {
+  it("opens as ONE root-level overlay beside the page: a modal dialog with the five sections, Self-host, the theme, GitHub and both ways in", () => {
     const html = page({ menuOpen: true });
     const at = html.indexOf('<div data-overlay="sitemenu" class="site-menu">');
     expect(at).toBeGreaterThan(html.indexOf("</footer>")); // after the page, not inside it
@@ -72,6 +72,8 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(menu).toMatch(/<button type="button" data-act="closeSiteMenu" aria-label="Close menu" class="site-menu-x"/);
     expect([...menu.matchAll(/<button type="button" data-act="siteJump" data-arg="(\w+)" class="site-menu-link"[^>]*><span>([^<]+)<\/span>/g)].map((m) => `${m[1]}:${m[2]}`))
       .toEqual(["how:How it works", "tour:Tour", "agents:For agents", "security:Security", "pricing:Pricing"]);
+    // Self-host follows them, as in the bar: a link to its docs page, in the sections' own row.
+    expect(menu).toMatch(/Pricing<\/span><svg[^>]*>.*?<\/svg><\/button><a href="\/docs\/self-hosting" class="site-menu-link" style="border-radius:10px;text-decoration:none"><span>Self-host<\/span>/);
     expect(menu).toMatch(/data-act="cycleTheme" data-field="menuTheme" class="site-menu-tool"[^>]*><span>Theme<\/span><span class="site-menu-val">Light</);
     expect(page({ menuOpen: true, dark: true })).toMatch(/<span class="site-menu-val">Dark</);
     expect(menu).toMatch(/<a href="https:\/\/github\.com\/AndresL230\/trov" target="_blank" rel="noopener" class="site-menu-tool"/);
@@ -128,7 +130,7 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(tablet).toContain(".site-nav-x { display:none; }");
     expect(tablet).toContain(".site-iconbtn.site-menubtn { display:grid; }");
     expect(tablet).toContain(".site-nav .site-iconbtn { width:44px; height:44px; }");
-    expect(block).toMatch(/\.site-menu-wrap \{ position:fixed; inset:0; z-index:65; display:grid; place-items:start end;/);
+    expect(block).toMatch(/\.site-menu-wrap \{ position:fixed; inset:0; z-index:calc\(var\(--z-overlay\) \+ 5\); display:grid; place-items:start end;/);
     expect(block).toMatch(/\.site-menu-link \{[^}]*min-height:52px;/);
     expect(block).toMatch(/\.site-menu-tool \{[^}]*min-height:48px;/);
     expect(block).toMatch(/\.site-menu-sheet :is\(button, a\):focus-visible \{ outline:2px solid/);
@@ -197,7 +199,8 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
     const used = new Set<string>();
     const sources = [page(), ...(["docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "artifacts"] as const).map(featureMock)];
     for (const src of sources) for (const m of src.matchAll(/font-size:([\d.]+)px/g)) if (Number(m[1]) < 11) used.add(m[1]);
-    expect(used.size).toBeGreaterThan(3);
+    // Since the type scale the only inline sizes under 11px are the mocks' avatar initials (7.5px, 8px, 10px).
+    expect(used.size).toBeGreaterThan(2);
     for (const size of used) expect(floor![2], `a mockup uses ${size}px and the floor has no key for it`).toContain(`[style*="font-size:${size}px"]`);
   });
 
@@ -271,9 +274,9 @@ describe("pricing, the plugin card and the footer on a phone", () => {
   const phone = media("(max-width:640px)");
 
   it("pricing: finger-sized interval switch and plan buttons, roomier limits, questions in one column", () => {
-    expect(phone).toMatch(/\.site-interval label \{ flex:1 1 0; padding:11px 14px;/);
+    expect(phone).toMatch(/\.site-interval label \{ flex:1 1 0; padding:12px 14px;/);
     expect(phone).toMatch(/\.site-plan-cta \{[^}]*min-height:48px;/);
-    expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14\.5px; \}/);
+    expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14px; \}/);
     expect(phone).toMatch(/\.site-faq summary \{ min-height:56px;/);
     expect(rules).toContain("@media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } }");
     expect(rules).toContain("@media (max-width:860px) { .site-faq-wrap { grid-template-columns:minmax(0, 1fr); } .site-faq-side { position:static; } }");
@@ -296,7 +299,7 @@ describe("pricing, the plugin card and the footer on a phone", () => {
 
   it("the footer: one line of links (Source is the AGPL link), the business details last; a phone drops the bare separators and lists the links as 44px rows", () => {
     for (const html of [siteFooter(), siteFooter("dialog")]) {
-      expect(html).toContain(' · <a href="/pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refunds">Refunds</a> · <a href="/source">Source (AGPL-3.0)</a> · ');
+      expect(html).toContain(' · <a href="/pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refunds">Refunds</a> · <a href="/source">Source (AGPL-3.0)</a> · <a href="/docs/self-hosting">Self-hosting</a> · ');
       expect(html).toMatch(/<span class="site-foot-biz">© \d{4} TrovLabs, Inc\. · New Jersey<\/span>/);
       // No bare text between the links but their separators: a phone's list drops those (font-size:0).
       const line = /<span class="site-foot-links">([\s\S]*?)<\/span>\n/.exec(html)![1];

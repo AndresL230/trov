@@ -40,7 +40,7 @@ export type OverviewBlockName =
 /** "Repo-wide only": files outside every app. No app rows, so no opener — what the view is, and the way back. */
 const repoWideBlock: OverviewBlock = () =>
   `<div style="padding:18px 22px 16px"><div style="font-size:14px;font-weight:600">Files outside every app</div>
-    <p style="margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-55);max-width:76ch">Pull requests and checks that touch no app's folder. Deploys belong to apps, so none is shown here — pick an app, or All apps, in the App menu.</p></div>`;
+    <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55);max-width:76ch">Pull requests and checks that touch no app's folder. Deploys belong to apps, so none is shown here — pick an app, or All apps, in the App menu.</p></div>`;
 
 // ── the composition ──────────────────────────────────────────────────────────
 

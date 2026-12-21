@@ -140,10 +140,10 @@ export function parseLimitDraft(d: LimitDraft): { overrides: PlanOverrides } | {
   return { overrides };
 }
 
-const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
-const QUIET = "font-size:11.5px;color:var(--fg-40)";
-const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
+const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
+const QUIET = "font-size:12px;color:var(--fg-40)";
+const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 const OUTLINE = `${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)`;
 const ROW = "display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px";
 const CLOSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
@@ -211,7 +211,7 @@ function grantRow(g: PlatformGrant): string {
   const canRevoke = g.status === "unused" || g.status === "expired";
   return `<li style="${ROW}" data-grant="${g.id}" data-grant-status="${g.status}">
     <div style="flex:1 1 260px;min-width:0;line-height:1.4">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13.5px;font-weight:600;overflow-wrap:anywhere">${esc(who.name)}</span>${kindMark(st.text, st.kind, 12, st.hint)}<span style="font-size:12.5px;font-weight:500;color:var(--fg-70)">${esc(PLANS[g.plan].name)}</span></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(who.name)}</span>${kindMark(st.text, st.kind, 12, st.hint)}<span style="font-size:13px;font-weight:500;color:var(--fg-70)">${esc(PLANS[g.plan].name)}</span></div>
       <div style="font-size:12px;color:var(--fg-40);overflow-wrap:anywhere;margin-top:2px">${esc(who.kind)} &middot; granted ${esc(relTime(g.created_at))} by ${g.source === "billing" ? "billing" : `@${esc(g.granted_by)}`} &middot; ${became}${gift}${mail}${limits.length ? ` &middot; ${esc(limits.join(", "))}` : ""}</div>
       ${g.note ? `<div style="font-size:12px;color:var(--fg-55);overflow-wrap:anywhere;margin-top:2px">${esc(g.note)}</div>` : ""}
     </div>
@@ -219,7 +219,7 @@ function grantRow(g: PlatformGrant): string {
   </li>`;
 }
 
-const GRANT_BTN = `<button type="button" data-act="platGrantOpen" data-plat-grant-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap">${PLUS}Grant an organization</button>`;
+const GRANT_BTN = `<button type="button" data-act="platGrantOpen" data-plat-grant-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${PLUS}Grant an organization</button>`;
 
 export function accessTab(a: AccessState): string {
   const { status, data } = a.grants;
@@ -268,8 +268,8 @@ const shell = (id: string, closeAct: string, labelled: string, inner: string, de
 export function grantModal(d: GrantDraft, dd: DropdownUi = initialDropdownUi()): string {
   if (d.done) {
     return shell("plat-grant", "platGrantClose", "plat-grant-t", `<div id="plat-grant-t" style="padding-right:32px;font-size:16px;font-weight:600;letter-spacing:-0.01em">Organization granted</div>
-      <p id="plat-grant-d" role="status" style="margin:8px 0 0;font-size:13.5px;line-height:1.55;color:var(--fg-70);overflow-wrap:anywhere">${esc(grantSentence(d.done))}</p>
-      <p style="margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-55)">They choose its name and address and become its owner. Until they do, you can revoke it here.</p>
+      <p id="plat-grant-d" role="status" style="margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--fg-70);overflow-wrap:anywhere">${esc(grantSentence(d.done))}</p>
+      <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55)">They choose its name and address and become its owner. Until they do, you can revoke it here.</p>
       <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">${goBtn("Done", true, "platGrantClose", true)}</div>`, "plat-grant-d");
   }
   const e = d.errors;
@@ -284,7 +284,7 @@ export function grantModal(d: GrantDraft, dd: DropdownUi = initialDropdownUi()):
     <div style="margin-top:16px">
       <div id="plat-grant-plan-l" style="${FIELD_LABEL}">Plan</div>
       ${dropdown(planDropdown("plat-grant-plan", "platGrantPlan", d.plan, d.busy), dd)}
-      <div style="${QUIET};margin-top:6px;line-height:1.45">${esc(PLANS[d.plan].name)}: ${esc(seatsPhrase(resolveEntitlements(d.plan).seats))}.${showLimits ? "" : ` <button type="button" data-act="platGrantLimits" data-field="platGrantLimits" aria-expanded="false" aria-controls="plat-grant-limits" class="cnpy-mutelink" style="padding:0;font-size:11.5px;font-weight:500;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px"${off}>Set its limits</button>`}</div>
+      <div style="${QUIET};margin-top:6px;line-height:1.45">${esc(PLANS[d.plan].name)}: ${esc(seatsPhrase(resolveEntitlements(d.plan).seats))}.${showLimits ? "" : ` <button type="button" data-act="platGrantLimits" data-field="platGrantLimits" aria-expanded="false" aria-controls="plat-grant-limits" class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px"${off}>Set its limits</button>`}</div>
     </div>
     ${showLimits ? `<fieldset id="plat-grant-limits" style="margin:16px 0 0;padding:0;border:none;min-width:0">
       <legend style="${FIELD_LABEL};padding:0;margin-bottom:8px">Limits for this organization</legend>
@@ -305,7 +305,7 @@ export function grantModal(d: GrantDraft, dd: DropdownUi = initialDropdownUi()):
       ${dropdown(grantGiftDropdown(d.plan === FREE_PLAN ? "none" : d.gift, d.busy || d.plan === FREE_PLAN), dd)}
       <div style="${QUIET};margin-top:6px;line-height:1.45">${d.plan === FREE_PLAN ? "Free has no end to set." : d.gift === "none" ? "The organization keeps this plan until you change it." : `The clock starts the day they create the organization. After ${esc(giftLengthWords(Number(d.gift)))} it moves to Free by itself; nothing is deleted.`}</div>
     </div>
-    ${e.form ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:14px">${esc(e.form)}</div>` : ""}
+    ${e.form ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:14px">${esc(e.form)}</div>` : ""}
     <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
       <button type="button" data-act="platGrantClose" class="cnpy-outlinebtn"${off} style="${OUTLINE}">Cancel</button>
       ${goBtn(d.busy ? "Granting…" : "Grant organization", !d.busy, "platGrantSubmit")}
@@ -330,7 +330,7 @@ export function planSourceWord(p: PlatformOrgPlan): string {
 function billingLine(p: PlatformOrgPlan): string {
   const b = p.billing;
   if (p.gift && p.source !== "billing") return giftLine(p.gift.until);
-  if (!b) return `<div data-plat-billing="granted" style="font-size:12.5px;color:var(--fg-55);margin-top:8px;line-height:1.5">Granted by Trov: nobody pays for this plan through Stripe.</div>`;
+  if (!b) return `<div data-plat-billing="granted" style="font-size:13px;color:var(--fg-55);margin-top:8px;line-height:1.5">Granted by Trov: nobody pays for this plan through Stripe.</div>`;
   const date = billingDate(b.period_end);
   const ended = b.ended || p.status === "canceled";
   const when = !date ? "" : ended ? (isPast(b.period_end) ? ` &middot; ended ${esc(date)}` : "") : b.cancel_at_period_end ? ` &middot; ends ${esc(date)}` : ` &middot; renews ${esc(date)}`;
@@ -338,10 +338,10 @@ function billingLine(p: PlatformOrgPlan): string {
   // Pro is per seat: the seats the subscription pays for, while it is live.
   const seats = !ended && b.seats !== null ? ` &middot; ${b.seats} ${b.seats === 1 ? "seat" : "seats"}` : "";
   const pinned = b.pinned
-    ? `<div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12.5px;line-height:1.5;color:var(--fg-70)">You set this plan by hand. The subscription pays for ${esc(PLANS[b.plan].name)}, and its events do not change the plan while it is pinned.</span><button type="button" data-act="platPlanFollow" data-field="platPlanFollow" class="cnpy-outlinebtn" style="${OUTLINE};height:30px">Follow subscription</button></div>`
+    ? `<div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:13px;line-height:1.5;color:var(--fg-70)">You set this plan by hand. The subscription pays for ${esc(PLANS[b.plan].name)}, and its events do not change the plan while it is pinned.</span><button type="button" data-act="platPlanFollow" data-field="platPlanFollow" class="cnpy-outlinebtn" style="${OUTLINE};height:30px">Follow subscription</button></div>`
     : "";
   return `<div data-plat-billing="${b.pinned ? "pinned" : "paid"}" style="margin-top:8px">
-    <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55)">${ended ? "Paid through Stripe until its subscription ended: now on Free" : `Paid through Stripe${every ? `, ${every}` : ""}${seats}`} &middot; Stripe says <strong style="font-weight:500;color:var(--fg-70)">${esc(b.stripe_status.replace(/_/g, " "))}</strong>${when}${b.livemode ? "" : " &middot; test mode"} &middot; <a href="${attr(b.dashboard_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--fg-70)">Open the customer in Stripe</a></div>
+    <div style="font-size:13px;line-height:1.5;color:var(--fg-55)">${ended ? "Paid through Stripe until its subscription ended: now on Free" : `Paid through Stripe${every ? `, ${every}` : ""}${seats}`} &middot; Stripe says <strong style="font-weight:500;color:var(--fg-70)">${esc(b.stripe_status.replace(/_/g, " "))}</strong>${when}${b.livemode ? "" : " &middot; test mode"} &middot; <a href="${attr(b.dashboard_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--fg-70)">Open the customer in Stripe</a></div>
     ${pinned}
   </div>`;
 }
@@ -356,7 +356,7 @@ function giftLine(until: string, now: number = Date.now()): string {
   const left = giftDaysLeft(until, now);
   const soon = left !== null && left <= GIFT_SOON_DAYS;
   return `<div data-plat-gift="${soon ? "soon" : "on"}" style="margin-top:8px">
-    <div style="font-size:12.5px;line-height:1.5;color:var(--fg-70)"><strong style="font-weight:600;color:${soon ? "var(--amber)" : "var(--fg)"}">Gifted until ${esc(billingDate(until))}</strong> &middot; ${esc(giftLeftWords(until, now))}. Nobody pays for it. Then it moves to Free by itself; nothing is deleted.</div>
+    <div style="font-size:13px;line-height:1.5;color:var(--fg-70)"><strong style="font-weight:600;color:${soon ? "var(--amber)" : "var(--fg)"}">Gifted until ${esc(billingDate(until))}</strong> &middot; ${esc(giftLeftWords(until, now))}. Nobody pays for it. Then it moves to Free by itself; nothing is deleted.</div>
     <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <button type="button" data-act="platGiftExtendOpen" data-field="platGiftExtend" data-plat-gift-extend aria-haspopup="dialog" class="cnpy-outlinebtn" style="${OUTLINE};height:30px">Extend</button>
       ${dangerLink("End now", "platGiftEndArm", { field: "platGiftEnd", label: "End the gift now" })}
@@ -378,14 +378,14 @@ export function orgPlanSection(o: { slug: string; name: string; plan?: PlatformO
     const value = used === undefined ? formatLimit(k, cap) : cap === null ? `${formatLimit(k, used)} used` : formatUse(k, used, cap);
     return `<div data-limit="${k}" style="min-width:0">
       <div style="${FIELD_LABEL};margin-bottom:3px">${esc(LIMITS[k].label)}${k in p.overrides ? ` <span style="text-transform:none;letter-spacing:0;font-weight:500">&middot; set for this org</span>` : ""}</div>
-      <div style="font-size:13.5px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)">${esc(value)}${used === undefined || cap !== null ? "" : ` <span style="font-weight:400;color:var(--fg-40)">&middot; unlimited</span>`}${over ? ` <span style="font-size:12px;color:var(--amber)">over the limit</span>` : ""}</div>
+      <div style="font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)">${esc(value)}${used === undefined || cap !== null ? "" : ` <span style="font-weight:400;color:var(--fg-40)">&middot; unlimited</span>`}${over ? ` <span style="font-size:12px;color:var(--amber)">over the limit</span>` : ""}</div>
     </div>`;
   }).join("");
   return `<div${surface("padding:16px 20px")} data-plat-plan="${p.plan}">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div style="min-width:0">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:15px;font-weight:600">${esc(def.name)}</span>${status}</div>
-        <div style="font-size:12.5px;color:var(--fg-55);margin-top:2px;line-height:1.5">${esc(def.description)}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:16px;font-weight:600">${esc(def.name)}</span>${status}</div>
+        <div style="font-size:13px;color:var(--fg-55);margin-top:2px;line-height:1.5">${esc(def.description)}</div>
         ${billingLine(p)}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -521,7 +521,7 @@ export function giftModal(d: GiftDraft, dd: DropdownUi = initialDropdownUi(), no
       </div>` : ""}
       <div data-plat-gift-until style="${QUIET};margin-top:8px;line-height:1.45">${until ? `Free until <strong style="font-weight:600;color:var(--fg-70)">${esc(billingDate(until))}</strong>. Then it moves to Free; nothing is deleted.` : d.length === "date" ? "The gift runs to the end of the day you pick (UTC)." : ""}</div>
     </div>
-    ${d.error ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:14px">${esc(d.error)}</div>` : ""}
+    ${d.error ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:14px">${esc(d.error)}</div>` : ""}
     <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
       <button type="button" data-act="platGiftClose" class="cnpy-outlinebtn" style="${OUTLINE}">Cancel</button>
       ${goBtn(extend ? "Review extension" : "Review gift", true, "platGiftReview")}

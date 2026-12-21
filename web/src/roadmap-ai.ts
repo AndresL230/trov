@@ -88,7 +88,7 @@ export function sprintNoteBlock(sp: Pick<SprintView, "id">, note: AiSprintNote |
         ${aiByline(note.generatedAt, ROADMAP_TIP.note, { size: 12 })}
         ${note.cites.length ? `<span style="display:inline-flex;flex-wrap:wrap;gap:6px;min-width:0">${aiCites(note.cites)}</span>` : ""}
         <span style="flex:1"></span>
-        ${aiWrongBtn(aiFeedback("sprint_note", ref, "sprint_note", note.model), 12.5)}
+        ${aiWrongBtn(aiFeedback("sprint_note", ref, "sprint_note", note.model), 13)}
       </div>
     </div>`);
 }
@@ -105,14 +105,14 @@ export function driftLine(drift: AiPlanDrift | undefined, ui: LeaveUi): string {
       `<span style="white-space:nowrap">${esc(s.theme)} ${s.pct}%${s.inSprint ? "" : ` <span style="color:var(--fg-40)">(in no sprint)</span>`}</span>`).join(`<span aria-hidden="true" style="color:var(--fg-40)"> · </span>`)}</div>`
     : "";
   return exitRow(ui, key, "rm-drift-row", "padding-top:14px", `<section class="rm-drift" data-screen-label="Roadmap · Drift">
-    <div style="display:flex;align-items:flex-start;gap:8px;min-width:0">${aiMark(13, ROADMAP_TIP.drift)}<p style="margin:0;font-size:13.5px;line-height:1.5;color:var(--fg)">${esc(drift.text)}</p></div>
+    <div style="display:flex;align-items:flex-start;gap:8px;min-width:0">${aiMark(13, ROADMAP_TIP.drift)}<p style="margin:0;font-size:14px;line-height:1.5;color:var(--fg)">${esc(drift.text)}</p></div>
     ${shares}
     ${cappedLine(drift, "notes")}
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;min-width:0">
       ${aiByline(drift.generatedAt, ROADMAP_TIP.drift, { size: 12, from: `the last ${drift.windowDays} days` })}
       ${drift.cites.length ? `<span style="display:inline-flex;flex-wrap:wrap;gap:6px">${aiCites(drift.cites)}</span>` : ""}
       <span style="flex:1"></span>
-      ${aiWrongBtn(aiFeedback("plan_drift", ref, "plan_drift", drift.model), 12.5)}
+      ${aiWrongBtn(aiFeedback("plan_drift", ref, "plan_drift", drift.model), 13)}
     </div>
   </section>`);
 }
@@ -123,7 +123,7 @@ const TICKET_LINK = "color:var(--accent);text-decoration:none;font-family:var(--
 function draftBody(v: AiSprintDraftValue): string {
   return `<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">${v.sprints.map((s) =>
     `<li style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">${esc(s.name)}</div>
-      ${s.goal ? `<div style="font-size:12.5px;color:var(--fg-70);line-height:1.5">${esc(s.goal)}</div>` : ""}
+      ${s.goal ? `<div style="font-size:13px;color:var(--fg-70);line-height:1.5">${esc(s.goal)}</div>` : ""}
       <div style="display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:3px">${s.tickets.map((n) => `<a href="#tickets/${n}" style="${TICKET_LINK}">#${n}</a>`).join("")}</div></li>`).join("")}</ol>`;
 }
 
@@ -204,7 +204,7 @@ export function roadmapTrovDialog(list: AiSuggestion[] | undefined, drift: AiPla
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
           <div style="min-width:0">
             <div id="rm-trov-t" style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);line-height:1.35">${aiMark(14)}Suggestions from Trov</div>
-            <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:4px">Nothing changes until you accept one.</div>
+            <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:4px">Nothing changes until you accept one.</div>
           </div>
           <button type="button" data-act="rmTrov" class="cnpy-iconbtn" aria-label="Close" style="width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--fg-55);flex:none">${close}</button>
         </div>

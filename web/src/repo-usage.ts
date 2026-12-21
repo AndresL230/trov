@@ -24,9 +24,9 @@ import { markShape, stateMark } from "./marks";
 import { emptyLayout } from "./skeleton";
 import { compactNumber, errorRateTone, formatBytes, formatMemory, gapPath, neverReadLine, type RepoHostingTools } from "./repo-hosting";
 
-const LABEL_SM = "font-family:var(--label);font-size:11.5px;font-weight:500;color:var(--fg-40);white-space:nowrap";
+const LABEL_SM = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
-const QUIET = "font-size:11.5px;color:var(--fg-40)";
+const QUIET = "font-size:12px;color:var(--fg-40)";
 const TOP = "border-top:1px solid var(--border)";
 const TONE: Record<RepoTone, string> = { neutral: "var(--fg-40)", good: "var(--green)", warn: "var(--amber)", bad: "var(--red)" };
 
@@ -128,7 +128,7 @@ function rowsOf(p: RepoProviderPart, t: RepoHostingTools, users: RepoUsageEnv | 
 }
 
 const metricRow = (m: Row): string => `<div data-urow="${attr(m.key)}" style="${TOP};padding:12px 0">
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="${LABEL_SM}">${esc(m.label)}</span><span style="display:flex;align-items:baseline;gap:6px"><span style="${NUM};font-size:17px;${m.color ? `color:${m.color}` : ""}">${esc(m.value)}</span>${m.of ? `<span style="${QUIET}">${esc(m.of)}</span>` : ""}</span></div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="${LABEL_SM}">${esc(m.label)}</span><span style="display:flex;align-items:baseline;gap:6px"><span style="${NUM};font-size:16px;${m.color ? `color:${m.color}` : ""}">${esc(m.value)}</span>${m.of ? `<span style="${QUIET}">${esc(m.of)}</span>` : ""}</span></div>
     ${m.spark}
   </div>`;
 
@@ -136,9 +136,9 @@ const metricRow = (m: Row): string => `<div data-urow="${attr(m.key)}" style="${
 export function targetCard(p: RepoProviderPart, t: RepoHostingTools, o: UsageOpts, users: RepoUsageEnv | null = null): string {
   const state = targetState(p, t.range);
   const source = state === "ok" || state === "stale" ? `from ${p.provider_label}` : "";
-  const head = `<div style="display:flex;align-items:baseline;gap:9px;margin-bottom:10px;min-width:0">
-      <span style="font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.label)}</span>
-      <span style="font-size:12.5px;color:var(--fg-55);white-space:nowrap">${esc(p.env_label)}</span>
+  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:10px;min-width:0">
+      <span style="font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.label)}</span>
+      <span style="font-size:13px;color:var(--fg-55);white-space:nowrap">${esc(p.env_label)}</span>
       ${source ? `<span style="margin-left:auto;font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(source)}</span>` : ""}
     </div>`;
   let body = "";
@@ -149,15 +149,15 @@ export function targetCard(p: RepoProviderPart, t: RepoHostingTools, o: UsageOpt
     const last = p.last_poll ? ` · last poll ${t.ago(p.last_poll.at, t.now)} ago` : "";
     const note = p.status === "not_connected" ? neverReadLine(p)
       : esc(`${p.provider_label} has not reported for this range. Readings resume when it does; nothing is assumed in between.`);
-    body = `${labels.map((l) => `<div style="${TOP};padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="${LABEL_SM}">${esc(l)}</span><span style="display:flex;align-items:center;gap:6px">${stateMark("No recent reading", "var(--fg-55)", "ring", 11.5)}<span style="${QUIET}">${esc(last)}</span></span></div>`).join("")}
+    body = `${labels.map((l) => `<div style="${TOP};padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="${LABEL_SM}">${esc(l)}</span><span style="display:flex;align-items:center;gap:6px">${stateMark("No recent reading", "var(--fg-55)", "ring", 12)}<span style="${QUIET}">${esc(last)}</span></span></div>`).join("")}
       <div data-ustale style="font-size:12px;line-height:1.5;color:var(--fg-55);padding:2px 0 8px">${note}</div>`;
   } else if (state === "nc") {
     const action = o.admin && !o.sample
-      ? `<button type="button" data-act="orgGo" data-arg="hosting" class="cnpy-accentbtn" style="margin-top:12px;height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:12.5px;font-weight:600;white-space:nowrap">Connect ${esc(p.provider_label)}</button>`
+      ? `<button type="button" data-act="orgGo" data-arg="hosting" class="cnpy-accentbtn" style="margin-top:12px;height:30px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:13px;font-weight:600;white-space:nowrap">Connect ${esc(p.provider_label)}</button>`
       : o.admin ? "" : `<div style="${QUIET};margin-top:8px">An admin connects it in Org settings › Hosting.</div>`;
     body = `<div style="flex:1;display:flex;align-items:center;padding:6px 0 12px"><div data-unc style="border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:11px;padding:18px 20px;text-align:center;width:100%;box-sizing:border-box;background:color-mix(in srgb,var(--accent) 4%,transparent)">
-        <div style="font-size:13.5px;font-weight:600">Not connected</div>
-        <div style="font-size:12.5px;color:var(--fg-55);margin-top:4px;line-height:1.55">${esc(`Connect ${p.provider_label} to see ${WHAT[p.role]} for ${p.label} in ${p.env_label}.`)}</div>
+        <div style="font-size:14px;font-weight:600">Not connected</div>
+        <div style="font-size:13px;color:var(--fg-55);margin-top:4px;line-height:1.55">${esc(`Connect ${p.provider_label} to see ${WHAT[p.role]} for ${p.label} in ${p.env_label}.`)}</div>
         ${action}
       </div></div>`;
   } else {
@@ -200,7 +200,7 @@ const blockHead = (title: string, aside: string): string =>
   `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><span style="${LABEL_SM};min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(title)}</span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(aside)}</span></div>`;
 const calm = (key: string, text: string): string => `<div data-ucalm="${attr(key)}" style="font-size:12px;line-height:1.5;color:var(--fg-55)">${esc(text)}</div>`;
 const stat = (fig: string, unit: string, label: string, key: string): string => `<div data-ustat="${attr(key)}" style="min-width:0">
-    <div style="${NUM};font-size:21px;letter-spacing:-0.02em">${esc(fig)}${unit ? `<span style="font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--fg-55);margin-left:5px">${esc(unit)}</span>` : ""}</div>
+    <div style="${NUM};font-size:20px;letter-spacing:-0.02em">${esc(fig)}${unit ? `<span style="font-size:12px;font-weight:500;letter-spacing:0;color:var(--fg-55);margin-left:4px">${esc(unit)}</span>` : ""}</div>
     <div style="font-size:12px;color:var(--fg-55);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label)}</div>
   </div>`;
 /** "since Oct 14" when the family's capture began inside the range (the range is partial), else "". */
@@ -227,7 +227,7 @@ function outcomeBlock(p: RepoProviderPart, x: NonNullable<PartExtras["outcomes"]
     body = `<div role="img" aria-label="Requests by outcome" style="display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--hover);gap:2px">${buckets.map((b) =>
         `<span data-uoutcome-bar="${attr(b.status)}" title="${attr(`${b.label}: ${compactNumber(b.count)}`)}" style="display:block;height:100%;width:${Math.max(0.6, (b.count / total) * 100).toFixed(2)}%;background:${OUTCOME_FILL[b.tone]}"></span>`).join("")}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:10px 18px;margin-top:12px">${buckets.map((b) =>
-        `<div data-uoutcome="${attr(b.status)}" style="display:flex;align-items:baseline;gap:8px;min-width:0"><span style="align-self:center;display:flex">${markShape(OUTCOME_SHAPE[b.tone], OUTCOME_FILL[b.tone], 9)}</span><span style="${NUM};font-size:17px">${esc(compactNumber(b.count))}</span><span style="font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.label)}</span></div>`).join("")}</div>
+        `<div data-uoutcome="${attr(b.status)}" style="display:flex;align-items:baseline;gap:8px;min-width:0"><span style="align-self:center;display:flex">${markShape(OUTCOME_SHAPE[b.tone], OUTCOME_FILL[b.tone], 9)}</span><span style="${NUM};font-size:16px">${esc(compactNumber(b.count))}</span><span style="font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.label)}</span></div>`).join("")}</div>
       <div style="font-size:11px;color:var(--fg-40);margin-top:10px">How each invocation ended, as ${esc(p.provider_label)} reports it — not an HTTP status.</div>`;
   }
   return `<div data-uextra="outcomes" style="padding:16px 20px 18px;${TOP}">${blockHead(`Requests by outcome · ${name}`, aside)}${body}</div>`;
@@ -310,11 +310,11 @@ function cronBlock(p: RepoProviderPart, x: NonNullable<PartExtras["schedules"]>,
     const runs = c.runs[t.range], failed = c.failed[t.range];
     const bad = failed !== null && failed > 0;
     const mk = runs === null ? markShape("ring", "var(--fg-55)", 9) : bad ? markShape("diamond", "var(--red)", 9) : runs > 0 ? markShape("dot", "var(--green)", 9) : markShape("ring", "var(--fg-55)", 9);
-    return `<div data-ucron="${attr(c.expr)}" style="display:grid;${cols};gap:12px;align-items:center;padding:7px 0;${TOP}">
+    return `<div data-ucron="${attr(c.expr)}" style="display:grid;${cols};gap:12px;align-items:center;padding:8px 0;${TOP}">
         <span style="display:flex">${mk}</span>
         <code style="font-family:var(--code);font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.expr)}</code>
-        <span style="${NUM};font-size:12.5px;text-align:right">${runs === null ? "&mdash;" : esc(compactNumber(runs))}</span>
-        <span style="${NUM};font-size:12.5px;text-align:right;${bad ? "color:var(--red)" : "color:var(--fg-40);font-weight:400"}">${failed === null ? "&mdash;" : esc(String(failed))}</span>
+        <span style="${NUM};font-size:13px;text-align:right">${runs === null ? "&mdash;" : esc(compactNumber(runs))}</span>
+        <span style="${NUM};font-size:13px;text-align:right;${bad ? "color:var(--red)" : "color:var(--fg-40);font-weight:400"}">${failed === null ? "&mdash;" : esc(String(failed))}</span>
         <span style="font-size:12px;color:var(--fg-55);text-align:right;white-space:nowrap">${c.last_run ? `${esc(t.ago(c.last_run, t.now))} ago` : "&mdash;"}</span>
       </div>`;
   }).join("");

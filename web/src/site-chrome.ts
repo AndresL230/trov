@@ -4,11 +4,15 @@
 
 import { trovMark } from "@shared/mark";
 import { LEGAL_EMAIL, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO, copyrightLine } from "@shared/legal-core";
+import { pagePath } from "@shared/site-pages";
 import { contactAddress, getInstanceConfig } from "./instance";
 
 /** The Trov source repo (the site's "Read the code"). Not ./github's REPO_URL —
  *  that one is the product repo whose issues the app links to. */
 export const TROV_REPO = TROV_SOURCE_REPO;
+
+/** The self-hosting guide in the repository (SELF_HOSTING.md): the full text of how to run your own copy. */
+export const SELF_HOSTING_GUIDE = `${TROV_REPO}/blob/main/SELF_HOSTING.md`;
 
 /** Where the site's questions go — the address Trov sends its mail from. Here, not in
  *  legal.ts, so the landing's pricing section does not pull the legal texts into the app. */
@@ -21,7 +25,7 @@ export function siteMark(size: number): string {
 
 /** The page's own background (`<html>`, behind every root) in a theme's `--bg`, so an overscroll or the
  *  instant before a paint is never a white band. Set only when it changes. */
-export const PAGE_BG = { light: "#f6f6f7", dark: "#1c1a16" } as const;
+export const PAGE_BG = { light: "#f8f6f2", dark: "#1c1a16" } as const;
 let pageBg: "light" | "dark" | null = null;
 export function syncPageBackground(html: HTMLElement, theme: "light" | "dark"): void {
   if (pageBg === theme) return;
@@ -70,6 +74,17 @@ export function pricingNavLink(): string {
   return getInstanceConfig().selfHosted ? "" : `<a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>`;
 }
 
+/** The public Self-hosting page (docs-content.ts `selfHosting`, the short version of SELF_HOSTING.md): where the
+ *  nav, the menu, the footer, the landing's "Run it yourself" block and the pricing page's line all point. */
+export const SELF_HOSTING_PATH = pagePath("docs-self-hosting");
+/** trov.dev tells its visitors they can run Trov themselves. Someone's own instance (instance.ts) already is one:
+ *  it keeps the docs page among its docs, and says nothing about it in its nav, footer or anywhere else. */
+export const offersSelfHosting = (): boolean => !getInstanceConfig().selfHosted;
+/** The nav's Self-host link, beside Pricing. */
+export function selfHostNavLink(): string {
+  return offersSelfHosting() ? `<a href="${SELF_HOSTING_PATH}" class="site-navlink site-hide-sm" style="text-decoration:none">Self-host</a>` : "";
+}
+
 /** The footer's links. Another deployment (instance.ts) lists its own address, Pricing only where trov.dev's plans are
  *  sold, and the Terms only where they apply; trov.dev's line is as it always was. */
 function footLinks(contact: string): string {
@@ -83,6 +98,7 @@ function footLinks(contact: string): string {
     ...(cfg.selfHosted ? [] : [`<a href="/pricing">Pricing</a>`]),
     ...(cfg.legalPages ? [`<a href="${TERMS_PATH}">Terms</a>`, `<a href="${PRIVACY_PATH}">Privacy</a>`, `<a href="${REFUNDS_PATH}">Refunds</a>`] : []),
     `<a href="${SOURCE_PATH}">Source (AGPL-3.0)</a>`,
+    ...(cfg.selfHosted ? [] : [`<a href="${SELF_HOSTING_PATH}">Self-hosting</a>`]),
     `<a href="${NOTICES_PATH}">Licenses</a>`,
   ].join(" · ");
 }
@@ -103,9 +119,9 @@ export function siteFooter(contact: "dialog" | "link" = "link"): string {
   // The business details — who runs Trov, and where — are the last line; the address to write to is a link.
   return `<footer class="site-foot" style="margin-top:150px;border-top:1px solid var(--border)">
     <div class="site-foot-in" style="max-width:1120px;margin:0 auto;padding:44px 24px 56px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
-      <div style="display:flex;align-items:center;gap:9px">
+      <div style="display:flex;align-items:center;gap:8px">
         ${siteMark(18)}
-        <span style="font-size:14.5px;font-weight:650">Trov</span>
+        <span style="font-size:14px;font-weight:600">Trov</span>
       </div>
       <div class="site-foot-r" style="margin-left:auto;display:flex;flex-direction:column;gap:6px;text-align:right;font-size:13px;color:var(--fg-55)">
         <span>A shared working memory for teams and their coding agents.</span>

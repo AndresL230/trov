@@ -696,7 +696,7 @@ describe("tickets — cards are the shared surface", () => {
     const trows = html.match(/class="cnpy-trow[^"]*" style="[^"]*"/g) ?? [];
     expect(trows).toHaveLength(2);
     for (const r of trows) {
-      expect(r).toContain("padding:11px 20px");
+      expect(r).toContain("padding:12px 20px");
       expect(r).not.toContain("border-bottom");
     }
     expect(html).toContain('class="cnpy-thead"');
@@ -728,7 +728,7 @@ describe("queueView — board columns follow the segment", () => {
     ticket({ id: 4, title: "X", status: "declined" }),
   ];
   const columnLabels = (html: string) =>
-    [...html.matchAll(/gap:7px;font-size:13px;font-weight:600;color:var\(--fg\);white-space:nowrap"><svg[\s\S]*?<\/svg>([A-Za-z ]+)</g)].map((m) => m[1]);
+    [...html.matchAll(/gap:8px;font-size:13px;font-weight:600;color:var\(--fg\);white-space:nowrap"><svg[\s\S]*?<\/svg>([A-Za-z ]+)</g)].map((m) => m[1]);
 
   it("open → TRIAGE + IN PROGRESS + TESTING", () => {
     const html = queueView(queueProps({ tickets: rows, view: "board", seg: "open" }));
@@ -791,7 +791,7 @@ describe("queueView — the row", () => {
     expect(html).toContain("↳ sub-ticket");
     // Three rows, two relation chips.
     expect(html.match(/data-act="openTicket"/g)?.length).toBe(3);
-    expect(html.match(/font-size:11\.5px;color:var\(--fg-55\);white-space:nowrap;flex:none/g)?.length).toBe(2);
+    expect(html.match(/font-size:12px;color:var\(--fg-55\);white-space:nowrap;flex:none/g)?.length).toBe(2);
     expect(html).not.toMatch(/2 sub<\/span>[^<]*border|border[^>]*>2 sub/);
   });
 
@@ -1240,20 +1240,20 @@ describe("ticketDetailView — the @mention picker", () => {
     // Each row carries the name and the @handle, and the picker is anchored.
     expect(html).toContain("Sanne Oberg");
     expect(html).toContain("@sanneo</span>");
-    // Anchored to the caret's line (line 0 → padTop 2 + 21.6 + gap 4), NOT to
+    // Anchored to the caret's line (line 0 → padTop 2 + 22.4 + gap 4), NOT to
     // the bottom of the whole textarea.
-    expect(html).toContain("position:absolute;top:27.6px");
+    expect(html).toContain("position:absolute;top:28.4px");
     expect(html).not.toContain("top:calc(100% + 6px)");
     // It sits INSIDE the comment box, right after the textarea.
     expect(html).toMatch(/<\/textarea>\s*<div role="listbox"/);
   });
 
   it("follows the caret DOWN the box: one line-height per line", () => {
-    // 13.5px × 1.6 = 21.6px per line, off a 2px top padding, 4px of gap.
-    expect(open("sa", 0, 0, 0)).toContain("top:27.6px");
-    expect(open("sa", 0, 0, 1)).toContain("top:49.2px");
-    expect(open("sa", 0, 0, 2)).toContain("top:70.8px");
-    expect(open("sa", 0, 0, 3)).toContain("top:92.4px");
+    // 14px × 1.6 = 22.4px per line, off a 2px top padding, 4px of gap.
+    expect(open("sa", 0, 0, 0)).toContain("top:28.4px");
+    expect(open("sa", 0, 0, 1)).toContain("top:50.8px");
+    expect(open("sa", 0, 0, 2)).toContain("top:73.2px");
+    expect(open("sa", 0, 0, 3)).toContain("top:95.6px");
   });
 
   it("falls back to the bottom anchor once the line is past the box", () => {
@@ -1263,7 +1263,7 @@ describe("ticketDetailView — the @mention picker", () => {
     const tall = ticketDetailView(detailProps(d, {
       commentDraft: "@sa", mention: { query: "sa", start: 0, index: 0, line: 9 }, commentHeight: 300,
     }));
-    expect(tall).toContain("top:222px");
+    expect(tall).toContain("top:230px");
     expect(tall).toContain("height:300px");
   });
 
