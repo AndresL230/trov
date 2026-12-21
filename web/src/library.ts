@@ -134,7 +134,7 @@ const recentRowsShape = (n: number): string => skCard(skList(n, (i) => recentRow
 function libraryTitle(p: LibraryHomeProps): string {
   return `<div class="cnpy-lib-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap">
     <div style="min-width:0">
-      <div style="display:flex;align-items:center;gap:12px"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;margin:0;line-height:1.2">Library</h1>${titleActs(importBtn(null))}</div>
+      <div style="display:flex;align-items:center;gap:12px"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.2">Library</h1>${titleActs(importBtn(null))}</div>
       <p style="font-size:14px;line-height:1.5;color:var(--fg-70);max-width:560px;margin:6px 0 0">${esc(LIBRARY_SUBTITLE)}</p>
     </div>
     ${p.admin ? `<div style="display:flex;gap:8px;flex:none">${accentBtn("libNew", null, "New space")}</div>` : ""}
@@ -393,7 +393,7 @@ function spaceHeader(p: SpaceHomeProps, d: SpaceHomeDTO): string {
   return `<div class="cnpy-lib-shead">
     <div class="cnpy-lib-shead-tile">${spaceTile(sp, 32)}</div>
     <div class="cnpy-lib-shead-text">
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:32px;margin:0;overflow-wrap:anywhere">${esc(sp.name)}</h1>${sp.archived ? kindMark("Archived", "off", 12, ARCHIVED_TIP) : ""}</div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:32px;margin:0;overflow-wrap:anywhere">${esc(sp.name)}</h1>${sp.archived ? kindMark("Archived", "off", 12, ARCHIVED_TIP) : ""}</div>
       ${descriptionBlock(sp, d.can_edit, p.descDraft)}
       <div class="cnpy-lib-meta"><div class="cnpy-lib-meta-in">${meta}</div></div>
     </div>

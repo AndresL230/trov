@@ -100,7 +100,7 @@ const check = (size: number, start: number, extra = "") => `<svg class="site-che
 // ── shared pieces of the canvas's repeated markup ────────────────────────────
 const MONO_EYEBROW = "font-family:var(--label);font-size:13px;font-weight:500;color:var(--accent)";
 const GROUP_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
-const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:650;letter-spacing:-0.025em";
+const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:600;letter-spacing:-0.025em";
 const LEDE = "margin:14px 0 0;max-width:560px;font-size:16px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
 const section = (top = 150) => `max-width:1120px;margin:0 auto;padding:${top}px 24px 0`;
 /** Every section of the page: a phone retunes its top padding and gutter by this class (trov.css). */
@@ -130,7 +130,7 @@ function tourRow(it: TourItem, flip: boolean): string {
   return `<div class="site-tour-row" style="display:flex;gap:56px;align-items:center;flex-wrap:wrap${flip ? ";flex-direction:row-reverse" : ""}">
     <div ${rv(`${it.key}-copy`, flip ? "rv-r" : "rv-l")} style="flex:1 1 320px;min-width:0">
       <div style="${MONO_EYEBROW}">${it.name}</div>
-      <h3 style="margin:10px 0 0;font-size:24px;font-weight:650;letter-spacing:-0.015em">${it.title}</h3>
+      <h3 style="margin:10px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.015em">${it.title}</h3>
       <p class="site-tour-body" style="margin:12px 0 0;max-width:420px;font-size:14px;line-height:1.65;color:var(--fg-70);text-wrap:pretty">${it.body}</p>
       <button type="button" data-act="openFeature" data-arg="${it.key}:btn" aria-haspopup="dialog" class="site-explore" style="border-radius:8px">Explore ${it.name}${EXPAND}</button>
     </div>
@@ -153,7 +153,7 @@ function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
     <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
       <button data-act="siteJump" data-arg="top" class="site-nav-home" style="display:flex;align-items:center;gap:9px;padding:0;color:var(--fg)">
         ${mark(20)}
-        <span style="font-size:16px;font-weight:650;letter-spacing:-0.01em">Trov</span>
+        <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
       </button>
       <div class="site-hide-sm" style="display:flex;gap:4px;margin-left:8px">
         ${SECTIONS.map(link).join("")}
@@ -439,7 +439,7 @@ function hero(signedIn: boolean): string {
 // ── 2 · problem ──────────────────────────────────────────────────────────────
 function problem(): string {
   const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:26px 28px;${at(i * 110)}">
-      <div style="font-size:16px;font-weight:650;letter-spacing:-0.01em">${title}</div>
+      <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
       <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
     </div>`;
   return `<section ${SEC} style="max-width:1120px;margin:0 auto;padding:130px 24px 0">
@@ -526,7 +526,7 @@ function authority(): string {
       </div>
       <div class="site-split-body">
         <div class="site-st" style="display:flex;align-items:center;gap:12px;${at(260)}">
-          <span style="font-size:16px;font-weight:650">Deploy process</span>
+          <span style="font-size:16px;font-weight:600">Deploy process</span>
         </div>
         <div class="site-st" style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg-55);${at(340)}">Waiting for a verdict since Tuesday.</div>
         <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
@@ -611,7 +611,7 @@ function tourItems(): TourItem[] {
         </div>
         <div style="flex:1;min-width:0;padding:14px 18px 16px">
           ${st(2, docBanner(12), "site-st")}
-          ${st(4, `<div style="margin-top:12px;font-size:20px;font-weight:650;letter-spacing:-0.02em">Deploy process</div>`, "site-st")}
+          ${st(4, `<div style="margin-top:12px;font-size:20px;font-weight:600;letter-spacing:-0.02em">Deploy process</div>`, "site-st")}
           ${st(5, `<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border)">${docState(12)}${DOC_BUTTONS.history}</div>`, "site-st")}
           ${st(7, `<div style="margin-top:12px;font-size:14px;font-weight:600">Migrations</div><div style="margin-top:4px;font-size:12px;line-height:1.65;color:var(--fg-70)">Merges to main deploy automatically. CI applies D1 migrations before the deploy step, so schema and code land together.</div>`, "site-st")}
         </div>
@@ -673,7 +673,7 @@ function tourItems(): TourItem[] {
       </div>
     </div>`;
   const month = (label: string, left: number) => `<span style="position:absolute;left:${left}%;top:0;font-family:var(--label);font-size:11px;color:var(--fg-40)">${label}</span>`;
-  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:16px;font-weight:650;color:var(--${c})">${n}</div><div style="margin-top:2px;font-family:var(--label);font-size:11px;font-weight:500;color:var(--fg-40)">${label}</div></div>`;
+  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:16px;font-weight:600;color:var(--${c})">${n}</div><div style="margin-top:2px;font-family:var(--label);font-size:11px;font-weight:500;color:var(--fg-40)">${label}</div></div>`;
   const roadmap = `
       <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border)">
         <span style="font-size:12px;font-weight:600">Roadmap</span>
@@ -695,7 +695,7 @@ function tourItems(): TourItem[] {
   const rRow = (i: number, title: string, kind: string, btn: string) => `<div class="site-st st-l" style="display:flex;align-items:center;gap:8px;padding:8px 13px;border-top:1px solid var(--border);${at(S + 320 + i * 120)}"><div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${kind}</div></div><span style="flex:none;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:600;padding:3px 8px;border-radius:5px">${btn}</span></div>`;
   const tileBox = "min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg)";
   const mywork = `
-      <div class="site-st" style="font-size:16px;font-weight:650;letter-spacing:-0.015em;${at(S)}">Good morning, Maya</div>
+      <div class="site-st" style="font-size:16px;font-weight:600;letter-spacing:-0.015em;${at(S)}">Good morning, Maya</div>
       <div class="site-st" style="margin-top:3px;font-size:11px;color:var(--fg-55);${at(S + 80)}">2 tickets open · 2 to review · 1 handoff waiting</div>
       <div style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px">
         <div style="${tileBox}">
@@ -832,7 +832,7 @@ function extras(): string {
       ${title}
       <p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--fg-70)">${body}</p>
     </div>`;
-  const t = (text: string) => `<div style="font-size:14px;font-weight:650">${text}</div>`;
+  const t = (text: string) => `<div style="font-size:14px;font-weight:600">${text}</div>`;
   const swatch = (bg: string, i: number) => `<span class="site-st st-pop" style="width:14px;height:14px;border-radius:50%;background:${bg};border:1px solid var(--border-strong);${at(780 + i * 80)}"></span>`;
   return `<section ${SEC} style="max-width:1120px;margin:0 auto;padding:130px 24px 0">
     <div ${rv("extras", "rv-static")} style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr));gap:16px">
@@ -844,7 +844,7 @@ function extras(): string {
       ${card(5, t("Repo dashboard"), "Each app and environment's deploys, CI, drift, and usage from captured data. Unknown reads as unknown, never zero.")}
       ${card(6, t("Any host"), "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
       ${card(7, t("Email digests"), "Daily or weekly, per section, so nobody has to poll the feed.")}
-      ${card(8,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:650">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f8f6f2", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
+      ${card(8,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:600">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f8f6f2", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
     </div>
   </section>`;
 }
@@ -888,7 +888,7 @@ function agents(): string {
     <div class="site-agents-row">
       <div ${rv("agents-mcp", "site-agent-card")} style="border:1px solid var(--border);border-radius:13px;padding:26px 28px">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-          <span style="font-size:16px;font-weight:650">MCP server</span>
+          <span style="font-size:16px;font-weight:600">MCP server</span>
           <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${mcpToolCountPhrase(MCP_TOOL_NAMES)}</span>
           <a href="${pagePath("docs-mcp-tools")}" class="site-agents-ref" style="margin-left:auto;font-size:13px;color:var(--fg-55)">Reference</a>
         </div>
@@ -897,7 +897,7 @@ function agents(): string {
       </div>
       <div ${rv("agents-plugin", "site-agent-card")} style="display:flex;flex-direction:column;border:1px solid var(--border);border-radius:13px;padding:26px 28px;${at(120)}">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-          <span style="font-size:16px;font-weight:650">Claude Code plugin</span>
+          <span style="font-size:16px;font-weight:600">Claude Code plugin</span>
           <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${SKILLS.length} skills</span>
         </div>
         <div style="margin-top:12px">${skills}</div>
@@ -937,7 +937,7 @@ function security(): string {
 function selfHost(): string {
   if (!offersSelfHosting()) return "";
   const card = (i: number, title: string, body: string) => `<div class="site-st site-card" style="border:1px solid var(--border);border-radius:12px;padding:26px 28px;${at(i * 110)}">
-      <div style="font-size:16px;font-weight:650;letter-spacing:-0.01em">${title}</div>
+      <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${title}</div>
       <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${body}</p>
     </div>`;
   return `<section id="site-selfhost" ${SEC} style="${section()}">
@@ -1020,7 +1020,7 @@ function signInDialog(mode: SignInMode = "signin", plan: SignUpPlan = "free"): s
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"></path></svg>
           </button>
           ${trovMark(30)}
-          <h2 id="signin-title" style="margin:14px 0 0;font-size:20px;font-weight:650;letter-spacing:-0.02em">${c.title}</h2>
+          <h2 id="signin-title" style="margin:14px 0 0;font-size:20px;font-weight:600;letter-spacing:-0.02em">${c.title}</h2>
           <p style="margin:6px 0 0;max-width:270px;font-size:14px;line-height:1.55;color:var(--fg-55);text-wrap:balance">${choosing ? PLAN_LEDE : c.lede}</p>
         </div>
         <div class="site-signin-body">

@@ -222,7 +222,7 @@ function stepCount(n: 1 | 2, busy: boolean): string {
 function templateStep(t: DocTemplate): string {
   const cards = DOC_TEMPLATES.map((x) => templateCard(x, x.id === t.id)).join("");
   return `<div class="cnpy-nd-step cnpy-nd-s1" data-morph-key="nd-step:template">
-  <h1 id="nd-tpl-l" style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">Pick a template</h1>
+  <h1 id="nd-tpl-l" style="font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.25;margin:0">Pick a template</h1>
   <p style="font-size:13px;line-height:1.5;color:var(--fg-55);margin:6px 0 0">It starts the page with its sections. You write the page next.</p>
   <div class="cnpy-nd-tpls" role="radiogroup" aria-labelledby="nd-tpl-l">${cards}</div>
 </div>`;
@@ -234,7 +234,7 @@ function detailsStep(p: NewDocProps, t: DocTemplate): string {
   const sections = p.sections.includes(d.section) || !d.section ? p.sections : [...p.sections, d.section];
   const err = d.error ? `<p role="alert" class="cnpy-nd-err">${esc(d.error)}</p>` : "";
   return `<div class="cnpy-nd-step cnpy-nd-s2" data-morph-key="nd-step:details">
-  <h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
+  <h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
   ${fromBanner(d)}
   <div class="cnpy-nd-chosen" style="border-radius:10px">
     <span class="cnpy-nd-tpli" style="border-radius:8px;margin:0">${templateIcon(t.icon, 16)}</span>
@@ -258,7 +258,7 @@ function detailsStep(p: NewDocProps, t: DocTemplate): string {
 
 export function newDocView(p: NewDocProps): string {
   if (p.spaces.length === 0) {
-    return `<div class="cnpy-nd" data-screen-label="New page" style="${FRAME}"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
+    return `<div class="cnpy-nd" data-screen-label="New page" style="${FRAME}"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
       <div style="margin-top:22px">${emptyLayout("newdoc", { title: "No spaces yet", text: NEW_DOC_NO_SPACE, action: p.admin ? { label: "New space", act: "libNew" } : null })}</div>
     </div>`;
   }

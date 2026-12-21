@@ -5,6 +5,8 @@
  *  - Type: every px `font-size` is 11, 12, 13, 14, 16, 20 or 24 (the app), or 32, 44 or 60 (display: the
  *    site's headlines, Home's headline, a page title, a big figure). Relative sizes (`em`, `%`, `inherit`),
  *    container units and `clamp()` are fluid and not held here.
+ *  - Weight: every `font-weight` is 400, 500 or 600. Geist is a variable font, so 640 or 650 would render;
+ *    they are not used. (`@font-face` blocks declare weight RANGES; those are not values.)
  *
  * An exception is listed below with its reason; a new one needs both.
  */
@@ -12,6 +14,7 @@ import { describe, it, expect } from "vitest";
 import css from "../web/src/trov.css?raw";
 
 const FONT_SIZES = [11, 12, 13, 14, 16, 20, 24, 32, 44, 60];
+const FONT_WEIGHTS = [400, 500, 600];
 
 /** `file` ends the module's path; `line` is text the offending line contains; `value` is the px it may keep. */
 interface Exception { file: string; line: string; value: number; why: string }
@@ -88,5 +91,30 @@ describe("the type scale — every px font size is one of ten values", () => {
       const line = code(src).split("\n").find((l) => l.includes(e.line)) ?? "";
       expect(line, `${e.file}: ${e.line}`).toContain(`font-size:${e.value}px`);
     }
+  });
+});
+
+describe("font weights — 400, 500 or 600", () => {
+  // The value up to its `;`, quote or brace: a number, a keyword, or a template's pick (${on ? 600 : 500}).
+  const DECL = /(?<![\w-])font-weight:\s*(\$\{[^}]*\}|[^;"'`}]+)/g;
+  /** `@font-face` blocks out: their `font-weight` is the range a file covers. */
+  const noFaces = (src: string): string => src.replace(/@font-face\s*\{[^}]*\}/g, "");
+
+  it("no weight is off the list, by number or by keyword", () => {
+    const off: string[] = [];
+    let seen = 0;
+    for (const [file, src] of files) {
+      noFaces(code(src)).split("\n").forEach((line, i) => {
+        for (const m of line.matchAll(DECL)) {
+          seen++;
+          const value = m[1].trim();
+          const numbers = [...value.matchAll(/\b\d{3}\b/g)].map((n) => Number(n[0]));
+          const bad = numbers.some((n) => !FONT_WEIGHTS.includes(n)) || /\b(bold|bolder|lighter)\b/.test(value) || (numbers.length === 0 && !/^(inherit|normal)\b/.test(value));
+          if (bad) off.push(`${file.replace("../web/src/", "")}:${i + 1} font-weight:${value}`);
+        }
+      });
+    }
+    expect(seen).toBeGreaterThan(1000);
+    expect(off).toEqual([]);
   });
 });

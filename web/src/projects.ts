@@ -310,7 +310,7 @@ function archivedSection(p: ProjectsListProps, archived: readonly ProjectSummary
 }
 
 function listTitle(): string {
-  return `<div style="min-width:0"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;margin:0;line-height:1.2">Projects</h1>
+  return `<div style="min-width:0"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.2">Projects</h1>
     <p style="font-size:14px;line-height:1.5;color:var(--fg-70);max-width:600px;margin:6px 0 0">${esc(PROJECTS_SUBTITLE)}</p></div>`;
 }
 
@@ -411,7 +411,7 @@ function homeHeader(p: ProjectHomeProps, d: ProjectDetail): string {
     : `${canEditProject(x.access) ? outlineBtn("projShare", x.slug, "Share", { icon: SHARE_IC, extra: " data-confirm-trigger" }) : ""}${headMenu(d, p.ui.headMenu, p.admin)}`;
   return `<div class="pj-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap">
     <div style="display:flex;align-items:flex-start;gap:14px;min-width:0;flex:1">${projectTile(x, 40)}
-      <div style="min-width:0"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;margin:0;line-height:1.2;overflow-wrap:anywhere">${esc(x.name)}</h1>
+      <div style="min-width:0"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.2;overflow-wrap:anywhere">${esc(x.name)}</h1>
         ${x.description ? `<p style="font-size:14px;line-height:1.5;color:var(--fg-70);max-width:620px;margin:6px 0 0">${esc(x.description)}</p>` : ""}
         <div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--fg-55);flex-wrap:wrap">${avatarStack(people, p.persons as PersonSummary[], 18)}<span style="display:inline-flex;align-items:center;gap:5px">${visIcon(x.visibility)}${esc(visLine(d, p.me, p.persons, p.org))}</span></div>
       </div>

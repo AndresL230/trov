@@ -630,7 +630,7 @@ export function importsHistoryView(p: ImportsHistoryProps): string {
     options: [{ value: "all", label: "All", trail: n("all") }, { value: "running", label: "In progress", trail: n("running") }, { value: "done", label: "Done", trail: n("done") }, { value: "failed", label: "Failed", trail: n("failed") }],
   });
   const head = `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap">
-      <div style="min-width:0"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;margin:0;line-height:1.2">Imports</h1><p style="font-size:14px;line-height:1.5;color:var(--fg-70);margin:6px 0 0">${esc(IMPORTS_SUB)}</p></div>
+      <div style="min-width:0"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.2">Imports</h1><p style="font-size:14px;line-height:1.5;color:var(--fg-70);margin:6px 0 0">${esc(IMPORTS_SUB)}</p></div>
       ${btnPrimary("goImport", `${UPLOAD_ICON(14)}Import`)}
     </div>
     <div style="margin:18px 0 12px">${filter}</div>`;

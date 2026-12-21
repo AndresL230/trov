@@ -1591,7 +1591,7 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
 - **No page asks a third party for anything.** Geist (latin + latin-ext) and Archivo Narrow (latin, the sidebar's
   face) are vendored in `web/src/fonts/` — the variable woff2 subsets Google Fonts serves (Geist v5, Archivo
   Narrow v35), SIL Open Font License 1.1, each family's `*-OFL.txt` beside the files. `trov.css` declares them at
-  its top (`@font-face`, `font-weight` = the variable axis, so 640 is 640; `font-display:swap`; Google's
+  its top (`@font-face`, `font-weight` = the variable axis's range; `font-display:swap`; Google's
   `unicode-range`, held equal to `shared/fonts.ts` by `test/render.fonts.test.ts`); Vite hashes them into
   `/assets/`. latin-ext and Archivo Narrow are fetched only when a page draws a character in their range.
 - **One preload.** Every built document — the four public pages, the 404 and the app shell — carries
@@ -1663,6 +1663,12 @@ them, 7.5px to 34px, most of them half-pixel steps; 12.5px was the most used). E
 The test scans `trov.css` and every `web/src/**/*.ts` and fails on a px font size off the list (an inline
 style, a size a template picks between two strings, or a half-pixel number given to a `size` / `fs`
 parameter). An exception is a line in the test's list with its reason.
+
+**Three weights: 400, 500, 600** (2026-12-21). 400 is body text, 500 a label, a button or a row's name, 600 a
+heading. There were six: the 22 rules and 33 inline styles at 640 or 650 (headlines, doc headings, prose
+`strong`) and the one 700 (a code token in the artifact mock) are 600. Geist is variable, so nothing else had
+to change, and no heading on the site keeps 700. The same test fails on any other number and on `bold` /
+`bolder` / `lighter`; `@font-face` blocks, whose `font-weight` is the range a file covers, are skipped.
 
 ### Contrast — WCAG AA, computed from the tokens (`test/render.contrast.test.ts`)
 

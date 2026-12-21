@@ -657,7 +657,7 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
   return `<div data-screen-label="Artifact viewer" style="${SHELL}">
     ${oldBanner}
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px 24px;flex-wrap:wrap">
-      <div style="min-width:0;flex:1 1 380px"><h1 style="font-size:32px;font-weight:650;letter-spacing:-0.022em;line-height:1.16;margin:0;text-wrap:pretty">${esc(d.title)}</h1></div>
+      <div style="min-width:0;flex:1 1 380px"><h1 style="font-size:32px;font-weight:600;letter-spacing:-0.022em;line-height:1.16;margin:0;text-wrap:pretty">${esc(d.title)}</h1></div>
       <div style="padding-top:3px">${visSwitch}</div>
     </div>
 

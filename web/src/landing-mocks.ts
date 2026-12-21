@@ -131,7 +131,7 @@ function docsMock(): string {
   const li = (html: string) => `<li style="margin-top:3px">${html}</li>`;
   const article = `<div style="flex:1;min-width:0;padding:16px 16px;overflow:hidden">
       ${docBanner(12)}
-      <div style="margin-top:12px;font-size:24px;font-weight:650;letter-spacing:-0.022em;line-height:1.16">Deploy process</div>
+      <div style="margin-top:12px;font-size:24px;font-weight:600;letter-spacing:-0.022em;line-height:1.16">Deploy process</div>
       <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border)">
         ${docState(12)}<span style="display:flex;gap:6px">${DOC_BUTTONS.history}${DOC_BUTTONS.archive}</span>
       </div>
@@ -240,7 +240,7 @@ function ticketsMock(): string {
 
 // ── Roadmap › Timeline: sprints on the calendar, by status ───────────────────
 function roadmapMock(): string {
-  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:20px;font-weight:650;line-height:1;color:var(--${c})">${n}</div><div style="margin-top:5px">${cap(label, "11px")}</div></div>`;
+  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:20px;font-weight:600;line-height:1;color:var(--${c})">${n}</div><div style="margin-top:5px">${cap(label, "11px")}</div></div>`;
   const legend = (c: string, t: string) => `<span style="display:inline-flex;align-items:center;gap:5px">${DOT(c, 6)}${t}</span>`;
   const month = (label: string, left: number) => `<span style="position:absolute;left:${left}%;font-size:11px;font-weight:500;color:var(--fg-40)">${label}</span>`;
   const lane = (label: string, n: number, c: string) => `<div style="display:flex;align-items:center;gap:7px;margin-top:10px">${DOT(c, 6)}${cap(label, "11px", "fg-70")}<span style="font-size:11px;color:var(--fg-40)">${n}</span></div>`;
@@ -296,7 +296,7 @@ function myworkMock(): string {
   const session = (title: string, when: string) => `<div style="display:flex;align-items:baseline;gap:10px;padding:8px 13px;border-top:1px solid var(--border)"><span style="flex:1;min-width:0;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
   const pr = (title: string, ref: string, when: string, c: string) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 13px;border-top:1px solid var(--border)">${DOT(c, 6)}<span style="min-width:0;display:flex;align-items:baseline;gap:7px"><span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-family:var(--label);font-size:11px;color:var(--fg-40);flex:none">${ref}</span></span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
   const body = `<div class="fxm-mywork" style="padding:16px 16px 14px">
-      <div style="font-size:20px;font-weight:650;letter-spacing:-0.015em">Good morning, Maya</div>
+      <div style="font-size:20px;font-weight:600;letter-spacing:-0.015em">Good morning, Maya</div>
       <div style="margin-top:3px;font-size:12px;color:var(--fg-55)">Thursday, October 9 · 2 tickets open, 2 to review, 1 handoff waiting</div>
       <div class="fxm-tiles" style="margin-top:14px">
         <div style="${SURF};overflow:hidden">${tileHead("Tickets for you", "Queue")}${sub(`2 open · <span style="color:var(--amber)">1 due this week</span>`)}
@@ -304,7 +304,7 @@ function myworkMock(): string {
           ${ticket("High", "Digest de-dupe on Mondays", "in_progress", "Notifications and digests", "overdue Oct 3", "red")}
         </div>
         <div style="${SURF};overflow:hidden">${tileHead("Needs your review", "View all", true)}
-          <div style="display:flex;align-items:baseline;gap:8px;padding:2px 13px 10px"><span style="font-size:24px;font-weight:650;line-height:1.1">2</span><span style="font-size:11px;color:var(--fg-55)">1 to promote, 1 to ratify</span></div>
+          <div style="display:flex;align-items:baseline;gap:8px;padding:2px 13px 10px"><span style="font-size:24px;font-weight:600;line-height:1.1">2</span><span style="font-size:11px;color:var(--fg-55)">1 to promote, 1 to ratify</span></div>
           ${review("Deploy process", "Proposal", "2h", "Promote")}
           ${review("ADR-0012 · Retry budget", "Decision", "1d", "Ratify")}
         </div>
@@ -386,7 +386,7 @@ function artifactsMock(): string {
           </div>
         </div>`;
   const body = `<div style="padding:14px 16px 14px">
-      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:20px;font-weight:650;letter-spacing:-0.02em;min-width:0">Rate limit headers: design</span>
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:20px;font-weight:600;letter-spacing:-0.02em;min-width:0">Rate limit headers: design</span>
         <span style="margin-left:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid color-mix(in srgb, var(--green) 45%, transparent);background:color-mix(in srgb, var(--green) 9%, transparent);color:var(--green);border-radius:7px;padding:3px 8px;font-size:11px;font-weight:600;flex:none">Org<span style="width:22px;height:12px;border-radius:6px;background:var(--green);position:relative"><span style="position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:4px;background:var(--surface)"></span></span></span></div>
       <div style="margin-top:12px;${SURF};overflow:hidden">
         <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border)">

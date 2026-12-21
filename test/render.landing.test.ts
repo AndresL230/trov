@@ -89,7 +89,7 @@ describe("landing — the facts it states", () => {
     expect(at).toBeLessThan(html.indexOf('id="site-pricing"'));
     const block = html.slice(at, html.indexOf('id="site-pricing"'));
     const said = (t: string): boolean => selfHostingGuide.replace(/\s+/g, " ").includes(t);
-    expect(block).toContain('<h2 style="margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:650;letter-spacing:-0.025em">Run it yourself</h2>');
+    expect(block).toContain('<h2 style="margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:600;letter-spacing:-0.025em">Run it yourself</h2>');
     // what it runs on, that it is free, what the operator takes on: each a sentence the guide says
     for (const fact of [
       "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.",

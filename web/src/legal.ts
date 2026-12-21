@@ -709,7 +709,7 @@ export function legalView(doc: LegalDoc, dark: boolean, tocOpen = false): string
       <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
         <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:9px;color:var(--fg);text-decoration:none">
           ${siteMark(20)}
-          <span style="font-size:16px;font-weight:650;letter-spacing:-0.01em">Trov</span>
+          <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
           <a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>
