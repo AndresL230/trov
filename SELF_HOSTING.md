@@ -186,7 +186,7 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 
 | Var | What it does |
 | --- | --- |
-| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. Empty: each request's own address is used instead (never trov.dev's), and digest mail, which the cron sends with no request to go by, goes out without links. Set it once you know your address. |
+| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. Empty: each request's own address is used instead (never trov.dev's), and digest mail, which the cron sends with no request to go by, goes out without links. Set it once you know your address. If the Worker answers on both a custom domain and `*.workers.dev`, set it (and consider `workers_dev = false`): Platform › Instance reminds you when you open it on workers.dev without one. **Required behind any proxy that is not Cloudflare** (workerd or `wrangler dev` behind nginx, Caddy and so on): there the `Host` header is whatever the client sends, so without `PUBLIC_ORIGIN` a visitor could make links and invitation mail point at a host of their choosing. |
 | `TROV_SELF_HOSTED` | `"true"`: no plan limits (every organization reads as Enterprise), anyone may create organizations, and no pricing, billing or trov.dev marketing pages. |
 | `TROV_ADMINS` | Who becomes an instance admin when they sign in, comma-separated: `github:<id>` (a GitHub account's number: `curl https://api.github.com/users/<login>` shows it as `id`), `google:<sub>`, or an email address the provider has verified. A plain GitHub login is ignored, with a line in the Worker's logs: logins can change hands. Setup and `self-host:upgrade` convert one for you. Removing an entry does not take admin away; do that in Platform. |
 | `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` (a verified email at exactly that domain, not a subdomain) and `github-org:<org>` (an active member of that GitHub organization) entries, comma-separated. Existing accounts always get in. So does someone with a recent pending invitation: to their verified email, or to their GitHub login if their GitHub account is older than the invitation. Invitations from a suspended or archived organization do not count. |
@@ -207,7 +207,8 @@ Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`.
 | Secret | Needed | What it does |
 | --- | --- | --- |
 | `COOKIE_SECRET` | yes | Signs sessions and sealed cookies. Any long random string. |
-| `TROV_KEK` | strongly recommended | 32 random bytes, base64. Encrypts each organization's stored integration secrets. Without it, connecting a repository with a token or adding a hosting provider fails. Back it up, and never replace it once set: a new one makes every organization's stored secrets unreadable. |
+| `TROV_KEK` | strongly recommended | 32 random bytes, base64. Encrypts each organization's stored integration secrets and the keys saved in Platform › Instance › Keys. Without it, connecting a repository with a token or adding a hosting provider fails. Back it up. Never replace it without setting the old one as `TROV_KEK_PREVIOUS` first (see Rotating `TROV_KEK` below): a new one alone makes every stored secret unreadable. |
+| `TROV_KEK_PREVIOUS` | only while rotating | The old `TROV_KEK`, so what it encrypted still opens. Remove it once Platform › Instance › Keys shows nothing to re-encrypt. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | one provider | GitHub sign-in. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | one provider | Google sign-in. |
 | `RESEND_API_KEY` | with `NOTIFICATIONS_MODE = "resend"` | Sends mail. |
@@ -219,8 +220,8 @@ Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`.
 
 ### Keys you can paste in the app
 
-Once you can sign in as a superadmin, Platform › Instance › Keys takes the optional keys too, so you do not need
-`wrangler secret put` for them:
+Once you can sign in as an operator (a superadmin listed in `TROV_ADMINS`), Platform › Instance › Keys takes the
+optional keys too, so you do not need `wrangler secret put` for them:
 
 | Group | Keys |
 | --- | --- |
@@ -230,6 +231,14 @@ Once you can sign in as a superadmin, Platform › Instance › Keys takes the o
 | GitHub sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 
+- **Who can change them.** Only a superadmin matched by `TROV_ADMINS` (by `github:<id>`, `google:<sub>` or a verified
+  email), on a sign-in from the last 15 minutes. If yours is older, sign out and sign in again. Other superadmins
+  (made in Platform › Admins) see the keys' state but cannot change them. Whoever can change these keys can send all
+  of the instance's mail through their own Resend account (and read each message there), point the GitHub App at
+  their own App or webhook secret (so new installs give their App repository access, and they could forge webhook
+  deliveries into any organization), and choose the sign-in clients. That is the same power as holding the
+  Cloudflare account, so list only people you would give that to. Each change is in Platform › Audit; it does not
+  show inside the organizations.
 - **What wins.** A Worker secret or var that is set always wins. A key saved in the app is used only for a name the
   Worker leaves empty (an empty var such as `GITHUB_APP_SLUG = ""` counts as empty). A key set in Cloudflare shows as
   "Set in Cloudflare" and cannot be edited there; change or delete it with `wrangler`.
@@ -239,13 +248,29 @@ Once you can sign in as a superadmin, Platform › Instance › Keys takes the o
 - **Email.** Saving a Resend key turns sending on, unless `NOTIFICATIONS_MODE` is set in the file (then the var
   decides). Set `MAIL_FROM` here or in the file to an address on a domain you verified with Resend.
 - **Sign-in.** Your first sign-in provider has to be a Worker secret: you need it to sign in and reach the panel.
-  After that you can add the other provider here. Clearing the only provider that works is refused, so nobody is
-  locked out.
+  After that you can add the other provider here. Before a client id and secret are saved, Trov asks GitHub or Google
+  whether they belong together (and, for Google, whether the client lists this instance's callback URL); if they do
+  not, or the provider cannot be reached, nothing is saved. Clearing the only provider that works is refused, so
+  nobody is locked out. If a saved sign-in client still breaks sign-in, set the provider's two Worker secrets with
+  `wrangler secret put`: a Worker secret always wins.
+- **"Can't be read".** A saved key that `TROV_KEK` (or `TROV_KEK_PREVIOUS`) no longer opens is not used. The panel
+  marks it and tells you to paste it again; the Worker logs its name once.
+- **Changes reach every request within a minute.** Each Worker isolate keeps the saved keys for up to 60 seconds. The
+  isolate that served your save sees it at once; others pick it up within 60 seconds.
 - **Not here.** `COOKIE_SECRET` and `TROV_KEK` must be Worker secrets (`TROV_KEK` is what encrypts the rest). So
   must `TYPESAFE_API_KEY`, the hosting providers' install apps, anything Stripe, and `DAYTONA_API_KEY` (on the
   `trov-sandbox` Worker).
 - **Losing `TROV_KEK`** loses the keys saved here as well as every organization's stored secrets. Paste them again
   after you set a new one.
+- **Rotating `TROV_KEK`.** Keep the old key while you move to a new one:
+  1. `wrangler secret put TROV_KEK_PREVIOUS` with the OLD value, then `wrangler secret put TROV_KEK` with the new one
+     (`openssl rand -base64 32`). Everything still opens: each row says which key wrapped it.
+  2. Open Platform › Instance › Keys. Keys still encrypted with the old key are counted there; press **Re-encrypt**.
+     Every change is in Platform › Audit (`instance.key.rewrap`, key names only).
+  3. Only then `wrangler secret delete TROV_KEK_PREVIOUS`. A key the panel still shows as "Can't be read" must be
+     pasted again.
+  An organization's own stored secrets are wrapped by an organization key that `TROV_KEK` wraps in turn; there is no
+  re-wrap action for those yet, so keep `TROV_KEK_PREVIOUS` set for as long as any organization has them.
 
 ## Optional features
 

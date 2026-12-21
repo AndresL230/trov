@@ -10,10 +10,13 @@ that person can then do is `abuse-limits.md` and `organizations.md`), unless the
 (`TROV_SIGNUP_ALLOW`, below). A provider is offered only when both its client id and secret are set
 (`signInProviders`, `src/instance.ts`): otherwise its `/auth/…/login` answers 503 `signin_unavailable`, the MCP
 sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). On a
-self-hosted instance either half may instead be saved by a superadmin in Platform › Instance › Keys (`env.md` › Keys
-saved in the app): the Worker's Env is merged with the store once per request in `src/index.ts`, so the login, the
+self-hosted instance either half may instead be saved by an operator (a superadmin matched by `TROV_ADMINS`,
+`isEnvAdminPerson`, on a session issued in the last 15 minutes, `sessionIssuedWithin`) in Platform › Instance › Keys
+(`env.md` › Keys saved in the app; `organizations.md` › 6d): the Worker's Env is merged with the store once per request in `src/index.ts`, so the login, the
 callback's token exchange, Google's id-token audience check and `signInProviders` all read the saved value with no code
-of their own; a set Worker secret wins. The panel refuses to clear the only provider that works. The first provider
+of their own; a set Worker secret wins. Before a pair is saved it is checked with the provider (`src/auth/client-check.ts`:
+a dummy-code exchange that must fail on the code, not the client; any failure refuses the save). The panel refuses to
+clear the only provider that works, judged by what resolves (a stored row that does not open does not count). The first provider
 must be a Worker secret (nobody can sign in to save one). A provider's identities are pinned by the account's own id
 (GitHub `provider_uid`, Google `sub`), not by the client, so replacing a client keeps every person's sign-in. On a
 self-hosted instance with NO provider configured (by the Worker or saved), `src/index.ts` answers `/` (signed out) and
@@ -239,6 +242,12 @@ After every sign-in that resolves to a person (`finish` in `src/auth/routes.ts`)
 matches. `INSERT OR IGNORE`, audited `platform.admin.grant` with actor `TROV_ADMINS` only when it wrote, and logged. It
 never removes anyone: take an entry off the list and revoke them in Platform; an admin revoked in Platform while still
 listed is granted again at their next sign-in. A failure is logged and the sign-in carries on.
+
+**Operators.** On a self-hosted instance the list also decides who may change the instance's keys (Platform ›
+Instance › Keys, `organizations.md` › 6d, › 7): `isEnvAdminPerson(p, env, handle)` matches the list against what
+`identities` holds for the person (a GitHub identity's bound `provider_uid`, a Google `subject`, a `verified_email`),
+by the same `matchesEnvAdmins` rule. A superadmin granted only in Platform › Admins is not an operator; an identity
+whose `provider_uid` is not bound yet (never signed in since 0042) matches by email only.
 
 ## Identity — persons, not logins
 

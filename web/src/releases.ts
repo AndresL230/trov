@@ -137,7 +137,7 @@ export const RELEASES: Release[] = [
         "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
         "Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension (#246)",
         "Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` (#248)",
-        "Self-hosting: a superadmin can paste the optional keys (AI, email, GitHub App, a second sign-in) in Platform \u203a Instance (#248)",
+        "Self-hosting: an operator listed in TROV_ADMINS can paste the optional keys (AI, email, GitHub App, a second sign-in) in Platform \u203a Instance (#248)",
       ],
       changed: [],
       fixed: [

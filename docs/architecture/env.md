@@ -154,6 +154,13 @@ yields relative links. A job with no request never guesses: the digest cron on a
 `PUBLIC_ORIGIN` sends its mail without links or an unsubscribe header and logs one warning naming the var
 (`notifications.md` › Digest links). Not self-hosted, every one of these answers as before.
 
+**Behind a proxy.** On Cloudflare a request reaches the Worker only on a hostname the operator configured (a custom
+domain or route, the `workers.dev` name, a preview URL), so a request's own origin cannot be an attacker's. An
+instance reachable on both its custom domain and `*.workers.dev` still mints links and OAuth callbacks for whichever
+host was used: with `PUBLIC_ORIGIN` unset and a `*.workers.dev` host, the Worker logs one warning per isolate and
+Platform › Instance's origin row says to set it (`src/first-run.ts` `workersDevOrigin`). Off Cloudflare (workerd or
+`wrangler dev` behind any other proxy) the `Host` header is the client's, so `PUBLIC_ORIGIN` is REQUIRED there.
+
 **First run and the startup check** (`src/first-run.ts`, `shared/first-run-core.ts`; SELF_HOSTING.md › First run).
 Self-hosted only. `COOKIE_SECRET` empty or unset: every request but robots.txt, the sitemap, `/source` and the
 webhook POSTs answers 503 with the first-run page (HTML to a browser that accepts it, else
@@ -172,8 +179,9 @@ can be written (below); nothing there reads one back.
 
 ### Keys saved in the app (self-hosted; `src/data/instance-keys.ts`, 0096_instance_keys)
 
-On a self-hosted instance a superadmin may save these names in Platform › Instance › Keys instead of setting them on
-the Worker: `ANTHROPIC_API_KEY`; `RESEND_API_KEY` and `MAIL_FROM`; `GITHUB_APP_ID`, `GITHUB_APP_SLUG`,
+On a self-hosted instance an OPERATOR (a superadmin matched by `TROV_ADMINS`, on a sign-in from the last 15 minutes;
+`organizations.md` › 6d, › 7) may save these names in Platform › Instance › Keys instead of setting them on the
+Worker: `ANTHROPIC_API_KEY`; `RESEND_API_KEY` and `MAIL_FROM`; `GITHUB_APP_ID`, `GITHUB_APP_SLUG`,
 `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET`; `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`;
 `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (`shared/instance-keys-core.ts`). Never `COOKIE_SECRET` or `TROV_KEK`
 (which encrypts them), `TYPESAFE_API_KEY`, the hosting providers' apps, Stripe's names, or Daytona's (the
@@ -185,14 +193,29 @@ trov-sandbox Worker's own).
 - **One resolver.** `withInstanceKeys(env)` runs once at the top of `fetch` and of `scheduled` (`src/index.ts`) and
   returns the Env everything after it reads, so each existing reader of these names (`src/ai/*` and the summary
   allowance, `src/notifications/*`, `src/github-app/*`, `src/auth/*`, `src/instance.ts`, Platform) needed no change.
-  No cross-request cache: one D1 statement (only for the names the Worker leaves empty) and a decrypt per saved row,
-  per request. Not self-hosted (trov.dev): the same Env object comes back and no statement runs.
+  A new entry point (a Queue consumer, `email()`, a Durable Object) must call it too, or it runs without the saved
+  keys. Not self-hosted (trov.dev): the same Env object comes back and no statement runs.
+- **Isolate cache, 60 s.** What the store gave (the opened values and the names that would not open) is kept per
+  isolate and database binding for `INSTANCE_KEYS_CACHE_MS` (60 s), keyed by the names the Worker leaves empty and the
+  KEKs, so a self-hosted request costs no D1 read inside that window (an empty store is remembered too). A save,
+  clear or re-encrypt drops it in the isolate that served it; OTHER isolates pick a change up within 60 s. The Keys
+  routes read with `{ fresh: true }`, so the panel always shows the store as it is.
+- **Degraded.** A store that cannot be read (D1 down, no table yet) gives the Worker's own values, is logged once per
+  isolate and is not cached; the Env is flagged (`instanceKeysUnread`), and the first-run page is then NOT shown for
+  a missing sign-in provider (sign-in goes on with whatever the Worker sets; `firstRunState`'s `keysUnread`). A row
+  that does not open (a changed KEK, `TROV_KEK_PREVIOUS` removed too early) is skipped, logged once per isolate by
+  name, and listed as `unreadable`.
 - **Storage.** Encrypted under `TROV_KEK` (a fresh per-row data key wrapped by it; `data-layer.md` › Instance keys).
-  Without a usable `TROV_KEK` the panel says so and a save answers 503 `secrets_unavailable`; a row that no longer
-  opens (a changed KEK) is skipped and logged by name.
-- **Never out.** No route returns a saved value: the panel gets each name's source (`env` | `stored` | `none`) and a
-  last-4 hint at most (an id, slug or address; a secret only from 16 characters; never the .pem). Logs name a key,
-  never its value. The routes are `organizations.md` › 6d.
+  Without a usable `TROV_KEK` the panel says so and a save answers 503 `secrets_unavailable`.
+- **KEK rotation.** Set `TROV_KEK_PREVIOUS` to the old key and `TROV_KEK` to the new one: a row opens with whichever
+  key its `kek_fingerprint` names. The list flags rows still under the old key (`rewrap`), and Re-encrypt (`POST
+  /api/platform/instance/keys/rewrap`, `rewrapInstanceKeys`, audited `instance.key.rewrap`) seals them under the new
+  one; then remove `TROV_KEK_PREVIOUS` (SELF_HOSTING.md › Rotating `TROV_KEK`). The rows are re-sealed by an explicit
+  action, as an org's data key is rotated by its owner (`rotateOrgKey`), never on a read. Orgs' `org_keys` have no
+  re-wrap action yet.
+- **Never out.** No route returns a saved value: the panel gets each name's source (`env` | `stored` | `unreadable` |
+  `none`) and a last-4 hint at most (an id, slug or address; a secret only from 16 characters; never the .pem). Logs
+  name a key, never its value. The routes are `organizations.md` › 6d.
 
 **Sandboxes on a self-hosted copy.** With `TROV_SELF_HOSTED` every org's plan includes unlimited sandboxes, so they
 work exactly when the `SANDBOX` binding is configured (Bindings, above; `sandboxes.md`): deploy trov-sandbox with
@@ -211,7 +234,7 @@ sandbox-related is listed or read. A superadmin turns them off for one org with 
 | Name | Kind | What it is | Missing → |
 |---|---|---|---|
 | `TROV_KEK` | secret | the key-encryption key for per-organization integration secrets: 32 random bytes, base64. It wraps each organization's data key and never encrypts a credential itself (`src/data/secrets.ts`, `organizations.md`). It also wraps the data key of each instance key saved in the app (self-hosted) | absent or malformed: every secret read and write fails closed: the Integrations API answers 503 `secrets_unavailable` and nothing is ever stored in plaintext; Platform › Instance › Keys saves nothing. **Losing it loses every organization's stored credentials** (and the keys saved in the app): keep a copy outside Cloudflare |
-| `TROV_KEK_PREVIOUS` | secret | set ONLY during a KEK rotation: the old key, picked by fingerprint | normal state — unset |
+| `TROV_KEK_PREVIOUS` | secret | set ONLY during a KEK rotation: the old key, picked by fingerprint. On a self-hosted instance, remove it only after Platform › Instance › Keys shows nothing to re-encrypt (Keys saved in the app, below) | normal state: unset |
 
 ### Billing — Stripe (`billing.md` › Configuration; `src/billing/config.ts` is the only reader)
 

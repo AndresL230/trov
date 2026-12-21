@@ -206,11 +206,19 @@ The ONE reader is `withInstanceKeys(env)`, called by `src/index.ts` at the top o
 redirect) and of `scheduled`. It returns the Env every later line uses: each listed name the Worker leaves empty
 (unset or blank after trimming) is filled from the store, and a stored Resend key also sets `NOTIFICATIONS_MODE =
 "resend"` when that var is empty. A Worker value that is set always wins. Not self-hosted, it returns the SAME Env
-object and runs no statement, so trov.dev is unchanged. Nothing is cached across requests: one `SELECT … WHERE name IN
-(…)` (only the names the Worker leaves empty, none at all when it sets every one) and a decrypt per row, per request.
-A failed read (the table missing, D1 down) or a row that does not open (a changed KEK) is logged by NAME and skipped:
-the Worker's own value stands, never a 500. `rawEnvOf(env)` gives back the Worker's Env behind a merged one, which is
-how Platform tells a key set in Cloudflare from a stored one. Because the merge happens at the entry, every reader of
+object and runs no statement, so trov.dev is unchanged. One `SELECT … WHERE name IN (…)` (only the names the Worker
+leaves empty, none at all when it sets every one) and a decrypt per row, and what they gave is kept per isolate for
+60 s (`INSTANCE_KEYS_CACHE_MS`; a `WeakMap` on the `DB` binding, keyed by the missing names and the KEKs; an empty
+store too). `saveInstanceKeys`, `clearInstanceKeys` and `rewrapInstanceKeys` drop it in their isolate; others see a
+change within 60 s; `{ fresh: true }` skips it (the Keys routes). The test harness drops it before each test with the
+table reset (`test/apply-migrations.ts`). A failed read (the table missing, D1 down) is logged once per isolate, not
+cached, and flagged on the returned Env (`instanceKeysUnread`), which then holds the Worker's own values; a row that
+does not open is logged once per isolate by NAME, skipped, and named on the Env (`unreadableInstanceKeys`): never a
+500. `rawEnvOf(env)` gives back the Worker's Env behind a merged one, which is how Platform tells a key set in
+Cloudflare from a stored one; a stored name the merged Env does not hold is `unreadable`, never `stored`.
+`rewrapInstanceKeys(p)` re-seals every row whose `kek_fingerprint` is not the current KEK's (opened with
+`TROV_KEK_PREVIOUS`), each update guarded on the `wrapped_key` it read, in one batch with an `instance.key.rewrap`
+audit row. Because the merge happens at the entry, every reader of
 these names (the AI client and eligibility, `aiKeySet`, the mail senders, the App's JWT and webhook HMAC, the OAuth
 login and callback, `GET /api/instance`) reads the stored value with no change of its own. `src/mcp.ts` never imports
 this module (it imports `./secrets`); the MCP endpoint gets the merged Env from `src/index.ts`, as it always got the
