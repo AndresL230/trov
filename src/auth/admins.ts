@@ -20,7 +20,7 @@
 // revokes one), and an admin revoked there while still listed is granted again at their next sign-in. Unset or
 // blank: nothing is read or written. A failure is logged and the sign-in carries on.
 import type { Env } from "../env";
-import { type PlatformContext, batch, nowIso, stmt } from "../data/platform-sql";
+import { type PlatformContext, all, batch, nowIso, stmt } from "../data/platform-sql";
 import type { ProviderProfile } from "./onboard";
 import { asciiKey, isAscii } from "./ascii";
 
@@ -105,4 +105,20 @@ export async function ensureEnvAdmin(p: PlatformContext, env: Pick<Env, "TROV_AD
     console.error("TROV_ADMINS: could not grant superadmin", handle, e instanceof Error ? e.message : String(e));
     return false;
   }
+}
+
+/**
+ * Is the person `handle` one of the instance's OPERATORS: matched by `TROV_ADMINS` through an identity linked to them
+ * (a GitHub identity's bound account id, a Google identity's `sub`, or a provider-verified email one of them carries)?
+ * The same rule as at sign-in (`matchesEnvAdmins`), read from what `identities` holds. Unset or blank: nobody is.
+ * What Platform › Instance › Keys asks before a superadmin may change a key: a key can route the instance's mail or its
+ * GitHub App through an account its holder controls, so only those the Worker's own config names may (organizations.md
+ * › 7). A superadmin granted in Platform › Admins alone is not an operator.
+ */
+export async function isEnvAdminPerson(p: PlatformContext, env: Pick<Env, "TROV_ADMINS">, handle: string): Promise<boolean> {
+  const admins = envAdmins(env);
+  if (!admins) return false;
+  const ids = await all<{ provider: "github" | "google"; subject: string; provider_uid: string | null; verified_email: string | null }>(p,
+    `SELECT provider, subject, provider_uid, verified_email FROM identities WHERE person = ? COLLATE NOCASE`, handle);
+  return ids.some((i) => matchesEnvAdmins(admins, { provider: i.provider, subject: i.subject, uid: i.provider_uid, email: i.verified_email }));
 }

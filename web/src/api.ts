@@ -7,7 +7,7 @@ import type { HomeData } from "@shared/home-core";
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
 import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
-import { INSTANCE_KEYS_ROUTE, type InstanceKeyGroup, type InstanceKeysDTO } from "@shared/instance-keys-core";
+import { INSTANCE_KEYS_REWRAP_ROUTE, INSTANCE_KEYS_ROUTE, type InstanceKeyGroup, type InstanceKeysDTO } from "@shared/instance-keys-core";
 import type { SidebarBadges } from "@shared/badges";
 import type {
   FeedRow, DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, AdrRow, NeedsTriageRow, EventRow,
@@ -1291,6 +1291,10 @@ export function getPlatformInstanceKeys(): Promise<InstanceKeysDTO> {
  *  names the key and whose `detail` is the rule, never the value. */
 export function savePlatformInstanceKeys(group: InstanceKeyGroup, values: Record<string, string>): Promise<{ ok: true; keys: InstanceKeysDTO }> {
   return orgSend("PUT", `/api/platform${INSTANCE_KEYS_ROUTE}/${encodeURIComponent(group)}`, { values });
+}
+/** Re-encrypt every saved key still sealed under TROV_KEK_PREVIOUS with the current TROV_KEK. */
+export function rewrapPlatformInstanceKeys(): Promise<{ ok: true; rewrapped: string[]; unreadable: string[]; keys: InstanceKeysDTO }> {
+  return orgSend("POST", `/api/platform${INSTANCE_KEYS_REWRAP_ROUTE}`, {});
 }
 /** Clear a group's saved keys (the Worker's own stay). */
 export function clearPlatformInstanceKeys(group: InstanceKeyGroup): Promise<{ ok: true; keys: InstanceKeysDTO }> {

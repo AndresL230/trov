@@ -19,14 +19,14 @@ import type { InstanceStatus } from "@shared/instance-status-core";
 const SELF: InstanceConfig = { ...HOSTED_INSTANCE_CONFIG, selfHosted: true, billing: false, sandboxes: false, legalEntity: null, legalPages: false };
 afterEach(() => setInstanceConfig(HOSTED_INSTANCE_CONFIG));
 
-function dto(src: Partial<Record<InstanceKeyName, InstanceKeySource>>, o: Partial<InstanceKeysDTO> = {}, hints: Partial<Record<InstanceKeyName, string>> = {}): InstanceKeysDTO {
+function dto(src: Partial<Record<InstanceKeyName, InstanceKeySource>>, o: Partial<InstanceKeysDTO> = {}, hints: Partial<Record<InstanceKeyName, string>> = {}, rewrap: InstanceKeyName[] = []): InstanceKeysDTO {
   return {
-    available: true, mailModeVar: null,
+    available: true, mailModeVar: null, write: { allowed: true, blocked: null },
     groups: INSTANCE_KEY_GROUP_SPECS.map((g) => ({
       id: g.id,
       keys: g.keys.map((k): InstanceKeyDTO => {
         const source = src[k.name] ?? "none";
-        return { name: k.name, source, hint: source === "stored" ? hints[k.name] ?? "" : "", updated_at: source === "stored" ? "2026-12-20T10:00:00.000Z" : null, updated_by: source === "stored" ? "AnyaL512" : null };
+        return { name: k.name, source, hint: source === "stored" ? hints[k.name] ?? "" : "", updated_at: source === "stored" ? "2026-12-20T10:00:00.000Z" : null, updated_by: source === "stored" ? "AnyaL512" : null, rewrap: rewrap.includes(k.name) };
       }),
     })),
     ...o,
@@ -122,6 +122,52 @@ describe("the Keys section", () => {
     expect(m).toContain("Keys set in Cloudflare stay as they are.");
   });
 
+  it("a saved key that can't be read: a warn mark, one line to paste it again, no hint, and Clear stays", () => {
+    const h = keysSection(ui(dto({ GOOGLE_CLIENT_ID: "unreadable", GOOGLE_CLIENT_SECRET: "unreadable", GITHUB_CLIENT_ID: "env", GITHUB_CLIENT_SECRET: "env" })));
+    const g = groupOf(h, "google_signin");
+    expect(g).toContain('data-ikey-state="unreadable"');
+    expect(g).toMatch(/Can(&#39;|&#x27;|')t be read/);
+    expect(g).toContain("data-mtip");
+    expect(g).toContain('data-ikey-source="unreadable"');
+    expect(g.match(/data-ikey-unreadable/g)?.length).toBe(2);
+    expect(g).toContain("Paste it again.");
+    expect(g).toContain('data-act="platKeyClearArm"');
+    expect(g).not.toContain("ends in");
+  });
+
+  it("a superadmin who is not a TROV_ADMINS operator: read-only, one line saying why, no field, Save or Clear", () => {
+    const h = keysSection(ui(dto({ ANTHROPIC_API_KEY: "stored", GOOGLE_CLIENT_ID: "unreadable" }, { write: { allowed: false, blocked: "not_operator" } }, { ANTHROPIC_API_KEY: "9z9z" })));
+    expect(h).toContain("data-ikeys-readonly");
+    expect(h).toContain("TROV_ADMINS");
+    expect(h).not.toContain("data-ikey-input");
+    expect(h).not.toContain('data-act="platKeySave"');
+    expect(h).not.toContain('data-act="platKeyClearArm"');
+    expect(groupOf(h, "ai")).toContain("Set here (ends in 9z9z)");
+    expect(groupOf(h, "google_signin")).toMatch(/Saved, but can(&#39;|&#x27;|')t be read/);
+  });
+
+  it("an operator whose sign-in is older than 15 minutes: told to sign in again, every control off", () => {
+    const h = keysSection(ui(dto({ ANTHROPIC_API_KEY: "stored" }, { write: { allowed: false, blocked: "sign_in_again" } }), { typed: { ai: true } }));
+    expect(h).toContain("data-ikeys-signin");
+    expect(h).toContain("Sign out and sign in again");
+    const inputs = h.match(/<(input|textarea) [^>]*data-ikey-input[^>]*>/g) ?? [];
+    expect(inputs.length).toBeGreaterThan(0);
+    for (const i of inputs) expect(i).toContain(" disabled");
+    expect(groupOf(h, "ai")).toMatch(/data-act="platKeySave"[^>]*disabled|disabled[^>]*data-act="platKeySave"/);
+  });
+
+  it("keys still under TROV_KEK_PREVIOUS: one line and a Re-encrypt button (operators only)", () => {
+    const d = dto({ ANTHROPIC_API_KEY: "stored", RESEND_API_KEY: "stored" }, {}, {}, ["ANTHROPIC_API_KEY", "RESEND_API_KEY"]);
+    const h = keysSection(ui(d));
+    expect(h).toContain("data-ikeys-rewrap");
+    expect(h).toContain("2 saved keys are");
+    expect(h).toContain('data-act="platKeysRewrap"');
+    const ro = keysSection(ui({ ...d, write: { allowed: false, blocked: "not_operator" } }));
+    expect(ro).toContain("data-ikeys-rewrap");
+    expect(ro).not.toContain('data-act="platKeysRewrap"');
+    expect(keysSection(ui(dto({ ANTHROPIC_API_KEY: "stored" })))).not.toContain("data-ikeys-rewrap");
+  });
+
   it("groupState: an optional key does not hold a group back", () => {
     const mail = INSTANCE_KEY_GROUP_SPECS.find((g) => g.id === "mail")!;
     const keys = dto({ RESEND_API_KEY: "env" }).groups.find((g) => g.id === "mail")!.keys;
@@ -131,7 +177,7 @@ describe("the Keys section", () => {
 
 describe("where it shows", () => {
   const STATUS: InstanceStatus = {
-    origin: { value: "https://trov.acme.test", source: "config" }, signIn: { github: true, google: false },
+    origin: { value: "https://trov.acme.test", source: "config", workersDev: false }, signIn: { github: true, google: false },
     signup: { mode: "open", entries: [] }, admins: { count: 0, entries: [] },
     mail: { mode: "local", from: "hello@trov.dev", resendKey: false, supportInbox: null },
     ai: false, githubApp: false, sandboxes: false, cron: { budget: 900, fromVar: false },

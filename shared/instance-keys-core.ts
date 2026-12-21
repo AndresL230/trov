@@ -10,8 +10,12 @@
 //
 // Zod-free and pure: the SPA imports it as values, and so does the Worker.
 
-/** Under `/api/platform`: `GET` lists, `PUT …/:group` saves, `DELETE …/:group` clears. */
+/** Under `/api/platform`: `GET` lists, `PUT …/:group` saves, `DELETE …/:group` clears, `POST …/rewrap` re-encrypts. */
 export const INSTANCE_KEYS_ROUTE = "/instance/keys";
+export const INSTANCE_KEYS_REWRAP_ROUTE = `${INSTANCE_KEYS_ROUTE}/rewrap`;
+
+/** A write (save, clear, re-encrypt) needs a sign-in no older than this many minutes. */
+export const INSTANCE_KEYS_FRESH_SIGNIN_MINUTES = 15;
 
 /** Every Worker name a superadmin may save here, in the order the panel shows them. */
 export const INSTANCE_KEY_NAMES = [
@@ -78,8 +82,10 @@ export const instanceKeySpec = (name: string): InstanceKeySpec | null => {
 };
 export const isInstanceKeyName = (name: string): name is InstanceKeyName => (INSTANCE_KEY_NAMES as readonly string[]).includes(name);
 
-/** Where a name's value comes from: the Worker (`env`, a secret or var that is set), this store (`stored`), or nowhere. */
-export type InstanceKeySource = "env" | "stored" | "none";
+/** Where a name's value comes from: the Worker (`env`, a secret or var that is set), this store (`stored`), a stored row
+ *  that the current TROV_KEK (or TROV_KEK_PREVIOUS) cannot open (`unreadable`: it is not used; paste it again), or
+ *  nowhere. A row is judged by whether it OPENS, never by its metadata. */
+export type InstanceKeySource = "env" | "stored" | "unreadable" | "none";
 
 export interface InstanceKeyDTO {
   name: InstanceKeyName;
@@ -89,7 +95,12 @@ export interface InstanceKeyDTO {
   /** The stored row's, or null when the store has none (a value set in the Worker has no date here). */
   updated_at: string | null;
   updated_by: string | null;
+  /** A stored key sealed under TROV_KEK_PREVIOUS: it works now, and stops when that secret is removed. Re-encrypt it. */
+  rewrap: boolean;
 }
+
+/** Why this superadmin may not change keys here, or null when they may. */
+export type InstanceKeysWriteBlock = "not_operator" | "sign_in_again";
 
 export interface InstanceKeyGroupDTO {
   id: InstanceKeyGroup;
@@ -102,6 +113,9 @@ export interface InstanceKeysDTO {
   groups: InstanceKeyGroupDTO[];
   /** `NOTIFICATIONS_MODE` as the Worker sets it, or null when it leaves it empty (a saved Resend key then sends). */
   mailModeVar: string | null;
+  /** May the signed-in superadmin save, clear or re-encrypt? Only one matched by TROV_ADMINS (the operator list in the
+   *  Worker's config), on a sign-in from the last INSTANCE_KEYS_FRESH_SIGNIN_MINUTES. Everyone else reads. */
+  write: { allowed: boolean; blocked: InstanceKeysWriteBlock | null };
 }
 
 /** The longest value accepted (the App's .pem is the longest by far). */

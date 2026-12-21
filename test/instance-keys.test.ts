@@ -2,12 +2,12 @@
 // precedence (a Worker value always wins; a stored one only fills an empty name, only when self-hosted; trov.dev never
 // reads the store), the superadmin routes (404 elsewhere, write-only, validated, the last sign-in provider kept), and
 // every reader of these names seeing the stored value through the resolver at the Worker's entry.
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { env, createExecutionContext } from "cloudflare:test";
 import type { Env } from "../src/env";
 import worker from "../src/index";
 import { app } from "../src/routes";
-import { rawEnvOf, saveInstanceKeys, withInstanceKeys } from "../src/data/instance-keys";
+import { instanceKeysUnread, rawEnvOf, resetInstanceKeysLog, saveInstanceKeys, unreadableInstanceKeys, withInstanceKeys } from "../src/data/instance-keys";
 import { instanceKeyHint, instanceKeyProblem, normalizeInstanceKey, type InstanceKeyName, type InstanceKeysDTO } from "@shared/instance-keys-core";
 import { appConfigured } from "../src/github-app/api";
 import { signInProviders } from "../src/instance";
@@ -21,9 +21,11 @@ import { signAppWebhook } from "./helpers/github-app";
 
 const e = env as unknown as Env;
 const PEM = e.GITHUB_APP_PRIVATE_KEY!;
+/** The seeded superadmin's GitHub account id, bound in `beforeEach`: TROV_ADMINS names it, so they are an OPERATOR. */
+const BOSS_GITHUB_ID = "1001";
 /** A self-hosted instance whose Worker sets none of the optional keys (GitHub sign-in stays, so someone can sign in). */
 const SH: Env = {
-  ...e, TROV_SELF_HOSTED: "true",
+  ...e, TROV_SELF_HOSTED: "true", TROV_ADMINS: `github:${BOSS_GITHUB_ID}`,
   ANTHROPIC_API_KEY: "", RESEND_API_KEY: "", MAIL_FROM: "", NOTIFICATIONS_MODE: undefined,
   GITHUB_APP_ID: "", GITHUB_APP_SLUG: "", GITHUB_APP_PRIVATE_KEY: "", GITHUB_APP_WEBHOOK_SECRET: "",
   GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "",
@@ -50,6 +52,11 @@ async function store(names: (keyof typeof KEYS)[], envOver: Env = SH): Promise<v
 }
 
 const ALL = Object.keys(KEYS) as (keyof typeof KEYS)[];
+
+beforeEach(async () => {
+  await env.DB.prepare(`UPDATE identities SET provider_uid = ? WHERE person = ?`).bind(BOSS_GITHUB_ID, SUPERADMIN).run();
+  resetInstanceKeysLog();
+});
 
 describe("the resolver: precedence", () => {
   it("not self-hosted (trov.dev): the very same Env, and the store is never read", async () => {
@@ -89,14 +96,17 @@ describe("the resolver: precedence", () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 
-  it("degrades to the Worker's Env: an empty store, a failed read, a row that does not open", async () => {
+  it("degrades to the Worker's values: an empty store, a failed read (flagged), a row that does not open (named)", async () => {
     expect(await withInstanceKeys(SH)).toBe(SH);
     const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const broken = { ...SH, DB: { prepare: () => { throw new Error("no such table: instance_keys"); } } as unknown as Env["DB"] };
-    expect(await withInstanceKeys(broken)).toBe(broken);
+    const b = await withInstanceKeys(broken);
+    expect([b.GOOGLE_CLIENT_ID, b.ANTHROPIC_API_KEY, rawEnvOf(b), instanceKeysUnread(b)]).toEqual(["", "", broken, true]);
+    expect(instanceKeysUnread(SH)).toBe(false);
     await store(["ANTHROPIC_API_KEY"]);
     const otherKek = { ...SH, TROV_KEK: btoa("another-32-byte-key-for-the-test") };
-    expect(await withInstanceKeys(otherKek)).toBe(otherKek);
+    const o = await withInstanceKeys(otherKek);
+    expect([o.ANTHROPIC_API_KEY, unreadableInstanceKeys(o), instanceKeysUnread(o)]).toEqual(["", ["ANTHROPIC_API_KEY"], false]);
     const logged = JSON.stringify(err.mock.calls);
     expect(logged).toContain("ANTHROPIC_API_KEY");
     expect(logged).not.toContain(KEYS.ANTHROPIC_API_KEY);
@@ -150,7 +160,8 @@ describe("the routes", () => {
     expect(r.status).toBe(200);
     expect(r.json.available).toBe(true);
     expect(keyOf(r.json as InstanceKeysDTO, "GITHUB_CLIENT_ID").source).toBe("env");
-    expect(keyOf(r.json as InstanceKeysDTO, "ANTHROPIC_API_KEY")).toEqual({ name: "ANTHROPIC_API_KEY", source: "none", hint: "", updated_at: null, updated_by: null });
+    expect(keyOf(r.json as InstanceKeysDTO, "ANTHROPIC_API_KEY")).toEqual({ name: "ANTHROPIC_API_KEY", source: "none", hint: "", updated_at: null, updated_by: null, rewrap: false });
+    expect(r.json.write).toEqual({ allowed: true, blocked: null });
     expect(r.text).not.toContain(e.GITHUB_CLIENT_SECRET!);
   });
 

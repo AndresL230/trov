@@ -4,7 +4,7 @@
 // What was typed is held HERE, in this closure, keyed by Worker name, never in the state object: a paint replaces the
 // fields, and `afterPaint` puts each draft back into its live element. A draft is dropped once it is saved, and every
 // draft when the section is left. Nothing typed is ever sent anywhere but the save it was typed for.
-import { OrgApiError, Unauthorized, clearPlatformInstanceKeys, getPlatformInstanceKeys, savePlatformInstanceKeys } from "./api";
+import { OrgApiError, Unauthorized, clearPlatformInstanceKeys, getPlatformInstanceKeys, rewrapPlatformInstanceKeys, savePlatformInstanceKeys } from "./api";
 import { INSTANCE_KEY_GROUPS, instanceKeyGroupSpec, type InstanceKeyGroup } from "@shared/instance-keys-core";
 import type { KeysUi } from "./platform-keys";
 
@@ -18,6 +18,9 @@ export interface KeysHost {
   /** Read the status rows above again (a saved key changes what they say). */
   reloadStatus: () => void;
 }
+
+/** The server refused a write because of who is asking or how old their sign-in is: read the list again to show why. */
+const WRITE_REFUSED = new Set(["not_operator", "sign_in_again"]);
 
 const isGroup = (v: string | null): v is InstanceKeyGroup => (INSTANCE_KEY_GROUPS as readonly string[]).includes(v ?? "");
 
@@ -73,7 +76,27 @@ export function createKeysTab(h: KeysHost) {
         message: err?.message === "secrets_unavailable" ? "Set the TROV_KEK secret first: keys are stored encrypted with it."
           : err?.detail ?? "That didn't save. Try again.",
       };
-      if (err?.message === "set_in_cloudflare") load();
+      if (err?.message === "set_in_cloudflare" || WRITE_REFUSED.has(err?.message ?? "")) load();
+      h.rerender();
+    });
+  }
+
+  function rewrap(): void {
+    const k = s();
+    if (k.rewrapBusy || k.busy) return;
+    k.rewrapBusy = true; k.rewrapError = null; h.rerender();
+    rewrapPlatformInstanceKeys().then((r) => {
+      const q = s();
+      q.rewrapBusy = false; q.list = { status: "ok", data: r.keys };
+      h.flash(r.unreadable.length ? `Re-encrypted. ${r.unreadable.length === 1 ? "1 key" : `${r.unreadable.length} keys`} could not be read: paste ${r.unreadable.length === 1 ? "it" : "them"} again.` : "Keys re-encrypted.", 4000);
+      h.rerender();
+    }).catch((e) => {
+      if (gone(e)) return;
+      const q = s();
+      q.rewrapBusy = false;
+      const err = e instanceof OrgApiError ? e : null;
+      q.rewrapError = err?.detail ?? "That didn't re-encrypt. Try again.";
+      if (WRITE_REFUSED.has(err?.message ?? "")) load();
       h.rerender();
     });
   }
@@ -96,7 +119,7 @@ export function createKeysTab(h: KeysHost) {
       q.clearBusy = false;
       const err = e instanceof OrgApiError ? e : null;
       q.clearError = err?.message === "not_configured" ? "Nothing is saved here for it any more." : err?.detail ?? "That didn't clear. Try again.";
-      if (err?.message === "not_configured") load();
+      if (err?.message === "not_configured" || WRITE_REFUSED.has(err?.message ?? "")) load();
       h.rerender();
     });
   }
@@ -128,6 +151,7 @@ export function createKeysTab(h: KeysHost) {
         });
         return true;
       case "platKeyClearGo": clearGo(); return true;
+      case "platKeysRewrap": rewrap(); return true;
       default: return false;
     }
   }
