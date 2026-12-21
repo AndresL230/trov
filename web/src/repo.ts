@@ -1,4 +1,4 @@
-// The Repo dashboard (Monitor › Repo) — ported from the Claude Design
+// The Repo dashboard (Operate › Repo) — ported from the Claude Design
 // `Canopy Repo Dashboard.dc.html`. Purely presentational: props in, markup out,
 // interactions via data-act / data-arg dispatched in main.ts.
 //

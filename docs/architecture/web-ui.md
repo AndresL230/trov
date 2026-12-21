@@ -41,7 +41,7 @@ script mounts only AFTER the rerender that makes the node visible. The card arou
 
 **A dialog that opens over ANY screen repaints itself alone.** Most screens are not `data-morph`ed, so a dialog
 whose host page can be any of them cannot rely on the page's opt-in: a `rerender()` per keystroke would rebuild
-whatever is behind it. The support dialog (`web/src/support.ts`: the header's bug button, Settings › Contact support, the site's Contact) is the
+whatever is behind it. The support dialog (`web/src/support.ts`: the Help menu's Report a bug, Settings › Contact support, the site's Contact) is the
 pattern: opening and closing are a `rerender()`; everything inside the open dialog goes through
 `support-actions.ts` `repaint()`, which renders the dialog again and `morph()`s the live `data-overlay` element
 in place — the page is not touched (check: `document.querySelector("main")` is the same element before and after
@@ -728,7 +728,35 @@ animates (`data-collapsed`, `.cnpy-sub[data-open]`, `.is-active`, `data-n="0"` h
 node conditionally there swaps it out from under its own animation — `test/render.sidebar.test.ts` pins the
 element tree across every state. The rail's ground is `--bg-sunken` (Contrast › Where each one goes). `data-keep` marks a script-owned node (the collapsed-rail tooltip) the
 patcher leaves alone. A sub-page list the app opened on entry folds again on leaving; one opened by hand
-sticks and is what persists (`trov.navOpen`). Only the **Library** owns a sub-page list (`NAV_GROUPS`): one row
+sticks and is what persists (`trov.navOpen`).
+
+**The rail, top to bottom** (2026-12-21, the owner's redesign; only labels and places changed, never a nav key, an
+act or a hash, so every link still works): the logo, the org switcher, the search box ("Search or jump"), then
+**Home, My Work, Review, Ask Trov, Projects** with no section head (they sit right under the search box, and
+"Workspace" over them named nothing the rail does not already say); **Plan**: Tickets, Roadmap; **Knowledge**:
+Library, Feed, Artifacts, Prompts; **Operate** (it was Monitor): Repo, Relay, Sandboxes (only where the runner
+exists); then, outside the scrolling list, the **Help** row, Collapse and the person chip. Review moved up from the
+end of Knowledge (its badge is the number the product exists for), Feed from Monitor to Knowledge, Relay from
+Workspace to Operate. The row for Ask Trov was labelled "Trov" and Prompts "Prompt Library" (the screen's own
+title is still Prompt Library). **My Work keeps its own row** (the owner, 2026-10-18 and again 2026-12-21). The
+**Prompts row carries no count**: a staged prompt is counted where verdicts are given, in Review's badge (› The
+badges); its badge and dot are still emitted, at 0.
+
+**Help is ONE row that opens a menu** (`.n-help` in `sidebar.ts`; the menu is `web/src/help-menu.ts`, its
+controller `help-menu-actions.ts`), not a section of the rail: Guide, What's new, Docs (the public docs, a new
+tab), Report a bug (the support dialog on Bug), Theme (Light / Dark / System, a `segmented()` on the person's
+choice, the act Settings › Appearance uses), Source code (`/source`, a new tab) and a quiet last line with the
+version (`LATEST_VERSION`, "Unreleased" on main). It is the org switcher's pattern: a root-level
+`data-overlay="help-menu"` on `--bg-overlay` with a click-away backdrop, `.cnpy-menurow` rows, a labelled dialog
+(it holds a switch and links, so not a `menu`), ↑ / ↓ and Home / End between rows (the theme switch is one stop
+among them), Tab through every control and out, Escape back onto the row. The controller places it from the row's
+rect after every paint (`helpMenuPlace`: over the row with the rail expanded and in the phone drawer, beside it
+with the rail collapsed, never past the window). The row is lit on Guide and What's new (`navKeyOf` still answers
+`guide` / `releases`), `is-open` while the menu is up, and carries `data-support-trigger="bug"` so focus returns
+to it when the support dialog closes. `main.ts` `dispatch` closes the menu before any act that is not its own or
+`setTheme`, and the phone drawer with it. What's new has no unread mark, so the row has none.
+
+Only the **Library** owns a sub-page list (`NAV_GROUPS`): one row
 per live space (its 14px tile and name, from the `GET /spaces` read at boot), then "No spaces yet" with a hollow
 row, the **Imports** row (Imports history; its accent badge `.cnpy-sub-badge` counts the imports in progress and
 `data-n="0"` hides it) and the action row (`.cnpy-sub-acts`: an admin's "+ New space", and everyone's "Import" with the
@@ -746,22 +774,24 @@ nothing waiting is hidden. A stored
 `trov.navOpen` key for a retired group is ignored on load. Below 900px the rail renders collapsed (`state.narrow`)
 without touching the saved preference. Search is the box at the top of the rail (⌘K / Ctrl+K), not a nav row.
 
-**Report a bug is the app header's icon button**, beside the theme toggle and its twin (`bugBtn` in
-`render.ts` `appHeader`: the same `cnpy-iconbtn`, 32px, 40px at phone width with the rest of the cluster),
-on every screen the header shows on. **Contact support is a tile of personal Settings** (`helpSection`,
-`.cnpy-set-help`: a slim tile on a row of its own after Email notifications, before Session in DOM order so
-Sign out stays last when it folds). Neither is in the sidebar, whose Help section is Guide and What's new;
-the rail's rows and its short-window steps are unchanged. Both carry `data-support-trigger`, so focus
-returns to them when the dialog closes (`support.md`).
+**The app header holds only the screen's own controls** (2026-12-21): the title and crumb on the left; on the
+right the screen's primary action and its view switch, nothing that is the same on every screen. **Report a bug
+and the theme toggle left it for the Help menu** (they were two icon buttons at its far right from #249 back; the
+theme is also in Settings › Appearance and in quick search, "Theme › Light / Dark / System"). **Contact support
+is a tile of personal Settings** (`helpSection`, `.cnpy-set-help`: a slim tile on a row of its own after Email
+notifications, before Session in DOM order so Sign out stays last when it folds). The Help row and that tile's
+button carry `data-support-trigger`, so focus returns to them when the dialog closes (`support.md`). The rail's
+short-window steps are unchanged.
 
 **Widths.** The rail is **228px** expanded and 64px collapsed (`.cnpy-aside` in `trov.css`; the phone drawer has
 its own, `min(292px, 100vw - 48px)`, opened by the header's `.cnpy-menubtn`: a 44×44 touch target whose negative
 margins keep the header laid out as around the old 40px button). 228 was measured, not chosen by eye (2026-10-08, was 244): the row that
-runs out first is `Prompt Library` with its count, which truncates under 223px with a one-digit count and under
-227px with a two-digit one, so 228 keeps every label, badge, the search box's shortcut hint and the account chip
-whole. Nothing else stores the number: `<main>` is the flex remainder, the collapsed tooltip and the org menu are
+ran out first was `Prompt Library` with its count, which truncated under 223px with a one-digit count and under
+227px with a two-digit one, so 228 kept every label, badge, the search box's shortcut hint and the account chip
+whole. Since 2026-12-21 that row is `Prompts` with no count, and the tightest line is the search box ("Search or
+jump" beside `Ctrl K`), which still fits at 228. Nothing else stores the number: `<main>` is the flex remainder, the collapsed tooltip and the org menu are
 placed from the rail's left edge, and the quick-search dropdown is anchored to the search box. Before narrowing
-it again, shorten that row or re-measure.
+it again, re-measure.
 
 **The org switcher fills the rail's row** whatever the organization is called (`.cnpy-orgsw-b` `width:100%`;
 the owner ruled out sizing it to the name) and its name truncates. **The menu it opens is narrow**: `.cnpy-orgmenu`
@@ -1000,9 +1030,9 @@ went nowhere. Reduced motion has no exit. Each repaints with a plain `rerender()
 `data-morph`ed, and the overlay is patched in place, so typing keeps the focus. Tests:
 `test/render.deletion.test.ts`.
 
-## Sandboxes — Monitor › Sandboxes and Org settings › Sandboxes (`web/src/sandboxes*.ts`)
+## Sandboxes — Operate › Sandboxes and Org settings › Sandboxes (`web/src/sandboxes*.ts`)
 
-**Sidebar:** one row, **Sandboxes**, in Monitor after Feed (a machine with a prompt; nav key `sandboxes`, lit on
+**Sidebar:** one row, **Sandboxes**, in Operate after Relay (a machine with a prompt; nav key `sandboxes`, lit on
 `#sandboxes`). Org settings gains a **Sandboxes** tab after Hosting, open to every member. What each screen shows and
 why the live state waits for Refresh is `sandboxes.md` › The screens. Pieces: the lead (`.cnpy-lead`), `orgHead`,
 `kindMark` for states (Stopped `off`, Starting `waiting`, Error `bad`, Public `warn`; Running is the normal state: no
@@ -1638,7 +1668,7 @@ body face, with no tracking:
   `org-ui.ts`: 14px / 600 / fg, the row name's size, so it reads as a heading and not as a stamp.
 - **A field label, an eyebrow or a table header** is 12px / 500 / fg-40 (`O_LABEL`, `ui.ts` `MONO_LABEL`, and
   the screens' local copies). Where the capitals were 11px or 11.5px, the label is 13px.
-- **The sidebar's section heads** (`.cnpy-sec`: Workspace, Monitor, Knowledge, Help) are Geist (`var(--sans)`)
+- **The sidebar's section heads** (`.cnpy-sec`: Plan, Knowledge, Operate) are Geist (`var(--sans)`)
   at 12px / 500 / fg-40. The rail's badges and the ⌘K key are Geist Mono (› Fonts).
 
 No file in `trov.css` or `web/src/**/*.ts` sets `text-transform:uppercase`, and the test enforces it. Write a

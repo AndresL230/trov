@@ -302,7 +302,7 @@
 - Sandboxes: `src/tools/sandboxes.ts` (the switch `sandboxesEnabled`, ownership, the rows and their reconcile, the
   call to the trov-sandbox Worker), `registerSandboxTools` in `src/mcp.ts`; the runner itself is the second Worker in
   this repo, `workers/sandbox/` (its own `wrangler.toml`, `pnpm run deploy:sandbox`) — `sandboxes.md`.
-  `src/sandboxes/`: `routes.ts` (Monitor › Sandboxes and Org settings › Sandboxes, cookie only), `boot.ts` (starting
+  `src/sandboxes/`: `routes.ts` (Operate › Sandboxes and Org settings › Sandboxes, cookie only), `boot.ts` (starting
   profile boots, outside the MCP graph), `pending.ts` (the note between them), `costs.ts` (the hourly cost sync);
   `shared/sandboxes-core.ts` (DTOs, profile validation, the story rule), `shared/sandbox-costs-core.ts` (cost DTOs, list
   rates, formats); `src/platform/sandbox-costs.ts` + `web/src/platform-sandboxes.ts` (Platform › Sandboxes).
