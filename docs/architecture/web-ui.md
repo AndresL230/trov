@@ -1544,7 +1544,7 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
   scrolling inside its box at phone width (`overflow-x:auto`, a min-width inner grid; the label column narrows
   to 136px under 640px through `--lane-w`).
 - **Labels** in the brief's Now / Recently / Next and State's heading use `var(--label)` — the existing label
-  style, which is Geist outside the sidebar (Archivo Narrow stays the sidebar's face only).
+  style, which is Geist everywhere.
 - Radii are inline, at values the corners block already scales; nothing new needed a line there.
 - **The brief's one shape** (BR-OWNER-1; `trov.css` `.mw-brief-*`, the caps `AI_BRIEF_*`): Now, Recently and Next
   are always drawn ("Nothing new." in an empty part), in boxes of a FIXED height — a sentence in a two-line box (44px)
@@ -1588,12 +1588,26 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
 
 ### Fonts — self-hosted (`web/src/fonts/`, `shared/fonts.ts`)
 
-- **No page asks a third party for anything.** Geist (latin + latin-ext) and Archivo Narrow (latin, the sidebar's
-  face) are vendored in `web/src/fonts/` — the variable woff2 subsets Google Fonts serves (Geist v5, Archivo
-  Narrow v35), SIL Open Font License 1.1, each family's `*-OFL.txt` beside the files. `trov.css` declares them at
-  its top (`@font-face`, `font-weight` = the variable axis's range; `font-display:swap`; Google's
-  `unicode-range`, held equal to `shared/fonts.ts` by `test/render.fonts.test.ts`); Vite hashes them into
-  `/assets/`. latin-ext and Archivo Narrow are fetched only when a page draws a character in their range.
+- **No page asks a third party for anything.** Geist (latin + latin-ext) and Geist Mono (latin, the code face)
+  are vendored in `web/src/fonts/`, SIL Open Font License 1.1, each family's `*-OFL.txt` beside the files. Geist
+  is the variable woff2 subsets Google Fonts serves (v5); Geist Mono is the variable latin subset copied from the
+  npm package `@fontsource-variable/geist-mono` **5.3.1** (`files/geist-mono-latin-wght-normal.woff2` and its
+  `LICENSE`; the package is NOT a dependency: to update, copy the two files from a newer version and change the
+  number here, in `shared/fonts.ts` and in `trov.css`'s header). `trov.css` declares them at its top
+  (`@font-face`, `font-weight` = the variable axis's range; `font-display:swap`; Google's `unicode-range`,
+  the same for both latin files, held equal to `shared/fonts.ts` by `test/render.fonts.test.ts`); Vite hashes
+  them into `/assets/`. latin-ext and Geist Mono are fetched only when a page draws a character in their range
+  in that face.
+- **One sans, one mono** (2026-12-21). `--code` is `'Geist Mono'` and then the system monospace stack
+  (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`) in both themes, so code, hashes and slugs look
+  the same on every OS once the file arrives and read in the system face until then (it is not preloaded, and
+  it has no metric-matched fallback: a line of code may reflow once on first load). Archivo Narrow, the second
+  sans the sidebar kept for its badges and the ⌘K key, is gone with its file, license and `@font-face`: those
+  three (`.cnpy-badge`, `.cnpy-sub-badge`, `.cnpy-kbd` inside `.cnpy-aside`) are Geist Mono at 11px with
+  `font-variant-numeric:tabular-nums`, and nothing else was restyled in mono. The Worker's own pages drew
+  their small labels in Archivo Narrow from `/fonts/`; they take Geist, as the app's labels do. A few
+  hard-coded monospace stacks (the artifact mock's `.fxm-art-*`) do not go through `--code` and stay on the
+  system face.
 - **One preload.** Every built document — the four public pages, the 404 and the app shell — carries
   `FONT_PRELOAD` (`web/src/site-prerender.ts`): Geist latin, `as="font" crossorigin`. Vite rewrites its href to
   the same hashed file the stylesheet's `url()` resolves to, so it is one download. Nothing else is preloaded.
@@ -1625,7 +1639,7 @@ body face, with no tracking:
 - **A field label, an eyebrow or a table header** is 12px / 500 / fg-40 (`O_LABEL`, `ui.ts` `MONO_LABEL`, and
   the screens' local copies). Where the capitals were 11px or 11.5px, the label is 13px.
 - **The sidebar's section heads** (`.cnpy-sec`: Workspace, Monitor, Knowledge, Help) are Geist (`var(--sans)`)
-  at 12px / 500 / fg-40. Archivo Narrow stays only on the rail's badges and the ⌘K key.
+  at 12px / 500 / fg-40. The rail's badges and the ⌘K key are Geist Mono (› Fonts).
 
 No file in `trov.css` or `web/src/**/*.ts` sets `text-transform:uppercase`, and the test enforces it. Write a
 label's words in the case they should read in. The e-mails' own styles (`src/notifications/`) are a separate

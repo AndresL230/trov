@@ -98,7 +98,7 @@ const SP = EMAIL_SPACE;
  * The reader's own system fonts, and nothing else. No mail links a web font (or any stylesheet, image
  * or script from elsewhere): a mail client that fetched one — Google Fonts, say — would hand that third
  * party the reader's IP address and the moment they opened the mail. Labels share the stack; the site's
- * Archivo Narrow is not on readers' machines either.
+ * Geist is not on readers' machines either.
  */
 export const EMAIL_FONT_STACK = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const SANS = `font-family:${EMAIL_FONT_STACK};`;

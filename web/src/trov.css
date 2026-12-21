@@ -8,16 +8,16 @@
    ─────────────────────────────────────────────────────────────────────────── */
 
 /* ── type: self-hosted (docs/architecture/web-ui.md › Fonts) ─────────────────────
-   Geist (Copyright 2024 The Geist Project Authors) and Archivo Narrow (Copyright 2019 The Archivo Narrow
-   Project Authors), both under the SIL Open Font License 1.1 — the license texts are beside the files,
-   web/src/fonts/*-OFL.txt. The files are the variable woff2 subsets Google Fonts serves (Geist v5, Archivo
-   Narrow v35), vendored so a page asks no third party for its type; Vite hashes them into /assets/. One file
-   per subset covers every weight (`font-weight` is the axis range, so 640 is 640, not 650). Geist latin is
-   preloaded by every page (web/src/site-prerender.ts); latin-ext and Archivo Narrow (the sidebar's face) are
-   fetched only when a page draws a character in their range. */
+   Geist and Geist Mono (Copyright 2024 The Geist Project Authors), both under the SIL Open Font License 1.1 —
+   the license texts are beside the files, web/src/fonts/*-OFL.txt. Geist is the variable woff2 subsets Google
+   Fonts serves (v5); Geist Mono, the code face, is the variable latin subset from the npm package
+   @fontsource-variable/geist-mono 5.3.1 (the same file and `unicode-range`). They are vendored so a page asks no
+   third party for its type; Vite hashes them into /assets/. One file per subset covers every weight
+   (`font-weight` is the axis range). Geist latin is preloaded by every page (web/src/site-prerender.ts);
+   latin-ext and Geist Mono are fetched only when a page draws a character in their range in that face. */
 @font-face { font-family:'Geist'; font-style:normal; font-weight:100 900; font-display:swap; src:url("./fonts/geist-latin.woff2") format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family:'Geist'; font-style:normal; font-weight:100 900; font-display:swap; src:url("./fonts/geist-latin-ext.woff2") format("woff2"); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family:'Archivo Narrow'; font-style:normal; font-weight:400 700; font-display:swap; src:url("./fonts/archivo-narrow-latin.woff2") format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:'Geist Mono'; font-style:normal; font-weight:100 900; font-display:swap; src:url("./fonts/geist-mono-latin.woff2") format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* 'Geist Fallback': the system Arial (Helvetica on Apple, Liberation Sans on Linux — the same widths) scaled to
    Geist's metrics, next after 'Geist' in every stack, so the prerendered text set in it before Geist arrives
    (`swap`) wraps and sits where Geist will put it, and the swap moves nothing. Measured in Chromium over the
@@ -253,7 +253,7 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
    plus a small step (a backdrop under its panel, a wrap over its scrim). The numbers are the ones the rules had,
    so the stacking order is what it was. Declared on :root, so an overlay mounted on <body> reads them too. */
 :root { --z-raised:5; --z-dropdown:30; --z-sticky:50; --z-toast:50; --z-overlay:60; --z-sheet:70; --z-modal:80; --z-drawer:90; --z-menu:95; --z-palette:150; --z-lightbox:200; --z-top:1000; --z-skip:2000; }
-[data-cnpy-theme="dark"] { --mark:#8d94d8; --bg-sunken:#151310; --bg:#1c1a16; --surface:#221f1b; --bg-raised:var(--surface); --bg-overlay:#282520; --bg-inset:var(--bg); --bg-inverse:#ede9e2; --shadow:0 1px 2px rgba(0,0,0,0.35); --fg:#ede9e2; --fg-70:rgba(237,233,226,0.72); --fg-55:rgba(237,233,226,0.55); --fg-40:rgba(237,233,226,0.53); --border:rgba(237,233,226,0.11); --border-strong:rgba(237,233,226,0.20); --border-input:rgba(237,233,226,0.38); --hover:rgba(237,233,226,0.07); --fill-hover:var(--hover); --fill-active:rgba(237,233,226,0.11); --accent:#8d94d8; --accent-fg:#11132e; --accent-soft:rgba(141,148,216,0.11); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#5ab86c; --amber:#d98a52; --blue:#6aa8c4; --red:#df7372; --red-fg:#1c1a16; --purple:#a98bd6; --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+[data-cnpy-theme="dark"] { --mark:#8d94d8; --bg-sunken:#151310; --bg:#1c1a16; --surface:#221f1b; --bg-raised:var(--surface); --bg-overlay:#282520; --bg-inset:var(--bg); --bg-inverse:#ede9e2; --shadow:0 1px 2px rgba(0,0,0,0.35); --fg:#ede9e2; --fg-70:rgba(237,233,226,0.72); --fg-55:rgba(237,233,226,0.55); --fg-40:rgba(237,233,226,0.53); --border:rgba(237,233,226,0.11); --border-strong:rgba(237,233,226,0.20); --border-input:rgba(237,233,226,0.38); --hover:rgba(237,233,226,0.07); --fill-hover:var(--hover); --fill-active:rgba(237,233,226,0.11); --accent:#8d94d8; --accent-fg:#11132e; --accent-soft:rgba(141,148,216,0.11); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#5ab86c; --amber:#d98a52; --blue:#6aa8c4; --red:#df7372; --red-fg:#1c1a16; --purple:#a98bd6; --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 /* Light = the palette of the Claude Design `Canopy Restyled.dc.html` (2026-09-26), moved WARM on 2026-12-21 (the
    owner: both themes are one product): the dark theme's cream / brown hue (40°) for the ground, the ink, the text
    tiers and the hairlines; white surfaces with a hairline shadow; the indigo accent and the tones' hues kept.
@@ -275,7 +275,7 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
    Dark --accent (and --mark) is the light accent's purple, same hue (235°) and saturation, lifted the least that
    passes on the dark grounds and its own soft chip: #8d94d8, dark ink #11132e on it (2026-10-17; it was the
    olive #9aab65 / #131a07). */
-[data-cnpy-theme="light"] { --mark:#616ACB; --bg-sunken:#efede8; --bg:#f8f6f2; --surface:#ffffff; --bg-raised:var(--surface); --bg-overlay:#ffffff; --bg-inset:var(--bg); --bg-inverse:#1c1a16; --fg:#1c1a16; --fg-70:#544f47; --fg-55:#6f695e; --fg-40:#716b60; --border:rgba(28,26,22,0.08); --border-strong:rgba(28,26,22,0.15); --border-input:rgba(28,26,22,0.48); --hover:rgba(28,26,22,0.05); --fill-hover:var(--hover); --fill-active:rgba(28,26,22,0.09); --accent:#4b55c1; --accent-fg:#ffffff; --accent-soft:rgba(75,85,193,0.12); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#007545; --amber:#945800; --blue:#2467af; --red:#c22231; --red-fg:#ffffff; --purple:#804db7; --shadow:0 1px 2px rgba(28,26,22,0.05), 0 1px 1px rgba(28,26,22,0.03); --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+[data-cnpy-theme="light"] { --mark:#616ACB; --bg-sunken:#efede8; --bg:#f8f6f2; --surface:#ffffff; --bg-raised:var(--surface); --bg-overlay:#ffffff; --bg-inset:var(--bg); --bg-inverse:#1c1a16; --fg:#1c1a16; --fg-70:#544f47; --fg-55:#6f695e; --fg-40:#716b60; --border:rgba(28,26,22,0.08); --border-strong:rgba(28,26,22,0.15); --border-input:rgba(28,26,22,0.48); --hover:rgba(28,26,22,0.05); --fill-hover:var(--hover); --fill-active:rgba(28,26,22,0.09); --accent:#4b55c1; --accent-fg:#ffffff; --accent-soft:rgba(75,85,193,0.12); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#007545; --amber:#945800; --blue:#2467af; --red:#c22231; --red-fg:#ffffff; --purple:#804db7; --shadow:0 1px 2px rgba(28,26,22,0.05), 0 1px 1px rgba(28,26,22,0.03); --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 
 /* ── My Work (web/src/mywork.ts) ──────────────────────────────────────────────
    The Claude Design bento on a 12-column grid (each tile says its own --span).
@@ -618,10 +618,10 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 [data-collapsed="1"] .cnpy-search { padding-left:12.5px; padding-right:0; cursor:pointer; }
 
 /* Section header → the collapsed rail's hairline divider, in one element. */
-/* Archivo Narrow is the SIDEBAR's face only (2026-09-26): everywhere else --label is the body
-   font (Geist), set in the theme blocks above. Inside the rail it is restored, so the badges,
-   the ⌘K key and the section labels keep the narrow face. */
-.cnpy-aside { --label:'Archivo Narrow',system-ui,sans-serif; }
+/* The rail's counts and its ⌘K key are set in the code face, Geist Mono, with tabular figures (2026-12-21;
+   they were a narrow second sans, which is gone): a count keeps its width as it changes. Everything else in the rail
+   is the body face, like --label everywhere. */
+.cnpy-aside :is(.cnpy-badge, .cnpy-sub-badge, .cnpy-kbd) { font-family:var(--code); font-variant-numeric:tabular-nums; }
 /* Sidebar section labels (Workspace, Monitor…): sentence case in the body face (2026-12-12), like every label. */
 .cnpy-sec { position:relative; flex:none; height:28px; padding:8px 12px 0; overflow:hidden; font-family:var(--sans); font-size:12px; font-weight:500; color:var(--fg-40); white-space:nowrap; transition:height var(--side-t) var(--side-e), padding var(--side-t) var(--side-e); }
 .cnpy-sec.is-first { height:31px; padding-top:10px; }
