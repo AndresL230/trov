@@ -752,7 +752,7 @@ tenant.post("/docs/propose", async (c) => {
 // Human confirmation (session-gated): promote a staged doc version into the live doc. 409 `archived` (the page is
 // archived) or `stale` (the version is not newer than the live one: approving it would roll the page back).
 tenant.post("/doc/:slug/promote", async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<{ version?: unknown }>().catch(() => null);
   const version = Number(body?.version);
   if (!Number.isInteger(version)) return c.json({ error: "version (integer) required" }, 400);
   try {
@@ -799,7 +799,7 @@ for (const [path, write] of [["/doc/:slug/archive", archiveDoc], ["/doc/:slug/re
 // Human write-back (session-gated): reject a staged doc version. Soft status flip
 // to 'rejected' so it leaves the proposals queue; the row + body remain.
 tenant.post("/doc/:slug/reject", async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<{ version?: unknown }>().catch(() => null);
   const version = Number(body?.version);
   if (!Number.isInteger(version)) return c.json({ error: "version (integer) required" }, 400);
   try {

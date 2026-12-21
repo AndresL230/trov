@@ -226,7 +226,7 @@ let mermaidLib: Promise<MermaidApi> | null = null;
 let mermaidSeq = 0;
 function loadMermaid(): Promise<MermaidApi> {
   if (!mermaidLib) {
-    mermaidLib = import("mermaid").then((m) => m.default as unknown as MermaidApi);
+    mermaidLib = import("mermaid").then((m): MermaidApi => m.default);
     mermaidLib.catch(() => { mermaidLib = null; });
   }
   return mermaidLib;

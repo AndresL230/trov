@@ -188,6 +188,11 @@ async function currentPerson(c: C): Promise<Principal | null> {
  * provider, so EVERY answer is a redirect — never JSON, never a 500 (`completeConnect` never throws; anything
  * around it that does lands on `/?hosting=failed`). The `trov_hx` intent is spent whatever happened.
  */
+/** Hono 5 types a query value as `string | undefined`; the provider's callback reads only the keys that arrived. */
+function definedQuery(q: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(Object.entries(q).filter((e): e is [string, string] => e[1] !== undefined));
+}
+
 export function makeHostingCallbackApp(o: HostingRouteOptions = {}): Hono<AppEnv> {
   const r = new Hono<AppEnv>();
   r.get("/:provider/callback", async (c) => {
@@ -195,7 +200,7 @@ export function makeHostingCallbackApp(o: HostingRouteOptions = {}): Hono<AppEnv
     try {
       const me = await currentPerson(c);
       const out = await completeConnect(c.env, {
-        handle: me?.handle ?? null, provider: c.req.param("provider"), query: c.req.query(), cookie: getCookie(c, CONNECT_COOKIE) ?? null,
+        handle: me?.handle ?? null, provider: c.req.param("provider"), query: definedQuery(c.req.query()), cookie: getCookie(c, CONNECT_COOKIE) ?? null,
         origin: originOf(c), fetchImpl: o.fetchImpl, providers: o.providers,
       });
       location = out.location;

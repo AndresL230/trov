@@ -326,7 +326,7 @@ describe("claudePrSummarizer — Messages API response handling", () => {
     expect(s.model).toBe("claude-haiku-5-5");
     await s.summarize({ title: "t", body: "b" });
     expect(url).toBe("https://api.anthropic.com/v1/messages");
-    expect(new Headers(init?.headers).get("x-api-key")).toBe("secret-key");
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer secret-key");
     const sent = sentMessage(init);
     expect(sent.model).toBe("claude-haiku-5-5");
     expect(sent.max_tokens).toBe(SUMMARY_MAX_TOKENS);

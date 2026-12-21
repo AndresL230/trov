@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2022"],
-    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-pool-workers"]
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin"]
   },
   "include": ["src", "shared", "test", "workers", "vitest.config.ts"],
   // Tests that import web/src code (render + triage-map mapping tests) are type-checked

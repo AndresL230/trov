@@ -1,9 +1,9 @@
-/// <reference types="@cloudflare/vitest-pool-workers/types" />
+/// <reference types="@cloudflare/vitest-plugin/types" />
 
-import type { D1Migration } from "@cloudflare/vitest-pool-workers";
+import type { D1Migration } from "@cloudflare/vitest-plugin";
 
 // Augment Cloudflare.Env so that env.DB and env.TEST_MIGRATIONS are typed
-// in cloudflare:test (env is typed as Cloudflare.Env in @cloudflare/vitest-pool-workers v0.16+)
+// in cloudflare:test (env is typed as Cloudflare.Env since @cloudflare/vitest-pool-workers v0.16, now renamed @cloudflare/vitest-plugin)
 declare global {
   namespace Cloudflare {
     interface Env {
