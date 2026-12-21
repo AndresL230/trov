@@ -141,6 +141,11 @@ secret).
 | `TROV_SOURCE_REPO` | var | the repository this instance is built from (AGPL-3.0 §13). The MCP server's instructions name it as the source, and the Worker's `/source` fallback redirects to it. The build's own `/source` rule (`_redirects`) is the web build's (below) | https://github.com/AndresL230/trov |
 | `TROV_CRON_SUBREQUEST_BUDGET` | var | the repo cron's outbound requests per invocation (`repo-dashboard.md` › The budget): a whole number from 10 up. Workers Free allows 50 an invocation: set 45 | 900 (Workers Paid) |
 
+What a SUPERADMIN needs of the rest (which secrets are set, whether `PUBLIC_ORIGIN` matches the address in use, the
+cron budget, the admin and sign-up lists) is `GET /api/platform/instance` (`src/platform/instance-status.ts`;
+`organizations.md` §6c): presence only for every secret, behind the superadmin gate. A new name in `Env` that an
+operator sets gets a row there (Instance › Status) as well as here.
+
 `PUBLIC_ORIGIN` (Mail, above) is also the instance's origin on every surface that names one: robots.txt and the
 sitemap, error hints' links (`hintAt`, `shared/error-hints.ts`), the MCP server's `websiteUrl` and instructions.
 
@@ -184,7 +189,9 @@ when set, so a fork's `/source` is its own (wired by the web build, `web/site-bu
 `pnpm run build:web` runs) and writes `/source <github>/tree/<sha> 302` into `web/dist/_redirects`: the AGPL source
 link every surface uses (`shared/legal-core.ts` `SOURCE_PATH`; `web-ui.md` › Legal pages, consent and the source).
 Unset (a local build) → the rule points at the repository root. Anything that is not 7–40 hex characters is
-ignored. The Worker itself never reads it.
+ignored. The Worker itself never reads it. The same build also tells the app its commit for Instance › Status ›
+About (`web/instance-build.ts` `buildCommit`: this var, else `TROV_BUILD_COMMIT`, else the clone's own
+`git rev-parse HEAD`, marked when tracked files differ from it; no network).
 
 ### Local development only
 

@@ -1087,7 +1087,8 @@ said by `projectErrorText`, a 402 by the plan's one sentence). The fixtures, one
 ## Full pages without the sidebar
 
 Three views render outside `.cnpy-shell`, on the picker's frame (`.cnpy-orgs` / `.cnpy-orgs-col`: one calm
-column, the window scrolls): the org picker, the Platform page, and the **guided setup** (`#welcome`,
+column, the window scrolls): the org picker, the Platform page (called Instance on someone's own instance, where it
+opens on Status: `web/src/platform-status.ts`, `organizations.md` §6c; its sections stay a `tabBar()`), and the **guided setup** (`#welcome`,
 `web/src/welcome.ts` — an in-org SCREEN, so its hash route, overlays and `[data-enter]` entrance work as on
 any other). The setup's step indicator is its own small pattern (`welcomeStepper`): an `<ol>` of buttons,
 the step on screen `aria-current="step"`, a check only on a step whose done-state was READ (a step whose

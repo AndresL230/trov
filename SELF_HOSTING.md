@@ -39,7 +39,7 @@ Then it asks for:
 - **Public address.** Leave it blank to use `https://<instance name>.<your-subdomain>.workers.dev`. To use a custom domain
   such as `https://trov.example.com`, its DNS zone must be on the same Cloudflare account. The deploy attaches it.
 - **Sign-in provider.** `github`, `google` or `both`.
-- **Your GitHub login or email address.** That person becomes the instance admin and gets the Platform area.
+- **Your GitHub login or email address.** That person becomes the instance admin and gets the Instance area.
 - **Who may create an account.** Leave it blank to let anyone in, or give `@example.com` and/or
   `github-org:<org>` entries. People you invite can always join.
 
@@ -104,6 +104,17 @@ the Worker already has. If you change the instance name, setup treats it as a ne
    this command with your address. To keep the plugin's skills and hooks, see
    [The Claude Code plugin](#the-claude-code-plugin).
 
+### The Instance area
+
+An instance admin opens **Instance** from the organization menu, or at `https://<your host>/platform/`. Its first
+tab, **Status**, lists what this instance is set up to do (sign-in, the encryption key, the public address, mail,
+AI, the GitHub App, sandboxes, the cron budget, who may sign up, the admins, the source repository), what each
+state means for your users, and the command from this guide that changes it. Under it, **Health** says when the
+scheduled jobs last ran, when a GitHub webhook and a mail last went through, whether every migration is applied
+and how much is stored; **About** shows the version, the commit and the source link. Secrets are never shown
+there, and the page makes no call outside your instance: there is no update check. The other tabs are
+Organizations (add, suspend or delete one, and set its limits), People and admins, Usage, Support and Audit.
+
 ## The manual path
 
 Everything setup does, by hand. Pass `-c wrangler.self-host.toml` to every wrangler command. Without it, wrangler
@@ -141,11 +152,11 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 | --- | --- |
 | `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. |
 | `TROV_SELF_HOSTED` | `"true"`: no plan limits (every organization reads as Enterprise), anyone may create organizations, and no pricing, billing or trov.dev marketing pages. |
-| `TROV_ADMINS` | GitHub logins or verified email addresses, comma-separated. Each becomes an instance admin when they sign in. Removing a name does not take admin away; do that in Platform. |
+| `TROV_ADMINS` | GitHub logins or verified email addresses, comma-separated. Each becomes an instance admin when they sign in. Removing a name does not take admin away; do that in Instance › People and admins. |
 | `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` and `github-org:<org>` entries, comma-separated. Existing accounts and invited people always get in. |
 | `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. |
 | `MAIL_FROM` | The address mail is sent from, on a domain you verified with Resend. |
-| `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. |
+| `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Instance › Support. |
 | `LEGAL_ENTITY` | Who runs the instance, shown in the footer. Empty: no company line. |
 | `TROV_SOURCE_REPO` | Where your instance's source code is. `/source` and the MCP server point to it. If you changed the code, point it at your fork (AGPL-3.0 section 13). |
 | `TROV_CRON_SUBREQUEST_BUDGET` | Subrequests each run of the repo cron may use. `900` on Workers Paid, `45` on Free. |
@@ -232,7 +243,7 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
 - **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev
   ([The Claude Code plugin](#the-claude-code-plugin)).
 - **Limits come from you.** A refused call says to ask the instance's admin, who sets an organization's limits
-  in Platform (its Plan section).
+  in Instance (the organization's Limits section).
 
 ## Troubleshooting
 
@@ -250,5 +261,5 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
   with a custom domain.
 - **Sign-in sends you to an error page**: check that the callback URL on the OAuth app matches `PUBLIC_ORIGIN`
   exactly, including `https://`.
-- **Nobody can open Platform**: set `TROV_ADMINS` to your GitHub login or email, run
+- **Nobody can open Instance**: set `TROV_ADMINS` to your GitHub login or email, run
   `pnpm run self-host:upgrade`, and sign in again.

@@ -347,7 +347,7 @@ Org settings row and on the Members tab.
 Every tab is laid out the same way [`web/src/org-ui.ts`]: one lead sentence saying what is there and
 what needs attention, with the tab's one primary action beside it; sections under an uppercase eyebrow;
 rows that show a name, a status and one action, and open to the rest. Platform's tabs follow the same
-rules.
+rules (on a self-hosted copy the area is called Instance and opens on Status: §6c).
 
 ### The organization's image
 
@@ -472,6 +472,59 @@ answers the person at their verified address (signed out: at the address they ty
 verified and which is labelled so). **Resolve** takes it off the open list; **Reopen** puts it
 back. A report holds what its reporter wrote plus the screen, the organization's slug, the app version and
 the browser — nothing read from the organization. All of it: `support.md`.
+
+## 6c. The instance's status (a self-hosted copy: "Instance")
+
+On someone's own instance (`TROV_SELF_HOSTED`, `web/src/instance.ts` `isSelfHosted`) the superadmin area is
+called **Instance** and its superadmins **instance admins** (`platformAreaName`, `platformAdminNoun`,
+`web/src/platform-core.ts`). Same address (`/platform/`), same routes (`/api/platform/*`), same gate; what changes
+is what it shows (`platTabs`):
+
+| | trov.dev (Platform) | someone's own instance (Instance) |
+|---|---|---|
+| Tabs | Organizations · Access · Usage · Sandboxes · Support · Admins · Audit | **Status** · Organizations · People and admins · Usage · Sandboxes · Support · Audit |
+| The bare `#platform` | Organizations | Status (`homePlatTab`; Organizations is `#platform/orgs`) |
+| Access (grants), Gift a plan, the plan picker | shown | not drawn: no plan applies there (`plans.md` › Self-hosted) |
+| An organization's Plan section | plan, billing line, Change plan, Gift a plan, limits | **Limits**: the limits and **Set limits** (the same `PUT /orgs/:slug/plan`, sent with the plan it already reads as) |
+| Organizations table | has a Plan column | has none |
+| Add organization | asks for a plan | does not |
+
+Sandboxes is still only where the runner is bound. The sections are the product's `tabBar()` (CLAUDE.md: page
+sections are tab bars; there is no rail pattern), not a left rail.
+
+**Status** [`web/src/platform-status.ts`, `GET /api/platform/instance`, `src/platform/instance-status.ts`,
+`shared/instance-status-core.ts`] is three blocks:
+
+- **Capabilities**: one row per thing the Worker's vars, secrets and bindings decide — sign-in providers, the
+  encryption key (`TROV_KEK`: set, missing, or not 32 bytes of base64), the public address (`PUBLIC_ORIGIN` against
+  the origin the request came to), mail, the AI key, the tag suggestions key, the GitHub App, the sandboxes runner,
+  the cron budget, the sign-up policy, the instance admins, the source repository. Each is a mark and a word
+  (`kindMark`), one sentence on what that means for the people using the instance, and how to change it: the exact
+  command or var from `SELF_HOSTING.md` (a test holds every command to that file), with Copy. **The page has no
+  field to paste a key into**: an instance-level secret has nowhere to be stored (secret storage is per
+  organization, `org_keys` / `org_secrets`, read through a tenant context), so every key stays a Worker secret and
+  the row gives its `wrangler secret put` line. The answer reports a secret as set or not: never a value, a part
+  of one, a length or a fingerprint (`test/platform.instance.test.ts` sets every secret and searches the body).
+- **Health**: what Trov's own database says, each line "Fine" or one sentence. The repository jobs' newest trace
+  (`cron_cursor.updated_at`, written before each unit a job serves; late after 30 minutes), the daily and weekly
+  digest's (`notification_outbox.created_at`), the newest repository event a webhook delivered
+  (`repo_events.recorded_at`, `provenance = 'webhook'`), the newest mail sent and failed (the outbox, invitations,
+  grants, support reports), the migrations D1 has applied against the newest one the code ships
+  (`d1_migrations` against `LATEST_MIGRATION`, pinned to the folder by a test: **a new migration moves that
+  constant**), the bytes of artifacts recorded and the database's size (`meta.size_after`). Each block is its own
+  read: one that fails is `null`, the answer is `degraded` and the page says "Not read" with Try again; the
+  route is never a 500 (503 `instance_status_unavailable` only if the whole read throws). Nothing here calls an
+  external service, and nothing is recorded for this page: what nobody writes down is `null`, drawn as "Not known
+  yet", never 0. Not recorded today, so not shown: a cron run that had nothing to do, a webhook delivery that
+  produced no repository event, and the R2 bucket's total (avatars, images and doc images are not summed anywhere).
+- **About**: the version (`LATEST_VERSION`) and the commit the web build was made from (`buildCommit`,
+  `web/instance-build.ts`: `WORKERS_CI_COMMIT_SHA`, else `TROV_BUILD_COMMIT`, else the clone's HEAD, marked when
+  tracked files differ from it; null when it cannot tell), the licence, the source link the instance serves
+  (`/source`), the third-party notices, and, while `TROV_SOURCE_REPO` is still the upstream repository, the
+  reminder to point it at a fork (AGPL-3.0 section 13). There is no update check: nothing calls out.
+
+Tests: `test/platform.instance.test.ts` (the gate, no secret in the answer, the health reads, degraded),
+`test/render.platform-status.test.ts` (ready, not set, failed and degraded; what is hidden; trov.dev unchanged).
 
 ## 7. What the superadmin can and cannot see
 

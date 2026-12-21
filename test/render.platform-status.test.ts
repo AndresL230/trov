@@ -21,6 +21,7 @@ import { orgMenu, initialOrgsUi } from "../web/src/org-picker";
 import { PLANS, resolveEntitlements } from "@shared/plans";
 import type { PlatformOrgRow, PlatformOrgDetail } from "@shared/orgs";
 import type { InstanceCapabilities, InstanceHealth, InstanceStatus } from "@shared/instance-status-core";
+import { buildCommit as commitOfBuild, instanceDefine } from "../web/instance-build";
 import { loadWebChunks } from "./helpers/web-chunks";
 
 loadWebChunks();
@@ -307,6 +308,25 @@ describe("About", () => {
     const html = aboutBlock({ repo: "https://github.com/AndresL230/trov", upstream: true }, "0.12", null);
     expect(html).toContain("data-status-fork");
     expect(html).toContain("If you changed the code, point <code>TROV_SOURCE_REPO</code> at your fork (AGPL-3.0 section 13).");
+  });
+});
+
+describe("the build's commit (web/instance-build.ts)", () => {
+  const SHA = "3f9c2e1a77b04c5d8e9f00112233445566778899";
+  it("is Workers Builds' or TROV_BUILD_COMMIT when one is a commit id; git is not asked", () => {
+    const never = () => { throw new Error("git was asked"); };
+    expect(commitOfBuild({ WORKERS_CI_COMMIT_SHA: SHA.toUpperCase() }, never)).toEqual({ sha: SHA, dirty: false });
+    expect(commitOfBuild({ WORKERS_CI_COMMIT_SHA: "not a sha", TROV_BUILD_COMMIT: "3f9c2e1" }, never)).toEqual({ sha: "3f9c2e1", dirty: false });
+  });
+  it("else is the clone's HEAD, marked when tracked files differ from it; null when git cannot say", () => {
+    const git = (status: string | null) => (args: string[]) => (args[0] === "rev-parse" ? `${SHA}\n` : status);
+    expect(commitOfBuild({}, git(""))).toEqual({ sha: SHA, dirty: false });
+    expect(commitOfBuild({}, git(" M web/src/trov.css\n"))).toEqual({ sha: SHA, dirty: true });
+    expect(commitOfBuild({}, git(null))).toEqual({ sha: SHA, dirty: true }); // unknown is not "clean"
+    expect(commitOfBuild({}, () => null)).toBeNull();
+    expect(commitOfBuild({}, () => "fatal: not a git repository")).toBeNull();
+    expect(JSON.parse(instanceDefine(null, null).__TROV_BUILD_COMMIT__)).toBeNull();
+    expect(instanceDefine(null, { sha: SHA, dirty: false }).__TROV_BUILD_INSTANCE__).toBe("null"); // a trov.dev build is still one
   });
 });
 

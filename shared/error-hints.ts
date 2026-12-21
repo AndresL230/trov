@@ -124,7 +124,7 @@ export const MCP_INVALID_TOKEN_HINT =
 
 /** On a self-hosted instance (TROV_SELF_HOSTED) there are no plans to buy: every organization reads as Enterprise,
  *  so a plan refusal comes from a cap of the instance itself or a limit its admin set for the organization
- *  (Platform, the organization's Plan section). These say so instead of pointing at trov.dev's plans. Keyed by the hosted text, so
+ *  (Instance, the organization's Limits section). These say so instead of pointing at trov.dev's plans. Keyed by the hosted text, so
  *  STATUS_HINTS[402] (the same sentence as `plan_limit`) is covered too. */
 const SELF_HOSTED_HINTS: ReadonlyMap<string, string> = new Map([
   [MCP_ERROR_HINTS.plan_limit,
