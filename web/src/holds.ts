@@ -41,7 +41,7 @@ export const HOLDS_EMPTY = {
   shared: "Nothing the organization shares is held.",
 } as const;
 
-const OUTLINE = "padding:5px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap";
+const OUTLINE = "padding:4px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap";
 const STEP = "width:24px;height:24px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);display:inline-grid;place-items:center;line-height:1";
 const CODE = "font-family:var(--code);font-size:.92em";
 
@@ -103,7 +103,7 @@ function resourceCard(r: HoldResourceView, p: HoldsProps): string {
     ? `<div style="padding:10px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-40)">Free${others > 0 ? ` — ${others} ${others === 1 ? "session is" : "sessions are"} about to be told` : ""}</div>`
     : "";
   return `<div${surface("overflow:hidden;margin-top:10px")} data-hold-resource="${attr(r.resource)}" data-hold-scope="${r.scope}">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px">
         <div style="min-width:0;display:flex;align-items:baseline;gap:10px"><span style="font-family:var(--code);font-size:13px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.resource)}</span>${waitingWords}</div>
         ${capacityControl(r, p)}
       </div>

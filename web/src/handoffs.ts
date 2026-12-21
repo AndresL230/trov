@@ -83,7 +83,7 @@ export function readingListBlock(items: HandoffReadingItem[] | null | undefined,
   const rising = risingT !== null && risingT >= 0 && risingT < READING_RISE_MS;
   const row = (r: HandoffReadingItem): string => {
     const inner = `<span style="flex:none;width:64px;font-size:12px;color:var(--fg-40)">${READING_KIND_WORD[r.kind]}</span><span style="flex:1;min-width:0;font-size:13px;line-height:1.5;color:var(--fg-70);overflow-wrap:anywhere">${esc(r.title)}</span>`;
-    const style = "display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:7px 0;border-top:1px solid var(--border)";
+    const style = "display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:8px 0;border-top:1px solid var(--border)";
     const act = readingOpenAttr(r);
     return act ? `<button ${act} class="cnpy-mutelink" style="${style};cursor:pointer">${inner}</button>` : `<div style="${style}">${inner}</div>`;
   };
@@ -114,8 +114,8 @@ function listRow(h: HandoffView, p: HandoffsListProps): string {
     : "";
   const when = relTime(pending ? h.created_at : (h.claimed_at ?? h.created_at));
   return `<div class="cnpy-trow cnpy-hrow${pending ? " cnpy-attn" : ""} ${HITBOX}" style="display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1.1fr) minmax(0,1.3fr) auto 64px;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .12s ease">
-    <div style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${h.id}</span><span style="${titleSt}">${esc(firstLine(h.body))}</span>${promptChip}</div>
-    <div class="cnpy-hrow-who" style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40);flex:none;width:32px">${sent ? "TO" : "FROM"}</span>${other === "anyone"
+    <div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${h.id}</span><span style="${titleSt}">${esc(firstLine(h.body))}</span>${promptChip}</div>
+    <div class="cnpy-hrow-who" style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40);flex:none;width:32px">${sent ? "TO" : "FROM"}</span>${other === "anyone"
       ? `${anyoneAvatar(20)}<span style="font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Anyone</span>`
       : personLink(personOf(p.persons, other), other, 20, nameOf(p.persons, other), "min-width:0;font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap")}</div>
     <div class="cnpy-hrow-ref" style="min-width:0"><div style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.context.branch)}</div><div style="font-family:var(--label);font-size:11px;color:var(--fg-40);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.context.repo)}</div></div>
@@ -139,7 +139,7 @@ const notice = (text: string): string => `<div style="text-align:center;padding:
  *  loading skeleton and its empty layout. */
 function handoffRowsShape(n: number, off = 0): string {
   const row = (i: number) => `<div class="cnpy-hrow" style="display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1.1fr) minmax(0,1.3fr) auto 64px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)">
-      ${skLine(skW(i), 14, 1.5)}<span style="display:flex;align-items:center;gap:7px">${skBox(20, 20)}${skBar("60%", 9)}</span>${skLine("70%", 12, 2.4)}${skBox(60, 20)}${skLine(34, 12, 1.5, "justify-content:flex-end")}
+      ${skLine(skW(i), 14, 1.5)}<span style="display:flex;align-items:center;gap:8px">${skBox(20, 20)}${skBar("60%", 9)}</span>${skLine("70%", 12, 2.4)}${skBox(60, 20)}${skLine(34, 12, 1.5, "justify-content:flex-end")}
     </div>`;
   return `<div${surface("overflow:hidden;margin-top:10px")}><div style="margin-bottom:-1px">${skList(n, (i) => row(i + off))}</div></div>`;
 }
@@ -211,7 +211,7 @@ export function handoffDetailView(p: HandoffDetailProps): string {
   const fi = lines.findIndex((l) => l.trim());
   const rest = lines.slice(fi + 1).join("\n").trim();
 
-  const outline = "padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap";
+  const outline = "padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap";
   const actions = `<button data-act="handoffPromote" data-arg="${h.id}" class="cnpy-outlinebtn" style="${outline}">Promote to doc</button>`
     + (pending
       ? `<button data-act="handoffClaim" data-arg="${h.id}" class="cnpy-accentbtn"${p.claiming ? ' disabled aria-busy="true"' : ""} style="background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:8px 18px;font-size:13px;font-weight:600;white-space:nowrap">${p.claiming ? "Claiming…" : "Claim"}</button>`
@@ -266,7 +266,7 @@ export function handoffDetailView(p: HandoffDetailProps): string {
         <div style="height:3px;border-radius:2px;background:var(--border);margin-top:10px;overflow:hidden"><div class="repo-fill" style="height:100%;border-radius:2px;background:var(--accent);width:${pct}%"></div></div>
         <div style="font-size:14px;font-weight:500;color:var(--fg);margin-top:16px;line-height:1.45">${esc(c.task || "—")}</div>
         <div style="font-family:var(--label);font-size:11px;color:var(--fg-40);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.repo || "—")} · ${esc(c.branch || "—")}</div>
-        <div style="display:flex;flex-direction:column;gap:9px;margin-top:16px">${c.done.map((t) => check(t, true)).join("")}${c.next.map((t) => check(t, false)).join("")}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">${c.done.map((t) => check(t, true)).join("")}${c.next.map((t) => check(t, false)).join("")}</div>
         ${files}
       </div>
     </div>
@@ -336,7 +336,7 @@ export function primaryStyle(enabled: boolean): string {
 
 /** A person pick chip (avatar + label), the tickets form's assignee chip. */
 export function personPickStyle(on: boolean): string {
-  return `white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
+  return `white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
 }
 
 export function newHandoffView(p: NewHandoffProps): string {
@@ -362,11 +362,11 @@ export function newHandoffView(p: NewHandoffProps): string {
     <label for="nh-task" style="${MONO_FIELD_LABEL()};margin:14px 0 6px">TASK</label>
     ${input("task", "One line: what is this session in the middle of?", `width:100%;height:38px;padding:0 12px;${FIELD};font-size:14px`)}
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px">
-      <div><label for="nh-done" style="${MONO_FIELD_LABEL("var(--green)")}">DONE <span style="color:var(--fg-40);font-weight:500;letter-spacing:0">· one per line</span></label>${area("done", "", `width:100%;min-height:96px;padding:9px 12px;${FIELD};font-size:13px;line-height:1.55;resize:vertical;font-family:inherit`)}</div>
-      <div><label for="nh-next" style="${MONO_FIELD_LABEL("var(--accent)")}">NEXT <span style="color:var(--fg-40);font-weight:500;letter-spacing:0">· one per line</span></label>${area("next", "", `width:100%;min-height:96px;padding:9px 12px;${FIELD};font-size:13px;line-height:1.55;resize:vertical;font-family:inherit`)}</div>
+      <div><label for="nh-done" style="${MONO_FIELD_LABEL("var(--green)")}">DONE <span style="color:var(--fg-40);font-weight:500;letter-spacing:0">· one per line</span></label>${area("done", "", `width:100%;min-height:96px;padding:8px 12px;${FIELD};font-size:13px;line-height:1.55;resize:vertical;font-family:inherit`)}</div>
+      <div><label for="nh-next" style="${MONO_FIELD_LABEL("var(--accent)")}">NEXT <span style="color:var(--fg-40);font-weight:500;letter-spacing:0">· one per line</span></label>${area("next", "", `width:100%;min-height:96px;padding:8px 12px;${FIELD};font-size:13px;line-height:1.55;resize:vertical;font-family:inherit`)}</div>
     </div>
     <label for="nh-files" style="${MONO_FIELD_LABEL()};margin:14px 0 6px">FILES TOUCHED <span style="font-weight:500;letter-spacing:0">· one per line</span></label>
-    ${area("files", "backend/routes/documents.py", `width:100%;min-height:76px;padding:9px 12px;${FIELD};font-size:13px;line-height:1.6;resize:vertical;font-family:var(--label)`)}` : "";
+    ${area("files", "backend/routes/documents.py", `width:100%;min-height:76px;padding:8px 12px;${FIELD};font-size:13px;line-height:1.6;resize:vertical;font-family:var(--label)`)}` : "";
 
   const canSend = !!n.body.trim();
   return `<div data-screen-label="New handoff" style="${FORM_SHELL}">
@@ -374,7 +374,7 @@ export function newHandoffView(p: NewHandoffProps): string {
     <div class="cnpy-nt-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:32px;flex:1;min-height:0">
       <div style="min-width:0;display:flex;flex-direction:column">
         <label style="display:block;font-size:13px;font-weight:500;margin-bottom:8px">Message <span style="font-weight:400;color:var(--fg-40)">— markdown · the first line is the title</span></label>
-        ${area("body", "What should the next session know? Start with one line that says where things stand.", `width:100%;flex:1;min-height:220px;padding:10px 13px;${FIELD};font-size:14px;line-height:1.6;resize:vertical;font-family:inherit`)}
+        ${area("body", "What should the next session know? Start with one line that says where things stand.", `width:100%;flex:1;min-height:220px;padding:10px 12px;${FIELD};font-size:14px;line-height:1.6;resize:vertical;font-family:inherit`)}
         ${first ? `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">Shows in the list as <span style="color:var(--fg-70);font-weight:500">${esc(first)}</span></div>` : ""}
         <div style="display:flex;align-items:baseline;gap:10px;margin-top:22px">
           <label style="display:block;font-size:13px;font-weight:500;white-space:nowrap">Context <span style="font-weight:400;color:var(--fg-40)">— optional</span></label>
@@ -388,12 +388,12 @@ export function newHandoffView(p: NewHandoffProps): string {
         <div style="font-size:12px;color:var(--fg-40);margin-top:8px">${esc(help)}</div>
         <label style="display:block;font-size:13px;font-weight:500;margin:20px 0 8px">Prompt <span style="font-weight:400;color:var(--fg-40)">— optional</span></label>
         ${input("promptTitle", "Title", `width:100%;height:38px;padding:0 12px;${FIELD};font-size:13px`)}
-        ${area("promptBody", "Instructions for the session that claims this", `width:100%;min-height:140px;margin-top:8px;padding:9px 12px;${FIELD};font-size:13px;line-height:1.6;resize:vertical;font-family:var(--label)`)}
+        ${area("promptBody", "Instructions for the session that claims this", `width:100%;min-height:140px;margin-top:8px;padding:8px 12px;${FIELD};font-size:13px;line-height:1.6;resize:vertical;font-family:var(--label)`)}
         <div style="font-size:12px;color:var(--fg-40);margin-top:8px">Belongs to this handoff only. It isn't added to the Prompt Library.</div>
       </div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
-      <button data-act="goHandoffs" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease;white-space:nowrap">Cancel</button>
+      <button data-act="goHandoffs" class="cnpy-outlinebtn" style="padding:8px 16px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease;white-space:nowrap">Cancel</button>
       <button data-act="nhSend" class="${canSend && !p.busy ? "cnpy-accentbtn" : ""}"${p.busy ? ' disabled aria-busy="true"' : ""} style="${primaryStyle(canSend && !p.busy)}">${p.busy ? "Sending…" : "Send handoff"}</button>
     </div>
   </div>

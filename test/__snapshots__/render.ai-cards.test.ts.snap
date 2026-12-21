@@ -119,7 +119,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
         <div style="flex:1 1 auto;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);min-width:0">Auth flow</div>
         
       </div>
-      <div style="font-size:13px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Sessions now last 30 days</div>
+      <div style="font-size:13px;color:var(--fg-55);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Sessions now last 30 days</div>
       <div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:12px;line-height:20px;color:var(--fg-55);min-width:0">
         <span data-slot="author" data-mtip="@anya" style="flex:none;display:inline-flex;align-items:center"><button data-act="openPerson" data-arg="anya" class="cnpy-personav" title="Anya" aria-label="@anya (Anya) — person card" style="display:flex;flex:none;padding:0;border-radius:50%"><div class="cnpy-av" title="Anya" style="--c:var(--p-sky);position:relative;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AN</div></button></span>
         <span data-slot="kind" style="flex:none">Proposal</span><span style="color:var(--fg-40)">·</span>
@@ -136,7 +136,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
         <div style="flex:1 1 auto;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);min-width:0">Use D1 for the search index</div>
         
       </div>
-      <div style="font-size:13px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Use D1&#39;s FTS5.</div>
+      <div style="font-size:13px;color:var(--fg-55);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Use D1&#39;s FTS5.</div>
       <div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:12px;line-height:20px;color:var(--fg-55);min-width:0">
         <span data-slot="author" data-mtip="@anya" style="flex:none;display:inline-flex;align-items:center"><button data-act="openPerson" data-arg="anya" class="cnpy-personav" title="Anya" aria-label="@anya (Anya) — person card" style="display:flex;flex:none;padding:0;border-radius:50%"><div class="cnpy-av" title="Anya" style="--c:var(--p-sky);position:relative;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AN</div></button></span>
         <span data-slot="kind" style="flex:none">Decision</span><span style="color:var(--fg-40)">·</span>
@@ -153,7 +153,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
     <div class="cnpy-rv-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px">
       <div style="min-width:0">
         <h2 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em">Auth flow</h2>
-        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px;font-size:12px;color:var(--fg-55)">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:var(--fg-55)">
           <span>Proposal</span>
           <span style="color:var(--fg-40)">·</span><span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">Technical / Reference</span>
           <span style="color:var(--fg-40)">·</span><span style="display:inline-flex;align-items:center;gap:6px"><button data-act="openPerson" data-arg="anya" class="cnpy-personchip" title="Anya" style="display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:calc(100% + 10px);text-align:left;padding:2px 8px 2px 2px;margin:-2px -8px -2px -2px;border-radius:7px"><div class="cnpy-av" title="Anya" style="--c:var(--p-sky);position:relative;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AN</div><span style=""><span style="font-family:var(--sans);font-size:12px;font-weight:500;color:var(--p-sky)">@anya</span></span></button></span>
@@ -163,7 +163,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
       <div style="display:flex;align-items:center;gap:10px;flex:none;padding-top:2px">
         
         <button data-act="reviewReject" data-arg="doc:auth-flow@3" class="cnpy-rejectbtn" style="box-sizing:border-box;height:34px;display:inline-flex;align-items:center;border-radius:8px;font-size:13px;background:transparent;border:1px solid var(--border-strong);padding:0 14px;font-weight:500;color:var(--fg-70);transition:border-color .12s ease,color .12s ease,background-color .12s ease,transform .12s ease">Reject</button>
-        <button data-act="reviewAccept" data-arg="doc:auth-flow@3" class="cnpy-accentbtn" style="box-sizing:border-box;height:34px;display:inline-flex;align-items:center;border-radius:8px;font-size:13px;background:var(--accent);color:var(--accent-fg);border:1px solid var(--accent);padding:0 17px;font-weight:600">Promote</button>
+        <button data-act="reviewAccept" data-arg="doc:auth-flow@3" class="cnpy-accentbtn" style="box-sizing:border-box;height:34px;display:inline-flex;align-items:center;border-radius:8px;font-size:13px;background:var(--accent);color:var(--accent-fg);border:1px solid var(--accent);padding:0 16px;font-weight:600">Promote</button>
       </div>
     </div>
     
@@ -324,7 +324,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
         <div style="flex:1 1 auto;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);min-width:0;overflow-wrap:anywhere">Deploy checklist</div>
         
       </div>
-      <div style="font-size:13px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">Before a deploy, run the migrations, then check the health endpoint.</div>
+      <div style="font-size:13px;color:var(--fg-55);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">Before a deploy, run the migrations, then check the health endpoint.</div>
       <div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:12px;line-height:20px;color:var(--fg-55);min-width:0">
         <span data-slot="author" data-mtip="@anya" style="flex:none;display:inline-flex;align-items:center"><button data-act="openPerson" data-arg="anya" class="cnpy-personav" title="Anya" aria-label="Anya — person card" style="display:flex;flex:none;padding:0;border-radius:50%"><div class="cnpy-av" title="Anya" style="--c:var(--p-sky);position:relative;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AN</div></button></span>
         <span data-slot="kind" style="flex:none">Doc proposal</span><span style="color:var(--fg-40)">·</span>
@@ -364,7 +364,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
         <span style="font-size:13px;color:var(--fg-40)">3h ago</span>
         
       </div>
-      <div class="cnpy-surface cnpy-up-why" style="padding:12px 15px;margin-top:18px">
+      <div class="cnpy-surface cnpy-up-why" style="padding:12px 16px;margin-top:18px">
         <div style="font-size:12px;font-weight:600;color:var(--fg-70)">Why it wasn't placed</div>
         <div style="font-size:13px;line-height:1.55;color:var(--fg-55);margin-top:4px;overflow-wrap:anywhere">section &#39;runbooks&#39; is not in the vocabulary</div>
       </div>
@@ -544,13 +544,13 @@ exports[`field absent — each screen renders exactly what it did before Phase C
       <span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">–</span>
     </div><div class="cnpy-skel" data-skel="ticket-artifacts" aria-busy="true" style="margin-top:10px"><span class="cnpy-sr" role="status">Loading artifacts&hellip;</span><div class="cnpy-skel-in" aria-hidden="true"><span class="cnpy-skl" style="height:18px"><span class="cnpy-sk" style="width:220px;height:9px"></span></span></div></div>
         <div style="display:flex;flex-direction:column;flex:1;min-height:0">
-    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:30px;padding-bottom:9px;border-bottom:1px solid var(--border-strong);flex:none">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:30px;padding-bottom:8px;border-bottom:1px solid var(--border-strong);flex:none">
       <div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--fg-55);white-space:nowrap;flex:none">THREAD</div>
       <div style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);white-space:nowrap;flex:none">0 comments</div>
     </div>
-    <div style="flex:1;min-height:0"><div style="display:flex;align-items:center;gap:9px;padding:8px 0 8px 8px;border-bottom:1px solid var(--border)">
+    <div style="flex:1;min-height:0"><div style="display:flex;align-items:center;gap:8px;padding:8px 0 8px 8px;border-bottom:1px solid var(--border)">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--border-strong);flex:none;margin:0 6px"></span>
-        <button data-act="openPerson" data-arg="alice" class="cnpy-personchip" title="Alice" style="display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:calc(100% + 10px);text-align:left;padding:2px 8px 2px 2px;margin:-2px -8px -2px -2px;border-radius:7px"><div class="cnpy-av" title="Alice" style="--c:var(--p-moss);position:relative;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AL</div><span style="font-size:12px;font-weight:600;color:var(--fg-70);white-space:nowrap">Alice</span></button>
+        <button data-act="openPerson" data-arg="alice" class="cnpy-personchip" title="Alice" style="display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:calc(100% + 10px);text-align:left;padding:2px 8px 2px 2px;margin:-2px -8px -2px -2px;border-radius:7px"><div class="cnpy-av" title="Alice" style="--c:var(--p-moss);position:relative;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AL</div><span style="font-size:12px;font-weight:600;color:var(--fg-70);white-space:nowrap">Alice</span></button>
         <span style="font-size:12px;color:var(--fg-40);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">opened this ticket</span>
         <span style="font-size:11px;color:var(--fg-40);margin-left:auto;flex:none;white-space:nowrap">2h ago</span>
       </div></div>
@@ -560,7 +560,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
         
       </div>
       <button data-act="commentGrip" title="Drag to resize" aria-label="Resize the comment box" class="cnpy-grip" style="position:absolute;left:10px;bottom:10px;width:12px;height:12px;display:grid;place-items:center;color:var(--fg-40);cursor:ns-resize;touch-action:none"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1 1 11 11"></path><path d="M1 6 6 11"></path></svg></button>
-      <button data-act="ticketCommentPost" data-arg="" class="" style="background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default;border-radius:8px;padding:7px 15px;font-size:13px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;position:absolute;right:8px;bottom:8px">Comment</button>
+      <button data-act="ticketCommentPost" data-arg="" class="" style="background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;position:absolute;right:8px;bottom:8px">Comment</button>
     </div>
   </div>
       </div>
@@ -575,7 +575,7 @@ exports[`field absent — each screen renders exactly what it did before Phase C
   </div></div></div>
           <div style="display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;height:30px"><div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)">CATEGORY</div><div style="font-size:13px;color:var(--fg-70)">other</div></div>
           <div style="display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;height:30px"><div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)">PRIORITY</div><div><span data-mtip="Normal priority" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--fg-70);white-space:nowrap"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" style="flex:none;display:block;color:var(--fg-70)" aria-hidden="true"><rect x="1.5" y="8" width="2.6" height="4.5" rx=".6" fill="currentColor"/><rect x="5.7" y="5" width="2.6" height="7.5" rx=".6" fill="currentColor"/><rect x="9.9" y="2" width="2.6" height="10.5" rx=".6" fill="currentColor" opacity=".25"/></svg>Normal</span></div></div>
-          <div style="display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;height:30px"><div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)">REQUESTER</div><div style="display:flex;min-width:0"><button data-act="openPerson" data-arg="alice" class="cnpy-personchip" title="Alice" style="display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:calc(100% + 10px);text-align:left;padding:2px 8px 2px 2px;margin:-2px -8px -2px -2px;border-radius:7px"><div class="cnpy-av" title="Alice" style="--c:var(--p-moss);position:relative;width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AL</div><span style="min-width:0;font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Alice</span></button></div></div>
+          <div style="display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;height:30px"><div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)">REQUESTER</div><div style="display:flex;min-width:0"><button data-act="openPerson" data-arg="alice" class="cnpy-personchip" title="Alice" style="display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:calc(100% + 10px);text-align:left;padding:2px 8px 2px 2px;margin:-2px -8px -2px -2px;border-radius:7px"><div class="cnpy-av" title="Alice" style="--c:var(--p-moss);position:relative;width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);display:grid;place-items:center;font-size:9px;font-weight:600;color:var(--p-ink);flex:none;overflow:hidden">AL</div><span style="min-width:0;font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Alice</span></button></div></div>
           
           <div style="display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;height:30px"><div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)">OPENED</div><div style="font-size:13px;color:var(--fg-70);white-space:nowrap">2h ago</div></div>
         </div>

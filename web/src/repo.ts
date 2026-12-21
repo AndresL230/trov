@@ -97,7 +97,7 @@ const LABEL_SM = LABEL.replace("10.5px", "10px");
 const FRAME = "max-width:var(--frame-dash);margin:0 auto;padding:22px 32px 36px";
 /** The dashboard's one panel: a surface card (`.cnpy-surface`) — its layout only here. */
 const PANEL = "display:flex;flex-direction:column;overflow:hidden";
-const CODE = "font-family:var(--label);font-size:13px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 5px";
+const CODE = "font-family:var(--label);font-size:13px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 4px";
 const TOP = "border-top:1px solid var(--border)";
 const LEFT = "border-left:1px solid var(--border)";
 
@@ -251,7 +251,7 @@ export function repoControls(p: RepoProps): string {
   const pills = fx ? envPillsHtml(fx.f) : envs.map((e) => {
     const c = TONE[e.tone];
     const v = envVerdict(e.pill);
-    return `<span data-mtip="${attr(`${e.name}: ${v.word}.${v.hint ? ` ${v.hint}` : ""}`)}" style="display:inline-flex;align-items:center;gap:7px;font-size:12px;white-space:nowrap;color:var(--fg-70)"><span class="repo-envdot${e.tone === "good" || e.tone === "neutral" ? "" : " repo-pulse"}" style="--c:${c};width:7px;height:7px;border-radius:50%;background:${c};box-shadow:0 0 0 3px color-mix(in srgb,${c} 16%,transparent)"></span>${esc(e.name)}</span>`;
+    return `<span data-mtip="${attr(`${e.name}: ${v.word}.${v.hint ? ` ${v.hint}` : ""}`)}" style="display:inline-flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap;color:var(--fg-70)"><span class="repo-envdot${e.tone === "good" || e.tone === "neutral" ? "" : " repo-pulse"}" style="--c:${c};width:7px;height:7px;border-radius:50%;background:${c};box-shadow:0 0 0 3px color-mix(in srgb,${c} 16%,transparent)"></span>${esc(e.name)}</span>`;
   }).join("");
   const busy = p.repo.status === "loading";
   // "Poll now" sits beside the refresh icon on EVERY tab and in every state of
@@ -267,7 +267,7 @@ export function repoControls(p: RepoProps): string {
   const canPoll = canPollRepo(p);
   const polling = p.poll?.status === "polling";
   const pollBtn = canPoll
-    ? `<button data-act="repoPollNow" title="${polling ? "Polling…" : POLL_TITLE}" aria-label="${polling ? "Polling…" : POLL_TITLE}" class="cnpy-outlinebtn repo-pollbtn"${polling ? ' disabled aria-busy="true"' : ""} style="height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;white-space:nowrap;color:var(--fg-55);${polling ? "opacity:.6;cursor:default;pointer-events:none" : ""}">
+    ? `<button data-act="repoPollNow" title="${polling ? "Polling…" : POLL_TITLE}" aria-label="${polling ? "Polling…" : POLL_TITLE}" class="cnpy-outlinebtn repo-pollbtn"${polling ? ' disabled aria-busy="true"' : ""} style="height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;white-space:nowrap;color:var(--fg-55);${polling ? "opacity:.6;cursor:default;pointer-events:none" : ""}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none${polling ? ";animation:cnpy-spin .8s linear infinite" : ""}">${polling ? `<path d="M21 12a9 9 0 1 1-9-9"></path>` : `<path d="M3 12h4l3-8 4 16 3-8h4"></path>`}</svg><span class="repo-pollbtn-label">${polling ? "Polling…" : "Poll now"}</span>
     </button>`
     : "";
@@ -280,7 +280,7 @@ export function repoControls(p: RepoProps): string {
 
 // ── Overview ─────────────────────────────────────────────────────────────────
 const kv = (k: string, v: string): string =>
-  `<div style="display:grid;grid-template-columns:96px 1fr;gap:12px;padding:11px 0;${TOP}"><div style="${LABEL_SM};padding-top:2px">${k}</div>${v}</div>`;
+  `<div style="display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;${TOP}"><div style="${LABEL_SM};padding-top:2px">${k}</div>${v}</div>`;
 
 const overviewCtx = (p: RepoProps, layout: RepoLayout) => ({
   now: p.now ?? Date.now(), admin: p.admin, sample: p.sample, persons: p.persons ?? [], layout, open: p.open ?? new Set<string>(),
@@ -305,9 +305,9 @@ function overviewTab(p: RepoProps): string {
         </div>
         ${e.parts.map((pt) => kv(esc(pt.label),
           pt.deployedAt
-            ? `<div style="font-size:14px;line-height:1.6;color:var(--fg-70);display:flex;align-items:center;gap:9px;flex-wrap:wrap">${pt.sha ? `<span style="${CODE}">${esc(pt.sha)}</span>` : ""}<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(ago(pt.deployedAt, now))} ago${pt.deployedBy ? ` · by ${esc(pt.deployedBy)}` : ""} · ${esc(pt.host)}</span>${pt.result === "fail" ? kindMark("Failed", "bad", 12, "The newest deploy of this part failed on its host.") : pt.result === "running" ? kindMark("Deploying", "waiting", 12, "The host is building or releasing it now.") : ""}</div>`
+            ? `<div style="font-size:14px;line-height:1.6;color:var(--fg-70);display:flex;align-items:center;gap:8px;flex-wrap:wrap">${pt.sha ? `<span style="${CODE}">${esc(pt.sha)}</span>` : ""}<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(ago(pt.deployedAt, now))} ago${pt.deployedBy ? ` · by ${esc(pt.deployedBy)}` : ""} · ${esc(pt.host)}</span>${pt.result === "fail" ? kindMark("Failed", "bad", 12, "The newest deploy of this part failed on its host.") : pt.result === "running" ? kindMark("Deploying", "waiting", 12, "The host is building or releasing it now.") : ""}</div>`
             : `<div style="font-size:13px;color:var(--fg-40)">No ${esc(pt.host)} deploy captured yet</div>`)).join("")}
-        ${kv("CI on head", `<div style="font-size:14px;line-height:1.6;display:flex;align-items:center;gap:7px;color:${TONE[e.ciTone]}"><span style="font-family:var(--label);font-size:13px">${e.ciTone === "good" ? "✓" : e.ciTone === "bad" ? "✕" : GDOT}</span>${esc(e.ci)}</div>`)}
+        ${kv("CI on head", `<div style="font-size:14px;line-height:1.6;display:flex;align-items:center;gap:8px;color:${TONE[e.ciTone]}"><span style="font-family:var(--label);font-size:13px">${e.ciTone === "good" ? "✓" : e.ciTone === "bad" ? "✕" : GDOT}</span>${esc(e.ci)}</div>`)}
         ${kv("URL", `<div style="font-size:14px;line-height:1.6"><a href="${attr(safeUrl(e.url))}" target="_blank" rel="noopener" class="repo-link" style="font-family:var(--label);font-size:13px">${esc(e.url.replace(/^https?:\/\//, ""))} ↗</a></div>`)}
       </div>`;
     }).join("")}</div>`);
@@ -322,12 +322,12 @@ function overviewTab(p: RepoProps): string {
     <div class="repo-drift" data-open="${p.driftOpen ? "1" : "0"}"><div style="overflow:hidden;min-height:0">${drift.groups.map((g) => {
       const c = g.kind === "pr" ? "var(--accent)" : g.kind === "behind" ? "var(--red)" : "var(--fg-55)";
       return `<div>
-        <div style="display:flex;align-items:center;gap:9px;padding:10px 22px;${TOP};background:color-mix(in srgb,var(--fg) 2%,transparent)">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 22px;${TOP};background:color-mix(in srgb,var(--fg) 2%,transparent)">
           <span style="font-family:var(--label);font-size:12px;font-weight:600;color:${c};flex:none">${esc(g.kind === "pr" ? g.tag : g.tag.charAt(0) + g.tag.slice(1).toLowerCase())}</span>
           <span style="font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.title)}</span>
           <span style="font-size:12px;color:var(--fg-40);flex:none;margin-left:auto;white-space:nowrap">${esc(g.meta)}</span>
         </div>
-        ${g.commits.map((cm) => `<div style="display:grid;grid-template-columns:84px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:7px 22px 7px 30px;${TOP}">
+        ${g.commits.map((cm) => `<div style="display:grid;grid-template-columns:84px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:8px 22px 8px 30px;${TOP}">
           <span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">${esc(cm.sha)}</span>
           <span style="font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cm.msg)}</span>
           <span style="font-size:11px;color:var(--fg-40);text-align:right">${esc(ago(cm.at, now))}</span>
@@ -355,7 +355,7 @@ function overviewTab(p: RepoProps): string {
       return `<div class="repo-hrow" style="display:grid;grid-template-columns:84px minmax(0,1fr) 110px 90px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)">
         <span style="font-size:13px;font-weight:600;color:var(--fg-70)">${esc(h.env)}</span>
         <a href="${attr(safeUrl(h.url))}" target="_blank" rel="noopener" class="repo-link" style="font-family:var(--label);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg-55)">${esc(h.url.replace(/^https?:\/\//, ""))}</a>
-        <span style="display:inline-flex;align-items:center;gap:7px;font-family:var(--label);font-size:11px;font-weight:600;color:${c}"><span style="width:7px;height:7px;border-radius:50%;background:${c}"></span>${h.up ? "UP" : "DOWN"}</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;font-family:var(--label);font-size:11px;font-weight:600;color:${c}"><span style="width:7px;height:7px;border-radius:50%;background:${c}"></span>${h.up ? "UP" : "DOWN"}</span>
         <span style="font-family:var(--label);font-size:12px;color:var(--fg-55);text-align:right">${h.ms} ms</span>
       </div>`;
     }).join(""));
@@ -406,7 +406,7 @@ function codeTab(p: RepoProps): string {
   const tiles = sec(p, (d) => d.codeStats, { nc: "Repo stats aren't connected.", empty: "No data recorded for this window.", lines: 2 }, (rows) =>
     `<div class="repo-tiles" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">${rows.map((s, i) => `<div style="padding:14px 20px 12px;${i ? LEFT : ""}">
       <div style="${LABEL}">${esc(s.label)}</div>
-      <div style="display:flex;align-items:baseline;gap:9px;margin-top:6px;flex-wrap:wrap">
+      <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px;flex-wrap:wrap">
         ${s.value === null
           ? `<span data-unknown style="font-family:var(--label);font-size:24px;font-weight:600;letter-spacing:-0.02em;color:var(--fg-40)">—</span>`
           : `<span data-count="${s.value}" style="font-family:var(--label);font-size:24px;font-weight:600;letter-spacing:-0.02em">${s.value}</span>`}
@@ -451,7 +451,7 @@ function codeTab(p: RepoProps): string {
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><span style="${LABEL}">${esc(barsData?.title ?? "Activity — last 14 days")}</span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(barsData?.note ?? "")}</span></div>
       ${bars}
     </div>
-    <div ${rise(2, `display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px 20px;${TOP};border-bottom:1px solid var(--border)`)}>
+    <div ${rise(2, `display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 20px;${TOP};border-bottom:1px solid var(--border)`)}>
       <span style="${LABEL}">Pull requests — ${prsOpen ? "open &amp; recent" : "recently closed"}</span>
       <span style="font-size:11px;color:var(--fg-40);white-space:nowrap">sorted by last updated</span>
     </div>
@@ -510,7 +510,7 @@ function ciTab(p: RepoProps): string {
       const last = row.deploys[row.deploys.length - 1];
       return `<div style="display:flex;align-items:center;gap:16px;padding:${top ? 14 : 8}px 0;${top ? TOP : ""};flex-wrap:wrap">
         <span style="width:118px;font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg-70);flex:none">${esc(label)}</span>
-        <div style="display:flex;align-items:center;gap:9px">${row.deploys.map((d, i) => {
+        <div style="display:flex;align-items:center;gap:8px">${row.deploys.map((d, i) => {
           const [color, word] = RESULT[d.result];
           // Pure CSS tooltip (hover + keyboard focus): no state, so no rerender on every dot.
           return `<span class="repo-dotwrap" style="position:relative;display:inline-block">
@@ -530,7 +530,7 @@ function ciTab(p: RepoProps): string {
       ? groupDeployRows(facts, rows).map((g) => {
           const hosts = [...new Set(g.rows.map((r) => r.host).filter((h): h is string => !!h))];
           return `<div data-deploy-app="${attr(g.app)}" style="${TOP};padding:10px 0 4px">
-            <div style="display:flex;align-items:baseline;gap:9px"><span style="font-size:14px;font-weight:600">${esc(g.label)}</span>${hosts.length ? `<span style="font-size:12px;color:var(--fg-40)">${esc(hosts.join(", "))}</span>` : ""}</div>
+            <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:600">${esc(g.label)}</span>${hosts.length ? `<span style="font-size:12px;color:var(--fg-40)">${esc(hosts.join(", "))}</span>` : ""}</div>
             ${g.rows.map((r) => deployRow(r, r.envLabel ?? r.label, false)).join("")}
           </div>`;
         }).join("")
@@ -547,7 +547,7 @@ function ciTab(p: RepoProps): string {
         : spark(f.trend, "var(--amber)", 40)}
     ${f.total ? "" : `<div style="margin-top:10px;font-size:13px;color:var(--fg-55)">${multi && app ? "No CI failures of this app this week." : "No CI failures this week."}</div>`}
     <div style="margin-top:10px">${f.rows.map((r) => `<div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 82px;gap:10px;align-items:center;padding:10px 4px;${TOP}">
-      <span style="display:inline-flex;align-items:center;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--red);flex:none">✕</span><span style="font-family:var(--label);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.workflow)}</span>${failureApps(facts, r, app)}</span>
+      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0"><span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--red);flex:none">✕</span><span style="font-family:var(--label);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.workflow)}</span>${failureApps(facts, r, app)}</span>
       <span style="font-family:var(--label);font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.branch)}</span>
       <span style="font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.job)}</span>
       <span style="text-align:right;white-space:nowrap"><span style="font-size:11px;color:var(--fg-40)">${esc(ago(r.at, now))} · </span><a href="${attr(safeUrl(r.url))}" target="_blank" rel="noopener" class="repo-link" style="font-size:12px">Logs ↗</a></span>
@@ -569,7 +569,7 @@ function ciTab(p: RepoProps): string {
   return `${scopeStrip(facts, app, "ci")}<div ${rise(0, `padding:18px 20px 4px`)}>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <span style="${LABEL}">Deploy history — last 10${multi ? " per app" : ""}</span>
-        <span style="display:${okData(p, (d) => d.deploys) ? "inline-flex" : "none"};gap:14px;font-size:11px;font-family:var(--label);color:var(--fg-40)">${(["ok", "fail", "cancel"] as const).map((k) => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${RESULT[k][0]}"></span>${RESULT[k][1].toLowerCase()}</span>`).join("")}</span>
+        <span style="display:${okData(p, (d) => d.deploys) ? "inline-flex" : "none"};gap:14px;font-size:11px;font-family:var(--label);color:var(--fg-40)">${(["ok", "fail", "cancel"] as const).map((k) => `<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:50%;background:${RESULT[k][0]}"></span>${RESULT[k][1].toLowerCase()}</span>`).join("")}</span>
       </div>
       ${deploys}
     </div>
@@ -648,7 +648,7 @@ function headlineTiles(e: RepoProductEnv, range: RepoRange): string {
     const alarm = m.key === "errors_5xx" && (raw ?? 0) > 0;
     return `<div data-pkpi="${attr(m.key)}" style="padding:16px 20px 16px">
       <div style="${LABEL};overflow:hidden;text-overflow:ellipsis">${esc(m.label)}</div>
-      <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:8px;min-height:34px">${
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;min-height:34px">${
         value === null
           ? `<span style="${QUIET};line-height:34px">${absentLabel(true)}</span>`
           : `<span ${countAttrs(value, raw)}${exactTitle(value, raw)} class="repo-kpi-n" style="${NUM};font-size:24px;letter-spacing:-0.02em;${alarm ? `color:${TONE.bad}` : ""}">${esc(value)}</span><span class="repo-kpi-s" style="font-size:11px;color:var(--fg-40);white-space:nowrap">last ${esc(range)}</span>`
@@ -699,12 +699,12 @@ function rankedBlock(metrics: Count[], range: RepoRange): string {
 function featureBlock(metrics: Count[], range: RepoRange, lead: Count = metrics.find((m) => m.key === AI_LEAD) ?? metrics[0]): string {
   const rest = metrics.filter((m) => m !== lead);
   const value = lead.values[range];
-  return `<div data-prow="${attr(lead.key)}" style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;min-height:28px">${
+  return `<div data-prow="${attr(lead.key)}" style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:28px">${
       value === null
         ? `<span style="${QUIET}">${absentLabel(true)}</span>`
         : `<span ${countAttrs(value, lead.raw[range])}${exactTitle(value, lead.raw[range])} style="${NUM};font-size:24px;letter-spacing:-0.02em">${esc(value)}</span>`
     }<span style="font-size:12px;color:var(--fg-55)">${esc(lead.label)} · last ${esc(range)}</span></div>
-    ${rest.length ? `<div style="overflow:hidden;margin-top:7px"><div style="display:flex;flex-wrap:wrap;gap:4px 0;margin-left:-11px;font-size:13px;color:var(--fg-55)">${rest.map((m) => {
+    ${rest.length ? `<div style="overflow:hidden;margin-top:8px"><div style="display:flex;flex-wrap:wrap;gap:4px 0;margin-left:-11px;font-size:13px;color:var(--fg-55)">${rest.map((m) => {
       const v = m.values[range];
       return `<span data-prow="${attr(m.key)}" style="white-space:nowrap;padding:0 10px;border-left:1px solid var(--border)">${
         v === null ? `${esc(m.label)} <span style="${QUIET}">${absentLabel(true)}</span>`
@@ -725,7 +725,7 @@ function statusBlock(metrics: Count[], range: RepoRange, toneOf: (m: Count) => R
   const names = (rows: Count[]) => rows.map((m) => esc(m.label)).join(", ");
   return `<div>${hot.map((m) => {
       const c = TONE[toneOf(m)];
-      return `<div class="repo-rank-h" data-prow="${attr(m.key)}" style="display:flex;align-items:center;gap:10px;padding:5px 0">
+      return `<div class="repo-rank-h" data-prow="${attr(m.key)}" style="display:flex;align-items:center;gap:10px;padding:4px 0">
         <span style="width:7px;height:7px;border-radius:50%;background:${c};flex:none"></span>
         <span class="repo-rank-l" title="${attr(m.label)}" style="font-size:13px;color:var(--fg-70);min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
         <span${exactTitle(m.values[range], m.raw[range])} style="${NUM};font-size:13px">${esc(m.values[range] ?? "")}</span>
@@ -761,7 +761,7 @@ function pairsBlock(metrics: Count[], range: RepoRange): string {
 function plainBlock(metrics: Count[], range: RepoRange): string {
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:0 40px">${metrics.map((m) => {
     const value = m.values[range];
-    return `<div data-prow="${attr(m.key)}" style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;min-width:0">
+    return `<div data-prow="${attr(m.key)}" style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;min-width:0">
       <span title="${attr(m.label)}" style="font-size:13px;color:var(--fg-55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
       ${value === null ? `<span style="${QUIET};white-space:nowrap">${absentLabel(true)}</span>` : `<span${exactTitle(value, m.raw[range])} style="${NUM};font-size:13px;color:var(--fg-70)">${esc(value)}</span>`}
     </div>`;
@@ -1072,7 +1072,7 @@ function planningTab(p: RepoProps): string {
       return `<div style="display:grid;grid-template-columns:112px minmax(0,1fr) 74px;gap:12px;align-items:center;padding:5.5px 0;${TOP}">
         ${linked
           ? `<span style="display:inline-flex;min-width:0">${personLink(linked, r.person.login, 20, who(r.person), `min-width:0;${name}`)}</span>`
-          : `<span style="display:inline-flex;align-items:center;gap:7px;min-width:0">${avatar(r.person, 20, p.persons)}<span style="${name}">${esc(who(r.person))}</span></span>`}
+          : `<span style="display:inline-flex;align-items:center;gap:8px;min-width:0">${avatar(r.person, 20, p.persons)}<span style="${name}">${esc(who(r.person))}</span></span>`}
         <span style="display:block;height:6px;border-radius:999px;background:var(--hover);overflow:hidden"><span class="repo-fill" style="--i:${i};display:block;height:100%;border-radius:999px;background:${color};width:${Math.round(((r.pushes + r.merged + (r.reviews ?? 0)) / max) * 100)}%"></span></span>
         <span style="font-family:var(--label);font-size:12px;color:var(--fg-55);text-align:right">${r.pushes} · ${r.merged} · ${r.reviews === null ? "—" : r.reviews}</span>
       </div>`;
@@ -1084,7 +1084,7 @@ function planningTab(p: RepoProps): string {
     const max = Math.max(1, ...l.rows.map((r) => r.count));
     return l.rows.map((r, i) => {
       const bug = r.name.toLowerCase() === "bug";
-      return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:12px;align-items:center;padding:9px 0;${TOP}">
+      return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:12px;align-items:center;padding:8px 0;${TOP}">
         <span style="font-family:var(--label);font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
         <span style="display:block;height:6px;border-radius:999px;background:var(--hover);overflow:hidden"><span class="repo-fill" style="--i:${i};display:block;height:100%;border-radius:999px;background:${bug ? "var(--red)" : "var(--border-strong)"};width:${Math.round((r.count / max) * 100)}%"></span></span>
         <span style="font-family:var(--label);font-size:12px;font-weight:600;text-align:right;color:${bug ? "var(--red)" : "var(--fg)"}">${r.count}</span>
@@ -1245,19 +1245,19 @@ export function repoView(props: RepoProps): string {
       ? `<span id="repo-sample-variant-l" style="font-size:12px;color:var(--fg-40)">Variant</span><span style="min-width:170px">${dropdown(sampleVariantDropdown(p.scenario), dd)}</span>` : ""}</span>`
     : "";
   const banner = p.sample
-    ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:var(--fg-55)">${info}
+    ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:var(--fg-55)">${info}
         <span><strong style="font-weight:600;color:var(--fg)">Sample data</strong> — every section shown with placeholder values, not this repo's.</span>
         ${sampleSwitch}
         <button data-act="repoSampleOff" class="repo-textbtn" style="margin-left:auto;font-size:13px;font-weight:500;color:var(--accent);padding:0;white-space:nowrap">Back to live data</button>
       </div>`
     : p.repo.data?.degraded
-      ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:9px;margin-bottom:16px;font-size:13px;color:var(--fg-55)">${info}Some reads failed, so this view may be incomplete.</div>`
+      ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:13px;color:var(--fg-55)">${info}Some reads failed, so this view may be incomplete.</div>`
       : "";
   const nc = uncaptured(p);
   // The footer is also where "Preview with sample data" lives, so it shows whenever ANY section of the tab
   // has nothing yet — with the sentence about the dashed boxes only when there is one.
   const footer = !p.sample && (nc.drawn || nc.quiet.length)
-    ? `<div class="cnpy-rise" style="--i:6;display:flex;align-items:center;gap:9px;margin-top:14px;font-size:12px;color:var(--fg-40)">${info}
+    ? `<div class="cnpy-rise" style="--i:6;display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:var(--fg-40)">${info}
         <span>${nc.drawn
           ? `Sections marked <span style="color:var(--fg-55)">not connected</span> have had nothing captured yet — each says what it is waiting on.`
           : `<span data-nc-quiet="${attr(nc.quiet.join(" "))}">Hosting has nothing to read yet: it says above where to set it up.</span>`}</span>
@@ -1272,7 +1272,7 @@ export function repoView(props: RepoProps): string {
     // real headings and their content drawn empty (`sec` in the `blank` phase). The full picture is
     // one click away: Preview with sample data. An admin is also offered the way to connect one.
     const sampleBtn = `<button type="button" data-act="repoSampleOn" class="cnpy-empty-act">Preview with sample data</button>`;
-    const connectBtn = `<button type="button" data-act="orgGo" data-arg="repos" class="cnpy-accentbtn" style="height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:13px;font-weight:600;white-space:nowrap">Open Org settings &rsaquo; Repositories</button>`;
+    const connectBtn = `<button type="button" data-act="orgGo" data-arg="repos" class="cnpy-accentbtn" style="height:30px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:13px;font-weight:600;white-space:nowrap">Open Org settings &rsaquo; Repositories</button>`;
     return `<div class="repo-frame" style="${FRAME}" data-screen-label="${SCREEN_LABEL[p.tab]}" data-repo-empty>
       ${repoTabBar(p.tab, summary)}
       <div${tabPanelAttrs("repo-tab", p.tab)} style="padding-top:20px">

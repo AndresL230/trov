@@ -149,7 +149,7 @@ export function groupIntegrations(all: IntegrationDTO[]): IntegrationGroup[] {
 
 const OK_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5"></path></svg>`;
 const FAIL_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
-const box = (tone: string) => `margin-top:10px;border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:9px 11px;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--fg-70)`;
+const box = (tone: string) => `margin-top:10px;border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--fg-70)`;
 
 const WAIT_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>`;
 /** A test's answer. A webhook secret has nothing to call: its "test" reports the last delivery
@@ -313,7 +313,7 @@ function auditRow(ui: OrgUi): string {
   const shown = ui.auditOpen ? rows : rows.slice(0, AUDIT_SHORT);
   const body = note ? note
     : rows.length === 0 ? `<div style="color:var(--fg-40)">Nothing yet. Every secret set, rotated or deleted is recorded here.</div>`
-    : `<ol class="cnpy-org-audit" style="list-style:none;margin:0;padding:0">${shown.map((a) => `<li style="display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border)">
+    : `<ol class="cnpy-org-audit" style="list-style:none;margin:0;padding:0">${shown.map((a) => `<li style="display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)">
         <div style="flex:1 1 260px;min-width:0;color:var(--fg-70);overflow-wrap:anywhere"><strong style="font-weight:600;color:var(--fg)">${esc(a.actor)}</strong> ${esc(auditSentence(a, list))}</div>
         <time datetime="${attr(a.at)}" title="${attr(a.at)}" style="flex:none;font-size:12px;color:var(--fg-40)">${esc(relTime(a.at))}</time>
       </li>`).join("")}</ol>
@@ -478,7 +478,7 @@ export function secretFormModal(i: IntegrationDTO, f: SecretFormState): string {
         <label for="org-secret-value" style="${O_LABEL}">${f.mode === "rotate" ? `New ${word.toLowerCase()}` : word}</label>
         ${canGenerate ? `<button type="button" data-act="orgSecretGenerate" data-field="orgSecretGenerate"${f.saving ? " disabled" : ""} class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:600;color:var(--accent)">${f.generated ? "Generate another" : "Generate"}</button>` : ""}
       </div>
-      ${anchoredField(`<input id="org-secret-value" data-org-secret-input data-act="orgSecretInput" data-field="orgSecretValue" data-enter="orgSecretSave" type="${f.reveal && f.generated ? "text" : "password"}" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${f.saving ? " disabled" : ""}${secretErr ? ' aria-invalid="true"' : ""} aria-describedby="org-secret-h${secretErr ? " org-secret-e" : ""}" placeholder="${canGenerate ? "Paste a value, or generate one" : "Paste it here"}" class="cnpy-input" style="${O_FIELD};margin-top:7px;font-family:var(--code);font-size:13px;${secretErr ? "border-color:var(--red);" : ""}" />`, secretErr ? fieldError("org-secret-e", secretErr) : "")}
+      ${anchoredField(`<input id="org-secret-value" data-org-secret-input data-act="orgSecretInput" data-field="orgSecretValue" data-enter="orgSecretSave" type="${f.reveal && f.generated ? "text" : "password"}" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${f.saving ? " disabled" : ""}${secretErr ? ' aria-invalid="true"' : ""} aria-describedby="org-secret-h${secretErr ? " org-secret-e" : ""}" placeholder="${canGenerate ? "Paste a value, or generate one" : "Paste it here"}" class="cnpy-input" style="${O_FIELD};margin-top:8px;font-family:var(--code);font-size:13px;${secretErr ? "border-color:var(--red);" : ""}" />`, secretErr ? fieldError("org-secret-e", secretErr) : "")}
       <div id="org-secret-h" style="${O_HELP}">${f.mode === "rotate" ? `It replaces the current value${i.hint_last4 ? ` (ends in ${esc(i.hint_last4)})` : ""} the moment you save. ` : ""}Spaces around a pasted value are removed. It is encrypted before it is stored, and Trov only ever shows its last four characters.</div>
       ${generated}
     </div>`;

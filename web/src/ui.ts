@@ -90,7 +90,7 @@ export function asideNote(html: string): string {
 
 /** Selectable filter/view chip. `small` is the compact variant (diff view toggle). */
 export function selectChip(label: string, active: boolean, act: string, arg: string, small = false): string {
-  const pad = small ? "4px 10px" : "5px 11px";
+  const pad = small ? "4px 10px" : "4px 12px";
   const size = small ? "12px" : "13px";
   const style = `padding:${pad};border-radius:7px;font-size:${size};font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${active ? "var(--accent)" : "var(--border)"};color:${active ? "var(--accent)" : "var(--fg-55)"};background:${active ? "var(--accent-soft)" : "transparent"}`;
   return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" style="${style}">${esc(label)}</button>`;
@@ -98,7 +98,7 @@ export function selectChip(label: string, active: boolean, act: string, arg: str
 
 /** Selectable list row (assign kinds, assign targets, person picker). */
 export function pickRow(inner: string, active: boolean, act: string, arg: string, extraStyle = ""): string {
-  const style = `display:flex;align-items:center;gap:9px;padding:7px 11px;border-radius:7px;font-size:13px;font-weight:500;text-align:left;width:100%;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${active ? "var(--accent)" : "var(--border)"};color:${active ? "var(--accent)" : "var(--fg-70)"};background:${active ? "var(--accent-soft)" : "transparent"};${extraStyle}`;
+  const style = `display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;font-size:13px;font-weight:500;text-align:left;width:100%;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${active ? "var(--accent)" : "var(--border)"};color:${active ? "var(--accent)" : "var(--fg-70)"};background:${active ? "var(--accent-soft)" : "transparent"};${extraStyle}`;
   return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" style="${style}">${inner}</button>`;
 }
 
@@ -109,7 +109,7 @@ export function primaryBtn(label: string, enabled: boolean, act: string, arg: st
   const style = on
     ? "background:var(--accent);color:var(--accent-fg);border:1px solid transparent;cursor:pointer"
     : "background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default";
-  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${on ? "cnpy-accentbtn" : ""}"${busy ? ' disabled aria-busy="true"' : ""} style="${style};border-radius:8px;padding:7px 15px;font-size:13px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;${extraStyle}">${esc(label)}</button>`;
+  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${on ? "cnpy-accentbtn" : ""}"${busy ? ' disabled aria-busy="true"' : ""} style="${style};border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;${extraStyle}">${esc(label)}</button>`;
 }
 
 /** Dashed-border empty-state card (Review list + detail). */

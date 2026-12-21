@@ -153,7 +153,7 @@ export function welcomeStepper(steps: readonly WelcomeStep[], current: WelcomeSt
 function sayCard(title: string, body: string, action = "", attrs = ""): string {
   return `<div${surface("padding:18px 20px")}${attrs}>
     <div style="${CARD_T}">${title}</div>
-    <p style="${P};margin-top:5px">${body}</p>
+    <p style="${P};margin-top:4px">${body}</p>
     ${action ? `<div class="cnpy-wel-acts">${action}</div>` : ""}
   </div>`;
 }
@@ -177,7 +177,7 @@ export function githubStep(p: WelcomeProps): string {
     const rows = repos.map((r) => `<li class="cnpy-wel-row" data-welcome-repo="${attr(r.repo_full_name)}">${OK_RING}<span style="flex:1 1 200px;min-width:0;font-family:var(--code);font-size:13px;color:var(--fg);overflow-wrap:anywhere">${esc(r.repo_full_name)}</span>${r.is_primary ? `<span style="font-size:12px;font-weight:500;color:var(--fg-55);flex:none">Primary</span>` : ""}</li>`).join("");
     return `${notice}<div${surface("padding:18px 20px")} data-welcome-github="tracked">
       <div style="${CARD_T}">${repos.length === 1 ? "Your repository is connected" : `${repos.length} repositories are connected`}</div>
-      <p style="${P};margin-top:5px">Trov reads ${repos.length === 1 ? "its" : "the primary one's"} pull requests, issues, checks and deployments${inst ? ` ${appLeadPhrase(inst)}` : ""}.</p>
+      <p style="${P};margin-top:4px">Trov reads ${repos.length === 1 ? "its" : "the primary one's"} pull requests, issues, checks and deployments${inst ? ` ${appLeadPhrase(inst)}` : ""}.</p>
       <ul class="cnpy-wel-list">${rows}</ul>
       <div class="cnpy-wel-quiet">${goLink("Track another, or manage them in Org settings", "orgGo", "repos")}</div>
     </div>`;
@@ -326,7 +326,7 @@ export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeSt
     return `<li class="cnpy-wel-row" data-welcome-recap="${s}" data-state="${st}">${icon}<span style="flex:1 1 200px;min-width:0;font-size:13px;color:${st === "done" ? "var(--fg)" : "var(--fg-70)"}">${RECAP[s][st]}</span>${st === "todo" ? quietBtn("Do it now", "welcomeGo", { arg: s, field: `welcomeRecap:${s}`, label: `${STEP_LABEL[s]}: do it now` }) : ""}</li>`;
   }).join("");
   return `<div${surface("padding:6px 20px")} data-welcome-recaps><ul class="cnpy-wel-list is-flush">${recap}</ul></div>
-    <h2 style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin:24px 0 9px">Your first session</h2>
+    <h2 style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin:24px 0 8px">Your first session</h2>
     ${firstSession()}
     <div class="cnpy-wel-acts" style="margin-top:14px;align-items:baseline">
       <span style="${O_HELP};flex:1 1 260px;min-width:0">Home is where Trov opens: what needs you, your repositories, sprints and tickets, and how the team is doing. The Guide explains the rest: review, every screen, troubleshooting.</span>
@@ -353,7 +353,7 @@ function stepCopy(step: WelcomeStep, org: MyOrg, admin: boolean, states: Record<
 
 /** The guided setup, as a full page (no sidebar: there is nothing to navigate to yet). */
 export function welcomeView(p: WelcomeProps): string {
-  const brand = `<div style="display:flex;align-items:center;gap:9px;min-width:0">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span></div>`;
+  const brand = `<div style="display:flex;align-items:center;gap:8px;min-width:0">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span></div>`;
   if (!p.org) {
     // The org in the address bar is not (yet) known to be this person's: nothing is derived for it.
     return `<div class="cnpy-orgs cnpy-org cnpy-wel" data-morph="welcome" data-screen-label="Guided setup" data-welcome="loading">${p.backdrop ?? ""}<div class="cnpy-orgs-col cnpy-wel-col"><div${surface("overflow:hidden", { cls: "cnpy-orgs-card" })}>

@@ -54,7 +54,7 @@ export function repoShape(key: RepoMarkKey, size = 9): string {
 
 export const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 export const TOP = "border-top:1px solid var(--border)";
-const SHA = "font-family:var(--label);font-size:13px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 5px;line-height:18px;white-space:nowrap";
+const SHA = "font-family:var(--label);font-size:13px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 4px;line-height:18px;white-space:nowrap";
 
 /** A commit as the design's chip; nothing for an unknown sha (never guessed). */
 export const shaChip = (sha: string | null): string => (sha ? `<span style="${SHA}">${esc(short(sha))}</span>` : "");
@@ -126,17 +126,17 @@ export function commitGroups(groups: readonly FactsCommitGroup[], x: OverviewCtx
       : "";
     const meta = [people, when, unknown].filter(Boolean).join(" · ");
     return `<div class="repo-cgroup">
-      <div style="display:flex;align-items:center;gap:9px;padding:10px 22px;${TOP};background:color-mix(in srgb,var(--fg) 2%,transparent)">
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 22px;${TOP};background:color-mix(in srgb,var(--fg) 2%,transparent)">
         <span style="font-family:var(--label);font-size:12px;font-weight:600;color:${g.kind === "pr" ? "var(--accent)" : "var(--fg-55)"};flex:none">${esc(tag)}</span>
         <span style="font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.title)}</span>
         ${meta ? `<span style="font-size:12px;color:var(--fg-40);flex:none;margin-left:auto;white-space:nowrap">${meta}</span>` : ""}
       </div>
-      ${g.commits.map((c) => `<div class="repo-commit" style="display:grid;grid-template-columns:84px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:7px 22px 7px 30px;${TOP}">
+      ${g.commits.map((c) => `<div class="repo-commit" style="display:grid;grid-template-columns:84px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:8px 22px 8px 30px;${TOP}">
         <span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">${esc(short(c.sha))}</span>
         <span style="font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.msg)}</span>
         <span style="font-size:11px;color:var(--fg-40);text-align:right">${esc(ago(c.at, x.now))}</span>
       </div>`).join("")}
-      ${g.more > 0 && g.commits.length > 0 ? `<div style="padding:7px 22px 7px 30px;${TOP};font-size:12px;color:var(--fg-40)">and ${plural(g.more, "more commit")}</div>` : ""}
+      ${g.more > 0 && g.commits.length > 0 ? `<div style="padding:8px 22px 8px 30px;${TOP};font-size:12px;color:var(--fg-40)">and ${plural(g.more, "more commit")}</div>` : ""}
     </div>`;
   }).join("");
 }
@@ -146,7 +146,7 @@ const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 
 export const LABEL_SM = LABEL.replace("10.5px", "10px");
 /** A sha, in the design's code chip. */
-export const CODE = "font-family:var(--label);font-size:13px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 5px;line-height:18px";
+export const CODE = "font-family:var(--label);font-size:13px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 4px;line-height:18px";
 
 /** A commit as its chip — or, when no provider value and no single GitHub signal named one, says so. */
 /** An age in words: "12 minutes", "3 hours", "1 day", "9 days" (the release block's and the sentences'). */

@@ -151,7 +151,7 @@ function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
   const link = ([arg, label]: readonly [string, string]) => `<button data-act="siteJump" data-arg="${arg}" class="site-navlink">${label}</button>`;
   return `<nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
     <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
-      <button data-act="siteJump" data-arg="top" class="site-nav-home" style="display:flex;align-items:center;gap:9px;padding:0;color:var(--fg)">
+      <button data-act="siteJump" data-arg="top" class="site-nav-home" style="display:flex;align-items:center;gap:8px;padding:0;color:var(--fg)">
         ${mark(20)}
         <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
       </button>
@@ -163,11 +163,11 @@ function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
         <a href="${TROV_REPO}" target="_blank" rel="noopener" title="GitHub" aria-label="Trov's source on GitHub" class="site-iconbtn site-nav-x">${GH_MARK(17)}</a>
         <button data-act="cycleTheme" title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn site-nav-x" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
         ${signedIn
-          ? `<button data-act="siteBack" class="cnpy-accentbtn site-nav-cta" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Back to the app</button>`
+          ? `<button data-act="siteBack" class="cnpy-accentbtn site-nav-cta" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Back to the app</button>`
           // Two ways in, said apart: a quiet Sign in for someone with an account, and the page's one accent
           // button for someone without (Get started, the hero's label), which opens the dialog on its plan choice.
           : `<button data-act="openSignIn" data-field="navSignIn" class="site-nav-signin site-nav-x" style="border-radius:8px">Sign in</button>
-        <button data-act="openSignIn" data-arg="signup" data-field="navStart" class="cnpy-accentbtn site-nav-cta" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Get started</button>`}
+        <button data-act="openSignIn" data-arg="signup" data-field="navStart" class="cnpy-accentbtn site-nav-cta" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Get started</button>`}
         <button type="button" data-act="openSiteMenu" data-field="siteMenuBtn" aria-haspopup="dialog" aria-expanded="${menuOpen}" aria-controls="site-menu" aria-label="Menu" class="site-iconbtn site-menubtn" style="border:1px solid var(--border)">${MENU}</button>
       </div>
     </div>
@@ -428,7 +428,7 @@ function hero(signedIn: boolean): string {
       <div class="site-hero-win" style="display:flex;height:680px;overflow:hidden" aria-hidden="true" inert>
         <div class="site-hide-sm site-hero-side">${heroSidebar()}</div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:center;padding:13px 22px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600">Home</div>
+          <div style="display:flex;align-items:center;padding:12px 22px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600">Home</div>
           <div class="site-hm-view">${heroHome()}</div>
         </div>
       </div>
@@ -471,7 +471,7 @@ function loop(): string {
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--fg-55)"><span>${meta}</span>${state}</div>
     </div>`;
   const orient = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
-      <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>${search}</div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>${search}</div>
       ${hit("Rate limiting on the public API", "Doc · Engineering / API", "", true, searchEnd + 200)}
       ${hit("Retry budget for webhook callers", "Decision · ADR-0012", authorityMark("staged_pending", 11), false, searchEnd + 360)}
     </div>`;
@@ -482,7 +482,7 @@ function loop(): string {
   const tline = (text: string, color: string, start: number) => `<div class="site-st" style="color:${color};${at(start)}">${text}</div>`;
   const tdot = `<span style="width:8px;height:8px;border-radius:50%;background:rgba(237,233,226,0.25)"></span>`;
   const work = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--term);color:var(--term-fg)">
-      <div style="display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid rgba(237,233,226,0.11)">
+      <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(237,233,226,0.11)">
         ${tdot}${tdot}${tdot}
         <span style="margin-left:6px;font-family:var(--label);font-size:11px;color:rgba(237,233,226,0.5)">claude</span>
       </div>
@@ -499,8 +499,8 @@ function loop(): string {
   const [rec, recEnd] = typed("> record this session", b + 550, 34);
   const done = (text: string, start: number) => `<div style="display:flex;align-items:center;gap:8px">${check(12, start)}<span class="site-st st-l" style="${at(start + 80)}">${text}</span></div>`;
   const record = `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
-      <div style="padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)">${rec}</div>
-      <div style="padding:11px 12px;display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--fg-70)">
+      <div style="padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:12px;color:var(--fg-55)">${rec}</div>
+      <div style="padding:12px 12px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--fg-70)">
         ${done("2 feed entries posted", recEnd + 250)}${done("3 docs: 1 staged, 2 unchanged", recEnd + 500)}${done("1 decision drafted", recEnd + 750)}
       </div>
     </div>`;
@@ -530,8 +530,8 @@ function authority(): string {
         </div>
         <div class="site-st" style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg-55);${at(340)}">Waiting for a verdict since Tuesday.</div>
         <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
-          <span class="site-st" style="border:1px solid var(--border-strong);color:var(--fg-70);font-size:14px;font-weight:600;padding:11px 26px;border-radius:10px;${at(450)}">Reject</span>
-          <span class="site-st site-ring" style="background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;padding:11px 30px;border-radius:10px;${at(560)}--ring:1100ms">Promote</span>
+          <span class="site-st" style="border:1px solid var(--border-strong);color:var(--fg-70);font-size:14px;font-weight:600;padding:12px 26px;border-radius:10px;${at(450)}">Reject</span>
+          <span class="site-st site-ring" style="background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;padding:12px 30px;border-radius:10px;${at(560)}--ring:1100ms">Promote</span>
         </div>
       </div>
     </div>
@@ -617,40 +617,40 @@ function tourItems(): TourItem[] {
         </div>
       </div>`;
 
-  const ref = (kind: string, id: string, i: number) => `<span class="site-st st-pop" style="border:1px solid var(--border);border-radius:5px;padding:2px 7px;${at(S + 450 + i * 90)}"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
+  const ref = (kind: string, id: string, i: number) => `<span class="site-st st-pop" style="border:1px solid var(--border);border-radius:5px;padding:2px 8px;${at(S + 450 + i * 90)}"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
   const feed = `
       <div class="site-st" style="border:1px solid var(--border);border-radius:10px;padding:14px 16px;${at(S)}">
-        <div style="display:flex;gap:11px">
+        <div style="display:flex;gap:12px">
           ${initials("LP")}
           <div style="min-width:0">
             <div style="font-size:13px;font-weight:600">Rate limiting shipped on the public API</div>
             <div style="margin-top:3px;font-size:12px;line-height:1.55;color:var(--fg-70)">Token bucket per org, 429s carry Retry-After. Follows ADR-0012.</div>
-            <div style="margin-top:7px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">Leo Park${AGENT_TAG}· 1d ago</div>
-            <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;font-family:var(--label);font-size:11px">
+            <div style="margin-top:8px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">Leo Park${AGENT_TAG}· 1d ago</div>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;font-family:var(--label);font-size:11px">
               ${ref("PR", "#142", 0)}${ref("commit", "3f2a9c1", 1)}${ref("issue", "#128", 2)}
             </div>
           </div>
         </div>
       </div>
       <div class="site-st" style="border:1px solid var(--border);border-radius:10px;padding:14px 16px;${at(S + 160)}">
-        <div style="display:flex;gap:11px">
+        <div style="display:flex;gap:12px">
           ${initials("SO")}
           <div style="min-width:0">
             <div style="font-size:13px;font-weight:600">Tickets move freely on the board</div>
             <div style="margin-top:3px;font-size:12px;line-height:1.55;color:var(--fg-70)">Drag a ticket to any column. The order you leave it in is saved for everyone.</div>
-            <div style="margin-top:7px;font-size:11px;color:var(--fg-55)">Sam Ortiz · 3d ago</div>
+            <div style="margin-top:8px;font-size:11px;color:var(--fg-55)">Sam Ortiz · 3d ago</div>
           </div>
         </div>
       </div>`;
 
   const prio = (p: "High" | "Low") => `<span style="font-weight:${p === "High" ? "600;color:var(--fg)" : "500"}">${p}</span>`;
   const nobody = `<span style="width:18px;height:18px;border-radius:50%;border:1px dashed var(--border-strong);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--fg-40);flex:none">–</span>`;
-  const card = (i: number, title: string, meta: string, who: string) => `<div class="site-st st-pop" style="border:1px solid var(--border);border-radius:8px;padding:8px 9px;background:var(--bg);${at(S + 250 + i * 110)}">
+  const card = (i: number, title: string, meta: string, who: string) => `<div class="site-st st-pop" style="border:1px solid var(--border);border-radius:8px;padding:8px 8px;background:var(--bg);${at(S + 250 + i * 110)}">
       <div style="font-size:11px;font-weight:600;line-height:1.35">${title}</div>
-      <div style="margin-top:7px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--fg-40)">${meta}<span style="margin-left:auto;display:flex">${who}</span></div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40)">${meta}<span style="margin-left:auto;display:flex">${who}</span></div>
     </div>`;
   // `hide`: the column a tablet drops ("sm", under 900px) and the one a phone drops as well ("ph", under 640px).
-  const column = (name: string, color: string, cards: string[], hide: "" | "sm" | "ph" = "") => `<div${hide ? ` class="site-hide-${hide}"` : ""} style="min-width:0;display:flex;flex-direction:column;gap:7px">
+  const column = (name: string, color: string, cards: string[], hide: "" | "sm" | "ph" = "") => `<div${hide ? ` class="site-hide-${hide}"` : ""} style="min-width:0;display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border);font-family:var(--label);font-size:11px;font-weight:500;color:var(--${color})">${name}<span style="margin-left:auto;color:var(--fg-40)">${cards.length}</span></div>
       ${cards.join("")}
     </div>`;
@@ -690,9 +690,9 @@ function tourItems(): TourItem[] {
         </div>
       </div>`;
 
-  const tileHead = (title: string, sub: string) => `<div style="padding:11px 13px 9px"><div style="font-size:12px;font-weight:600">${title}</div><div style="margin-top:2px;font-size:11px;color:var(--fg-55)">${sub}</div></div>`;
-  const tRow = (i: number, title: string, meta: string) => `<div class="site-st st-l" style="padding:8px 13px;border-top:1px solid var(--border);${at(S + 200 + i * 120)}"><div style="font-size:11px;font-weight:600;line-height:1.35">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${meta}</div></div>`;
-  const rRow = (i: number, title: string, kind: string, btn: string) => `<div class="site-st st-l" style="display:flex;align-items:center;gap:8px;padding:8px 13px;border-top:1px solid var(--border);${at(S + 320 + i * 120)}"><div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${kind}</div></div><span style="flex:none;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:600;padding:3px 8px;border-radius:5px">${btn}</span></div>`;
+  const tileHead = (title: string, sub: string) => `<div style="padding:12px 12px 8px"><div style="font-size:12px;font-weight:600">${title}</div><div style="margin-top:2px;font-size:11px;color:var(--fg-55)">${sub}</div></div>`;
+  const tRow = (i: number, title: string, meta: string) => `<div class="site-st st-l" style="padding:8px 12px;border-top:1px solid var(--border);${at(S + 200 + i * 120)}"><div style="font-size:11px;font-weight:600;line-height:1.35">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${meta}</div></div>`;
+  const rRow = (i: number, title: string, kind: string, btn: string) => `<div class="site-st st-l" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);${at(S + 320 + i * 120)}"><div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;font-size:11px;color:var(--fg-55)">${kind}</div></div><span style="flex:none;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:600;padding:3px 8px;border-radius:5px">${btn}</span></div>`;
   const tileBox = "min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg)";
   const mywork = `
       <div class="site-st" style="font-size:16px;font-weight:600;letter-spacing:-0.015em;${at(S)}">Good morning, Maya</div>
@@ -712,16 +712,16 @@ function tourItems(): TourItem[] {
 
   const hsec = (label: string, items: string[], start: number) => `<div style="margin-top:12px">
         <div style="font-family:var(--label);font-size:11px;font-weight:500;color:var(--fg-40)">${label}</div>
-        ${items.map((t, i) => `<div class="site-st st-l" style="margin-top:5px;display:flex;gap:8px;font-size:12px;line-height:1.5;color:var(--fg-70);${at(start + i * 90)}"><span style="color:var(--fg-40)">·</span>${t}</div>`).join("")}
+        ${items.map((t, i) => `<div class="site-st st-l" style="margin-top:4px;display:flex;gap:8px;font-size:12px;line-height:1.5;color:var(--fg-70);${at(start + i * 90)}"><span style="color:var(--fg-40)">·</span>${t}</div>`).join("")}
       </div>`;
   const handoffs = `
-      <div style="display:flex;align-items:center;gap:9px;padding:12px 16px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)">
         <span style="font-family:var(--label);font-size:11px;color:var(--fg-40)">#17</span>
         <span style="font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Retry-After is wired, the tests aren't</span>
         <span class="site-swap" style="margin-left:auto;${at(S + 1500)}">${handoffMark("pending", 11)}${handoffMark("claimed", 11)}</span>
       </div>
       <div style="padding:12px 16px 16px">
-        <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">${initials("LP", 20, "8px")}Leo Park → Maya Chen<span style="font-family:var(--label);font-size:11px;color:var(--fg-40);margin-left:auto">feat/retry-after</span></div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--fg-55);flex-wrap:wrap">${initials("LP", 20, "8px")}Leo Park → Maya Chen<span style="font-family:var(--label);font-size:11px;color:var(--fg-40);margin-left:auto">feat/retry-after</span></div>
         ${hsec("Done", ["429s carry Retry-After from the bucket's reset time"], S + 150)}
         ${hsec("Next", ["Add limiter tests for the reset edge", "Note the header in the API doc"], S + 330)}
         <div class="site-st" style="margin-top:14px;border-radius:8px;background:var(--term);color:var(--term-fg);padding:10px 12px;font-family:var(--code);font-size:11px;line-height:1.75;${at(S + 800)}">
@@ -734,15 +734,15 @@ function tourItems(): TourItem[] {
   // Relay › Links: the arc diagram, still, over the open link between two of Maya's own sessions (landing-mocks.ts
   // draws both, from links.ts `linksHero` and `linkCard`). The dots never move; the copy reveals as the row does.
   const links = `
-      <div style="display:flex;align-items:center;gap:6px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600"><span style="color:var(--fg-40);font-weight:500">Relay ›</span> Links</div>
+      <div style="display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600"><span style="color:var(--fg-40);font-weight:500">Relay ›</span> Links</div>
       <div class="site-st" style="padding:8px 22px 0;${at(S + 100)}">${linksDiagram()}</div>
       <div class="site-st" style="padding:4px 16px 16px;${at(S + 450)}">${linkCardMock(LINK_CARDS[0])}</div>`;
 
   const kindTag = (k: string) => `<span style="font-size:11px;color:var(--fg-55)">${artifactKindLabel(k)}</span>`;
-  const bars = (ws: number[]) => ws.map((w) => `<span style="display:block;height:5px;width:${w}%;border-radius:3px;background:var(--border-strong);margin-top:5px"></span>`).join("");
+  const bars = (ws: number[]) => ws.map((w) => `<span style="display:block;height:5px;width:${w}%;border-radius:3px;background:var(--border-strong);margin-top:4px"></span>`).join("");
   const artCard = (i: number, preview: string, title: string, kind: string, badge: string) => `<div class="site-st st-pop" style="border:1px solid var(--border);border-radius:9px;overflow:hidden;${at(S + 150 + i * 110)}">
       <div style="height:62px;padding:10px 12px;background:var(--hover)">${preview}</div>
-      <div style="padding:9px 12px 11px">
+      <div style="padding:8px 12px 12px">
         <div style="font-size:12px;font-weight:600;line-height:1.35">${title}</div>
         <div style="margin-top:6px;display:flex;align-items:center;gap:6px">${kindTag(kind)}<span style="margin-left:auto">${badge}</span></div>
       </div>

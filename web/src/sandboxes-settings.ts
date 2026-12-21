@@ -77,7 +77,7 @@ function profileRow(p: SandboxProfileView, props: SandboxSettingsProps): string 
   ].filter(Boolean).join(" · ");
   const by = props.person(p.boots[0]?.by ?? "")?.name ?? p.boots[0]?.by;
   return `<li style="display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding:14px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px">
-    <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:5px">
+    <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:4px">
       <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px"><span style="font-size:14px;font-weight:600;letter-spacing:-0.005em">${esc(p.name)}</span><code style="font-family:var(--code);font-size:12px;color:var(--fg-40)">profile: "${esc(p.key)}"</code></div>
       ${p.description ? `<span style="font-size:13px;line-height:1.5;color:var(--fg-55)">${esc(p.description)}</span>` : ""}
       <span style="font-size:12px;color:var(--fg-40)">${facts}</span>
@@ -119,7 +119,7 @@ function rulesCards(page: SandboxSettingsPage, props: SandboxSettingsProps): str
     </section>
     <section aria-labelledby="sbx-def-h"${surface(CARD)}>
       <h3 id="sbx-def-h" style="${H3}">Without a profile</h3>
-      <dl style="margin:0;display:grid;grid-template-columns:90px minmax(0,1fr);gap:9px 12px;font-size:13px;line-height:1.45">
+      <dl style="margin:0;display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px 12px;font-size:13px;line-height:1.45">
         <dt style="color:var(--fg-40)">Machine</dt><dd style="margin:0;color:var(--fg-70)">The runner's default size</dd>
         <dt style="color:var(--fg-40)">Image</dt><dd style="margin:0;color:var(--fg-70)">Debian with Python and Node</dd>
         <dt style="color:var(--fg-40)">Auto-stop</dt><dd style="margin:0;color:var(--fg-70)">After 60 idle minutes</dd>
@@ -157,7 +157,7 @@ export function sandboxSettingsTab(props: SandboxSettingsProps): string {
   return `${lead}
     ${orgHead("Profiles", "what an agent asks for by key", page.profiles.length)}
     ${list}
-    <p style="${SMALL};margin-top:9px">An agent with no profile gets a plain machine and sets it up itself. <span style="font-family:var(--code)">sandbox_list_profiles</span> shows agents each profile's key, repository, steps and the names of its variables, never their values.</p>
+    <p style="${SMALL};margin-top:8px">An agent with no profile gets a plain machine and sets it up itself. <span style="font-family:var(--code)">sandbox_list_profiles</span> shows agents each profile's key, repository, steps and the names of its variables, never their values.</p>
     <div style="margin-top:30px">${orgHead("Rules", admin ? "" : "Only admins and owners change these")}</div>
     ${rulesCards(page, props)}`;
 }
@@ -172,7 +172,7 @@ const removeBtn = (act: string, arg: string, label: string, disabled: boolean) =
   `<button type="button" data-act="${attr(act)}" data-arg="${attr(arg)}" aria-label="${attr(label)}"${disabled ? " disabled" : ""} class="cnpy-iconbtn" style="flex:none;width:32px;height:34px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">${X_ICON}</button>`;
 const section = (id: string, title: string, body: string, aside = "") =>
   `<section aria-labelledby="${attr(id)}">
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="${attr(id)}" style="${O_HEAD};margin:0">${esc(title)}</h2>${aside ? `<span style="font-size:12px;color:var(--fg-40)">${esc(aside)}</span>` : ""}</div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px"><h2 id="${attr(id)}" style="${O_HEAD};margin:0">${esc(title)}</h2>${aside ? `<span style="font-size:12px;color:var(--fg-40)">${esc(aside)}</span>` : ""}</div>
     <div${surface(`${CARD};gap:16px`)}>${body}</div>
   </section>`;
 
@@ -214,7 +214,7 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     </div>
     <div class="cnpy-org-field">
       ${LABEL("sbx-p-desc", "What it's for")}
-      <textarea id="sbx-p-desc" data-act="sbxProfileField" data-arg="description" data-field="sbx-p-desc" rows="2" maxlength="500"${ro ? " disabled" : ""} class="cnpy-input" style="${O_FIELD};height:auto;margin-top:7px;padding:9px 11px;line-height:1.5;resize:vertical">${esc(d.description)}</textarea>
+      <textarea id="sbx-p-desc" data-act="sbxProfileField" data-arg="description" data-field="sbx-p-desc" rows="2" maxlength="500"${ro ? " disabled" : ""} class="cnpy-input" style="${O_FIELD};height:auto;margin-top:8px;padding:8px 12px;line-height:1.5;resize:vertical">${esc(d.description)}</textarea>
       <div style="${O_HELP}">Agents read this to pick a profile, so say what it's good for.</div>
     </div>`;
 
@@ -222,14 +222,14 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
   const source = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 18px">
       <div class="cnpy-org-field">
         <span id="sbx-repo-l" style="${O_LABEL}">Repository</span>
-        <div style="margin-top:7px">${dropdown(repoDropdown(d, repos, ro), props.dd)}</div>
+        <div style="margin-top:8px">${dropdown(repoDropdown(d, repos, ro), props.dd)}</div>
         <div style="${O_HELP}">${repos.length ? `One of the ${plural(repos.length, "repository", "repositories")} connected in Repositories. A private one is cloned with the GitHub App.` : "No repository is connected yet: connect one in Repositories."}</div>
       </div>
       ${textField({ id: "sbx-p-branch", label: "Branch", act: "sbxProfileField", arg: "branch", value: d.branch, field: "sbx-p-branch", placeholder: "main", disabled: ro || !d.repo, help: "An agent can ask for another branch." })}
     </div>
     <div class="cnpy-org-field">
       <span style="${O_LABEL}">Size</span>
-      <div style="margin-top:7px">${segmented({
+      <div style="margin-top:8px">${segmented({
         id: "sbx-size", ariaLabel: "Size", act: "sbxProfileSize", value: d.size, size: "sm", inertOn: true,
         options: (Object.keys(SIZE_WORDS) as SandboxSize[]).map((k) => ({ value: k, label: SIZE_WORDS[k].label, locked: ro })),
       })}</div>
@@ -237,7 +237,7 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     </div>
     <div class="cnpy-org-field" style="max-width:460px">
       ${LABEL("sbx-p-image", "Image")}
-      <div style="margin-top:7px">${input({ id: "sbx-p-image", act: "sbxProfileField", arg: "image", value: d.image, mono: true, disabled: ro, placeholder: "Debian with Python and Node" })}</div>
+      <div style="margin-top:8px">${input({ id: "sbx-p-image", act: "sbxProfileField", arg: "image", value: d.image, mono: true, disabled: ro, placeholder: "Debian with Python and Node" })}</div>
       <div style="${O_HELP}">Empty uses the size above. A Daytona snapshot with your dependencies baked in boots faster, and sets its own size.</div>
     </div>`;
 
@@ -248,13 +248,13 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     </li>`).join("");
   const boot = `<div class="cnpy-org-field">
       <span style="${O_LABEL}">Setup steps</span>
-      <ol style="list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">${steps}</ol>
+      <ol style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">${steps}</ol>
       ${admin ? `<div style="margin:8px 0 0 26px">${quietBtn("Add a step", "sbxStepAdd", { disabled: ro || d.setup.length >= 20 })}</div>` : ""}
       <div style="${O_HELP}">They run in the repository's folder, in order. If one fails, the boot stops there, the sandbox stays up, and the agent gets that step's output.</div>
     </div>
     <div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(110px,1fr);gap:16px 18px">
-      <div class="cnpy-org-field">${LABEL("sbx-p-start", "Start")}<div style="margin-top:7px">${input({ id: "sbx-p-start", act: "sbxProfileField", arg: "start_cmd", value: d.start_cmd, mono: true, disabled: ro, placeholder: "npm run dev -- --host 0.0.0.0" })}</div><div style="${O_HELP}">Left running in the background. Empty for a machine that only runs commands.</div></div>
-      <div class="cnpy-org-field">${LABEL("sbx-p-port", "Port")}<div style="margin-top:7px">${input({ id: "sbx-p-port", act: "sbxProfileField", arg: "port", value: d.port, mono: true, numeric: true, disabled: ro, placeholder: "8000" })}</div><div style="${O_HELP}">Ready when it answers.</div></div>
+      <div class="cnpy-org-field">${LABEL("sbx-p-start", "Start")}<div style="margin-top:8px">${input({ id: "sbx-p-start", act: "sbxProfileField", arg: "start_cmd", value: d.start_cmd, mono: true, disabled: ro, placeholder: "npm run dev -- --host 0.0.0.0" })}</div><div style="${O_HELP}">Left running in the background. Empty for a machine that only runs commands.</div></div>
+      <div class="cnpy-org-field">${LABEL("sbx-p-port", "Port")}<div style="margin-top:8px">${input({ id: "sbx-p-port", act: "sbxProfileField", arg: "port", value: d.port, mono: true, numeric: true, disabled: ro, placeholder: "8000" })}</div><div style="${O_HELP}">Ready when it answers.</div></div>
     </div>`;
 
   const envRows = d.env.map((e, i) => `<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) ${admin ? "32px" : ""};gap:8px">
@@ -267,13 +267,13 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     <p style="${SMALL}">Plain values: everyone in the organization can read them here. No keys or passwords: secrets are coming next.</p>`;
 
   const lifetime = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 18px">
-      <div class="cnpy-org-field">${LABEL("sbx-p-stop", "Stop when idle for")}<div style="display:flex;align-items:center;gap:8px;margin-top:7px">${input({ id: "sbx-p-stop", act: "sbxProfileField", arg: "auto_stop", value: d.auto_stop, numeric: true, disabled: ro, width: "80px" })}<span style="font-size:13px;color:var(--fg-55)">minutes</span></div><div style="${O_HELP}">0 never stops it. Opening a preview isn't activity; an agent's tool call is.</div></div>
-      <div class="cnpy-org-field">${LABEL("sbx-p-del", "Delete after stopped for")}<div style="display:flex;align-items:center;gap:8px;margin-top:7px">${input({ id: "sbx-p-del", act: "sbxProfileField", arg: "delete_days", value: d.delete_days, numeric: true, disabled: ro, width: "80px" })}<span style="font-size:13px;color:var(--fg-55)">days</span></div><div style="${O_HELP}">1 to 30. Its disk goes with it; Trov keeps the record under Deleted.</div></div>
+      <div class="cnpy-org-field">${LABEL("sbx-p-stop", "Stop when idle for")}<div style="display:flex;align-items:center;gap:8px;margin-top:8px">${input({ id: "sbx-p-stop", act: "sbxProfileField", arg: "auto_stop", value: d.auto_stop, numeric: true, disabled: ro, width: "80px" })}<span style="font-size:13px;color:var(--fg-55)">minutes</span></div><div style="${O_HELP}">0 never stops it. Opening a preview isn't activity; an agent's tool call is.</div></div>
+      <div class="cnpy-org-field">${LABEL("sbx-p-del", "Delete after stopped for")}<div style="display:flex;align-items:center;gap:8px;margin-top:8px">${input({ id: "sbx-p-del", act: "sbxProfileField", arg: "delete_days", value: d.delete_days, numeric: true, disabled: ro, width: "80px" })}<span style="font-size:13px;color:var(--fg-55)">days</span></div><div style="${O_HELP}">1 to 30. Its disk goes with it; Trov keeps the record under Deleted.</div></div>
     </div>`;
 
   const key = d.key || "key";
   const agentSees = `<section aria-labelledby="sbx-a-h">
-      <h2 id="sbx-a-h" style="${O_HEAD};margin:0 0 9px">What an agent asks</h2>
+      <h2 id="sbx-a-h" style="${O_HEAD};margin:0 0 8px">What an agent asks</h2>
       <div${surface("overflow:hidden")}>
         <div style="padding:12px 14px;border-bottom:1px solid var(--border);font-family:var(--code);font-size:12px;line-height:1.6"><span style="color:var(--accent)">sandbox_create</span><span style="color:var(--fg-55)">({ profile: </span><span style="color:var(--fg)">"${esc(key)}"</span><span style="color:var(--fg-55)"> })</span></div>
         <p style="margin:0;padding:12px 14px;background:var(--bg);font-size:12px;line-height:1.6;color:var(--fg-70)">It gets the sandbox's name and id at once, and <span style="font-family:var(--code)">sandbox_get</span> shows the boot step by step until it reads <span style="font-family:var(--code)">ready</span>. If a step fails, it gets the step and its last lines of output.</p>
@@ -281,7 +281,7 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     </section>`;
   const boots = existing?.boots ?? [];
   const recent = existing ? `<section aria-labelledby="sbx-r-h">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="sbx-r-h" style="${O_HEAD};margin:0">Recent boots</h2><span style="font-size:12px;color:var(--fg-40)">from Trov's own record</span></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px"><h2 id="sbx-r-h" style="${O_HEAD};margin:0">Recent boots</h2><span style="font-size:12px;color:var(--fg-40)">from Trov's own record</span></div>
       ${boots.length ? `<ul${surface("list-style:none;margin:0;padding:0;overflow:hidden")}>${boots.map((b) => {
         const by = props.person(b.by)?.name ?? b.by;
         const mark = b.boot_state === "failed" ? kindMark("Failed", "bad", 12) : b.boot_state === "booting" || b.boot_state === "pending" ? kindMark("Booting", "waiting", 12) : b.boot_state === "ready" ? kindMark("Ready", "good", 12) : "";

@@ -227,7 +227,7 @@ describe("reviewView — surface cards", () => {
     expect(adr).toMatch(/class="cnpy-surface" style="padding:24px 28px 26px"/);
     expect(adr).not.toContain("border-left:2px solid var(--green)"); // no accent edge on the record
     const stale = reviewDetail(makeItem({ stale: true, staleNote: "Proposed from v6." }), "unified");
-    expect(stale).toMatch(/class="cnpy-surface" style="padding:11px 15px;margin-top:18px/);
+    expect(stale).toMatch(/class="cnpy-surface" style="padding:12px 16px;margin-top:18px/);
     expect(staleBaseWarning("Proposed from v6.")).not.toContain("border-left"); // a warning mark, never a coloured edge
     expect(stale).toContain(">Stale base</span>");
   });

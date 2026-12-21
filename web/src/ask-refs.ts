@@ -62,7 +62,7 @@ export function refStatusIcon(s: RefStatus, size = 12): string {
 /** The status as a mark: its icon and its sentence-case word, the tip on `data-mtip` (marks.ts's idiom). */
 export function refStatusMark(s: RefStatus, size = 13): string {
   const icon = refStatusIcon(s, Math.round(size + 1.5));
-  return `<span data-mtip="${attr(s.tip)}" style="display:inline-flex;align-items:center;gap:${size < 12 ? 5 : 6}px;font-size:${size}px;color:var(--fg-70);white-space:nowrap">${icon}${esc(s.word)}</span>`;
+  return `<span data-mtip="${attr(s.tip)}" style="display:inline-flex;align-items:center;gap:${size < 12 ? 4 : 6}px;font-size:${size}px;color:var(--fg-70);white-space:nowrap">${icon}${esc(s.word)}</span>`;
 }
 
 // ── names ────────────────────────────────────────────────────────────────────
@@ -251,12 +251,12 @@ export function hoverCard(v: RefView, look: RefLook, at: HoverAt): string {
   } else {
     const eyebrow = `${refTypeWord(v)}${v.num != null && (v.type === "ticket" || v.type === "pr" || v.type === "handoff") ? ` #${v.num}` : ""}`;
     body = `<div class="ask-hc-eyebrow">${askIcon(REF_ICON[v.type], 13, "var(--fg-40)")}${esc(eyebrow)}</div>
-      <div class="ask-hc-title" style="margin-top:5px">${esc(v.title)}</div>
+      <div class="ask-hc-title" style="margin-top:4px">${esc(v.title)}</div>
       ${v.status ? `<div style="margin-top:8px">${refStatusMark(v.status, 13)}</div>` : ""}`;
     if (v.type === "ticket") {
       const asg = Array.isArray(e.assignees) ? (e.assignees as unknown[]).filter((x): x is string => typeof x === "string") : [];
       const pr = str(e.priority);
-      body += `<div class="ask-hc-row">${pr ? `<span style="display:inline-flex;align-items:center;gap:5px">${pr === "high" || pr === "normal" || pr === "low" ? priorityIcon(pr, 13, false) : ""}${esc(pr[0].toUpperCase() + pr.slice(1))}</span>` : ""}<span style="display:inline-flex;gap:2px">${asg.map((h) => refAvatar(look, h, 18)).join("")}</span><span style="color:var(--fg-55)">${esc(str(e.sprint) ? `Sprint ${str(e.sprint)}` : "Backlog")}</span></div>
+      body += `<div class="ask-hc-row">${pr ? `<span style="display:inline-flex;align-items:center;gap:4px">${pr === "high" || pr === "normal" || pr === "low" ? priorityIcon(pr, 13, false) : ""}${esc(pr[0].toUpperCase() + pr.slice(1))}</span>` : ""}<span style="display:inline-flex;gap:2px">${asg.map((h) => refAvatar(look, h, 18)).join("")}</span><span style="color:var(--fg-55)">${esc(str(e.sprint) ? `Sprint ${str(e.sprint)}` : "Backlog")}</span></div>
         ${v.updated ? `<div style="margin-top:8px;font-size:12px;color:var(--fg-40)">Updated ${esc(relTime(v.updated))}</div>` : ""}`;
     } else if (v.type === "pr") {
       const author = str(e.author);

@@ -134,7 +134,7 @@ export function needsAttention(t: { assignees: string[]; status: TicketStatus })
 const NEEDS_ATTENTION_CLASS = " cnpy-attn";
 
 const chipStyle = (on: boolean) =>
-  `padding:5px 12px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
+  `padding:4px 12px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
 /** The hover layer's hook for the chip pick idiom (trov.css). The state above
  *  is painted inline, so `is-on` is what tells the hover rule which chips to leave
  *  alone — an unpicked one firms its border, the current pick keeps its accent.
@@ -367,13 +367,13 @@ function tableRow(t: TicketListItem, persons: PersonSummary[]): string {
   const attn = needsAttention(t);
   const asgText = assigneeLabel(t.assignees, persons);
   const asgStyle = t.assignees.length ? "color:var(--fg-70)" : "color:var(--fg-55);font-style:italic";
-  return `<div class="cnpy-trow${attn ? NEEDS_ATTENTION_CLASS : ""} ${HITBOX}" style="display:grid;grid-template-columns:${TABLE_COLS};gap:12px;align-items:center;width:100%;text-align:left;padding:11px 20px;transition:background .12s ease">
-    <div style="display:flex;align-items:center;gap:7px;min-width:0"><span style="min-width:0;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${relationChip(t)}${sourceChip(t)}</div>
+  return `<div class="cnpy-trow${attn ? NEEDS_ATTENTION_CLASS : ""} ${HITBOX}" style="display:grid;grid-template-columns:${TABLE_COLS};gap:12px;align-items:center;width:100%;text-align:left;padding:12px 20px;transition:background .12s ease">
+    <div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="min-width:0;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${relationChip(t)}${sourceChip(t)}</div>
     <div style="display:flex;min-width:0">${personLink(linkable(persons, t.requester), t.requester, 20, nameOf(persons, t.requester), "min-width:0;font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap")}</div>
     <div>${tableCategory(t.category)}</div>
     <div>${priorityMark(t.priority)}</div>
     <div>${ticketStatusMark(t.status)}</div>
-    <div style="display:flex;align-items:center;gap:7px;min-width:0">${avatarStack(t.assignees, persons, 20, true)}<span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${asgStyle}">${esc(asgText)}</span></div>
+    <div style="display:flex;align-items:center;gap:8px;min-width:0">${avatarStack(t.assignees, persons, 20, true)}<span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${asgStyle}">${esc(asgText)}</span></div>
     <div style="font-size:12px;color:var(--fg-40);text-align:right;font-family:var(--label)">${esc(age(t.created_at))}</div>
     ${hitArea("openTicket", String(t.id), `#${t.id} ${t.title}`)}
   </div>`;
@@ -416,10 +416,10 @@ export function queueGroups(tickets: TicketListItem[], sprints: SprintView[]): Q
 /** `n`: the group's count — its rows less any on their way out (a leaving row is counted nowhere). */
 function groupHeader(g: QueueGroup, n = g.rows.length): string {
   const openLink = g.key !== null
-    ? `<button data-act="openSprint" data-arg="${g.key}" title="Open sprint screen" class="cnpy-grouplink" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--fg-55);white-space:nowrap;flex:none;padding:2px 6px">Open sprint →</button>`
+    ? `<button data-act="openSprint" data-arg="${g.key}" title="Open sprint screen" class="cnpy-grouplink" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--fg-55);white-space:nowrap;flex:none;padding:2px 6px">Open sprint →</button>`
     : "";
   const meta = `<span style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40);white-space:nowrap">${esc(g.dates)}${g.active ? `<span style="color:var(--accent)"> · ACTIVE</span>` : ""}</span>`;
-  return `<div class="cnpy-tgrp" style="display:flex;align-items:center;gap:9px;padding:18px 20px 6px">
+  return `<div class="cnpy-tgrp" style="display:flex;align-items:center;gap:8px;padding:18px 20px 6px">
     <span style="width:7px;height:7px;border-radius:50%;flex:none;background:${g.active ? "var(--accent)" : "var(--border-strong)"}"></span>
     <span style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;white-space:nowrap;color:${g.active ? "var(--accent)" : "var(--fg-55)"}">${esc(g.label)}</span>
     ${meta}
@@ -444,10 +444,10 @@ export function queueNarrowed(p: QueueProps): boolean {
 /** One sprint group's header and `n` rows as shapes, on the table's own column template —
  *  ONE builder for the table's loading skeleton and its empty layout. */
 function tableShapes(n: number): string {
-  const row = (i: number) => `<div class="cnpy-trow" style="display:grid;grid-template-columns:${TABLE_COLS};gap:12px;align-items:center;padding:11px 20px">
+  const row = (i: number) => `<div class="cnpy-trow" style="display:grid;grid-template-columns:${TABLE_COLS};gap:12px;align-items:center;padding:12px 20px">
     ${skLine(skW(i), 14, 1.5)}${skLine("70%", 13, 1.6)}${skLine("60%", 13, 1.6)}${skLine("50%", 13, 1.6)}${skLine("64%", 13, 1.6)}${skLine("72%", 13, 1.6)}${skLine("60%", 12, 1.6, "justify-content:flex-end")}
   </div>`;
-  return `<div class="cnpy-tgrp" style="display:flex;align-items:center;gap:9px;padding:18px 20px 6px">${skBox(7, 7)}${skLine(140, 11, 1.5)}</div>${skList(n, row)}`;
+  return `<div class="cnpy-tgrp" style="display:flex;align-items:center;gap:8px;padding:18px 20px 6px">${skBox(7, 7)}${skLine(140, 11, 1.5)}</div>${skList(n, row)}`;
 }
 /** The table while the queue's first read is out. */
 function tableSkeleton(): string {
@@ -498,9 +498,9 @@ function boardCard(t: TicketListItem, persons: PersonSummary[]): string {
   const asg = t.assignees.length
     ? avatarStack(t.assignees, persons, 18, true)
     : `<span style="font-size:12px;color:var(--fg-40);font-style:italic">Unassigned</span>`;
-  return `<div${canMove ? ` data-tdrag="${t.id}" data-status="${t.status}"` : ""} class="cnpy-tcard ${SURFACE} cnpy-card${needsAttention(t) ? NEEDS_ATTENTION_CLASS : ""} ${HITBOX}" style="display:block;width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;cursor:${canMove ? "grab" : "pointer"}">
+  return `<div${canMove ? ` data-tdrag="${t.id}" data-status="${t.status}"` : ""} class="cnpy-tcard ${SURFACE} cnpy-card${needsAttention(t) ? NEEDS_ATTENTION_CLASS : ""} ${HITBOX}" style="display:block;width:100%;text-align:left;padding:12px 12px;margin-bottom:8px;cursor:${canMove ? "grab" : "pointer"}">
     <div style="font-size:14px;font-weight:600;letter-spacing:-0.005em;line-height:1.4;color:var(--fg);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(t.title)}</div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:9px;min-height:18px">
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:8px;min-height:18px">
       <span style="font-size:12px;color:var(--fg-40)">#${t.id}</span>
       ${prio ? `${sep}${prio}` : ""}
       ${sourceMark(t)}
@@ -525,9 +525,9 @@ function sourceMark(t: TicketListItem): string {
 /** `n` board cards as shapes, in the real card's box (a title of one or two lines, then the
  *  #number · assignee row) — ONE builder for a column's loading skeleton and its empty layout. */
 function boardCardShapes(n: number): string {
-  const card = (i: number) => `<div class="${SURFACE}" style="padding:11px 12px;margin-bottom:8px">
+  const card = (i: number) => `<div class="${SURFACE}" style="padding:12px 12px;margin-bottom:8px">
     ${skLines(i % 2 ? [skW(i)] : ["94%", skW(i + 1, ["48%", "62%"])], 14, 1.4)}
-    <div style="display:flex;align-items:center;gap:6px;margin-top:9px;min-height:18px">${skBar(30, 8)}<span style="margin-left:auto;display:flex">${skBox(18, 18)}</span></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;min-height:18px">${skBar(30, 8)}<span style="margin-left:auto;display:flex">${skBox(18, 18)}</span></div>
   </div>`;
   return skList(n, card);
 }
@@ -560,8 +560,8 @@ function boardView(p: QueueProps, rows: TicketListItem[]): string {
       : "";
     // The whole column (down to the grid's floor) is the drop target.
     return `<div data-tdrop="${st}" class="cnpy-tcol" style="min-width:0;display:flex;flex-direction:column;border-radius:12px;padding:0 6px 6px;margin:0 -6px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--border-strong);margin-bottom:10px">
-        <span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--fg);white-space:nowrap">${ticketStatusIcon(st, 14, false)}${esc(TICKET_STATUS_LABEL[st])}</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border-strong);margin-bottom:10px">
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--fg);white-space:nowrap">${ticketStatusIcon(st, 14, false)}${esc(TICKET_STATUS_LABEL[st])}</span>
         <span style="font-size:12px;color:var(--fg-40);white-space:nowrap;flex:none">${p.loading ? "" : cards.length}</span>
       </div>
       <div class="cnpy-stagger">${p.loading ? boardColumnSkeleton(st) : drawn.map((t) => {
@@ -624,10 +624,10 @@ const CARD_MIN_H = "calc(100 * var(--vh) - 210px)";
 
 const FIELD_LABEL = "display:block;font-size:13px;font-weight:500;margin-bottom:8px";
 const TEXT_INPUT =
-  "width:100%;height:40px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none";
+  "width:100%;height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none";
 
 function personChipButton(act: string, arg: string, label: string, on: boolean, avatar: string): string {
-  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${chipClass(on)}" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}">${avatar}${esc(label)}</button>`;
+  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${chipClass(on)}" style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}">${avatar}${esc(label)}</button>`;
 }
 
 export function newTicketView(p: NewTicketProps): string {
@@ -645,7 +645,7 @@ export function newTicketView(p: NewTicketProps): string {
   // with long labels, which crammed the rail and overflowed the card.
   const pickedSprint = p.sprintId === null ? null : p.sprints.find((sp) => sp.id === p.sprintId) ?? null;
   const sprintPicker = `<div style="position:relative">
-    <button data-act="ntSprintMenu" class="cnpy-outlinebtn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:38px;padding:0 11px;border:1px solid var(--border-strong);border-radius:9px;font-size:13px;font-weight:500;color:${p.sprintId === null ? "var(--fg-70)" : "var(--fg)"};transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">
+    <button data-act="ntSprintMenu" class="cnpy-outlinebtn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;font-size:13px;font-weight:500;color:${p.sprintId === null ? "var(--fg-70)" : "var(--fg)"};transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">
       <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pickedSprint ? pickedSprint.label : "Backlog")}</span>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;color:var(--fg-40)"><path d="m6 9 6 6 6-6"></path></svg>
     </button>
@@ -665,7 +665,7 @@ export function newTicketView(p: NewTicketProps): string {
           <label style="${FIELD_LABEL}">Title</label>
           <input data-act="ntTitle" data-field="ntTitle" value="${attr(p.title)}" placeholder="One line: what do you need?" style="${TEXT_INPUT}" />
           <label style="${FIELD_LABEL};margin:20px 0 8px">Description</label>
-          <textarea data-act="ntDescription" data-field="ntDescription" placeholder="What's happening, and what would good look like?" style="width:100%;flex:1;min-height:190px;padding:10px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;line-height:1.6;outline:none;resize:vertical">${esc(p.description)}</textarea>
+          <textarea data-act="ntDescription" data-field="ntDescription" placeholder="What's happening, and what would good look like?" style="width:100%;flex:1;min-height:190px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;line-height:1.6;outline:none;resize:vertical">${esc(p.description)}</textarea>
           <label style="${FIELD_LABEL};margin:20px 0 8px">Linked work <span style="font-weight:400;color:var(--fg-40)">— optional</span></label>
           <input data-act="ntLink" data-field="ntLink" value="${attr(p.link)}" placeholder="GitHub or Figma URL, or #issue-number" style="${TEXT_INPUT};height:38px;font-size:13px;font-family:var(--label)" />
         </div>
@@ -682,7 +682,7 @@ export function newTicketView(p: NewTicketProps): string {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
-        <button data-act="ticketsBack" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">Cancel</button>
+        <button data-act="ticketsBack" class="cnpy-outlinebtn" style="padding:8px 16px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">Cancel</button>
         ${primaryBtn(p.busy ? "Submitting…" : "Submit ticket", canSubmit, "ntSubmit", "", "padding:8px 16px", !!p.busy)}
       </div>
     </div>
@@ -777,7 +777,7 @@ const checkMark = (on: boolean): string =>
 /** Defense in depth: a stored link url must be http(s) before it reaches an href. */
 const safeHref = (u: string): string => (/^https?:\/\//i.test(u) ? u : "#");
 
-const MENU_BOX = "position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:var(--menu-shadow)";
+const MENU_BOX = "position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:4px;box-shadow:var(--menu-shadow)";
 const MENU_BACKDROP = `<div data-act="closeTicketMenus" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>`;
 const RAIL_ROW = "display:flex;align-items:center;gap:10px;width:100%;text-align:left;height:38px;padding:0";
 const RAIL_BOX = "width:24px;height:24px;border-radius:6px;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55);font-size:11px;flex:none";
@@ -802,7 +802,7 @@ function sprintMenuBox(sprints: SprintView[], current: number | null, act: strin
   ];
   const rows = options.map((o) => {
     const on = current === o.id;
-    return `<button data-act="${attr(act)}" data-arg="${o.id ?? ""}" class="${MENU_ROW_CLASS}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;color:${on ? "var(--fg)" : "var(--fg-70)"}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(o.label)}</span>${checkMark(on)}</button>`;
+    return `<button data-act="${attr(act)}" data-arg="${o.id ?? ""}" class="${MENU_ROW_CLASS}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;color:${on ? "var(--fg)" : "var(--fg-70)"}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(o.label)}</span>${checkMark(on)}</button>`;
   }).join("");
   // 230px, or the trigger's own width when that is wider (the form's picker is a
   // full-width control, the rail's is a 22px icon button) — one expression, so
@@ -829,7 +829,7 @@ function statusControl(status: TicketStatus, open: boolean, anchor: StatusMenuAn
   // A row is the status's mark — glyph and word — so a label beside it would say it twice.
   const rows = TICKET_STATUSES.filter((s) => s === status || moves.includes(s)).map((s) => {
     const on = s === status;
-    const row = "display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;white-space:nowrap";
+    const row = "display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;white-space:nowrap";
     return on
       ? `<div style="${row}">${ticketStatusMark(s)}${checkMark(true)}</div>`
       : `<button data-act="ticketStatus" data-arg="${s}" class="${MENU_ROW_CLASS}" style="${row}">${ticketStatusMark(s)}${checkMark(false)}</button>`;
@@ -864,7 +864,7 @@ function ticketBody(body: string): string {
  *  A LOCKED link (a mirrored ticket's source issue, 0032) has no Remove row —
  *  the server refuses it anyway — and says why in its place. */
 function linkMenuBox(linkId: number, locked = false): string {
-  const row = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap";
+  const row = "display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap";
   const last = locked
     ? `<div style="${row};color:var(--fg-40);cursor:default">${LOCK_SVG}Source issue — locked</div>`
     : `<button role="menuitem" data-act="ticketLinkRemove" data-arg="${linkId}" class="${MENU_ROW_CLASS}" style="${row};color:var(--red)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg>Remove link</button>`;
@@ -893,7 +893,7 @@ function linkedWorkBlock(p: TicketDetailProps): string {
         // right-clicking the chip opens the same menu. Removing is two deliberate
         // clicks, never one stray one at the spot you reach for to open the link.
         `<span class="cnpy-lk${p.lkMenu === lk.id ? " is-open" : ""}" data-ctx="ticketLinkMenuOpen" data-arg="${lk.id}" style="position:relative;display:inline-flex">
-          <a href="${attr(safeHref(lk.url))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:9px;padding:7px 13px 7px 10px;border:1px solid var(--border);border-radius:9px;text-decoration:none;background:color-mix(in srgb,var(--fg) 2.5%,transparent)">
+          <a href="${attr(safeHref(lk.url))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 12px 8px 10px;border:1px solid var(--border);border-radius:9px;text-decoration:none;background:color-mix(in srgb,var(--fg) 2.5%,transparent)">
           <span style="flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;color:var(--fg-70);background:color-mix(in srgb,var(--fg) 6%,transparent)">${LINK_ICON[lk.kind] ?? LINK_ICON.plain}</span>
           <span style="min-width:0">
             <span style="display:block;font-size:13px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px">${esc(lk.label)}</span>
@@ -939,14 +939,14 @@ function mentionPicker(p: TicketDetailProps, boxHeight: number): string {
   const active = ((p.mention.index % cands.length) + cands.length) % cands.length;
   const top = mentionPickerTop(p.mention.line, { height: boxHeight });
   const rows = cands.map((c, i) =>
-    `<button data-act="mentionPick" data-arg="${attr(c.handle)}" role="option" aria-selected="${i === active}" class="${MENU_ROW_CLASS}${i === active ? " is-active" : ""}" style="display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:6px 9px;border-radius:7px">
+    `<button data-act="mentionPick" data-arg="${attr(c.handle)}" role="option" aria-selected="${i === active}" class="${MENU_ROW_CLASS}${i === active ? " is-active" : ""}" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 8px;border-radius:7px">
       ${personChip(c, 20, c.handle)}
       <span style="font-size:13px;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name || c.handle)}</span>
       <span style="font-family:var(--sans);font-size:12px;color:var(--fg-55);margin-left:auto;flex:none">@${esc(c.handle)}</span>
     </button>`).join("");
-  return `<div role="listbox" aria-label="Mention someone" style="position:absolute;top:${top}px;left:0;right:0;min-width:220px;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:9px;box-shadow:var(--menu-shadow);padding:5px">
+  return `<div role="listbox" aria-label="Mention someone" style="position:absolute;top:${top}px;left:0;right:0;min-width:220px;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:9px;box-shadow:var(--menu-shadow);padding:4px">
     ${rows}
-    <div style="font-family:var(--label);font-size:11px;color:var(--fg-40);padding:5px 9px 3px;border-top:1px solid var(--border);margin-top:4px">↑↓ to move · Enter to mention · Esc to close</div>
+    <div style="font-family:var(--label);font-size:11px;color:var(--fg-40);padding:4px 8px 3px;border-top:1px solid var(--border);margin-top:4px">↑↓ to move · Enter to mention · Esc to close</div>
   </div>`;
 }
 
@@ -971,10 +971,10 @@ function threadBlock(p: TicketDetailProps): string {
   for (const c of t.comments) {
     rows.push({
       ts: new Date(c.created_at).getTime(),
-      html: `<div style="display:flex;align-items:flex-start;gap:11px;padding:14px 0;border-bottom:1px solid var(--border)">
+      html: `<div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)">
         <div style="margin-top:1px">${personAvatarLink(linkable(p.persons, c.author), c.author, 26)}</div>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:7px">${personName(p.persons, c.author, nameOf(p.persons, c.author), "font-size:13px;font-weight:600;white-space:nowrap;color:var(--fg)")}<span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(relTime(c.created_at))}</span></div>
+          <div style="display:flex;align-items:center;gap:8px">${personName(p.persons, c.author, nameOf(p.persons, c.author), "font-size:13px;font-weight:600;white-space:nowrap;color:var(--fg)")}<span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(relTime(c.created_at))}</span></div>
           <div style="font-size:13px;line-height:1.6;color:var(--fg-70);margin-top:4px">${mentionize(c.body, p.persons)}</div>
         </div>
       </div>`,
@@ -988,7 +988,7 @@ function threadBlock(p: TicketDetailProps): string {
       : `${TICKET_STATUS_LABEL[ev.from_status]} → ${TICKET_STATUS_LABEL[ev.to_status]}`;
     rows.push({
       ts: new Date(ev.created_at).getTime(),
-      html: `<div style="display:flex;align-items:center;gap:9px;padding:8px 0 8px 8px;border-bottom:1px solid var(--border)">
+      html: `<div style="display:flex;align-items:center;gap:8px;padding:8px 0 8px 8px;border-bottom:1px solid var(--border)">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--border-strong);flex:none;margin:0 6px"></span>
         ${personLink(linkable(p.persons, ev.actor), ev.actor, 16, ev.actor === MIRROR_HANDLE ? "GitHub" : nameOf(p.persons, ev.actor), "font-size:12px;font-weight:600;color:var(--fg-70);white-space:nowrap")}
         <span style="font-size:12px;color:var(--fg-40);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(move)}</span>
@@ -1008,7 +1008,7 @@ function threadBlock(p: TicketDetailProps): string {
   // tall as it is wide-ish now): the rows grow, so the composer sits at the
   // bottom of the window rather than halfway up an empty column.
   return `<div style="display:flex;flex-direction:column;flex:1;min-height:0">
-    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:30px;padding-bottom:9px;border-bottom:1px solid var(--border-strong);flex:none">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:30px;padding-bottom:8px;border-bottom:1px solid var(--border-strong);flex:none">
       <div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--fg-55);white-space:nowrap;flex:none">THREAD</div>
       <div style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);white-space:nowrap;flex:none">${t.comments.length} ${t.comments.length === 1 ? "comment" : "comments"}</div>
     </div>
@@ -1032,7 +1032,7 @@ function assigneeRail(p: TicketDetailProps): string {
     : "";
   const menu = p.asgMenu && addable.length
     ? `${MENU_BACKDROP}<div style="${MENU_BOX};width:200px">${addable.map((pp) =>
-        `<button data-act="ticketAsgAdd" data-arg="${attr(pp.handle)}" class="${MENU_ROW_CLASS}" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg-70)">${personChip(pp, 20, pp.handle)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pp.name || pp.handle)}</span></button>`).join("")}</div>`
+        `<button data-act="ticketAsgAdd" data-arg="${attr(pp.handle)}" class="${MENU_ROW_CLASS}" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg-70)">${personChip(pp, 20, pp.handle)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pp.name || pp.handle)}</span></button>`).join("")}</div>`
     : "";
   const list = assigned.length
     ? assigned.map((h) => `<div style="display:flex;align-items:center;gap:10px;height:34px">
@@ -1086,7 +1086,7 @@ function relationsRail(p: TicketDetailProps): string {
   const menu = p.relMenu && candidates.length
     ? `${MENU_BACKDROP}<div style="${MENU_BOX};width:270px">
         <div style="font-size:11px;font-weight:600;font-family:var(--label);letter-spacing:.05em;color:var(--fg-40);padding:6px 10px 4px">LINK A TICKET AS A SUB-TICKET</div>
-        ${candidates.map((c) => `<button data-act="ticketRelAdd" data-arg="${c.id}" class="${MENU_ROW_CLASS}" style="display:block;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title)}</button>`).join("")}
+        ${candidates.map((c) => `<button data-act="ticketRelAdd" data-arg="${c.id}" class="${MENU_ROW_CLASS}" style="display:block;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title)}</button>`).join("")}
       </div>`
     : "";
   const parentRow = t.parent
@@ -1125,9 +1125,9 @@ function editBlock(e: { title: string; body: string }): string {
   const canSave = e.title.trim().length > 0;
   return `<div style="display:flex;flex-direction:column;gap:10px;margin:0 0 22px">
     <input data-act="ticketEditTitle" data-field="ticketEditTitle" aria-label="Title" value="${attr(e.title)}" style="height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:transparent;color:var(--fg);font-size:16px;font-weight:600;letter-spacing:-0.01em;outline:none" />
-    <textarea data-act="ticketEditBody" data-field="ticketEditBody" aria-label="Description" placeholder="Describe the ticket (markdown)" style="width:100%;min-height:190px;padding:10px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;line-height:1.6;outline:none;resize:vertical">${esc(e.body)}</textarea>
+    <textarea data-act="ticketEditBody" data-field="ticketEditBody" aria-label="Description" placeholder="Describe the ticket (markdown)" style="width:100%;min-height:190px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;line-height:1.6;outline:none;resize:vertical">${esc(e.body)}</textarea>
     <div style="display:flex;justify-content:flex-end;gap:10px">
-      <button data-act="ticketEditCancel" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">Cancel</button>
+      <button data-act="ticketEditCancel" class="cnpy-outlinebtn" style="padding:8px 16px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease">Cancel</button>
       ${primaryBtn("Save", canSave, "ticketEditSave", "", "padding:8px 16px")}
     </div>
   </div>`;

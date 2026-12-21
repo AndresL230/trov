@@ -243,7 +243,7 @@ export interface AiChipOpts {
   body?: string;
 }
 
-const CHIP_BTN = "font-size:12px;font-weight:500;border-radius:6px;padding:2px 9px;min-height:26px;white-space:nowrap";
+const CHIP_BTN = "font-size:12px;font-weight:500;border-radius:6px;padding:2px 8px;min-height:26px;white-space:nowrap";
 /** A value Trov proposes: the Trov mark and "Trov suggests" before what it proposes, a "Why?" disclosure (the reason
  *  and its sources), then Accept (or what accepting does, `acceptLabel`) and Dismiss; what it would write sits inside
  *  the box (`body`). Never styled like a value a person set: a box lightly tinted with the accent and its quiet edge

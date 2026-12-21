@@ -77,10 +77,10 @@ export const lastSuperadminSentence = (handle: string): string =>
 const QUIET = "font-size:12px;color:var(--fg-40)";
 const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
 // A field's label: the same sentence-case label as Org settings' fields (org-ui.ts `O_LABEL`).
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 const OUTLINE = `${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)`;
-const ROW = "display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px";
+const ROW = "display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px";
 const FRAME = "width:100%;max-width:1180px;margin:0 auto;padding:18px clamp(20px,2.6 * var(--vw),46px) 100px;box-sizing:border-box";
 const PLUS = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>`;
 
@@ -118,7 +118,7 @@ const roleBadge = (r: OrgRole): string => roleWord(r);
 /** The standing note: what a superadmin is, and is not. */
 export const NOT_A_MEMBER = "You are not a member of this organization. As superadmin you can manage it and see its sizes and counts, but you cannot open or read its content.";
 const infoNote = (text: string): string =>
-  `<div role="note" style="display:flex;align-items:flex-start;gap:9px;padding:11px 14px;border:1px solid var(--border);border-radius:9px;font-size:13px;line-height:1.5;color:var(--fg-55)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>${esc(text)}</span></div>`;
+  `<div role="note" style="display:flex;align-items:flex-start;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:9px;font-size:13px;line-height:1.5;color:var(--fg-55)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>${esc(text)}</span></div>`;
 
 /** The admin-kind switch + its one field, shared by the modal, "Add another owner" and "Grant an
  *  organization" (platform-access.ts — which passes its own `help`: a grantee is not made an owner). */
@@ -159,7 +159,7 @@ function orgRow(o: PlatformOrgRow): string {
   </button>`;
 }
 
-const ADD_ORG = `<button type="button" data-act="platAddOpen" data-plat-add-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${PLUS}Add organization</button>`;
+const ADD_ORG = `<button type="button" data-act="platAddOpen" data-plat-add-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${PLUS}Add organization</button>`;
 
 export function orgsTab(p: Pick<PlatState, "orgs">): string {
   if (p.orgs.status === "error" && !p.orgs.data.length) return errorLine("organizations");
@@ -172,7 +172,7 @@ export function orgsTab(p: Pick<PlatState, "orgs">): string {
   const n = p.orgs.data.length;
   return `${tabLead(`<strong>${n}</strong> ${n === 1 ? "organization" : "organizations"}${suspended ? ` &middot; ${leadFlag(`${suspended} suspended`)}` : ""}${ownerless ? ` &middot; ${leadFlag(`${ownerless} with no owner yet`, "amber")}` : ""}. Select one to manage it.`, ADD_ORG)}
     <div${surface("overflow:hidden", { cls: "plat-table" })}>
-      <div class="plat-thead plat-orgs-grid" aria-hidden="true" style="padding:12px 20px 9px;border-bottom:1px solid var(--border)"><span>Organization</span><span>Status</span><span>Plan</span><span>Owners</span><span>Members</span><span>Invites</span><span>Created</span><span>Last activity</span></div>
+      <div class="plat-thead plat-orgs-grid" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)"><span>Organization</span><span>Status</span><span>Plan</span><span>Owners</span><span>Members</span><span>Invites</span><span>Created</span><span>Last activity</span></div>
       ${p.orgs.data.map(orgRow).join("")}
     </div>`;
 }

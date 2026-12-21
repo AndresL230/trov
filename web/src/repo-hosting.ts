@@ -85,7 +85,7 @@ function figure(f: Fig): string {
   const color = f.value === null ? "color:var(--fg-40)" : f.tone && f.tone !== "good" && f.tone !== "neutral" ? `color:${TONE[f.tone]}` : "";
   const count = f.value !== null && f.count !== undefined && f.count !== null && Number.isFinite(f.count) ? ` data-count="${f.count}"${f.value === String(f.count) ? "" : ' data-count-fmt="compact"'}` : "";
   return `<div data-hfig="${attr(f.key)}"${f.value === null ? ' data-absent="1"' : ""} style="min-width:0">
-      <div style="${NUM};font-size:16px;letter-spacing:-0.02em;${color}"><span${count}>${f.value === null ? "&mdash;" : esc(f.value)}</span>${f.value !== null && f.unit ? `<span style="font-size:12px;font-weight:500;letter-spacing:0;color:var(--fg-55);margin-left:5px">${esc(f.unit)}</span>` : ""}</div>
+      <div style="${NUM};font-size:16px;letter-spacing:-0.02em;${color}"><span${count}>${f.value === null ? "&mdash;" : esc(f.value)}</span>${f.value !== null && f.unit ? `<span style="font-size:12px;font-weight:500;letter-spacing:0;color:var(--fg-55);margin-left:4px">${esc(f.unit)}</span>` : ""}</div>
       <div style="font-size:12px;color:var(--fg-55);margin-top:2px">${esc(f.label)}</div>
       ${f.value === null ? `<div data-hfig-why style="font-size:11px;line-height:1.4;color:var(--fg-40);margin-top:2px;overflow-wrap:anywhere">${esc(f.hint)}</div>` : ""}
     </div>`;
@@ -179,7 +179,7 @@ function deployStrip(deploys: ProviderDeployDTO[], t: RepoHostingTools): string 
         </span>
       </span>`;
   }).join("");
-  return `<div data-hdots style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px">${dots}</div>`;
+  return `<div data-hdots style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">${dots}</div>`;
 }
 
 // ── a part ───────────────────────────────────────────────────────────────────
@@ -235,7 +235,7 @@ export function neverReadLine(part: Pick<RepoProviderPart, "provider_label" | "c
 
 function partCard(part: RepoProviderPart, t: RepoHostingTools): string {
   const console_ = safeUrl(part.console_url);
-  const head = `<div style="display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
+  const head = `<div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap">
       <span data-htone="${part.tone}" title="${attr(TONE_WORD[part.tone])}" style="flex:none;width:8px;height:8px;border-radius:50%;background:${TONE[part.tone]}"></span><span class="cnpy-sr">${esc(TONE_WORD[part.tone])}: </span>
       <span style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(part.label)}</span>
       <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-55);white-space:nowrap">${hostLogo(part.provider, 16)}${esc(part.provider_label)}</span>
@@ -264,7 +264,7 @@ export function hostingParts(parts: RepoProviderPart[], t: RepoHostingTools): st
     e.parts.push(p);
   }
   return `<div class="repo-cells" data-hosting="ok" style="border-top:1px solid var(--border)"><div style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">${envs.map((e) => `<section data-henv="${attr(e.key)}" class="repo-henv" aria-label="${attr(`${e.label} hosting`)}">
-      <div style="display:flex;align-items:baseline;gap:9px;margin-bottom:2px"><h3 style="margin:0;font-size:16px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.label)}</h3><span style="font-family:var(--label);font-size:11px;color:var(--fg-40)">${e.parts.length} ${e.parts.length === 1 ? "part" : "parts"}</span></div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px"><h3 style="margin:0;font-size:16px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.label)}</h3><span style="font-family:var(--label);font-size:11px;color:var(--fg-40)">${e.parts.length} ${e.parts.length === 1 ? "part" : "parts"}</span></div>
       ${e.parts.map((p) => partCard(p, t)).join("")}
     </section>`).join("")}</div></div>`;
 }
@@ -273,9 +273,9 @@ export function hostingParts(parts: RepoProviderPart[], t: RepoHostingTools): st
 
 /** One part's card as a shape: its head, the last-deploy line, the dot strip, a row of figures. Boxes only. */
 const partShape = (): string => `<div class="repo-hpart">
-    <div style="display:flex;align-items:center;gap:9px">${skBox(8, 8)}${skLine(120, 14, 1.4)}${skLine(84, 12, 1.4)}</div>
+    <div style="display:flex;align-items:center;gap:8px">${skBox(8, 8)}${skLine(120, 14, 1.4)}${skLine(84, 12, 1.4)}</div>
     <div style="margin-top:10px">${skLine("70%", 13, 1.5)}</div>
-    <div style="display:flex;gap:7px;margin-top:9px">${Array.from({ length: 6 }, () => skBox(11, 11)).join("")}</div>
+    <div style="display:flex;gap:8px;margin-top:8px">${Array.from({ length: 6 }, () => skBox(11, 11)).join("")}</div>
     <div class="repo-hfigs" style="margin-top:14px">${Array.from({ length: 4 }, () => `<div style="min-width:0">${skBar(54, 17)}${skBar(64, 10, "margin-top:8px")}</div>`).join("")}</div>
   </div>`;
 /** The section's shape: environments side by side on the lattice the real parts use, two parts in each. */

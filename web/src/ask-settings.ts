@@ -104,7 +104,7 @@ function instructionsTile(ui: TrovPrefsUi): string {
   const field = failed
     ? `<div data-trov-error style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0 4px;font-size:13px;color:var(--fg-70)">${kindMark("Couldn't load your Trov settings.", "bad", 13)}<button type="button" data-act="trovSetRetry" class="cnpy-ghostbtn" style="padding:4px 12px;border-radius:7px;border:1px solid var(--border-strong);font-size:13px;color:var(--fg-70)">Try again</button></div>`
     : ready
-    ? `<textarea id="trov-instr" data-field="trovInstr" data-act="trovSetInstr" maxlength="${ASK_INSTRUCTIONS_MAX}" rows="6" aria-describedby="trov-instr-count"${tone === "over" ? ' aria-invalid="true"' : ""} placeholder="For example: lead with what is blocked, and keep it short." style="display:block;width:100%;min-height:140px;resize:vertical;padding:11px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font:inherit;font-size:14px;line-height:1.6;outline:none">${esc(text)}</textarea>
+    ? `<textarea id="trov-instr" data-field="trovInstr" data-act="trovSetInstr" maxlength="${ASK_INSTRUCTIONS_MAX}" rows="6" aria-describedby="trov-instr-count"${tone === "over" ? ' aria-invalid="true"' : ""} placeholder="For example: lead with what is blocked, and keep it short." style="display:block;width:100%;min-height:140px;resize:vertical;padding:12px 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font:inherit;font-size:14px;line-height:1.6;outline:none">${esc(text)}</textarea>
       <div style="display:flex;align-items:flex-start;gap:12px;margin-top:8px">
         <div style="flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span style="font-size:12px;color:var(--fg-55)">Try:</span>${TROV_TRY.map((t, i) => `<button type="button" data-act="trovSetTry" data-arg="${i}" class="cnpy-ghostbtn" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border);font-size:12px;color:var(--fg-70);text-align:left">${esc(t)}</button>`).join("")}</div>
         <span id="trov-instr-count" class="cnpy-trov-count" data-trov-count="${tone}" aria-live="polite" style="flex:none;font-family:var(--label);font-size:12px;color:${TONE_COLOR[tone]};white-space:nowrap;font-variant-numeric:tabular-nums">${n} / ${ASK_INSTRUCTIONS_MAX}</span>
@@ -149,7 +149,7 @@ function modeTile(ui: TrovPrefsUi): string {
 function seeTile(ui: TrovPrefsUi): string {
   const yes = markShape(STATE_KIND.good.shape, STATE_KIND.good.tone, 9);
   const no = markShape(STATE_KIND.off.shape, STATE_KIND.off.tone, 9);
-  const row = (mark: string, t: string) => `<li style="display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:13px;line-height:1.55;color:var(--fg-70)"><span style="flex:none;margin-top:5px;display:flex">${mark}</span><span>${esc(t)}</span></li>`;
+  const row = (mark: string, t: string) => `<li style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13px;line-height:1.55;color:var(--fg-70)"><span style="flex:none;margin-top:4px;display:flex">${mark}</span><span>${esc(t)}</span></li>`;
   const list = "list-style:none;margin:0;padding:0";
   const n = trovInstructions(ui).length;
   const canSave = !!ui.settings.data && !ui.saving && counterTone(n) !== "over";
@@ -165,7 +165,7 @@ function seeTile(ui: TrovPrefsUi): string {
     <div class="cnpy-trov-foot">
       <span style="flex:1 1 280px;min-width:0;font-size:13px;line-height:1.5;color:var(--fg-55)">${esc(TROV_GATE)}</span>
       <span data-trov-err class="cnpy-trov-err" role="status" style="font-size:13px;color:var(--red)"${ui.error ? "" : " hidden"}>${esc(ui.error ?? "")}</span>
-      <button type="button" data-act="trovSetSave" class="cnpy-accentbtn cnpy-trov-save"${canSave ? "" : ' disabled aria-disabled="true"'} style="flex:none;padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">${label}</button>
+      <button type="button" data-act="trovSetSave" class="cnpy-accentbtn cnpy-trov-save"${canSave ? "" : ' disabled aria-disabled="true"'} style="flex:none;padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">${label}</button>
     </div>
   </section>`;
 }

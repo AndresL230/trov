@@ -696,7 +696,7 @@ describe("tickets — cards are the shared surface", () => {
     const trows = html.match(/class="cnpy-trow[^"]*" style="[^"]*"/g) ?? [];
     expect(trows).toHaveLength(2);
     for (const r of trows) {
-      expect(r).toContain("padding:11px 20px");
+      expect(r).toContain("padding:12px 20px");
       expect(r).not.toContain("border-bottom");
     }
     expect(html).toContain('class="cnpy-thead"');
@@ -728,7 +728,7 @@ describe("queueView — board columns follow the segment", () => {
     ticket({ id: 4, title: "X", status: "declined" }),
   ];
   const columnLabels = (html: string) =>
-    [...html.matchAll(/gap:7px;font-size:13px;font-weight:600;color:var\(--fg\);white-space:nowrap"><svg[\s\S]*?<\/svg>([A-Za-z ]+)</g)].map((m) => m[1]);
+    [...html.matchAll(/gap:8px;font-size:13px;font-weight:600;color:var\(--fg\);white-space:nowrap"><svg[\s\S]*?<\/svg>([A-Za-z ]+)</g)].map((m) => m[1]);
 
   it("open → TRIAGE + IN PROGRESS + TESTING", () => {
     const html = queueView(queueProps({ tickets: rows, view: "board", seg: "open" }));

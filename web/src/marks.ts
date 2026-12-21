@@ -103,7 +103,7 @@ export function ticketStatusMark(status: TicketStatus, size = 13): string {
 /** A glyph's box for a word of `size`px: a little taller than the word's x-height reads as level. */
 const glyphFor = (size: number): number => Math.round(size + 1.5);
 const mark = (glyph: string, word: string, size: number, tip: string | null = null): string =>
-  `<span${tip ? ` data-mtip="${esc(tip)}"` : ""} style="display:inline-flex;align-items:center;gap:${size < 12 ? 5 : 6}px;font-size:${size}px;color:var(--fg-70);white-space:nowrap">${glyph}${esc(word)}</span>`;
+  `<span${tip ? ` data-mtip="${esc(tip)}"` : ""} style="display:inline-flex;align-items:center;gap:${size < 12 ? 4 : 6}px;font-size:${size}px;color:var(--fg-70);white-space:nowrap">${glyph}${esc(word)}</span>`;
 
 // ── priority ─────────────────────────────────────────────────────────────────
 
@@ -276,7 +276,7 @@ const PEOPLE = `<circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width
  *  thread row, where the title takes the room). */
 export function sharedMark(tip: string, size = 12, word = true): string {
   return word
-    ? `<span data-mtip="${esc(tip)}" style="display:inline-flex;align-items:center;gap:5px;font-size:${size}px;color:var(--fg-55);white-space:nowrap">${svg(Math.round(size), PEOPLE, null, "currentColor", "0 0 24 24")}Shared</span>`
+    ? `<span data-mtip="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;font-size:${size}px;color:var(--fg-55);white-space:nowrap">${svg(Math.round(size), PEOPLE, null, "currentColor", "0 0 24 24")}Shared</span>`
     : svg(Math.round(size), PEOPLE, "Shared", "var(--fg-40)", "0 0 24 24", esc(tip));
 }
 

@@ -27,10 +27,10 @@ export interface OrgSlice<T> { status: "idle" | "loading" | "ok" | "error"; data
 export const O_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 /** A section's heading (`orgHead`): sentence case at the row name's size and weight. */
 export const O_HEAD = "font-family:var(--label);font-size:14px;font-weight:600;color:var(--fg)";
-export const O_FIELD = "display:block;width:100%;box-sizing:border-box;height:36px;padding:0 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
+export const O_FIELD = "display:block;width:100%;box-sizing:border-box;height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
 export const O_HELP = "font-size:12px;line-height:1.5;color:var(--fg-40);margin-top:6px";
 export const O_ERR = "font-size:13px;line-height:1.5;color:var(--red);margin-top:6px";
-const O_BTN = "height:32px;padding:0 13px;border-radius:8px;font-size:13px;white-space:nowrap";
+const O_BTN = "height:32px;padding:0 12px;border-radius:8px;font-size:13px;white-space:nowrap";
 
 export interface BtnOpts { arg?: string; disabled?: boolean; label?: string; field?: string; extra?: string; busy?: boolean; title?: string }
 const wire = (act: string, o: BtnOpts): string =>
@@ -178,7 +178,7 @@ export function textField(o: FieldOpts): string {
   const describe = [o.help ? `${o.id}-h` : "", o.error ? `${o.id}-e` : ""].filter(Boolean).join(" ");
   return `<div class="cnpy-org-field">
     <label for="${attr(o.id)}" style="${O_LABEL}">${esc(o.label)}${o.required ? ` <span style="text-transform:none;letter-spacing:0;font-weight:500">(required)</span>` : ""}</label>
-    ${anchoredField(`<input id="${attr(o.id)}" data-act="${attr(o.act)}"${o.arg !== undefined ? ` data-arg="${attr(o.arg)}"` : ""} data-field="${attr(o.field)}" value="${attr(o.value)}"${o.placeholder ? ` placeholder="${attr(o.placeholder)}"` : ""}${o.max ? ` maxlength="${o.max}"` : ""}${o.enter ? ` data-enter="${attr(o.enter)}"` : ""}${o.disabled ? " disabled" : ""}${describe ? ` aria-describedby="${attr(describe)}"` : ""}${o.error ? ' aria-invalid="true"' : ""} autocomplete="off" autocapitalize="off" spellcheck="false" class="cnpy-input" style="${O_FIELD};margin-top:7px;${o.error ? "border-color:var(--red);" : ""}" />`, o.error ? fieldError(`${o.id}-e`, o.error) : "")}
+    ${anchoredField(`<input id="${attr(o.id)}" data-act="${attr(o.act)}"${o.arg !== undefined ? ` data-arg="${attr(o.arg)}"` : ""} data-field="${attr(o.field)}" value="${attr(o.value)}"${o.placeholder ? ` placeholder="${attr(o.placeholder)}"` : ""}${o.max ? ` maxlength="${o.max}"` : ""}${o.enter ? ` data-enter="${attr(o.enter)}"` : ""}${o.disabled ? " disabled" : ""}${describe ? ` aria-describedby="${attr(describe)}"` : ""}${o.error ? ' aria-invalid="true"' : ""} autocomplete="off" autocapitalize="off" spellcheck="false" class="cnpy-input" style="${O_FIELD};margin-top:8px;${o.error ? "border-color:var(--red);" : ""}" />`, o.error ? fieldError(`${o.id}-e`, o.error) : "")}
     ${o.help ? `<div id="${attr(o.id)}-h" style="${O_HELP}">${o.help}</div>` : ""}
   </div>`;
 }

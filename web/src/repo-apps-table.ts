@@ -92,7 +92,7 @@ export const appsTableBlock: OverviewBlock = (f, x) => {
     return {
       app: a, rank: cell.rank,
       html: `<div role="row" class="repo-appsrow${cell.rank === 0 ? " is-failed" : ""}" data-app="${attr(a.key)}" data-rank="${cell.rank}">
-        <span role="cell" style="display:flex;justify-content:center;padding-top:5px">${repoShape(RANK_MARK[cell.rank], 10)}</span>
+        <span role="cell" style="display:flex;justify-content:center;padding-top:4px">${repoShape(RANK_MARK[cell.rank], 10)}</span>
         <div role="cell" style="min-width:0;display:flex;flex-direction:column;gap:3px">
           <span style="display:flex;align-items:baseline;gap:8px;min-width:0"><span style="font-size:14px;font-weight:600">${esc(a.label)}</span><span style="font-family:var(--label);font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(a.folder)}</span></span>
           <span style="font-size:12px;color:var(--fg-55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.kind)}${host ? ` · ${esc(host)}` : ""}</span>

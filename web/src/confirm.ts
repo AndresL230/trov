@@ -88,14 +88,14 @@ export function confirmModal(p: ConfirmModalProps): string {
   const goDis = p.busy || p.confirmDisabled || !typedMatches(t) ? " disabled" : "";
   const typedField = t ? `<div class="cnpy-cm-typed">
           <label for="${attr(p.id)}-typed" style="display:block;font-size:13px;font-weight:500;line-height:1.45;color:var(--fg-70)">${esc(t.label)}</label>
-          <input id="${attr(p.id)}-typed" data-act="${attr(t.act)}" data-field="${attr(t.act)}" data-confirm-focus value="${attr(t.value)}"${p.busy ? " disabled" : ""} autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="${attr(p.id)}-d" class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;height:36px;margin-top:6px;padding:0 11px;border:1px solid var(--border-input);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;font-family:var(--code)" />
+          <input id="${attr(p.id)}-typed" data-act="${attr(t.act)}" data-field="${attr(t.act)}" data-confirm-focus value="${attr(t.value)}"${p.busy ? " disabled" : ""} autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="${attr(p.id)}-d" class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;height:36px;margin-top:6px;padding:0 12px;border:1px solid var(--border-input);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;font-family:var(--code)" />
         </div>` : "";
   return `<div data-overlay="confirm-${attr(p.id)}" data-confirm-layer data-confirm-tone="${neutral ? "neutral" : "danger"}" class="cnpy-cmodal">
     <div data-act="${attr(p.cancelAct)}"${argA} class="cnpy-cmodal-back" aria-hidden="true"></div>
     <div class="cnpy-cmodal-wrap">
       <div id="${attr(p.id)}" role="alertdialog" aria-modal="true" aria-labelledby="${attr(p.id)}-t" aria-describedby="${attr(p.id)}-d" tabindex="-1" data-confirm-dialog data-confirm-act="${attr(p.confirmAct)}" data-confirm-cancel="${attr(p.cancelAct)}"${argA}${p.busy ? " data-busy" : ""} class="cnpy-surface cnpy-cmodal-box${p.wide ? " cnpy-cmodal-box--wide" : ""}">
         <div id="${attr(p.id)}-t" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);line-height:1.35;overflow-wrap:anywhere">${esc(p.title)}</div>
-        <div id="${attr(p.id)}-d" style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:7px">${esc(p.body)}</div>${p.detail ? `
+        <div id="${attr(p.id)}-d" style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:8px">${esc(p.body)}</div>${p.detail ? `
         <div class="cnpy-cm-detail">${p.detail}</div>` : ""}${typedField}${p.error ? `
         <div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:12px">${esc(p.error)}</div>` : ""}
         <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">

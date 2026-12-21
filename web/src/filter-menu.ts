@@ -92,11 +92,11 @@ export function filterMenu(p: FilterMenuProps): string {
   const rows = Math.min(MAX_ROWS, Math.max(p.groups.length, ...p.groups.map((g) => g.options.length)));
   const bodyH = rows * ROW_H + (rows - 1) * ROW_GAP + 12;
   const anyFilter = p.activeCount > 0;
-  const rowBase = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:0 10px;border-radius:7px;font-size:13px;font-weight:500;";
+  const rowBase = "display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:0 10px;border-radius:7px;font-size:13px;font-weight:500;";
 
-  const button = `<button data-act="fmToggle" data-arg="${attr(p.id)}" aria-haspopup="dialog" aria-expanded="${p.open}" class="cnpy-ghostbtn fm-btn" style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;${p.standalone ? "border-radius:7px;border:1px solid var(--border-strong)" : "border-radius:0 7px 7px 0;border:none"};height:100%;padding:0 11px 0 12px;white-space:nowrap;${p.open ? "color:var(--fg);background:var(--fill-active)" : "color:var(--fg-70)"}">
+  const button = `<button data-act="fmToggle" data-arg="${attr(p.id)}" aria-haspopup="dialog" aria-expanded="${p.open}" class="cnpy-ghostbtn fm-btn" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;${p.standalone ? "border-radius:7px;border:1px solid var(--border-strong)" : "border-radius:0 7px 7px 0;border:none"};height:100%;padding:0 12px 0 12px;white-space:nowrap;${p.open ? "color:var(--fg);background:var(--fill-active)" : "color:var(--fg-70)"}">
     ${FILTER_ICON}Filter
-    ${p.activeCount ? `<span style="font-family:var(--label);font-size:11px;font-weight:600;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:6px;text-align:center;color:var(--accent-fg);background:var(--accent)">${p.activeCount}</span>` : ""}
+    ${p.activeCount ? `<span style="font-family:var(--label);font-size:11px;font-weight:600;min-width:18px;height:18px;line-height:18px;padding:0 4px;border-radius:6px;text-align:center;color:var(--accent-fg);background:var(--accent)">${p.activeCount}</span>` : ""}
     ${CARET}
   </button>`;
 

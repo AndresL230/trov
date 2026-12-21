@@ -150,7 +150,7 @@ function meterRow(v: OrgPlanView, key: LimitKey): string {
       <span data-limit-use style="flex:none;font-size:13px;font-variant-numeric:tabular-nums;color:var(--fg-70)">${useWords(key, used, cap)}</span>
     </div>
     ${meter}
-    <div data-limit-counts style="${FINE};margin-top:5px">${esc(d.counts)}</div>${note}
+    <div data-limit-counts style="${FINE};margin-top:4px">${esc(d.counts)}</div>${note}
   </li>`;
 }
 
@@ -163,7 +163,7 @@ export function settingsLimitsTile(p: SettingsPlanProps, o: { wide?: boolean } =
   if (!p.org) return `${open}>${top}<div style="${NOTE}">Open an organization to see its limits.</div></section>`;
   if (!v) {
     // One limit's row: its name and its use on a line, the meter under it — six of them.
-    const row = (i: number) => `<div class="cnpy-set-limit"><div style="display:flex;justify-content:space-between;gap:10px">${skLine(skW(i, [84, 112, 96, 124, 132, 92]), 13, 1.5)}${skLine(56, 13, 1.5)}</div>${skBar("100%", 4, "margin-top:7px")}<div style="margin-top:5px">${skLine(skW(i, ["62%", "48%", "70%"]), 12, 1.5)}</div></div>`;
+    const row = (i: number) => `<div class="cnpy-set-limit"><div style="display:flex;justify-content:space-between;gap:10px">${skLine(skW(i, [84, 112, 96, 124, 132, 92]), 13, 1.5)}${skLine(56, 13, 1.5)}</div>${skBar("100%", 4, "margin-top:8px")}<div style="margin-top:4px">${skLine(skW(i, ["62%", "48%", "70%"]), 12, 1.5)}</div></div>`;
     const body = p.plan.status === "error" ? failed("this organization's limits", "orgPlanReload")
       : skeleton("set-limits", "Loading the limits&hellip;", `<div class="cnpy-set-limits-rows">${skList(shownLimitKeys().length, row)}</div>`);
     return `${open}>${top}${body}</section>`;
@@ -226,7 +226,7 @@ export function settingsOrgsTile(p: SettingsOrgsProps): string {
   const rows = list.length
     ? `<ul class="cnpy-set-orgs">${list.map((o) => orgRow(o, o.slug === p.current)).join("")}</ul>`
     : loading
-      ? skeleton("set-orgs", "Loading your organizations&hellip;", skList(2, (i) => `<div style="display:flex;align-items:center;gap:10px;padding:7px 8px">${skBox(30, 30)}<span class="cnpy-skcol">${skLine(skW(i, ["52%", "40%"]), 14, 1.4)}${skLine(skW(i, ["30%", "36%"]), 12, 1.5)}</span>${skBox(40, 18)}</div>`))
+      ? skeleton("set-orgs", "Loading your organizations&hellip;", skList(2, (i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 8px">${skBox(30, 30)}<span class="cnpy-skcol">${skLine(skW(i, ["52%", "40%"]), 14, 1.4)}${skLine(skW(i, ["30%", "36%"]), 12, 1.5)}</span>${skBox(40, 18)}</div>`))
       : `<div style="${NOTE}">You are not in an organization yet.</div>`;
   const invites = p.orgs?.invites.length ?? 0;
   const invited = invites ? `<div data-orgs-invites style="${NOTE};color:var(--fg-70)">${invites === 1 ? "1 invitation is" : `${invites} invitations are`} waiting. <button type="button" data-act="orgsMenu" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">Answer ${invites === 1 ? "it" : "them"}</button></div>` : "";

@@ -41,7 +41,7 @@ export function scopeStrip(f: RepoFacts | null, app: string | null | undefined, 
   if (!f || !isMulti(f) || !app) return "";
   const text = scopeSentence(f, app, what);
   if (!text) return "";
-  return `<div data-repo-scope-line="${attr(app)}" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 20px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--accent) 4%,var(--surface));font-size:13px;color:var(--fg-70)">
+  return `<div data-repo-scope-line="${attr(app)}" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--accent) 4%,var(--surface));font-size:13px;color:var(--fg-70)">
     <span>${esc(text)}</span>
     <button type="button" data-act="repoPickApp" data-arg="${ALL_APPS}" class="repo-textbtn" style="margin-left:auto;font-size:13px;font-weight:500;color:var(--accent);padding:0;white-space:nowrap">Show all apps</button>
   </div>`;

@@ -119,7 +119,7 @@ export function siteFooter(contact: "dialog" | "link" = "link"): string {
   // The business details — who runs Trov, and where — are the last line; the address to write to is a link.
   return `<footer class="site-foot" style="margin-top:150px;border-top:1px solid var(--border)">
     <div class="site-foot-in" style="max-width:1120px;margin:0 auto;padding:44px 24px 56px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
-      <div style="display:flex;align-items:center;gap:9px">
+      <div style="display:flex;align-items:center;gap:8px">
         ${siteMark(18)}
         <span style="font-size:14px;font-weight:600">Trov</span>
       </div>

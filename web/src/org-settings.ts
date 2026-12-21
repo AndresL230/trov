@@ -149,7 +149,7 @@ export function generalTab(org: MyOrg, ui: OrgUi): string {
   const nameRow = canEdit
     ? `${textField({ id: "org-name", label: "Name", act: "orgNameDraft", field: "orgName", value: draft, max: ORG_NAME_MAX, enter: "orgNameSave", error: ui.nameError, help: "Changing it does not change the slug or any link." })}
        <div style="display:flex;gap:8px;margin-top:14px">${accentBtn(ui.nameSaving ? "Saving…" : "Save name", "orgNameSave", { disabled: !changed || ui.nameSaving, busy: ui.nameSaving })}${ui.nameDraft !== null && !ui.nameSaving ? quietBtn("Cancel", "orgNameCancel") : ""}</div>`
-    : `<div style="${O_LABEL}">Name</div><div style="font-size:14px;margin-top:7px;overflow-wrap:anywhere">${esc(stored)}</div>`;
+    : `<div style="${O_LABEL}">Name</div><div style="font-size:14px;margin-top:8px;overflow-wrap:anywhere">${esc(stored)}</div>`;
   // Archived (0094_org_archive): the banner first — it is why every form below answers "archived" — and the tile
   // at the end becomes Restore's place for an owner. Nothing else on the tab changes: it is all still readable.
   const archived = isArchived(s.data.org);
@@ -162,7 +162,7 @@ export function generalTab(org: MyOrg, ui: OrgUi): string {
     </section>
     <section${surface("", { cls: "cnpy-tile cnpy-org-gen-slug" })} aria-label="Slug">
       <div style="${O_LABEL}">Slug</div>
-      <div style="margin-top:7px"><code style="font-family:var(--code);font-size:13px;color:var(--fg);overflow-wrap:anywhere">${esc(s.data.org.slug)}</code></div>
+      <div style="margin-top:8px"><code style="font-family:var(--code);font-size:13px;color:var(--fg);overflow-wrap:anywhere">${esc(s.data.org.slug)}</code></div>
       <div class="cnpy-tile-foot" style="${O_HELP};margin-top:auto;padding-top:12px">The org's permanent address in links and in the API. It cannot be changed.</div>
     </section>
     ${planBlock(ui.plan, org.role, ui.billing)}
@@ -383,7 +383,7 @@ export function environmentsTab(org: MyOrg, ui: OrgUi): string {
       <div class="cnpy-org-row" style="border-bottom:0;margin-bottom:0;align-items:center">
         <span aria-hidden="true" style="flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:var(--hover);font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-55)">${i + 1}</span>
         <div style="flex:1 1 260px;min-width:0">
-          <div style="display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap">
             <span style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(e.label)}</span>
             ${role ? `<span style="font-size:12px;color:var(--fg-55)">${esc(role)}</span>` : ""}
             <code style="font-family:var(--code);font-size:12px;color:var(--fg-40)">${esc(e.key)}</code>
@@ -430,14 +430,14 @@ function memberEditor(m: OrgMember, d: MemberDraft, viewer: OrgRole, soleOwner: 
     <div class="cnpy-org-grid">
       <div class="cnpy-org-field">
         <div id="org-member-role-l" style="${O_LABEL}">Org role</div>
-        <div style="margin-top:7px">${dropdown(memberRoleDropdown(m, d, viewer), dd)}</div>
+        <div style="margin-top:8px">${dropdown(memberRoleDropdown(m, d, viewer), dd)}</div>
         <div style="${O_HELP}">${roleHelp}</div>
       </div>
       ${textField({ id: "org-member-title", label: "Title", act: "orgMemberTitle", field: "orgMemberTitle", value: d.title, max: ROLE_MAX, placeholder: "e.g. Backend engineer", help: "Shown on their person card.", disabled: d.saving, enter: "orgMemberSave" })}
     </div>
     <div class="cnpy-org-field" style="margin-top:14px">
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><label for="org-member-resp" style="${O_LABEL}">Responsibilities</label><span style="font-size:12px;color:var(--fg-40)">${d.responsibilities.length} / ${RESPONSIBILITIES_MAX}</span></div>
-      <textarea id="org-member-resp" data-act="orgMemberResp" data-field="orgMemberResp" maxlength="${RESPONSIBILITIES_MAX}" rows="3" placeholder="What they own, and what should be assigned to them"${d.saving ? " disabled" : ""} aria-describedby="org-member-resp-h" class="cnpy-input" style="${O_FIELD};height:84px;margin-top:7px;padding:9px 11px;line-height:1.55;resize:vertical">${esc(d.responsibilities)}</textarea>
+      <textarea id="org-member-resp" data-act="orgMemberResp" data-field="orgMemberResp" maxlength="${RESPONSIBILITIES_MAX}" rows="3" placeholder="What they own, and what should be assigned to them"${d.saving ? " disabled" : ""} aria-describedby="org-member-resp-h" class="cnpy-input" style="${O_FIELD};height:84px;margin-top:8px;padding:8px 12px;line-height:1.55;resize:vertical">${esc(d.responsibilities)}</textarea>
       <div id="org-member-resp-h" style="${O_HELP}">Never shown in the app, not even to them. Agents read it when deciding whom to assign work.</div>
     </div>
     ${d.error ? `<div role="alert" style="${O_ERR};margin-top:12px">${esc(d.error)}</div>` : ""}

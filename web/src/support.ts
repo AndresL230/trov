@@ -96,7 +96,7 @@ export const supportCounter = (message: string): string => {
   return n >= SUPPORT_MESSAGE_MAX * 0.9 ? `${n.toLocaleString("en-US")} / ${SUPPORT_MESSAGE_MAX.toLocaleString("en-US")}` : "";
 };
 
-const LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
+const LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
 const FIELD = "display:block;width:100%;box-sizing:border-box;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 const OPTIONAL = `<span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span>`;
@@ -117,7 +117,7 @@ export function supportAttached(c: SupportContext, anonymous = false): string {
   const foot = anonymous
     ? `We receive what you typed above, the page you were on and your browser. Nothing else. Your email address is used only to reply to you. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>`
     : "Nothing else is attached: no page content, and nothing from your organization.";
-  return `<div id="support-ctx" data-support-context role="group" aria-labelledby="support-ctx-l" class="cnpy-support-ctx" style="border:1px solid var(--border);border-radius:9px;padding:11px 14px">
+  return `<div id="support-ctx" data-support-context role="group" aria-labelledby="support-ctx-l" class="cnpy-support-ctx" style="border:1px solid var(--border);border-radius:9px;padding:12px 14px">
       <div id="support-ctx-l" style="${LABEL};margin-bottom:8px">Sent with your message</div>
       <dl>
         ${rows}
@@ -157,7 +157,7 @@ export function supportDialog(d: SupportDraft): string {
 
   if (d.sent) {
     return shell("sent", `<div id="support-t" style="padding-right:32px;font-size:16px;font-weight:600;letter-spacing:-0.01em">Thank you</div>
-      <p id="support-d" role="status" data-support-sent style="display:flex;align-items:flex-start;gap:9px;margin:10px 0 0;font-size:14px;line-height:1.55;color:var(--fg-70);overflow-wrap:anywhere">${CHECK}<span>${esc(supportSentSentence(d.sent.replyTo, anon))}</span></p>
+      <p id="support-d" role="status" data-support-sent style="display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;font-size:14px;line-height:1.55;color:var(--fg-70);overflow-wrap:anywhere">${CHECK}<span>${esc(supportSentSentence(d.sent.replyTo, anon))}</span></p>
       <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
         <button type="button" data-act="supportAgain" class="cnpy-outlinebtn" style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">Send another</button>
         <button type="button" data-act="supportClose" data-support-focus class="cnpy-accentbtn" style="${BTN};border:1px solid transparent;background:var(--accent);color:var(--accent-fg)">Done</button>

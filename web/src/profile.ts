@@ -67,7 +67,7 @@ export function personCardModal(p: PersonCardProps): string {
               <div id="person-card-t" style="min-width:0;font-size:20px;font-weight:600;letter-spacing:-0.015em;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</div>
               ${d?.admin ? `<span style="flex:none;font-size:13px;font-weight:500;color:var(--fg-55)">Admin</span>` : ""}
             </div>
-            <div style="margin-top:5px">${handleTag(x, x.handle, 12)}</div>
+            <div style="margin-top:4px">${handleTag(x, x.handle, 12)}</div>
           </div>
         </div>
         <div style="border-top:1px solid var(--border);padding:8px 22px ${p.self ? "8px" : "14px"}">
@@ -76,7 +76,7 @@ export function personCardModal(p: PersonCardProps): string {
           ${row("GITHUB", github)}
         </div>
         ${p.self ? `<div style="border-top:1px solid var(--border);padding:12px 22px 14px;display:flex;justify-content:flex-end">
-          <button data-act="goSettings" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Edit photo and name</button>
+          <button data-act="goSettings" class="cnpy-outlinebtn" style="padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Edit photo and name</button>
         </div>` : ""}
       </div>
     </div>

@@ -153,7 +153,7 @@ function attentionRows(f: RepoFacts, x: OverviewCtx): string {
     const k = STATE_KIND[l.kind];
     return `<div class="repo-att-row" data-att-kind="${attr(a.kind)}" style="${i ? "border-top:1px solid var(--border);" : ""}">
       <div style="display:flex;align-items:flex-start;gap:12px;flex:1 1 300px;min-width:0">
-        <span style="flex:none;display:flex;width:12px;justify-content:center;padding-top:5px">${markShape(k.shape, k.tone, 10)}</span>
+        <span style="flex:none;display:flex;width:12px;justify-content:center;padding-top:4px">${markShape(k.shape, k.tone, 10)}</span>
         <span data-att-text style="flex:1;min-width:0;font-size:14px;line-height:1.5;color:var(--fg);text-wrap:pretty">${esc(l.text)}</span>
       </div>
       ${actionHtml(l.action, x.sample)}

@@ -274,7 +274,7 @@ describe("pricing, the plugin card and the footer on a phone", () => {
   const phone = media("(max-width:640px)");
 
   it("pricing: finger-sized interval switch and plan buttons, roomier limits, questions in one column", () => {
-    expect(phone).toMatch(/\.site-interval label \{ flex:1 1 0; padding:11px 14px;/);
+    expect(phone).toMatch(/\.site-interval label \{ flex:1 1 0; padding:12px 14px;/);
     expect(phone).toMatch(/\.site-plan-cta \{[^}]*min-height:48px;/);
     expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14px; \}/);
     expect(phone).toMatch(/\.site-faq summary \{ min-height:56px;/);

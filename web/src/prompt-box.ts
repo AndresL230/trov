@@ -81,8 +81,8 @@ export function promptModal(p: PromptModalProps): string {
       </div>
       <div class="cnpy-scroll cnpy-md" style="overflow-y:auto;overflow-x:hidden;padding:18px;font-size:14px;line-height:1.65;color:var(--fg-70)">${renderMarkdown(p.body)}</div>
       <div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--border)">
-        <button data-act="${attr(p.closeAct)}" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">Close</button>
-        <button data-act="${attr(p.copyAct)}"${argAttr(p.copyArg)} class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:7px 15px;font-size:13px;font-weight:600;white-space:nowrap">${COPY_ICON}Copy prompt</button>
+        <button data-act="${attr(p.closeAct)}" class="cnpy-outlinebtn" style="padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">Close</button>
+        <button data-act="${attr(p.copyAct)}"${argAttr(p.copyArg)} class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;white-space:nowrap">${COPY_ICON}Copy prompt</button>
       </div>
     </div>
   </div>`;

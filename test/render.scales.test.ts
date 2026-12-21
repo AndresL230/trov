@@ -7,6 +7,11 @@
  *    container units and `clamp()` are fluid and not held here.
  *  - Weight: every `font-weight` is 400, 500 or 600. Geist is a variable font, so 640 or 650 would render;
  *    they are not used. (`@font-face` blocks declare weight RANGES; those are not values.)
+ *  - Spacing: in `padding`, `margin` and `gap` (and their longhands) a whole px of 5 or more is even, so it
+ *    is a step of the 4px grid or one of its half-steps (6, 10, 14): never 5, 7, 9, 11, 13 or 15. Not held:
+ *    0 to 3 (hairline nudges), fractional values (they centre an icon in the collapsed rail), negative
+ *    margins (they cancel a padding or a border), anything inside `calc()` / `clamp()`, and positioning
+ *    (`top`, `left`, `inset`).
  *
  * An exception is listed below with its reason; a new one needs both.
  */
@@ -15,6 +20,7 @@ import css from "../web/src/trov.css?raw";
 
 const FONT_SIZES = [11, 12, 13, 14, 16, 20, 24, 32, 44, 60];
 const FONT_WEIGHTS = [400, 500, 600];
+const SPACING = String.raw`(?:padding|margin)(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|(?:row-|column-)?gap`;
 
 /** `file` ends the module's path; `line` is text the offending line contains; `value` is the px it may keep. */
 interface Exception { file: string; line: string; value: number; why: string }
@@ -22,6 +28,11 @@ const FONT_SIZE_EXCEPTIONS: Exception[] = [
   // Initials are sized from their avatar (people.ts draws them at 36% of its side), not from the type scale:
   // this strip's avatars are 18px, so its two letters are 8px.
   { file: "trov.css", line: ".cnpy-lcard-strip .cnpy-av {", value: 8, why: "avatar initials follow the avatar's size" },
+];
+const SPACING_EXCEPTIONS: Exception[] = [
+  // An indent that is the sum of what sits to its left, so the second line starts under the first line's words.
+  { file: "repo.ts", line: "padding:6px 0 0 17px", value: 17, why: "a 7px dot + its 10px gap" },
+  { file: "platform-usage.ts", line: "padding:16px 20px 18px 41px", value: 41, why: "the row's 20px padding + a 13px chevron + its 8px gap" },
 ];
 
 /** Code only: block comments and whole-line `//` comments out (they may quote an old value). */
@@ -116,5 +127,43 @@ describe("font weights — 400, 500 or 600", () => {
     }
     expect(seen).toBeGreaterThan(1000);
     expect(off).toEqual([]);
+  });
+});
+
+describe("spacing — no odd pixel of 5 or more in padding, margin or gap", () => {
+  const DECL = new RegExp(String.raw`(?<![\w-])(${SPACING})\s*:\s*([^;{}"\`]+)`, "g");
+  /** Top-level literals only: `calc(…)` / `var(…)` groups and a template's `${…}` are geometry or another value's job. */
+  const flat = (value: string): string => {
+    let v = value.replace(/\$\{[^}]*\}/g, " "), prev = "";
+    while (prev !== v) { prev = v; v = v.replace(/\([^()]*\)/g, " "); }
+    return v;
+  };
+  const odd = (value: string): number[] =>
+    [...value.matchAll(/(?<![\w.(-])(\d+)px(?![\w%.])/g)].map((m) => Number(m[1])).filter((n) => n >= 5 && n % 2 === 1);
+
+  it("no declaration is off the grid", () => {
+    const off: string[] = [];
+    let seen = 0;
+    for (const [file, src] of files) {
+      code(src).split("\n").forEach((line, i) => {
+        for (const m of line.matchAll(DECL)) {
+          seen++;
+          // the literal part, and the px strings a template picks between: padding:${small ? "4px 12px" : "8px 12px"}
+          const picked = [...m[2].matchAll(/\$\{[^}]*\}/g)].flatMap((p) => [...p[0].matchAll(/["'`]((?:\d+px ?)+)["'`]/g)].map((q) => q[1])).join(" ");
+          for (const n of [...odd(flat(m[2])), ...odd(picked)]) {
+            if (!excepted(SPACING_EXCEPTIONS, file, line, n)) off.push(`${file.replace("../web/src/", "")}:${i + 1} ${m[1]}:${m[2].trim().slice(0, 40)} (${n}px)`);
+          }
+        }
+      });
+    }
+    expect(seen).toBeGreaterThan(3000);
+    expect(off).toEqual([]);
+  });
+
+  it("every exception still exists", () => {
+    for (const e of SPACING_EXCEPTIONS) {
+      const src = files.find(([f]) => f.endsWith(e.file))?.[1] ?? "";
+      expect(code(src), `${e.file}: ${e.line}`).toContain(e.line);
+    }
   });
 });

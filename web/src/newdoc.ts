@@ -160,7 +160,7 @@ function wherePicker(p: NewDocProps): string {
   return `<div class="cnpy-nd-where" role="dialog" aria-label="Where the page goes" style="border-radius:10px">
     <div style="padding:10px 10px 8px">${spacePicker(p)}</div>
     <div class="cnpy-nd-wlist cnpy-scroll" role="listbox" aria-label="Put it inside" data-scroll-keep="nd-where">${pickerRows(p)}</div>
-    <div class="cnpy-nd-wfoot"><button type="button" data-act="ndWhereDone" class="cnpy-accentbtn" style="padding:5px 12px;border-radius:7px;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:600">Done</button></div>
+    <div class="cnpy-nd-wfoot"><button type="button" data-act="ndWhereDone" class="cnpy-accentbtn" style="padding:4px 12px;border-radius:7px;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:600">Done</button></div>
   </div>`;
 }
 
@@ -198,7 +198,7 @@ const LABEL = "display:block;font-size:13px;font-weight:500;color:var(--fg-70);m
 
 const fromBanner = (d: NewDocDraft): string =>
   d.from !== null
-    ? `<div class="cnpy-surface" style="border-left:2px solid var(--accent);padding:11px 15px;margin-top:16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+    ? `<div class="cnpy-surface" style="border-left:2px solid var(--accent);padding:12px 16px;margin-top:16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
       <div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--accent);flex:none">FROM HANDOFF</div>
       <div style="font-size:13px;color:var(--fg-70);flex:1">Prefilled from handoff #${d.from}. Edit anything before staging.</div>
       <button data-act="openHandoff" data-arg="${d.from}" class="cnpy-link" style="font-size:13px;font-weight:500;color:var(--accent)">Open handoff</button>

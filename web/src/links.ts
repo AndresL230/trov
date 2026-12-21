@@ -149,8 +149,8 @@ export const LINKS_EMPTY = {
 } as const;
 
 function linkRowsShape(n: number, off = 0): string {
-  const row = (i: number) => `<div class="cnpy-lrow" style="display:grid;${ROW_COLS};gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border)">
-      ${skBox(34, 14)}<span>${skLine(skW(i), 14, 1.5)}${skLine("50%", 12, 1.5)}</span><span style="display:flex;align-items:center;gap:7px">${skBox(20, 20)}${skBar("60%", 9)}</span>${skBox(60, 20)}${skLine(34, 12, 1.5, "justify-content:flex-end")}
+  const row = (i: number) => `<div class="cnpy-lrow" style="display:grid;${ROW_COLS};gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)">
+      ${skBox(34, 14)}<span>${skLine(skW(i), 14, 1.5)}${skLine("50%", 12, 1.5)}</span><span style="display:flex;align-items:center;gap:8px">${skBox(20, 20)}${skBar("60%", 9)}</span>${skBox(60, 20)}${skLine(34, 12, 1.5, "justify-content:flex-end")}
     </div>`;
   return `<div${surface("overflow:hidden;margin-top:10px")}><div style="margin-bottom:-1px">${skList(n, (i) => row(i + off))}</div></div>`;
 }
@@ -259,7 +259,7 @@ function joinRows(id: number): string {
     `<div style="display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span class="cnpy-lh-ico" style="border-radius:50%;width:26px;color:var(--accent)">${icon}</span><div style="flex:1 1 240px;min-width:0;font-size:13px;line-height:1.5;color:var(--fg-70)">${words}</div>${btn}</div>`;
   return `<div data-link-start-join style="margin-top:6px">
       ${row(clientIcon("code"), `<b style="font-weight:600;color:var(--fg)">Claude Code, or a chat</b> (claude.ai, Desktop, Cursor): say <span style="font-family:var(--code);font-size:13px;color:var(--fg)">${esc(phrase)}</span>`,
-        `<button type="button" data-act="linkJoinCopy" data-arg="${id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;${OUTLINE}">${COPY_ICON}Copy</button>`)}
+        `<button type="button" data-act="linkJoinCopy" data-arg="${id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;${OUTLINE}">${COPY_ICON}Copy</button>`)}
       ${row(clientIcon("ask"), `<b style="font-weight:600;color:var(--fg)">An Ask thread</b>: a new thread with it typed for you`,
         `<button type="button" data-act="linkJoinAsk" data-arg="${id}" class="cnpy-outlinebtn" style="${OUTLINE}">Open in Ask</button>`)}
     </div>`;
@@ -317,7 +317,7 @@ export function linkStartCard(p: LinkStartProps): string {
   const others = p.persons.filter((x) => !same(x.handle, p.me));
   const chip = (h: string, label: string, av: string) => {
     const on = same(d.person, h);
-    return `<button type="button" data-act="linkStartPerson" data-arg="${attr(h)}" data-field="ls-person:${attr(h)}" class="cnpy-pickchip${on ? " is-on" : ""}" aria-pressed="${on}" style="white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}">${av}${esc(label)}</button>`;
+    return `<button type="button" data-act="linkStartPerson" data-arg="${attr(h)}" data-field="ls-person:${attr(h)}" class="cnpy-pickchip${on ? " is-on" : ""}" aria-pressed="${on}" style="white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}">${av}${esc(label)}</button>`;
   };
   const value = d.kind === "person"
     ? `<div role="group" aria-label="Who the link is with" style="display:flex;gap:6px;flex-wrap:wrap;max-height:132px;overflow-y:auto">${others.map((x) => chip(x.handle, x.name || x.handle, personChip(x, 20, x.handle))).join("")}</div>`
@@ -359,9 +359,9 @@ export function linkStartCard(p: LinkStartProps): string {
       <div data-morph-key="ls-form" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr);gap:16px">
         ${team}
         <div style="display:flex;gap:10px 14px;flex-wrap:wrap;align-items:flex-start">
-          ${label("Why", "link-start-reason", ";width:52px;flex:none;padding-top:9px")}
+          ${label("Why", "link-start-reason", ";width:52px;flex:none;padding-top:8px")}
           <div style="flex:1 1 280px;min-width:0">
-            <textarea id="link-start-reason" data-act="linkStartField" data-arg="reason" data-field="ls-reason" maxlength="${LINK_REASON_MAX}" aria-describedby="link-start-count" placeholder="${d.mode === "self" ? "What the two sessions share: one fixes the OCR queue while the other plans its copy…" : "What your work and theirs both touch: the session store, the auth routes…"}" class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:64px;padding:9px 12px;${START_FIELD};font-size:14px;line-height:1.55;resize:vertical;font-family:inherit">${esc(d.reason)}</textarea>
+            <textarea id="link-start-reason" data-act="linkStartField" data-arg="reason" data-field="ls-reason" maxlength="${LINK_REASON_MAX}" aria-describedby="link-start-count" placeholder="${d.mode === "self" ? "What the two sessions share: one fixes the OCR queue while the other plans its copy…" : "What your work and theirs both touch: the session store, the auth routes…"}" class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:64px;padding:8px 12px;${START_FIELD};font-size:14px;line-height:1.55;resize:vertical;font-family:inherit">${esc(d.reason)}</textarea>
             <div id="link-start-count" data-link-start-count style="font-family:var(--label);font-size:11px;margin-top:6px;color:${over ? "var(--red)" : "var(--fg-40)"}">Optional · ${n.toLocaleString("en-US")} / ${LINK_REASON_MAX}</div>
           </div>
         </div>
@@ -755,9 +755,9 @@ function pastRow(l: LinkView, p: LinkCardProps): string {
   // Under the topic: who it was between (when the topic doesn't already say) and the reason, if one was given.
   const between = l.topic.kind === "person" && !l.self ? "" : `<span style="color:var(--fg-55)">${esc(capFirst(pastBetween(l, p.me, p.persons)))}</span>`;
   const sub = between && l.reason ? `${between}: ${esc(l.reason)}` : between || esc(l.reason);
-  return `<div class="cnpy-trow cnpy-lrow ${HITBOX}" data-link-row="${l.id}" data-past style="display:grid;grid-template-columns:34px minmax(0,2fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 16px;border-bottom:1px solid var(--border)">
+  return `<div class="cnpy-trow cnpy-lrow ${HITBOX}" data-link-row="${l.id}" data-past style="display:grid;grid-template-columns:34px minmax(0,2fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 16px;border-bottom:1px solid var(--border)">
       <span class="cnpy-lrow-glyph" style="display:flex;color:var(--accent);opacity:.55">${linkGlyph({ ...linkLineState(l), flow: "stopped" })}</span>
-      <div style="min-width:0"><div style="display:flex;align-items:baseline;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${l.id}</span><span style="min-width:0;font-size:14px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.topic.kind === "person" ? capFirst(linkAboutHtml(l, p.me, p.persons)) : linkTopicHtml(l)}</span></div>${sub ? `<div style="font-size:12px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sub}</div>` : ""}</div>
+      <div style="min-width:0"><div style="display:flex;align-items:baseline;gap:8px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${l.id}</span><span style="min-width:0;font-size:14px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.topic.kind === "person" ? capFirst(linkAboutHtml(l, p.me, p.persons)) : linkTopicHtml(l)}</span></div>${sub ? `<div style="font-size:12px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sub}</div>` : ""}</div>
       <div data-link-end class="cnpy-lrow-who" style="min-width:0;font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(linkEndWords(l, p.me, p.persons))}</div>
       <div class="cnpy-lrow-when" style="font-size:12px;color:var(--fg-40);text-align:right;font-family:var(--label);white-space:nowrap">${esc(relTime(lastAt(l)))}${n !== undefined ? `<div style="margin-top:2px">${n} ${n === 1 ? "note" : "notes"}</div>` : ""}</div>
       ${hitArea("openLink", String(l.id), `Link #${l.id}, ${linkEndWords(l, p.me, p.persons)}`)}
@@ -811,7 +811,7 @@ export interface LinkDetailProps {
   busy: boolean;
 }
 
-const OUTLINE = "padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap";
+const OUTLINE = "padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap";
 const ACCENT = "background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:8px 18px;font-size:13px;font-weight:600;white-space:nowrap";
 const EYEBROW = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 
@@ -873,7 +873,7 @@ function joinHint(l: LinkView): string {
         <div style="font-size:13px;font-weight:500;color:var(--fg)">Your side has no session yet. Tell your agent: <span style="font-family:var(--code);font-size:13px">${esc(phrase)}</span></div>
         <div style="font-size:12px;line-height:1.55;color:var(--fg-55);margin-top:4px">A coding session with the Trov plugin then gets new notes at each prompt, at each commit, and as it finishes a reply. A web chat, such as claude.ai, checks for notes when you ask it to.</div>
       </div>
-      <div style="display:flex;gap:8px;flex:none"><button type="button" data-act="linkJoinCopy" data-arg="${l.id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;${OUTLINE}">${COPY_ICON}Copy</button><button type="button" data-act="linkJoinAsk" data-arg="${l.id}" class="cnpy-outlinebtn" style="${OUTLINE}">Open in Ask</button></div>
+      <div style="display:flex;gap:8px;flex:none"><button type="button" data-act="linkJoinCopy" data-arg="${l.id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;${OUTLINE}">${COPY_ICON}Copy</button><button type="button" data-act="linkJoinAsk" data-arg="${l.id}" class="cnpy-outlinebtn" style="${OUTLINE}">Open in Ask</button></div>
     </div>`;
 }
 
@@ -896,7 +896,7 @@ function composer(l: LinkView, draft: string, busy: boolean, noteSide: LinkSideN
   return `<div data-link-composer style="margin-top:16px">
       <label for="link-note" style="display:block;font-size:13px;font-weight:500;margin-bottom:8px">Leave a note <span style="font-weight:400;color:var(--fg-40)">— it goes to the other side</span></label>
       ${from}
-      <textarea id="link-note" data-act="linkNoteField" data-arg="${l.id}" data-field="link-note" maxlength="${LINK_NOTE_MAX}" aria-describedby="link-note-count" placeholder="What you are changing, and when. Not instructions for their work." class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:88px;padding:10px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);outline:none;font-size:14px;line-height:1.6;resize:vertical;font-family:inherit">${esc(draft)}</textarea>
+      <textarea id="link-note" data-act="linkNoteField" data-arg="${l.id}" data-field="link-note" maxlength="${LINK_NOTE_MAX}" aria-describedby="link-note-count" placeholder="What you are changing, and when. Not instructions for their work." class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:88px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);outline:none;font-size:14px;line-height:1.6;resize:vertical;font-family:inherit">${esc(draft)}</textarea>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px">
         <span id="link-note-count" data-link-note-count style="font-family:var(--label);font-size:11px;color:${over ? "var(--red)" : "var(--fg-40)"}">${n.toLocaleString("en-US")} / ${LINK_NOTE_MAX.toLocaleString("en-US")}</span>
         <button type="button" data-act="linkNoteSend" data-arg="${l.id}" class="${can ? "cnpy-accentbtn" : ""}" style="${can ? ACCENT : `${OUTLINE};color:var(--fg-40);cursor:default`}"${can ? "" : " disabled"}>Send note</button>

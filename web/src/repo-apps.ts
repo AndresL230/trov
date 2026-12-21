@@ -92,7 +92,7 @@ export { initialRepoAppsUi } from "./org-core";
 const B = (s: string): string => `<strong style="font-weight:600;color:var(--fg)">${esc(s)}</strong>`;
 const CODE = (s: string): string => `<code style="font-family:var(--code);font-size:12px;color:var(--fg-70);overflow-wrap:anywhere">${esc(s)}</code>`;
 const LIST = "overflow:hidden;list-style:none;margin:0;padding:0";
-const ROW = "display:flex;align-items:flex-start;gap:10px 14px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px";
+const ROW = "display:flex;align-items:flex-start;gap:10px 14px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px";
 const times = (n: number): string => `${n} ${n === 1 ? "time" : "times"}`;
 const listed = (names: string[]): string => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 const folderWord = (f: string): string => (f === "/" ? "/" : f);
@@ -266,7 +266,7 @@ function suggestionRow(d: RepoAppsSetupDTO, s: AppSuggestionDTO, ui: RepoAppsUi)
 
 function appRow(d: RepoAppsSetupDTO, a: SetupApp): string {
   return `<li data-apps-app="${attr(a.key)}" style="border-bottom:1px solid var(--border);margin-bottom:-1px">
-    <button type="button" data-act="orgAppsGo" data-arg="${attr(`app:${a.key}`)}" data-field="${attr(`orgAppsOpen:${a.key}`)}" class="cnpy-rowbtn" style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;width:100%;padding:13px 16px;text-align:left;color:var(--fg)">
+    <button type="button" data-act="orgAppsGo" data-arg="${attr(`app:${a.key}`)}" data-field="${attr(`orgAppsOpen:${a.key}`)}" class="cnpy-rowbtn" style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;width:100%;padding:12px 16px;text-align:left;color:var(--fg)">
       <span style="font-size:14px;font-weight:600;min-width:90px">${esc(a.label)}</span>
       <span style="min-width:120px">${CODE(folderWord(a.folder))}</span>
       <span style="font-size:13px;color:var(--fg-70);white-space:nowrap;min-width:150px">${esc(a.kind)} · ${esc(appHost(d, a))}</span>
@@ -343,7 +343,7 @@ function watchBlock(app: SetupApp, dr: AppDraft): string {
   const err = dr.errorField === "watch" && dr.error ? `<div role="alert" style="${O_ERR}">${esc(dr.error)}</div>` : "";
   return `<div class="cnpy-org-field" style="margin-top:16px">
       <div id="org-apps-watch-l" style="${O_LABEL}">Watch paths</div>
-      <div role="group" aria-labelledby="org-apps-watch-l" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:7px">${chips}
+      <div role="group" aria-labelledby="org-apps-watch-l" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">${chips}
         <input id="org-apps-watch" data-act="orgAppsWatchDraft" data-field="orgAppsWatchDraft" data-enter="orgAppsWatchAdd" value="${attr(dr.watchDraft)}" placeholder="packages/db/**" aria-label="A path to add" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"${dr.saving ? " disabled" : ""} class="cnpy-input" style="${O_FIELD};width:200px;height:30px;font-family:var(--code);font-size:12px" />
         ${quietBtn("Add a path", "orgAppsWatchAdd", { disabled: dr.saving || !dr.watchDraft.trim() || dr.watch.length >= 20, field: "orgAppsWatchAdd", extra: "height:30px" })}
       </div>
@@ -366,7 +366,7 @@ function targetRow(d: RepoAppsSetupDTO, app: SetupApp, env: { key: string; label
   if (hosted) {
     // A part on a host: Hosting's own row — THE status function's mark, its last poll, Test this part, Edit.
     return `<li data-apps-target="${attr(env.key)}" style="display:flex;align-items:flex-start;gap:0 14px;flex-wrap:wrap;padding-left:16px;border-bottom:1px solid var(--border);margin-bottom:-1px">
-      <div style="padding:13px 0;flex:none">${head}</div><ul style="${LIST};flex:1 1 320px;min-width:0">${hosted}</ul></li>`;
+      <div style="padding:12px 0;flex:none">${head}</div><ul style="${LIST};flex:1 1 320px;min-width:0">${hosted}</ul></li>`;
   }
   if (part && !viaGithub(d, part.provider)) {
     // A part on a host: who runs it, its connection (THE status function's word), and the part editor.
@@ -398,7 +398,7 @@ function appView(d: RepoAppsSetupDTO, app: SetupApp, dr: AppDraft, dd: DropdownU
   const releaseErr = errOf("release_signal");
   const release = noHost ? `<div class="cnpy-org-field" style="margin-top:16px" data-apps-release>
       <div id="org-apps-release-l" style="${O_LABEL}">How a release shows up</div>
-      <div style="max-width:420px">${anchoredField(`<div style="margin-top:7px">${dropdown(releaseDropdown(d, "org-apps-release", dr.release, app.releaseSignal, dr.saving), dd)}</div>`, releaseErr ? fieldError("org-apps-release-e", releaseErr) : "")}</div>
+      <div style="max-width:420px">${anchoredField(`<div style="margin-top:8px">${dropdown(releaseDropdown(d, "org-apps-release", dr.release, app.releaseSignal, dr.saving), dd)}</div>`, releaseErr ? fieldError("org-apps-release-e", releaseErr) : "")}</div>
       <div style="${O_HELP}">${role === null ? "A package ships as releases, not to a URL." : "This app has no host yet: Trov can follow its releases instead."}</div>
     </div>` : "";
   const form = `<section aria-labelledby="org-apps-app-t" data-apps-group="app">
@@ -409,7 +409,7 @@ function appView(d: RepoAppsSetupDTO, app: SetupApp, dr: AppDraft, dd: DropdownU
           ${textField({ id: "org-apps-folder", label: "Folder", act: "orgAppsFolder", field: "orgAppsFolder", value: dr.folder, max: 200, disabled: dr.saving, enter: "orgAppsSave", error: errOf("folder"), placeholder: "apps/web", help: "Where it lives in the repository; / is the root." })}
         </div>
         <div class="cnpy-org-field" style="margin-top:16px"><div style="${O_LABEL}">Kind</div>
-          <div style="margin-top:7px">${segmented({ id: "org-apps-kind", ariaLabel: "Kind", act: "orgAppsKind", value: dr.kind, size: "sm", inertOn: true, options: APP_KINDS.map((k) => ({ value: k, label: k })) })}</div>
+          <div style="margin-top:8px">${segmented({ id: "org-apps-kind", ariaLabel: "Kind", act: "orgAppsKind", value: dr.kind, size: "sm", inertOn: true, options: APP_KINDS.map((k) => ({ value: k, label: k })) })}</div>
           <div style="${O_HELP}">${esc(KIND_HINT[dr.kind])}</div>
         </div>
         ${watchBlock(app, dr)}
@@ -464,12 +464,12 @@ function addView(route: OrgRepoRoute, d: RepoAppsSetupDTO, a: AddDraft, dd: Drop
         ${textField({ id: "org-apps-add-folder", label: "Folder", act: "orgAppsAddFolder", field: "orgAppsAddFolder", value: a.folder, max: 200, disabled: a.saving, enter: "orgAppsAddSave", error: errOf("folder"), placeholder: "/" })}
       </div>
       <div class="cnpy-org-field" style="margin-top:16px"><div style="${O_LABEL}">Kind</div>
-        <div style="margin-top:7px">${segmented({ id: "org-apps-add-kind", ariaLabel: "Kind", act: "orgAppsAddKind", value: a.kind, size: "sm", inertOn: true, options: APP_KINDS.map((k) => ({ value: k, label: k })) })}</div>
+        <div style="margin-top:8px">${segmented({ id: "org-apps-add-kind", ariaLabel: "Kind", act: "orgAppsAddKind", value: a.kind, size: "sm", inertOn: true, options: APP_KINDS.map((k) => ({ value: k, label: k })) })}</div>
         <div style="${O_HELP}">${esc(KIND_HINT[a.kind])}</div>
       </div>
       <div style="height:1px;background:var(--border);margin:18px 0"></div>
       <div class="cnpy-org-field"><div id="org-apps-add-release-l" style="${O_LABEL}">How a release shows up</div>
-        <div style="max-width:420px">${anchoredField(`<div style="margin-top:7px">${dropdown(releaseDropdown(d, "org-apps-add-release", a.release, null, a.saving), dd)}</div>`, errOf("release_signal") ? fieldError("org-apps-add-release-e", errOf("release_signal") ?? "") : "")}</div>
+        <div style="max-width:420px">${anchoredField(`<div style="margin-top:8px">${dropdown(releaseDropdown(d, "org-apps-add-release", a.release, null, a.saving), dd)}</div>`, errOf("release_signal") ? fieldError("org-apps-add-release-e", errOf("release_signal") ?? "") : "")}</div>
         <div style="${O_HELP}">Only tags and workflows GitHub reported are offered. Parts on a host are added on the app's page.</div>
       </div>
       ${general}
@@ -544,7 +544,7 @@ export function appRemoveCopy(ui: RepoAppsUi, key: string): { title: string; bod
     n === 0 ? " Its deploy name goes back to unassigned, so you can add it again later." : ""}`;
   const choice = n === 0 ? "" : synthesised
     ? `<div data-apps-rm-parts style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:10px">${esc(app.label)} is read from its ${n === 1 ? "part" : `${n} parts`}: ${n === 1 ? "it goes" : "they go"} with it, with ${n === 1 ? "its" : "their"} deploy history.</div>`
-    : `<div data-apps-rm-parts style="margin-top:12px"><div style="font-size:13px;color:var(--fg-70);margin-bottom:7px">Its ${n === 1 ? "part" : `${n} parts`} in ${esc(listed([...new Set(app.parts.map((p) => d.environments?.find((e) => e.key === p.env)?.label ?? p.env))]))}</div>
+    : `<div data-apps-rm-parts style="margin-top:12px"><div style="font-size:13px;color:var(--fg-70);margin-bottom:8px">Its ${n === 1 ? "part" : `${n} parts`} in ${esc(listed([...new Set(app.parts.map((p) => d.environments?.find((e) => e.key === p.env)?.label ?? p.env))]))}</div>
         ${segmented({ id: "org-apps-rm-parts", ariaLabel: "Its parts", act: "orgAppsRemoveParts", value: remove ? "remove" : "keep", size: "sm", inertOn: true, options: [{ value: "keep", label: "Keep them" }, { value: "remove", label: "Remove them too" }] })}
         <div style="${O_HELP}">${remove ? `Their deploy history goes with them, and the deploy ${n === 1 ? "name goes" : "names go"} back to unassigned.` : `They stay in their environments and keep reading: ${esc(app.label)} then reads as an app at the root of the primary repository.`}</div>
       </div>`;

@@ -110,7 +110,7 @@ export function mwTicketRow(t: MyWorkTicket, due: MwDue | null = null, beside = 
     <span style="flex:1;min-width:0;display:block">
       <span${beside ? ` class="mw-side-title"${sideTip(t.title)}` : ""} style="${ROW_TITLE}">${esc(t.title)}</span>
       <span${beside ? ` class="mw-side-meta"` : ""} style="${META}">
-        <span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap">${ticketStatusIcon(t.status, 12, false)}${esc(TICKET_STATUS_LABEL[t.status])}</span>
+        <span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${ticketStatusIcon(t.status, 12, false)}${esc(TICKET_STATUS_LABEL[t.status])}</span>
         ${sep}<span style="white-space:nowrap">${esc(t.sprint?.label ?? "Backlog")}</span>
         ${due ? `${sep}<span style="white-space:nowrap;color:${due.overdue ? "var(--red)" : due.soon ? "var(--amber)" : "var(--fg-40)"}">${due.overdue ? "overdue" : "due"} ${esc(due.label)}</span>` : ""}
       </span>
@@ -138,7 +138,7 @@ const sidePads = (n: number): string =>
   Array.from({ length: Math.max(0, MW_BESIDE_ROWS - n) }, () => `<div class="mw-side-row mw-side-pad" aria-hidden="true"></div>`).join("");
 /** The "N more" line's place: the line itself, or kept empty. */
 const sideFoot = (line: string): string => line || `<div class="mw-side-foot mw-side-foot-pad" aria-hidden="true"></div>`;
-const FOOT_BTN = "padding:9px 16px;font-size:13px;color:var(--fg-40);text-align:left";
+const FOOT_BTN = "padding:8px 16px;font-size:13px;color:var(--fg-40);text-align:left";
 /** "Show N more" reveals only rows already loaded (N is what a click can actually
  *  show); what lies past the capped read is a link to where it lives. */
 function capped<T>(sl: MwListSlice<T>, area: string, row: (x: T) => string, beyond: { act: string; label: (n: number) => string } | null = null): string {
@@ -195,7 +195,7 @@ export function ticketsTile(sl: MwListSlice<MyWorkTicket>, degraded: boolean, sp
 /** Needs your review: the Review queue's top three, each with its verdict buttons (the
  *  same reviewAccept / reviewReject acts the Review screen dispatches). */
 export function reviewTile(items: ReviewHead[], load: MwLoad, span: number, beside = false): string {
-  const head = tileHead(`<span style="display:inline-flex;align-items:center;gap:7px">${dot("var(--accent)")}Needs your review</span>`, { act: "goReview", label: "View all" });
+  const head = tileHead(`<span style="display:inline-flex;align-items:center;gap:8px">${dot("var(--accent)")}Needs your review</span>`, { act: "goReview", label: "View all" });
   // Beside the brief every state sits in the one fixed body (trov.css `.mw-side-body`), so the tile never changes height.
   const body = (inner: string): string => (beside ? `<div class="mw-side-body" data-side="review">${inner}</div>` : inner);
   if (load === "pending") return tile("review", span, "Needs your review", `${head}${body(tileSkeleton("review", 2, { trail: 96, top: 12 }))}`);
@@ -219,12 +219,12 @@ export function reviewTile(items: ReviewHead[], load: MwLoad, span: number, besi
         </span>
       </button>
       <div style="display:flex;align-items:center;gap:6px;flex:none">
-        <button data-act="reviewReject" data-arg="${attr(it.id)}" class="mw-reject" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border);font-size:12px;font-weight:500;color:var(--fg-70)">Reject</button>
+        <button data-act="reviewReject" data-arg="${attr(it.id)}" class="mw-reject" style="height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;font-weight:500;color:var(--fg-70)">Reject</button>
         <button data-act="reviewAccept" data-arg="${attr(it.id)}" class="cnpy-accentbtn" style="height:26px;padding:0 10px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:500">${it.kind === "decision" ? "Ratify" : "Promote"}</button>
       </div>
     </div>`).join("");
   const more = items.length > n
-    ? `<button data-act="goReview" class="mw-more${beside ? " mw-side-foot" : ""}" style="padding:9px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-40);margin-top:auto;text-align:left">${items.length - n} more in Review</button>`
+    ? `<button data-act="goReview" class="mw-more${beside ? " mw-side-foot" : ""}" style="padding:8px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-40);margin-top:auto;text-align:left">${items.length - n} more in Review</button>`
     : "";
   const count = `<div${beside ? ` class="mw-side-count"` : ""} style="display:flex;align-items:baseline;gap:10px;padding:8px 16px 12px;flex-wrap:wrap">
       <span style="font-size:32px;font-weight:500;letter-spacing:-0.03em;line-height:1;font-variant-numeric:tabular-nums">${items.length}</span>
@@ -256,7 +256,7 @@ export function sessionsTile(sessions: MwSession[], feedLoad: MwLoad, handoffs: 
     : feedLoad === "error" && sessions.length === 0 ? tileNote("Couldn't load your recent sessions.")
     : sessions.length === 0 ? tileEmpty("sessions", MW_EMPTY.sessions, null, 2, { trail: 40 })
     : rows;
-  const pills = handoffs.slice(0, 1).map((h) => `<button data-act="openHandoff" data-arg="${h.id}" class="mw-handoff" style="display:flex;align-items:flex-start;gap:8px;min-width:0;width:100%;text-align:left;padding:7px 10px;border-radius:7px;background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)">
+  const pills = handoffs.slice(0, 1).map((h) => `<button data-act="openHandoff" data-arg="${h.id}" class="mw-handoff" style="display:flex;align-items:flex-start;gap:8px;min-width:0;width:100%;text-align:left;padding:8px 10px;border-radius:7px;background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)">
       ${dot("var(--blue)", ";margin-top:6px")}
       <span style="min-width:0;flex:1;font-size:13px;line-height:1.45;color:var(--fg);text-wrap:pretty"><span style="font-family:var(--label);font-size:13px;font-weight:500;color:var(--blue);margin-right:8px">For you</span>${esc(h.title)}</span>
       ${CHEV}
@@ -340,7 +340,7 @@ export function repoTile(repo: RepoDashboard | null, load: MwLoad, tab: MwRepoTa
     options: [{ value: "prs", label: "PRs" }, { value: "ci", label: "CI" }, { value: "deploys", label: "Deploys" }],
   })}</div>`;
   // Three rows (a dot, a title, a stamp) — the panel's own boxes, for the skeleton and the empty layout.
-  const row = (i: number) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--border)">${skBox(7, 7)}${skLine(skW(i), 14, 1.45)}${skBar(34, 9)}</div>`;
+  const row = (i: number) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--border)">${skBox(7, 7)}${skLine(skW(i), 14, 1.45)}${skBar(34, 9)}</div>`;
   // The organization has no repository (`GET /me` said so — read, not guessed): nothing to monitor yet.
   // Only an admin can connect one, so only an admin is offered the way there.
   if (o.noRepo && !repo?.sample) {
@@ -360,7 +360,7 @@ export function repoTile(repo: RepoDashboard | null, load: MwLoad, tab: MwRepoTa
       ${(o.beside ? p.rows.slice(0, nRows) : p.rows).map((r) => {
         const open = r.href ? `<a href="${attr(safeUrl(r.href))}" target="_blank" rel="noopener" class="mw-row mw-repo-row" style="text-decoration:none;color:inherit;` : `<div class="mw-repo-row" style="`;
         const close = r.href ? "</a>" : "</div>";
-        return `${open}display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--border)">
+        return `${open}display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--border)">
           ${dot(r.tone)}
           <span style="min-width:0;display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"${r.title ? ` title="${attr(r.title)}"` : ""}>${esc(r.title)}</span>${r.ref ? `<span style="font-family:var(--label);font-size:12px;color:var(--fg-40);white-space:nowrap;flex:none">${esc(r.ref)}</span>` : ""}</span>
           <span style="font-size:13px;color:var(--fg-40);white-space:nowrap">${esc(r.time)}</span>
@@ -404,7 +404,7 @@ function libraryCells(lib: MwLibrary): { docs: string; arts: string; handoffs: s
   const h = lib.handoffs;
   const handoffs = h.load !== "ok" ? pending(h.load, "handoffs")
     : h.newest
-      ? `${line(`${h.count} for you`)}<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><button data-act="openHandoff" data-arg="${h.newest.id}" class="mw-more" style="min-width:0;flex:1;display:flex;flex-direction:column;text-align:left;padding:0"><span style="font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.newest.title)}</span><span style="font-size:13px;color:var(--fg-40)">Newest · ${relTime(h.newest.at)}</span></button><button data-act="mwHandoffClaim" data-arg="${h.newest.id}" title="Claim it — it is yours from then on — and copy it as a prompt to paste into a fresh session" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:500;white-space:nowrap;flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>Claim &amp; copy</button></div>`
+      ? `${line(`${h.count} for you`)}<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><button data-act="openHandoff" data-arg="${h.newest.id}" class="mw-more" style="min-width:0;flex:1;display:flex;flex-direction:column;text-align:left;padding:0"><span style="font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.newest.title)}</span><span style="font-size:13px;color:var(--fg-40)">Newest · ${relTime(h.newest.at)}</span></button><button data-act="mwHandoffClaim" data-arg="${h.newest.id}" title="Claim it — it is yours from then on — and copy it as a prompt to paste into a fresh session" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:500;white-space:nowrap;flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>Claim &amp; copy</button></div>`
       : quiet("No handoffs queued.")
 
   return {

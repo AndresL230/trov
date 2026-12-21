@@ -21,7 +21,7 @@ const aheadText = (d: FactsDriftStep): string =>
 
 /** What one step opens on. In the chain form it first says which step it is. */
 const stepBody = (d: FactsDriftStep, x: OverviewCtx, chain: boolean): string =>
-  `${chain ? `<div style="padding:9px 22px;${TOP};font-size:12px;color:var(--fg-55)">On <span style="font-family:var(--label);font-size:12px">${esc(d.from)}</span>, not yet on <span style="font-family:var(--label);font-size:12px">${esc(d.to)}</span></div>` : ""}${
+  `${chain ? `<div style="padding:8px 22px;${TOP};font-size:12px;color:var(--fg-55)">On <span style="font-family:var(--label);font-size:12px">${esc(d.from)}</span>, not yet on <span style="font-family:var(--label);font-size:12px">${esc(d.to)}</span></div>` : ""}${
     d.groups.length ? commitGroups(d.groups, x, { into: chain ? d.from : null }) : `<div style="padding:10px 22px;${TOP};font-size:13px;color:var(--fg-55)">${d.ahead > 0 ? `${plural(d.ahead, "commit")} on ${esc(d.from)}; Trov has not listed them yet.` : `Nothing on ${esc(d.from)} is missing from ${esc(d.to)}.`}</div>`}`;
 
 export const driftBlock: OverviewBlock = (f, x) => {

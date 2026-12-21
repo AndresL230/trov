@@ -19,7 +19,7 @@ export interface GithubNotice { outcome: GithubConnectOutcome; accounts: string[
 
 const LIST = "overflow:hidden;list-style:none;margin:0;padding:0";
 const EXT = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 4h6v6"></path><path d="M20 4 10 14"></path><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"></path></svg>`;
-const LINK_BTN = "display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:8px;font-size:13px;white-space:nowrap;text-decoration:none;box-sizing:border-box";
+const LINK_BTN = "display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;white-space:nowrap;text-decoration:none;box-sizing:border-box";
 
 /** The accent action as a link: it LEAVES for GitHub (the start route redirects there). */
 export function connectLink(slug: string, text = "Connect with GitHub", field = "orgGithubConnect"): string {
@@ -124,7 +124,7 @@ export function installationStatus(i: GithubInstallationDTO): { word: string; ki
 
 const OK_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5"></path></svg>`;
 const FAIL_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
-const box = (tone: string) => `border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:9px 11px;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--fg-70)`;
+const box = (tone: string) => `border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--fg-70)`;
 
 export interface AppRowOpts { open: boolean; admin: boolean; tracked: number; test?: TestState; busy?: boolean }
 
@@ -193,7 +193,7 @@ export function repoPicker(slice: OrgSlice<GithubReposDTO | null>, account: stri
   }
   const row = (r: GithubRepoOptionDTO): string => {
     const busy = o.busy === r.full_name;
-    return `<li class="cnpy-org-row" style="align-items:center;padding-top:9px;padding-bottom:9px" data-org-github-repo="${attr(r.full_name)}">
+    return `<li class="cnpy-org-row" style="align-items:center;padding-top:8px;padding-bottom:8px" data-org-github-repo="${attr(r.full_name)}">
       <div style="flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:500;overflow-wrap:anywhere">${esc(r.full_name)}</span>${r.private ? `<span style="font-size:12px;color:var(--fg-55)">Private</span>` : ""}</div>
       <div class="cnpy-org-actions is-inline" style="align-items:center">${quietBtn(busy ? "Adding…" : "Track", "orgGithubTrack", { arg: r.full_name, disabled: o.busy !== null, busy, label: `Track ${r.full_name}`, field: `orgGithubTrack:${r.full_name}` })}</div>
     </li>`;

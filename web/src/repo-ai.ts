@@ -191,10 +191,10 @@ function proposals(lanes: AiThemeLane[], p: RepoAiProps): string {
       ? `<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
           <label for="ai-rename-${id}" class="cnpy-sr">New name for ${esc(l.name)}</label>
           <input id="ai-rename-${id}" data-act="aiRenameDraft" data-arg="${id}" data-field="aiRename:${id}" data-enter="aiRenameSave" value="${attr(ui.rename?.draft ?? "")}" maxlength="${AI_THEME_NAME_MAX}" autocomplete="off" class="cnpy-input" style="height:26px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--fg);font-size:13px;width:180px;max-width:100%" />
-          <button type="button" data-act="aiRenameSave" data-arg="${id}" class="cnpy-ghostbtn" style="font-size:12px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:2px 9px;min-height:26px">Save</button>
+          <button type="button" data-act="aiRenameSave" data-arg="${id}" class="cnpy-ghostbtn" style="font-size:12px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:2px 8px;min-height:26px">Save</button>
           <button type="button" data-act="aiRenameCancel" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-55);padding:2px 6px;min-height:26px">Cancel</button>
         </span>`
-      : `<button type="button" data-act="aiRenameOpen" data-arg="${id}" data-field="aiRenameOpen:${id}" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-70);border-radius:6px;padding:2px 9px;min-height:26px;white-space:nowrap">Rename</button>`;
+      : `<button type="button" data-act="aiRenameOpen" data-arg="${id}" data-field="aiRenameOpen:${id}" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-70);border-radius:6px;padding:2px 8px;min-height:26px;white-space:nowrap">Rename</button>`;
     // Accept / Rename / Remove: it leaves by the kit's one exit, then the dashboard is read again (ai-ui.ts › Leaving).
     return `<li style="min-width:0">${aiLeaving(ui, aiSuggestionKey(id), aiSuggestionChip(
       { key: `theme-${id}`, id, label: l.name, reason: l.description, cites: l.prs.slice(0, 3) },
@@ -245,7 +245,7 @@ export function themesSection(all: Partial<Record<AiThemeRange, AiThemes>>, p: R
   const ref = aiItemRef.themes(p.repo, range, t.generatedAt ?? "themes");
   const proposed = t.lanes.filter((l) => l.status === "proposed");
   const edit = p.admin && t.state !== "empty"
-    ? `<button type="button" data-act="aiThemesEdit" class="cnpy-ghostbtn" style="font-size:13px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:5px 12px;min-height:32px;white-space:nowrap">Edit themes</button>` : "";
+    ? `<button type="button" data-act="aiThemesEdit" class="cnpy-ghostbtn" style="font-size:13px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:4px 12px;min-height:32px;white-space:nowrap">Edit themes</button>` : "";
   const written = t.caption ? "Themes and caption written by Trov" : "Themes written by Trov";
   const count = t.state === "empty" ? "" : aiByline(t.generatedAt, AI_TIP.themes, {
     // Never a misleading zero (Q-S4): no count in the byline when it counts no pull request (or does not know).

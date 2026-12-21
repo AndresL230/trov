@@ -188,7 +188,7 @@ export function unplacedCard(u: UnplacedItem, selected: boolean, people: Person[
         <div style="flex:1 1 auto;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);min-width:0;overflow-wrap:anywhere">${esc(u.title)}</div>
         ${u.lowConfidence ? `<div class="cnpy-rv-marks" style="flex:none;margin-top:1px">${LOW_CONFIDENCE(12)}</div>` : ""}
       </div>
-      ${u.snippet && u.snippet !== u.title ? `<div style="font-size:13px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">${esc(u.snippet)}</div>` : ""}
+      ${u.snippet && u.snippet !== u.title ? `<div style="font-size:13px;color:var(--fg-55);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">${esc(u.snippet)}</div>` : ""}
       <div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:12px;line-height:20px;color:var(--fg-55);min-width:0">
         <span data-slot="author" data-mtip="@${attr(who)}" style="flex:none;display:inline-flex;align-items:center">${avatar}</span>
         <span data-slot="kind" style="flex:none">${esc(KIND_WORD[kindOf(u)])}</span>${DOT}
@@ -204,7 +204,7 @@ export function unplacedCard(u: UnplacedItem, selected: boolean, people: Person[
 function unplacedCardShape(i: number): string {
   return `<div class="cnpy-titem ${SURFACE}">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">${skLine(skW(i), 14, 1.5)}</div>
-    <div style="margin-top:5px">${skLines(["94%", skW(i + 1, ["58%", "40%", "72%"])], 13, 1.5)}</div>
+    <div style="margin-top:4px">${skLines(["94%", skW(i + 1, ["58%", "40%", "72%"])], 13, 1.5)}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${skBox(18, 18)}${skLine(150, 12, 1.5)}</div>
   </div>`;
 }
@@ -232,7 +232,7 @@ function itemContent(it: UnplacedItem): string {
   const k = kindOf(it);
   if (k === "decision" && it.adr?.length) {
     return `<div class="cnpy-up-adr">${it.adr.map((s) => `<div style="margin-bottom:16px">
-        <div style="font-size:12px;font-weight:600;color:var(--fg-55);margin-bottom:5px">${esc(s.h)}</div>
+        <div style="font-size:12px;font-weight:600;color:var(--fg-55);margin-bottom:4px">${esc(s.h)}</div>
         <div style="font-size:14px;line-height:1.65;color:var(--fg-70);overflow-wrap:anywhere">${esc(s.p)}</div>
       </div>`).join("")}</div>`;
   }
@@ -305,7 +305,7 @@ export function unplacedDetail(it: UnplacedItem, p: MaintenanceProps, idx: numbe
         <span style="font-size:13px;color:var(--fg-40)">${esc(it.when ?? "")}</span>
         ${it.lowConfidence ? LOW_CONFIDENCE(12) : ""}
       </div>
-      <div${surface("padding:12px 15px;margin-top:18px", { cls: "cnpy-up-why" })}>
+      <div${surface("padding:12px 16px;margin-top:18px", { cls: "cnpy-up-why" })}>
         <div style="font-size:12px;font-weight:600;color:var(--fg-70)">Why it wasn't placed</div>
         <div style="font-size:13px;line-height:1.55;color:var(--fg-55);margin-top:4px;overflow-wrap:anywhere">${esc(it.reasonNote)}</div>
       </div>

@@ -1631,7 +1631,7 @@ No file in `trov.css` or `web/src/**/*.ts` sets `text-transform:uppercase`, and 
 label's words in the case they should read in. The e-mails' own styles (`src/notifications/`) are a separate
 surface and keep their capitals.
 
-### The type scale — ten sizes, whole pixels (`test/render.scales.test.ts`)
+### The scales — type, weight and spacing (`test/render.scales.test.ts`)
 
 Until 2026-12-21 `trov.css` held 36 distinct px font sizes and the templates' inline styles 31 (38 between
 them, 7.5px to 34px, most of them half-pixel steps; 12.5px was the most used). Every px size is now one of:
@@ -1669,6 +1669,32 @@ heading. There were six: the 22 rules and 33 inline styles at 640 or 650 (headli
 `strong`) and the one 700 (a code token in the artifact mock) are 600. Geist is variable, so nothing else had
 to change, and no heading on the site keeps 700. The same test fails on any other number and on `bold` /
 `bolder` / `lighter`; `@font-face` blocks, whose `font-weight` is the range a file covers, are skipped.
+
+**Spacing sits on a 4px grid** (2026-12-21). In `padding`, `margin` and `gap` (and their longhands) an odd
+whole pixel of 5 or more became the nearest multiple of 4: 5 → 4, 7 and 9 → 8, 11 and 13 → 12, 15 and 17 →
+16, 19 and 21 → 20, 23 → 24, 37 → 36. That was 1,055 values (328 in `trov.css`, 727 inline; 9px, 7px and 11px
+the most used). What is in use now is 0 to 3 (hairline nudges, left alone), the grid (4, 8, 12, 16, 20, 24…)
+and its even half-steps (6, 10, 14, 18…), which were not touched.
+
+- **A control's height keeps its parity**: both sides of a vertical padding move by one pixel, so a padded
+  button is 2px taller or shorter and an even height stays even. The header's accent button and `segmented()`
+  `md` are both 33px (they were 31 and 35) beside the 32px icon buttons; a `segmented()` button is 25px, a
+  Library sub-row 25px, a pick chip 28px. Controls with a fixed `height` did not move.
+- **Sums were kept by hand.** The sidebar's text starts 10px (the list) + 12px (the row) in, so the ghost row
+  is `0 22px` and a row without a chevron reserves `42px`; the sub-list's line sits at `20px`, under the
+  icon's centre. An inline-edit field that bleeds out by its own padding moved its padding, its negative
+  margin and its `calc(100% + 8px)` together. A negative margin follows the padding it cancels when that
+  padding moved; one that pairs with a border (`-15px` for `14px` + a 1px rule), an avatar overlap or a
+  centring `margin-top` is as it was.
+- **Left alone:** fractional values (`17.5px`, `13.5px`, `12.5px`, `6.5px`, `5.5px`: they centre a mark or
+  an icon in the collapsed rail), anything inside `calc()` / `clamp()`, and positioning (`top`, `left`,
+  `inset`), which is geometry. Two indents are odd on purpose and listed in the test: `17px` (a 7px dot + its
+  10px gap) in the Repo's stale line and `41px` (20 + 13 + 8) under a Platform usage row.
+- **A gap passed as a number** follows: a mark's gap is 4px under 12px text and 6px from 12px up;
+  `personLink`'s default is 8.
+
+The test fails on an odd whole px of 5 or more in those properties, in a rule, an inline style or a px string
+a template picks between.
 
 ### Contrast — WCAG AA, computed from the tokens (`test/render.contrast.test.ts`)
 

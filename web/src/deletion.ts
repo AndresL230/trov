@@ -169,7 +169,7 @@ export function personDeleteSection(handle: string, ui: DeleteUi<AccountDeletion
     : "";
   return `<label for="plat-person-delete" style="font-size:13px;font-weight:600;color:var(--fg-70)">Delete a person's account</label>
     <div class="plat-inline">
-      <input id="plat-person-delete" data-act="platPersonDraft" data-field="${attr(field)}" data-enter="platPersonCheck" value="${attr(handle)}" placeholder="Their Trov handle" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="plat-person-delete-h" class="cnpy-input" style="height:34px;padding:0 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;outline:none;flex:1;min-width:0" />
+      <input id="plat-person-delete" data-act="platPersonDraft" data-field="${attr(field)}" data-enter="platPersonCheck" value="${attr(handle)}" placeholder="Their Trov handle" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="plat-person-delete-h" class="cnpy-input" style="height:34px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;outline:none;flex:1;min-width:0" />
       <button type="button" data-act="platPersonCheck" class="cnpy-outlinebtn"${handle.trim() ? "" : " disabled"} style="height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Check</button>
     </div>
     <div id="plat-person-delete-h" style="${TEXT};margin-top:8px">The same deletion the person can do in their Settings: what they wrote stays, credited to “Deleted user”. A superadmin's account, and your own, aren't deleted here.</div>

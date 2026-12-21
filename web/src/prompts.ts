@@ -116,10 +116,10 @@ function promptCard(x: PromptSummary, persons: PersonSummary[]): string {
         <button type="button" data-act="${PROMPT_COPY_SLUG_ACT}" data-arg="${attr(x.slug)}" class="cnpy-iconbtn cnpy-hitctl" aria-label="${attr(`Copy slug ${x.slug}`)}" data-mtip="Copy the slug to give an agent" style="${ICON_BTN};flex:none">${COPY_ICON}</button>
       </div>
     </div>
-    <div style="font-size:13px;color:var(--fg-55);margin-top:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%">${esc(x.excerpt)}</div>
+    <div style="font-size:13px;color:var(--fg-55);margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%">${esc(x.excerpt)}</div>
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px">${tagLine(x.tags)}</div>
     <div style="flex:1"></div>
-    <div style="display:flex;align-items:center;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid var(--border);width:100%">
+    <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);width:100%">
       ${personLink(au, x.author, 18, { html: handleTag(au, x.author, 12) }, "")}
       <span style="font-size:12px;color:var(--fg-40)">·</span>
       <span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-55)">v${x.version}</span>
@@ -137,9 +137,9 @@ export const PROMPTS_EMPTY = "No prompts yet. The team's reusable prompts live h
 function promptCardShape(i: number): string {
   return `<div class="cnpy-surface" style="display:flex;flex-direction:column;min-width:0;padding:16px 18px">
     <div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1;min-width:0">${skLine(skW(i), 14, 1.5)}</div>${skBar(64, 9, "margin-top:3px")}${skBox(13, 13, "flex:none;margin-top:1px")}</div>
-    <div style="margin-top:9px">${skLine("92%", 13, 1.5)}</div>
+    <div style="margin-top:8px">${skLine("92%", 13, 1.5)}</div>
     <div style="display:flex;gap:6px;margin-top:12px">${skBox(54, 20)}${skBox(70, 20)}</div>
-    <div style="display:flex;align-items:center;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid var(--border)">${skBox(18, 18)}${skBar(74, 9)}${skBar(40, 9, "margin-left:auto")}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">${skBox(18, 18)}${skBar(74, 9)}${skBar(40, 9, "margin-left:auto")}</div>
   </div>`;
 }
 function promptLibrarySkeleton(): string {
@@ -252,7 +252,7 @@ export function promptDetailView(p: PromptDetailProps): string {
     main = `<div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
         <div style="${MONO_EYEBROW}">${esc(prev ? `Changes in v${ver.version} (from v${prev.version})` : `v${ver.version} · first version`)}</div>
-        <button data-act="promptDiff" data-arg="" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--fg-55);white-space:nowrap"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"></path></svg>Back to prompt</button>
+        <button data-act="promptDiff" data-arg="" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--fg-55);white-space:nowrap"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"></path></svg>Back to prompt</button>
       </div>
       ${unifiedDiff(rows)}
     </div>`;
@@ -263,14 +263,14 @@ export function promptDetailView(p: PromptDetailProps): string {
   const opts = p.tagMenu ? tagOptions(x.tags, p.knownTags, p.tagDraft) : [];
   const tagMenu = p.tagMenu
     ? `<div data-act="promptTagMenu" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
-      <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:var(--menu-shadow);width:200px">
-        <input data-act="promptTagDraft" data-field="promptTagDraft" value="${attr(p.tagDraft)}" placeholder="New tag…" aria-label="New tag" style="width:100%;box-sizing:border-box;height:30px;padding:0 9px;margin-bottom:4px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--fg);font-size:12px;font-family:var(--label);outline:none">
-        ${opts.map((o) => `<button data-act="promptTagAdd" data-arg="${attr(o.tag)}" class="cnpy-menurow" style="display:flex;align-items:center;width:100%;text-align:left;padding:6px 9px;border-radius:7px;font-size:12px;font-family:var(--label);color:var(--fg-70)">${esc(o.label)}</button>`).join("")}
-        ${opts.length ? "" : `<div style="padding:6px 9px;font-size:12px;color:var(--fg-40)">${p.tagDraft.trim() ? "Already added" : "Type to create a tag"}</div>`}
+      <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:4px;box-shadow:var(--menu-shadow);width:200px">
+        <input data-act="promptTagDraft" data-field="promptTagDraft" value="${attr(p.tagDraft)}" placeholder="New tag…" aria-label="New tag" style="width:100%;box-sizing:border-box;height:30px;padding:0 8px;margin-bottom:4px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--fg);font-size:12px;font-family:var(--label);outline:none">
+        ${opts.map((o) => `<button data-act="promptTagAdd" data-arg="${attr(o.tag)}" class="cnpy-menurow" style="display:flex;align-items:center;width:100%;text-align:left;padding:6px 8px;border-radius:7px;font-size:12px;font-family:var(--label);color:var(--fg-70)">${esc(o.label)}</button>`).join("")}
+        ${opts.length ? "" : `<div style="padding:6px 8px;font-size:12px;color:var(--fg-40)">${p.tagDraft.trim() ? "Already added" : "Type to create a tag"}</div>`}
       </div>`
     : "";
-  const tags = x.tags.map((t) => `<span style="display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--fg-70);border:1px solid var(--border-strong);border-radius:5px;padding:1px 3px 1px 7px;white-space:nowrap;flex:none">${esc(t)}<button data-act="promptTagRemove" data-arg="${attr(t)}" class="cnpy-xbtn" aria-label="Remove tag" title="Remove" style="width:14px;height:14px;display:grid;place-items:center;border-radius:3px;color:var(--fg-40)"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 5l14 14M19 5 5 19"></path></svg></button></span>`).join("");
-  const addTagSt = `display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:${p.tagMenu ? "var(--fg)" : "var(--fg-40)"};border:1px dashed var(--border-strong);border-radius:5px;padding:2px 7px;white-space:nowrap;background:${p.tagMenu ? "var(--fill-active)" : "transparent"}`;
+  const tags = x.tags.map((t) => `<span style="display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--fg-70);border:1px solid var(--border-strong);border-radius:5px;padding:1px 3px 1px 8px;white-space:nowrap;flex:none">${esc(t)}<button data-act="promptTagRemove" data-arg="${attr(t)}" class="cnpy-xbtn" aria-label="Remove tag" title="Remove" style="width:14px;height:14px;display:grid;place-items:center;border-radius:3px;color:var(--fg-40)"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 5l14 14M19 5 5 19"></path></svg></button></span>`).join("");
+  const addTagSt = `display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:${p.tagMenu ? "var(--fg)" : "var(--fg-40)"};border:1px dashed var(--border-strong);border-radius:5px;padding:2px 8px;white-space:nowrap;background:${p.tagMenu ? "var(--fill-active)" : "transparent"}`;
 
   const versions = p.versions.map((v) => {
     const on = p.diffVersion === v.version;
@@ -288,7 +288,7 @@ export function promptDetailView(p: PromptDetailProps): string {
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap">
       <div style="flex:1 1 340px;min-width:0">
         <h2 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em">${esc(x.title)}</h2>
-        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px;font-size:12px;color:var(--fg-55)"><span style="font-family:var(--sans);font-size:12px;color:var(--fg-55);white-space:nowrap">${esc(x.slug)}</span></div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:var(--fg-55)"><span style="font-family:var(--sans);font-size:12px;color:var(--fg-55);white-space:nowrap">${esc(x.slug)}</span></div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex:none;padding-top:2px;flex-wrap:wrap">
         ${staged ? `<button data-act="promptPublish" data-arg="${staged.version}" class="${p.publishing ? "" : "cnpy-accentbtn"}"${p.publishing ? ' disabled aria-busy="true"' : ""} style="${primaryStyle(!p.publishing)}">${p.publishing ? "Publishing…" : `Publish v${staged.version}`}</button>` : ""}
@@ -387,7 +387,7 @@ export function promptEditorView(p: PromptEditorProps): string {
     <div class="cnpy-nt-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:32px;flex:1;min-height:0">
       <div style="min-width:0;display:flex;flex-direction:column">
         <label style="display:block;font-size:13px;font-weight:500;margin-bottom:8px">Title</label>
-        <input data-act="edTitle" data-field="edTitle" value="${attr(ed.title)}" class="cnpy-input" placeholder="What does this prompt do?" style="width:100%;height:40px;padding:0 13px;${FIELD};font-size:14px">
+        <input data-act="edTitle" data-field="edTitle" value="${attr(ed.title)}" class="cnpy-input" placeholder="What does this prompt do?" style="width:100%;height:40px;padding:0 12px;${FIELD};font-size:14px">
         <div style="display:flex;align-items:baseline;gap:10px;margin:20px 0 8px">
           <label style="display:block;font-size:13px;font-weight:500">Slug</label>
           ${ed.slugTouched ? `<button data-act="edResetSlug" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-40)">Reset to title</button>` : `<span style="font-size:12px;color:var(--fg-40)">— from the title; edit to pin it</span>`}
@@ -402,17 +402,17 @@ export function promptEditorView(p: PromptEditorProps): string {
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px">
           <span style="${MONO_EYEBROW}">Variables</span>
           <span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">${vars.length === 1 ? "1 detected" : `${vars.length} detected`}</span>
-          ${vars.map((v) => `<span style="font-family:var(--label);font-size:12px;color:var(--accent);font-weight:600;background:var(--accent-soft);border-radius:4px;padding:1px 5px">{{${esc(v)}}}</span>`).join("")}
+          ${vars.map((v) => `<span style="font-family:var(--label);font-size:12px;color:var(--accent);font-weight:600;background:var(--accent-soft);border-radius:4px;padding:1px 4px">{{${esc(v)}}}</span>`).join("")}
           ${vars.length ? "" : `<span style="font-size:12px;color:var(--fg-40)">none yet</span>`}
         </div>
       </div>
       <div style="min-width:0;border-left:1px solid var(--border);padding-left:26px">
         <label style="display:block;font-size:13px;font-weight:500;margin-bottom:8px">Tags</label>
-        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:38px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:9px">
-          ${ed.tags.map((t) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 9px;border:1px solid var(--accent);color:var(--accent);background:var(--accent-soft);border-radius:999px;font-size:12px;font-weight:500;font-family:var(--label)">${esc(t)}<button data-act="edTagRemove" data-arg="${attr(t)}" class="cnpy-xbtn" aria-label="Remove tag" style="width:16px;height:16px;display:grid;place-items:center;border-radius:50%;color:var(--accent)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 5l14 14M19 5 5 19"></path></svg></button></span>`).join("")}
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:38px;padding:4px 8px;border:1px solid var(--border-strong);border-radius:9px">
+          ${ed.tags.map((t) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 8px;border:1px solid var(--accent);color:var(--accent);background:var(--accent-soft);border-radius:999px;font-size:12px;font-weight:500;font-family:var(--label)">${esc(t)}<button data-act="edTagRemove" data-arg="${attr(t)}" class="cnpy-xbtn" aria-label="Remove tag" style="width:16px;height:16px;display:grid;place-items:center;border-radius:50%;color:var(--accent)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 5l14 14M19 5 5 19"></path></svg></button></span>`).join("")}
           <input data-act="edTagDraft" data-field="edTagDraft" value="${attr(ed.tagDraft)}" placeholder="Add a tag" style="flex:1;min-width:70px;border:none;outline:none;background:transparent;color:var(--fg);font-size:13px;font-family:var(--label);padding:3px 2px">
         </div>
-        ${suggest.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${suggest.map((t) => `<button data-act="edTagAdd" data-arg="${attr(t)}" class="cnpy-pickchip" style="padding:3px 9px;border-radius:7px;font-size:12px;font-weight:500;border:1px solid var(--border);color:var(--fg-55);font-family:var(--label);white-space:nowrap">+ ${esc(t)}</button>`).join("")}</div>` : ""}
+        ${suggest.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${suggest.map((t) => `<button data-act="edTagAdd" data-arg="${attr(t)}" class="cnpy-pickchip" style="padding:3px 8px;border-radius:7px;font-size:12px;font-weight:500;border:1px solid var(--border);color:var(--fg-55);font-family:var(--label);white-space:nowrap">+ ${esc(t)}</button>`).join("")}</div>` : ""}
         <label style="display:block;font-size:13px;font-weight:500;margin:20px 0 8px">Status</label>
         ${segmented({
           id: "ed-status", ariaLabel: "Status", act: "edStatus", value: ed.status,
@@ -425,7 +425,7 @@ export function promptEditorView(p: PromptEditorProps): string {
       </div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
-      <button data-act="edCancel" class="cnpy-outlinebtn" style="padding:8px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease;white-space:nowrap">Cancel</button>
+      <button data-act="edCancel" class="cnpy-outlinebtn" style="padding:8px 16px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);transition:background-color .12s ease,color .12s ease,border-color .12s ease,transform .12s ease;white-space:nowrap">Cancel</button>
       <button data-act="edSave" class="${can && !p.busy ? "cnpy-accentbtn" : ""}"${p.busy ? ' disabled aria-busy="true"' : ""} style="${primaryStyle(can && !p.busy)}">${p.busy ? "Saving…" : `Save v${ed.nextVersion}`}</button>
     </div>
   </div>`);

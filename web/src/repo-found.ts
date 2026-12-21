@@ -24,8 +24,8 @@ const PROVIDER_NAME: Record<string, string> = {
 const providerName = (id: string | null): string | null => (id ? PROVIDER_NAME[id] ?? id : null);
 
 const SAMPLE_TIP = "Sample data: nothing is changed.";
-const BTN_PRIMARY = "height:32px;padding:0 13px;border-radius:8px;font-size:13px;font-weight:600;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;white-space:nowrap";
-const BTN_OUTLINE = "height:28px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);color:var(--fg-70);background:transparent;white-space:nowrap";
+const BTN_PRIMARY = "height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;white-space:nowrap";
+const BTN_OUTLINE = "height:28px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);color:var(--fg-70);background:transparent;white-space:nowrap";
 
 /** A write button: its act and argument, or — in sample mode — drawn disabled and saying why. */
 const writeBtn = (label: string, act: string, arg: string, style: string, cls: string, x: Pick<OverviewCtx, "sample">, aria?: string): string =>
@@ -65,7 +65,7 @@ export const foundBlock: OverviewBlock = (f, x) => {
     <div style="display:flex;align-items:flex-start;gap:10px 16px;flex-wrap:wrap">
       <div style="flex:1 1 360px;min-width:0">
         <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov found ${n} ${n === 1 ? "app" : "apps"} in ${esc(f.repo)}</div>
-        <p style="margin:5px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55);max-width:70ch">${lead}</p>
+        <p style="margin:4px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55);max-width:70ch">${lead}</p>
       </div>
       ${x.admin ? `<div style="display:flex;gap:8px;flex:none">${orgReposBtn("Review in Org settings › Repositories")}</div>` : ""}
     </div>

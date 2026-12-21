@@ -56,7 +56,7 @@ export const isSupportStatusFilter = (v: unknown): v is SupportStatusFilter => (
 export const isSupportKindFilter = (v: unknown): v is SupportKindFilter => v === "all" || (SUPPORT_KINDS as readonly unknown[]).includes(v);
 
 const QUIET = "font-size:12px;color:var(--fg-40)";
-const BTN = "height:32px;padding:0 13px;border-radius:8px;font-size:13px;white-space:nowrap";
+const BTN = "height:32px;padding:0 12px;border-radius:8px;font-size:13px;white-space:nowrap";
 /** A report's kind is a fact: its word, plain. Its status is a mark (marks.ts `kindMark`). */
 const kindChip = (k: SupportKind): string => `<span style="font-size:13px;color:var(--fg-70);white-space:nowrap">${esc(SUPPORT_KIND_LABEL[k])}</span>`;
 const statusChip = (s: SupportReport["status"]): string => (s === "open" ? kindMark("Open", "waiting", 12, "Nobody has resolved it yet.") : kindMark("Resolved", "done"));
@@ -101,7 +101,7 @@ function reportRow(r: SupportReport): string {
     <div class="plat-c plat-c-name" style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;color:${done ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.subject)}</span></div>
     ${cell("From", r.reporter
       ? `<span style="display:block;font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.reporter.name ?? r.reporter.handle)} <span style="color:var(--fg-40)">@${esc(r.reporter.handle)}</span></span>`
-      : `<span data-support-anon style="display:flex;align-items:center;gap:7px;min-width:0">${anonChip()}<span style="font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.contact_email ?? "")}</span></span>`, "plat-c-wide")}
+      : `<span data-support-anon style="display:flex;align-items:center;gap:8px;min-width:0">${anonChip()}<span style="font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.contact_email ?? "")}</span></span>`, "plat-c-wide")}
     ${cell("Organization", r.org ? `<span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.org.slug)}</span>` : `<span style="font-size:13px;color:var(--fg-40)">&mdash;</span>`, "plat-c-wide")}
     ${cell("When", `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap"${dateTitle(r.created_at)}>${esc(relTime(r.created_at))}</span>`)}
     ${cell("Status", statusChip(r.status))}
@@ -132,7 +132,7 @@ function listView(s: SupportTabState, dd: DropdownUi): string {
     const more = s.next === null ? ""
       : `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><button type="button" data-act="platSupportMore" data-field="platSupportMore"${s.more === "loading" ? ' disabled aria-busy="true"' : ""} class="cnpy-outlinebtn" style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">${s.more === "loading" ? "Loading…" : "Show older reports"}</button>${s.more === "error" ? `<span role="alert" style="font-size:13px;color:var(--red)">Couldn't load more. Try again.</span>` : ""}</div>`;
     body = `<div${surface("overflow:hidden", { cls: `plat-table${s.list.status === "loading" ? " plat-busy" : ""}` })}>
-        <div class="plat-thead ${GRID}" aria-hidden="true" style="padding:12px 20px 9px;border-bottom:1px solid var(--border)"><span>Kind</span><span>Subject</span><span>From</span><span>Organization</span><span>When</span><span>Status</span></div>
+        <div class="plat-thead ${GRID}" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)"><span>Kind</span><span>Subject</span><span>From</span><span>Organization</span><span>When</span><span>Status</span></div>
         ${rows.map(reportRow).join("")}
       </div>${more}`;
   }

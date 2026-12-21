@@ -207,9 +207,9 @@ const UPLOAD_IC = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" s
 const H2 = "font-size:14px;font-weight:500;letter-spacing:-0.005em;color:var(--fg);margin:0";
 const GROUP_LABEL = "font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--fg-55)";
 const accentBtn = (act: string, arg: string | null, label: string, icon = PLUS()): string =>
-  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""} data-confirm-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${icon}${esc(label)}</button>`;
+  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""} data-confirm-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${icon}${esc(label)}</button>`;
 const outlineBtn = (act: string, arg: string | null, label: string, o: { icon?: string; busy?: boolean; small?: boolean; extra?: string } = {}): string =>
-  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""}${o.busy ? ` disabled aria-busy="true"` : ""}${o.extra ?? ""} class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;padding:${o.small ? "5px 11px" : "7px 13px"};border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">${o.icon ?? ""}${esc(label)}</button>`;
+  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""}${o.busy ? ` disabled aria-busy="true"` : ""}${o.extra ?? ""} class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;padding:${o.small ? "4px 12px" : "8px 12px"};border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">${o.icon ?? ""}${esc(label)}</button>`;
 const menuItem = (act: string, arg: string, label: string, extra = ""): string =>
   `<button type="button" role="menuitem" data-act="${attr(act)}" data-arg="${attr(arg)}" class="cnpy-dp-mi"${extra}>${esc(label)}</button>`;
 
@@ -254,13 +254,13 @@ export function shownProjects(all: readonly ProjectSummary[], ui: Pick<ProjectsU
 function projectCard(p: ProjectSummary, persons: readonly PersonSummary[], org: string): string {
   const sep = `<span style="color:var(--border-strong)">·</span>`;
   return `<div${surface("min-height:150px;padding:16px 18px;display:flex;flex-direction:column", { hover: true, cls: `${HITBOX} cnpy-lib-card` })} data-project="${attr(p.slug)}">
-    <div style="display:flex;align-items:center;gap:11px;min-width:0">${projectTile(p, 32)}<span style="font-size:16px;font-weight:500;letter-spacing:-0.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span></div>
+    <div style="display:flex;align-items:center;gap:12px;min-width:0">${projectTile(p, 32)}<span style="font-size:16px;font-weight:500;letter-spacing:-0.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span></div>
     <p style="font-size:13px;line-height:1.5;margin:10px 0 0;color:${p.description ? "var(--fg-55)" : "var(--fg-40)"}">${esc(p.description || "No description yet.")}</p>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px;font-size:12px;color:var(--fg-55);flex-wrap:wrap">${avatarStack(p.people.slice(0, 3), persons as PersonSummary[], 18)}<span>${esc(`${p.chats} ${p.chats === 1 ? "chat" : "chats"} · ${p.pins} pinned`)}</span>${sep}<span style="display:inline-flex;align-items:center;gap:5px">${visIcon(p.visibility)}${esc(visWord(p, org))}</span></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px;font-size:12px;color:var(--fg-55);flex-wrap:wrap">${avatarStack(p.people.slice(0, 3), persons as PersonSummary[], 18)}<span>${esc(`${p.chats} ${p.chats === 1 ? "chat" : "chats"} · ${p.pins} pinned`)}</span>${sep}<span style="display:inline-flex;align-items:center;gap:4px">${visIcon(p.visibility)}${esc(visWord(p, org))}</span></div>
     ${hitArea("projOpen", p.slug, `Open ${p.name}`)}
   </div>`;
 }
-const cardShape = (i: number): string => skCard(`<div style="display:flex;align-items:center;gap:11px">${skBox(32, 32)}${skLine(skW(i, ["48%", "62%", "40%"]), 16, 1.3)}</div>
+const cardShape = (i: number): string => skCard(`<div style="display:flex;align-items:center;gap:12px">${skBox(32, 32)}${skLine(skW(i, ["48%", "62%", "40%"]), 16, 1.3)}</div>
     <div style="margin-top:12px">${skLine("92%", 13, 1.5)}${skLine(skW(i + 1, ["66%", "54%", "72%"]), 13, 1.5)}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px">${skBox(18, 18)}${skBar(110, 9)}</div>`, "min-height:150px;padding:16px 18px;display:flex;flex-direction:column");
 
@@ -281,10 +281,10 @@ function rowMenu(p: ProjectSummary, admin: boolean): string {
 function projectRow(p: ProjectSummary, o: { persons: readonly PersonSummary[]; org: string; me: string | null; admin: boolean; menu: boolean }): string {
   const owner = findPerson(o.persons, p.owner);
   const num = (n: number) => `<span style="text-align:right;font-size:13px;color:var(--fg-70);font-variant-numeric:tabular-nums">${n}</span>`;
-  return `<div class="${HITBOX} pj-row${o.menu ? " has-menu" : ""}" data-project-row="${attr(p.slug)}" style="display:grid;grid-template-columns:${ROW_COLS};gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--border)">
-    <div style="display:flex;align-items:flex-start;gap:11px;min-width:0"><span style="display:flex;flex:none;margin-top:2px">${projectTile(p, 14)}</span><div style="min-width:0"><div style="font-size:14px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</div><div style="font-size:12px;color:var(--fg-55);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.description || "No description yet.")}</div></div></div>
+  return `<div class="${HITBOX} pj-row${o.menu ? " has-menu" : ""}" data-project-row="${attr(p.slug)}" style="display:grid;grid-template-columns:${ROW_COLS};gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--border)">
+    <div style="display:flex;align-items:flex-start;gap:12px;min-width:0"><span style="display:flex;flex:none;margin-top:2px">${projectTile(p, 14)}</span><div style="min-width:0"><div style="font-size:14px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</div><div style="font-size:12px;color:var(--fg-55);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.description || "No description yet.")}</div></div></div>
     <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--fg-70);min-width:0"><span style="display:flex;color:var(--fg-55)">${visIcon(p.visibility, 13)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(visWord(p, o.org))}</span></span>
-    <span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--fg-70);min-width:0">${personChip(owner, 18, p.owner)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sameHandle(p.owner, o.me) ? "You" : nameOf(o.persons, p.owner))}</span></span>
+    <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-70);min-width:0">${personChip(owner, 18, p.owner)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sameHandle(p.owner, o.me) ? "You" : nameOf(o.persons, p.owner))}</span></span>
     ${num(p.chats)}${num(p.pins)}
     <span style="text-align:right;font-size:12px;color:var(--fg-55)">${esc(updatedWord(p.updatedAt))}</span>
     <span style="position:relative;display:flex;justify-content:flex-end"><button type="button" class="cnpy-iconbtn cnpy-hitctl" data-act="projRowMenu" data-arg="${attr(p.slug)}" aria-label="${attr(`Options for ${p.name}`)}" aria-haspopup="menu" aria-expanded="${o.menu}" style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:var(--fg-55)">${DOTS}</button>${o.menu ? rowMenu(p, o.admin) : ""}</span>
@@ -292,9 +292,9 @@ function projectRow(p: ProjectSummary, o: { persons: readonly PersonSummary[]; o
   </div>`;
 }
 const rowShape = (i: number): string =>
-  `<div class="pj-rowsk" style="display:grid;grid-template-columns:${ROW_COLS};gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--border)"><div style="display:flex;gap:11px">${skBox(14, 14)}<div style="flex:1">${skLine(skW(i), 14, 1.3)}<div style="margin-top:4px">${skLine(skW(i + 2), 12, 1.3)}</div></div></div>${skBar(80, 9)}${skBar(70, 9)}${skBar(20, 9)}${skBar(20, 9)}${skBar(50, 9)}<span></span></div>`;
+  `<div class="pj-rowsk" style="display:grid;grid-template-columns:${ROW_COLS};gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--border)"><div style="display:flex;gap:12px">${skBox(14, 14)}<div style="flex:1">${skLine(skW(i), 14, 1.3)}<div style="margin-top:4px">${skLine(skW(i + 2), 12, 1.3)}</div></div></div>${skBar(80, 9)}${skBar(70, 9)}${skBar(20, 9)}${skBar(20, 9)}${skBar(50, 9)}<span></span></div>`;
 const tableHead = (): string =>
-  `<div class="pj-th" style="display:grid;grid-template-columns:${ROW_COLS};gap:12px;align-items:center;padding:9px 16px;font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--fg-55)"><span>Project</span><span>Who can see it</span><span>Owner</span><span style="text-align:right">Chats</span><span style="text-align:right">Pinned</span><span style="text-align:right">Updated</span><span></span></div>`;
+  `<div class="pj-th" style="display:grid;grid-template-columns:${ROW_COLS};gap:12px;align-items:center;padding:8px 16px;font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--fg-55)"><span>Project</span><span>Who can see it</span><span>Owner</span><span style="text-align:right">Chats</span><span style="text-align:right">Pinned</span><span style="text-align:right">Updated</span><span></span></div>`;
 
 function archivedSection(p: ProjectsListProps, archived: readonly ProjectSummary[], admin: boolean): string {
   if (!archived.length) return "";
@@ -303,7 +303,7 @@ function archivedSection(p: ProjectsListProps, archived: readonly ProjectSummary
     const busy = p.ui.restoring === a.slug;
     const by = a.archivedBy ? ` by ${nameOf(p.persons, a.archivedBy)}` : "";
     const line = `Archived ${shortDate(a.archivedAt)}${by} · ${a.chats} ${a.chats === 1 ? "chat" : "chats"} · ${a.pins} pinned`;
-    return `<div class="pj-arch" data-project-archived="${attr(a.slug)}" style="display:flex;align-items:center;gap:11px;padding:11px 16px${i ? ";border-top:1px solid var(--border)" : ""}"><span style="display:flex;opacity:.6">${projectTile(a, 14)}</span><div style="flex:1;min-width:0"><div style="font-size:14px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</div><div style="font-size:12px;color:var(--fg-55);margin-top:2px">${esc(line)}</div></div>${canArchive(a, admin) ? outlineBtn("projRestore", a.slug, busy ? "Restoring…" : "Restore", { busy, small: true }) : ""}</div>`;
+    return `<div class="pj-arch" data-project-archived="${attr(a.slug)}" style="display:flex;align-items:center;gap:12px;padding:12px 16px${i ? ";border-top:1px solid var(--border)" : ""}"><span style="display:flex;opacity:.6">${projectTile(a, 14)}</span><div style="flex:1;min-width:0"><div style="font-size:14px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</div><div style="font-size:12px;color:var(--fg-55);margin-top:2px">${esc(line)}</div></div>${canArchive(a, admin) ? outlineBtn("projRestore", a.slug, busy ? "Restoring…" : "Restore", { busy, small: true }) : ""}</div>`;
   }).join("");
   return `<button type="button" data-act="projArchivedToggle" class="cnpy-link pj-archgo" aria-expanded="${open}" style="display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:0;font-size:13px;font-weight:500;color:var(--fg-55)">${CHEV}Archived · ${archived.length}</button>
     ${open ? `<div${surface("padding:0;overflow:hidden;margin-top:10px")}>${rows}</div>` : ""}`;
@@ -413,7 +413,7 @@ function homeHeader(p: ProjectHomeProps, d: ProjectDetail): string {
     <div style="display:flex;align-items:flex-start;gap:14px;min-width:0;flex:1">${projectTile(x, 40)}
       <div style="min-width:0"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.2;overflow-wrap:anywhere">${esc(x.name)}</h1>
         ${x.description ? `<p style="font-size:14px;line-height:1.5;color:var(--fg-70);max-width:620px;margin:6px 0 0">${esc(x.description)}</p>` : ""}
-        <div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--fg-55);flex-wrap:wrap">${avatarStack(people, p.persons as PersonSummary[], 18)}<span style="display:inline-flex;align-items:center;gap:5px">${visIcon(x.visibility)}${esc(visLine(d, p.me, p.persons, p.org))}</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--fg-55);flex-wrap:wrap">${avatarStack(people, p.persons as PersonSummary[], 18)}<span style="display:inline-flex;align-items:center;gap:4px">${visIcon(x.visibility)}${esc(visLine(d, p.me, p.persons, p.org))}</span></div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex:none">${acts}</div>
@@ -438,14 +438,14 @@ function chatMeta(t: AskThreadSummary, persons: readonly PersonSummary[], org: s
 
 function chatsPanel(d: ProjectDetail, p: ProjectHomeProps): string {
   if (!d.chats.length) {
-    return emptyLayout("pj-chats", { text: PROJECT_CHATS_EMPTY, shapes: skCard(skList(2, (i) => `<div style="padding:11px 16px${i ? ";border-top:1px solid var(--border)" : ""}">${skLine(skW(i, ["44%", "68%"]), 14, 1.4)}</div>`), "padding:0;overflow:hidden"), shapesStyle: "margin-top:12px" });
+    return emptyLayout("pj-chats", { text: PROJECT_CHATS_EMPTY, shapes: skCard(skList(2, (i) => `<div style="padding:12px 16px${i ? ";border-top:1px solid var(--border)" : ""}">${skLine(skW(i, ["44%", "68%"]), 14, 1.4)}</div>`), "padding:0;overflow:hidden"), shapesStyle: "margin-top:12px" });
   }
   const rows = d.chats.map((t, i) => {
     const who = t.viewer ? t.owner ?? "" : p.me ?? "";
-    return `<div class="cnpy-lib-item pj-chat ${HITBOX}" data-pj-chat="${t.id}" style="display:flex;align-items:flex-start;gap:11px;padding:11px 16px${i ? ";border-top:1px solid var(--border)" : ""}">
+    return `<div class="cnpy-lib-item pj-chat ${HITBOX}" data-pj-chat="${t.id}" style="display:flex;align-items:flex-start;gap:12px;padding:12px 16px${i ? ";border-top:1px solid var(--border)" : ""}">
       <span style="display:flex;flex:none;margin-top:2px;color:var(--fg-55)">${CHAT_IC}</span>
       <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="font-size:14px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(t.title || "New thread")}</span>${t.pinned ? `<span style="font-size:12px;color:var(--fg-55)">Pinned</span>` : ""}</div>
-        <div style="display:flex;align-items:center;gap:7px;margin-top:4px;font-size:12px;color:var(--fg-55);min-width:0">${personChip(findPerson(p.persons, who), 16, who || "?")}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(chatMeta(t, p.persons, p.org))}</span></div></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--fg-55);min-width:0">${personChip(findPerson(p.persons, who), 16, who || "?")}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(chatMeta(t, p.persons, p.org))}</span></div></div>
       ${hitArea("projChat", String(t.id), `Open ${t.title || "the thread"}`)}
     </div>`;
   }).join("");
@@ -565,10 +565,10 @@ export function projectHomeView(p: ProjectHomeProps): string {
       <div class="pj-cols"><div class="pj-main">
         ${skeleton("pj-composer", "Loading the project…", skBox("100%", 92))}
         ${homeTabs(p.ui.tab, null, null)}
-        <div${tabPanelAttrs("pj-tab", p.ui.tab)}>${skeleton("pj-panel", "Loading chats…", skCard(skList(4, (i) => `<div style="display:flex;gap:11px;padding:11px 16px${i ? ";border-top:1px solid var(--border)" : ""}">${skBox(15, 15)}<div style="flex:1">${skLine(skW(i), 14, 1.4)}<div style="margin-top:4px">${skLine("30%", 12, 1.3)}</div></div></div>`), "padding:0;overflow:hidden"))}</div>
+        <div${tabPanelAttrs("pj-tab", p.ui.tab)}>${skeleton("pj-panel", "Loading chats…", skCard(skList(4, (i) => `<div style="display:flex;gap:12px;padding:12px 16px${i ? ";border-top:1px solid var(--border)" : ""}">${skBox(15, 15)}<div style="flex:1">${skLine(skW(i), 14, 1.4)}<div style="margin-top:4px">${skLine("30%", 12, 1.3)}</div></div></div>`), "padding:0;overflow:hidden"))}</div>
       </div><div class="pj-side">
         ${skeleton("pj-instr", "Loading instructions…", skCard(`${skBar(90, 11)}<div style="margin-top:12px">${skLine("92%", 13, 1.55)}${skLine("78%", 13, 1.55)}${skLine("60%", 13, 1.55)}</div>`, "padding:16px 18px"))}
-        ${skeleton("pj-know", "Loading Knowledge…", skCard(`${skBar(80, 11)}<div style="margin-top:12px">${skList(5, (i) => `<div style="display:flex;gap:9px;padding:6px 0">${skBox(14, 14)}${skLine(skW(i), 13, 1.4)}</div>`)}</div>`, "padding:16px 18px"))}
+        ${skeleton("pj-know", "Loading Knowledge…", skCard(`${skBar(80, 11)}<div style="margin-top:12px">${skList(5, (i) => `<div style="display:flex;gap:8px;padding:6px 0">${skBox(14, 14)}${skLine(skW(i), 13, 1.4)}</div>`)}</div>`, "padding:16px 18px"))}
       </div></div>`);
   }
   const x = d.project;
@@ -616,7 +616,7 @@ export function projectDialog(d: ProjectDraft, o: { org: string; owner: boolean;
       <input id="pj-name" data-act="projField" data-arg="name" data-field="pj-name" data-confirm-focus value="${attr(d.name)}" maxlength="${PROJECT_LIMITS.nameMax}" placeholder="Like Hosting providers or Spring rollout" autocomplete="off" spellcheck="false"${d.busy ? " disabled" : ""} class="cnpy-input cnpy-libm-in" style="border-radius:8px" /></div>
     <div><div class="cnpy-libm-l"><span id="pj-icon-l">Icon</span></div><div role="radiogroup" aria-labelledby="pj-icon-l" class="cnpy-libm-icons">${icons}</div></div>
     <div><div class="cnpy-libm-l"><span id="pj-color-l">Color</span></div><div role="radiogroup" aria-labelledby="pj-color-l" class="cnpy-libm-sws">${colors}</div></div>
-    <div><div class="cnpy-libm-l"><span id="pj-vis-l">Who can see it</span></div>${vis}<div style="font-size:12px;line-height:1.5;color:var(--fg-55);margin-top:7px">${esc(lockVis ? "Only the owner can change who can see it." : visibilityHint(d.visibility, o.org))}</div></div>
+    <div><div class="cnpy-libm-l"><span id="pj-vis-l">Who can see it</span></div>${vis}<div style="font-size:12px;line-height:1.5;color:var(--fg-55);margin-top:8px">${esc(lockVis ? "Only the owner can change who can see it." : visibilityHint(d.visibility, o.org))}</div></div>
     <div><div class="cnpy-libm-l"><label for="pj-desc">Short description</label><span class="cnpy-libm-opt">Optional</span><span class="cnpy-libm-n">${d.description.length}/${PROJECT_LIMITS.descriptionMax}</span></div>
       <textarea id="pj-desc" data-act="projField" data-arg="description" data-field="pj-desc" rows="2" maxlength="${PROJECT_LIMITS.descriptionMax}" placeholder="What is this work?"${d.busy ? " disabled" : ""} class="cnpy-input cnpy-libm-in cnpy-libm-ta" style="border-radius:8px">${esc(d.description)}</textarea></div>
     ${capped && o.limit ? capNotice(o.limit, o.role, o.plan) : ""}
@@ -676,14 +676,14 @@ export function pinDialog(pick: PinPick, d: ProjectDetail): string {
     : q ? hint(`Nothing matches “${q}”.`)
     : hint(pick.type === "all" ? "Nothing to pin yet. Search for a ticket, sprint, doc, pull request or artifact." : `No ${PIN_TAB_LABEL[pick.type].toLowerCase()} to pin yet.`);
   const warn = privatePicks(pick, d.project.visibility).map((a) =>
-    `<div class="pj-warn" role="note" style="display:flex;align-items:flex-start;gap:9px;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--hover);font-size:13px;line-height:1.5;color:var(--fg-70)"><span style="display:flex;margin-top:3px">${markShape("triangle", "var(--amber)", 10)}</span><span style="flex:1">${esc(`${a.title} is private to you. People in this project won't see it until you publish it to the org.`)}</span>${outlineBtn("projPublish", a.slug, pick.publishing === a.slug ? "Publishing…" : "Publish to org", { busy: pick.publishing === a.slug, small: true })}</div>`).join("");
+    `<div class="pj-warn" role="note" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--hover);font-size:13px;line-height:1.5;color:var(--fg-70)"><span style="display:flex;margin-top:3px">${markShape("triangle", "var(--amber)", 10)}</span><span style="flex:1">${esc(`${a.title} is private to you. People in this project won't see it until you publish it to the org.`)}</span>${outlineBtn("projPublish", a.slug, pick.publishing === a.slug ? "Publishing…" : "Publish to org", { busy: pick.publishing === a.slug, small: true })}</div>`).join("");
   const n = pick.sel.length;
   const detail = `<div class="pj-pickdlg">
     <div class="cnpy-sfbar" style="width:100%;max-width:none;box-sizing:border-box"><div class="cnpy-sfbar-q"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg><input data-act="projPinQ" data-field="projPinQ" data-confirm-focus class="cnpy-search-in" style="font-size:13px" placeholder="Search tickets, sprints, docs, PRs and artifacts" aria-label="Search items to pin" value="${attr(pick.q)}" autocomplete="off" spellcheck="false"></div></div>
     <div style="margin-top:10px">${segmented({ id: "pj-pin-type", ariaLabel: "Type", act: "projPinType", value: pick.type, size: "xs", className: "cnpy-seg--wrap", options: PIN_TYPE_TABS.map((t) => ({ value: t, label: PIN_TAB_LABEL[t] })) })}</div>
     <div class="pj-picklist cnpy-scroll" data-scroll-keep="pj-pick" style="max-height:min(300px, calc(40 * var(--vh)));overflow:auto;margin-top:10px;border-top:1px solid var(--border)">${list}</div>
     ${warn}
-    <div class="pj-drop" data-proj-drop style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 12px;border:1px dashed var(--border-strong);border-radius:8px;font-size:13px;color:var(--fg-70)"><span style="display:flex;color:var(--fg-55)">${UPLOAD_IC}</span><span style="flex:1">${pick.uploading ? "Uploading…" : `Drop files here, or <button type="button" data-act="projUploadPick" class="cnpy-link" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">upload</button>. Up to 10 MB each.`}</span><input type="file" multiple hidden data-proj-file="dialog" aria-hidden="true" tabindex="-1"></div>
+    <div class="pj-drop" data-proj-drop style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 12px;border:1px dashed var(--border-strong);border-radius:8px;font-size:13px;color:var(--fg-70)"><span style="display:flex;color:var(--fg-55)">${UPLOAD_IC}</span><span style="flex:1">${pick.uploading ? "Uploading…" : `Drop files here, or <button type="button" data-act="projUploadPick" class="cnpy-link" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">upload</button>. Up to 10 MB each.`}</span><input type="file" multiple hidden data-proj-file="dialog" aria-hidden="true" tabindex="-1"></div>
     <div class="pj-sel" style="margin-top:12px;font-size:12px;color:var(--fg-55)">${esc(n === 0 ? "Pick what this project is about" : `${n} selected`)}</div>
   </div>`;
   return confirmModal({
@@ -702,11 +702,11 @@ export function shareDialog(s: ShareDraft, d: ProjectDetail, o: { org: string; p
     options: (["private", "members", "org"] as const).map((v) => ({ value: v, label: visibilityLabel(v, o.org), locked: !o.owner || s.busy })),
   });
   const rows = [
-    `<div class="pj-member" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)">${personChip(findPerson(o.persons, x.owner), 28, x.owner)}<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:500">${esc(nameOf(o.persons, x.owner))}</div>${handleTag(findPerson(o.persons, x.owner), x.owner, 12)}</div><span style="font-size:13px;color:var(--fg-55);padding:0 9px">Owner</span></div>`,
-    ...s.members.map((m) => `<div class="pj-member" data-member="${attr(m.handle)}" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)${priv ? ";opacity:.55" : ""}">${personChip(findPerson(o.persons, m.handle), 28, m.handle)}<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:500">${esc(nameOf(o.persons, m.handle))}</div>${handleTag(findPerson(o.persons, m.handle), m.handle, 12)}</div>${dropdown(roleDropdown(m, s.busy || priv), o.dd)}</div>`),
+    `<div class="pj-member" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)">${personChip(findPerson(o.persons, x.owner), 28, x.owner)}<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:500">${esc(nameOf(o.persons, x.owner))}</div>${handleTag(findPerson(o.persons, x.owner), x.owner, 12)}</div><span style="font-size:13px;color:var(--fg-55);padding:0 8px">Owner</span></div>`,
+    ...s.members.map((m) => `<div class="pj-member" data-member="${attr(m.handle)}" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)${priv ? ";opacity:.55" : ""}">${personChip(findPerson(o.persons, m.handle), 28, m.handle)}<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:500">${esc(nameOf(o.persons, m.handle))}</div>${handleTag(findPerson(o.persons, m.handle), m.handle, 12)}</div>${dropdown(roleDropdown(m, s.busy || priv), o.dd)}</div>`),
   ].join("");
   const detail = `<div class="cnpy-libm">
-    <div><div class="cnpy-libm-l"><span id="pj-share-vis-l">Who can see it</span></div>${vis}<div style="font-size:12px;line-height:1.5;color:var(--fg-55);margin-top:7px">${esc(o.owner ? visibilityHint(s.visibility, o.org) : "Only the owner can change who can see it.")}</div></div>
+    <div><div class="cnpy-libm-l"><span id="pj-share-vis-l">Who can see it</span></div>${vis}<div style="font-size:12px;line-height:1.5;color:var(--fg-55);margin-top:8px">${esc(o.owner ? visibilityHint(s.visibility, o.org) : "Only the owner can change who can see it.")}</div></div>
     <div><div class="cnpy-libm-l"><span id="pj-share-add-l">People</span></div>${dropdown(addPersonDropdown(s, x.owner, o.persons, s.busy || priv), o.dd)}</div>
   </div>
   <div class="pj-members cnpy-scroll" data-scroll-keep="pj-share" style="margin-top:6px;max-height:min(260px, calc(36 * var(--vh)));overflow-y:auto">${rows}</div>

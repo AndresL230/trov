@@ -55,7 +55,7 @@ export function inviteSection(org: MyOrg, ui: OrgUi, dd: DropdownUi = initialDro
           ${dropdown(inviteRoleDropdown(ui), dd)}
           ${accentBtn(ui.inviteBusy ? "Inviting…" : "Invite", "orgInviteSend", { disabled: !canSend, busy: ui.inviteBusy, extra: "height:36px" })}
         </div>${ui.inviteError ? fieldError("org-invite-e", ui.inviteError) : ""}</div>
-        <div id="org-invite-h" style="${O_HELP};margin-top:9px">${ui.inviteBy === "email"
+        <div id="org-invite-h" style="${O_HELP};margin-top:8px">${ui.inviteBy === "email"
           ? "Trov emails them the invitation. They join when they sign in with that address, with Google or GitHub, and accept."
           : "They see the invitation the next time they sign in with that GitHub account, and join when they accept. No email is sent: tell them it is waiting."}</div>
       </div>

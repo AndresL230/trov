@@ -17,8 +17,8 @@ const LINE = "font-size:13px;line-height:1.5;color:var(--fg-70)";
 
 /** A label column and its value, the card's one row shape. */
 const row = (label: string, body: string, pad = "11px 0"): string =>
-  `<div class="repo-prod-row" style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:${pad};${TOP}"><span style="${LABEL_SM};padding-top:4px">${label}</span><div style="display:flex;flex-direction:column;gap:5px;min-width:0">${body}</div></div>`;
-const flex = (inner: string): string => `<div style="display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;min-height:22px">${inner}</div>`;
+  `<div class="repo-prod-row" style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:${pad};${TOP}"><span style="${LABEL_SM};padding-top:4px">${label}</span><div style="display:flex;flex-direction:column;gap:4px;min-width:0">${body}</div></div>`;
+const flex = (inner: string): string => `<div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;min-height:22px">${inner}</div>`;
 
 /** When a deploy happened: ready, else created. */
 const whenOf = (d: FactsDeploy): string => d.readyAt ?? d.createdAt;
@@ -85,7 +85,7 @@ function strip(p: FactsPart, now: number): string {
   return `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap">
       <span style="${LABEL_SM}">Deploys</span><span data-strip-text style="font-size:12px;color:var(--fg-40)">${esc(stripText(ds))}</span>
     </div>
-    <div role="list" aria-label="Last ${ds.length} deploys, oldest first" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">${squares}</div>
+    <div role="list" aria-label="Last ${ds.length} deploys, oldest first" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${squares}</div>
     <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--fg-40)"><span>oldest</span><span>latest</span></div>`;
 }
 
@@ -161,9 +161,9 @@ export const productionBlock: OverviewBlock = (f, x) => {
         ${lastDeploy(p, x)}
         ${next(p, x)}
         ${url(p, x)}
-        ${row("CI on head", `<span data-ci style="${LINE};color:${ci.tone};display:flex;gap:7px;align-items:center">${ci.glyph ? `<span style="font-weight:600">${ci.glyph}</span>` : ""}<span>${esc(ci.text)}</span></span>`, "11px 0 4px")}
+        ${row("CI on head", `<span data-ci style="${LINE};color:${ci.tone};display:flex;gap:8px;align-items:center">${ci.glyph ? `<span style="font-weight:600">${ci.glyph}</span>` : ""}<span>${esc(ci.text)}</span></span>`, "11px 0 4px")}
       </div>
-      <div style="min-width:0;padding:11px 0;${TOP}">${strip(p, x.now)}</div>
+      <div style="min-width:0;padding:12px 0;${TOP}">${strip(p, x.now)}</div>
     </div>
   </section>`;
 };

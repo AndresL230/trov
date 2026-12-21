@@ -141,7 +141,7 @@ export function parseLimitDraft(d: LimitDraft): { overrides: PlanOverrides } | {
 }
 
 const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
 const QUIET = "font-size:12px;color:var(--fg-40)";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 const OUTLINE = `${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)`;
@@ -219,7 +219,7 @@ function grantRow(g: PlatformGrant): string {
   </li>`;
 }
 
-const GRANT_BTN = `<button type="button" data-act="platGrantOpen" data-plat-grant-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${PLUS}Grant an organization</button>`;
+const GRANT_BTN = `<button type="button" data-act="platGrantOpen" data-plat-grant-trigger class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${PLUS}Grant an organization</button>`;
 
 export function accessTab(a: AccessState): string {
   const { status, data } = a.grants;

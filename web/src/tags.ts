@@ -516,8 +516,8 @@ function reviewItem(it: TagPageItem, tag: string, who: TagPageProps["who"], leav
         <div class="cnpy-tagitem-meta">${meta}</div>
       </div>
       <div class="cnpy-tagreview-acts cnpy-rv-card-in">
-        ${accentBtn("Add tag", "tagReviewAdd", { arg: key, disabled: gone, label: `Add ${tag} to “${it.title}”`, extra: "height:30px;padding:0 11px;font-size:13px" })}
-        ${quietBtn("Dismiss", "tagReviewDismiss", { arg: key, disabled: gone, label: `Dismiss Sift's suggestion of ${tag} for “${it.title}”`, extra: "height:30px;padding:0 11px;font-size:13px" })}
+        ${accentBtn("Add tag", "tagReviewAdd", { arg: key, disabled: gone, label: `Add ${tag} to “${it.title}”`, extra: "height:30px;padding:0 12px;font-size:13px" })}
+        ${quietBtn("Dismiss", "tagReviewDismiss", { arg: key, disabled: gone, label: `Dismiss Sift's suggestion of ${tag} for “${it.title}”`, extra: "height:30px;padding:0 12px;font-size:13px" })}
       </div>
       <span class="cnpy-rv-verdict" aria-hidden="true">${verdict ? `${verdict === "added" ? REVIEW_CHECK : REVIEW_X}${REVIEW_VERDICT_WORD[verdict]}` : ""}</span>
     </div></div></li>`;

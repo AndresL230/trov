@@ -45,7 +45,7 @@ export const SETUP_PARAM = "setup";
 const doneHref = (sessionId: string): string => `/billing/done?session_id=${encodeURIComponent(sessionId)}`;
 
 export const SPINNER = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" aria-hidden="true" style="animation:cnpy-spin .8s linear infinite"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"></path></svg>`;
-export const BTN = "display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:11px 16px;border-radius:9px;font-size:14px;text-decoration:none";
+export const BTN = "display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:12px 16px;border-radius:9px;font-size:14px;text-decoration:none";
 export const accentLink = (href: string, text: string): string =>
   `<a href="${attr(href)}" data-billing-go class="cnpy-accentbtn" style="${BTN};background:var(--accent);color:var(--accent-fg);font-weight:600">${esc(text)}</a>`;
 export const quietLink = (href: string, text: string): string =>
@@ -139,7 +139,7 @@ export function billingDonePage(s: BillingDoneUi, backdrop = ""): string {
       <main${surface("overflow:hidden", { cls: "cnpy-orgs-card" })} role="status" aria-live="polite">
         <header class="cnpy-orgs-banner">
           <span class="cnpy-orgs-art" aria-hidden="true">${trovMark(230, "currentColor")}</span>
-          <div style="position:relative;display:flex;align-items:center;gap:9px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span><span class="cnpy-onb-step">${esc(plan ? `Your ${plan} organization` : "Payment")}</span></div>
+          <div style="position:relative;display:flex;align-items:center;gap:8px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span><span class="cnpy-onb-step">${esc(plan ? `Your ${plan} organization` : "Payment")}</span></div>
           <h1 style="position:relative;margin:20px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.2">${esc(c.title)}</h1>
         </header>
         <div class="cnpy-orgs-body cnpy-billdone-body">

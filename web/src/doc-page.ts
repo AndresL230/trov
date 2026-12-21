@@ -94,7 +94,7 @@ export const CHILDREN_ANCHOR = "pages-under";
 function archivedBanner(slug: string, page: DocPageDTO, persons: readonly PersonSummary[]): string {
   const a = page.archived!;
   const who = a.by ? ` by ${esc(fullName(persons, a.by))}` : "";
-  return `<div${surface("display:flex;align-items:center;gap:12px;padding:11px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner is-archived" })}>
+  return `<div${surface("display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner is-archived" })}>
     ${markShape(STATE_KIND.off.shape, STATE_KIND.off.tone, 10)}
     <div style="flex:1;min-width:0;font-size:13px;line-height:1.45;color:var(--fg-70)"><strong style="font-weight:600;color:var(--fg)">${esc(ARCHIVED_BANNER)}</strong> Archived ${esc(libraryWhen(a.at))}${who}. It's out of the Library, and links to it read as archived.</div>
     ${page.can_archive ? `<button type="button" data-act="libPageRestore" data-arg="${attr(slug)}" class="cnpy-link" style="flex:none;padding:0;font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap">Restore page</button>` : ""}
@@ -110,7 +110,7 @@ function banner(page: DocPageDTO): string {
       ? "This page isn't live yet. It was imported and is waiting for someone to approve it."
       : "This page isn't live yet. It is waiting for someone to approve it.";
   const m = AUTHORITY_MARK[page.authority]!;
-  return `<div${surface("display:flex;align-items:center;gap:12px;padding:11px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner" })}>
+  return `<div${surface("display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner" })}>
     ${markShape(m.shape, m.tone, 10)}
     <div style="flex:1;min-width:0;font-size:13px;line-height:1.45;color:var(--fg-70)">${text}</div>
     <button type="button" data-act="goReview" class="cnpy-link" style="display:inline-flex;align-items:center;gap:3px;flex:none;padding:0;font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap">Open in Review${ARROW}</button>
@@ -187,8 +187,8 @@ function historyPanel(versions: DocVersionMetaRow[], doc: DocRow, persons: reado
 }
 
 function childCard(c: LibraryPageDTO, parentTitle: string): string {
-  return `<div${surface("padding:12px 14px;display:flex;flex-direction:column;gap:5px", { hover: true, cls: HITBOX })}>
-    <div style="display:flex;align-items:center;gap:7px;min-width:0;color:var(--fg-55)">${pageIcon(13)}<span style="font-size:14px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</span></div>
+  return `<div${surface("padding:12px 14px;display:flex;flex-direction:column;gap:4px", { hover: true, cls: HITBOX })}>
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;color:var(--fg-55)">${pageIcon(13)}<span style="font-size:14px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</span></div>
     <div style="font-size:12px;line-height:1.45;color:var(--fg-55)">Part of ${esc(parentTitle)}.</div>
     ${c.authority !== "live" ? `<div>${authorityMark(c.authority, 12)}</div>` : ""}
     ${hitArea("openDoc", c.slug, `Open ${c.title}`)}
@@ -202,7 +202,7 @@ function rail(doc: DocRow, page: DocPageDTO | null, persons: readonly PersonSumm
     ...(children.length ? [`<button type="button" data-act="docToc" data-arg="${CHILDREN_ANCHOR}" class="cnpy-toc-i" data-toc="${CHILDREN_ANCHOR}">${esc(`Pages under ${doc.title}`)}</button>`] : []),
   ];
   const field = (label: string, value: string, note = "") => `<div class="cnpy-rail-f"><div class="cnpy-rail-l">${esc(label)}</div><div class="cnpy-rail-v">${value}</div>${note ? `<div class="cnpy-rail-note">${note}</div>` : ""}</div>`;
-  const person = (h: string | null) => h ? personLink(find(persons, h), h, 18, fullName(persons, h), "font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap", 7) : `<span style="color:var(--fg-40)">—</span>`;
+  const person = (h: string | null) => h ? personLink(find(persons, h), h, 18, fullName(persons, h), "font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap", 8) : `<span style="color:var(--fg-40)">—</span>`;
   const info = page?.info;
   const version = info ? (info.version > 0 ? info.version : info.pending_version ?? 0) : doc.current_version;
   const versionNote = !info ? "" : info.version === 0 ? "Not approved yet" : info.pending_version ? `Version ${info.pending_version} is waiting for review` : "";

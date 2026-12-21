@@ -326,7 +326,7 @@ describe("Imports history (`#imports`)", () => {
     const hide = phone.match(/\.cnpy-imph-row > :nth-child\(2\)[^{]*\{([^}]*)\}/)?.[1] ?? "";
     expect(hide).toContain("display:none !important");
     const row = hist([run(1)]);
-    expect(row).toMatch(/<div style="display:flex;align-items:center;gap:7px;min-width:0">/); // Into: an inline display:flex
+    expect(row).toMatch(/<div style="display:flex;align-items:center;gap:8px;min-width:0">/); // Into: an inline display:flex
   });
 });
 

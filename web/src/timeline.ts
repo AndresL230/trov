@@ -314,11 +314,11 @@ function popover(p: Placed, persons: PersonSummary[], center: number, up: boolea
   const counted = sp.progress.total > 0;
   const n = days(p.start, p.end) + 1;
   const progress = counted
-    ? `<div style="display:flex;align-items:center;gap:8px;margin-top:9px">
+    ? `<div style="display:flex;align-items:center;gap:8px;margin-top:8px">
         <div style="flex:1;height:4px;border-radius:2px;background:var(--hover);overflow:hidden"><div style="height:100%;width:${sp.progress.pct}%;background:${c}"></div></div>
         <span style="font-size:12px;color:var(--fg-70);white-space:nowrap">${sp.progress.closed}/${sp.progress.total} tickets done · ${sp.progress.pct}%</span>
       </div>`
-    : `<div style="font-size:12px;color:var(--fg-40);margin-top:9px">No tickets in this sprint yet</div>`;
+    : `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">No tickets in this sprint yet</div>`;
   const facts: [string, string][] = [];
   if (sp.lead) facts.push(["Lead", nameOf(persons, sp.lead)]);
   if (sp.members.length) facts.push(["People", `${sp.members.length} with tickets here`]);
@@ -338,7 +338,7 @@ function popover(p: Placed, persons: PersonSummary[], center: number, up: boolea
     <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin-top:10px;font-size:12px">
       ${facts.map(([k, v]) => `<span style="color:var(--fg-40)">${esc(k)}</span><span style="color:var(--fg-70);overflow-wrap:anywhere">${esc(v)}</span>`).join("")}
     </div>
-    ${about ? `<p style="font-size:12px;line-height:1.5;color:var(--fg-70);margin:9px 0 0;padding-top:9px;border-top:1px solid var(--border)">${esc(about)}</p>` : ""}
+    ${about ? `<p style="font-size:12px;line-height:1.5;color:var(--fg-70);margin:8px 0 0;padding-top:8px;border-top:1px solid var(--border)">${esc(about)}</p>` : ""}
     <div style="font-size:11px;color:var(--fg-40);margin-top:8px">Click to open the sprint</div>
   </div>`;
 }
@@ -423,7 +423,7 @@ function unscheduledList(items: SprintView[], confirmed: Record<string, boolean>
   const chips = items.map((sp) => {
     const state = stateOf(sp, confirmed, now);
     const count = sp.progress.total > 0 ? `<span style="font-size:11px;color:var(--fg-40);font-family:var(--label)">${sp.progress.closed}/${sp.progress.total}</span>` : "";
-    return `<button class="tl-unsched" data-act="openSprint" data-arg="${sp.id}" style="display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:13px;color:var(--fg-70)">${dot(STATE_COLOR[state])}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(sp.label)}</span>${count}</button>`;
+    return `<button class="tl-unsched" data-act="openSprint" data-arg="${sp.id}" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:4px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:13px;color:var(--fg-70)">${dot(STATE_COLOR[state])}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(sp.label)}</span>${count}</button>`;
   }).join("");
   return `<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
     <div style="${LABEL_FACE};color:var(--fg-40);margin-bottom:8px">Unscheduled · no due date</div>

@@ -63,14 +63,14 @@ const SEP = `<span style="color:var(--fg-40)">·</span>`;
 const cap = (text: string, size = "11px", color = "fg-40") => `<span style="${LBL};font-size:${size};color:var(--${color})">${text}</span>`;
 /** A header button as the app draws it: the accent one (Submit a ticket, New sprint) or the outline one. */
 const hbtn = (label: string, accent = false) =>
-  `<span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:600;white-space:nowrap;${accent ? "background:var(--accent);color:var(--accent-fg)" : "border:1px solid var(--border-strong);color:var(--fg-70)"}">${accent ? "+ " : ""}${label}</span>`;
+  `<span style="display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:600;white-space:nowrap;${accent ? "background:var(--accent);color:var(--accent-fg)" : "border:1px solid var(--border-strong);color:var(--fg-70)"}">${accent ? "+ " : ""}${label}</span>`;
 /** A pick-one switch (segmented.ts), drawn still. */
 const seg = (options: string[], on: number) =>
-  `<span style="display:inline-flex;border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px;font-size:11px;font-weight:500">${options.map((o, i) => `<span style="padding:3px 9px;border-radius:5px;white-space:nowrap;${i === on ? "background:var(--fill-active);color:var(--fg)" : "color:var(--fg-55)"}">${o}</span>`).join("")}</span>`;
+  `<span style="display:inline-flex;border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px;font-size:11px;font-weight:500">${options.map((o, i) => `<span style="padding:3px 8px;border-radius:5px;white-space:nowrap;${i === on ? "background:var(--fill-active);color:var(--fg)" : "color:var(--fg-55)"}">${o}</span>`).join("")}</span>`;
 /** One screen: its header line (the title and the screen's own controls), then its body. */
 function win(title: string, right: string, body: string, grow = true): string {
   return `<div class="fxm" style="border-radius:12px${grow ? "" : ";flex:none"}">
-    <div class="fxm-head"><span style="font-size:13px;font-weight:600">${title}</span><span style="margin-left:auto;display:flex;align-items:center;gap:7px">${right}</span></div>
+    <div class="fxm-head"><span style="font-size:13px;font-weight:600">${title}</span><span style="margin-left:auto;display:flex;align-items:center;gap:8px">${right}</span></div>
     <div class="fxm-body">${body}</div>
   </div>`;
 }
@@ -83,7 +83,7 @@ const SURF = "border:1px solid var(--border);background:var(--surface);border-ra
  *  History and Archive page, the body) and the rail (Owner, Last edited by, Version, Tags, Linked from, On this page).
  *  The pane and the rail are the secondary panes a phone drops. The page's teaser on the landing (landing.ts) is drawn
  *  from the same parts. */
-export const DOC_CRUMB = (size = 13) => `<span style="color:var(--fg-55)">Library</span><span style="color:var(--fg-40);margin:0 7px">›</span><span style="color:var(--fg-55)">Engineering</span><span style="color:var(--fg-40);margin:0 7px">›</span><span style="color:var(--fg);font-size:${size}px">Deploy process</span>`;
+export const DOC_CRUMB = (size = 13) => `<span style="color:var(--fg-55)">Library</span><span style="color:var(--fg-40);margin:0 8px">›</span><span style="color:var(--fg-55)">Engineering</span><span style="color:var(--fg-40);margin:0 8px">›</span><span style="color:var(--fg);font-size:${size}px">Deploy process</span>`;
 /** The doc page's two buttons (`cnpy-dpg-btn`): History's clock and Archive page's box. */
 const CLOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>`;
 const ARCHIVE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5h17v4h-17z"></path><path d="M5 9v10h14V9"></path><path d="M10 13h4"></path></svg>`;
@@ -125,7 +125,7 @@ function docsMock(): string {
   const pane = `<div class="fxm-wide" style="width:148px;flex:none;border-right:1px solid var(--border);padding:12px 8px;overflow:hidden">
       ${paneHead(12)}${paneRows(12).join("")}
     </div>`;
-  const code = (t: string) => `<code style="font-family:var(--code);font-size:12px;padding:1px 5px;border-radius:5px;background:var(--hover);color:var(--fg)">${t}</code>`;
+  const code = (t: string) => `<code style="font-family:var(--code);font-size:12px;padding:1px 4px;border-radius:5px;background:var(--hover);color:var(--fg)">${t}</code>`;
   const h2 = (t: string, top = 16) => `<div style="margin-top:${top}px;font-size:16px;font-weight:600;letter-spacing:-0.01em">${t}</div>`;
   const p = (html: string) => `<div style="margin-top:6px;font-size:13px;line-height:1.65;color:var(--fg-70)">${html}</div>`;
   const li = (html: string) => `<li style="margin-top:3px">${html}</li>`;
@@ -145,7 +145,7 @@ function docsMock(): string {
     </div>`;
   const label = (t: string) => `<div style="font-size:11px;color:var(--fg-55)">${t}</div>`;
   const head = (t: string, n = "") => `<div style="font-size:12px;font-weight:600;color:var(--fg)">${t}${n ? `<span style="margin-left:4px;font-size:11px;font-weight:400;color:var(--fg-40)">${n}</span>` : ""}</div>`;
-  const person = (who: string, name: string) => `<div style="display:flex;align-items:center;gap:7px;font-size:12px;white-space:nowrap">${initials(who, 18, "7.5px")}${name}</div>`;
+  const person = (who: string, name: string) => `<div style="display:flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap">${initials(who, 18, "7.5px")}${name}</div>`;
   const note = (t: string) => `<div style="font-size:11px;color:var(--fg-55)">${t}</div>`;
   const field = (l: string, v: string, n = "") => `<div style="display:flex;flex-direction:column;gap:4px">${label(l)}${v}${n ? note(n) : ""}</div>`;
   const group = (inner: string) => `<div style="display:flex;flex-direction:column;gap:10px">${inner}</div>`;
@@ -161,8 +161,8 @@ function docsMock(): string {
 
 // ── Feed: entries with their brief and links, beside This week and Waiting on review ──
 function feedMock(): string {
-  const ref = (kind: string, id: string) => `<span style="border:1px solid var(--border);border-radius:5px;padding:2px 7px;font-family:var(--label);font-size:11px;white-space:nowrap"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
-  const entry = (who: string, handle: string, c: string, title: string, brief: string, when: string, agent: boolean, refs: string) => `<div style="${SURF};padding:12px 14px;display:flex;gap:11px">
+  const ref = (kind: string, id: string) => `<span style="border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-family:var(--label);font-size:11px;white-space:nowrap"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
+  const entry = (who: string, handle: string, c: string, title: string, brief: string, when: string, agent: boolean, refs: string) => `<div style="${SURF};padding:12px 14px;display:flex;gap:12px">
       ${initials(who)}
       <div style="min-width:0;flex:1">
         <div style="font-size:13px;font-weight:600;line-height:1.35">${title}</div>
@@ -171,8 +171,8 @@ function feedMock(): string {
         <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap">${refs}</div>
       </div>
     </div>`;
-  const asideHead = (t: string, link: string) => `<div style="display:flex;align-items:baseline;gap:10px;padding:11px 13px 0"><span style="font-size:13px;font-weight:600;white-space:nowrap">${t}</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40);white-space:nowrap">${link} ${ARROW}</span></div>`;
-  const waiting = (title: string, kind: string, who: string, when: string) => `<div style="padding:8px 13px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--fg-55)">${kind}${SEP}${who}${SEP}${when}</div></div>`;
+  const asideHead = (t: string, link: string) => `<div style="display:flex;align-items:baseline;gap:10px;padding:12px 12px 0"><span style="font-size:13px;font-weight:600;white-space:nowrap">${t}</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40);white-space:nowrap">${link} ${ARROW}</span></div>`;
+  const waiting = (title: string, kind: string, who: string, when: string) => `<div style="padding:8px 12px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><div style="margin-top:3px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-55)">${kind}${SEP}${who}${SEP}${when}</div></div>`;
   const body = `<div style="display:flex;gap:12px;padding:14px;height:100%;box-sizing:border-box">
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
         ${entry("LP", "@leo", "blue", "Rate limiting shipped on the public API", "Each organization now has its own request budget. A caller that goes over is told when to try again.", "1d ago", true, `${ref("PR", "#142")}${ref("commit", "3f2a9c1")}${ref("issue", "#128")}`)}
@@ -181,13 +181,13 @@ function feedMock(): string {
       </div>
       <div class="fxm-wide" style="width:244px;flex:none;display:flex;flex-direction:column;gap:10px">
         <div style="${SURF};overflow:hidden">${asideHead("This week", "Everything this week")}
-          <div style="padding:3px 13px 10px;font-size:11px;color:var(--fg-55)">Whole team, last 7 days</div>
-          <div style="display:flex;align-items:baseline;gap:6px;padding:0 13px 9px"><span style="font-size:20px;font-weight:500;line-height:1">6</span><span style="font-size:11px;color:var(--fg-55)">entries · 3 people</span></div>
-          <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:0 13px 11px">${[0, 40, 100, 0, 60, 40, 60].map((h, i) => `<span style="display:flex;flex-direction:column;gap:4px"><span style="display:flex;align-items:flex-end;height:30px;background:var(--hover)">${h ? `<span style="display:block;width:100%;height:${h}%;background:var(--accent)"></span>` : ""}</span><span style="text-align:center;font-size:11px;line-height:1;color:var(--fg-40)">${"FSSMTWT"[i]}</span></span>`).join("")}</div>
-          <div style="padding:8px 13px 10px;border-top:1px solid var(--border)"><div style="font-size:11px;font-weight:500;color:var(--fg-40);margin-bottom:6px">Top tags</div><div style="display:flex;gap:5px;flex-wrap:wrap">${[["api", 3], ["ui", 2], ["infra", 1]].map(([t, n]) => `<span style="border:1px solid var(--border);border-radius:5px;padding:2px 7px;font-size:11px;color:var(--fg-70)">${t} <span style="color:var(--fg-40)">${n}</span></span>`).join("")}</div></div>
+          <div style="padding:3px 12px 10px;font-size:11px;color:var(--fg-55)">Whole team, last 7 days</div>
+          <div style="display:flex;align-items:baseline;gap:6px;padding:0 12px 8px"><span style="font-size:20px;font-weight:500;line-height:1">6</span><span style="font-size:11px;color:var(--fg-55)">entries · 3 people</span></div>
+          <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0 12px 12px">${[0, 40, 100, 0, 60, 40, 60].map((h, i) => `<span style="display:flex;flex-direction:column;gap:4px"><span style="display:flex;align-items:flex-end;height:30px;background:var(--hover)">${h ? `<span style="display:block;width:100%;height:${h}%;background:var(--accent)"></span>` : ""}</span><span style="text-align:center;font-size:11px;line-height:1;color:var(--fg-40)">${"FSSMTWT"[i]}</span></span>`).join("")}</div>
+          <div style="padding:8px 12px 10px;border-top:1px solid var(--border)"><div style="font-size:11px;font-weight:500;color:var(--fg-40);margin-bottom:6px">Top tags</div><div style="display:flex;gap:4px;flex-wrap:wrap">${[["api", 3], ["ui", 2], ["infra", 1]].map(([t, n]) => `<span style="border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:11px;color:var(--fg-70)">${t} <span style="color:var(--fg-40)">${n}</span></span>`).join("")}</div></div>
         </div>
         <div style="${SURF};overflow:hidden">${asideHead("Waiting on review", "Review")}
-          <div style="padding:3px 13px 10px;font-size:11px;color:var(--fg-55)"><b style="color:var(--fg);font-weight:600">2</b> waiting · 1 proposal, 1 decision</div>
+          <div style="padding:3px 12px 10px;font-size:11px;color:var(--fg-55)"><b style="color:var(--fg);font-weight:600">2</b> waiting · 1 proposal, 1 decision</div>
           ${waiting("Deploy process", "Proposal", "@maya", "2h")}
           ${waiting("ADR-0012 · Retry budget", "Decision", "@leo", "1d")}
         </div>
@@ -199,9 +199,9 @@ function feedMock(): string {
 // ── Tickets: the board (a column per status) over the table (grouped by sprint) ──
 function ticketsMock(): string {
   const nobody = `<span style="font-size:11px;color:var(--fg-40);font-style:italic">Unassigned</span>`;
-  const card = (title: string, id: number, prio: "" | "High" | "Low", who: string, mirrored = false) => `<div style="${SURF};padding:8px 9px">
+  const card = (title: string, id: number, prio: "" | "High" | "Low", who: string, mirrored = false) => `<div style="${SURF};padding:8px 8px">
       <div style="font-size:12px;font-weight:600;line-height:1.35">${title}</div>
-      <div style="margin-top:7px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 5px;font-size:11px;color:var(--fg-40);min-height:18px">#${id}${prio ? `${SEP}${priorityMark(prio === "High" ? "high" : "low", 11)}` : ""}${mirrored ? GH : ""}<span style="margin-left:auto;display:flex">${who ? initials(who, 18, "7.5px") : nobody}</span></div>
+      <div style="margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 4px;font-size:11px;color:var(--fg-40);min-height:18px">#${id}${prio ? `${SEP}${priorityMark(prio === "High" ? "high" : "low", 11)}` : ""}${mirrored ? GH : ""}<span style="margin-left:auto;display:flex">${who ? initials(who, 18, "7.5px") : nobody}</span></div>
     </div>`;
   // The app's default view (All) hides declined tickets, so the mock's board has no Declined column (tickets.md).
   const cards: Record<Exclude<TicketStatus, "declined">, string[]> = {
@@ -211,7 +211,7 @@ function ticketsMock(): string {
     done: [card("SSO step in the checklist", 209, "", "SO")],
   };
   const column = (s: Exclude<TicketStatus, "declined">, i: number) => `<div${i > 2 ? ` class="fxm-wide"` : ""} style="min-width:0;display:flex;flex-direction:column;gap:6px">
-      <div style="display:flex;align-items:center;gap:6px;padding-bottom:5px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600">${ticketStatusIcon(s, 12, false)}${TICKET_STATUS_LABEL[s]}<span style="margin-left:auto;font-size:11px;color:var(--fg-40)">${cards[s].length}</span></div>
+      <div style="display:flex;align-items:center;gap:6px;padding-bottom:4px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600">${ticketStatusIcon(s, 12, false)}${TICKET_STATUS_LABEL[s]}<span style="margin-left:auto;font-size:11px;color:var(--fg-40)">${cards[s].length}</span></div>
       ${cards[s].join("")}
     </div>`;
   const board = `<div class="fxm-board">${TICKET_STATUSES.filter((s): s is Exclude<TicketStatus, "declined"> => s !== "declined").map(column).join("")}</div>`;
@@ -219,13 +219,13 @@ function ticketsMock(): string {
   const COLS = "minmax(0,2.3fr) 66px 96px minmax(0,1fr)";
   const group = (name: string, meta: string, count: string, active: boolean) => `<div style="display:flex;align-items:center;gap:8px;padding:10px 14px 4px">${DOT(active ? "accent" : "border-strong")}${cap(name, "11px", active ? "accent" : "fg-55")}<span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${meta}</span><span style="flex:1;height:1px;background:var(--border)"></span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${count}</span></div>`;
   const trow = (title: string, chip: string, prio: TicketPriority, s: TicketStatus, who: string) => `<div style="display:grid;grid-template-columns:${COLS};gap:10px;align-items:center;padding:6px 14px">
-      <span style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span>${chip ? `<span style="font-size:11px;color:var(--fg-55);white-space:nowrap;flex:none">${chip}</span>` : ""}</span>
+      <span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span>${chip ? `<span style="font-size:11px;color:var(--fg-55);white-space:nowrap;flex:none">${chip}</span>` : ""}</span>
       <span>${priorityMark(prio, 11)}</span>
       <span>${ticketStatusMark(s, 11)}</span>
       <span style="display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--fg-70)">${who ? `${initials(who, 18, "7.5px")}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${who === "LP" ? "Leo" : who === "MC" ? "Maya" : "Sam"}</span>` : nobody}</span>
     </div>`;
   const table = `<div style="${SURF};overflow:hidden;margin:0 12px 12px">
-      <div style="display:grid;grid-template-columns:${COLS};gap:10px;padding:8px 14px 7px;border-bottom:1px solid var(--border)">${cap("Title", "11px")}${cap("Priority", "11px")}${cap("Status", "11px")}${cap("Assignee", "11px")}</div>
+      <div style="display:grid;grid-template-columns:${COLS};gap:10px;padding:8px 14px 8px;border-bottom:1px solid var(--border)">${cap("Title", "11px")}${cap("Priority", "11px")}${cap("Status", "11px")}${cap("Assignee", "11px")}</div>
       ${group("Hardening the public API", "Sep 22 – Oct 12 · <span style=\"color:var(--accent);font-weight:600\">ACTIVE</span>", "2 tickets", true)}
       ${trow("Rate limiting on the public API", "1 sub", "high", "in_progress", "LP")}
       ${trow("Retry-After on 429 responses", "↳ sub-ticket", "normal", "testing", "MC")}
@@ -240,17 +240,17 @@ function ticketsMock(): string {
 
 // ── Roadmap › Timeline: sprints on the calendar, by status ───────────────────
 function roadmapMock(): string {
-  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:20px;font-weight:600;line-height:1;color:var(--${c})">${n}</div><div style="margin-top:5px">${cap(label, "11px")}</div></div>`;
-  const legend = (c: string, t: string) => `<span style="display:inline-flex;align-items:center;gap:5px">${DOT(c, 6)}${t}</span>`;
+  const stat = (n: string, label: string, c = "fg") => `<div><div style="font-size:20px;font-weight:600;line-height:1;color:var(--${c})">${n}</div><div style="margin-top:4px">${cap(label, "11px")}</div></div>`;
+  const legend = (c: string, t: string) => `<span style="display:inline-flex;align-items:center;gap:4px">${DOT(c, 6)}${t}</span>`;
   const month = (label: string, left: number) => `<span style="position:absolute;left:${left}%;font-size:11px;font-weight:500;color:var(--fg-40)">${label}</span>`;
-  const lane = (label: string, n: number, c: string) => `<div style="display:flex;align-items:center;gap:7px;margin-top:10px">${DOT(c, 6)}${cap(label, "11px", "fg-70")}<span style="font-size:11px;color:var(--fg-40)">${n}</span></div>`;
+  const lane = (label: string, n: number, c: string) => `<div style="display:flex;align-items:center;gap:8px;margin-top:10px">${DOT(c, 6)}${cap(label, "11px", "fg-70")}<span style="font-size:11px;color:var(--fg-40)">${n}</span></div>`;
   const TONE: Record<string, [string, string]> = { Overdue: ["red", "red"], "In progress": ["accent", "accent"], Ready: ["accent", "accent"], Upcoming: ["fg-55", "fg-55"], Done: ["green", "green"] };
   /** The word on a row → the Timeline's state, whose mark (glyph + word) the row wears. */
   const STATE: Record<keyof typeof TONE & string, TlState> = { Overdue: "overdue", "In progress": "active", Ready: "ready", Upcoming: "upcoming", Done: "done" };
   const sprint = (who: string, tag: keyof typeof TONE & string, when: string, range: string, name: string, left: number, width: number, pct: number, count: string, side: "l" | "r" = "r") => {
     const [c] = TONE[tag];
     const label = `<span class="fxm-lab" style="position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:11px;font-weight:600;white-space:nowrap;${side === "r" ? `left:calc(${left + width}% + 7px)` : `right:calc(${100 - left}% + 7px)`}">${name}</span>`;
-    return `<div class="fxm-sprint" style="display:flex;align-items:center;gap:10px;margin-top:7px">
+    return `<div class="fxm-sprint" style="display:flex;align-items:center;gap:10px;margin-top:8px">
       <div class="fxm-wide" style="width:150px;flex:none;display:flex;align-items:center;gap:8px">${initials(who, 20, "8px")}<div style="min-width:0"><div style="display:flex;align-items:center;gap:6px">${sprintStateMark(STATE[tag], tag, 11)}<span style="font-size:11px;font-weight:500;color:var(--${tag === "Overdue" ? "red" : "fg-70"});white-space:nowrap">${when}</span></div><div style="margin-top:3px;font-size:11px;color:var(--fg-40);white-space:nowrap">${range}</div></div></div>
       <div style="position:relative;flex:1;height:26px">
         <div style="position:absolute;left:${left}%;width:${width}%;top:0;bottom:0;border:1px solid color-mix(in srgb, var(--${c}) 50%, transparent);background:color-mix(in srgb, var(--${c}) 9%, transparent);border-radius:6px;overflow:hidden">
@@ -265,13 +265,13 @@ function roadmapMock(): string {
       <div style="display:flex;gap:18px;border-bottom:1px solid var(--border);font-size:12px;font-weight:500"><span style="padding:10px 0;color:var(--fg-55)">Narrative</span><span style="padding:10px 0;color:var(--fg);box-shadow:0 2px 0 var(--accent);display:inline-flex;align-items:center;gap:6px">Timeline${DOT("red", 6)}</span></div>
       <div style="margin-top:12px;font-size:11px;color:var(--fg-55)">Timeline</div>
       <div style="margin-top:2px;font-size:16px;font-weight:500;letter-spacing:-0.01em">Sprints on the calendar</div>
-      <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--fg-55)">${legend("green", "Done")}${legend("accent", "In progress")}${legend("fg-55", "Upcoming")}${legend("red", "Overdue")}<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:2px;height:10px;background:var(--red)"></span>Today</span></div>
+      <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--fg-55)">${legend("green", "Done")}${legend("accent", "In progress")}${legend("fg-55", "Upcoming")}${legend("red", "Overdue")}<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:2px;height:10px;background:var(--red)"></span>Today</span></div>
       <div style="margin-top:12px;${SURF};display:flex;align-items:stretch;flex-wrap:wrap">
-        <div class="fxm-stats" style="display:flex;gap:14px;padding:11px 12px">${stat("3", "In progress")}${stat("1", "Upcoming")}${stat("1", "Done")}${stat("1", "Overdue", "red")}</div>
-        <div class="fxm-wide" style="padding:11px 12px;border-left:1px solid var(--border)">${cap("Next due", "11px")}<div style="margin-top:4px;font-size:13px;font-weight:600">Oct 12 <span style="font-size:11px;font-weight:400;color:var(--fg-55)">in 3d</span></div><div style="margin-top:2px;font-size:11px;color:var(--fg-55)">Hardening the public API</div></div>
-        <div style="flex:1 1 190px;min-width:0;padding:11px 12px;border-left:1px solid var(--border);white-space:nowrap;overflow:hidden">${cap("Tickets done · scheduled sprints", "11px")}<div style="margin-top:4px;font-size:13px;font-weight:600">13/23 <span style="font-size:11px;font-weight:400;color:var(--fg-55)">57%</span></div><div style="margin-top:6px;height:3px;background:var(--border)"><div style="width:57%;height:100%;background:var(--accent)"></div></div></div>
+        <div class="fxm-stats" style="display:flex;gap:14px;padding:12px 12px">${stat("3", "In progress")}${stat("1", "Upcoming")}${stat("1", "Done")}${stat("1", "Overdue", "red")}</div>
+        <div class="fxm-wide" style="padding:12px 12px;border-left:1px solid var(--border)">${cap("Next due", "11px")}<div style="margin-top:4px;font-size:13px;font-weight:600">Oct 12 <span style="font-size:11px;font-weight:400;color:var(--fg-55)">in 3d</span></div><div style="margin-top:2px;font-size:11px;color:var(--fg-55)">Hardening the public API</div></div>
+        <div style="flex:1 1 190px;min-width:0;padding:12px 12px;border-left:1px solid var(--border);white-space:nowrap;overflow:hidden">${cap("Tickets done · scheduled sprints", "11px")}<div style="margin-top:4px;font-size:13px;font-weight:600">13/23 <span style="font-size:11px;font-weight:400;color:var(--fg-55)">57%</span></div><div style="margin-top:6px;height:3px;background:var(--border)"><div style="width:57%;height:100%;background:var(--accent)"></div></div></div>
       </div>
-      <div class="fxm-lanes" style="position:relative;margin-top:11px">
+      <div class="fxm-lanes" style="position:relative;margin-top:12px">
         <span style="position:absolute;z-index:1;top:16px;bottom:0;width:1.5px;background:var(--red);opacity:.8;left:calc(var(--lab) + (100% - var(--lab)) * .57)"></span>
         <div style="display:flex;gap:10px"><div class="fxm-wide" style="width:150px;flex:none"></div><div style="position:relative;flex:1;height:14px">${month("Aug", 0)}${month("Sep", 25)}${month("Oct", 50)}${month("Nov", 75)}</div></div>
         ${lane("In progress", 3, "accent")}
@@ -289,12 +289,12 @@ function roadmapMock(): string {
 
 // ── My Work: the four tiles ──────────────────────────────────────────────────
 function myworkMock(): string {
-  const tileHead = (title: string, link: string, dot = false) => `<div style="display:flex;align-items:baseline;padding:11px 13px 0"><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">${dot ? DOT("accent", 6) : ""}${title}</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40);white-space:nowrap">${link} ${ARROW}</span></div>`;
-  const sub = (html: string) => `<div style="padding:3px 13px 10px;font-size:11px;color:var(--fg-55)">${html}</div>`;
-  const ticket = (prio: string, title: string, status: TicketStatus, sprint: string, due: string, c: string) => `<div style="display:flex;gap:10px;padding:8px 13px;border-top:1px solid var(--border)"><span style="width:38px;flex:none;font-size:11px;font-weight:${prio === "High" ? 600 : 500};color:var(--${prio === "High" ? "fg" : "fg-40"});padding-top:1px">${prio}</span><span style="min-width:0"><span style="display:block;font-size:12px;font-weight:600;line-height:1.35">${title}</span><span style="margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--fg-55)">${ticketStatusIcon(status, 11, false)}${TICKET_STATUS_LABEL[status]}${SEP}${sprint}${SEP}<span style="color:var(--${c})">${due}</span></span></span></div>`;
-  const review = (title: string, kind: string, when: string, accept: string) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 13px;border-top:1px solid var(--border)"><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="margin-top:3px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--fg-55)">${kind}${SEP}${when}</span></span><span style="height:22px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;font-weight:500;color:var(--fg-70);display:inline-flex;align-items:center">Reject</span><span style="height:22px;padding:0 8px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:500;display:inline-flex;align-items:center">${accept}</span></div>`;
-  const session = (title: string, when: string) => `<div style="display:flex;align-items:baseline;gap:10px;padding:8px 13px;border-top:1px solid var(--border)"><span style="flex:1;min-width:0;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
-  const pr = (title: string, ref: string, when: string, c: string) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 13px;border-top:1px solid var(--border)">${DOT(c, 6)}<span style="min-width:0;display:flex;align-items:baseline;gap:7px"><span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-family:var(--label);font-size:11px;color:var(--fg-40);flex:none">${ref}</span></span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
+  const tileHead = (title: string, link: string, dot = false) => `<div style="display:flex;align-items:baseline;padding:12px 12px 0"><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">${dot ? DOT("accent", 6) : ""}${title}</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40);white-space:nowrap">${link} ${ARROW}</span></div>`;
+  const sub = (html: string) => `<div style="padding:3px 12px 10px;font-size:11px;color:var(--fg-55)">${html}</div>`;
+  const ticket = (prio: string, title: string, status: TicketStatus, sprint: string, due: string, c: string) => `<div style="display:flex;gap:10px;padding:8px 12px;border-top:1px solid var(--border)"><span style="width:38px;flex:none;font-size:11px;font-weight:${prio === "High" ? 600 : 500};color:var(--${prio === "High" ? "fg" : "fg-40"});padding-top:1px">${prio}</span><span style="min-width:0"><span style="display:block;font-size:12px;font-weight:600;line-height:1.35">${title}</span><span style="margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;color:var(--fg-55)">${ticketStatusIcon(status, 11, false)}${TICKET_STATUS_LABEL[status]}${SEP}${sprint}${SEP}<span style="color:var(--${c})">${due}</span></span></span></div>`;
+  const review = (title: string, kind: string, when: string, accept: string) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border)"><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="margin-top:3px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-55)">${kind}${SEP}${when}</span></span><span style="height:22px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;font-weight:500;color:var(--fg-70);display:inline-flex;align-items:center">Reject</span><span style="height:22px;padding:0 8px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:500;display:inline-flex;align-items:center">${accept}</span></div>`;
+  const session = (title: string, when: string) => `<div style="display:flex;align-items:baseline;gap:10px;padding:8px 12px;border-top:1px solid var(--border)"><span style="flex:1;min-width:0;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
+  const pr = (title: string, ref: string, when: string, c: string) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--border)">${DOT(c, 6)}<span style="min-width:0;display:flex;align-items:baseline;gap:8px"><span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="font-family:var(--label);font-size:11px;color:var(--fg-40);flex:none">${ref}</span></span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${when}</span></div>`;
   const body = `<div class="fxm-mywork" style="padding:16px 16px 14px">
       <div style="font-size:20px;font-weight:600;letter-spacing:-0.015em">Good morning, Maya</div>
       <div style="margin-top:3px;font-size:12px;color:var(--fg-55)">Thursday, October 9 · 2 tickets open, 2 to review, 1 handoff waiting</div>
@@ -304,17 +304,17 @@ function myworkMock(): string {
           ${ticket("High", "Digest de-dupe on Mondays", "in_progress", "Notifications and digests", "overdue Oct 3", "red")}
         </div>
         <div style="${SURF};overflow:hidden">${tileHead("Needs your review", "View all", true)}
-          <div style="display:flex;align-items:baseline;gap:8px;padding:2px 13px 10px"><span style="font-size:24px;font-weight:600;line-height:1.1">2</span><span style="font-size:11px;color:var(--fg-55)">1 to promote, 1 to ratify</span></div>
+          <div style="display:flex;align-items:baseline;gap:8px;padding:2px 12px 10px"><span style="font-size:24px;font-weight:600;line-height:1.1">2</span><span style="font-size:11px;color:var(--fg-55)">1 to promote, 1 to ratify</span></div>
           ${review("Deploy process", "Proposal", "2h", "Promote")}
           ${review("ADR-0012 · Retry budget", "Decision", "1d", "Ratify")}
         </div>
         <div style="${SURF};overflow:hidden">${tileHead("Your sessions", "Feed")}${sub("1 handoff waiting for a fresh session")}
           ${session("Email digests de-duplicate on Mondays", "Oct 4")}
           ${session("Digest preferences moved to Settings", "Oct 1")}
-          <div style="margin:8px 13px 12px;border:1px solid color-mix(in srgb, var(--blue) 40%, transparent);background:color-mix(in srgb, var(--blue) 7%, transparent);border-radius:7px;padding:8px 10px;display:flex;gap:7px;font-size:12px;line-height:1.45"><span style="margin-top:4px">${DOT("blue", 6)}</span><span><span style="${LBL};font-size:11px;color:var(--blue)">For you</span> Retry-After is wired, the tests aren't</span></div>
+          <div style="margin:8px 12px 12px;border:1px solid color-mix(in srgb, var(--blue) 40%, transparent);background:color-mix(in srgb, var(--blue) 7%, transparent);border-radius:7px;padding:8px 10px;display:flex;gap:8px;font-size:12px;line-height:1.45"><span style="margin-top:4px">${DOT("blue", 6)}</span><span><span style="${LBL};font-size:11px;color:var(--blue)">For you</span> Retry-After is wired, the tests aren't</span></div>
         </div>
-        <div class="fxm-wide" style="${SURF};overflow:hidden"><div style="display:flex;align-items:baseline;padding:11px 13px 0"><span style="font-size:13px;font-weight:600">Repo</span><span style="margin-left:7px;font-size:11px;color:var(--fg-40)">acme/api</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40)">Dashboard ${ARROW}</span></div>
-          <div style="padding:8px 13px 10px">${seg(["PRs", "CI", "Deploys"], 0)}</div>
+        <div class="fxm-wide" style="${SURF};overflow:hidden"><div style="display:flex;align-items:baseline;padding:12px 12px 0"><span style="font-size:13px;font-weight:600">Repo</span><span style="margin-left:8px;font-size:11px;color:var(--fg-40)">acme/api</span><span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-40)">Dashboard ${ARROW}</span></div>
+          <div style="padding:8px 12px 10px">${seg(["PRs", "CI", "Deploys"], 0)}</div>
           ${pr("Retry-After on 429 responses", "#145", "2h", "green")}
           ${pr("Digest de-dupe on Mondays", "#144", "1d", "amber")}
         </div>
@@ -327,8 +327,8 @@ function myworkMock(): string {
 function handoffsMock(): string {
   const anyone = `<span style="width:18px;height:18px;border-radius:50%;border:1px dashed var(--border-strong);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--fg-40);flex:none">–</span>`;
   const state = (s: "pending" | "claimed" | "expired") => handoffMark(s, 11);
-  const row = (id: number, title: string, prompt: boolean, dir: "From" | "To", who: string, name: string, s: "pending" | "claimed" | "expired", when: string) => `<div class="fxm-hrow" style="display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) auto 46px;gap:10px;align-items:center;padding:9px 13px;border-top:1px solid var(--border)">
-      <span style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${id}</span><span style="font-size:12px;font-weight:${s === "pending" ? 600 : 500};color:var(--${s === "pending" ? "fg" : "fg-55"});overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span>${prompt ? `<span class="fxm-wide" style="font-size:11px;color:var(--fg-40);white-space:nowrap;flex:none">+ prompt</span>` : ""}</span>
+  const row = (id: number, title: string, prompt: boolean, dir: "From" | "To", who: string, name: string, s: "pending" | "claimed" | "expired", when: string) => `<div class="fxm-hrow" style="display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) auto 46px;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--border)">
+      <span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${id}</span><span style="font-size:12px;font-weight:${s === "pending" ? 600 : 500};color:var(--${s === "pending" ? "fg" : "fg-55"});overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span>${prompt ? `<span class="fxm-wide" style="font-size:11px;color:var(--fg-40);white-space:nowrap;flex:none">+ prompt</span>` : ""}</span>
       <span style="display:flex;align-items:center;gap:6px;min-width:0">${cap(dir, "11px")}${who ? initials(who, 18, "7.5px") : anyone}<span style="font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span></span>
       ${state(s)}
       <span style="font-size:11px;color:var(--fg-40);text-align:right;white-space:nowrap">${when}</span>
@@ -347,14 +347,14 @@ function handoffsMock(): string {
         ${row(15, "Limiter is merged, the dashboard tile is not", true, "To", "SO", "Sam", "claimed", "1d ago")}
         ${row(12, "Self-host guide: the secrets section is a stub", false, "From", "SO", "Sam", "expired", "Sep 30")}
       </div></div>
-      <div style="margin-top:14px;${SURF};padding:13px 15px">
+      <div style="margin-top:14px;${SURF};padding:12px 16px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${state("pending")}<span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">#17</span><span style="font-size:12px;color:var(--fg-55)">Leo Park → You · 14m ago</span><span style="margin-left:auto;height:24px;padding:0 12px;border-radius:7px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:600;display:inline-flex;align-items:center">Claim</span></div>
         <div style="display:flex;align-items:baseline;margin-top:12px">${cap("Where it stands", "11px", "accent")}<span style="margin-left:auto;font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">1 of 3 done</span></div>
         <div style="height:3px;background:var(--border);margin-top:8px"><div style="width:33%;height:100%;background:var(--accent)"></div></div>
-        <div style="margin-top:11px;font-size:13px;font-weight:500">Return Retry-After on every 429</div>
+        <div style="margin-top:12px;font-size:13px;font-weight:500">Return Retry-After on every 429</div>
         <div style="margin-top:3px;font-family:var(--label);font-size:11px;color:var(--fg-40)">acme/api · feat/retry-after</div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${check("429s carry Retry-After from the bucket's reset time", true)}${check("Add limiter tests for the reset edge", false)}${check("Note the header in the API doc", false)}</div>
-        <div class="fxm-wide" style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);font-family:var(--label);font-size:11px;color:var(--fg-40)">src/limits/bucket.ts<br>test/limits.test.ts</div>
+        <div class="fxm-wide" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-family:var(--label);font-size:11px;color:var(--fg-40)">src/limits/bucket.ts<br>test/limits.test.ts</div>
       </div>
     </div>`;
   return win("Relay", hbtn("New handoff", true), body);
@@ -362,9 +362,9 @@ function handoffsMock(): string {
 
 // ── Artifacts: one artifact's page — versions, status, the ratified line ─────
 function artifactsMock(): string {
-  const bars = (ws: number[]) => ws.map((w) => `<span style="display:block;height:6px;width:${w}%;border-radius:3px;background:var(--border-strong);margin-top:7px"></span>`).join("");
-  const status = ARTIFACT_STATUSES.map((s) => `<span style="padding:3px 9px;border-radius:5px;white-space:nowrap;text-transform:capitalize;${s === "ratified" ? "background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;gap:4px" : "color:var(--fg-55)"}">${s === "ratified" ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>` : ""}${s}</span>`).join("");
-  const ver = (n: number, summary: string, when: string, on = false) => `<div style="display:flex;align-items:center;gap:9px;padding:6px 12px"><span style="font-family:var(--label);font-size:12px;font-weight:600;min-width:20px">v${n}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${summary}</span><span style="display:block;margin-top:1px;font-size:11px;color:var(--fg-40)">@leo · ${when}</span></span>${on ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg>` : ""}</div>`;
+  const bars = (ws: number[]) => ws.map((w) => `<span style="display:block;height:6px;width:${w}%;border-radius:3px;background:var(--border-strong);margin-top:8px"></span>`).join("");
+  const status = ARTIFACT_STATUSES.map((s) => `<span style="padding:3px 8px;border-radius:5px;white-space:nowrap;text-transform:capitalize;${s === "ratified" ? "background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;gap:4px" : "color:var(--fg-55)"}">${s === "ratified" ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>` : ""}${s}</span>`).join("");
+  const ver = (n: number, summary: string, when: string, on = false) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 12px"><span style="font-family:var(--label);font-size:12px;font-weight:600;min-width:20px">v${n}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${summary}</span><span style="display:block;margin-top:1px;font-size:11px;color:var(--fg-40)">@leo · ${when}</span></span>${on ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg>` : ""}</div>`;
   // The artifact ITSELF: somebody's own page, shown in a sandboxed frame. So it is drawn in its own colours
   // and type (fixed values, not the app's theme tokens) — it must read as a document inside Trov, not as
   // more of Trov. Here: an HTML design for the 429 response, the response on the left, the budget on the right.
@@ -387,9 +387,9 @@ function artifactsMock(): string {
         </div>`;
   const body = `<div style="padding:14px 16px 14px">
       <div style="display:flex;align-items:center;gap:10px"><span style="font-size:20px;font-weight:600;letter-spacing:-0.02em;min-width:0">Rate limit headers: design</span>
-        <span style="margin-left:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid color-mix(in srgb, var(--green) 45%, transparent);background:color-mix(in srgb, var(--green) 9%, transparent);color:var(--green);border-radius:7px;padding:3px 8px;font-size:11px;font-weight:600;flex:none">Org<span style="width:22px;height:12px;border-radius:6px;background:var(--green);position:relative"><span style="position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:4px;background:var(--surface)"></span></span></span></div>
+        <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb, var(--green) 45%, transparent);background:color-mix(in srgb, var(--green) 9%, transparent);color:var(--green);border-radius:7px;padding:3px 8px;font-size:11px;font-weight:600;flex:none">Org<span style="width:22px;height:12px;border-radius:6px;background:var(--green);position:relative"><span style="position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:4px;background:var(--surface)"></span></span></span></div>
       <div style="margin-top:12px;${SURF};overflow:hidden">
-        <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)">
           <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;white-space:nowrap">v3 ${cap("Latest", "11px")}</span>
           <span class="fxm-wide" style="flex:1;min-width:0;font-family:var(--label);font-size:11px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">trov.dev/acme/#artifacts/rate-limit-headers-design</span>
           <span style="margin-left:auto;display:inline-flex;border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px;font-size:11px;font-weight:500">${status}</span>
@@ -397,14 +397,14 @@ function artifactsMock(): string {
         </div>
         ${page}
       </div>
-      <div style="margin-top:9px;font-size:11px;color:var(--fg-55)">Ratified v3 by Maya · 2d ago</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--fg-55)">Ratified v3 by Maya · 2d ago</div>
       <div class="fxm-tiles" style="margin-top:12px">
-        <div style="${SURF};overflow:hidden;padding-bottom:4px"><div style="padding:9px 12px 4px">${cap("Versions", "11px")}</div>
+        <div style="${SURF};overflow:hidden;padding-bottom:4px"><div style="padding:8px 12px 4px">${cap("Versions", "11px")}</div>
           ${ver(3, "Adds X-RateLimit-Reset", "3d ago", true)}${ver(2, "Retry-After in seconds, not a date", "5d ago")}${ver(1, "First draft", "6d ago")}
           <div style="height:1px;background:var(--border);margin:4px 8px"></div>
           <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:12px;font-weight:500;color:var(--fg-70)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none"><path d="M8 3v18M16 3v18M3 8h5M16 16h5"></path></svg>Compare v2 → v3</div>
         </div>
-        <div style="${SURF};overflow:hidden"><div style="display:flex;align-items:center;padding:9px 12px 8px">${cap("Linked work", "11px")}<span style="margin-left:auto;font-size:11px;color:var(--fg-55)">+ Attach ticket</span></div>
+        <div style="${SURF};overflow:hidden"><div style="display:flex;align-items:center;padding:8px 12px 8px">${cap("Linked work", "11px")}<span style="margin-left:auto;font-size:11px;color:var(--fg-55)">+ Attach ticket</span></div>
           <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);font-size:12px"><span style="color:var(--fg-40)">#212</span><span style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Rate limiting on the public API</span></div>
           <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);font-size:12px">${DOT("accent", 6)}<span style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hardening the public API</span><span style="margin-left:auto;font-size:11px;color:var(--fg-40)">sprint</span></div>
         </div>
@@ -513,8 +513,8 @@ export const LINK_CARDS: readonly LinkCardMock[] = [
   },
 ];
 function linksMock(): string {
-  const past = (id: number, topic: string, between: string, end: string, when: string, notes: number) => `<div class="fxm-hrow" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) auto;gap:10px;align-items:center;padding:9px 13px;border-top:1px solid var(--border)">
-      <span style="min-width:0"><span style="display:flex;align-items:baseline;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${id}</span><span style="font-size:12px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${topic}</span></span><span style="display:block;font-size:11px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${between}</span></span>
+  const past = (id: number, topic: string, between: string, end: string, when: string, notes: number) => `<div class="fxm-hrow" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--border)">
+      <span style="min-width:0"><span style="display:flex;align-items:baseline;gap:8px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${id}</span><span style="font-size:12px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${topic}</span></span><span style="display:block;font-size:11px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${between}</span></span>
       <span style="font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${end}</span>
       <span style="font-size:11px;color:var(--fg-40);text-align:right;font-family:var(--label);white-space:nowrap">${when}<span style="display:block;margin-top:2px">${notes} notes</span></span>
     </div>`;
@@ -523,7 +523,7 @@ function linksMock(): string {
       <div style="flex:none;font-size:12px;color:var(--fg-55);text-align:center;line-height:1.5">Connect your own sessions — a coding agent, a web chat, an Ask thread — so they leave each other notes while the work overlaps; you can link with a teammate's session too.</div>
       <div style="flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px">${LINK_CARDS.map(linkCardMock).join("")}</div>
       <div class="fxm-wide" style="flex:none">
-        <div style="display:flex;align-items:center;padding:4px 2px 7px">${cap("Past", "11px", "fg-55")}<span style="margin-left:auto;font-size:11px;color:var(--fg-40)">1</span></div>
+        <div style="display:flex;align-items:center;padding:4px 2px 8px">${cap("Past", "11px", "fg-55")}<span style="margin-left:auto;font-size:11px;color:var(--fg-40)">1</span></div>
         <div style="${SURF};overflow:hidden"><div style="margin-top:-1px">${past(9, "PR #138", "Your Claude Code session and web chat: Splitting the limiter config", "Closed by you: merged", "2d ago", 6)}</div></div>
       </div>
     </div>`;

@@ -29,7 +29,7 @@ const knobStyle = (on: boolean): string =>
 export const switchBtn = (act: string, arg: string | null, on: boolean, label?: string, busy = false): string =>
   `<button data-act="${act}"${arg ? ` data-arg="${attr(arg)}"` : ""} role="switch" aria-checked="${on ? "true" : "false"}"${label ? ` aria-label="${attr(label)}"` : ""}${busy ? ' aria-disabled="true" aria-busy="true"' : ""} style="${trackStyle(on)}"><span style="${knobStyle(on)}"></span></button>`;
 
-const INPUT = `height:40px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;${LABEL};outline:none`;
+const INPUT = `height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;${LABEL};outline:none`;
 const ACCENT_BTN = `padding:0 18px;height:40px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600`;
 const GHOST_BTN = `height:40px;border-radius:9px;border:1px solid var(--border-strong);font-size:13px;font-weight:500`;
 const SECTION_LABEL = `font-size:13px;font-weight:500;${LABEL};color:var(--fg-40);margin-bottom:14px`;
@@ -74,7 +74,7 @@ function emailRow(p: NotifSettingsProps, email: string | null): string {
           <div style="font-size:14px;font-weight:500">Digest address</div>
           <div style="font-size:13px;color:var(--fg-70);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email)}</div>
         </div>
-        <button data-act="emailStartEdit" class="cnpy-ghostbtn" style="flex:none;padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500">Edit</button>
+        <button data-act="emailStartEdit" class="cnpy-ghostbtn" style="flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500">Edit</button>
       </div>`;
   return `<div style="${TILE_ROW}">${inner}</div>`;
 }
@@ -92,7 +92,7 @@ function kindRow(k: PrefsView["kinds"][number]): string {
       <div style="font-size:14px;font-weight:500">${esc(k.label)}</div>
       <div style="font-size:12px;color:var(--fg-55);margin-top:3px;line-height:1.5">${esc(k.description)}</div>
     </div>
-    <div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap-reverse;gap:7px 12px;flex:none;max-width:60%">
+    <div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap-reverse;gap:8px 12px;flex:none;max-width:60%">
       ${marker}
       ${segs}
     </div>
@@ -225,7 +225,7 @@ function outboxRow(o: NotificationOutboxRow, expanded: boolean): string {
     ? `<button type="button" data-act="outboxToggle" data-arg="${attr(o.idempotency_key)}" aria-expanded="${expanded}" class="cnpy-hoverrow" style="${OUTBOX_GRID};width:100%;box-sizing:border-box;text-align:left">${cells}</button>`
     : `<div style="${OUTBOX_GRID}">${cells}</div>`;
   const detail = failed && expanded
-    ? `<div style="margin:0 16px 12px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 7%,transparent);border-radius:8px;padding:9px 11px">
+    ? `<div style="margin:0 16px 12px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 7%,transparent);border-radius:8px;padding:8px 12px">
         <div style="font-size:13px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere">${esc(o.error ?? "failed")}</div>
         <div style="font-size:12px;color:var(--fg-55);margin-top:4px">Retried hourly for 48 hours, then left as is. The next window sends normally once the cause is fixed.</div>
       </div>`
@@ -233,9 +233,9 @@ function outboxRow(o: NotificationOutboxRow, expanded: boolean): string {
   return `<div style="border-bottom:1px solid var(--border);margin-bottom:-1px">${row}${detail}</div>`;
 }
 
-const FIELD_LABEL = `display:block;${O_LABEL};margin-bottom:7px`;
+const FIELD_LABEL = `display:block;${O_LABEL};margin-bottom:8px`;
 const linkBtn = (text: string, href: string): string =>
-  `<a href="${attr(href)}" target="_blank" rel="noopener" class="cnpy-ghostbtn" style="display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:8px;border:1px solid var(--border);font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box">${esc(text)}</a>`;
+  `<a href="${attr(href)}" target="_blank" rel="noopener" class="cnpy-ghostbtn" style="display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box">${esc(text)}</a>`;
 
 /** Org settings › Notifications: the lead (how many digests are on, when and as whom they
  *  send, what failed), then four sections in the page's one idiom — Digests, Schedule and
@@ -285,7 +285,7 @@ export function notificationsAdminSections(p: NotifAdminProps): string {
 
   // `.cnpy-hscroll`: at phone width the five columns keep their room and scroll sideways.
   const outbox = p.outbox.length
-    ? `<div${surface("overflow:hidden")}><div class="cnpy-hscroll"><div><div style="${OUTBOX_GRID};padding-top:11px;padding-bottom:8px;border-bottom:1px solid var(--border);${O_LABEL};font-size:12px">
+    ? `<div${surface("overflow:hidden")}><div class="cnpy-hscroll"><div><div style="${OUTBOX_GRID};padding-top:12px;padding-bottom:8px;border-bottom:1px solid var(--border);${O_LABEL};font-size:12px">
         <div>User</div><div>Cadence</div><div>Window</div><div>Status</div><div style="text-align:right">At</div>
       </div>` + p.outbox.map((o) => outboxRow(o, p.outboxExpanded === o.idempotency_key)).join("") + `</div></div></div>`
     : p.outboxLoading ? skRows("notif-outbox", "Loading the outbox…", 3, { trail: 90 })

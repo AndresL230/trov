@@ -129,7 +129,7 @@ export function aiKindsStrip(u: PlatformUsageResponse): string {
         ${k.open ? cell(`${formatNumber(k.open)} waiting`) : ""}${k.superseded ? cell(`${formatNumber(k.superseded)} superseded`) : ""}
       </div>`).join("")
     : `<span>Nothing was suggested in this window.</span>`;
-  return `<div data-usage-kinds="totals" style="display:flex;flex-direction:column;gap:7px;padding:12px 20px;border-top:1px solid var(--border);${QUIET}">
+  return `<div data-usage-kinds="totals" style="display:flex;flex-direction:column;gap:8px;padding:12px 20px;border-top:1px solid var(--border);${QUIET}">
       <span style="${LABEL}">Suggestions taken</span>${body}
       ${rows.length ? `<span>last ${u.days} days, all organizations &middot; a rate is over the ones somebody decided</span>` : ""}
     </div>`;
@@ -149,10 +149,10 @@ const aiLine = (a: AiUsage | undefined, attrs: string): string => a
  *  summaries key, in Platform › Usage's own sentence; null / absent leaves the line out. */
 export function usageBreakdown(a: UsageActivity, days: number, summaries?: OrgUsage["summaries"] | "off" | null, ai?: AiUsage): string {
   const created = CREATED_LABELS.map(([k, label]) =>
-    `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--border)"><span style="font-size:13px;color:var(--fg-70)">${label}</span><span style="${NUM};font-size:13px;color:${a.created[k] ? "var(--fg)" : "var(--fg-40)"}">${formatNumber(a.created[k])}</span></div>`).join("");
+    `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--border)"><span style="font-size:13px;color:var(--fg-70)">${label}</span><span style="${NUM};font-size:13px;color:${a.created[k] ? "var(--fg)" : "var(--fg-40)"}">${formatNumber(a.created[k])}</span></div>`).join("");
   const peak = Math.max(1, ...a.top_tools.map((t) => t.count));
   const tools = a.top_tools.length
-    ? a.top_tools.map((t) => `<div style="padding:5px 0;border-top:1px solid var(--border)">
+    ? a.top_tools.map((t) => `<div style="padding:4px 0;border-top:1px solid var(--border)">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-family:var(--code);font-size:12px;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.tool)}</span><span style="${NUM};font-size:13px">${formatNumber(t.count)}</span></div>
         <div aria-hidden="true" style="height:3px;margin-top:4px;background:var(--hover)"><div style="height:100%;width:${Math.max(2, Math.round((t.count / peak) * 100))}%;background:${MCP_COLOR}"></div></div>
       </div>`).join("")
@@ -174,7 +174,7 @@ export interface Tile { label: string; value: string; raw?: number; sub: string;
 export function tiles(items: Tile[]): string {
   return `<div class="repo-cells"><div class="plat-tiles">${items.map((t) => `<div style="padding:16px 20px">
       <div style="${LABEL};overflow:hidden;text-overflow:ellipsis">${esc(t.label)}</div>
-      <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:8px"><span class="plat-tile-n" style="${NUM};font-size:24px;letter-spacing:-0.02em"${t.raw !== undefined ? exact(t.raw) : ""}>${esc(t.value)}</span><span style="font-size:11px;color:var(--fg-40)">${esc(t.sub)}</span></div>
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px"><span class="plat-tile-n" style="${NUM};font-size:24px;letter-spacing:-0.02em"${t.raw !== undefined ? exact(t.raw) : ""}>${esc(t.value)}</span><span style="font-size:11px;color:var(--fg-40)">${esc(t.sub)}</span></div>
       ${t.spark ? `<div style="margin-top:10px">${t.spark}</div>` : ""}
     </div>`).join("")}</div></div>`;
 }
@@ -224,7 +224,7 @@ function orgRow(u: OrgUsage, days: number, open: boolean, summariesOn: boolean):
   const id = `plat-usage-${u.slug}`;
   return `<div class="plat-urow" data-open="${open ? "1" : "0"}">
     <button type="button" data-act="platUsageToggle" data-arg="${attr(u.slug)}" data-field="platUsageRow:${attr(u.slug)}" aria-expanded="${open}" aria-controls="${attr(id)}" class="plat-row plat-usage-grid" style="width:100%;text-align:left;padding:12px 20px">
-      <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:9px">${CHEV(open)}${orgTile(u.name, 24, u.logo_url)}<span style="min-width:0"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name)}</span>${u.status === "suspended" ? kindMark("Suspended", "stopped") : u.status === "archived" ? kindMark("Archived", "off") : ""}</span><span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.slug)}</span></span></div>
+      <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:8px">${CHEV(open)}${orgTile(u.name, 24, u.logo_url)}<span style="min-width:0"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name)}</span>${u.status === "suspended" ? kindMark("Suspended", "stopped") : u.status === "archived" ? kindMark("Archived", "off") : ""}</span><span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.slug)}</span></span></div>
       ${cell("API requests", metric(a.api_requests, sparkline(requestsOf(u.series), REQ_COLOR, `${u.name}: API requests per day`)), "plat-c-wide")}
       ${cell("MCP calls", metric(a.mcp_tool_calls, sparkline(mcpOf(u.series), MCP_COLOR, `${u.name}: MCP tool calls per day`)), "plat-c-wide")}
       ${cell("Active", num(a.active_people))}
@@ -276,8 +276,8 @@ export function usageView(p: UsageProps): string {
     : "";
   const rows = sortByActivity(u.orgs);
   const table = rows.length ? `<div${surface("overflow:hidden;margin-top:14px", { cls: "plat-table" })}>
-      <div class="plat-thead plat-usage-grid" aria-hidden="true" style="padding:12px 20px 9px;border-bottom:1px solid var(--border)">
-        <span style="padding-left:21px">Organization</span><span>API requests</span><span>MCP calls</span><span>Active</span><span>Members</span><span>Docs</span><span>Tickets</span><span>Artifacts</span><span>Last activity</span>
+      <div class="plat-thead plat-usage-grid" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)">
+        <span style="padding-left:20px">Organization</span><span>API requests</span><span>MCP calls</span><span>Active</span><span>Members</span><span>Docs</span><span>Tickets</span><span>Artifacts</span><span>Last activity</span>
       </div>
       ${rows.map((o) => orgRow(o, u.days, p.open === o.slug, u.summaries_enabled)).join("")}
     </div>

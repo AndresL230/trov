@@ -77,16 +77,16 @@ const ticketStatusWord = (s: string): string => (isTicketStatus(s) ? TICKET_STAT
 const MONO_VAL = "font-family:var(--label);font-size:12px;color:var(--fg-70)";
 const SHELL = "width:100%;max-width:1440px;margin:0 auto;padding:26px clamp(20px,2.6 * var(--vw),46px) 100px";
 const MENU = "background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--menu-shadow)";
-const OUTLINE_BTN = "padding:7px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)";
+const OUTLINE_BTN = "padding:8px 16px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)";
 /** The toast shown when the author makes a page private (it replaced a standing banner). */
 const PRIVATE_NOTE = "Only you can see this artifact. Teammates who open the link get a not-found page until you publish it to the org.";
-const ACCENT_BTN = "padding:7px 15px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap";
+const ACCENT_BTN = "padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap";
 
-const chipSt = (on: boolean): string => `padding:5px 12px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
+const chipSt = (on: boolean): string => `padding:4px 12px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
 const primarySt = (on: boolean): string => (on
   ? "background:var(--accent);color:var(--accent-fg);border:1px solid transparent;cursor:pointer"
   : "background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default")
-  + ";border-radius:8px;padding:7px 15px;font-size:13px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;display:inline-flex;align-items:center;gap:7px;white-space:nowrap";
+  + ";border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;display:inline-flex;align-items:center;gap:8px;white-space:nowrap";
 
 const svg = (w: number, sw: number, paths: string, extra = ""): string =>
   `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" aria-hidden="true"${extra}>${paths}</svg>`;
@@ -237,7 +237,7 @@ export function artifactsHeader(p: ArtProps): { title: string; crumb: string; co
   if (p.screen === "artifacts") {
     return {
       title: titleTop, crumb: "",
-      controls: `<button data-act="artNew" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;${ACCENT_BTN};padding:7px 14px">${I.plus()}New artifact</button>`,
+      controls: `<button data-act="artNew" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:8px;${ACCENT_BTN};padding:8px 14px">${I.plus()}New artifact</button>`,
     };
   }
   if (p.screen === "artifactnew") return { title: titleBack, crumb: crumb("New artifact", null), controls: "" };
@@ -494,7 +494,7 @@ function contentBlock(p: ArtProps, d: ArtifactDetailDTO): string {
     default: {
       const name = artFileName(d.slug, d.kind, ver);
       const about = `<span style="flex:1;min-width:0"><span style="display:block;font-family:var(--label);font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:12px;color:var(--fg-40);margin-top:2px">${esc(fmtKB(ver.size_bytes))}${ver.content_type ? ` · ${esc(ver.content_type)}` : ""}</span></span>`;
-      const download = `<button data-act="artDownload" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;${ACCENT_BTN};flex:none">${I.download()}Download</button>`;
+      const download = `<button data-act="artDownload" class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;${ACCENT_BTN};flex:none">${I.download()}Download</button>`;
       // A text-like or office file small enough to fetch is shown in the page (file-preview.ts, drawn post-paint), under a
       // bar that keeps its Download; anything else is the download card alone.
       const preview = d.kind === "file" ? filePreviewFor({ content_type: ver.content_type, filename: name, size_bytes: ver.size_bytes }) : null;
@@ -534,8 +534,8 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
 
   const oldBanner = !isLatest ? banner(
     `You're viewing an <strong style="font-weight:600;color:var(--fg)">older version</strong> from ${esc(relTime(ver.created_at))}. The latest is v${latestNo}.`,
-    `<button data-act="artDiff" data-arg="${attr(`${d.slug}:${ver.version_no}..${latestNo}`)}" class="cnpy-link" style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:var(--fg-55);white-space:nowrap;flex:none">Compare with v${latestNo}</button>
-     <button data-act="artOpen" data-arg="${attr(d.slug)}" class="cnpy-link" style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap;flex:none">View latest${I.arrow()}</button>`) : "";
+    `<button data-act="artDiff" data-arg="${attr(`${d.slug}:${ver.version_no}..${latestNo}`)}" class="cnpy-link" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--fg-55);white-space:nowrap;flex:none">Compare with v${latestNo}</button>
+     <button data-act="artOpen" data-arg="${attr(d.slug)}" class="cnpy-link" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap;flex:none">View latest${I.arrow()}</button>`) : "";
 
   // The visibility switch: only the author may make an org artifact private. Both states
   // are colored — org green, private purple — so "Org" never reads as switched off.
@@ -543,24 +543,24 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
   // longer label and flipping it never changes its size.
   const gated = !isPriv && !mine;
   const tone = isPriv ? "var(--purple)" : "var(--green)";
-  const visSwitch = `<button data-act="artVis" role="switch" aria-checked="${isPriv}" title="${gated ? "Only the author can make this private" : isPriv ? "Publish to the org" : "Make private"}" class="${gated ? "" : "cnpy-ghostbtn"}" style="display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 11px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid color-mix(in srgb,${tone} 45%,transparent);color:${tone};background:color-mix(in srgb,${tone} 10%,transparent);${gated ? "opacity:.6;cursor:not-allowed" : ""}">
+  const visSwitch = `<button data-act="artVis" role="switch" aria-checked="${isPriv}" title="${gated ? "Only the author can make this private" : isPriv ? "Publish to the org" : "Make private"}" class="${gated ? "" : "cnpy-ghostbtn"}" style="display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 12px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid color-mix(in srgb,${tone} 45%,transparent);color:${tone};background:color-mix(in srgb,${tone} 10%,transparent);${gated ? "opacity:.6;cursor:not-allowed" : ""}">
     ${isPriv ? I.lock() : I.people()}
     <span style="display:grid;text-align:center">${(["Private", "Org"] as const).map((l) => `<span style="grid-area:1/1${(l === "Private") === isPriv ? "" : ";visibility:hidden"}"${(l === "Private") === isPriv ? "" : ' aria-hidden="true"'}>${l}</span>`).join("")}</span>
     <span style="position:relative;width:30px;height:18px;border-radius:999px;flex:none;transition:background .18s ease;background:${tone}"><span style="position:absolute;top:2px;left:${isPriv ? 14 : 2}px;width:14px;height:14px;border-radius:999px;background:var(--bg);box-shadow:var(--shadow);transition:left .18s cubic-bezier(.4,0,.2,1)"></span></span>
   </button>`;
 
   const verMenu = ui.verMenu ? `<div data-act="artCloseMenus" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
-    <div role="menu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);width:320px;max-width:calc(100 * var(--vw) - 40px);${MENU};padding:5px;animation:cnpy-pop .14s ease both">
+    <div role="menu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);width:320px;max-width:calc(100 * var(--vw) - 40px);${MENU};padding:4px;animation:cnpy-pop .14s ease both">
       <div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--fg-40);padding:6px 10px 4px">VERSIONS</div>
       <div class="cnpy-scroll" style="max-height:320px;overflow-y:auto">
-      ${[...versions].reverse().map((x) => `<button data-act="artOpen" data-arg="${attr(vArg(x.version_no))}" role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;border-radius:7px">
+      ${[...versions].reverse().map((x) => `<button data-act="artOpen" data-arg="${attr(vArg(x.version_no))}" role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:7px">
         <span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg);min-width:22px;flex:none">v${x.version_no}</span>
         <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.summary || "No summary")}</span><span style="display:block;font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--fg-40);margin-top:1px"><span style="font-family:var(--sans);letter-spacing:0">@${esc(x.created_by)}</span> · ${esc(relTime(x.created_at))}</span></span>
         ${I.check("currentColor", "flex:none;" + (x.version_no === ver.version_no ? "color:var(--accent)" : "visibility:hidden"))}
       </button>`).join("")}
       </div>
-      <div style="height:1px;background:var(--border);margin:5px 4px"></div>
-      <button ${many && cmpBase ? `data-act="artDiff" data-arg="${attr(`${d.slug}:${cmpBase.version_no}..${latestNo}`)}"` : "disabled"} role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:${many ? "var(--fg-70)" : "var(--fg-40)"};cursor:${many ? "pointer" : "default"}">${I.compare()}${many && cmpBase ? `Compare v${cmpBase.version_no} → v${latestNo}` : "Only one version"}</button>
+      <div style="height:1px;background:var(--border);margin:4px 4px"></div>
+      <button ${many && cmpBase ? `data-act="artDiff" data-arg="${attr(`${d.slug}:${cmpBase.version_no}..${latestNo}`)}"` : "disabled"} role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;color:${many ? "var(--fg-70)" : "var(--fg-40)"};cursor:${many ? "pointer" : "default"}">${I.compare()}${many && cmpBase ? `Compare v${cmpBase.version_no} → v${latestNo}` : "Only one version"}</button>
     </div>` : "";
 
   // The status switch — the shared segmented control. The picked option keeps its act (the
@@ -582,16 +582,16 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
   // confirmation modal (web/src/confirm.ts, rendered by artifactsDialogs) — never window.confirm.
   const canDelete = canDeleteArtifact(d, p.me, p.admin);
   const dotMenu = ui.dotMenu ? `<div data-act="artCloseMenus" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
-    <div role="menu" style="position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-dropdown);width:210px;${MENU};padding:5px;animation:cnpy-pop .14s ease both">
+    <div role="menu" style="position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-dropdown);width:210px;${MENU};padding:4px;animation:cnpy-pop .14s ease both">
       ${[["artCopyLink", I.link(), "Copy link"], ["artDownload", I.download(), "Download raw"], ["artOpenTab", I.ext(), "Open in new tab"]].map(([act, icon, label]) =>
-        `<button data-act="${act}" role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg-70)">${icon}${label}</button>`).join("")}
-      ${canDelete ? `<div style="height:1px;background:var(--border);margin:5px 4px"></div>
-      <button data-act="artDeleteArm" role="menuitem" aria-haspopup="dialog" class="cnpy-menurow" style="display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--red)">${I.trash()}Delete artifact</button>` : ""}
+        `<button data-act="${act}" role="menuitem" class="cnpy-menurow" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg-70)">${icon}${label}</button>`).join("")}
+      ${canDelete ? `<div style="height:1px;background:var(--border);margin:4px 4px"></div>
+      <button data-act="artDeleteArm" role="menuitem" aria-haspopup="dialog" class="cnpy-menurow" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--red)">${I.trash()}Delete artifact</button>` : ""}
     </div>` : "";
 
   const toolbar = `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px;border-bottom:1px solid var(--border)">
     <div style="position:relative;flex:none">
-      <button data-act="artVerMenu" aria-haspopup="menu" aria-expanded="${ui.verMenu}" class="cnpy-ghostbtn" style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--fg-70);border:1px solid var(--border);border-radius:7px;padding:3px 8px 3px 9px;white-space:nowrap">
+      <button data-act="artVerMenu" aria-haspopup="menu" aria-expanded="${ui.verMenu}" class="cnpy-ghostbtn" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--fg-70);border:1px solid var(--border);border-radius:7px;padding:3px 8px 3px 8px;white-space:nowrap">
         ${I.history()}
         <span style="font-family:var(--label);font-weight:600;color:var(--fg)">v${ver.version_no}</span>
         ${isLatest ? `<span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">LATEST</span>` : ""}
@@ -628,7 +628,7 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
   ].join("");
 
   const linkCard = (icon: string, title: string, meta: string, mono = false) =>
-    ` class="cnpy-card" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);min-width:0;text-decoration:none">
+    ` class="cnpy-card" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);min-width:0;text-decoration:none">
       <span style="width:26px;height:26px;border-radius:6px;background:var(--hover);display:grid;place-items:center;color:var(--fg-55);flex:none">${icon}</span>
       <span style="min-width:0;flex:1"><span style="display:block;font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${mono ? "font-family:var(--label)" : ""}">${esc(title)}</span><span style="display:block;font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--fg-40);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(meta)}</span></span>`;
   const byType = (t: ArtifactLinkType) => d.links.filter((l) => l.target_type === t);
@@ -674,7 +674,7 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
       <div${surface("padding:16px 18px;min-width:0", { cls: "art-b-links" })}>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:24px;margin-bottom:8px">
           <div style="${EYEBROW}">Linked work</div>
-          <button data-act="artAttachOpen" title="Attach to ticket" class="cnpy-iconbtn" style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;color:var(--fg-55)">${I.plus(12)}Attach ticket</button>
+          <button data-act="artAttachOpen" title="Attach to ticket" class="cnpy-iconbtn" style="display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;color:var(--fg-55)">${I.plus(12)}Attach ticket</button>
         </div>
         ${links.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:8px">${links.join("")}</div>` : `<div style="font-size:13px;color:var(--fg-40);padding:10px 0 4px">Nothing linked yet.</div>`}
       </div>
@@ -701,8 +701,8 @@ function diffView(p: ArtProps, d: ArtifactDetailDTO, pair: { a: number; b: numbe
     const w = x ? who(p, x.created_by) : null;
     return `<div${surface("padding:12px 14px")}>
       <div style="display:flex;align-items:center;gap:8px">${stateMark(tag, color, "dot", 12)}<span style="font-family:var(--label);font-size:12px;font-weight:600">v${n}</span></div>
-      ${x && w ? `<div style="font-size:13px;color:var(--fg-70);margin-top:7px">${esc(x.summary || "No summary")}</div>
-      <div style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:var(--fg-40)">${personLink(personIn(p, x.created_by), x.created_by, 16, `@${w.handle}`, `font-family:var(--sans);font-size:11px;font-weight:500;color:var(--p-${w.color})`, 6)} · ${esc(relTime(x.created_at))}</div>` : `<div style="font-size:13px;color:var(--fg-40);margin-top:7px">No such version.</div>`}
+      ${x && w ? `<div style="font-size:13px;color:var(--fg-70);margin-top:8px">${esc(x.summary || "No summary")}</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--fg-40)">${personLink(personIn(p, x.created_by), x.created_by, 16, `@${w.handle}`, `font-family:var(--sans);font-size:11px;font-weight:500;color:var(--p-${w.color})`, 6)} · ${esc(relTime(x.created_at))}</div>` : `<div style="font-size:13px;color:var(--fg-40);margin-top:8px">No such version.</div>`}
     </div>`;
   };
   const base = "font-family:var(--code);font-size:13px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;word-break:break-word;color:var(--fg-55)";
@@ -742,7 +742,7 @@ function diffView(p: ArtProps, d: ArtifactDetailDTO, pair: { a: number; b: numbe
 
   const openArg = pair.b === d.current_version ? d.slug : `${d.slug}@v${pair.b}`;
   return `<div data-screen-label="Version diff" style="width:100%;max-width:1120px;margin:0 auto;padding:26px clamp(20px,2.6 * var(--vw),46px) 100px">
-    <div style="font-family:var(--label);font-size:13px;font-weight:500;color:var(--fg-40);margin-bottom:11px">Compare versions <span style="color:var(--border-strong);margin:0 2px">/</span> ${d.kind.toUpperCase()}</div>
+    <div style="font-family:var(--label);font-size:13px;font-weight:500;color:var(--fg-40);margin-bottom:12px">Compare versions <span style="color:var(--border-strong);margin:0 2px">/</span> ${d.kind.toUpperCase()}</div>
     <h2 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em">${esc(d.title)}</h2>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px">
       <select data-act="artDiffA" data-arg="${attr(d.slug)}" class="cnpy-select" aria-label="Base version">${opts(pair.a)}</select>
@@ -751,7 +751,7 @@ function diffView(p: ArtProps, d: ArtifactDetailDTO, pair: { a: number; b: numbe
       ${text && dd ? `<span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--green);margin-left:6px">+${adds}</span>
       <span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--red)">−${dels}</span>` : ""}
       <span style="flex:1"></span>
-      <button data-act="artOpen" data-arg="${attr(openArg)}" class="cnpy-ghostbtn" style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--fg-70);border:1px solid var(--border);border-radius:7px;padding:5px 11px;white-space:nowrap">Open v${pair.b}</button>
+      <button data-act="artOpen" data-arg="${attr(openArg)}" class="cnpy-ghostbtn" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--fg-70);border:1px solid var(--border);border-radius:7px;padding:4px 12px;white-space:nowrap">Open v${pair.b}</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin-top:18px">${side(va, pair.a, "Base", "var(--red)")}${side(vb, pair.b, "Compared", "var(--green)")}</div>
     ${body}
@@ -771,7 +771,7 @@ function contentChecks(text: string, bytes: number, kind: ArtifactKind): string 
     <div style="flex:1;height:4px;border-radius:4px;background:var(--hover);overflow:hidden"><div style="height:100%;width:${Math.min(100, (bytes / cap) * 100).toFixed(1)}%;background:${over ? "var(--red)" : "var(--accent)"};transition:width .3s ease"></div></div>
     <span style="font-family:var(--label);font-size:11px;font-weight:600;white-space:nowrap;color:${over ? "var(--red)" : "var(--fg-40)"}">${fmtKB(bytes)} / ${capLabel(kind)}</span>
   </div>
-  ${over ? `<div style="display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:11px 14px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 8%,transparent);border-radius:9px;font-size:13px;color:var(--fg-70);line-height:1.5">
+  ${over ? `<div style="display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 8%,transparent);border-radius:9px;font-size:13px;color:var(--fg-70);line-height:1.5">
     ${I.alert()}<div><strong style="font-weight:600;color:var(--red)">Over the ${capLabel(kind)} cap.</strong> This content is ${fmtKB(bytes)}. ${binary ? "Compress or split the file, then try again." : "Split it into smaller pages or strip inlined assets, then try again."}</div>
   </div>` : ""}
   ${hits.length ? `<div style="display:flex;align-items:flex-start;gap:14px;margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:9px">
@@ -799,13 +799,13 @@ function createView(p: ArtProps): string {
   const binary = isBinaryKind(c.kind);
   const canSubmit = canSubmitCreate(c);
   const label = (t: string) => `<label style="display:block;font-size:13px;font-weight:500;margin-bottom:8px">${t}</label>`;
-  const inputSt = "width:100%;height:40px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none";
+  const inputSt = "width:100%;height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none";
   const preview = text.length > 6000 ? text.slice(0, 6000) + "\n…" : text;
-  const prePreview = (mt: number) => `<pre class="cnpy-scroll" style="margin:${mt}px 0 0;flex:1;min-height:280px;max-height:420px;overflow:auto;padding:12px 13px;border:1px solid var(--border);border-radius:9px;font-family:var(--code);font-size:12px;line-height:1.6;color:var(--fg-55);white-space:pre">${esc(preview)}</pre>`;
+  const prePreview = (mt: number) => `<pre class="cnpy-scroll" style="margin:${mt}px 0 0;flex:1;min-height:280px;max-height:420px;overflow:auto;padding:12px 12px;border:1px solid var(--border);border-radius:9px;font-family:var(--code);font-size:12px;line-height:1.6;color:var(--fg-55);white-space:pre">${esc(preview)}</pre>`;
 
   let source = "";
   if (c.tab === "paste") {
-    source = `<textarea data-act="artCPaste" data-field="artCPaste" class="cnpy-input cnpy-scroll" spellcheck="false" placeholder="Paste the page's full source: HTML, markdown, SVG or a mermaid diagram." style="width:100%;min-height:360px;flex:1;resize:vertical;padding:12px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-family:var(--code);font-size:12px;line-height:1.6;outline:none;white-space:pre">${esc(c.paste)}</textarea>`;
+    source = `<textarea data-act="artCPaste" data-field="artCPaste" class="cnpy-input cnpy-scroll" spellcheck="false" placeholder="Paste the page's full source: HTML, markdown, SVG or a mermaid diagram." style="width:100%;min-height:360px;flex:1;resize:vertical;padding:12px 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-family:var(--code);font-size:12px;line-height:1.6;outline:none;white-space:pre">${esc(c.paste)}</textarea>`;
   } else if (c.tab === "file") {
     source = !c.file
       ? `<div data-art-drop style="border:1px dashed var(--border-strong);border-radius:11px;padding:56px 24px;text-align:center;min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
@@ -824,8 +824,8 @@ function createView(p: ArtProps): string {
         <input data-act="artCUrl" data-field="artCUrl" aria-label="The page's URL" data-enter="artCFetch" class="cnpy-input" value="${attr(c.url)}" placeholder="https://…/page.html" style="flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13px;font-family:var(--label);outline:none">
         <button data-act="artCFetch" class="cnpy-outlinebtn" style="padding:0 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">${c.fetching ? "Fetching…" : "Fetch"}</button>
       </div>
-      <div style="font-size:12px;color:var(--fg-40);margin-top:7px">Trov fetches the page once and stores a copy. Later changes at the URL don't update the artifact.</div>
-      ${c.urlErr ? `<div style="font-size:12px;color:var(--red);margin-top:7px">${esc(c.urlErr)}</div>` : ""}
+      <div style="font-size:12px;color:var(--fg-40);margin-top:8px">Trov fetches the page once and stores a copy. Later changes at the URL don't update the artifact.</div>
+      ${c.urlErr ? `<div style="font-size:12px;color:var(--red);margin-top:8px">${esc(c.urlErr)}</div>` : ""}
       ${c.urlFetched ? prePreview(12) : ""}`;
   }
 
@@ -846,7 +846,7 @@ function createView(p: ArtProps): string {
         <div>
           ${label("Title")}
           <input data-act="artCTitle" data-field="artCTitle" aria-label="Title" class="cnpy-input" value="${attr(c.title)}" placeholder="e.g. Google sign-in design page" style="${inputSt}">
-          <div style="font-family:var(--sans);font-size:11px;color:var(--fg-40);margin-top:7px">${esc(p.host)}/#artifacts/${esc(slugifyTitle(c.title) || "…")}</div>
+          <div style="font-family:var(--sans);font-size:11px;color:var(--fg-40);margin-top:8px">${esc(p.host)}/#artifacts/${esc(slugifyTitle(c.title) || "…")}</div>
         </div>
         <div>${label("Kind")}${segmented({
           id: "art-create-kind", ariaLabel: "Kind", act: "artCKind", value: c.kind, size: "sm", className: "cnpy-seg--wrap",
@@ -858,7 +858,7 @@ function createView(p: ArtProps): string {
           ${(() => {
             const options = artifactRepoOptions(p.repos ?? [], c.repo);
             // No repository connected: the artifact is filed under none, and the field says where to connect one.
-            if (!options.length) return `<div data-art-norepo style="min-height:40px;box-sizing:border-box;border:1px dashed var(--border-strong);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.5;color:var(--fg-55)">No repository is connected to this organization. <button type="button" data-act="orgGo" data-arg="repos" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:underline;text-underline-offset:2px">Org settings &rsaquo; Repositories</button></div>`;
+            if (!options.length) return `<div data-art-norepo style="min-height:40px;box-sizing:border-box;border:1px dashed var(--border-strong);border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.5;color:var(--fg-55)">No repository is connected to this organization. <button type="button" data-act="orgGo" data-arg="repos" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:underline;text-underline-offset:2px">Org settings &rsaquo; Repositories</button></div>`;
             return `<select data-act="artCRepo" aria-label="Repository" class="cnpy-select" style="width:100%;height:40px;font-size:14px;border-color:var(--border-strong);color:var(--fg)">${options.map((r) => `<option value="${attr(r)}"${c.repo === r ? " selected" : ""}>${esc(r)}</option>`).join("")}</select>`;
           })()}
         </div>
@@ -867,7 +867,7 @@ function createView(p: ArtProps): string {
             id: "art-create-vis", ariaLabel: "Visibility", act: "artCVis", value: c.vis, size: "sm",
             options: [{ value: "org", label: "Org" }, { value: "private", label: "Private" }],
           })}
-          <div style="font-size:12px;color:var(--fg-40);margin-top:7px;line-height:1.5">${c.vis === "org" ? `Everyone in ${esc(p.orgName || "this organization")} can open it once it's uploaded.` : "Only you can open it. Teammates who follow the link see a not-found page until you publish."}</div>
+          <div style="font-size:12px;color:var(--fg-40);margin-top:8px;line-height:1.5">${c.vis === "org" ? `Everyone in ${esc(p.orgName || "this organization")} can open it once it's uploaded.` : "Only you can open it. Teammates who follow the link see a not-found page until you publish."}</div>
         </div>
         <div>
           ${label("Links")}
@@ -876,7 +876,7 @@ function createView(p: ArtProps): string {
             <button data-act="artCLinkAdd" class="cnpy-outlinebtn" style="padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Link</button>
           </div>
           ${c.links.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${c.links.map((l, i) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 4px 3px 8px;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(l.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(l.label)}</span><button data-act="artCLinkRemove" data-arg="${i}" aria-label="Remove link" class="cnpy-xbtn" style="width:16px;height:16px;display:grid;place-items:center;color:var(--fg-40)">${I.x()}</button></span>`).join("")}</div>` : ""}
-          ${c.linkErr ? `<div style="font-size:12px;color:var(--red);margin-top:7px">Not a ticket, sprint, PR or issue reference.</div>` : ""}
+          ${c.linkErr ? `<div style="font-size:12px;color:var(--red);margin-top:8px">Not a ticket, sprint, PR or issue reference.</div>` : ""}
         </div>
       </div>
 
@@ -907,8 +907,8 @@ function notFoundView(p: ArtProps): string {
         <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">This artifact isn't available.</div>
         <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55;text-wrap:pretty">It doesn't exist, or it's private to its author. If someone sent you this link, ask them to publish it to the org.</div>
       </div>
-      <div style="font-family:var(--sans);font-size:12px;color:var(--fg-55);padding:7px 12px;border:1px solid var(--border);border-radius:9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.host)}/#artifacts/${esc(p.route.slug ?? "")}</div>
-      <button data-act="goArtifacts" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Back to Artifacts</button>
+      <div style="font-family:var(--sans);font-size:12px;color:var(--fg-55);padding:8px 12px;border:1px solid var(--border);border-radius:9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.host)}/#artifacts/${esc(p.route.slug ?? "")}</div>
+      <button data-act="goArtifacts" class="cnpy-outlinebtn" style="width:100%;padding:12px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Back to Artifacts</button>
     </div>
   </div>`;
 }
@@ -941,7 +941,7 @@ export function artifactsDialogs(p: ArtProps): string {
       <div style="${EYEBROW};margin-bottom:10px">Ratify · v${vno}</div>
       <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Ratify “${esc(d.title)}”?</div>
       <div style="font-size:14px;color:var(--fg-70);margin-top:8px;line-height:1.55">Ratifying marks v${vno} as the version the team agreed on. Agents reading this artifact are told it's ratified. A newer upload starts as published again and needs its own ratification.</div>
-      <div style="display:flex;align-items:center;gap:9px;margin-top:16px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-size:13px;color:var(--fg-55)">
+      <div style="display:flex;align-items:center;gap:8px;margin-top:16px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-size:13px;color:var(--fg-55)">
         ${av(me, 20)}<span>Recorded as <span style="font-family:var(--sans);font-size:12px;font-weight:500;color:var(--p-${me.color})">@${esc(me.handle)}</span>, just now</span>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
@@ -960,7 +960,7 @@ export function artifactsDialogs(p: ArtProps): string {
   return shell(540, `<div style="padding:22px 24px 14px">
       <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Attach to a ticket</div>
       <div style="font-size:13px;color:var(--fg-55);margin-top:4px">${esc(d.title)} · v${vno}</div>
-      <div class="cnpy-search" style="margin-top:14px;padding:8px 11px;border-color:var(--border-strong)">
+      <div class="cnpy-search" style="margin-top:14px;padding:8px 12px;border-color:var(--border-strong)">
         ${I.search()}
         <input data-act="artAttachQ" data-field="artAttachQ" class="cnpy-search-in" value="${attr(p.ui.attachQ)}" placeholder="Search tickets by title or #number" autocomplete="off">
       </div>
@@ -969,7 +969,7 @@ export function artifactsDialogs(p: ArtProps): string {
       ${rows.map((t) => {
         const attached = linked.has(String(t.id));
         const on = pick === t.id;
-        return `<button data-act="artAttachPick" data-arg="${t.id}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:7px;font-size:13px;font-weight:500;text-align:left;width:100%;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : attached ? "var(--fg-40)" : "var(--fg-70)"};background:${on ? "var(--accent-soft)" : "transparent"};cursor:${attached ? "default" : "pointer"};flex:none">
+        return `<button data-act="artAttachPick" data-arg="${t.id}" style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:7px;font-size:13px;font-weight:500;text-align:left;width:100%;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : attached ? "var(--fg-40)" : "var(--fg-70)"};background:${on ? "var(--accent-soft)" : "transparent"};cursor:${attached ? "default" : "pointer"};flex:none">
           <span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg-55);min-width:28px;flex:none">#${t.id}</span>
           <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.title)}</span>
           ${attached ? `<span style="font-size:12px;color:var(--fg-40);flex:none">Attached</span>` : ""}
@@ -1006,8 +1006,8 @@ function newVersionDialog(p: ArtProps, d: ArtifactDetailDTO, nv: ArtNewVersion):
   });
 
   const source = nv.tab === "edit"
-    ? `<textarea data-act="artNvText" data-field="artNvText" class="cnpy-input cnpy-scroll" spellcheck="false" aria-label="Content" style="width:100%;height:min(46 * var(--vh),440px);resize:vertical;padding:12px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-family:var(--code);font-size:12px;line-height:1.6;outline:none;white-space:pre">${esc(nv.text)}</textarea>
-      ${nv.base !== latestNo ? `<div style="font-size:12px;color:var(--fg-55);margin-top:7px">Starting from v${nv.base}, an older version. Saving it makes this text the latest again.</div>` : ""}`
+    ? `<textarea data-act="artNvText" data-field="artNvText" class="cnpy-input cnpy-scroll" spellcheck="false" aria-label="Content" style="width:100%;height:min(46 * var(--vh),440px);resize:vertical;padding:12px 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-family:var(--code);font-size:12px;line-height:1.6;outline:none;white-space:pre">${esc(nv.text)}</textarea>
+      ${nv.base !== latestNo ? `<div style="font-size:12px;color:var(--fg-55);margin-top:8px">Starting from v${nv.base}, an older version. Saving it makes this text the latest again.</div>` : ""}`
     : !nv.file
       ? `<div data-art-drop="nv" style="border:1px dashed var(--border-strong);border-radius:11px;padding:48px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
           ${I.upload()}
@@ -1015,7 +1015,7 @@ function newVersionDialog(p: ArtProps, d: ArtifactDetailDTO, nv: ArtNewVersion):
           <div style="font-size:13px;color:var(--fg-40)">A ${d.kind} artifact · ${esc(ext)} up to ${capLabel(d.kind)}</div>
           <label class="cnpy-outlinebtn" style="margin-top:12px;${OUTLINE_BTN};padding:6px 14px;cursor:pointer">Choose file<input type="file" data-art-file="nv" style="display:none"></label>
         </div>
-        ${nv.fileErr ? `<div style="font-size:12px;color:var(--red);margin-top:7px">${esc(nv.fileErr)}</div>` : ""}`
+        ${nv.fileErr ? `<div style="font-size:12px;color:var(--red);margin-top:8px">${esc(nv.fileErr)}</div>` : ""}`
       : `<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:10px">
           <span style="width:30px;height:30px;border-radius:6px;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55);flex:none">${binary ? I.kind(d.kind, 14) : I.file()}</span>
           <span style="flex:1;min-width:0"><span style="display:block;font-family:var(--label);font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nv.file.name)}</span><span style="display:block;font-size:12px;color:var(--fg-40);margin-top:1px">${fmtKB(nv.file.size)} · replaces v${latestNo}</span></span>

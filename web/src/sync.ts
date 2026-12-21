@@ -138,7 +138,7 @@ const runIcon = (run: Pick<SyncRunView, "status">, size = 15): string =>
 // ── the header control ───────────────────────────────────────────────────────
 
 export const SYNC_PANEL_ID = "sync-panel";
-const BTN = "display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap";
+const BTN = "display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap";
 
 /** The button in the header (the panel's trigger), in the state the sync is in. "" when there is
  *  nothing to show (`syncShown`). */

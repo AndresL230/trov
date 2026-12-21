@@ -59,7 +59,7 @@ export function costBars(series: SandboxCostDay[]): string {
 }
 
 const head = (cols: string, labels: string[]): string =>
-  `<div class="plat-thead ${cols}" aria-hidden="true" style="padding:12px 20px 9px;border-bottom:1px solid var(--border)">${labels.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
+  `<div class="plat-thead ${cols}" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)">${labels.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
 const cell = (label: string, inner: string, cls = ""): string =>
   `<div class="plat-c${cls ? ` ${cls}` : ""}" style="min-width:0"><span class="plat-cl">${esc(label)}</span>${inner}</div>`;
 const num = (s: string, dim = false): string => `<span style="${NUM};font-size:13px;color:${dim ? "var(--fg-40)" : "var(--fg)"}">${esc(s)}</span>`;
@@ -81,7 +81,7 @@ function runningRow(r: SandboxCostRunning): string {
 
 function orgRow(o: SandboxCostOrg): string {
   return `<div class="plat-row plat-sbx-org-grid" data-sbx-org="${attr(o.slug)}" style="padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
-    <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:9px">${orgTile(o.name, 24, o.logo_url)}<span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span><span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-40)">${esc(o.slug)}</span></span></div>
+    <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:8px">${orgTile(o.name, 24, o.logo_url)}<span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span><span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-40)">${esc(o.slug)}</span></span></div>
     ${cell("Cost", num(formatUsd(o.cost_usd)))}
     ${cell("Sandboxes", num(String(o.sandboxes), !o.sandboxes))}
     ${cell("Ran", num(formatRunTime(o.run_s), o.run_s === null))}

@@ -162,7 +162,7 @@ export function reviewCard(it: ReviewItem, selected: boolean, verdict: ReviewVer
         <div style="flex:1 1 auto;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);min-width:0">${esc(it.title)}</div>
         ${it.flagged ? `<div class="cnpy-rv-marks" style="flex:none;margin-top:1px">${LOW_CONFIDENCE(12)}</div>` : ""}
       </div>
-      <div style="font-size:13px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(it.summary)}</div>
+      <div style="font-size:13px;color:var(--fg-55);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(it.summary)}</div>
       ${reviewMetaRow(it, type, id, dot)}
     </div>
     <span class="cnpy-rv-verdict" aria-hidden="true">${verdict ? `${verdict === "rejected" ? X_ICON : CHECK_ICON}${VERDICT_LABEL[verdict]}` : ""}</span>
@@ -215,7 +215,7 @@ export function reviewListEmpty(all = true): string {
 
 // ── detail pane pieces ───────────────────────────────────────────────────────
 export function staleBaseWarning(note: string): string {
-  return `<div${surface("padding:11px 15px;margin-top:18px;display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap")}>
+  return `<div${surface("padding:12px 16px;margin-top:18px;display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap")}>
     <div style="flex:none">${kindMark("Stale base", "warn", 13, "The live doc changed after this proposal was written.")}</div>
     <div style="font-size:13px;color:var(--fg-70);min-width:0">${esc(note)}</div>
   </div>`;
@@ -358,7 +358,7 @@ export function reviewDetail(it: ReviewItem, diffView: DiffViewMode, aiUi: AiChi
     <div class="cnpy-rv-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px">
       <div style="min-width:0">
         <h2 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em">${esc(it.title)}</h2>
-        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px;font-size:12px;color:var(--fg-55)">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:var(--fg-55)">
           ${type ? `<span>${esc(type)}</span>` : ""}
           ${id ? `${dot}<span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">${esc(id)}</span>` : ""}
           ${dot}<span style="display:inline-flex;align-items:center;gap:6px">${agentLink(it, 18)}</span>
@@ -368,7 +368,7 @@ export function reviewDetail(it: ReviewItem, diffView: DiffViewMode, aiUi: AiChi
       <div style="display:flex;align-items:center;gap:10px;flex:none;padding-top:2px">
         ${it.flagged ? `<span style="margin-right:4px">${LOW_CONFIDENCE()}</span>` : ""}
         <button data-act="reviewReject" data-arg="${attr(it.id)}" class="cnpy-rejectbtn" style="${HEAD_BTN};background:transparent;border:1px solid var(--border-strong);padding:0 14px;font-weight:500;color:var(--fg-70);transition:border-color .12s ease,color .12s ease,background-color .12s ease,transform .12s ease">Reject</button>
-        <button data-act="reviewAccept" data-arg="${attr(it.id)}" class="cnpy-accentbtn" style="${HEAD_BTN};background:var(--accent);color:var(--accent-fg);border:1px solid var(--accent);padding:0 17px;font-weight:600">${acceptLabel}</button>
+        <button data-act="reviewAccept" data-arg="${attr(it.id)}" class="cnpy-accentbtn" style="${HEAD_BTN};background:var(--accent);color:var(--accent-fg);border:1px solid var(--accent);padding:0 16px;font-weight:600">${acceptLabel}</button>
       </div>
     </div>
     ${it.ai ? reviewRiskLine(it.ai, aiUi) : ""}${it.askFlags?.length ? askFlagsLine(it.askFlags) : ""}${it.stale && it.staleNote ? staleBaseWarning(it.staleNote) : ""}
@@ -389,7 +389,7 @@ export function askFlagsLine(flags: AskFlag[]): string {
 function reviewCardShape(i: number): string {
   return `<div class="cnpy-titem ${SURFACE}">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">${skLine(skW(i), 14, 1.5)}${skBox(48, 18)}</div>
-    <div style="margin-top:5px">${skLines(["96%", skW(i + 1, ["54%", "70%"])], 13, 1.5)}</div>
+    <div style="margin-top:4px">${skLines(["96%", skW(i + 1, ["54%", "70%"])], 13, 1.5)}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${skBox(18, 18)}${skLine(150, 12, 1.5)}</div>
   </div>`;
 }
@@ -557,7 +557,7 @@ function groupCard(g: ReviewGroup, p: ReviewProps, sel: ReviewItem | null, leavi
         <span class="cnpy-rvg-done"${decided > 0 ? "" : " hidden"}>${decided} of ${total} reviewed</span>
         <span style="flex:1"></span>
         <button type="button" data-act="reviewGroupReject" data-arg="${arg}" data-confirm-trigger class="cnpy-rejectbtn" style="height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Reject all</button>
-        <button type="button" data-act="reviewGroupApprove" data-arg="${arg}" class="cnpy-accentbtn" style="height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${approve}</button>
+        <button type="button" data-act="reviewGroupApprove" data-arg="${arg}" class="cnpy-accentbtn" style="height:30px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${approve}</button>
       </div>
       <div class="cnpy-rvg-list" data-open="${open ? "1" : "0"}"><div class="cnpy-rvg-clip"><div data-morph-list>${open ? rows : ""}</div></div></div>
     </div>

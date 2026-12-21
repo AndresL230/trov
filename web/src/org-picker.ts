@@ -122,7 +122,7 @@ function inviteRow(i: MyInvite, ui: Pick<OrgsUi, "inviteBusy">, compact: boolean
   const busy = ui.inviteBusy === i.id;
   const off = ui.inviteBusy !== null;
   const sent = i.github_login ? `to @${i.github_login}` : i.email ? `to ${i.email}` : "";
-  return `<li class="cnpy-orgs-inv" style="${compact ? "padding:9px 10px" : "padding:13px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px"}">
+  return `<li class="cnpy-orgs-inv" style="${compact ? "padding:8px 10px" : "padding:12px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px"}">
     ${orgTile(i.org.name, compact ? 24 : 28, i.org.logo_url)}
     <div style="flex:1 1 160px;min-width:0;line-height:1.35">
       <div style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(i.org.name)}</div>
@@ -205,7 +205,7 @@ export function orgMenu(p: OrgMenuProps): string {
 
 // ── the create dialog ────────────────────────────────────────────────────────
 const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
-const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
+const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 
 /** "Create an organization": a name and its handle (the address). The person who creates it is its owner. */
@@ -376,7 +376,7 @@ export function orgPickerView(p: OrgPickerProps): string {
       <div${surface("overflow:hidden", { cls: "cnpy-orgs-card" })}>
         <header class="cnpy-orgs-banner">
           <span class="cnpy-orgs-art" aria-hidden="true">${trovMark(230, "currentColor")}</span>
-          <div style="position:relative;display:flex;align-items:center;gap:9px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>${orgs.length === 0 ? `<span class="cnpy-onb-step" data-flow-step="2">Step 2 of 3</span>` : ""}</div>
+          <div style="position:relative;display:flex;align-items:center;gap:8px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>${orgs.length === 0 ? `<span class="cnpy-onb-step" data-flow-step="2">Step 2 of 3</span>` : ""}</div>
           <h1 style="position:relative;margin:22px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;overflow-wrap:anywhere">${esc(title)}</h1>
           <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:14px;line-height:1.55;max-width:500px">${esc(lead)}</p>
         </header>

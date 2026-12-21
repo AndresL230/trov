@@ -136,7 +136,7 @@ const metricRow = (m: Row): string => `<div data-urow="${attr(m.key)}" style="${
 export function targetCard(p: RepoProviderPart, t: RepoHostingTools, o: UsageOpts, users: RepoUsageEnv | null = null): string {
   const state = targetState(p, t.range);
   const source = state === "ok" || state === "stale" ? `from ${p.provider_label}` : "";
-  const head = `<div style="display:flex;align-items:baseline;gap:9px;margin-bottom:10px;min-width:0">
+  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:10px;min-width:0">
       <span style="font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.label)}</span>
       <span style="font-size:13px;color:var(--fg-55);white-space:nowrap">${esc(p.env_label)}</span>
       ${source ? `<span style="margin-left:auto;font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(source)}</span>` : ""}
@@ -153,7 +153,7 @@ export function targetCard(p: RepoProviderPart, t: RepoHostingTools, o: UsageOpt
       <div data-ustale style="font-size:12px;line-height:1.5;color:var(--fg-55);padding:2px 0 8px">${note}</div>`;
   } else if (state === "nc") {
     const action = o.admin && !o.sample
-      ? `<button type="button" data-act="orgGo" data-arg="hosting" class="cnpy-accentbtn" style="margin-top:12px;height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:13px;font-weight:600;white-space:nowrap">Connect ${esc(p.provider_label)}</button>`
+      ? `<button type="button" data-act="orgGo" data-arg="hosting" class="cnpy-accentbtn" style="margin-top:12px;height:30px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:13px;font-weight:600;white-space:nowrap">Connect ${esc(p.provider_label)}</button>`
       : o.admin ? "" : `<div style="${QUIET};margin-top:8px">An admin connects it in Org settings › Hosting.</div>`;
     body = `<div style="flex:1;display:flex;align-items:center;padding:6px 0 12px"><div data-unc style="border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:11px;padding:18px 20px;text-align:center;width:100%;box-sizing:border-box;background:color-mix(in srgb,var(--accent) 4%,transparent)">
         <div style="font-size:14px;font-weight:600">Not connected</div>
@@ -200,7 +200,7 @@ const blockHead = (title: string, aside: string): string =>
   `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><span style="${LABEL_SM};min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(title)}</span><span style="font-size:11px;color:var(--fg-40);white-space:nowrap">${esc(aside)}</span></div>`;
 const calm = (key: string, text: string): string => `<div data-ucalm="${attr(key)}" style="font-size:12px;line-height:1.5;color:var(--fg-55)">${esc(text)}</div>`;
 const stat = (fig: string, unit: string, label: string, key: string): string => `<div data-ustat="${attr(key)}" style="min-width:0">
-    <div style="${NUM};font-size:20px;letter-spacing:-0.02em">${esc(fig)}${unit ? `<span style="font-size:12px;font-weight:500;letter-spacing:0;color:var(--fg-55);margin-left:5px">${esc(unit)}</span>` : ""}</div>
+    <div style="${NUM};font-size:20px;letter-spacing:-0.02em">${esc(fig)}${unit ? `<span style="font-size:12px;font-weight:500;letter-spacing:0;color:var(--fg-55);margin-left:4px">${esc(unit)}</span>` : ""}</div>
     <div style="font-size:12px;color:var(--fg-55);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label)}</div>
   </div>`;
 /** "since Oct 14" when the family's capture began inside the range (the range is partial), else "". */
@@ -310,7 +310,7 @@ function cronBlock(p: RepoProviderPart, x: NonNullable<PartExtras["schedules"]>,
     const runs = c.runs[t.range], failed = c.failed[t.range];
     const bad = failed !== null && failed > 0;
     const mk = runs === null ? markShape("ring", "var(--fg-55)", 9) : bad ? markShape("diamond", "var(--red)", 9) : runs > 0 ? markShape("dot", "var(--green)", 9) : markShape("ring", "var(--fg-55)", 9);
-    return `<div data-ucron="${attr(c.expr)}" style="display:grid;${cols};gap:12px;align-items:center;padding:7px 0;${TOP}">
+    return `<div data-ucron="${attr(c.expr)}" style="display:grid;${cols};gap:12px;align-items:center;padding:8px 0;${TOP}">
         <span style="display:flex">${mk}</span>
         <code style="font-family:var(--code);font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.expr)}</code>
         <span style="${NUM};font-size:13px;text-align:right">${runs === null ? "&mdash;" : esc(compactNumber(runs))}</span>

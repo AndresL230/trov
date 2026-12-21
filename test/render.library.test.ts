@@ -240,7 +240,7 @@ describe("a space's home", () => {
     const tree = home({ tab: "all" }, { pages: nested });
     expect(tree.indexOf("API reference")).toBeLessThan(tree.indexOf("Authentication"));
     expect(tree.indexOf("Authentication")).toBeLessThan(tree.indexOf("Single sign-on"));
-    expect(tree).toContain("padding:11px 16px 11px 52px"); // depth 2: 16px + 2 × 18px
+    expect(tree).toContain("padding:12px 16px 12px 52px"); // depth 2: 16px + 2 × 18px
     expect(home({}, { pages: nested })).toContain("2 pages inside");
     const recent = home({ tab: "recent" });
     expect(recent.indexOf("API reference")).toBeLessThan(recent.indexOf("Brand voice"));
