@@ -287,34 +287,28 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
 .mw-lib { display:grid; grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr) 1px minmax(0,1fr); }
 .mw-libdiv { width:1px; height:100%; }
 /* With Your brief (render.ts): the bento by AREA, so each tile is sized to what it holds and the whole
-   closes as one rectangle — Brief beside Needs your review over Docs you own (short, so the brief keeps its own
-   height; the owner, 2026-10-16); Your sessions beside Tickets for you (BR-OWNER-3); Repo wide beside Queued
-   handoffs. On a phone it stacks Brief, Needs your review, Tickets for you, Repo, then the rest (`order`, and the
-   entrance's steps with it). */
+   closes as one rectangle — Brief beside three small tiles that share its height: Waiting in Review, Docs you own
+   and Queued handoffs (short tiles there keep the brief its own height; the owner, 2026-10-16); then Your sessions
+   beside Tickets for you (BR-OWNER-3). On a phone it stacks Brief, Waiting in Review, Tickets for you, then the
+   rest (`order`, and the entrance's steps with it). */
 .mw-bento-brief { grid-template-areas:
   "brief brief brief brief brief brief brief brief review review review review"
   "brief brief brief brief brief brief brief brief docs docs docs docs"
-  "sessions sessions sessions sessions tickets tickets tickets tickets tickets tickets tickets tickets"
-  "repo repo repo repo repo repo repo repo hand hand hand hand";
-  /* Docs you own's row takes what the brief has over Needs your review (the owner, 2026-10-16: the tile on top
-     slim, the one below taller); every other row is its content's height. */
-  grid-template-rows:auto 1fr auto auto; }
+  "brief brief brief brief brief brief brief brief hand hand hand hand"
+  "sessions sessions sessions sessions tickets tickets tickets tickets tickets tickets tickets tickets";
+  /* The three small tiles split the brief's height evenly, none below its own content; the last row is its
+     content's height. */
+  grid-template-rows:repeat(3, minmax(min-content, 1fr)) auto; }
 /* NO tile scrolls (the owner, BR-OWNER-1 — replacing the fixed-height rows of earlier on 2026-10-15): the rows
    size to what the tiles hold, and everything they hold is bounded — the brief is ONE shape (`.mw-brief-*`
-   below), Needs your review and Tickets show at most three rows, Your sessions two, Repo keeps its own floor.
-   Brief = rows 1 + 2, Your sessions = rows 3 + 4. */
+   below), Tickets shows at most two rows, Your sessions two, the small tiles two lines each.
+   Brief = rows 1 to 3, Your sessions and Tickets for you = row 4. */
 .mw-bento-brief > [data-mw="brief"] { grid-area:brief; }
-/* In the brief's bento (BR-OWNER-2/3; mywork.ts `MW_BESIDE_ROWS`): Needs your review, Tickets for you and Repo hold
-   two rows each in fixed boxes — a review or ticket row a two-line title (its whole text the tooltip when longer)
-   over one line, a Repo row one truncated line — then the "N more" line, its place kept when there is none; unused
-   rows are kept empty. Every state of a tile fills the same body (`.mw-side-body`, `.mw-side-swap`), so a tile is
-   one height whatever it holds. */
+/* In the brief's bento (BR-OWNER-2/3; mywork.ts `MW_BESIDE_ROWS`): Tickets for you holds two rows in fixed boxes —
+   a two-line title (its whole text the tooltip when longer) over one line — then the "N more" line, its place kept
+   when there is none; an unused row is kept empty. Every state of the tile fills the same body (`.mw-side-body`),
+   so it is one height whatever it holds. */
 .mw-side-body { display:flex; flex-direction:column; flex:1 1 auto; }
-/* Needs your review is slim (the owner, 2026-10-16): a one-line title over its meta line, 64px rows — the count
-   (52), two rows and the "N more" line (39). */
-.mw-side-body[data-side="review"] { min-height:219px; }
-.mw-side-body[data-side="review"] .mw-side-row { height:64px; }
-.mw-side-body[data-side="review"] .mw-side-title { -webkit-line-clamp:1; line-clamp:1; max-height:20px; }
 .mw-side-body[data-side="tickets"] { min-height:239px; }
 .mw-side-rows { display:flex; flex-direction:column; flex:1 1 auto; }
 .mw-side-row { box-sizing:border-box; height:84px; flex:none; overflow:hidden; }
@@ -324,13 +318,9 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
 .mw-side-sub { box-sizing:border-box; height:32px; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mw-side-foot { box-sizing:border-box; height:39px; line-height:20px; margin-top:auto; flex:none; }
 .mw-side-foot-pad { border-top:1px solid transparent; }
-/* Repo: its summary line (41), two rows (39 each) and the "N more" line (39) — 158px — and +2 for a 1px rule at
-   fractional display scaling, as `.mw-repo-swap` measures. */
-.mw-repo-swap.mw-side-swap, .mw-side-swap { min-height:calc(41px + 2 * 39px + 39px + 2px); display:flex; flex-direction:column; flex:1 1 auto; }
 .mw-bento-brief > [data-mw="review"] { grid-area:review; }
 .mw-bento-brief > [data-mw="tickets"] { grid-area:tickets; }
 .mw-bento-brief > [data-mw="sessions"] { grid-area:sessions; }
-.mw-bento-brief > [data-mw="repo"] { grid-area:repo; }
 .mw-bento-brief > [data-mw="docs"] { grid-area:docs; }
 .mw-bento-brief > [data-mw="handoffs"] { grid-area:hand; }
 /* The brief leaving after "Wrong?" (the AI kit's one exit, render.ts): its wrapper holds the brief's area, the tile
@@ -341,16 +331,11 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
 .mw-row:hover { background:var(--hover); }
 .mw-more { transition:color .12s ease; }
 .mw-more:hover { color:var(--fg) !important; }
-.mw-reject { transition:border-color .12s ease, color .12s ease; }
-.mw-reject:hover { border-color:var(--red) !important; color:var(--red) !important; }
+/* Without the brief the strip across the page has four cells: Waiting in Review (the queue as ONE line that opens
+   Review; My Work lists no review items and has no Repo tile, so it repeats neither screen), Docs you own, Artifacts
+   and Queued handoffs, the last a little wider for its Claim & copy button. */
+.mw-lib-4 { grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr) 1px minmax(0,1fr) 1px minmax(0,1.15fr); }
 .mw-handoff { transition:border-color .12s ease; }
-/* Repo tile: a FIXED floor — the summary line + three one-line rows, the most any tab
-   shows — so switching to a tab with fewer rows (or a note) never shrinks the tile.
-   Every line is pinned to 20px (the rows ellipsize rather than wrap), so the sum is exact:
-   summary 20 + 2×10 + 1 = 41, each row 20 + 2×9 + 1 = 39 — 158, plus 2px because a 1px
-   border renders a little over 1px at fractional display scaling (measured 158.66). */
-.mw-repo-sum, .mw-repo-row { line-height:20px; }
-.mw-repo-swap { min-height:calc(41px + 3 * 39px + 2px); }
 .mw-handoff:hover { border-color:color-mix(in srgb,var(--blue) 45%,transparent) !important; }
 @container mwmain (max-width: 700px) {
   .mw-tile { grid-column:span 12; }
@@ -358,14 +343,12 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
   .mw-bento-brief > [data-mw="brief"], .mw-bento-brief > .cnpy-ai-leave { order:1; }
   .mw-bento-brief > [data-mw="review"] { order:2; }
   .mw-bento-brief > [data-mw="tickets"] { order:3; }
-  .mw-bento-brief > [data-mw="repo"] { order:4; }
-  .mw-bento-brief > [data-mw="sessions"] { order:5; }
-  .mw-bento-brief > [data-mw="docs"] { order:6; }
-  .mw-bento-brief > [data-mw="handoffs"] { order:7; }
-  /* The entrance follows what is seen: Tickets for you rises third, Repo fourth. */
+  .mw-bento-brief > [data-mw="sessions"] { order:4; }
+  .mw-bento-brief > [data-mw="docs"] { order:5; }
+  .mw-bento-brief > [data-mw="handoffs"] { order:6; }
+  /* The entrance follows what is seen: Tickets for you rises third, Your sessions fourth. */
   [data-enter] .mw-bento-brief.cnpy-stagger > [data-mw="tickets"] { --n:2; }
-  [data-enter] .mw-bento-brief.cnpy-stagger > [data-mw="repo"] { --n:3; }
-  [data-enter] .mw-bento-brief.cnpy-stagger > [data-mw="sessions"] { --n:4; }
+  [data-enter] .mw-bento-brief.cnpy-stagger > [data-mw="sessions"] { --n:3; }
   .mw-side-body[data-side] { min-height:0; }
   .mw-bento-brief > .mw-tile { grid-area:auto; grid-column:span 12; }
   .mw-bento-brief > .cnpy-ai-leave { grid-area:auto; grid-column:span 12; }
@@ -4939,6 +4922,20 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 .cnpy-rvp-btn { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; font-size:13px; font-weight:500; }
 @media (max-width:900px) { .cnpy-rvp-body { padding:16px 20px 32px !important; } .cnpy-rvp > .cnpy-rvg-bar-top, .cnpy-rvp-foot { padding-left:20px; padding-right:16px; } }
 @media (max-width:640px) { .cnpy-rvp-note { flex-basis:100%; } .cnpy-rvp-foot > .cnpy-rejectbtn { margin-left:auto; } }
+/* Review, the one place for every verdict (review.ts). The queue is grouped by kind: each section's head is a keyed
+   row of the list (`reviewSectionHead`: its kind's icon, a sentence-case name, how many wait) and leaves by the
+   queue's one exit with the last card under it. The selected doc change or decision (`.cnpy-rvd`) is the page
+   pane's frame: its body scrolls, its verdict sits in `.cnpy-rvp-foot`, pinned to the pane's bottom. A prompt's or
+   an artifact's pane (`reviewRequestPane`) is the same frame with one button that opens its own page. */
+.cnpy-rv-sec { display:flex; align-items:center; gap:8px; margin:0; padding:14px 6px 8px; font-size:12px; font-weight:500; line-height:18px; color:var(--fg-55); }
+.cnpy-rv-sec svg { flex:none; color:var(--fg-40); }
+.cnpy-rv-sec-n { font-weight:400; color:var(--fg-40); font-variant-numeric:tabular-nums; }
+.cnpy-rv-rows > .cnpy-rv-row:first-child .cnpy-rv-sec { padding-top:4px; }
+.cnpy-rvd > .cnpy-rvp-foot { padding-left:32px; padding-right:32px; }
+.cnpy-rvq-body { font-family:var(--code); font-size:13px; line-height:1.7; color:var(--fg-70); white-space:pre-wrap; overflow-wrap:anywhere; }
+.cnpy-rvq-fact { margin:0; font-size:14px; line-height:1.5; color:var(--fg); }
+.cnpy-rvq-sum { margin:8px 0 0; font-size:13px; line-height:1.5; color:var(--fg-55); }
+@media (max-width:900px) { .cnpy-rvd > .cnpy-rvp-foot { padding-left:20px; padding-right:16px; } }
 /* Drop to import (import-drop.ts): ONE node on <body>, laid over the main column. */
 .cnpy-impdrop { position:fixed; z-index:var(--z-overlay); pointer-events:none; }
 .cnpy-impdrop[hidden] { display:none; }
@@ -5806,6 +5803,30 @@ a.hm-src:hover, button.hm-src:hover { border-color:var(--border-strong); color:v
 [data-cnpy-theme] .hm-ans-ic { border-radius:calc(7px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .hm-src, [data-cnpy-theme] .hm-ans-wrong { border-radius:calc(6px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .hm-dots span { border-radius:calc(1px * var(--corner-scale)) !important; }
+/* Needs you (home.ts `needsView`): what waits on the viewer, as a list IN the page under the status line (it was
+   the status line's popover). One card, a hairline between rows; a row is its kind's icon (or a failing mark), a
+   title over ONE line of meta, and one button. The card's width is the page's own, so on a big screen the titles
+   get the room and the button stays at the right edge. */
+p.hm-status { margin:0; padding:0; }
+.hm-needs { margin-top:22px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; text-align:left; }
+.hm-needs-l { list-style:none; margin:0; padding:0; }
+.hm-need { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:12px; align-items:center; min-height:56px; box-sizing:border-box; padding:8px 12px 8px 14px; }
+.hm-need + .hm-need { border-top:1px solid var(--border); }
+.hm-need-ic { display:grid; place-items:center; width:16px; height:16px; color:var(--fg-55); }
+.hm-need-t { min-width:0; }
+.hm-need-title { font-size:13px; font-weight:500; line-height:20px; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hm-need-meta { font-size:12px; line-height:18px; color:var(--fg-55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hm-need .hm-btn { background:var(--surface); }
+.hm-need .hm-btn:hover { background:var(--hover); }
+.hm-needs-more { display:flex; flex-wrap:wrap; gap:4px 16px; padding:8px 14px; border-top:1px solid var(--border); background:var(--bg); }
+.hm-needs-a { padding:0; font-size:12px; font-weight:500; color:var(--fg-55); transition:color .12s ease; }
+.hm-needs-a:hover { color:var(--fg); text-decoration:underline; }
+/* Two lists now (Repositories, Roadmap): two columns at a laptop's width and up, one under each other on a phone. */
+.hm-page:not(.site-hm) .hm-cols { grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap:18px 40px; }
+[data-phone="1"] .hm-need { grid-template-columns:16px minmax(0,1fr); }
+[data-phone="1"] .hm-need .hm-btn { grid-column:2; justify-self:start; }
+[data-phone="1"] .hm-need-title, [data-phone="1"] .hm-need-meta { white-space:normal; }
+[data-cnpy-theme] .hm-needs { border-radius:calc(10px * var(--corner-scale)) !important; }
 
 /* ── tags (web/src/tags.ts, marks.ts `tagMark` / `tagWords`) ───────────────────
    A tag is a small SQUARE and a word, or — in a list — the word alone. No rule here draws a box

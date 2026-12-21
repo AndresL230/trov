@@ -14,7 +14,7 @@ import { createImportController } from "./import-actions";
 import { installImportDrop, mainDropTarget } from "./import-drop";
 import { syncTabBars, onTabBarKey } from "./tabs";
 import { syncFavicon } from "./favicon";
-import { MW_REPO_TABS, handoffsForMe, type MwRepoTab } from "./mywork";
+import { handoffsForMe } from "./mywork";
 import type { SidebarBadges } from "@shared/badges";
 import { isFeedImportanceFilter, isFeedOrder, isReviewOrder } from "@shared/ai-core";
 import {
@@ -36,7 +36,7 @@ import {
   listPersons, updateMe, unlinkIdentity, renameHandle,
   getPersonProfile, uploadAvatar, removeAvatar,
   getMyOrgs, getOrgMe, listMcpTokens, revokeMcpToken, setApiOrg, setOrgLostHandler, tenantHref,
-  listTickets, getTicket, getTicketBadge, getBadges, createTicket, transitionTicket, moveTicket, toggleTicketAssignee,
+  listTickets, getTicket, getTicketBadge, getBadges, getReviewRequests, createTicket, transitionTicket, moveTicket, toggleTicketAssignee,
   addTicketLink, editTicket, removeTicketLink, deleteTicket, setTicketSprint, setTicketParent, addTicketComment, listSprints,
   getSprint, createSprint, setSprintActive, addSprintResource,
   type TicketDetail, type TicketListItem,
@@ -75,7 +75,7 @@ import {
   TICKET_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS_LABEL, TICKET_STATUSES, canTransition, placeInColumn,
   type TicketCategory, type TicketPriority, type TicketStatus,
 } from "@shared/tickets-core";
-import { decodeReviewId, reviewItemsFromReads } from "./triage-map";
+import { decodeReviewId, decodeRequestId, reviewItemsFromReads } from "./triage-map";
 import { QUEUE_FILTER_CATS, QUEUE_SOURCES, declinedLeavers, type QueueFilterCat, type QueueSource } from "./tickets";
 import { AI_EXIT_MS } from "./ai-ui";
 import { initialOnboard, markAvatarFailed, AVATAR_IMG_CLASS } from "./people";
@@ -1036,7 +1036,7 @@ function startScreenLoads(screen: Screen): void {
     case "space": libCtl.openSpace(state.spaceSlug); break;
     case "roadmap": loadRoadmapIfNeeded(); loadRoadmapFeed(); break;
     // Review reads both its views' queues, so the header's To review / Unplaced switch is one paint with nothing to load.
-    case "review": loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;
+    case "review": loadReviewRequests(); loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;
     case "relay": loadRelay(); break;
     case "handoffs": loadHandoffs(); break;
     case "handoff": if (state.handoffId) openHandoff(state.handoffId); else rerender(); break;
@@ -1629,7 +1629,7 @@ function refreshHome(): void {
     }, HOME_HEAD_WAIT_MS);
   }
   loadHomeData(); loadHomeFeed(); loadHomeGithub();
-  loadMyWork(); loadProposals(); loadDraftAdrs(); loadNeedsTriage();
+  loadMyWork(); loadProposals(); loadDraftAdrs(); loadReviewRequests(); loadNeedsTriage();
   loadSprints(); loadHandoffs(); loadRepo(); loadBadges();
   if (state.relayAsk.status === "idle") loadRelayAsk();
 }
@@ -1710,11 +1710,10 @@ function homeFocusInput(): void {
 function loadMyWorkIfNeeded(): void {
   syncCtl.load(); // "Last synced …", and a sync in progress
   if (state.mywork.status === "idle") loadMyWork();
-  loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
+  // "Waiting in Review" is the badge's counts: no queue is read here (Review reads its own).
   loadSprintsIfNeeded(); // a ticket's due date is its sprint's
   if (state.mwSessions.status === "idle") loadMwSessions();
   if (state.handoffs.status === "idle") loadHandoffs();
-  if (state.repo.status === "idle") loadRepo();
   if (state.mwDocs.status === "idle") loadMwDocs();
   loadArtifactList();
   rerender();
@@ -2129,6 +2128,29 @@ function loadProposals(after?: () => void): void {
 function loadFeedReview(): void {
   if (state.proposals.status === "idle") loadProposals();
   if (state.draftAdrs.status === "idle") loadDraftAdrs();
+}
+/** Review's other two kinds (prompts to publish, artifacts to ratify). Read on every entry to Review and Home, and
+ *  after a write that can change it (an artifact's); it keeps what it had on screen while it reads, and its counts
+ *  become the Review badge's (`listed`). */
+let reviewRequestsSeq = 0;
+function loadReviewRequests(): void {
+  const seq = ++reviewRequestsSeq;
+  state.reviewRequests = { status: state.reviewRequests.status === "ok" ? "ok" : "loading", data: state.reviewRequests.data };
+  getReviewRequests()
+    .then((data) => {
+      if (seq !== reviewRequestsSeq) return;
+      state.reviewRequests = { status: "ok", data };
+      listed("prompts", data.prompts.length); listed("artifacts", data.artifacts.length);
+      // A request picked in Review that is gone (published or ratified on its page) is no longer selected.
+      if (state.reviewSel && decodeRequestId(state.reviewSel) && !reviewProps(state).items.some((it) => it.id === state.reviewSel)) state.reviewSel = null;
+      rerenderSoon();
+    })
+    .catch((e) => {
+      if (e instanceof Unauthorized) { toSignedOut(); return; }
+      if (seq !== reviewRequestsSeq) return;
+      state.reviewRequests = { status: "error", data: state.reviewRequests.data, error: e instanceof Error ? e.message : String(e) };
+      rerenderSoon();
+    });
 }
 function loadProposalsIfNeeded(): void {
   if (state.proposals.status === "idle" || state.proposals.status === "error") loadProposals();
@@ -2902,6 +2924,7 @@ function refreshArt(slug: string): void {
   for (const k of Object.keys(state.art.details)) if (k.startsWith(`${slug}@`) && k !== keep) delete state.art.details[k];
   for (const k of Object.keys(state.art.diffs)) if (k.startsWith(`${slug}:`)) delete state.art.diffs[k];
   state.art.ticketArts = {};
+  loadReviewRequests(); // a ratify, a new version or a status change moves it in or out of Review's queue (and its badge)
   if (state.art.list.status !== "idle") loadArtifactList(true);
   if (state.screen === "artifact" && r.slug === slug) loadArtifactsIfNeeded(true);
   else rerender();
@@ -3422,11 +3445,6 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
         return;
       }
       state.screen = "mywork"; loadMyWorkIfNeeded(); return;
-    case "mwRepoTab":
-      if (!(MW_REPO_TABS as readonly string[]).includes(arg ?? "") || arg === state.mwRepoTab) return;
-      state.mwRepoTab = arg as MwRepoTab;
-      pendingFlash = ".mw-repo-swap";
-      break;
     // Tickets for you › "N more in the queue": the queue, filtered to my tickets.
     case "mwAllTickets":
       state.screen = "tickets"; state.ticketId = null;
@@ -3441,7 +3459,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       if (!arg) return;
       state.reviewSel = arg;
       state.screen = "review";
-      loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
+      loadReviewRequests(); loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
       return;
     case "goArtifacts": goArt("artifacts"); return;
     // One artifact by slug, from a tag's page (#166) — the same route the library's own rows use.
@@ -4315,6 +4333,14 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       const r = state.reviewGroupReject;
       if (!r) return;
       confirmOut(() => { state.reviewGroupReject = null; reviewGroupVerdict(r.id, false); });
+      return;
+    }
+    // A prompt's or an artifact's row: the verdict is on its own page (Publish, Ratify), so the button opens it.
+    case "reviewOpenRequest": {
+      const r = arg ? decodeRequestId(arg) : null;
+      if (!r) return;
+      if (r.open === "prompt") dispatch("openPrompt", r.slug, null);
+      else dispatch("artOpen", r.slug, null);
       return;
     }
     case "reviewDiffView":
