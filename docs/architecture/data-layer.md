@@ -111,7 +111,7 @@ current org `current_org`, not the last one `last_org`), `…/current { org }` (
 
 **Grants from before 0051** are `manual` with exactly one `oauth_grant_orgs` row — the org already on them
 (the migration's backfill) — so they resolve, and stop resolving, exactly as they did. Rows from before
-org-scoping carry `org_saplinglearn` (0042's column default); every writer names the org.
+org-scoping carry `org_saplinglearn` (the first org, which 0042 copied them into); every writer names the org.
 
 **Standing at the token endpoint** (`GRANT_STANDING`): code exchange and refresh re-read whether the grant's
 person is still a member of ANY org it can reach (none → refused AND revoked, `member_removed`) and whether
@@ -224,6 +224,22 @@ login and callback, `GET /api/instance`) reads the stored value with no change o
 this module (it imports `./secrets`); the MCP endpoint gets the merged Env from `src/index.ts`, as it always got the
 Worker's.
 
+### No tenant in the schema (`0097_no_tenant_defaults`)
+
+Trov is multi-tenant and self-hostable, so nothing in the schema names one tenant. 0042_organizations, written for
+trov.dev's first org, had given 41 tenant tables `org_id … DEFAULT 'org_saplinglearn'` and the four captured tables
+`repo … DEFAULT 'SaplingLearn/sapling'` (an INSERT that forgot either landed in that org or its repository: a real
+bug, #248), and seeded the org itself into every new database. 0097 rebuilt the 41 tables exactly as they were with
+those defaults gone (0042 §3's rebuild: rows, rowids, AUTOINCREMENT counters, indexes and triggers kept; an `org_id`
+that 0042 ADDED with ALTER TABLE still has no `REFERENCES orgs(id)`, as before), and removed the seeded org where it
+was provably untouched — no member, no invite, every counter still 0, no row in any org table but the ten the
+migrations seed — which is a fresh install. On trov.dev that org is a real one and stays. A new self-hosted database
+therefore has no organization until its first owner creates one (`SELF_HOSTING.md`).
+
+`test/schema.no-tenant.test.ts` holds it: after every migration, no column DEFAULT anywhere is an `'org_…'` id or an
+`'owner/repo'` literal (an IANA time zone is the one shape allowed). A test or a seed names its org: the test seed's
+org is still `org_saplinglearn` (named Mossgrove, `scripts/seed/reset.mjs` makes it, test/helpers/tenant.ts `ORG_A`).
+
 ## Writing a statement
 
 - A predicate is written exactly `org_id = ?` / `<alias>.org_id = ?`, bound from `ctx.orgId` — never a literal,
@@ -231,6 +247,9 @@ Worker's.
 - The predicate is in the STATEMENT TEXT, not in a `clauses` array:
   `` `… WHERE t.org_id = ?${clauses.map((c) => ` AND ${c}`).join("")}` ``.
 - Every `INSERT INTO <org-keyed table>` lists `org_id`; an upsert target names it (`ON CONFLICT(org_id, …)`).
+- A captured row (`events`, `pr_summaries`, `issue_summaries`, `repo_events`) also lists `repo`: the delivery's, else
+  the org's primary, else `''` (`captureRepo`, `src/repo/config.ts`). Neither column has a default to fall back on
+  (below), so a writer that forgets one fails with NOT NULL instead of filing the row under someone else.
 - A lookup by a global id is `WHERE id = ? AND org_id = ?` — another org's id reads as not found.
 - FTS: `org_id` is the LAST column; every `MATCH` adds `AND <fts>.org_id = ?` in the `WHERE` that carries the `LIMIT`.
 - ``fanOut(ctx, ids, (ph) => `… WHERE org_id = ? AND id IN (${ph})`, [ctx.orgId])`` — the org goes in `leading`.

@@ -15,8 +15,8 @@
 //   4. looks before it touches anything: does the database exist, the bucket, the Worker, and (for a Worker that
 //      exists) which secrets it has. Anything that exists and this instance's config did not already name is used
 //      only with consent (a question, or --use-existing). Then a summary, confirmed unless --yes;
-//   5. creates the database and the bucket that do not exist, applies the migrations, then, ONLY on a database this
-//      run created, the clean-seed file (scripts/self-host/clean-seed.sql) when the repo has it;
+//   5. creates the database and the bucket that do not exist, and applies the migrations (a new database ends with no
+//      organization: 0097_no_tenant_defaults removes the one an older migration seeds);
 //   6. builds the web app with the instance's build settings, and deploys with COOKIE_SECRET and TROV_KEK made
 //      here. Only on positive evidence the Worker never had them: it did not exist before this run, or its secret
 //      list was read and they are not in it. A TROV_KEK that exists is never replaced, by any flag: a new one makes
@@ -28,7 +28,6 @@
 
 export const SELF_HOST_TOML = "wrangler.self-host.toml";
 export const EXAMPLE_TOML = "wrangler.example.toml";
-export const CLEAN_SEED_SQL = "scripts/self-host/clean-seed.sql";
 export const DEFAULT_SOURCE_REPO = "https://github.com/AndresL230/trov";
 /** The repo dashboard cron's subrequest budget on Workers Free (50 per invocation, minus headroom). */
 export const FREE_PLAN_CRON_BUDGET = "45";
@@ -581,18 +580,9 @@ export async function runSetup(opts, deps) {
     await must("Creating the R2 bucket", ["r2", "bucket", "create", bucket, ...c]);
   }
 
-  // 5. migrations, then the demo rows out of a NEW database
+  // 5. migrations (they leave a new database with no organization in it)
   log("Applying the database migrations…");
   await must("Applying the migrations", ["d1", "migrations", "apply", "DB", "--remote", ...c], { env: { CI: "true" } });
-  if (deps.exists(CLEAN_SEED_SQL)) {
-    if (createdDb) {
-      log("Removing the demo rows the migrations seed (new database only)…");
-      await must("Cleaning the seed rows", ["d1", "execute", "DB", "--remote", "--file", CLEAN_SEED_SQL, ...c], { env: { CI: "true" } });
-    } else {
-      log(`Skipped ${CLEAN_SEED_SQL}: the database existed before this run. On a database nobody has signed in to yet, run it yourself:`);
-      log(`  pnpm exec wrangler d1 execute DB --remote --file ${CLEAN_SEED_SQL} -c ${SELF_HOST_TOML}`);
-    }
-  }
 
   // 6. secrets made here (only those step 3 showed absent), build, deploy. TROV_KEK is never replaced.
   const secrets = {};

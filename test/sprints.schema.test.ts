@@ -29,8 +29,8 @@ async function seedLegacyRow(title: string, status: string, targetDate = "2026-0
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, description, target_date, status, github_ref, created_at, created_by, updated_at, phase)
-     VALUES (?, 'legacy description', ?, ?, NULL, ?, 'admin', NULL, 'Now')`,
+    `INSERT INTO sprints (org_id, title, description, target_date, status, github_ref, created_at, created_by, updated_at, phase)
+     VALUES ('org_saplinglearn', ?, 'legacy description', ?, ?, NULL, ?, 'admin', NULL, 'Now')`,
     title,
     targetDate,
     status,
@@ -176,23 +176,23 @@ describe("0025: sprint_resources", () => {
     const id = await seedLegacyRow("With resources", "in_progress");
     await run(
       env.DB,
-      `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (?, 'https://figma.com/file/x', 'figma', 'X', 'FIGMA · DESIGN')`,
+      `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', ?, 'https://figma.com/file/x', 'figma', 'X', 'FIGMA · DESIGN')`,
       id
     );
     const rows = await all<{ sprint_id: number; kind: string; label: string }>(env.DB, `SELECT * FROM sprint_resources`);
     expect(rows).toEqual([expect.objectContaining({ sprint_id: id, kind: "figma", label: "X" })]);
 
     await expect(
-      run(env.DB, `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (?, 'u', 'notion', 'l', 'm')`, id)
+      run(env.DB, `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', ?, 'u', 'notion', 'l', 'm')`, id)
     ).rejects.toThrow();
     await expect(
-      run(env.DB, `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (999999, 'u', 'plain', 'l', 'm')`)
+      run(env.DB, `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', 999999, 'u', 'plain', 'l', 'm')`)
     ).rejects.toThrow();
   });
 
   it("the harness truncation clears sprints and sprint_resources (FK-safe order)", async () => {
     const id = await seedLegacyRow("Truncated", "upcoming");
-    await run(env.DB, `INSERT INTO sprint_resources (sprint_id, url, kind, label, meta) VALUES (?, 'u', 'plain', 'l', 'm')`, id);
+    await run(env.DB, `INSERT INTO sprint_resources (org_id, sprint_id, url, kind, label, meta) VALUES ('org_saplinglearn', ?, 'u', 'plain', 'l', 'm')`, id);
     await upsertProgress(systemCtx(), id, 1, 1, "event");
 
     const { RESET_STATEMENTS } = await import("../scripts/seed/reset.mjs");

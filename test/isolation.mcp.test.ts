@@ -562,12 +562,12 @@ describe("membership lifecycle over a bearer", () => {
 
   it("a token row written before tokens were org-scoped (no org_id given) is Mossgrove's, and works as it always did", async () => {
     const legacy = "canopy_mcp_minted-before-multitenancy-0123456789";
-    await env.DB.prepare(`INSERT INTO mcp_tokens (person, token_hash, created_at) VALUES ('melina', ?, '2026-09-01T00:00:00.000Z')`).bind(await sha256Hex(legacy)).run();
+    await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_saplinglearn', 'melina', ?, '2026-09-01T00:00:00.000Z')`).bind(await sha256Hex(legacy)).run();
     expect(await resolveBearerTenant(e, bearerReq(legacy))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "melina", role: "member", via: "bearer" } });
     expect((await mcpStatus(legacy))[0]).toBe(200);
     // The same for a pre-multitenancy OAuth grant: the column default is its org.
     const c = await registerClient(platformCtx(), { client_name: "Old client", redirect_uris: [REDIRECT] }, Date.now());
-    const g = await env.DB.prepare(`INSERT INTO oauth_grants (person, client_id, client_name, created_at) VALUES ('melina', ?, 'Old client', '2026-09-01T00:00:00.000Z')`).bind(c.client_id).run();
+    const g = await env.DB.prepare(`INSERT INTO oauth_grants (org_id, person, client_id, client_name, created_at) VALUES ('org_saplinglearn', 'melina', ?, 'Old client', '2026-09-01T00:00:00.000Z')`).bind(c.client_id).run();
     // …and 0051's backfill (its own statement, run again here over a row written the old way) gives that
     // grant exactly ONE organization: the one already on it. Nothing wider.
     await env.DB.prepare(MIGRATION_0051_BACKFILL).run();

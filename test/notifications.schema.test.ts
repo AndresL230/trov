@@ -34,15 +34,15 @@ describe("migration 0021 — notification tables", () => {
   });
 
   it("rejects an off-vocabulary cadence on prefs and policy, and an unknown outbox status", async () => {
-    await expect(run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u', 'my_work', 'immediate', 'now')`)).rejects.toThrow();
-    await expect(run(env.DB, `INSERT INTO notification_policy (kind, default_cadence, enabled, updated_at, updated_by) VALUES ('k', 'hourly', 1, 'now', 'x')`)).rejects.toThrow();
+    await expect(run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u', 'my_work', 'immediate', 'now')`)).rejects.toThrow();
+    await expect(run(env.DB, `INSERT INTO notification_policy (org_id, kind, default_cadence, enabled, updated_at, updated_by) VALUES ('org_saplinglearn', 'k', 'hourly', 1, 'now', 'x')`)).rejects.toThrow();
     await expect(
-      run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('u:daily:2026-09-11', 'u', 'daily', '2026-09-11', '[]', 'queued', 'now')`)
+      run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', 'u:daily:2026-09-11', 'u', 'daily', '2026-09-11', '[]', 'queued', 'now')`)
     ).rejects.toThrow();
   });
 
   it("enforces one outbox row per idempotency key", async () => {
-    const ins = `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('u:daily:2026-09-11', 'u', 'daily', '2026-09-11', '[]', 'pending', 'now')`;
+    const ins = `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', 'u:daily:2026-09-11', 'u', 'daily', '2026-09-11', '[]', 'pending', 'now')`;
     await run(env.DB, ins);
     await expect(run(env.DB, ins)).rejects.toThrow();
   });

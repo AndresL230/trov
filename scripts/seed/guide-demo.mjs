@@ -9,7 +9,7 @@
 // How: the same statements as the dev seed (`buildSeedStatements`), built from the fixtures after a
 // string rewrite (`DEMO_REWRITES`), with the reset's people, identities, memberships, login map and
 // superadmin replaced by `DEMO_PEOPLE` before any content row is written. The organization keeps its
-// internal id (`org_saplinglearn` is every tenant table's transitional DEFAULT, and no screen shows it);
+// internal id (`org_saplinglearn`, the one every fixture names, and no screen shows it);
 // its name and slug are the demo's. No avatar is stored, so every picture is the person's initials.
 import { RESET_STATEMENTS } from "./reset.mjs";
 import { buildSeedStatements } from "./build.mjs";

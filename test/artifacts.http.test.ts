@@ -45,7 +45,7 @@ function multipart(fields: Record<string, string>, file?: { bytes: Uint8Array; n
 
 async function seedTicket(title = "Fix login"): Promise<number> {
   const now = nowIso();
-  const r = await run(env.DB, `INSERT INTO tickets (title, requester, status, created_at, updated_at) VALUES (?, 'melina', 'in_progress', ?, ?)`, title, now, now);
+  const r = await run(env.DB, `INSERT INTO tickets (org_id, title, requester, status, created_at, updated_at) VALUES ('org_saplinglearn', ?, 'melina', 'in_progress', ?, ?)`, title, now, now);
   return r.meta.last_row_id as number;
 }
 

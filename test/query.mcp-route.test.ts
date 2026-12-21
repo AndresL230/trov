@@ -81,7 +81,7 @@ describe("registered MCP query tool + live GET /search route", () => {
   it("/search honors the types csv filter", async () => {
     await propose_doc_update(systemCtx(), { slug: "owl-doc", section: "reference", title: "Owl Doc", body: "owl content", change_summary: "s", confidence: "high" }, AUTHOR);
     await promote_doc(systemCtx(), "owl-doc", 1, AUTHOR);
-    await env.DB.prepare(`INSERT INTO feed (author, summary, body, artifacts, created_at) VALUES (?, 'owl feed', 'owl content', NULL, ?)`)
+    await env.DB.prepare(`INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES ('org_saplinglearn', ?, 'owl feed', 'owl content', NULL, ?)`)
       .bind(AUTHOR, "2026-01-01T00:00:00Z").run();
 
     const docsOnly = await searchRoute("q=owl&types=doc");

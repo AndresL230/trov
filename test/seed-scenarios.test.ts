@@ -92,11 +92,14 @@ describe("the team scenario", () => {
 
 describe("a freshly migrated D1 (what `npm run seed` meets in a new worktree, #189)", () => {
   it("loads every scenario WITHOUT --reset, and again on top", async () => {
-    // A fresh D1 holds Mossgrove alone (0042_organizations) and nobody in it: no Acme (`org_b` is the canonical
-    // reset's) and no memberships. Make the test D1 that.
+    // A fresh D1 holds no organization (0097_no_tenant_defaults removes the untouched one 0042 seeds) and nobody in
+    // one: no Mossgrove, no Acme (`org_b` is the canonical reset's), no memberships. Make the test D1 that.
     const tables = orgTablesInOrder((await db.query(ORG_TABLES_SQL))[0]);
-    await db.apply("fresh", [...orgWipeStatements("org_b", tables), `DELETE FROM orgs WHERE id = 'org_b'`, `DELETE FROM memberships`]);
-    expect(await count(`SELECT COUNT(*) AS n FROM orgs`)).toBe(1);
+    await db.apply("fresh", [
+      ...orgWipeStatements("org_b", tables), ...orgWipeStatements("org_saplinglearn", tables),
+      `DELETE FROM orgs WHERE id IN ('org_b', 'org_saplinglearn')`, `DELETE FROM memberships`,
+    ]);
+    expect(await count(`SELECT COUNT(*) AS n FROM orgs`)).toBe(0);
 
     await loadScenarios(db, scenarioNames(), { now: NOW });
     const members = async () => Object.fromEntries((await rows<{ org_id: string; n: number }>(`SELECT org_id, COUNT(*) AS n FROM memberships GROUP BY org_id`)).map((r) => [r.org_id, r.n]));

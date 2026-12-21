@@ -77,7 +77,7 @@ export async function handleGithubWebhook(request: Request, env: Env, opts: Deli
   return captureDelivery(ctx, env, {
     repo: row.repo_full_name,
     // The org's GitHub credential (./github-app/credential.ts): its App installation's token, else its
-    // stored token, else — SaplingLearn only — the Worker's. Resolved only when a follow-up read needs it.
+    // stored token. Resolved only when a follow-up read needs it.
     githubToken: async () => {
       const gh = await resolveGithubCredential(ctx, env, { repo: row.repo_full_name, fetchImpl: opts?.fetchImpl }).catch(() => null);
       if (gh) await gh.markUsed();

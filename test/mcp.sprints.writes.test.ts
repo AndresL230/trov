@@ -230,7 +230,7 @@ describe("delete_sprint", () => {
     await seedPerson("anya");
     const seeded = await seedSprint("Doomed");
     ok(await callTool("anya", "add_sprint_resource", { id: seeded.id, raw: "#214" }));
-    await env.DB.prepare(`INSERT INTO sprint_progress (sprint_id, closed, total, source, computed_at) VALUES (?, 1, 2, 'event', '2026-09-01T00:00:00.000Z')`).bind(seeded.id).run();
+    await env.DB.prepare(`INSERT INTO sprint_progress (org_id, sprint_id, closed, total, source, computed_at) VALUES ('org_saplinglearn', ?, 1, 2, 'event', '2026-09-01T00:00:00.000Z')`).bind(seeded.id).run();
     const t1 = await create_ticket(systemCtx(), TicketCreate.parse({ title: "one", sprint_id: seeded.id }), "anya");
     const t2 = await create_ticket(systemCtx(), TicketCreate.parse({ title: "two", sprint_id: seeded.id }), "anya");
 

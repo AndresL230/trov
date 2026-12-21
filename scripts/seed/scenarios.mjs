@@ -167,7 +167,7 @@ function teamSetupStatements() {
 export function teamBaseStatements(now = new Date(), { reset = false } = {}) {
   const fx = DEV_FIXTURES;
   // Acme's demo rows (its owner, its usage, the admin trail) are the reset's business: Acme (`org_b`) exists only
-  // after the reset — a freshly migrated D1 has Mossgrove alone, and its usage rows would trip the foreign key
+  // after the reset — a freshly migrated D1 has no org at all, so its usage rows would trip the foreign key
   // (#189) — and on a rerun without --reset the trail would pile up.
   const platform = platformDevStatements(now, { acme: reset });
   return [

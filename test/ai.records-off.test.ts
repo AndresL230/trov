@@ -31,11 +31,11 @@ async function seed(): Promise<{ trov: number; rated: number }> {
   await run(env.DB, `UPDATE feed SET importance = 'breaking' WHERE id = ?`, rated);
   // A merged pull request of theirs that Sift rated breaking — what the daily's "Also" lists (Q43: their own PRs).
   const at = new Date(Date.now() - 10 * 60_000).toISOString();
-  await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-    VALUES (?, 'gh:pr:4711:merged', 'pr_merged', 4711, ?, ?, 'webhook', ?, ?, 'github-webhook')`,
+  await run(env.DB, `INSERT INTO events (repo, org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+    VALUES ('', ?, 'gh:pr:4711:merged', 'pr_merged', 4711, ?, ?, 'webhook', ?, ?, 'github-webhook')`,
   ORG_A, ME, JSON.stringify({ pr: { number: 4711, title: "Fix deploys", html_url: "https://github.com/AndresL230/trov/pull/4711", base: { ref: "main" } } }), at, at);
-  await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what, why, impact, importance)
-    VALUES (?, 'gh:pr:4711:merged', 4711, 'claude-haiku-5-5', ?, 'Deploys fixed', 'what', 'why', 'impact', 'breaking')`, ORG_A, at);
+  await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at, title, what, why, impact, importance)
+    VALUES ('', ?, 'gh:pr:4711:merged', 4711, 'claude-haiku-5-5', ?, 'Deploys fixed', 'what', 'why', 'impact', 'breaking')`, ORG_A, at);
   return { trov, rated };
 }
 

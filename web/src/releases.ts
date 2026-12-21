@@ -126,6 +126,7 @@ export const RELEASES: Release[] = [
       "Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.",
       "After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.",
       "Merging applies `0096_instance_keys`: one new, empty table. trov.dev never reads or writes it (it is for self-hosted instances only).",
+      "Merging applies `0097_no_tenant_defaults`: 41 tables rebuilt with the same rows, minus a default naming one org. It removes the org older migrations seed only where nobody ever used it; trov.dev keeps its own.",
     ],
     patches: {
       added: [
@@ -143,10 +144,11 @@ export const RELEASES: Release[] = [
       ],
       fixed: [
         "Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard (#248)",
+        "Self-hosting: a new instance starts with no organization in it, instead of a demo one that had to be removed by hand (#263)",
       ],
       removed: [],
     },
-    prs: [245, 246, 247, 248, 249, 250, 254],
+    prs: [245, 246, 247, 248, 249, 250, 254, 263],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {

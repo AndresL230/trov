@@ -39,8 +39,8 @@ const ISSUE_STUB: IssueSummary = { title: "Humanized issue title", summary: "Wha
 async function seedEvent(semanticKey: string, prNumber: number): Promise<void> {
   await run(
     env.DB,
-    `INSERT INTO events (semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-     VALUES (?, 'pr_merged', ?, 'someone', '{}', 'webhook', NULL, ?, 'github-webhook')`,
+    `INSERT INTO events (org_id, repo, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+     VALUES ('org_saplinglearn', '', ?, 'pr_merged', ?, 'someone', '{}', 'webhook', NULL, ?, 'github-webhook')`,
     semanticKey,
     prNumber,
     nowIso()

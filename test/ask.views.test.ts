@@ -51,9 +51,9 @@ describe("the single item card's words (#178): `extra.excerpt` and a person's op
     const T0 = "2026-10-10T00:00:00Z";
     const n = await create_ticket(ctx, { title: "With a body", body: "## Steps\n\nThe build fails at `tsc`.\nTwo errors.\n\nMore below.", category: "bug", priority: "normal", assignees: [ME] }, "AnyaL512");
     const bare = await create_ticket(ctx, { title: "No body", body: "", category: "bug", priority: "normal", assignees: [ME] }, "AnyaL512");
-    await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-      VALUES (?, 'gh:pr:901:merged', 'pr_merged', 901, 'AnyaL512', '{}', 'webhook', ?, ?, 'github-webhook')`, ORG_A, T0, T0);
-    await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what) VALUES (?, 'gh:pr:901:merged', 901, 'm', ?, 'A PR', 'Sorts the queue by need.')`, ORG_A, T0);
+    await run(env.DB, `INSERT INTO events (repo, org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+      VALUES ('', ?, 'gh:pr:901:merged', 'pr_merged', 901, 'AnyaL512', '{}', 'webhook', ?, ?, 'github-webhook')`, ORG_A, T0, T0);
+    await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at, title, what) VALUES ('', ?, 'gh:pr:901:merged', 901, 'm', ?, 'A PR', 'Sorts the queue by need.')`, ORG_A, T0);
     await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, status, created_at, created_by) VALUES (?, 'One table', 'Tokens were everywhere.', NULL, 'draft', ?, 'AnyaL512')`, ORG_A, T0);
     const adr = await first<{ id: number }>(env.DB, `SELECT id FROM adrs WHERE org_id = ? AND title = 'One table'`, ORG_A);
     await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, summary, description, created_at, created_by) VALUES (9901, ?, 'S', '2026-10-30', 'in_progress', '', 'From the description.', ?, 'AnyaL512')`, ORG_A, T0);

@@ -28,7 +28,7 @@ async function seedSprint(title: string): Promise<number> {
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, '2026-09-01', 'upcoming', ?, 'anya', ?)`,
+    `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES ('org_saplinglearn', ?, '2026-09-01', 'upcoming', ?, 'anya', ?)`,
     title, now, now
   );
   return res.meta.last_row_id as number;

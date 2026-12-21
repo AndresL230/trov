@@ -134,8 +134,8 @@ describe("the reading list — scope", () => {
 
   it("settled content only: no unpromoted doc, no draft decision, no draft artifact", async () => {
     await insertDoc("zephyr-unpromoted", "Zephyr ledger checksum draft", ZEPHYR_TEXT, { version: 0 });
-    await run(env.DB, `INSERT INTO adrs (title, context, decision, rationale, status, confidence, created_at, created_by)
-                       VALUES ('Zephyr ledger checksum', ?, 'Keep segment order', 'checksum', 'draft', 'high', '2026-10-01T00:00:00Z', 'AnyaL512')`, ZEPHYR_TEXT);
+    await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, rationale, status, confidence, created_at, created_by)
+                       VALUES ('org_saplinglearn', 'Zephyr ledger checksum', ?, 'Keep segment order', 'checksum', 'draft', 'high', '2026-10-01T00:00:00Z', 'AnyaL512')`, ZEPHYR_TEXT);
     const draft = await createPage(systemCtx(), { title: "Zephyr ledger checksum sketch", kind: "markdown", content: ZEPHYR_TEXT, area: "data" }, "AnyaL512");
     await insertDoc("zephyr-live", "Zephyr ledger", ZEPHYR_TEXT);
     const r = (await (await claim(await sendZephyr())).json()) as HandoffClaimResult;
