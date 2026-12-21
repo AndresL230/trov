@@ -37,8 +37,9 @@ export interface Env {
   // THIS INSTANCE (src/instance.ts; docs/architecture/env.md › This instance). All VARS, all optional: absent, each is
   // trov.dev's own value, so the hosted service is unchanged.
   TROV_SELF_HOSTED?: string;  // "true" → a self-hosted copy: every org's plan reads as Enterprise (src/plans/state.ts `planOf`) and a person may create any number of orgs; anything else → the hosted plans
-  TROV_ADMINS?: string;       // comma-separated GitHub logins and/or verified emails made superadmins at sign-in (src/auth/admins.ts); never removes one. Absent → no change
-  TROV_SIGNUP_ALLOW?: string; // comma-separated `@domain.com` and/or `github-org:<org>`: who may create a NEW account (src/auth/signup.ts). Existing people and invitees always may. Absent → open sign-up
+  TROV_ADMINS?: string;       // comma-separated `github:<numeric id>`, `google:<sub>` and/or verified emails made superadmins at sign-in (src/auth/admins.ts); a bare login is ignored and logged; never removes one. Absent → no change
+  TROV_SIGNUP_ALLOW?: string; // comma-separated `@domain.com` and/or `github-org:<org>`: who may create a NEW account (src/auth/signup.ts). Existing people always may, and so do recent invitees. Absent → open sign-up
+  TROV_INVITE_MAX_AGE_DAYS?: string; // with TROV_SIGNUP_ALLOW set: how many days an invitation lets a new person past it (src/auth/signup.ts). Absent or bad → 14; "0" → invitations never do. Nothing else reads it
   LEGAL_ENTITY?: string;      // who runs the instance (footers, GET /api/instance). Absent → "TrovLabs, Inc.", or nobody on a self-hosted instance
   TROV_SOURCE_REPO?: string;  // the repository this instance is built from (AGPL-3.0 §13): the MCP server names it, and /source falls back to it. Absent → https://github.com/AndresL230/trov
   TROV_CRON_SUBREQUEST_BUDGET?: string; // the repo cron's subrequests per invocation (src/repo/dispatch.ts `cronSubrequestBudget`). Absent or not a whole number from 10 up → 900 (Workers Paid). Workers Free: 45

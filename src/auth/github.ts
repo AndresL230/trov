@@ -58,16 +58,19 @@ export async function exchangeCode(opts: {
   return data.access_token ?? null;
 }
 
-/** The authenticated user's login + name + avatar_url, and `id` — the account's immutable numeric id (as a
- *  string), which outlives a rename of the login (0042_organizations); null on failure. */
-export async function getUser(token: string, fetchImpl: typeof fetch = fetch): Promise<{ id: string | null; login: string; name: string | null; avatar_url: string | null } | null> {
+/** The authenticated user's login + name + avatar_url, `id` — the account's immutable numeric id (as a
+ *  string), which outlives a rename of the login (0042_organizations) — and `created_at`, when the ACCOUNT was
+ *  created (a GitHub-login invitation counts for sign-up only on an older account, src/auth/signup.ts); null on
+ *  failure. */
+export async function getUser(token: string, fetchImpl: typeof fetch = fetch): Promise<{ id: string | null; login: string; name: string | null; avatar_url: string | null; created_at: string | null } | null> {
   const res = await fetchImpl("https://api.github.com/user", {
     headers: { authorization: `Bearer ${token}`, accept: GH_API, "user-agent": USER_AGENT },
   });
   if (!res.ok) return null;
-  const data = (await res.json()) as { id?: number | string; login?: string; name?: string | null; avatar_url?: string | null };
+  const data = (await res.json()) as { id?: number | string; login?: string; name?: string | null; avatar_url?: string | null; created_at?: unknown };
   const id = typeof data.id === "number" || typeof data.id === "string" ? String(data.id) : null;
-  return data.login ? { id, login: data.login, name: data.name ?? null, avatar_url: data.avatar_url ?? null } : null;
+  const created_at = typeof data.created_at === "string" ? data.created_at : null;
+  return data.login ? { id, login: data.login, name: data.name ?? null, avatar_url: data.avatar_url ?? null, created_at } : null;
 }
 
 /**
