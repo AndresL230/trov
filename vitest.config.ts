@@ -8,15 +8,24 @@ import { generateKeyPairSync } from "node:crypto";
 // private half as GitHub issues it (PKCS#1 PEM) and as PKCS#8, the public half as a JWK to verify with.
 const testAppKey = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
-// Which test files need the database (docs/architecture/testing.md › Two projects). A file needs it when it, or a file it
-// imports by a relative path (followed through test/helpers, scripts/ and so on, never node_modules), names
-// `cloudflare:test` or `cloudflare:workers`: nothing else reaches env, D1 or SELF (src/ imports neither). Those run in
-// the `d1` project, whose setup file migrates the database and loads the Worker. The rest (the SPA's render tests, pure
-// shared/ and src/ logic) run in `pure`, the SAME pool and runtime with no setup file: importing `cloudflare:test`
-// evaluates the whole Worker (wrangler.toml `main`) through the module runner, about 5 s a file before a migration runs.
-// A file put in `pure` by mistake fails loudly (no tables); one put in `d1` by mistake only runs slower.
+// How each test file runs (docs/architecture/testing.md › Projects). Two questions, answered from the source text:
+//
+// - Does it need the database? Yes when it, or a file it imports by a relative path (followed through test/helpers,
+//   scripts/ and so on, never node_modules), names `cloudflare:test` or `cloudflare:workers`: nothing else reaches
+//   env, D1 or SELF (src/ imports neither). Those get the setup file, which migrates DB and loads the Worker; the rest
+//   (the SPA's render tests, pure shared/ and src/ logic) run in the SAME pool and runtime without it. Importing
+//   `cloudflare:test` evaluates the whole Worker (wrangler.toml `main`) through the module runner, about 5 s a file.
+// - Can it share a runtime with the files before it? Not when it registers module mocks (`vi.mock`, `vi.doMock`,
+//   `vi.resetModules`: Vitest keeps a mock registered for the rest of a shared worker), and not when it uses MT_DB
+//   (the second database, which nothing empties between files). Every other file runs with `isolate: false`: one
+//   Miniflare and one loaded Worker for all the files a Vitest worker is given, instead of one per file. DB is
+//   still new for every file (the setup file drops everything and migrates again) and its data tables are emptied
+//   and re-seeded before every test.
+//
+// A file put in a database-less project by mistake fails loudly (no tables); one isolated by mistake only runs slower.
 const root = import.meta.dirname;
 const USES_POOL = /["']cloudflare:(?:test|workers)["']/;
+const NEEDS_ISOLATION = /\bvi\.(?:mock|doMock|unmock|doUnmock|resetModules)\(|\bMT_DB\b/;
 const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
 const usesPoolMemo = new Map<string, boolean>();
 function usesPool(file: string): boolean {
@@ -36,8 +45,13 @@ function usesPool(file: string): boolean {
   usesPoolMemo.set(file, result);
   return result;
 }
-const testFiles = fs.readdirSync(path.join(root, "test")).filter((f) => f.endsWith(".test.ts")).map((f) => `test/${f}`);
-const pureFiles = testFiles.filter((f) => !usesPool(path.join(root, f)));
+const testFiles = fs.readdirSync(path.join(root, "test")).filter((f) => f.endsWith(".test.ts")).sort().map((f) => `test/${f}`);
+const isolated = (f: string) => NEEDS_ISOLATION.test(fs.readFileSync(path.join(root, f), "utf8"));
+const group = (db: boolean, iso: boolean) => {
+  const files = testFiles.filter((f) => usesPool(path.join(root, f)) === db && isolated(f) === iso);
+  return files.length ? files : ["test/__none__.test.ts"]; // an empty include would mean "every file"
+};
+const SETUP = ["./test/apply-migrations.ts"];
 
 export default defineConfig({
   resolve: {
@@ -149,11 +163,13 @@ export default defineConfig({
     })),
   ],
   test: {
-    // Two projects in the one pool (docs/architecture/testing.md): `d1` (the setup file migrates the database and loads
-    // the Worker) and `pure` (no setup file). `--shard` spreads the files of both.
+    // Four projects in the one pool, one runtime (docs/architecture/testing.md › Projects). `--shard` spreads the
+    // files of all four; `--project d1` and so on runs one.
     projects: [
-      { extends: true, test: { name: "d1", include: ["test/**/*.test.ts"], exclude: pureFiles, setupFiles: ["./test/apply-migrations.ts"] } },
-      { extends: true, test: { name: "pure", include: pureFiles.length ? pureFiles : ["test/__none__"] } },
+      { extends: true, test: { name: "d1", include: group(true, false), isolate: false, setupFiles: SETUP } },
+      { extends: true, test: { name: "d1-isolated", include: group(true, true), setupFiles: SETUP } },
+      { extends: true, test: { name: "pure", include: group(false, false), isolate: false } },
+      { extends: true, test: { name: "pure-isolated", include: group(false, true) } },
     ],
     // Only this checkout's suite: a git worktree parked under .claude/worktrees
     // carries its own copy of test/ and must not be discovered from here (nor a repo
