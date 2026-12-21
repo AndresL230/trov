@@ -810,9 +810,14 @@ one-shot `pendingFlash`. All of it is off under `prefers-reduced-motion`.
 
 ### The badges — one read at boot (`GET /badges`, `src/tools/badges.ts`)
 
-The sidebar's counts (Review — its queue and Unplaced together —, Tickets, Relay, Prompts, and the admin's unmatched logins on the
-switcher) come from ONE `GET /api/o/<slug>/badges`: seven `COUNT(*)`s in one D1 batch, each its list's own
-WHERE clause, and `test/badges.routes.test.ts` holds every count to the length of the list it stands for.
+The sidebar's counts (Review — every verdict that waits: doc changes, drafted decisions, prompts staged for publishing,
+the artifacts the viewer may ratify, and Unplaced —, Tickets, Relay, Prompts, and the admin's unmatched logins on the
+switcher) come from ONE `GET /api/o/<slug>/badges`: ten `COUNT(*)`s in one D1 batch, each its list's own
+WHERE clause, and `test/badges.routes.test.ts` holds every count to the length of the list it stands for. `prompts`
+and `artifacts` are `GET /proposals/requests`' two lists (`src/tools/review-requests.ts`): a staged prompt is the same
+for every member (anyone may publish); an artifact is counted only for a person who can read it, so nobody sees a
+count they cannot clear (`render.ts` `triageCounts` adds both to Review; `requestCounts` picks the newest known). The
+Prompts row's own count is agent A's to drop (the sidebar); the `prompts` key stays because Review counts it.
 `enterOrg` no longer reads the lists only to count them (a proposal alone carried both bodies); a screen
 that shows a list loads it (the Feed's "Waiting on review" box loads Review's two reads, a prompt's tag
 picker the library). A list that lands writes its count into `state.badges` (`listed()` in `main.ts`), so a
@@ -892,6 +897,20 @@ uses the same acts) the row is `gone` at once too. Check it with `getAnimations(
 transitions, 180ms each, 130ms delay), by sampling the row's height per frame, and by clicking
 several verdicts 90ms apart. Tests: `test/render.review.test.ts` (the keyed list, the verdict
 markup, the CSS and its reduced-motion rule, `REVIEW_EXIT_MS` against `--fx-fast`).
+
+**Review, the one place for every verdict** (the wireframe pass, 2026-12-21; research C1 item 2). The queue is grouped
+by kind under small sentence-case heads with their counts — Doc changes, Decisions, Prompts, Artifacts
+(`REVIEW_SECTIONS`, `reviewSectionHead`) — each kind newest first. A head is a keyed row of the list
+(`rvs:<kind>`) and leaves by the same exit as the last card under it (`data-verdict="cleared"`). Prompts staged for
+publishing and artifacts waiting to be ratified are rows (`triage-map.ts` `promptReviewItem` / `artifactReviewItem`,
+ids `prompt:<slug>@<v>` / `art:<slug>@<v>`) with the same facts as the others (kind, where it goes, who, age); their
+pane (`reviewRequestPane`) shows what waits and ONE button, Open prompt / Open artifact (`reviewOpenRequest`), to the
+page where the verdict already is — publish and ratify are never duplicated here, and stay cookie routes. A selected
+doc change or decision is drawn in the page pane's frame (`.cnpy-rvp.cnpy-rvd`): the title with its flags (Low
+confidence, stale base, Trov's risk, Ask's flags), the byline, the diff or record, and the verdict (Reject, Promote or
+Ratify, with one sentence) in `.cnpy-rvp-foot`, pinned to the pane's bottom while the diff scrolls — the footer the
+group page already had. The All / Imports / Written by agents filter is kept: grouping by kind does not replace it
+(imports and agents cut across kinds).
 
 **Review's page** is named once, by the app header (as every screen is: `org-ui.ts` rule 1); the
 list pane starts with one line (`REVIEW_INTRO`) and the filter. All / Imports / Written by agents is a
