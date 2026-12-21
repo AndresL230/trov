@@ -163,6 +163,10 @@ async function kekFor(env: KekEnv, fingerprint: string): Promise<Kek> {
   throw new SecretsUnavailableError("no configured key matches the one that wrapped this org's data key");
 }
 
+/** The current TROV_KEK's fingerprint, or null without a usable one. Not a secret (a truncated hash); what tells a row
+ *  sealed under TROV_KEK_PREVIOUS from one sealed under the current key. Never throws. */
+export const currentKekFingerprint = (env: KekEnv): Promise<string | null> => currentKek(env).then((k) => k.fingerprint, () => null);
+
 /** Is the platform key usable? What the Integrations page shows a banner for. Never throws. */
 export const secretsAvailable = (env: KekEnv): Promise<boolean> => currentKek(env).then(() => true, () => false);
 
@@ -595,8 +599,9 @@ export async function sealInstanceKey(env: KekEnv, name: string, value: string):
   return { ...sealed, wrapped_key: b64(wrapped), wrap_iv: b64(wrapIv), kek_fingerprint: fingerprint };
 }
 
-/** Open the row `name`. The ONLY decrypt path for an instance key; its one caller is the resolver
- *  (src/data/instance-keys.ts `withInstanceKeys`). Throws `SecretsUnavailableError` / `SecretDecryptError`, value-free. */
+/** Open the row `name`. The ONLY decrypt path for an instance key; its callers are the resolver and the re-encrypt
+ *  after a KEK rotation (src/data/instance-keys.ts `withInstanceKeys`, `rewrapInstanceKeys`), both of which keep the
+ *  value inside the Worker. Throws `SecretsUnavailableError` / `SecretDecryptError`, value-free. */
 export async function openInstanceKey(env: KekEnv, name: string, row: InstanceSealed): Promise<string> {
   const { key } = await kekFor(env, row.kek_fingerprint);
   let dek: CryptoKey;

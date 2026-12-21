@@ -12,20 +12,23 @@
 import type { Env } from "./env";
 import { firstRunGuide, needsFirstRun, type FirstRunGuide, type FirstRunInput } from "@shared/first-run-core";
 import { esc, forInstance, head, shell } from "./auth/oauth-pages";
-import { legalEntity, missingSecrets, publicOrigin, selfHosted, signInProviders, sourceRepo } from "./instance";
+import { configuredOrigin, legalEntity, missingSecrets, publicOrigin, selfHosted, signInProviders, sourceRepo } from "./instance";
 
 /** The paths the provider sign-in starts at (src/auth/routes.ts): with no provider, they answer this page. */
 export const SIGN_IN_PATHS: readonly string[] = ["/auth/login", "/auth/google/login"];
 
-/** What is missing on this instance, or null when nothing is (or it is not self-hosted). */
-export function firstRunState(env: Env, requestUrl: string): FirstRunInput | null {
+/** What is missing on this instance, or null when nothing is (or it is not self-hosted). `keysUnread`: the keys saved
+ *  in Platform › Instance could not be read for this request (src/data/instance-keys.ts `instanceKeysUnread`), so a
+ *  provider that may be saved there is not reported missing: everyone keeps the sign-in screen, and sign-in goes on
+ *  with whatever the Worker itself sets, rather than the whole instance turning into the setup page while D1 hiccups. */
+export function firstRunState(env: Env, requestUrl: string, o: { keysUnread?: boolean } = {}): FirstRunInput | null {
   if (!selfHosted(env)) return null;
   const sign = signInProviders(env);
   const { required, recommended } = missingSecrets(env);
   const input: FirstRunInput = {
     origin: publicOrigin(env, new URL(requestUrl).origin),
     sourceRepo: sourceRepo(env),
-    noSignIn: !sign.github && !sign.google,
+    noSignIn: !sign.github && !sign.google && !o.keysUnread,
     required, recommended,
   };
   return needsFirstRun(input) ? input : null;
@@ -55,8 +58,21 @@ export function logMissingKek(env: Env): void {
   console.error("trov: TROV_KEK is not set. Connecting a repository with a token or adding a hosting provider fails until it is. See SELF_HOSTING.md, First run.");
 }
 
+/** A self-hosted instance answering on its `*.workers.dev` name with no PUBLIC_ORIGIN: links, OAuth callbacks and mail
+ *  follow whichever host each request came in on. Platform › Instance shows the same advice (`workersDevOrigin`). */
+export const workersDevOrigin = (env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">, url: URL): boolean =>
+  selfHosted(env) && !configuredOrigin(env) && url.hostname.toLowerCase().endsWith(".workers.dev");
+
+/** Logged once per isolate (`workersDevOrigin`): the operator should set PUBLIC_ORIGIN. Self-hosted only. */
+let workersDevLogged = false;
+export function logWorkersDevOrigin(env: Env, url: URL): void {
+  if (workersDevLogged || !workersDevOrigin(env, url)) return;
+  workersDevLogged = true;
+  console.warn("trov: PUBLIC_ORIGIN is not set and this request came in on a workers.dev address, so links and sign-in callbacks follow the host of each request. Set PUBLIC_ORIGIN to the instance's address. See SELF_HOSTING.md, Your address.");
+}
+
 /** For tests: forget what was logged. */
-export function resetFirstRunLog(): void { logged = ""; kekLogged = false; }
+export function resetFirstRunLog(): void { logged = ""; kekLogged = false; workersDevLogged = false; }
 
 const CSS = `<style>
 .fr h2{margin:22px 0 8px;font-size:14px;font-weight:600}

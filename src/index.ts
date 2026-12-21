@@ -25,8 +25,8 @@ import { orgPath, orgSlugOfPath, orgSlugProblem } from "@shared/orgs";
 import { APP_SHELL_PATH, assetPage, canonicalRedirect, carriesSession, noindex, notFound, sitePublic } from "./site";
 import { withErrorHint } from "./error-hints";
 import { instanceOrigin, selfHosted } from "./instance";
-import { withInstanceKeys } from "./data/instance-keys";
-import { SIGN_IN_PATHS, firstRunResponse, firstRunState, logFirstRun, logMissingKek } from "./first-run";
+import { instanceKeysUnread, withInstanceKeys } from "./data/instance-keys";
+import { SIGN_IN_PATHS, firstRunResponse, firstRunState, logFirstRun, logMissingKek, logWorkersDevOrigin } from "./first-run";
 import { SOURCE_PATH } from "@shared/legal-core";
 
 /** The app shell (web/app.html, asked for at its clean path `/app`) from the assets binding — never the
@@ -158,11 +158,14 @@ export default {
     const env = await withInstanceKeys(workerEnv);
     // A self-hosted instance that is not set up yet (src/first-run.ts): the setup page in place of a bare 500 or a
     // sign-in with no way in. Never on trov.dev (`firstRunState` is null unless TROV_SELF_HOSTED).
-    const setup = firstRunState(env, request.url);
+    // When the saved keys could not be read (D1 down), a missing sign-in provider is not "first run": the Worker's own
+    // values are used and the sign-in screen stays (src/data/instance-keys.ts › DEGRADED).
+    const setup = firstRunState(env, request.url, { keysUnread: instanceKeysUnread(env) });
     if (setup) {
       const page = firstRunAnswer(request, env, url, setup);
       if (page) return page;
     } else logMissingKek(env);
+    logWorkersDevOrigin(env, url);
     // The public site first (src/site.ts): /robots.txt, /sitemap.xml and `/`, before any session check.
     const site = await sitePublic(request, env, url);
     if (site) return site;
