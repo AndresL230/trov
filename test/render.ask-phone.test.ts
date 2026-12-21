@@ -61,8 +61,12 @@ describe("phone — the screen (`phone`)", () => {
     expect(phoneHeaderControls(phoneState((x) => { x.screen = "tickets"; }))).toBe("");
   });
 
-  it("the bug and theme buttons leave the header on Ask (the design); every phone control is ≥ 44px", () => {
-    expect(ask).toMatch(/\[data-phone="1"\]\[data-screen="ask"\] \.cnpy-hdr-r > \[data-act="supportOpen"\],\s*\[data-phone="1"\]\[data-screen="ask"\] \.cnpy-hdr-r > \[data-act="cycleTheme"\] \{ display:none !important; \}/);
+  it("no bug or theme button in the header on Ask (they are in the sidebar's Help menu, on every screen); every phone control is ≥ 44px", () => {
+    const hdr = render(phoneState());
+    const top = hdr.slice(hdr.indexOf('<header class="cnpy-hdr"'), hdr.indexOf("</header>"));
+    expect(top).not.toContain("supportOpen");
+    expect(top).not.toContain("cycleTheme");
+    expect(ask).not.toContain('[data-act="cycleTheme"]');   // the rule that hid them is gone with them
     for (const sel of [".ask-ph-hbtn", ".ask-ph-plusbtn", ".ask-ph-send"]) expect(rule(sel), sel).toMatch(/width:44px; height:44px/);
     for (const sel of [".ask-ph-row", ".ask-ph-seg > .cnpy-seg-btn", ".ask-drawer .ask-th-b", ".ask-drawer .ask-menu > button"]) expect(rule(sel), sel).toMatch(/min-height:44px/);
     expect(rule(".ask-drawer .ask-th-more")).toMatch(/width:44px; height:44px; opacity:1/);

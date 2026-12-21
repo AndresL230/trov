@@ -1,4 +1,4 @@
-// Sandboxes — the controller behind web/src/sandboxes.ts (Monitor › Sandboxes) and web/src/sandboxes-settings.ts
+// Sandboxes — the controller behind web/src/sandboxes.ts (Operate › Sandboxes) and web/src/sandboxes-settings.ts
 // (Org settings › Sandboxes): every `sbx…` act main.ts dispatches lands here, with the reads and writes behind them
 // (the client is web/src/sandboxes-api.ts).
 //
@@ -31,7 +31,7 @@ export interface SandboxesHost {
 
 export interface SandboxesController {
   act(act: string, arg: string | null, value: string | null): boolean;
-  /** Read Monitor › Sandboxes (again). */
+  /** Read Operate › Sandboxes (again). */
   loadPage(): void;
   /** Read Org settings › Sandboxes (again). */
   loadSettings(): void;
@@ -273,7 +273,7 @@ export function createSandboxesController(host: SandboxesHost): SandboxesControl
     if (!name.startsWith("sbx")) return false;
     const u = ui();
     switch (name) {
-      // Monitor › Sandboxes
+      // Operate › Sandboxes
       case "sbxReload": loadPage(); rerender(); return true;
       case "sbxRefresh": refresh(); return true;
       case "sbxOpen": if (arg) u.open = u.open === arg ? null : arg; break;
@@ -336,7 +336,7 @@ export function createSandboxesController(host: SandboxesHost): SandboxesControl
     if (state.screen === "sandboxes" && u.page.status === "idle") loadPage();
     if (onTab) {
       if (u.settings.status === "idle") loadSettings();
-      // The tab's lead counts what is in use: the Monitor's read has it.
+      // The tab's lead counts what is in use: the Sandboxes screen's read has it.
       if (u.page.status === "idle") loadPage();
     } else if (u.edit && !u.edit.saving) {
       // Left the tab with the editor open: the draft goes with it.

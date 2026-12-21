@@ -1,4 +1,4 @@
-// Monitor › Sandboxes (`#sandboxes`) — the views. Pure: props in, markup out (the controller is
+// Operate › Sandboxes (`#sandboxes`) — the views. Pure: props in, markup out (the controller is
 // web/src/sandboxes-actions.ts, the client web/src/sandboxes-api.ts, the routes src/sandboxes/routes.ts).
 //
 // Two kinds of fact sit side by side here, and the screen keeps them apart (docs/architecture/sandboxes.md):
@@ -428,7 +428,7 @@ export function sandboxesHeaderControls(ui: SandboxesUi): string {
   return `<button type="button" data-act="sbxRefresh"${ui.refreshing ? ' disabled aria-busy="true"' : ""} class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap"><span style="display:grid;place-items:center;width:13px;height:13px;${spin}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 4v5h-5"></path></svg></span>${ui.refreshing ? "Refreshing…" : "Refresh"}</button>`;
 }
 
-/** The delete confirmation (Monitor) and the profile's (Org settings). */
+/** The delete confirmation (the Sandboxes screen) and the profile's (Org settings). */
 export function sandboxesOverlays(ui: SandboxesUi): string {
   if (ui.del) {
     const l = ui.live?.live[ui.del.id];

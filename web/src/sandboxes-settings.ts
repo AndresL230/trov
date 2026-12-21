@@ -63,7 +63,7 @@ function lastBoot(p: SandboxProfileView, now: number): string {
   const b = p.boots[0];
   if (!b) return kindMark("Not booted yet", "waiting", 13, "No sandbox has been created from this profile.");
   const when = whenOf(b.at, now);
-  if (b.boot_state === "failed") return kindMark(`Last boot failed · ${when}`, "bad", 13, "A step of the boot failed. Its output is on the sandbox in Monitor › Sandboxes.");
+  if (b.boot_state === "failed") return kindMark(`Last boot failed · ${when}`, "bad", 13, "A step of the boot failed. Its output is on the sandbox in Operate › Sandboxes.");
   if (b.boot_state === "booting" || b.boot_state === "pending") return kindMark(`Booting · ${when}`, "waiting", 13, "Its boot is still running.");
   return `<span style="font-size:13px;font-weight:500;color:var(--fg-70)">Last boot ${esc(when)}</span>`;
 }
@@ -106,7 +106,7 @@ function rulesCards(page: SandboxSettingsPage, props: SandboxSettingsProps): str
       <h3 id="sbx-who-h" style="${H3}">Who can stop, start or delete one</h3>
       <div>${who}</div>
       <p style="${P}">${page.rules.members_act
-        ? "Everyone in the organization can stop, start or delete any sandbox in Monitor, whoever created it."
+        ? "Everyone in the organization can stop, start or delete any sandbox on the Sandboxes screen, whoever created it."
         : "Members see every sandbox and what its agent did, but only admins and owners can stop, start or delete one."}</p>
       <p style="${SMALL}">An agent can always stop and delete the organization's sandboxes.</p>
     </section>
@@ -114,7 +114,7 @@ function rulesCards(page: SandboxSettingsPage, props: SandboxSettingsProps): str
       <h3 id="sbx-pub-h" style="${H3}">Public previews</h3>
       <div>${pub}</div>
       <p style="${P}">${page.rules.public_previews
-        ? "Agents may make a sandbox public: its preview links become plain addresses anyone can open, and they don't expire. A public sandbox shows a Public mark in Monitor."
+        ? "Agents may make a sandbox public: its preview links become plain addresses anyone can open, and they don't expire. A public sandbox shows a Public mark on the Sandboxes screen."
         : "Every preview link an agent hands out is signed and expires. An agent that asks for a public sandbox is told no."}</p>
     </section>
     <section aria-labelledby="sbx-def-h"${surface(CARD)}>
@@ -148,8 +148,8 @@ export function sandboxSettingsTab(props: SandboxSettingsProps): string {
     ? used === null ? (page.access.cap === null ? "No limit on this plan" : `<strong>${page.access.cap}</strong> at a time on this plan`) : accessLine(page.access, used)
     : accessLine(page.access, 0);
   const lead = tabLead(
-    `<strong>${page.profiles.length}</strong> ${page.profiles.length === 1 ? "profile" : "profiles"} · ${access}. Agents boot from a profile by its key; what they do after that is in Monitor.`,
-    `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${goLink("Open Sandboxes in Monitor", "goSandboxes")}${admin ? accentBtn("New profile", "sbxProfileNew") : ""}</div>`,
+    `<strong>${page.profiles.length}</strong> ${page.profiles.length === 1 ? "profile" : "profiles"} · ${access}. Agents boot from a profile by its key; what they do after that is in Operate › Sandboxes.`,
+    `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${goLink("Open Sandboxes", "goSandboxes")}${admin ? accentBtn("New profile", "sbxProfileNew") : ""}</div>`,
   );
   const list = page.profiles.length
     ? `<div class="cnpy-surface" style="overflow:hidden"><ul style="list-style:none;margin:0;padding:0">${page.profiles.map((p) => profileRow(p, props)).join("")}</ul></div>`

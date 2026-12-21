@@ -78,7 +78,7 @@ The actor sent with each op is the bearer's handle (`ctx.userId`, invariant 3); 
 
 ## Names
 
-A sandbox has a Trov name (`org_sandboxes.name`, 0090): what people see on Monitor › Sandboxes and what an agent may
+A sandbox has a Trov name (`org_sandboxes.name`, 0090): what people see on Operate › Sandboxes and what an agent may
 pass instead of the id. `sandbox_create`'s `name` (lowercase letters, digits and dashes, at most 40,
 `SANDBOX_NAME_RE`) must be unique among the org's LIVE sandboxes (`conflict` otherwise); without one Trov picks the
 profile's key (or `sandbox`) and four random hex characters. A row from before 0090, or one reconcile added, is named
@@ -96,7 +96,7 @@ created the sandbox). Rows are kept after the sandbox is gone; they go with the 
 `HANDLE_COLUMNS`. Reads that only answer from the runner without touching a sandbox (`sandbox_list`, `sandbox_get`)
 record nothing.
 
-**Stories.** Monitor › Sandboxes tells a sandbox's events as lines, and the rule is mechanical so a line never says
+**Stories.** Operate › Sandboxes tells a sandbox's events as lines, and the rule is mechanical so a line never says
 more than the record (`sandboxStories`, shared/sandboxes-core.ts): the boot steps are one story; each lifecycle call
 (create, start, stop, delete, settings, a preview link) is its own; a background command and the `sandbox_logs` reads
 of it (matched by command id) are one; everything else — commands, file reads and writes — runs together until a
@@ -139,7 +139,7 @@ token, and nothing reachable from src/mcp.ts may mint one (invariant 12), so the
 org's system tenant for the clone's token, and asks the runner's `boot` op to start ONE script in the `trov-boot`
 session. The script deletes itself first, clones, runs each step, starts the start command in the background and
 waits up to 3 minutes for its port, writing `~/.trov/boot.tsv` (step, exit, ms) and `boot.done`. It stops at the first
-failing step. A lost note is not lost work: Refresh on the Monitor and the repo cron drain too.
+failing step. A lost note is not lost work: Refresh on the Sandboxes screen and the repo cron drain too.
 
 **The clone's token** goes into a VM any member's agent drives, so it is held to less than any other credential:
 
@@ -180,7 +180,7 @@ scrubbed output). `sandbox_get` returns `boot`, `boot_steps`, `boot_done` and `b
 
 ## The screens (`web/src/sandboxes*.ts`)
 
-**Monitor › Sandboxes** (`#sandboxes`, a sidebar row under Monitor for everyone): the plan line (`accessLine`: in use of
+**Operate › Sandboxes** (`#sandboxes`, a sidebar row under Operate for everyone): the plan line (`accessLine`: in use of
 the cap, no limit, not included, off), a row per live sandbox and, folded, Deleted (the last seven days). A row is Trov's
 record first — name, id, who created it and when, the profile it came from (or "no profile"), the boot's mark when it is
 booting or failed, and the last six hours of calls as twelve bars — and the live state only after **Refresh** (the
@@ -199,7 +199,7 @@ what it's for, repository (a `dropdown()` of the org's repositories, or none), b
 command and port, env (plain values, said so), lifetime; beside it what an agent asks and the recent boots. The form runs
 the server's own `checkSandboxProfile` before it sends, so the refusal's sentence shows first.
 
-Files: `sandboxes.ts` (the Monitor's views, `SandboxesUi` = `AppState.sandboxes`, keyed by org), `sandboxes-settings.ts`
+Files: `sandboxes.ts` (the Sandboxes screen's views, `SandboxesUi` = `AppState.sandboxes`, keyed by org), `sandboxes-settings.ts`
 (the tab and the editor, `draftOf` / `draftBody`), `sandboxes-actions.ts` (every `sbx…` act and the reads; the tab's
 reads start in `afterPaint`), `sandboxes-api.ts` (the client). Test: `test/render.sandboxes.test.ts`.
 
@@ -275,7 +275,7 @@ share: work on the same account Trov did not create) and what runs now with its 
 far, ran, who made it); per organization; the ten most expensive sandboxes of the window. Before the first sync it says
 so ("No sandbox costs yet") instead of showing zeros.
 
-**Monitor › Sandboxes** shows running time only, never a price (`SandboxesPage.compute`, `sandboxCompute` in
+**Operate › Sandboxes** shows running time only, never a price (`SandboxesPage.compute`, `sandboxCompute` in
 `src/sandboxes/routes.ts`): the lead's "Sandboxes ran 3h 40m this month across 2 sandboxes (updated hourly)" and each
 row's "ran 1h 2m" over its life. Nothing before the first sync, nothing for a sandbox never billed.
 
