@@ -88,9 +88,9 @@ function field(group: InstanceKeyGroup, spec: InstanceKeySpec, k: InstanceKeyDTO
   const placeholder = saved ? (k.hint ? `Saved (ends in ${k.hint}). Paste a new value to replace it` : "Saved. Paste a new value to replace it")
     : unreadable ? "Paste it again" : "Paste it here";
   const common = `id="${attr(id)}" data-ikey-input="${attr(spec.name)}" data-act="platKeyInput" data-arg="${attr(`${group}:${spec.name}`)}" data-field="platKey:${attr(spec.name)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${off ? " disabled" : ""}${err ? ` aria-invalid="true" aria-describedby="${attr(id)}-e"` : ""} placeholder="${attr(placeholder)}" class="cnpy-input"`;
-  const style = `${O_FIELD};margin-top:7px;font-family:var(--code);font-size:12.5px;${err ? "border-color:var(--red);" : ""}`;
+  const style = `${O_FIELD};margin-top:8px;font-family:var(--code);font-size:12px;${err ? "border-color:var(--red);" : ""}`;
   const control = spec.multiline
-    ? `<textarea ${common} rows="4" style="${style};height:auto;min-height:84px;padding:8px 11px;resize:vertical;line-height:1.45"></textarea>`
+    ? `<textarea ${common} rows="4" style="${style};height:auto;min-height:84px;padding:8px 12px;resize:vertical;line-height:1.45"></textarea>`
     : `<input ${common} type="${spec.secret ? "password" : "text"}" style="${style}" />`;
   const meta = unreadable
     ? `<div data-ikey-unreadable style="${O_HELP}">This saved key can't be opened with the current ${code("TROV_KEK")}, so it isn't used. Paste it again.</div>`
@@ -117,7 +117,7 @@ function group(spec: InstanceKeyGroupSpec, d: InstanceKeysDTO, ui: KeysUi): stri
   const anyStored = keys.some((k) => k.source === "stored" || k.source === "unreadable");
   const busy = ui.busy === spec.id;
   const off = !d.available || !d.write.allowed || busy || ui.busy !== null;
-  const formErr = ui.error && ui.error.group === spec.id && ui.error.field === null ? `<div role="alert" style="font-size:12.5px;color:var(--red);margin-top:10px">${esc(ui.error.message)}</div>` : "";
+  const formErr = ui.error && ui.error.group === spec.id && ui.error.field === null ? `<div role="alert" style="font-size:12px;color:var(--red);margin-top:10px">${esc(ui.error.message)}</div>` : "";
   const actions = editable
     ? `<div style="display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
         ${accentBtn(busy ? "Saving…" : "Save", "platKeySave", { arg: spec.id, field: `platKeySave:${spec.id}`, disabled: off || !ui.typed[spec.id], busy })}
@@ -126,7 +126,7 @@ function group(spec: InstanceKeyGroupSpec, d: InstanceKeysDTO, ui: KeysUi): stri
     : "";
   return `<section data-ikey-group="${attr(spec.id)}" data-ikey-state="${state}" aria-labelledby="plat-keys-${attr(spec.id)}-t" style="padding:16px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <h3 id="plat-keys-${attr(spec.id)}-t" style="margin:0;font-size:13.5px;font-weight:600;color:var(--fg)">${esc(spec.title)}</h3>
+      <h3 id="plat-keys-${attr(spec.id)}-t" style="margin:0;font-size:14px;font-weight:600;color:var(--fg)">${esc(spec.title)}</h3>
       ${GROUP_MARK[state]}
     </div>
     <div style="${QUIET};margin-top:3px">${esc(spec.blurb)}</div>
@@ -160,7 +160,7 @@ export function keysSection(ui: KeysUi): string {
     ? `<div role="status" data-ikeys-rewrap style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--fg-70);margin-bottom:12px">
         <span>${kindMark("Old key", "warn", 12, "Encrypted with TROV_KEK_PREVIOUS: it stops opening when that secret is removed.")} ${stale === 1 ? "1 saved key is" : `${stale} saved keys are`} still encrypted with ${code("TROV_KEK_PREVIOUS")}. Re-encrypt before you remove that secret.</span>
         ${quietBtn(ui.rewrapBusy ? "Re-encrypting…" : "Re-encrypt", "platKeysRewrap", { field: "platKeysRewrap", disabled: ui.rewrapBusy || ui.busy !== null, busy: ui.rewrapBusy })}
-      </div>${ui.rewrapError ? `<div role="alert" style="font-size:12.5px;color:var(--red);margin:-6px 0 12px">${esc(ui.rewrapError)}</div>` : ""}`
+      </div>${ui.rewrapError ? `<div role="alert" style="font-size:12px;color:var(--red);margin:-6px 0 12px">${esc(ui.rewrapError)}</div>` : ""}`
     : stale ? `<div role="status" data-ikeys-rewrap style="font-size:13px;color:var(--fg-70);margin-bottom:12px">${kindMark("Old key", "warn", 12, "Encrypted with TROV_KEK_PREVIOUS: it stops opening when that secret is removed.")} ${stale === 1 ? "1 saved key is" : `${stale} saved keys are`} still encrypted with ${code("TROV_KEK_PREVIOUS")}.</div>` : "";
   return `<div data-instance-keys style="margin-top:28px">${head}${lead}${kek}${who}${rewrap}<div${surface("overflow:hidden", { cls: "plat-table" })}>${INSTANCE_KEY_GROUP_SPECS.map((g) => group(g, d, ui)).join("")}</div></div>`;
 }

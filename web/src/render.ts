@@ -1051,17 +1051,17 @@ export function firstRunCard(): string {
   const providers = g.providers.map((p) => `<li style="margin-top:8px"><span style="font-weight:600;color:var(--fg)">${esc(p.name)}</span>: create an OAuth client at <a href="${attr(p.createUrl)}" target="_blank" rel="noopener" style="color:var(--fg-70)">${esc(p.createUrl.replace(/^https:\/\//, ""))}</a> with this ${esc(p.callbackLabel.toLowerCase())}: <span data-callback="${attr(p.provider)}" style="${code}">${esc(p.callbackUrl)}</span></li>`).join("");
   return `<div style="width:520px;max-width:100%" data-first-run>
     <div${surface("padding:30px;display:flex;flex-direction:column;gap:16px;text-align:left", { cls: "cnpy-authcard" })}>
-      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(24)}<span style="font-size:19px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div style="display:flex;align-items:center;gap:12px;opacity:.95">${logo(24)}<span style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
       <div>
-        <h1 style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">${esc(g.title)}</h1>
-        <p style="margin:8px 0 0;font-size:13.5px;color:var(--fg-55);line-height:1.55">${esc(g.intro)}</p>
+        <h1 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">${esc(g.title)}</h1>
+        <p style="margin:8px 0 0;font-size:14px;color:var(--fg-55);line-height:1.55">${esc(g.intro)}</p>
       </div>
       <div style="font-size:13px;color:var(--fg-55);line-height:1.55">
         <div style="font-weight:600;color:var(--fg-70)">A sign-in provider (one is enough)</div>
         <ol style="margin:0;padding-left:20px">${providers}</ol>
       </div>
       <pre style="margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;overflow-x:auto;font-family:var(--code);font-size:12px;line-height:1.6;color:var(--fg)">${g.commands.map(esc).join("\n")}</pre>
-      <p style="margin:0;font-size:12.5px;color:var(--fg-55);line-height:1.55">${esc(g.dashboard)} Step by step: <a href="${attr(g.docsUrl)}" target="_blank" rel="noopener" style="color:var(--fg-70)">SELF_HOSTING.md, First run</a>.</p>
+      <p style="margin:0;font-size:12px;color:var(--fg-55);line-height:1.55">${esc(g.dashboard)} Step by step: <a href="${attr(g.docsUrl)}" target="_blank" rel="noopener" style="color:var(--fg-70)">SELF_HOSTING.md, First run</a>.</p>
       <p style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-40)"><a href="${SOURCE_PATH}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">Source code (AGPL-3.0)</a></p>
     </div>
   </div>`;
