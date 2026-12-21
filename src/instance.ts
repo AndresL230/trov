@@ -28,6 +28,9 @@ function originOf(v: string | undefined): string | null {
   } catch { return null; }
 }
 
+/** `PUBLIC_ORIGIN` as an origin, or null when it is unset or not one (the instance's status, src/platform/instance-status.ts). */
+export const configuredOrigin = (env: Pick<Env, "PUBLIC_ORIGIN">): string | null => originOf(env.PUBLIC_ORIGIN);
+
 /** The instance's public origin: `PUBLIC_ORIGIN`, else `fallback` (a request's own origin), else trov.dev's. */
 export const publicOrigin = (env: Pick<Env, "PUBLIC_ORIGIN">, fallback?: string | null): string =>
   originOf(env.PUBLIC_ORIGIN) ?? originOf(fallback ?? undefined) ?? SITE_ORIGIN;

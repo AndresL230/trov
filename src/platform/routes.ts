@@ -19,6 +19,8 @@ import { registerPlanRoutes } from "../plans/routes";
 import { platformUsage, usageDays, USAGE_DEFAULT_DAYS } from "./usage";
 import { platformSandboxCosts } from "./sandbox-costs";
 import { SANDBOX_COSTS_ROUTE } from "@shared/sandbox-costs-core";
+import { instanceStatus } from "./instance-status";
+import { INSTANCE_STATUS_ROUTE } from "@shared/instance-status-core";
 import { mailInvite, mailOrigin, welcomeFirstJoin } from "../orgs/mail";
 import { rateLimited } from "./limits";
 import type { AdminAssignment, PlatformOrgDetail, PlatformOrgRow } from "@shared/orgs";
@@ -198,3 +200,13 @@ platformApp.get("/usage", async (c) => c.json(await platformUsage(c.var.p, usage
 
 // ── sandbox costs (0091_sandbox_costs): what Daytona billed, from D1 only — ./sandbox-costs.ts ──
 platformApp.get(SANDBOX_COSTS_ROUTE, async (c) => c.json(await platformSandboxCosts(c.var.p, usageDays(c.req.query("days")))));
+
+// ── the instance's status: what is configured, and how the background work is doing — ./instance-status.ts.
+// Presence of each secret, never a value; Health from D1 only, a failed block null (`degraded`), never a 500. ──
+platformApp.get(INSTANCE_STATUS_ROUTE, async (c) => {
+  try {
+    return c.json(await instanceStatus(c.env, c.var.p, new URL(c.req.url).origin), 200, { "cache-control": "no-store" });
+  } catch {
+    return c.json({ error: "instance_status_unavailable" }, 503);
+  }
+});

@@ -109,6 +109,9 @@ const PLATFORM_ALLOW: Allow[] = [
   // action, the kind and the actor, never a value.
   { file: "src/platform/repo.ts", fn: "listAudit", tables: ["org_audit"], why: "the superadmin's merged audit trail; org_audit holds no secret material" },
   { file: "src/platform/usage.ts", fn: "*", why: "the superadmin's cross-org usage COUNTS — no content column is selected" },
+  // The instance's Health (Platform › Status): the newest time a digest ran, a webhook delivered and a mail left, and
+  // the bytes of artifacts stored, across every org. Times and one sum; no content column, no org named.
+  { file: "src/platform/instance-status.ts", fn: "instanceHealth", tables: ["notification_outbox", "repo_events", "artifact_versions"], why: "the superadmin's Health: MAX of a timestamp and one SUM of sizes across orgs, no content" },
   // Platform › Sandboxes (0091_sandbox_costs): what each org's sandboxes cost — figures, a sandbox's Trov name, creator
   // and profile key; never a command, a file or an event.
   { file: "src/platform/sandbox-costs.ts", fn: "*", why: "the superadmin's cross-org sandbox COSTS — figures and names, no content" },
