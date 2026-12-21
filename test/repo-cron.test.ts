@@ -13,7 +13,7 @@ import type { LegacyEnv } from "./helpers/org-config";
 import { env } from "cloudflare:test";
 import { ORG_A, systemCtx } from "./helpers/tenant";
 import { addPart, deployRow } from "./helpers/dashboard-hosting";
-import wranglerToml from "../wrangler.toml?raw";
+import wranglerToml from "../wrangler.trov-dev.toml?raw";
 import { all, run, nowIso } from "./helpers/db";
 import { ingestRepoEvent } from "../src/consumer";
 import { pingHealth } from "../src/repo/poll";
@@ -150,10 +150,10 @@ describe("pingHealth", () => {
 });
 
 describe("handleRepoCron", () => {
-  // M8: `src/index.ts` dispatches on exact string equality, so a wrangler.toml
+  // M8: `src/index.ts` dispatches on exact string equality, so a wrangler.trov-dev.toml
   // that drifted from REPO_CRON would silently stop the health pings AND the
   // progress backstop. Assert the declaration, not just the constant.
-  it("is the cron expression wrangler.toml declares", () => {
+  it("is the cron expression wrangler.trov-dev.toml declares", () => {
     expect(REPO_CRON).toBe("*/10 * * * *");
     expect(wranglerToml).toContain(`"${REPO_CRON}"`);
   });
@@ -162,7 +162,7 @@ describe("handleRepoCron", () => {
   // front door and goes to the zone's origin — trov.dev has none behind the Worker, so the ping of Trov's own
   // deployment always failed and its Repo dashboard read production as Down while trov.dev was up. Workerd
   // here has no zones, so only the declaration (and its reason, beside it) can be pinned.
-  it("pings through the public front door: wrangler.toml sets global_fetch_strictly_public, with its reason", () => {
+  it("pings through the public front door: wrangler.trov-dev.toml sets global_fetch_strictly_public, with its reason", () => {
     const flags = /^compatibility_flags\s*=\s*\[([^\]]*)\]/m.exec(wranglerToml)?.[1] ?? "";
     expect(flags.split(",").map((f) => f.trim())).toEqual(expect.arrayContaining(['"nodejs_compat"', '"global_fetch_strictly_public"']));
     expect(wranglerToml).toMatch(/# `global_fetch_strictly_public`: .*front door/);

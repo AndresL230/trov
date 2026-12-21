@@ -146,7 +146,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [245, 246, 247, 248, 249, 250],
+    prs: [245, 246, 247, 248, 249, 250, 254],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {

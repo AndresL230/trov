@@ -2,7 +2,7 @@
 // and the whole flow against a FAKE wrangler. Nothing here reaches Cloudflare.
 import { describe, expect, it } from "vitest";
 import EXAMPLE from "../wrangler.example.toml?raw";
-import PROD from "../wrangler.toml?raw";
+import PROD from "../wrangler.trov-dev.toml?raw";
 import {
   CLEAN_SEED_SQL, DEFAULT_INSTANCE, RESERVED, SELF_HOST_TOML, buildEnvFromToml, findD1Id, instanceNames, normalizeOrigin, parseArgs,
   parseD1CreateId, parseDeployUrl, parseProviders, parseSecretNames, parseWhoami, readTomlString, renderToml, reservedNameErrors,
@@ -405,7 +405,7 @@ describe("runUpgrade", () => {
 // ── regressions: the review's repro scripts (collide.mjs, kek.mjs), ported ────────────────────────────────────────
 
 const PROD_DB_ID = /database_id = "([^"]+)"/.exec(PROD)?.[1] ?? "";
-/** Every name and id wrangler.toml gives trov.dev: the Worker, its `preview` env's Worker, the sandbox it binds,
+/** Every name and id wrangler.trov-dev.toml gives trov.dev: the Worker, its `preview` env's Worker, the sandbox it binds,
  *  each database and each bucket. */
 function prodNames() {
   const all = (re: RegExp) => [...PROD.matchAll(re)].map((m) => m[1]);
@@ -420,7 +420,7 @@ function prodNames() {
 }
 
 describe("never trov.dev's names (review finding 1)", () => {
-  it("RESERVED covers every name and database id in wrangler.toml", () => {
+  it("RESERVED covers every name and database id in wrangler.trov-dev.toml", () => {
     const prod = prodNames();
     expect(prod.worker).toContain("trov");
     expect(prod.database).toEqual(expect.arrayContaining(["trov", "trov-preview"]));

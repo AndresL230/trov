@@ -1,0 +1,150 @@
+name = "trov"
+account_id = "0bda3a2560ca48711ef7336cc421abed"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+# `global_fetch_strictly_public`: a global fetch() leaves through Cloudflare's front door, as a request from the
+# public Internet would. Without it, a fetch to a host on the Worker's OWN zone skips the front door and goes
+# straight to the zone's origin — and trov.dev has no origin behind this Worker, so Trov's own health ping
+# (`pingHealth`, src/repo/poll.ts — and the app-metrics poll, once a token is set) of trov.dev always failed,
+# and Trov's own Repo dashboard read production as Down while the site was up. Fetches to other zones
+# (GitHub, Stripe, every other org's URLs) are unchanged. docs/architecture/env.md › Compatibility flags.
+# The Worker bundle is minified (about half the bytes to upload and to parse on a cold start), and its source map
+# is uploaded beside it, so Workers Logs and an uncaught error's stack still name the TypeScript file and line.
+# Wrangler's `keep_names` (default true) still keeps every function's and class's `.name`, and each error class
+# sets its own `name` anyway; log text and scrubbing are strings, which minifying never touches.
+# docs/architecture/env.md › Bundle.
+minify = true
+upload_source_maps = true
+
+# Static Assets: served before the Worker fetch handler. Matched files (/pricing, /terms, the scripts)
+# are returned directly; unmatched paths (/ingest, /feed, /mcp, /robots.txt) fall through to src/index.ts.
+# `/` alone goes to the Worker FIRST (src/site.ts): it is the prerendered landing page signed out and the
+# app shell with a session, decided per request (docs/architecture/web-ui.md › The public pages).
+[assets]
+directory = "./web/dist"
+binding = "ASSETS"
+run_worker_first = ["/"]
+
+# D1. For local dev and tests Miniflare uses a local sqlite; this id is the real remote DB.
+[[d1_databases]]
+binding = "DB"
+database_name = "trov"
+database_id = "6c71838c-18f7-4f68-8513-b58e86c237b9"
+
+# R2: binary artifact bytes (image / pdf / file), content-addressed at
+# `artifacts/<sha256>` (src/tools/artifacts.ts). Tests and `wrangler dev` get a
+# local bucket from Miniflare. The bucket must exist before deploy, or the deploy fails.
+[[r2_buckets]]
+binding = "ARTIFACTS_BUCKET"
+bucket_name = "trov-artifacts"
+
+# Service Binding: the trov-sandbox Worker (workers/sandbox — Daytona sandboxes for the `sandbox_*` MCP tools,
+# docs/architecture/sandboxes.md). trov-sandbox must be deployed (`pnpm run deploy:sandbox`) before this one: a binding to a
+# Worker that does not exist fails this deploy. Removed, no sandbox tool is listed anywhere.
+[[services]]
+binding = "SANDBOX"
+service = "trov-sandbox"
+
+[vars]
+# An organization's repository and environments are rows it edits in Org settings (`org_repos`,
+# `org_environments`), not vars here.
+# GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are secrets, not vars. Set them via
+# `wrangler secret put GOOGLE_CLIENT_ID` / `wrangler secret put GOOGLE_CLIENT_SECRET`.
+# Absolute origin used for links inside email, artifact results and webhook URLs.
+PUBLIC_ORIGIN = "https://trov.dev"
+# The GitHub App's URL name — the last part of https://github.com/apps/<slug> — for the "Connect with
+# GitHub" link (https://github.com/apps/<slug>/installations/new). Not a secret. EMPTY until the owner
+# fills it in: while it is, Org settings offers only the pasted-token path and says the App is not
+# configured on this deployment. GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY and GITHUB_APP_WEBHOOK_SECRET are
+# secrets (`wrangler secret put …`) — see docs/architecture/github-app.md › Owner checklist.
+GITHUB_APP_SLUG = "trov-by-trovlabs"
+# Email delivery gate. "resend" = mail is really sent, from hello@trov.dev, with the RESEND_API_KEY
+# secret (absent → every send is a configuration error, never a silent fallback). "local" writes the
+# rendered bodies to a table and sends nothing. A deploy sets this from HERE: a value changed only in
+# the Cloudflare dashboard is put back by the next deploy.
+NOTIFICATIONS_MODE = "resend"
+# Where each bug report / support message (the app's bug button and Contact support, the site's Contact form) is mailed: the operator's
+# inbox. Not a secret. While it is EMPTY a report is still stored and shows
+# in Platform › Support, and no mail is sent (its mail outcome reads `skipped`). Replying to the mail
+# answers the reporter (Reply-To is their provider-verified address). docs/architecture/support.md.
+SUPPORT_NOTIFY_EMAIL = "hello@trov.dev"
+
+# Billing — Stripe (docs/architecture/billing.md › Owner checklist). The ids of the recurring PRICES the
+# owner created in the Stripe dashboard (`price_…`), not amounts: Trov never holds a price, and the amount
+# a buyer sees is Stripe's. Pro (plan id `team`) is the one plan sold, PER SEAT: STRIPE_PRICE_TEAM is the
+# price of ONE seat (a licensed, per-unit recurring price) and a checkout's quantity is the seat count.
+# While it is empty Pro cannot be bought, and while STRIPE_SECRET_KEY /
+# STRIPE_WEBHOOK_SECRET (secrets: `wrangler secret put …`) are unset every billing route answers 503
+# `billing_unavailable` and the app is otherwise unchanged. The yearly id is optional.
+STRIPE_PRICE_TEAM = "price_1UOOExH7KZijv6AwQIPrilmu"
+STRIPE_PRICE_TEAM_YEARLY = ""
+# Tax: "on" → every checkout asks Stripe Tax to work out the tax and takes a billing address. Stripe charges
+# tax only where the account holds a tax registration, so with none the total is the price alone. Turn it on
+# only AFTER Stripe Tax is set up in the dashboard (an origin address, a product tax category, the price's
+# tax behaviour set to exclusive): with it on and Stripe Tax not set up, Stripe refuses the checkout.
+# On since 2026-10-09: set up in Stripe TEST and LIVE mode (price exclusive, origin address, SaaS business-use
+# category on the product and as the account default, no registrations).
+STRIPE_TAX = "on"
+# Embedded checkout: Stripe's PUBLISHABLE key (`pk_test_…` / `pk_live_…` — public by design, it is sent to
+# the buyer's browser; never the secret key). Set → a purchase is paid inside Trov's own page
+# (`/billing/checkout`, Stripe's embedded form); empty → Stripe's hosted page, as before. It must be the
+# same mode (test / live) as STRIPE_SECRET_KEY, or it is ignored and checkout stays hosted.
+# docs/architecture/billing.md › Embedded checkout.
+STRIPE_PUBLISHABLE_KEY = ""
+
+[observability]
+enabled = true
+
+# Smart Placement: Cloudflare may run the Worker near the D1 primary (region ENAM, eastern North America —
+# `wrangler d1 info trov`, 2026-10-15) instead of near the visitor, when its own measurements say the
+# requests' D1 round trips cost more than the distance to the visitor. Static files (web/dist) are served
+# by the assets binding before the Worker runs and are not moved. docs/architecture/env.md › Placement.
+[placement]
+mode = "smart"
+
+# ── Preview deployments (a build of any branch but main) ─────────────────────────────────────────────
+# A Preview is the branch's code on its own URL, deployed by `pnpm run deploy:preview` (`wrangler preview`).
+# It gets ONLY the bindings in this section — never production's: its own EMPTY database and bucket, so
+# an unreviewed branch (and its migrations) can never read or change real data. It has no sign-in
+# secrets, so nobody can sign in to a Preview; it shows the public pages and proves the branch builds,
+# migrates from nothing and boots. Preview-only secrets: `wrangler preview secret put <NAME>`.
+[previews.vars]
+PUBLIC_ORIGIN = "https://trov.dev"
+GITHUB_APP_SLUG = ""
+NOTIFICATIONS_MODE = "local"
+SUPPORT_NOTIFY_EMAIL = ""
+STRIPE_PRICE_TEAM = ""
+STRIPE_PRICE_TEAM_YEARLY = ""
+STRIPE_TAX = ""
+STRIPE_PUBLISHABLE_KEY = ""
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "trov-preview"
+database_id = "b8e88540-be00-4938-9f71-1eac4a8e7232"
+
+[[previews.r2_buckets]]
+binding = "ARTIFACTS_BUCKET"
+bucket_name = "trov-preview-artifacts"
+
+# Only so the preview database can be migrated by name: `wrangler d1 migrations apply trov-preview
+# --remote --env preview`. Nothing is ever DEPLOYED to this environment.
+[env.preview]
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "trov-preview"
+database_id = "b8e88540-be00-4938-9f71-1eac4a8e7232"
+
+# Capture-time PR/issue summaries come from Anthropic Claude (ANTHROPIC_API_KEY
+# secret, src/ai/client.ts) over a plain fetch(), not a Cloudflare binding, so no [ai] block is needed.
+
+# Cron triggers, dispatched by expression in src/index.ts scheduled():
+#   "*/10 * * * *"     repo dashboard: health pings every tick; hourly pollers at :00;
+#                      every 6th hour: progress backstop :10, GitHub reconcile :20, capture prune :30.
+#                      One heavy job per invocation (50-subrequest cap on the free plan).
+#   "0 * * * *"        daily digest candidate (runs at notification_settings.send_hour, Mon to Fri)
+#   "0 * * * SUN,MON"  weekly digest candidate (runs Monday at send_hour)
+# The outbox idempotency key makes an extra fire harmless.
+[triggers]
+crons = ["*/10 * * * *", "0 * * * *", "0 * * * SUN,MON"]

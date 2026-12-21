@@ -9,15 +9,44 @@ needed is its `ops` list in `web/src/releases.ts` (Help › What's new › patch
 
 | | |
 |---|---|
-| Production | `https://trov.dev`: Worker `trov`, D1 `trov`, R2 `trov-artifacts` (`wrangler.toml`) |
+| Production | `https://trov.dev`: Worker `trov`, D1 `trov`, R2 `trov-artifacts` (`wrangler.trov-dev.toml`; see [The trov.dev config](#the-trovdev-config)) |
 | Repository | `AndresL230/trov`; `main` is production |
-| Deploys | Cloudflare Workers Builds, on every push to GitHub. Its build and deploy commands are settings in the Cloudflare dashboard, not files in this repo |
+| Deploys | Cloudflare Workers Builds, on every push to GitHub. Its build and deploy commands are settings in the Cloudflare dashboard, not files in this repo. Production: `pnpm run deploy:trov-dev` (once step O5 below is done); branches: `pnpm run deploy:preview` |
 | CI | GitHub Actions (`.github/workflows/ci.yml`), on every push and pull request: typecheck, the test suite, the web build, and that the generated `0042_organizations` rollback is current |
 | Every name the Worker reads | [`docs/architecture/env.md`](architecture/env.md) |
 
 Run every `wrangler` command that talks to Cloudflare (`--remote`, `secret`, `triggers`, `deployments`,
-`rollback`) with `CLOUDFLARE_ACCOUNT_ID` set to the `account_id` in `wrangler.toml`, so it cannot act on
-another account your login reaches.
+`rollback`) with `-c wrangler.trov-dev.toml` and `CLOUDFLARE_ACCOUNT_ID` set to the `account_id` in that file, so
+it reads trov.dev's config and cannot act on another account your login reaches. The `pnpm run` scripts below
+already pass `-c`.
+
+## The trov.dev config
+
+trov.dev's production config is **`wrangler.trov-dev.toml`**: the Worker, D1 `trov`, R2 `trov-artifacts`, the
+`[vars]`, the `[previews]` section and the crons. Every owner script reads it with `-c wrangler.trov-dev.toml`:
+
+| Script | Does |
+|---|---|
+| `pnpm run deploy:trov-dev` | builds the web bundle, applies production's pending migrations, deploys the Worker |
+| `pnpm run deploy:preview` | migrates and deploys a branch's Preview (its own empty `trov-preview`) |
+| `pnpm run db:migrate:remote` | applies production's pending migrations only |
+| `pnpm run triggers:trov-dev` | pushes `[triggers] crons` to Cloudflare (section 5) |
+
+The root `wrangler.toml` is, for now, a byte-for-byte copy (`test/trov-dev-config.test.ts` fails if they
+differ: change both). It is about to become the self-host template that the Deploy to Cloudflare button reads.
+Local dev (`pnpm run dev`, `db:migrate:local`, the tests) and the plain `pnpm run deploy` keep reading the root
+file. The move happens in this order, and no step may be skipped or swapped:
+
+1. **C1** (merged): `wrangler.trov-dev.toml` and the scripts above. Production still deploys with the current
+   Workers Builds command, because the two files are the same.
+2. **O5 (owner, Cloudflare dashboard):** Workers & Pages › `trov` › Settings › Build › **Deploy command** (the
+   production one) = `pnpm run deploy:trov-dev`. Leave the build command (`pnpm run build:web`) and the
+   non-production (branch) deploy command (`pnpm run deploy:preview`) as they are. Then confirm ONE production
+   deploy (a merge to `main` or Retry build on `main`: its log shows `-c wrangler.trov-dev.toml`, the migrations
+   step, and the Worker `trov` deployed; then section 6) and ONE branch build (its log shows `wrangler preview -c
+   wrangler.trov-dev.toml`, and production's `d1_migrations` is unchanged: section 3).
+3. **C5:** only after both are confirmed, the root `wrangler.toml` is replaced by the self-host template. From
+   then on, a production deploy that reads the root file would deploy the template, so O5 must be in place first.
 
 ## 1. Before a merge
 
@@ -28,19 +57,19 @@ another account your login reaches.
 3. A new migration is **additive and safe beside the Worker already running** (a new table, a nullable
    column, a column with a default), and its header says how to undo it by hand. See section 3 for why this
    is not optional today.
-4. A new secret is set BEFORE the merge that reads it (section 4); a new var is in `wrangler.toml` `[vars]`
-   and, if a Preview needs it, `[previews.vars]`.
+4. A new secret is set BEFORE the merge that reads it (section 4); a new var is in `wrangler.trov-dev.toml`
+   `[vars]` (and, until C5, the same line in `wrangler.toml`) and, if a Preview needs it, `[previews.vars]`.
 5. A new R2 bucket or D1 database a binding names exists before the deploy that carries the binding, or the
    deploy fails.
 
 ## 2. A merge to `main`
 
 A merge to `main` IS a production deploy. Workers Builds builds the web bundle (`pnpm run build:web`) and runs
-the production deploy command, which:
+the production deploy command (`pnpm run deploy:trov-dev` once O5 is done), which:
 
 - **applies every migration not yet recorded** in the production database's `d1_migrations`, and
-- **deploys the Worker** with the `[vars]` in `wrangler.toml` (a value changed only in the dashboard is put
-  back).
+- **deploys the Worker** with the `[vars]` in `wrangler.trov-dev.toml` (a value changed only in the dashboard
+  is put back).
 
 It does NOT update the cron schedule (section 5), and it does not set secrets.
 
@@ -79,14 +108,14 @@ Until the branch command is confirmed changed:
 **Check what production has applied** (read-only):
 
 ```bash
-CLOUDFLARE_ACCOUNT_ID=<account_id from wrangler.toml> \
-  pnpm exec wrangler d1 execute trov --remote \
+CLOUDFLARE_ACCOUNT_ID=<account_id from wrangler.trov-dev.toml> \
+  pnpm exec wrangler d1 execute trov --remote -c wrangler.trov-dev.toml \
   --command "SELECT id, name, applied_at FROM d1_migrations ORDER BY id DESC LIMIT 10"
 ```
 
 Compare the names with `ls migrations/` on `main`: a name production has that `main` does not came from a
-branch push. `pnpm exec wrangler d1 migrations list trov --remote` (also read-only) lists what the current
-checkout has that production has not.
+branch push. `pnpm exec wrangler d1 migrations list trov --remote -c wrangler.trov-dev.toml` (also read-only)
+lists what the current checkout has that production has not.
 
 **To confirm the setting was changed:** push a branch carrying a throwaway additive migration, run the query
 above, and see that production did NOT record it (the Preview's database did).
@@ -96,18 +125,19 @@ above, and see that production did NOT record it (the Preview's database did).
 The full list, what each is and what happens without it, is [`env.md`](architecture/env.md). No value is
 ever written in this repo, a log or a response.
 
-- **Set a secret:** `pnpm exec wrangler secret put <NAME>` (it prompts for the value; pipe a file for a
-  multi-line one: `pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY < key.pem`). **List the names that
-  are set:** `pnpm exec wrangler secret list`.
+- **Set a secret:** `pnpm exec wrangler secret put <NAME> -c wrangler.trov-dev.toml` (it prompts for the
+  value; pipe a file for a multi-line one:
+  `pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY -c wrangler.trov-dev.toml < key.pem`). **List the
+  names that are set:** `pnpm exec wrangler secret list -c wrangler.trov-dev.toml`.
 - **Changing a secret redeploys.** `wrangler secret put` / `delete` creates a new production deployment at
   once, from the latest uploaded version of the Worker. Do it when that is the version you mean to run, and
   run the checks in section 6 afterwards.
 - **`TROV_KEK`** wraps every organization's stored credentials. Keep a copy outside Cloudflare: losing it
   loses all of them. Rotation uses `TROV_KEK_PREVIOUS` (`src/data/secrets.ts`).
-- **A var** is changed in `wrangler.toml` `[vars]` and ships with the next merge. Never give a var and a
-  secret the same name: the deploy fails.
+- **A var** is changed in `wrangler.trov-dev.toml` `[vars]` (and, until C5, `wrangler.toml`) and ships with
+  the next merge. Never give a var and a secret the same name: the deploy fails.
 - **Stripe:** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are a pair from the same Stripe mode, and the
-  price id in `wrangler.toml` must be from that mode too. Changing mode is
+  price id in `wrangler.trov-dev.toml` must be from that mode too. Changing mode is
   [`billing.md`](architecture/billing.md) › Owner checklist, step 9.
 - **Per-organization credentials are not Worker secrets**: each organization enters its own on Org settings ›
   Integrations ([`organizations.md`](architecture/organizations.md)).
@@ -117,10 +147,10 @@ ever written in this repo, a log or a response.
 A Workers Builds deploy does not update the schedule. After the merge:
 
 ```bash
-CLOUDFLARE_ACCOUNT_ID=<account_id from wrangler.toml> pnpm exec wrangler triggers deploy
+CLOUDFLARE_ACCOUNT_ID=<account_id from wrangler.trov-dev.toml> pnpm run triggers:trov-dev
 ```
 
-Check: the Worker's Settings › Triggers in the dashboard lists the three expressions in `wrangler.toml`.
+Check: the Worker's Settings › Triggers in the dashboard lists the three expressions in `wrangler.trov-dev.toml`.
 Cloudflare cron weekdays are 1 to 7 or SUN to SAT, never 0. `REPO_CRON` in `src/repo/cron.ts` must equal the
 repo expression (a test pins it).
 
@@ -144,7 +174,7 @@ repo expression (a test pins it).
 6. **The release's own `ops` checks.** For a mail change, one real send; for a GitHub App change,
    [`github-app.md`](architecture/github-app.md) › Verify after deploy; for billing, `billing.md` › Owner
    checklist.
-7. The Worker's logs in the dashboard (`[observability]` is on in `wrangler.toml`) show no new error after the
+7. The Worker's logs in the dashboard (`[observability]` is on in `wrangler.trov-dev.toml`) show no new error after the
    first cron tick (every ten minutes).
 8. **The public pages** ([`web-ui.md`](architecture/web-ui.md) › The public pages, for crawlers):
    `/robots.txt` and `/sitemap.xml` answer 200; `/` signed out carries
@@ -160,22 +190,23 @@ repo expression (a test pins it).
 
 ## 7. Rollback
 
-- **The Worker:** `pnpm exec wrangler deployments list`, then `pnpm exec wrangler rollback [<version-id>]` to
-  the version before. It restores the Worker, not the database. Follow it by reverting the merge on `main`.
-  Otherwise the next merge (or secret change) ships the bad code again.
+- **The Worker:** `pnpm exec wrangler deployments list -c wrangler.trov-dev.toml`, then
+  `pnpm exec wrangler rollback [<version-id>] -c wrangler.trov-dev.toml` to the version before. It restores the
+  Worker, not the database. Follow it by reverting the merge on `main`. Otherwise the next merge (or secret
+  change) ships the bad code again.
 - **A migration:** every migration since `0043` is additive, and its header carries the statements that undo
   it by hand (`0046_sync_runs`, one added table, states none), to be run together with a Worker rollback to
   the version from before it. Run them with
-  `pnpm exec wrangler d1 execute trov --remote --command "…"` only after the Worker no longer reads what they
-  drop. A migration undone by hand is still recorded in `d1_migrations`: delete its row too, or it will never
+  `pnpm exec wrangler d1 execute trov --remote -c wrangler.trov-dev.toml --command "…"` only after the Worker
+  no longer reads what they drop. A migration undone by hand is still recorded in `d1_migrations`: delete its row too, or it will never
   be applied again.
 - **`0042_organizations`** is all-or-nothing and has a GENERATED rollback,
   `scripts/mt/rollback/0042_organizations.down.sql` (`scripts/mt/build-rollback.py`; its header lists what is
   lost, and it refuses once a second organization exists).
 - **Data:** D1 Time Travel. Note a bookmark BEFORE a risky change
-  (`pnpm exec wrangler d1 time-travel info trov`), and restore with
-  `pnpm exec wrangler d1 time-travel restore trov --bookmark=<bookmark>` inside its window. It restores the
-  WHOLE database, every organization's writes since included, and every account or organization DELETED
+  (`pnpm exec wrangler d1 time-travel info trov -c wrangler.trov-dev.toml`), and restore with
+  `pnpm exec wrangler d1 time-travel restore trov --bookmark=<bookmark> -c wrangler.trov-dev.toml` inside its
+  window. It restores the WHOLE database, every organization's writes since included, and every account or organization DELETED
   since the bookmark comes back. Re-apply those deletions before anyone signs in:
   [`organizations.md`](architecture/organizations.md) › §8 "After a restore" (the `person.delete` /
   `org.delete` rows of `org_admin_audit` from the current database, before restoring;
@@ -184,7 +215,7 @@ repo expression (a test pins it).
 
 ## 8. Live state, last checked 2026-10-09 (old release 0.25, now part of 0.7)
 
-Facts from `wrangler.toml`, `web/src/releases.ts` and the checks in section 6. Re-check before relying on any
+Facts from `wrangler.trov-dev.toml`, `web/src/releases.ts` and the checks in section 6. Re-check before relying on any
 of them.
 
 - **Migrations:** the numbers `0037` to `0040` and `0050` are unused: no such files exist, and none should be
