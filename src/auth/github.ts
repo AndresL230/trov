@@ -58,10 +58,9 @@ export async function exchangeCode(opts: {
   return data.access_token ?? null;
 }
 
-/** The authenticated user's login + name + avatar_url, `id` — the account's immutable numeric id (as a
- *  string), which outlives a rename of the login (0042_organizations) — and `created_at`, when the ACCOUNT was
- *  created (a GitHub-login invitation counts for sign-up only on an older account, src/auth/signup.ts); null on
- *  failure. */
+/** The authenticated user's login + name + avatar_url; `id`, the account's immutable numeric id (as a string),
+ *  which outlives a rename of the login (0042_organizations); and `created_at`, when the ACCOUNT was created (a
+ *  GitHub-login invitation counts for sign-up only on an older account, src/auth/signup.ts). null on failure. */
 export async function getUser(token: string, fetchImpl: typeof fetch = fetch): Promise<{ id: string | null; login: string; name: string | null; avatar_url: string | null; created_at: string | null } | null> {
   const res = await fetchImpl("https://api.github.com/user", {
     headers: { authorization: `Bearer ${token}`, accept: GH_API, "user-agent": USER_AGENT },
