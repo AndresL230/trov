@@ -166,7 +166,9 @@ missing secrets only, never a value and never which secrets are set beyond the p
 
 **Platform › Instance** (`GET /api/platform/instance`, `src/platform/instance-status.ts`; `organizations.md`):
 the superadmin's read-only view of these vars, the providers, the mail mode, the AI key, the GitHub App, the
-`SANDBOX` binding, the cron budget, and `COOKIE_SECRET` / `TROV_KEK` as present or not. 404 when not self-hosted.
+`SANDBOX` binding, the cron budget, and `COOKIE_SECRET` / `TROV_KEK` as present or not. 404 when not self-hosted. It
+reads the merged Env (below), so a key saved in the app reads as present. Its Keys section is the one place a value
+can be written (below); nothing there reads one back.
 
 ### Keys saved in the app (self-hosted; `src/data/instance-keys.ts`, 0096_instance_keys)
 
@@ -190,7 +192,7 @@ trov-sandbox Worker's own).
   opens (a changed KEK) is skipped and logged by name.
 - **Never out.** No route returns a saved value: the panel gets each name's source (`env` | `stored` | `none`) and a
   last-4 hint at most (an id, slug or address; a secret only from 16 characters; never the .pem). Logs name a key,
-  never its value. The routes are `organizations.md` › Platform › Instance › Keys.
+  never its value. The routes are `organizations.md` › 6d.
 
 **Sandboxes on a self-hosted copy.** With `TROV_SELF_HOSTED` every org's plan includes unlimited sandboxes, so they
 work exactly when the `SANDBOX` binding is configured (Bindings, above; `sandboxes.md`): deploy trov-sandbox with

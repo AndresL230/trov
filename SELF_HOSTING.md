@@ -134,8 +134,8 @@ set. Platform › Instance (below) shows the whole setup to an instance admin on
 
 ### Platform › Instance
 
-Instance admins (Platform) on a self-hosted instance get an **Instance** tab: a read-only view of how the instance
-is set up. It shows:
+Instance admins (Platform) on a self-hosted instance get an **Instance** tab: a view of how the instance is set up,
+and below it a **Keys** section where the optional keys can be pasted (see Keys you can paste in the app). It shows:
 
 - the public address, and whether it comes from `PUBLIC_ORIGIN` or from the address you opened Platform on;
 - which sign-in providers are configured;
@@ -148,8 +148,8 @@ is set up. It shows:
 - whether `COOKIE_SECRET` and `TROV_KEK` are set. Yes or no only: no secret's value ever leaves the Worker;
 - the source repository and who runs the instance.
 
-To change anything there, edit `wrangler.self-host.toml` or the secrets and deploy (`pnpm run self-host:upgrade`).
-The tab does not exist on trov.dev.
+To change anything else there, edit `wrangler.self-host.toml` or the secrets and deploy (`pnpm run self-host:upgrade`).
+A key saved under Keys counts as set in these rows. The tab does not exist on trov.dev.
 
 ## The manual path
 
