@@ -20,6 +20,9 @@ export interface DeliverOptions {
   appBase?: string; // `<origin>/<slug>` of the org the digest is about — what its deep links hang off
   /** The https one-click unsubscribe target for a login; defaults to the Settings deep link. */
   unsubscribeUrl?: (login: string) => Promise<string>;
+  /** No absolute origin is known (a self-hosted instance's cron with no `PUBLIC_ORIGIN`, src/notifications/cron.ts):
+   *  the message carries no links at all and no unsubscribe header, rather than relative ones no mail client opens. */
+  noLinks?: boolean;
 }
 
 export interface RunOptions extends DeliverOptions {
@@ -81,6 +84,7 @@ export async function renderSections(ctx: TenantContext, login: string, kinds: r
 /** Assemble the one message for a login from already-rendered sections. */
 export async function buildMessage(sections: Section[], row: Pick<ClaimedRow, "login" | "window" | "timeZone">, opts: DeliverOptions) {
   const origin = opts.origin ?? "";
+  if (opts.noLinks) return { unsubscribeUrl: "", ...assembleMessage({ sections, window: row.window, timeZone: row.timeZone, origin: "", login: row.login, unsubscribeUrl: "", noLinks: true }) };
   const unsubscribeUrl = opts.unsubscribeUrl ? await opts.unsubscribeUrl(row.login) : `${opts.appBase ?? origin}/#settings`;
   return { unsubscribeUrl, ...assembleMessage({ sections, window: row.window, timeZone: row.timeZone, origin, appBase: opts.appBase, login: row.login, unsubscribeUrl }) };
 }

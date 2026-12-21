@@ -49,9 +49,10 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
   authApp.use("*", platformContext);
   const f = deps.fetchImpl;
 
-  /** Common tail after a provider profile is in hand. `githubToken` is a GitHub sign-in's own token: what a
-   *  `github-org:` entry of `TROV_SIGNUP_ALLOW` asks GitHub with (src/auth/signup.ts). */
-  async function finish(c: Context<AppEnv>, mode: TxMode, profile: ProviderProfile, denied: string, githubToken: string | null = null) {
+  /** Common tail after a provider profile is in hand. `github` is a GitHub sign-in's own token, what a
+   *  `github-org:` entry of `TROV_SIGNUP_ALLOW` asks GitHub with, and its account's `created_at`, which a
+   *  GitHub-login invitation is checked against (src/auth/signup.ts). */
+  async function finish(c: Context<AppEnv>, mode: TxMode, profile: ProviderProfile, denied: string, github: { token: string; createdAt: string | null } | null = null) {
     if (mode === "link") {
       const me = await resolveSessionPrincipal(c);
       if (!me) return c.json({ error: "unauthorized" }, 403);
@@ -64,7 +65,9 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
       return c.redirect(r === "provider_already_linked" ? "/?link=already#settings" : "/?link=conflict#settings", 302);
     }
     const rules = signupRules(c.env);
-    const r: ForkResult = await completeSignIn(c.var.p, profile, rules ? { mayCreate: (pr) => signupAllowed(c.var.p, rules, pr, { githubToken, fetchImpl: f }) } : {});
+    const r: ForkResult = await completeSignIn(c.var.p, profile, rules ? {
+      mayCreate: (pr) => signupAllowed(c.var.p, rules, pr, { githubToken: github?.token ?? null, githubCreatedAt: github?.createdAt ?? null, fetchImpl: f, now: deps.now }),
+    } : {});
     if (r.kind === "denied") return c.redirect(r.reason === "signup" ? SIGNUP_DENIED : denied, 302);
     if (r.kind === "onboard") {
       setCookie(c, ONBOARD_COOKIE, await sealOnboard(r.payload, c.env.COOKIE_SECRET), { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: ONBOARD_TTL_S });
@@ -117,7 +120,7 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
     if (!gh) return c.json({ error: "identity_failed" }, 401);
     // No org gate (§5.1): any GitHub account signs in. `email` is the primary VERIFIED address or null.
     const profile: ProviderProfile = { provider: "github", subject: gh.login, label: gh.login, email: await getPrimaryEmail(token, f), name: gh.name, avatar_url: gh.avatar_url, uid: gh.id };
-    return finish(c, tx.mode, profile, "/?denied=1", token);
+    return finish(c, tx.mode, profile, "/?denied=1", { token, createdAt: gh.created_at });
   });
 
   // ── Google ──

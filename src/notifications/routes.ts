@@ -17,7 +17,7 @@ import { loadOnlyWhenNeeded, loadPolicies, loadPrefs, resolveWith, saveOnlyWhenN
 import { loadSettings } from "./cron";
 import { computeWindow } from "./window";
 import { renderSections, buildMessage, deliverRow, orgAddressOf, outboxKey } from "./run";
-import { mailFromAddress } from "../instance";
+import { linkOrigin, mailFromAddress } from "../instance";
 import { PLATFORM_FROM_ADDRESS, SENDER_NAME_MAX, bareAddress, deliveryFor, senderNamePart, senderNameProblem } from "./resend";
 import { rateLimited } from "../platform/limits";
 import { unsubscribeUrl } from "./unsubscribe";
@@ -296,7 +296,7 @@ notificationsApp.get("/preview", async (c) => {
   const settings = await loadSettings(c.var.ctx);
   const window = computeWindow(cadence.data, new Date(), settings.timezone);
   const kinds = await enabledKinds(c.var.ctx);
-  const origin = c.env.PUBLIC_ORIGIN ?? new URL(c.req.url).origin;
+  const origin = linkOrigin(c.env, c.req.url);
   const sections = fixture ? fixture.sections : sample === "1" ? sampleSections() : (await renderSections(c.var.ctx, login, kinds, window)).sections;
   if (sections.length === 0) {
     return c.html(`<!DOCTYPE html><meta charset="utf-8"><body style="font-family:system-ui;padding:32px;color:#444"><h2>Nothing to render</h2><p>No section had anything to say for <b>${login}</b> in the ${cadence.data} window (${window.id}). A real run would mark this user <code>skipped</code>. Add <code>&amp;sample=1</code> to see the layout with sample data.</p></body>`);
@@ -343,7 +343,7 @@ notificationsApp.post("/test-send", async (c) => {
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 503);
   }
-  const origin = c.env.PUBLIC_ORIGIN ?? new URL(c.req.url).origin;
+  const origin = linkOrigin(c.env, c.req.url);
   const key = outboxKey(ctx, login, parsed.data.cadence, `test-${nowIso().replace(/[:.]/g, "-")}`);
   await run(
     ctx,

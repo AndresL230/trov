@@ -26,6 +26,24 @@ export async function getSessionUser(p: PlatformContext, id: string): Promise<st
   return row.person;
 }
 
+/** When the session `id` was issued (its row's `created_at`), or null for no such row or an expired one. What a
+ *  write that needs a RECENT sign-in checks (Platform › Instance › Keys, `sessionIssuedWithin`). */
+export async function sessionIssuedAt(p: PlatformContext, id: string): Promise<number | null> {
+  const row = await first<{ created_at: string; expires_at: string }>(p, `SELECT created_at, expires_at FROM sessions WHERE id = ?`, id);
+  if (!row || !sessionLive(row.expires_at)) return null;
+  const t = Date.parse(row.created_at);
+  return Number.isFinite(t) ? t : null;
+}
+
+/** Was the request's session cookie issued within `ms`? No cookie, a bad seal, an unknown or expired session, or an
+ *  older sign-in is false. (A sign-in makes a new session, so this is "signed in within `ms`".) */
+export async function sessionIssuedWithin(c: Context, p: PlatformContext, secret: string, ms: number, now: number = Date.now()): Promise<boolean> {
+  const id = await readSessionCookie(c, secret);
+  if (!id) return false;
+  const at = await sessionIssuedAt(p, id);
+  return at !== null && now - at <= ms && at <= now + 60_000;
+}
+
 /** A session row is good until its `expires_at` — the ONE expiry rule, for `getSessionUser` and for the
  *  session gate's merged read on `/api/o/:slug/*` (src/data/context.ts `resolveSessionTenant`). */
 // (Written as "not expired" rather than "> now", exactly as the check it was lifted from.)

@@ -22,6 +22,7 @@ import { routeAi } from "../tools/ai-route";
 import { retryFailed, type RetryReport } from "./retry";
 import { PLATFORM_FROM, deliveryFor } from "./resend";
 import { unsubscribeUrl } from "./unsubscribe";
+import { configuredOrigin, selfHosted } from "../instance";
 
 export const DAILY_CRON = "0 * * * *";     // hourly, every day — gated to Mon–Fri local
 export const WEEKLY_CRON = "0 * * * SUN,MON";  // hourly Sun+Mon UTC — gated to Monday local
@@ -51,16 +52,30 @@ export interface OrgNotificationReport { run: RunReport | null; retry: RetryRepo
  * on the hourly daily trigger — the retry job for its failed rows. Seeds the org's policy rows for
  * any registry kind it has none for yet (memoized per isolate; never overwrites).
  */
+let warnedNoOrigin = false;
+/** Once per isolate: why a self-hosted instance's digests carry no links. */
+function warnNoOrigin(): void {
+  if (warnedNoOrigin) return;
+  warnedNoOrigin = true;
+  console.warn("trov digests: PUBLIC_ORIGIN is not set, so digest mail is sent without links. Set PUBLIC_ORIGIN to this instance's address (SELF_HOSTING.md, Configuration).");
+}
+
 export async function runOrgNotifications(env: Env, ctx: TenantContext, p: PlatformContext, cron: string, now: Date): Promise<OrgNotificationReport> {
   await ensureNotificationPolicySeeded(ctx).catch(() => undefined);
   const settings = await loadSettings(ctx);
-  const origin = env.PUBLIC_ORIGIN ?? "";
+  // A cron has no request to take an origin from, so it never guesses one: a self-hosted instance with no usable
+  // PUBLIC_ORIGIN sends its digests with no links (src/notifications/run.ts `noLinks`) and says so in the log.
+  // Everywhere else as before: PUBLIC_ORIGIN as set (trov.dev's), relative links without it.
+  const noLinks = selfHosted(env) && configuredOrigin(env) === null;
+  if (noLinks) warnNoOrigin();
+  const origin = noLinks ? "" : env.PUBLIC_ORIGIN ?? "";
   const cadence = dueCadence(cron, now, settings);
   const opts = {
     delivery: deliveryFor(ctx, env, { from: settings.from_address }),
     origin,
     appBase: origin ? await orgAppBase(ctx, origin) : undefined,
     unsubscribeUrl: (login: string) => unsubscribeUrl(origin, login, env.COOKIE_SECRET),
+    ...(noLinks ? { noLinks: true } : {}),
   };
   const run = cadence ? await runDigest(ctx, p, cadence, now, opts) : null;
   const retry = cron === DAILY_CRON ? await retryFailed(ctx, p, opts) : null;

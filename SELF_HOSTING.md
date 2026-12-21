@@ -40,8 +40,11 @@ Then it asks for:
   such as `https://trov.example.com`, its DNS zone must be on the same Cloudflare account. The deploy attaches it.
 - **Sign-in provider.** `github`, `google` or `both`.
 - **Your GitHub login or email address.** That person becomes the instance admin and gets the Platform area.
+  Setup looks a GitHub login up on GitHub and stores its account number as `github:<id>`, because a login can be
+  renamed and taken by someone else, and the number cannot.
 - **Who may create an account.** Leave it blank to let anyone in, or give `@example.com` and/or
-  `github-org:<org>` entries. People you invite can always join.
+  `github-org:<org>` entries. People you invite can also join, for 14 days after the invitation
+  (`TROV_INVITE_MAX_AGE_DAYS`).
 
 Then it:
 
@@ -104,6 +107,50 @@ the Worker already has. If you change the instance name, setup treats it as a ne
    this command with your address. To keep the plugin's skills and hooks, see
    [The Claude Code plugin](#the-claude-code-plugin).
 
+## First run
+
+Until an instance has what it needs to sign anyone in, it says so instead of showing a sign-in that cannot work.
+This only happens on a self-hosted instance (`TROV_SELF_HOSTED = "true"`); trov.dev never shows it.
+
+- **No sign-in provider.** While neither GitHub nor Google has both its client id and its secret set, `/` (signed
+  out) and the sign-in routes (`/auth/login`, `/auth/google/login`) show a setup page instead. It lists:
+  - the callback URL to register for this instance, built from `PUBLIC_ORIGIN`, or from the address you opened the
+    page on when `PUBLIC_ORIGIN` is empty: `https://<your host>/auth/callback` for GitHub and
+    `https://<your host>/auth/google/callback` for Google;
+  - the `wrangler secret put` commands for the two secrets of each provider;
+  - where to set them in the dashboard instead (Workers & Pages, your Worker, Settings, Variables and Secrets);
+  - a link back to this section on your instance's source repository (`TROV_SOURCE_REPO`).
+
+  Set one provider's two secrets and reload. The page then becomes the normal sign-in.
+- **`COOKIE_SECRET` missing.** Nothing can sign a session, so every page and API call answers 503 with the same
+  setup page naming `COOKIE_SECRET` and the command to set it (a JSON error naming it for API clients). `robots.txt`,
+  the sitemap, `/source` and the webhooks still answer. The Worker logs the missing name once.
+- **`TROV_KEK` missing.** The instance runs, but saving or using a stored credential (a repository token, a hosting
+  provider key) fails with "the encryption key is missing". The Worker logs the missing name once, and the setup
+  page lists it as recommended when it is shown for another reason.
+
+The page and the logs name what is missing and nothing else: no secret's value, and no list of the secrets that are
+set. Platform › Instance (below) shows the whole setup to an instance admin once someone can sign in.
+
+### Platform › Instance
+
+Instance admins (Platform) on a self-hosted instance get an **Instance** tab: a view of how the instance is set up,
+and below it a **Keys** section where the optional keys can be pasted (see Keys you can paste in the app). It shows:
+
+- the public address, and whether it comes from `PUBLIC_ORIGIN` or from the address you opened Platform on;
+- which sign-in providers are configured;
+- who may sign up: anyone, or the `TROV_SIGNUP_ALLOW` entries as you wrote them;
+- the `TROV_ADMINS` entries, with their count. The entries are shown as written, email addresses included: only
+  instance admins can open this tab, and they already see every instance admin in Platform › Admins;
+- mail: local or Resend, the sending address, whether `RESEND_API_KEY` is set, and where support reports go;
+- whether AI (`ANTHROPIC_API_KEY`), the GitHub App and the `SANDBOX` binding are set up;
+- the cron subrequest budget in force;
+- whether `COOKIE_SECRET` and `TROV_KEK` are set. Yes or no only: no secret's value ever leaves the Worker;
+- the source repository and who runs the instance.
+
+To change anything else there, edit `wrangler.self-host.toml` or the secrets and deploy (`pnpm run self-host:upgrade`).
+A key saved under Keys counts as set in these rows. The tab does not exist on trov.dev.
+
 ## The manual path
 
 Everything setup does, by hand. Pass `-c wrangler.self-host.toml` to every wrangler command. Without it, wrangler
@@ -139,13 +186,14 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 
 | Var | What it does |
 | --- | --- |
-| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. |
+| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. Empty: each request's own address is used instead (never trov.dev's), and digest mail, which the cron sends with no request to go by, goes out without links. Set it once you know your address. If the Worker answers on both a custom domain and `*.workers.dev`, set it (and consider `workers_dev = false`): Platform › Instance reminds you when you open it on workers.dev without one. **Required behind any proxy that is not Cloudflare** (workerd or `wrangler dev` behind nginx, Caddy and so on): there the `Host` header is whatever the client sends, so without `PUBLIC_ORIGIN` a visitor could make links and invitation mail point at a host of their choosing. |
 | `TROV_SELF_HOSTED` | `"true"`: no plan limits (every organization reads as Enterprise), anyone may create organizations, and no pricing, billing or trov.dev marketing pages. |
-| `TROV_ADMINS` | GitHub logins or verified email addresses, comma-separated. Each becomes an instance admin when they sign in. Removing a name does not take admin away; do that in Platform. |
-| `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` and `github-org:<org>` entries, comma-separated. Existing accounts and invited people always get in. |
-| `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. |
+| `TROV_ADMINS` | Who becomes an instance admin when they sign in, comma-separated: `github:<id>` (a GitHub account's number: `curl https://api.github.com/users/<login>` shows it as `id`), `google:<sub>`, or an email address the provider has verified. A plain GitHub login is ignored, with a line in the Worker's logs: logins can change hands. Setup and `self-host:upgrade` convert one for you. Removing an entry does not take admin away; do that in Platform. |
+| `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` (a verified email at exactly that domain, not a subdomain) and `github-org:<org>` (an active member of that GitHub organization) entries, comma-separated. Existing accounts always get in. So does someone with a recent pending invitation: to their verified email, or to their GitHub login if their GitHub account is older than the invitation. Invitations from a suspended or archived organization do not count. |
+| `TROV_INVITE_MAX_AGE_DAYS` | With `TROV_SIGNUP_ALLOW` set, how many days an invitation lets a new person in. Default 14; `0` means only the list does. After that the invitee needs a new invitation, or a matching entry. People who already have an account can still accept an old invitation. |
+| `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. Empty: `"local"`, unless a Resend key is saved in Platform › Instance › Keys, which then sends. |
 | `MAIL_FROM` | The address mail is sent from, on a domain you verified with Resend. |
-| `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. |
+| `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. It is also the address error cards and the support form tell people to write to (else `MAIL_FROM`); with neither set they name no address and say to ask whoever runs the instance. |
 | `LEGAL_ENTITY` | Who runs the instance, shown in the footer. Empty: no company line. |
 | `TROV_SOURCE_REPO` | Where your instance's source code is. `/source` and the MCP server point to it. If you changed the code, point it at your fork (AGPL-3.0 section 13). |
 | `TROV_CRON_SUBREQUEST_BUDGET` | Subrequests each run of the repo cron may use. `900` on Workers Paid, `45` on Free. |
@@ -159,7 +207,8 @@ Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`.
 | Secret | Needed | What it does |
 | --- | --- | --- |
 | `COOKIE_SECRET` | yes | Signs sessions and sealed cookies. Any long random string. |
-| `TROV_KEK` | strongly recommended | 32 random bytes, base64. Encrypts each organization's stored integration secrets. Without it, connecting a repository with a token or adding a hosting provider fails. Back it up, and never replace it once set: a new one makes every organization's stored secrets unreadable. |
+| `TROV_KEK` | strongly recommended | 32 random bytes, base64. Encrypts each organization's stored integration secrets and the keys saved in Platform › Instance › Keys. Without it, connecting a repository with a token or adding a hosting provider fails. Back it up. Never replace it without setting the old one as `TROV_KEK_PREVIOUS` first (see Rotating `TROV_KEK` below): a new one alone makes every stored secret unreadable. |
+| `TROV_KEK_PREVIOUS` | only while rotating | The old `TROV_KEK`, so what it encrypted still opens. Remove it once Platform › Instance › Keys shows nothing to re-encrypt. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | one provider | GitHub sign-in. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | one provider | Google sign-in. |
 | `RESEND_API_KEY` | with `NOTIFICATIONS_MODE = "resend"` | Sends mail. |
@@ -169,18 +218,73 @@ Set each with `pnpm exec wrangler secret put <NAME> -c wrangler.self-host.toml`.
 
 `docs/architecture/env.md` has the full list, including the hosting providers' optional install apps.
 
+### Keys you can paste in the app
+
+Once you can sign in as an operator (a superadmin listed in `TROV_ADMINS`), Platform › Instance › Keys takes the
+optional keys too, so you do not need `wrangler secret put` for them:
+
+| Group | Keys |
+| --- | --- |
+| Anthropic | `ANTHROPIC_API_KEY` |
+| Email (Resend) | `RESEND_API_KEY`, and `MAIL_FROM` |
+| GitHub App | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET` |
+| GitHub sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+
+- **Who can change them.** Only a superadmin matched by `TROV_ADMINS` (by `github:<id>`, `google:<sub>` or a verified
+  email), on a sign-in from the last 15 minutes. If yours is older, sign out and sign in again. Other superadmins
+  (made in Platform › Admins) see the keys' state but cannot change them. Whoever can change these keys can send all
+  of the instance's mail through their own Resend account (and read each message there), point the GitHub App at
+  their own App or webhook secret (so new installs give their App repository access, and they could forge webhook
+  deliveries into any organization), and choose the sign-in clients. That is the same power as holding the
+  Cloudflare account, so list only people you would give that to. Each change is in Platform › Audit; it does not
+  show inside the organizations.
+- **What wins.** A Worker secret or var that is set always wins. A key saved in the app is used only for a name the
+  Worker leaves empty (an empty var such as `GITHUB_APP_SLUG = ""` counts as empty). A key set in Cloudflare shows as
+  "Set in Cloudflare" and cannot be edited there; change or delete it with `wrangler`.
+- **Stored encrypted.** Each key is encrypted with `TROV_KEK` before it is saved, so the panel needs `TROV_KEK` set.
+  Keys are write-only: the panel shows whether each is set and its last 4 characters at most, never the value.
+  Every save and clear is in Platform › Audit, with the key names and who did it.
+- **Email.** Saving a Resend key turns sending on, unless `NOTIFICATIONS_MODE` is set in the file (then the var
+  decides). Set `MAIL_FROM` here or in the file to an address on a domain you verified with Resend.
+- **Sign-in.** Your first sign-in provider has to be a Worker secret: you need it to sign in and reach the panel.
+  After that you can add the other provider here. Before a client id and secret are saved, Trov asks GitHub or Google
+  whether they belong together (and, for Google, whether the client lists this instance's callback URL); if they do
+  not, or the provider cannot be reached, nothing is saved. Clearing the only provider that works is refused, so
+  nobody is locked out. If a saved sign-in client still breaks sign-in, set the provider's two Worker secrets with
+  `wrangler secret put`: a Worker secret always wins.
+- **"Can't be read".** A saved key that `TROV_KEK` (or `TROV_KEK_PREVIOUS`) no longer opens is not used. The panel
+  marks it and tells you to paste it again; the Worker logs its name once.
+- **Changes reach every request within a minute.** Each Worker isolate keeps the saved keys for up to 60 seconds. The
+  isolate that served your save sees it at once; others pick it up within 60 seconds.
+- **Not here.** `COOKIE_SECRET` and `TROV_KEK` must be Worker secrets (`TROV_KEK` is what encrypts the rest). So
+  must `TYPESAFE_API_KEY`, the hosting providers' install apps, anything Stripe, and `DAYTONA_API_KEY` (on the
+  `trov-sandbox` Worker).
+- **Losing `TROV_KEK`** loses the keys saved here as well as every organization's stored secrets. Paste them again
+  after you set a new one.
+- **Rotating `TROV_KEK`.** Keep the old key while you move to a new one:
+  1. `wrangler secret put TROV_KEK_PREVIOUS` with the OLD value, then `wrangler secret put TROV_KEK` with the new one
+     (`openssl rand -base64 32`). Everything still opens: each row says which key wrapped it.
+  2. Open Platform › Instance › Keys. Keys still encrypted with the old key are counted there; press **Re-encrypt**.
+     Every change is in Platform › Audit (`instance.key.rewrap`, key names only).
+  3. Only then `wrangler secret delete TROV_KEK_PREVIOUS`. A key the panel still shows as "Can't be read" must be
+     pasted again.
+  An organization's own stored secrets are wrapped by an organization key that `TROV_KEK` wraps in turn; there is no
+  re-wrap action for those yet, so keep `TROV_KEK_PREVIOUS` set for as long as any organization has them.
+
 ## Optional features
 
 - **Email.** Make a [Resend](https://resend.com) account and verify a sending domain. Set
   `NOTIFICATIONS_MODE = "resend"` and `MAIL_FROM = "trov@your-domain"`, then set the `RESEND_API_KEY` secret and
-  deploy. Without email, invitations still work: an invitation waits for the person in Trov, so tell them your
+  deploy. Or paste the key and the address in Platform › Instance › Keys. Without email, invitations still work: an invitation waits for the person in Trov, so tell them your
   instance's address and they see it when they sign in.
-- **AI.** Set `ANTHROPIC_API_KEY`. This turns on summaries on captured pull requests and issues, the My Work brief,
+- **AI.** Set `ANTHROPIC_API_KEY` (as a secret, or in Platform › Instance › Keys). This turns on summaries on captured pull requests and issues, the My Work brief,
   roadmap themes and Ask Trov. Your key pays for them. Without it, those features stay off.
 - **GitHub App (repo signals without pasted tokens).** Register a GitHub App with the callback URL
   `https://<your host>/auth/callback` and the webhook URL `https://<your host>/webhook/github/app`.
   `docs/architecture/github-app.md` lists its permissions and events. Set `GITHUB_APP_SLUG` and the three
-  `GITHUB_APP_*` secrets. Its client id and secret can be your GitHub sign-in credentials.
+  `GITHUB_APP_*` secrets, or paste all four in Platform › Instance › Keys. Its client id and secret can be your GitHub
+  sign-in credentials.
 - **Sandboxes.** The `sandbox_*` MCP tools run on a second Worker, `trov-sandbox` (`workers/sandbox`), with your own
   [Daytona](https://daytona.io) key. Deploy that Worker first, then turn on the binding:
 
@@ -223,7 +327,8 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
 
 - **No plans.** Every organization has Enterprise limits: unlimited seats and AI use, and 10 repositories and 10
   environments per organization, which keep the cron within its budget. There is no pricing, checkout or billing.
-- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up. `/pricing`,
+- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up (the
+  [first-run page](#first-run) until there is one). `/pricing`,
   `/terms`, `/privacy` and `/refunds` go to `/`. You are the operator, so TrovLabs' terms do not apply. Publish your
   own if your users need them. The public docs at `/docs` and `llms.txt` name your instance and no plans.
 - **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their
@@ -248,7 +353,17 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
   `bucket_name` in that file to your own instance's.
 - **The deploy asks for a workers.dev subdomain**: open Workers & Pages in the dashboard once, or pass `--origin`
   with a custom domain.
+- **`/` shows "Finish setting up this Trov instance"**: a sign-in provider or `COOKIE_SECRET` is missing. The page
+  says which, with the commands. See [First run](#first-run).
 - **Sign-in sends you to an error page**: check that the callback URL on the OAuth app matches `PUBLIC_ORIGIN`
   exactly, including `https://`.
-- **Nobody can open Platform**: set `TROV_ADMINS` to your GitHub login or email, run
-  `pnpm run self-host:upgrade`, and sign in again.
+- **Nobody can open Platform**: set `TROV_ADMINS` to your email address or `github:<id>` (a plain login is
+  ignored; `self-host:upgrade` converts one), run `pnpm run self-host:upgrade`, and sign in again. The Worker logs a
+  `TROV_ADMINS: ignored` line for every entry it cannot use.
+- **An invited person is told the instance isn't open**: with `TROV_SIGNUP_ALLOW` set, an invitation counts for 14
+  days, and only for the email address it was sent to (as GitHub or Google has verified it) or, for a GitHub-login
+  invitation, a GitHub account created before it was sent. Send a new invitation, preferably by email.
+- **A `github-org:` member is refused**: GitHub only shows private membership to a token that may read it. With a
+  GitHub OAuth App the person must grant the organization access when GitHub asks (an organization that restricts
+  OAuth Apps must approve yours). With a GitHub App, give the App the "Members: read" organization permission and
+  install it on that organization. Otherwise the member can make their membership public.

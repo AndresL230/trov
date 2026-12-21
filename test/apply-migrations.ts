@@ -1,6 +1,7 @@
 import { applyD1Migrations, env } from "cloudflare:test";
 import { beforeEach } from "vitest";
 import { RESET_STATEMENTS } from "../scripts/seed/reset.mjs";
+import { resetInstanceKeysCache } from "../src/data/instance-keys";
 
 // Runs once per test worker before the suite. applyD1Migrations is idempotent.
 // Schema + seeded vocabulary (sections, tags) are applied here and persist for
@@ -20,4 +21,7 @@ beforeEach(async () => {
   // re-seed). Truncates all user-writable data tables, preserving vocabulary
   // tables (sections, tags) that were seeded by the migration.
   await env.DB.exec(RESET_STATEMENTS.join("; ") + ";");
+  // The instance keys' isolate cache (src/data/instance-keys.ts) holds what the store gave for 60 s: the tables were
+  // just emptied, so it is too.
+  resetInstanceKeysCache();
 });
