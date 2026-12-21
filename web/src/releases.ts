@@ -104,12 +104,11 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
-  // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md): the working tree's batch. The PR that
-  // merges it cuts it to the next 0.N.
+  // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md), artifact previews, self-hosting and the
+  // design cleanup: #245–#250, cut by #250.
   {
-    version: "Unreleased",
-    date: "2026-12-19",
-    unreleased: true,
+    version: "0.21",
+    date: "2026-12-21",
     title: "Holds: agents stay off what another is using",
     headline: "Agent sessions now tell each other what they are using, so two of them never run the heavy thing at once.",
     highlights: [
