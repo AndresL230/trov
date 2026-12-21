@@ -75,7 +75,7 @@ Options:
   --admin <who>              First instance admin: a GitHub login, an email address, github:<id> or google:<sub>
                              (comma-separate several). A login is looked up on GitHub and stored as github:<id>
   --signup-allow <list>      Who may create an account: @example.com and/or github-org:<org>, comma-separated
-                             (default: anyone; invited people are always let in)
+                             (default: anyone; someone invited in the last TROV_INVITE_MAX_AGE_DAYS, 14, is let in)
   --account-id <id>          Cloudflare account. Required with --yes when your login has several.
   --db-name <name>           D1 database name (default: the instance name)
   --bucket <name>            R2 bucket name (default: <instance name>-artifacts)
