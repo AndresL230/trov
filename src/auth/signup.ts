@@ -24,6 +24,7 @@ import type { Env } from "../env";
 import { type PlatformContext, first } from "../data/platform-sql";
 import { orgActive } from "../data/archive";
 import type { ProviderProfile } from "./onboard";
+import { asciiKey, asciiLower, isAscii } from "./ascii";
 
 export interface SignupRules {
   /** Lowercased domains, no `@`. */
@@ -57,8 +58,13 @@ export function signupRules(env: Pick<Env, "TROV_SIGNUP_ALLOW" | "TROV_INVITE_MA
   if (!raw) return null;
   const rules: SignupRules = { domains: [], githubOrgs: [], inviteMaxAgeDays: inviteMaxAgeDays(env) };
   for (const part of raw.split(",")) {
-    const e = part.trim().toLowerCase();
-    if (!e) continue;
+    const written = part.trim();
+    if (!written) continue;
+    if (!isAscii(written)) {
+      console.warn("TROV_SIGNUP_ALLOW: ignored an entry with a character outside ASCII; write domains and org logins in plain ASCII", JSON.stringify(written.slice(0, 80)));
+      continue;
+    }
+    const e = asciiLower(written);
     if (e.startsWith("github-org:") && GITHUB_ORG.test(e.slice("github-org:".length))) rules.githubOrgs.push(e.slice("github-org:".length));
     else if (e.startsWith("@") && DOMAIN.test(e.slice(1))) rules.domains.push(e.slice(1));
     else console.warn("TROV_SIGNUP_ALLOW: ignored an entry that is neither @domain nor github-org:<org>", JSON.stringify(e.slice(0, 80)));
@@ -66,12 +72,14 @@ export function signupRules(env: Pick<Env, "TROV_SIGNUP_ALLOW" | "TROV_INVITE_MA
   return rules;
 }
 
-/** The domain of a verified address, exactly (lowercased; the part after the LAST `@`), or null. */
+/** The domain of a verified address, exactly (ASCII-lowercased; the part after the LAST `@`), or null. An address
+ *  with any character outside ASCII has no domain here (./ascii.ts): it never matches an `@domain` entry. */
 export function emailDomain(email: string | null): string | null {
-  if (!email) return null;
-  const at = email.lastIndexOf("@");
-  if (at <= 0 || at === email.length - 1) return null;
-  return email.slice(at + 1).toLowerCase();
+  const key = asciiKey(email);
+  if (!key) return null;
+  const at = key.lastIndexOf("@");
+  if (at <= 0 || at === key.length - 1) return null;
+  return key.slice(at + 1);
 }
 
 /** An ISO timestamp, or null when `s` does not parse. */
@@ -109,8 +117,8 @@ export async function githubMember(org: string, login: string, token: string, fe
     const res = await fetchImpl(`https://api.github.com/user/memberships/orgs/${encodeURIComponent(org)}`, { headers: ghHeaders(token), redirect: "manual" });
     if (res.status === 200) {
       const m = (await res.json().catch(() => null)) as { state?: unknown; organization?: { login?: unknown } } | null;
-      const orgLogin = typeof m?.organization?.login === "string" ? m.organization.login.toLowerCase() : null;
-      if (m?.state === "active" && orgLogin === org.toLowerCase()) return true;
+      const orgLogin = typeof m?.organization?.login === "string" ? asciiLower(m.organization.login) : null;
+      if (m?.state === "active" && orgLogin === asciiLower(org)) return true;
     } else if (res.status === 403) {
       // The token cannot read this org's memberships (no `read:org`, an OAuth App the org has not approved, or a
       // GitHub App without "Members: read" on it). Only a public membership can still be seen.

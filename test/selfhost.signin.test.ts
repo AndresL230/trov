@@ -150,6 +150,18 @@ describe("TROV_SIGNUP_ALLOW", () => {
     expect([emailDomain(null), emailDomain("nope"), emailDomain("x@"), emailDomain("@acme.test")]).toEqual([null, null, null, null]);
   });
 
+  it("domains compare ASCII-only: a non-ASCII entry is refused and logged, a non-ASCII address has no domain", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      // "@acme.\u212Aom" would fold to "@acme.kom" under Unicode lowercasing.
+      expect(signupRules({ TROV_SIGNUP_ALLOW: "@ACME.test, @acme.\u212Aom, github-org:\u212Aorp" })).toEqual({ domains: ["acme.test"], githubOrgs: [], inviteMaxAgeDays: 14 });
+      expect(warn.mock.calls.filter((c) => String(c[0]).includes("outside ASCII")).length).toBe(2);
+    } finally { warn.mockRestore(); }
+    expect(emailDomain("dev@acme.\u212Aom")).toBeNull();
+    expect(emailDomain("dev@\u0130stanbul.test")).toBeNull(); // dotted capital I: Unicode folding would add a combining mark
+    expect(emailDomain("Dev@ACME.Test")).toBe("acme.test");
+  });
+
   const RESTRICTED: Env = { ...e, TROV_SIGNUP_ALLOW: "@acme.test, github-org:acme" };
 
   it("unset: a new GitHub person reaches onboarding (open sign-up)", async () => {
@@ -300,6 +312,20 @@ describe("TROV_ADMINS", () => {
     expect(matchesEnvAdmins(list, { provider: "google", subject: "G-SUB-1", email: null })).toBe(false); // a sub is exact
     expect(matchesEnvAdmins(list, { provider: "github", subject: "g-sub-1", email: null, uid: "1" })).toBe(false); // a sub only for Google
     expect(matchesEnvAdmins(list, { provider: "google", subject: "s", email: "OPS@example.com" })).toBe(true);
+  });
+
+  it("emails compare ASCII-only: a Kelvin sign (U+212A) is never folded to k, and a non-ASCII entry is refused and logged", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const list = envAdmins({ TROV_ADMINS: "kim@acme.test, \u212Aai@acme.test" })!;
+      expect([...list.emails]).toEqual(["kim@acme.test"]);
+      expect(list.ignored).toEqual(["\u212Aai@acme.test"]);
+      expect(err.mock.calls.map((c) => String(c[0])).some((l) => l.includes("outside ASCII"))).toBe(true);
+      // "\u212Aim" lowercases to "kim" under Unicode folding: never a match here.
+      expect(matchesEnvAdmins(list, { provider: "google", subject: "s", email: "\u212Aim@acme.test" })).toBe(false);
+      expect(matchesEnvAdmins(list, { provider: "google", subject: "s", email: "KIM@ACME.TEST" })).toBe(true);
+      expect(envAdmins({ TROV_ADMINS: "\u212Aai@acme.test" })).toBeNull();
+    } finally { err.mockRestore(); }
   });
 
   it("unset: signing in grants nothing", async () => {

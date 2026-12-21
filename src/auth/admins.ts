@@ -7,7 +7,9 @@
 //   • `github:<numeric id>` : the GitHub account with that immutable id (`GET /user` `id`, our `profile.uid`);
 //   • `google:<sub>`        : the Google account with that `sub` (our identity subject for Google);
 //   • `name@example.com`    : the sign-in's provider-VERIFIED email (GitHub's primary verified address, Google's
-//                             `email_verified` one; `completeSignIn`'s contract), case ignored.
+//                             `email_verified` one; `completeSignIn`'s contract), ASCII case ignored (./ascii.ts: an
+//                             entry with any non-ASCII character is refused and logged, and a profile address with
+//                             one never matches, so no Unicode case folding can make two addresses equal).
 // A bare GitHub LOGIN is refused and ignored (logged): a login can be renamed away and re-registered, and one that
 // nobody holds yet can be registered by anyone, who would then sign in as the instance's admin. `pnpm run setup`
 // turns a login it is given into `github:<id>` by asking GitHub's public API at setup time (scripts/setup/core.mjs
@@ -20,6 +22,7 @@
 import type { Env } from "../env";
 import { type PlatformContext, batch, nowIso, stmt } from "../data/platform-sql";
 import type { ProviderProfile } from "./onboard";
+import { asciiKey, isAscii } from "./ascii";
 
 /** Who granted a row this way (`platform_admins.granted_by`, the audit row's actor). */
 export const ENV_ADMIN_GRANTOR = "TROV_ADMINS";
@@ -46,7 +49,9 @@ function warnIgnored(entry: string): void {
   if (warned.has(entry)) return;
   warned.add(entry);
   const shown = JSON.stringify(entry.slice(0, 80));
-  if (/^@?[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(entry)) {
+  if (!isAscii(entry)) {
+    console.error(`TROV_ADMINS: ignored ${shown}: it contains a character outside ASCII. Write the address in plain ASCII.`);
+  } else if (/^@?[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(entry)) {
     console.error(`TROV_ADMINS: ignored ${shown}: a GitHub login can change hands, so it never grants admin. Use github:<numeric id> (GET https://api.github.com/users/<login> gives "id"), or a verified email address; pnpm run setup converts a login for you.`);
   } else {
     console.error(`TROV_ADMINS: ignored ${shown}: use github:<numeric id>, google:<sub> or a verified email address.`);
@@ -65,7 +70,7 @@ export function envAdmins(env: Pick<Env, "TROV_ADMINS">): EnvAdmins | null {
     const g = gh ? null : GOOGLE_SUB.exec(e);
     if (gh) out.githubIds.add(gh[1]);
     else if (g) out.googleSubs.add(g[1]);
-    else if (EMAIL.test(e)) out.emails.add(e.toLowerCase());
+    else if (EMAIL.test(e) && isAscii(e)) out.emails.add(asciiKey(e)!);
     else { out.ignored.push(e); warnIgnored(e); }
   }
   return out.githubIds.size || out.googleSubs.size || out.emails.size ? out : null;
@@ -75,7 +80,8 @@ export function envAdmins(env: Pick<Env, "TROV_ADMINS">): EnvAdmins | null {
 export function matchesEnvAdmins(admins: EnvAdmins, profile: Pick<ProviderProfile, "provider" | "subject" | "email" | "uid">): boolean {
   if (profile.provider === "github" && profile.uid && admins.githubIds.has(String(profile.uid))) return true;
   if (profile.provider === "google" && admins.googleSubs.has(profile.subject)) return true;
-  return !!profile.email && admins.emails.has(profile.email.toLowerCase());
+  const email = asciiKey(profile.email);
+  return !!email && admins.emails.has(email);
 }
 
 /**

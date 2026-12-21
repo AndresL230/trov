@@ -180,7 +180,9 @@ Unset (trov.dev): anyone, as above, and nothing below runs. Set, it is a comma-s
 - **A verified email at exactly a listed domain.** `profile.email` is the provider-VERIFIED address or null
   (GitHub: the primary AND verified one from `GET /user/emails`, never a secondary or the profile email; Google: the
   ID token's address, and a sign-in whose `email_verified` is not true is refused before the list is asked). The
-  domain is the part after the LAST `@`, lowercased, compared for equality: no subdomain (`eu.acme.com`), no longer
+  domain is the part after the LAST `@`, lowercased A-Z only (`src/auth/ascii.ts`), compared for equality; an address
+  with any character outside ASCII has no domain and never matches (Unicode folding would turn a Kelvin sign U+212A
+  into `k`). No subdomain (`eu.acme.com`), no longer
   name that ends in it (`evilacme.com`), no name that starts with it (`acme.com.evil.io`). An entry is only
   `@` + a hostname; no wildcard form is accepted.
 - **Active membership of a listed GitHub organization**, asked with the person's own sign-in token:
@@ -204,7 +206,8 @@ Unset (trov.dev): anyone, as above, and nothing below runs. Set, it is a comma-s
 
 Anyone else is sent to `/?denied=signup` and nothing is written. The first two branches (a known identity, a verified
 email already on a person) never ask it: an existing person always signs in. An entry of neither form is ignored and
-logged; a set list with no usable entry lets nobody new in (never reads as open).
+logged; so is an entry with a character outside ASCII (entries are lowercased A-Z only). A set list with no usable
+entry lets nobody new in (never reads as open).
 
 What the list does NOT control: once in, a person on a self-hosted instance (`TROV_SELF_HOSTED`) may create
 organizations and invite anyone, and each invitation they send admits one more new person for its window. The list
@@ -221,7 +224,9 @@ change hands:
 - `github:<numeric id>`: the GitHub account with that immutable id (`GET /user` `id`, held as `profile.uid`; the same
   id `identities.provider_uid` binds);
 - `google:<sub>`: the Google account with that `sub` (the Google identity's `subject`), exact;
-- an email address: the sign-in's provider-VERIFIED email (as above), case ignored.
+- an email address: the sign-in's provider-VERIFIED email (as above), case ignored for A-Z only
+  (`src/auth/ascii.ts`). An entry with any character outside ASCII is refused and logged, and a profile address with
+  one never matches, so no Unicode case folding can make two addresses equal.
 
 A bare GitHub login (with or without `@`) is REFUSED: it is ignored and logged with how to fix it (once per isolate,
 `envAdmins` returns it in `ignored`). A login can be renamed away and re-registered, and one nobody holds yet can be
