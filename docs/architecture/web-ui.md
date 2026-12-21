@@ -1611,10 +1611,10 @@ regress silently:
 
 | Pair | Minimum |
 | --- | --- |
-| every text token (`--fg`, `--fg-70`, `--fg-55`, `--fg-40`, `--accent`, the five tones, the ten `--p-*` handle colors) on `--bg` and `--surface` | 4.5:1 |
+| every text token (`--fg`, `--fg-70`, `--fg-55`, `--fg-40`, `--accent`, the five tones, the ten `--p-*` handle colors) on `--bg` and `--surface`, and on the ends of the surface scale, `--bg-sunken` and `--bg-overlay` | 4.5:1 |
 | each tone (and `--accent`) on its own chip — the `tint` idiom, the tone at 12% over the ground — and `--accent` on `--accent-soft` | 4.5:1 |
 | the ink of a filled control on its fill: `--accent-fg` / `--accent`, `--red-fg` / `--red`, `--p-ink` / every `--p-*` (avatar initials) | 4.5:1 |
-| `--border-input` (a text field's edge) and `--focus` (the ring) on `--bg` and `--surface` | 3:1 |
+| `--border-input` (a text field's edge) and `--focus` (the ring) on `--bg`, `--surface`, `--bg-sunken` and `--bg-overlay` | 3:1 |
 | white text on the brand banner, at its two light points (the first gradient stop; the highlight's peak over the middle stop) | 4.5:1 |
 
 - **Fixed at the token, hue kept, the least that passes** (2026-10): light `--fg-40` #8e8e98 → #70707a, `--accent`
@@ -1623,6 +1623,40 @@ regress silently:
   `--fg-40` .40 → .52, `--red` #cc6262 → #df7372. The banner's gradient went one step deeper in both themes and
   its text is at least 92% white. `--fg-55` is unchanged, so light `--fg-55` and `--fg-40` now sit close
   (4.67 / 4.53 on `--bg`).
+- **Surfaces and fills, by role** (2026-12-21; the same names in both themes, declared in the two theme blocks):
+
+  | Token | Job | Dark | Light |
+  | --- | --- | --- | --- |
+  | `--bg-sunken` | the sidebar, wells, board lanes, table heads, code | `#151310` | `#efede8` |
+  | `--bg` | the canvas | `#1c1a16` | `#f8f6f2` |
+  | `--bg-raised` (= `--surface`) | cards, panels | `#221f1b` | `#ffffff` |
+  | `--bg-overlay` | menus, popovers, the palette, dialogs, toasts, with `--border-strong` | `#2b2823` | `#ffffff` |
+  | `--bg-inset` (= `--bg`) | a field inside a raised surface | | |
+  | `--bg-inverse` | a small emphasis ground in the other theme's ink | `#ede9e2` | `#1c1a16` |
+  | `--fill-hover` (= `--hover`) | under the pointer | fg at 7% | ink at 5% (was 4%) |
+  | `--fill-active` | pressed, current, open | fg at 11% | ink at 9% |
+  | `--fill-selected` (= `--accent-soft`) | picked | accent at 14% | accent at 12% |
+
+  `--surface`, `--hover` and `--accent-soft` keep their values and the new names point at them, so every older
+  rule still works. The test holds the order (sunken < bg < raised <= overlay), the aliases and hover < active.
+  The 12% tone chips and `--accent` on `--accent-soft` are held on `--bg` and `--surface` only: at the ends of
+  the scale the accent on its own soft chip reads about 4.1:1 (dark `--bg-overlay`) and 4.2:1 (light
+  `--bg-sunken`). So on those two grounds a current or picked row is `--fill-active` with `--fg` / `--fg-70`
+  text, never accent text on `--fill-selected`; and text on `--fill-active` is `--fg` or `--fg-70`, since the
+  two quiet tiers drop under 4.5:1 on it.
+- **The light theme is warm** (the owner, 2026-12-21: both themes are one product; it was a cool blue-grey,
+  `#f6f6f7` / `#16161a` / `rgba(20,20,30,…)`). Its ground, ink, text tiers and hairlines take the dark theme's
+  hue (40°): `--bg` `#f8f6f2`, `--fg` `#1c1a16` (the dark `--bg`), `--fg-70` `#544f47`, `--fg-55` `#6f695e`,
+  `--fg-40` `#716b60`, `--border` / `--border-strong` / `--border-input` the ink at 8% / 15% / 48%, the shadows'
+  ink `rgba(28,26,22,…)`. The accent and the tones are unchanged. `--bg` keeps the old canvas's luminance on
+  purpose: the research's starter `#f5f3ef` dropped every 12% tone chip to 4.4:1, and holding the ground cost
+  nothing while moving it would have meant darkening the accent and five tones. `--fg-55` and `--fg-40` are a
+  step darker than before (5.04 / 4.90 on `--bg`, was 4.67 / 4.53) because they must also read on
+  `--bg-sunken` (4.65 / 4.52). For the same reason light `--p-moss` `#607a29` → `#5b7427`, `--p-fern` `#2f7d57`
+  → `#2e7954`, `--p-rust` `#b4562c` → `#ab522a`, `--p-ochre` `#966800` → `#8f6300` (hue and saturation kept),
+  and dark `--fg-40` .52 → .53 (4.52 on `--bg-overlay`). `PAGE_BG` (`web/src/site-chrome.ts`) and the three
+  static pages' first paint carry the new `--bg`. NOT moved: the Worker's own pages (`src/auth/oauth-pages.ts`,
+  the unsubscribe page) and the e-mails, which keep their own copies of the cool palette.
 - **The dark accent is the light accent's purple** (the owner, 2026-10-17: "the same purple instead of that
   green"). `#525cc3` itself reads only 3.0:1 on the dark `--bg`, so dark `--accent` (and `--mark`, the tab icon,
   `TROV_MARK_COLORS.dark`) is the same hue (235°) and saturation lifted the least that passes: `#8d94d8` — 6.1:1 on

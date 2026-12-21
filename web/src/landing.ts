@@ -839,7 +839,7 @@ function extras(): string {
       ${card(5, t("Repo dashboard"), "Each app and environment's deploys, CI, drift, and usage from captured data. Unknown reads as unknown, never zero.")}
       ${card(6, t("Any host"), "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
       ${card(7, t("Email digests"), "Daily or weekly, per section, so nobody has to poll the feed.")}
-      ${card(8,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14.5px;font-weight:650">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f6f6f7", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
+      ${card(8,`<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14.5px;font-weight:650">Light and dark</span><span style="display:flex;gap:4px;margin-left:auto">${swatch("#f8f6f2", 0)}${swatch("#1c1a16", 1)}</span></div>`, "Or follow your system.")}
     </div>
   </section>`;
 }

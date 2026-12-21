@@ -249,12 +249,20 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
 /* THE on/off switch (notifications.ts `switchBtn`): its track fades and its knob slides (inline, .15s) — still under reduced motion. */
 @media (prefers-reduced-motion: reduce) { button[role="switch"], button[role="switch"] > span { transition:none !important; } }
 
-[data-cnpy-theme="dark"] { --mark:#8d94d8; --bg:#1c1a16; --surface:#221f1b; --shadow:0 1px 2px rgba(0,0,0,0.35); --fg:#ede9e2; --fg-70:rgba(237,233,226,0.72); --fg-55:rgba(237,233,226,0.55); --fg-40:rgba(237,233,226,0.52); --border:rgba(237,233,226,0.11); --border-strong:rgba(237,233,226,0.20); --border-input:rgba(237,233,226,0.38); --hover:rgba(237,233,226,0.07); --accent:#8d94d8; --accent-fg:#11132e; --accent-soft:rgba(141,148,216,0.14); --focus:var(--accent); --green:#5ab86c; --amber:#d98a52; --blue:#6aa8c4; --red:#df7372; --red-fg:#1c1a16; --purple:#a98bd6; --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-/* Light = the palette of the Claude Design `Canopy Restyled.dc.html` (2026-09-26): a cool neutral
-   ground, white surfaces with a hairline shadow, an indigo accent. Trov's fonts stay. */
+[data-cnpy-theme="dark"] { --mark:#8d94d8; --bg-sunken:#151310; --bg:#1c1a16; --surface:#221f1b; --bg-raised:var(--surface); --bg-overlay:#2b2823; --bg-inset:var(--bg); --bg-inverse:#ede9e2; --shadow:0 1px 2px rgba(0,0,0,0.35); --fg:#ede9e2; --fg-70:rgba(237,233,226,0.72); --fg-55:rgba(237,233,226,0.55); --fg-40:rgba(237,233,226,0.53); --border:rgba(237,233,226,0.11); --border-strong:rgba(237,233,226,0.20); --border-input:rgba(237,233,226,0.38); --hover:rgba(237,233,226,0.07); --fill-hover:var(--hover); --fill-active:rgba(237,233,226,0.11); --accent:#8d94d8; --accent-fg:#11132e; --accent-soft:rgba(141,148,216,0.14); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#5ab86c; --amber:#d98a52; --blue:#6aa8c4; --red:#df7372; --red-fg:#1c1a16; --purple:#a98bd6; --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+/* Light = the palette of the Claude Design `Canopy Restyled.dc.html` (2026-09-26), moved WARM on 2026-12-21 (the
+   owner: both themes are one product): the dark theme's cream / brown hue (40°) for the ground, the ink, the text
+   tiers and the hairlines; white surfaces with a hairline shadow; the indigo accent and the tones' hues kept.
+   Trov's fonts stay.
+   SURFACES, by role, the same names in both themes (web-ui.md › Surfaces): --bg-sunken (the sidebar, wells, lanes,
+   table heads, code) < --bg (the canvas) < --bg-raised (cards; = --surface) <= --bg-overlay (menus, dialogs, toasts,
+   with --border-strong); --bg-inset (a field inside a raised surface; = --bg); --bg-inverse (the other theme's
+   ink, for a small emphasis ground). FILLS: --fill-hover (= --hover) under the pointer, --fill-active for pressed /
+   current / open, --fill-selected (= --accent-soft) for picked. */
 /* WCAG AA (2026-10, docs/architecture/web-ui.md › Contrast): every token used for TEXT reads at 4.5:1 or more
-   on --bg and --surface, and a tone also on its own chip (the `tint` idiom: the tone at 12% over the ground);
-   --border-input (the edge of a text field) and --focus (the focus ring) at 3:1. test/render.contrast.test.ts computes
+   on --bg and --surface (and, since 2026-12-21, on --bg-sunken and --bg-overlay), and a tone also on its own chip
+   (the `tint` idiom: the tone at 12% over the ground); --border-input (the edge of a text field) and --focus (the
+   focus ring) at 3:1 on the same grounds. test/render.contrast.test.ts computes
    every pair from this file. The design file's values, moved the least that passes, hue kept:
    light --fg-40 #8e8e98, --accent #5e6ad2 (and --accent-soft), --green #2f9e6b, --amber #c98a1a, --blue #4c8ed9,
    --red #e5484d, --purple #8e5cc7; dark --fg-40 at .40, --red #cc6262. --red-fg is the text on a filled red
@@ -263,7 +271,7 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
    Dark --accent (and --mark) is the light accent's purple, same hue (235°) and saturation, lifted the least that
    passes on the dark grounds and its own soft chip: #8d94d8, dark ink #11132e on it (2026-10-17; it was the
    olive #9aab65 / #131a07). */
-[data-cnpy-theme="light"] { --mark:#616ACB; --bg:#f6f6f7; --surface:#ffffff; --fg:#16161a; --fg-70:#4f4f58; --fg-55:#6e6e78; --fg-40:#70707a; --border:rgba(20,20,30,0.08); --border-strong:rgba(20,20,30,0.15); --border-input:rgba(20,20,30,0.47); --hover:rgba(20,20,30,0.04); --accent:#525cc3; --accent-fg:#ffffff; --accent-soft:rgba(82,92,195,0.12); --focus:var(--accent); --green:#007545; --amber:#945800; --blue:#2467af; --red:#c22231; --red-fg:#ffffff; --purple:#804db7; --shadow:0 1px 2px rgba(20,20,30,0.05); --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+[data-cnpy-theme="light"] { --mark:#616ACB; --bg-sunken:#efede8; --bg:#f8f6f2; --surface:#ffffff; --bg-raised:var(--surface); --bg-overlay:#ffffff; --bg-inset:var(--bg); --bg-inverse:#1c1a16; --fg:#1c1a16; --fg-70:#544f47; --fg-55:#6f695e; --fg-40:#716b60; --border:rgba(28,26,22,0.08); --border-strong:rgba(28,26,22,0.15); --border-input:rgba(28,26,22,0.48); --hover:rgba(28,26,22,0.05); --fill-hover:var(--hover); --fill-active:rgba(28,26,22,0.09); --accent:#525cc3; --accent-fg:#ffffff; --accent-soft:rgba(82,92,195,0.12); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#007545; --amber:#945800; --blue:#2467af; --red:#c22231; --red-fg:#ffffff; --purple:#804db7; --shadow:0 1px 2px rgba(28,26,22,0.05); --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 
 /* ── My Work (web/src/mywork.ts) ──────────────────────────────────────────────
    The Claude Design bento on a 12-column grid (each tile says its own --span).
@@ -1599,7 +1607,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 /* The menu: a root-level layer (a click on its backdrop closes), the popover fixed against the
    trigger by dropdown.ts. The entrance is the link menu's pop, from the trigger's corner, on
    the paint that opens it only; `data-closing` plays the exit before the menu leaves the DOM. */
-[data-cnpy-theme="light"] { --menu-shadow:0 14px 38px rgba(20,20,30,0.16); }
+[data-cnpy-theme="light"] { --menu-shadow:0 14px 38px rgba(28,26,22,0.16); }
 [data-cnpy-theme="dark"] { --menu-shadow:0 14px 38px rgba(0,0,0,0.38); }
 .cnpy-dd-layer { position:fixed; inset:0; z-index:95; }
 .cnpy-dd-back { position:absolute; inset:0; }
@@ -1896,7 +1904,7 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
    Each is a person's @handle text (4.5:1 on --bg and --surface) and their avatar's fill, whose initials are
    --p-ink (4.5:1 on every color): white on light; on dark the dark ink, since the dark set is pale. WCAG AA
    (2026-10): light moss was #6f8a3a and ochre #a8791e; dark initials were white (test/render.contrast.test.ts). */
-[data-cnpy-theme="light"] { --p-moss:#607a29; --p-fern:#2f7d57; --p-sky:#3e6f8a; --p-slate:#5b6b8c; --p-plum:#7a4f8f; --p-rose:#a84a68; --p-rust:#b4562c; --p-ochre:#966800; --p-clay:#8c5a3c; --p-stone:#6b665e; --p-ink:#ffffff; }
+[data-cnpy-theme="light"] { --p-moss:#5b7427; --p-fern:#2e7954; --p-sky:#3e6f8a; --p-slate:#5b6b8c; --p-plum:#7a4f8f; --p-rose:#a84a68; --p-rust:#ab522a; --p-ochre:#8f6300; --p-clay:#8c5a3c; --p-stone:#6b665e; --p-ink:#ffffff; }
 [data-cnpy-theme="dark"] { --p-moss:#9aab65; --p-fern:#5ab88a; --p-sky:#6aa8c4; --p-slate:#8d9bc0; --p-plum:#b48ac8; --p-rose:#d47a97; --p-rust:#d98a52; --p-ochre:#d4a84a; --p-clay:#c2895f; --p-stone:#9a958d; --p-ink:#1c1a16; }
 .cnpy-sw { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px 8px; border-radius:10px; border:1px solid transparent; transition:border-color .12s ease, background .12s ease; }
 .cnpy-sw:hover { background:var(--hover); }
@@ -2673,7 +2681,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-explore:hover svg { transform:translate(1px, -1px); }
 
 .site-fx-back { position:fixed; inset:0; z-index:70;
-  background:radial-gradient(60% 60% at 50% 46%, color-mix(in srgb, var(--mark, #616acb) 22%, transparent) 0%, transparent 72%), rgba(14,14,22,.56); }
+  background:radial-gradient(60% 60% at 50% 46%, color-mix(in srgb, var(--mark, #616acb) 22%, transparent) 0%, transparent 72%), rgba(12,11,9,.56); }
 .site-fx-wrap { position:fixed; inset:0; z-index:71; display:grid; place-items:center; padding:24px; pointer-events:none; }
 /* The frame: a fixed size, so a step never moves or resizes it. */
 .site-fx-panel { pointer-events:auto; position:relative; display:flex; flex-direction:column; width:min(1120px, 100%); height:min(700px, 100%); min-height:0;
@@ -2804,7 +2812,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 
 /* the sign-in dialog: the first-run card, bannered (a root-level `data-overlay`, so the page under it is patched, not rebuilt) */
 .site-signin-back { position:fixed; inset:0; z-index:60; animation:site-fade .16s ease both;
-  background:radial-gradient(55% 60% at 50% 46%, color-mix(in srgb, var(--mark, #616acb) 30%, transparent) 0%, transparent 72%), rgba(14,14,26,.52); }
+  background:radial-gradient(55% 60% at 50% 46%, color-mix(in srgb, var(--mark, #616acb) 30%, transparent) 0%, transparent 72%), rgba(12,11,9,.52); }
 .site-signin-wrap { position:fixed; inset:0; z-index:61; display:grid; place-items:center; padding:16px; pointer-events:none; overflow-y:auto; }
 .site-signin-card { pointer-events:auto; position:relative; width:min(364px, 100%); border:0; background:var(--surface); overflow:hidden;
   box-shadow:0 0 0 1px rgba(20,22,60,.07), 0 1px 2px rgba(20,22,60,.06), 0 30px 70px -24px rgba(10,12,40,.5); animation:cnpy-pop .18s ease both; }
@@ -3328,7 +3336,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
    (the `Ask: motion` block's media query) and plays on INSERTION or on an attribute, never on a repaint. */
 
 /* ── Ask: shell ── (ask-screen.ts, ask-layout.ts) */
-[data-cnpy-theme="light"] { --ask-row-on:#ffffff; --ask-row-ring:0 1px 2px rgba(20,20,30,0.05), 0 0 0 1px rgba(20,20,30,0.08); --ask-scrim:rgba(12,11,9,.42); }
+[data-cnpy-theme="light"] { --ask-row-on:#ffffff; --ask-row-ring:0 1px 2px rgba(28,26,22,0.05), 0 0 0 1px rgba(28,26,22,0.08); --ask-scrim:rgba(12,11,9,.42); }
 [data-cnpy-theme="dark"] { --ask-row-on:rgba(237,233,226,0.07); --ask-row-ring:none; --ask-scrim:rgba(0,0,0,.5); }
 [data-screen="ask"] #cnpy-main { display:flex; flex-direction:column; overflow:hidden; }
 .ask-screen { position:relative; flex:1; display:flex; min-height:0; height:100%; overflow:hidden; }
@@ -5008,7 +5016,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 .site-iconbtn.site-menubtn, .site-legal-tocb { display:none; }
 
 /* the menu (landing.ts `menuSheet`, site-menu.ts): a card under its button on a tablet, a sheet on a phone */
-.site-menu-back { position:fixed; inset:0; z-index:64; touch-action:none; background:rgba(14,14,26,.5); animation:site-fade var(--fx-slow) var(--fx-ease) both; }
+.site-menu-back { position:fixed; inset:0; z-index:64; touch-action:none; background:rgba(12,11,9,.5); animation:site-fade var(--fx-slow) var(--fx-ease) both; }
 [data-cnpy-theme="dark"] .site-menu-back { background:rgba(10,9,7,.62); }
 .site-menu-wrap { position:fixed; inset:0; z-index:65; display:grid; place-items:start end; padding:68px 16px 16px; pointer-events:none; }
 .site-menu-sheet { pointer-events:auto; box-sizing:border-box; width:min(348px, 100%); max-height:100%; overflow-y:auto; overscroll-behavior:contain; padding:8px 12px 16px; background:var(--surface);

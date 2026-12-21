@@ -209,7 +209,7 @@ describe("the built documents", () => {
   it("the theme boot is each root's first child, and paints the page in the stored theme before it is parsed", () => {
     expect(withThemeBoot('<div data-cnpy-theme="light" style="x"><p>a</p></div>')).toBe(`<div data-cnpy-theme="light" style="x">${THEME_BOOT}<p>a</p></div>`);
     expect(() => withThemeBoot("<p>a</p>")).toThrow();
-    for (const key of ['localStorage.getItem("trov.theme")', 'localStorage.getItem("canopy.theme")', '"midnight"', "prefers-color-scheme: dark", 'setAttribute("data-cnpy-theme","dark")', "#1c1a16", "#f6f6f7"]) expect(THEME_BOOT).toContain(key);
+    for (const key of ['localStorage.getItem("trov.theme")', 'localStorage.getItem("canopy.theme")', '"midnight"', "prefers-color-scheme: dark", 'setAttribute("data-cnpy-theme","dark")', "#1c1a16", "#f8f6f2"]) expect(THEME_BOOT).toContain(key);
   });
 
   it("the app shell can never pass for the home page: noindex, no canonical, no share tags, no landing words", () => {

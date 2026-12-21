@@ -21,7 +21,7 @@ export function siteMark(size: number): string {
 
 /** The page's own background (`<html>`, behind every root) in a theme's `--bg`, so an overscroll or the
  *  instant before a paint is never a white band. Set only when it changes. */
-export const PAGE_BG = { light: "#f6f6f7", dark: "#1c1a16" } as const;
+export const PAGE_BG = { light: "#f8f6f2", dark: "#1c1a16" } as const;
 let pageBg: "light" | "dark" | null = null;
 export function syncPageBackground(html: HTMLElement, theme: "light" | "dark"): void {
   if (pageBg === theme) return;

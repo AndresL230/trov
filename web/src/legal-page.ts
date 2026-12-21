@@ -50,7 +50,7 @@ if (mount && firstDoc) {
 
   const paint = () => {
     const t = resolved();
-    document.documentElement.style.background = t === "dark" ? "#1c1a16" : "#f6f6f7"; // no white flash past the wrapper
+    document.documentElement.style.background = t === "dark" ? "#1c1a16" : "#f8f6f2"; // no white flash past the wrapper
     paintRoot(mount, siteRoot(t, legalView(doc, t === "dark", tocOpen)));
     syncFavicon(t);
   };
