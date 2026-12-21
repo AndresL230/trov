@@ -1,5 +1,6 @@
 // Platform › Instance (superadmin, self-hosted only): this instance's setup, read-only, over
 // GET /api/platform/instance (shared/instance-status-core.ts). One card of rows, a setting's name and what it is.
+// Below it, the Keys section (platform-keys.ts): the optional keys a superadmin may paste instead of Worker secrets.
 // A state that needs attention carries a mark (marks.ts `kindMark`); the normal state and an optional feature that is
 // simply off are plain words. A secret is only ever "Set" or missing: the Worker never sends more.
 //
@@ -9,8 +10,9 @@ import { esc, attr, surface } from "./ui";
 import { kindMark } from "./marks";
 import { O_LABEL, tabLead } from "./org-ui";
 import { skRows } from "./skeleton";
+import { keysSection, type KeysUi } from "./platform-keys";
 
-export interface InstanceTabProps { status: "idle" | "loading" | "ok" | "error"; data: InstanceStatus | null }
+export interface InstanceTabProps { status: "idle" | "loading" | "ok" | "error"; data: InstanceStatus | null; keys?: KeysUi }
 
 const QUIET = "font-size:12px;color:var(--fg-55);line-height:1.5";
 const CODE = "font-family:var(--code);font-size:12px;color:var(--fg);overflow-wrap:anywhere";
@@ -60,11 +62,11 @@ export function instanceRows(d: InstanceStatus): string {
 }
 
 export function instanceTab(p: InstanceTabProps): string {
-  const lead = tabLead("How this instance is set up, from its vars and secrets. Read-only: change them with wrangler or in the Cloudflare dashboard, then deploy.");
+  const lead = tabLead("How this instance is set up, from its vars and secrets. Change them with wrangler or in the Cloudflare dashboard, then deploy. The optional keys can also be pasted under Keys, below.");
   if (!p.data) {
     return lead + (p.status === "error"
       ? `<div role="alert" style="font-size:13px;color:var(--fg-70);padding:10px 0">Couldn't load this instance's setup. <button type="button" data-act="platReload" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">Try again</button></div>`
       : skRows("plat-instance", "Loading this instance's setup…", 6, { trail: 120, pad: "14px 0" }));
   }
-  return `${lead}<div data-instance-status${surface("overflow:hidden", { cls: "plat-table" })}>${instanceRows(p.data)}</div>`;
+  return `${lead}<div data-instance-status${surface("overflow:hidden", { cls: "plat-table" })}>${instanceRows(p.data)}</div>${p.keys ? keysSection(p.keys) : ""}`;
 }

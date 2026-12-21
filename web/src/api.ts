@@ -7,6 +7,7 @@ import type { HomeData } from "@shared/home-core";
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
 import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
+import { INSTANCE_KEYS_ROUTE, type InstanceKeyGroup, type InstanceKeysDTO } from "@shared/instance-keys-core";
 import type { SidebarBadges } from "@shared/badges";
 import type {
   FeedRow, DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, AdrRow, NeedsTriageRow, EventRow,
@@ -1281,6 +1282,19 @@ export function getPlatformSandboxCosts(days: number): Promise<PlatformSandboxCo
 /** Platform › Instance: a self-hosted instance's setup (404 anywhere else). */
 export function getPlatformInstance(): Promise<InstanceStatus> {
   return getJson<InstanceStatus>(`/api/platform${INSTANCE_STATUS_ROUTE}`);
+}
+/** Platform › Instance › Keys (self-hosted only): where each optional key comes from. Never a value. */
+export function getPlatformInstanceKeys(): Promise<InstanceKeysDTO> {
+  return getJson<InstanceKeysDTO>(`/api/platform${INSTANCE_KEYS_ROUTE}`);
+}
+/** Save some of a group's keys (write-only: the answer is the list again). A refusal is an `OrgApiError` whose `field`
+ *  names the key and whose `detail` is the rule, never the value. */
+export function savePlatformInstanceKeys(group: InstanceKeyGroup, values: Record<string, string>): Promise<{ ok: true; keys: InstanceKeysDTO }> {
+  return orgSend("PUT", `/api/platform${INSTANCE_KEYS_ROUTE}/${encodeURIComponent(group)}`, { values });
+}
+/** Clear a group's saved keys (the Worker's own stay). */
+export function clearPlatformInstanceKeys(group: InstanceKeyGroup): Promise<{ ok: true; keys: InstanceKeysDTO }> {
+  return orgSend("DELETE", `/api/platform${INSTANCE_KEYS_ROUTE}/${encodeURIComponent(group)}`);
 }
 
 // ── deletion (shared/deletion-core.ts; src/deletion/; docs/architecture/organizations.md › What deletion

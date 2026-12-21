@@ -196,7 +196,7 @@ describe("the routes", () => {
     ];
     for (const [group, name, value] of bad) {
       const r = await req("PUT", `${R}/${group}`, cookie, { values: { [name]: value } });
-      expect([r.status, r.json.error, r.json.key], `${name} ${value.slice(0, 20)}`).toEqual([400, "invalid_key", name]);
+      expect([r.status, r.json.error, r.json.field], `${name} ${value.slice(0, 20)}`).toEqual([400, "invalid_key", name]);
       expect(r.text).not.toContain(value);
     }
     expect((await req("PUT", `${R}/ai`, cookie, { values: { GOOGLE_CLIENT_ID: KEYS.GOOGLE_CLIENT_ID } })).json.error).toBe("unknown_key");
@@ -209,7 +209,7 @@ describe("the routes", () => {
 
   it("a key the Worker sets cannot be saved here (it would never be read)", async () => {
     const r = await req("PUT", `${R}/github_signin`, await boss(), { values: { GITHUB_CLIENT_SECRET: "a-new-github-client-secret" } });
-    expect([r.status, r.json.error, r.json.key]).toEqual([409, "set_in_cloudflare", "GITHUB_CLIENT_SECRET"]);
+    expect([r.status, r.json.error, r.json.field]).toEqual([409, "set_in_cloudflare", "GITHUB_CLIENT_SECRET"]);
     expect(await one(`SELECT COUNT(*) AS n FROM instance_keys`)).toEqual({ n: 0 });
   });
 

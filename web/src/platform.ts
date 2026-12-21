@@ -35,6 +35,7 @@ export const PLAT_ORG_DELETE_ID = "plat-org-delete-confirm";
 import { usageView, orgUsageBlock } from "./platform-usage";
 import { sandboxCostsView } from "./platform-sandboxes";
 import { instanceTab } from "./platform-instance";
+import { keysDialog } from "./platform-keys";
 import { O_HEAD, tabLead, leadFlag, dangerLink, roleWord, YOU } from "./org-ui";
 import { emptyLayout, skRows, skRowsShape, skKey } from "./skeleton";
 // Plans and grants (shared/plans.ts): the Access tab, an org's Plan section, their dialogs.
@@ -335,7 +336,7 @@ export function platformView(p: PlatState, me: string | null = null, dd: Dropdow
     : tab === "access" ? accessTab(p.access)
     : tab === "support" ? supportTab(p.support, dd)
     : tab === "audit" ? auditTab(p)
-    : tab === "instance" ? instanceTab({ status: p.instance.status, data: p.instance.data })
+    : tab === "instance" ? instanceTab({ status: p.instance.status, data: p.instance.data, keys: p.keys })
     : orgsTab(p);
   return `<div class="plat" data-screen-label="Platform" style="${FRAME}">
     ${platformTabBar(p.tab, p.support.open)}
@@ -428,6 +429,8 @@ export function platformDialogs(p: PlatState, screen: string, dd: DropdownUi = i
   if (screen === "platform" && p.personDelete.open) {
     return accountDeleteModal(p.personDelete, { platform: true, id: PERSON_DELETE_ID, acts: { go: "platPersonDelGo", cancel: "platPersonDelCancel", typed: "platPersonDelTyped" } });
   }
+  // Platform › Instance › Keys: Clear's confirmation.
+  if (screen === "platform" && shownPlatTab(p.tab) === "instance" && p.keys.clearArm) return keysDialog(p.keys);
   if (screen === "platform" && p.revokeArm) {
     return confirmModal({
       id: "plat-revoke-confirm", title: `Remove @${p.revokeArm} as superadmin?`,

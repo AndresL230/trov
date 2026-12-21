@@ -484,7 +484,9 @@ Platform › **Instance** [`web/src/platform-instance.ts`, `GET /api/platform/in
 instance's setup. The tab is listed only when `GET /api/instance` says `selfHosted` (`platTabs`), last; a
 `#platform/instance` link elsewhere opens Organizations. The route sits behind the Platform gate like every
 other (cookie, superadmin, no Authorization header, 404 to anyone else) and answers 404 too when the deployment is
-not self-hosted, so trov.dev's Platform is unchanged. It reads env only, no D1 and no network.
+not self-hosted, so trov.dev's Platform is unchanged. It reads the Env only, no D1 and no network: on a self-hosted
+instance that is the Env `withInstanceKeys` merged at the Worker's entry, so a key saved under Keys (6d) reads as
+present there too.
 
 It shows the public origin and where it came from, the sign-in providers, the sign-up policy with the
 `TROV_SIGNUP_ALLOW` entries, the `TROV_ADMINS` entries and their count, the mail mode and sending address and
@@ -497,30 +499,7 @@ on commas as written, not as `src/auth/` parses them, so the panel shows what th
 the marks rules: the normal state and an optional feature that is off are plain words; a missing secret, no
 provider, an unset origin, no `TROV_ADMINS` or Resend without its key carry a `kindMark` with a tooltip.
 
-## 7. What the superadmin can and cannot see
-
-**Can:** every organization's name, slug, status, creation date and creator; the GitHub account its App
-installation is on, if any; its owners; its members'
-handles, names, roles and titles; its pending invitations (the address or login, and whether the e-mail
-went out); the usage **counts and sizes** above; and the audit trail — who created the organization, added
-or removed whom, changed a role, set or rotated which integration (never a value: at most a credential's
-last four characters and key version); and the support reports people sent (§6b): their own words and
-where they were when they wrote them.
-
-**Cannot:** open an organization, or read any of its content — docs, tickets, feed, handoffs, prompts,
-artifacts, the Repo dashboard, e-mail bodies — or any stored credential. The Platform routes read no tenant
-content at all, and an organization's own routes answer a superadmin who is not a member exactly as they
-answer a stranger: 404. To see inside an organization a superadmin has to be invited like anyone else — or
-make themselves an owner through *Add another owner*, which is written to the audit trail under their name.
-
-**On a self-hosted instance, can also save the instance's optional keys** in Platform › Instance › Keys (below):
-write-only, so not even a superadmin reads a saved key back.
-
-**Can also delete** any organization, and any account but a superadmin's or their own (§8). Doing so shows
-them what the owner or the person would see before deleting — counts, the organizations' names and slugs,
-the guard rails — and nothing of the content; each deletion is recorded in the audit trail under their name.
-
-### Platform › Instance › Keys (self-hosted only; `src/platform/instance-keys.ts`)
+## 6d. Instance › Keys (self-hosted only; `src/platform/instance-keys.ts`, `web/src/platform-keys.ts`)
 
 On a deployment with `TROV_SELF_HOSTED` a superadmin may paste the instance's optional Worker keys instead of
 `wrangler secret put`: Anthropic, Resend (with `MAIL_FROM`), the GitHub App's four, and a sign-in provider's client id
@@ -539,6 +518,29 @@ sets (409 `set_in_cloudflare`: it would never be read), checks each value's shap
 `last_sign_in_provider`) when the provider it clears works now and no provider would afterwards. Each change is one
 `org_admin_audit` row with no org (`instance.key.set` / `instance.key.clear`, the group as target, the key names as
 detail), so it shows in Platform › Audit. Superadmins are exempt from the abuse limits, so these routes take none.
+
+## 7. What the superadmin can and cannot see
+
+**Can:** every organization's name, slug, status, creation date and creator; the GitHub account its App
+installation is on, if any; its owners; its members'
+handles, names, roles and titles; its pending invitations (the address or login, and whether the e-mail
+went out); the usage **counts and sizes** above; and the audit trail — who created the organization, added
+or removed whom, changed a role, set or rotated which integration (never a value: at most a credential's
+last four characters and key version); and the support reports people sent (§6b): their own words and
+where they were when they wrote them.
+
+**Cannot:** open an organization, or read any of its content — docs, tickets, feed, handoffs, prompts,
+artifacts, the Repo dashboard, e-mail bodies — or any stored credential. The Platform routes read no tenant
+content at all, and an organization's own routes answer a superadmin who is not a member exactly as they
+answer a stranger: 404. To see inside an organization a superadmin has to be invited like anyone else — or
+make themselves an owner through *Add another owner*, which is written to the audit trail under their name.
+
+**On a self-hosted instance, can also save the instance's optional keys** in Platform › Instance › Keys (6d):
+write-only, so not even a superadmin reads a saved key back.
+
+**Can also delete** any organization, and any account but a superadmin's or their own (§8). Doing so shows
+them what the owner or the person would see before deleting — counts, the organizations' names and slugs,
+the guard rails — and nothing of the content; each deletion is recorded in the audit trail under their name.
 
 ## 8. Deleting an account or an organization
 

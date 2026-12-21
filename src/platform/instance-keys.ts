@@ -69,17 +69,17 @@ async function save(c: Context<AppEnv>, spec: InstanceKeyGroupSpec): Promise<Res
   for (const [name, v] of Object.entries(values as Record<string, unknown>)) {
     const key = spec.keys.find((k) => k.name === name);
     if (!key) return c.json({ error: "unknown_key", message: `${name} is not a key of ${spec.title}.` }, 400);
-    if (typeof v !== "string") return c.json({ error: "invalid_key", key: name, message: `${key.label} must be text.` }, 400);
+    if (typeof v !== "string") return c.json({ error: "invalid_key", field: name, message: `${key.label} must be text.` }, 400);
     if (v.trim() === "") continue; // an input left empty keeps what is stored
     if (envSet(raw(c.env, name))) {
-      return c.json({ error: "set_in_cloudflare", key: name, message: `${name} is set as a Worker secret or var, which always wins. Change it in Cloudflare.` }, 409);
+      return c.json({ error: "set_in_cloudflare", field: name, message: `${name} is set as a Worker secret or var, which always wins. Change it in Cloudflare.` }, 409);
     }
     const value = normalizeInstanceKey(key.name, v);
     const problem = instanceKeyProblem(key.name, value);
-    if (problem) return c.json({ error: "invalid_key", key: name, message: `${key.label} ${problem}.` }, 400);
+    if (problem) return c.json({ error: "invalid_key", field: name, message: `${key.label} ${problem}.` }, 400);
     if (key.name === "GITHUB_APP_PRIVATE_KEY") {
       try { await signAppJwt("1", value); } catch (e) {
-        if (e instanceof GithubAppKeyError) return c.json({ error: "invalid_key", key: name, message: `${key.label} could not be read as an RSA private key.` }, 400);
+        if (e instanceof GithubAppKeyError) return c.json({ error: "invalid_key", field: name, message: `${key.label} could not be read as an RSA private key.` }, 400);
         throw e;
       }
     }

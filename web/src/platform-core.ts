@@ -16,6 +16,7 @@ import { trovMark } from "@shared/mark";
 import { esc } from "./ui";
 import { hasSandboxes, isSelfHosted } from "./instance";
 import type { InstanceStatus } from "@shared/instance-status-core";
+import { initialKeysUi, type KeysUi } from "./platform-keys";
 import { initialDeleteUi, type DeleteUi } from "./deletion";
 import type { UsageWindow } from "./platform-usage";
 import type { PlatformSandboxCosts, SandboxCostWindow } from "@shared/sandbox-costs-core";
@@ -76,6 +77,8 @@ export interface PlatState {
   audit: PlatSlice<PlatformAuditRow[]>;
   /** Platform › Instance (platform-instance.ts; self-hosted only): this instance's setup. */
   instance: PlatSlice<InstanceStatus | null>;
+  /** Platform › Instance › Keys (platform-keys.ts; self-hosted only): the optional keys saved here. */
+  keys: KeysUi;
   /** The Audit tab's org filter ("" = every org). */
   auditOrg: string;
   add: AddOrgDraft | null;
@@ -113,6 +116,7 @@ export function initialPlat(): PlatState {
     admins: { status: "idle", data: [] },
     audit: { status: "idle", data: [] }, auditOrg: "",
     instance: { status: "idle", data: null },
+    keys: initialKeysUi(),
     add: null, owner: blankOwner(), ownerOpen: false,
     suspendArm: null, suspendBusy: false,
     grantDraft: "", grantBusy: false, grantError: null,

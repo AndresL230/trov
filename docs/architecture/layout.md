@@ -312,7 +312,11 @@
 - A self-hosted instance's setup: `src/first-run.ts` (the first-run page and the startup check, dispatched by
   `src/index.ts`) and `shared/first-run-core.ts` (its steps, also drawn by `web/src/render.ts` `firstRunCard`);
   `src/platform/instance-status.ts` + `shared/instance-status-core.ts` + `web/src/platform-instance.ts`
-  (Platform › Instance). See `env.md` › This instance and `organizations.md` › 6c.
+  (Platform › Instance). See `env.md` › This instance and `organizations.md` › 6c. Its Keys section (keys saved in the
+  app, 0096_instance_keys): `shared/instance-keys-core.ts` (the names, groups, shape rules, DTOs),
+  `src/data/instance-keys.ts` (the store and `withInstanceKeys`, the one resolver, called by `src/index.ts`),
+  `src/platform/instance-keys.ts` (the routes), `web/src/platform-keys.ts` + `web/src/platform-keys-actions.ts`.
+  See `env.md` › Keys saved in the app and `organizations.md` › 6d.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),
   `src/orgs/archive.ts` (the core: `archiveOrg` / `restoreOrg`, the live-subscription refusal),
   `src/orgs/archive-guard.ts` (`archivedWriteRefused` — the read-only rule, as a pure function, for the one
