@@ -1,5 +1,6 @@
-// Home — ported from the Claude Design `Trov Overview v2.dc.html`: a greeting, what needs you, one bar to search or
-// ask, the org's three lists (Repositories, Roadmap, For you), Activity, and the Feed beside the team.
+// Home — ported from the Claude Design `Trov Overview v2.dc.html`: a greeting, what needs you (a list, in the page),
+// one bar to search or ask, the org's two lists (Repositories, Roadmap), Activity, and the Feed beside the team.
+// Home is the TEAM's page plus what needs the viewer; what is only theirs (their tickets, sessions, docs) is My Work.
 //
 // Purely presentational: render.ts `homeView` composes the props from reads the app already has plus `GET /home`
 // (shared/home-core.ts); interactions dispatch via data-act / data-arg in main.ts. Nothing here invents a number:
@@ -40,7 +41,6 @@ const ic = (name: HomeIcon, size = 14, cls = "hm-ic"): string =>
   `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOME_ICON[name]}</svg>`;
 const CHEV = `<svg class="hm-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>`;
 const CHEV_S = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>`;
-const DOWN = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>`;
 const SEARCH = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>`;
 const X = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>`;
 const GO_S = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>`;
@@ -50,48 +50,82 @@ const GO = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="
 export interface HomeAct { act: string; arg?: string }
 const actAttrs = (a: HomeAct): string => ` data-act="${attr(a.act)}"${a.arg !== undefined ? ` data-arg="${attr(a.arg)}"` : ""}`;
 
-// ── the head: greeting, status, needs attention ──────────────────────────────
+// ── the head: greeting, status ───────────────────────────────────────────────
 
-export interface HomeAttnRow {
-  mark: HomeMark;
+/** One thing that needs the viewer (or, for a member, a calm line about something an admin is fixing). */
+export interface HomeNeedRow {
+  /** What it is: its kind's icon (a doc change, a decision, a prompt, an artifact, a handoff, a ticket) … */
+  icon: HomeIcon | null;
+  /** … or, for something failing or late, a status mark in its tone. Exactly one of the two is set. */
+  mark: HomeMark | null;
   title: string;
+  /** One line: what it is, where it is, who (or whose agent) proposed it, how old it is. */
   meta: string;
-  /** One action, or none (a member's calm row). */
+  /** ONE button that goes to the right place, or none (a member's calm row). */
   action: (HomeAct & { label: string }) | null;
+}
+export interface HomeNeeds {
+  /** null while the reads the list is built on are out: `pending` rows are drawn as shapes. */
+  rows: HomeNeedRow[] | null;
+  /** How many shapes to draw while `rows` is null (0: nothing is expected, so nothing is drawn). */
+  pending: number;
+  /** What is not among the rows, each a link to where the rest live ("3 more in Review"). */
+  more: (HomeAct & { label: string })[];
 }
 export interface HomeHead {
   /** null while the reads it is picked from are out (`homeHeadReady`): its shape draws. */
   headline: string | null;
   /** The status line: the first row's mark and a count of what needs the viewer; null while that is not known. */
   status: { mark: HomeMark; text: string } | null;
-  attn: { open: boolean; rows: HomeAttnRow[]; more: number; countText: string };
+  needs: HomeNeeds;
 }
 
 function headView(h: HomeHead): string {
-  const has = h.attn.rows.length > 0;
+  // One quiet line under the headline. With nothing waiting it is the whole answer ("All clear · nothing needs
+  // you"); with something waiting it counts the list that follows it.
   const status = h.status
-    ? `<button type="button" class="hm-status"${has ? ` data-act="homeAttn" aria-expanded="${h.attn.open}" aria-haspopup="dialog"` : " disabled"}>
-        ${markShape(h.status.mark.shape, h.status.mark.tone, 9)}<span>${esc(h.status.text)}</span>${has ? `<span class="hm-status-chev${h.attn.open ? " is-open" : ""}">${DOWN}</span>` : ""}
-      </button>`
+    ? `<p class="hm-status">${markShape(h.status.mark.shape, h.status.mark.tone, 9)}<span>${esc(h.status.text)}</span></p>`
     : `<span class="hm-status hm-status-pending" aria-hidden="true"><span class="cnpy-sk" style="width:120px;height:10px"></span></span>`;
-  const pop = h.attn.open && has
-    ? `<div class="hm-scrim" data-act="homeAttnClose" aria-hidden="true"></div>
-      <div class="hm-attn" role="dialog" aria-label="Needs attention">
-        <div class="hm-attn-h"><span>Needs attention</span><span class="hm-attn-n">${esc(h.attn.countText)}</span></div>
-        ${h.attn.rows.map((r) => `<div class="hm-attn-row">
-          ${markShape(r.mark.shape, r.mark.tone, 9)}
-          <div class="hm-attn-t"><div class="hm-attn-title">${esc(r.title)}</div><div class="hm-attn-meta">${esc(r.meta)}</div></div>
-          ${r.action ? `<button type="button" class="hm-btn hm-btn-sm"${actAttrs(r.action)}>${esc(r.action.label)}</button>` : "<span></span>"}
-        </div>`).join("")}
-        ${h.attn.more > 0 ? `<div class="hm-attn-more">${h.attn.more} more</div>` : ""}
-      </div>`
-    : "";
   return `<div class="hm-head">
     ${h.headline !== null
       ? `<h2 class="hm-h cnpy-rise" style="--i:0">${esc(h.headline)}</h2>`
       : `<h2 class="hm-h hm-h-pending cnpy-rise" style="--i:0" aria-busy="true"><span class="cnpy-sk" style="width:340px"></span></h2>`}
-    <div class="hm-statusrow cnpy-rise" style="--i:1">${status}${pop}</div>
+    <div class="hm-statusrow cnpy-rise" style="--i:1">${status}</div>
   </div>`;
+}
+
+// ── Needs you: the list, in the page ─────────────────────────────────────────
+
+/** How many rows the list shows before "N more". */
+export const HOME_NEEDS_MAX = 5;
+
+const needRow = (r: HomeNeedRow): string => `<li class="hm-need">
+      <span class="hm-need-ic">${r.mark ? markShape(r.mark.shape, r.mark.tone, 9) : ic(r.icon ?? "review")}</span>
+      <div class="hm-need-t"><div class="hm-need-title">${esc(r.title)}</div><div class="hm-need-meta">${esc(r.meta)}</div></div>
+      ${r.action ? `<button type="button" class="hm-btn"${actAttrs(r.action)}>${esc(r.action.label)}</button>` : ""}
+    </li>`;
+/** A row's box while the list's reads are out: the icon, the title over the meta line, the button. */
+const needShape = (i: number): string => `<li class="hm-need hm-need-sk" aria-hidden="true">
+      <span class="hm-need-ic"><span class="cnpy-sk" style="width:14px;height:14px"></span></span>
+      <div class="hm-need-t"><span class="cnpy-sk" style="display:block;width:${[46, 38, 52, 34, 42][i % 5]}%;height:10px;margin:4px 0"></span><span class="cnpy-sk" style="display:block;width:${[62, 54, 70, 48, 58][i % 5]}%;height:9px;margin:4px 0 2px"></span></div>
+      <span class="cnpy-sk" style="width:64px;height:26px"></span>
+    </li>`;
+
+/** What needs the viewer, as a list in the page (never behind a popover): up to five rows, then where the rest
+ *  live. Nothing waiting draws nothing — the status line above says "All clear". */
+function needsView(n: HomeNeeds): string {
+  if (n.rows === null) {
+    return n.pending > 0
+      ? `<section class="hm-needs cnpy-rise" style="--i:2" aria-label="Needs you" aria-busy="true"><ul class="hm-needs-l">${Array.from({ length: n.pending }, (_, i) => needShape(i)).join("")}</ul></section>`
+      : "";
+  }
+  if (n.rows.length === 0) return "";
+  const more = n.more.length
+    ? `<div class="hm-needs-more">${n.more.map((m) => `<button type="button" class="hm-needs-a"${actAttrs(m)}>${esc(m.label)}</button>`).join("")}</div>`
+    : "";
+  return `<section class="hm-needs cnpy-rise" style="--i:2" aria-label="Needs you">
+    <ul class="hm-needs-l">${n.rows.map(needRow).join("")}</ul>${more}
+  </section>`;
 }
 
 // ── the bar: search or ask ───────────────────────────────────────────────────
@@ -138,7 +172,7 @@ function searchView(s: HomeSearch, answer: string): string {
         <div class="hm-drop-foot"><span>↑ ↓ to move</span><span>↵ to open</span>${s.askAvail ? `<span>Tab to ${ask ? "search" : "ask Trov"}</span>` : ""}<span class="hm-drop-esc">esc to close</span></div>
       </div>`
     : "";
-  return `<div class="hm-bar-wrap cnpy-rise" style="--i:2">
+  return `<div class="hm-bar-wrap cnpy-rise" style="--i:3">
     ${s.focused ? `<div class="hm-scrim" data-act="homeBlur" aria-hidden="true"></div>` : ""}
     <div class="hm-bar-ring${s.focused ? " is-focused" : ""}">
       <div class="hm-bar" data-act="homeFocus">
@@ -204,7 +238,7 @@ export function homeAnswerView(a: HomeAnswerView): string {
   </section>`;
 }
 
-// ── the three lists ──────────────────────────────────────────────────────────
+// ── the two lists: Repositories and Roadmap ──────────────────────────────────
 
 export interface HomeRow extends HomeAct {
   icon: HomeIcon;
@@ -245,7 +279,7 @@ function colView(c: HomeCol, i: number): string {
     : c.rows.map(homeRow).join("") + (c.ghost
       ? `<div class="hm-ghost"><p>${esc(c.ghost.text)}</p>${c.ghost.action ? `<button type="button" class="hm-btn"${actAttrs(c.ghost.action)}>${esc(c.ghost.action.label)}</button>` : ""}</div>`
       : "");
-  return `<section class="hm-col cnpy-rise" style="--i:${3 + i}" aria-label="${attr(c.title)}">
+  return `<section class="hm-col cnpy-rise" style="--i:${4 + i}" aria-label="${attr(c.title)}">
     <div class="hm-sec-h"><button type="button" class="hm-sec-t"${actAttrs(c)}>${esc(c.title)}${countPill(c.count)}${CHEV_S}</button></div>
     ${body}
   </section>`;
@@ -373,6 +407,7 @@ export function homePage(p: HomeProps): string {
   return `<div class="cnpy-scroll hm-scroll"><div class="hm-page" data-screen-label="Home">
     ${p.sample ? sampleNote() : ""}
     ${headView(p.head)}
+    ${needsView(p.head.needs)}
     ${searchView(p.search, p.answer)}
     <div class="hm-cols">${p.cols.map(colView).join("")}</div>
     ${activityView(p.activity)}

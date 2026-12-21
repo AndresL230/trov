@@ -1,8 +1,10 @@
 // Home's props, composed from what the app already reads plus `GET /home` (shared/home-core.ts). The markup is
 // web/src/home.ts; main.ts's `loadHomeIfNeeded` starts every read this needs.
 //
-// The order never changes (the design's rule): head → bar → Repositories, Roadmap, For you → Activity → Latest beside
-// Team. A list with nothing in it yet is its ghost; a figure the server has not counted is "—".
+// The order never changes (the design's rule): head → Needs you → bar → Repositories, Roadmap → Activity → Latest
+// beside Team. A list with nothing in it yet is its ghost; a figure the server has not counted is "—". Home is the
+// team's page plus what needs the viewer: their own tickets, sessions and docs are My Work's (the owner, 2026-10-18:
+// My Work stays beside Home), so nothing here repeats that screen.
 
 import type { FeedRow, PersonColor } from "@shared/rows";
 import type { QuickSearchResult } from "@shared/quick-search";
@@ -10,18 +12,17 @@ import type { GithubAppStatusDTO } from "@shared/github-app";
 import type { RefView } from "@shared/ai-ask-core";
 import { HOME_DAYS, homeRangeDays, homeSum, type HomeData, type HomeRange } from "@shared/home-core";
 import { sprintDueState } from "@shared/sprints-core";
-import { TICKET_STATUS_LABEL } from "@shared/tickets-core";
 import type { AppState, Loadable } from "./render";
-import { triageCounts, viewerIsAdmin, viewerOrg } from "./render";
+import { requestCounts, spaceName, triageCounts, viewerIsAdmin, viewerOrg } from "./render";
 import { handoffsForMe } from "./mywork";
-import { reviewHeadsFromReads } from "./triage-map";
+import { groupKeyOf } from "./review";
 import { feedKind } from "./feed-kind";
 import { personChip } from "./people";
 import { relTime } from "./ui";
 import { STATE_KIND, type StateKind } from "./marks";
 import { quickGroups, type QuickRow } from "./quicksearch";
-import { homeAnswerView } from "./home";
-import type { HomeAttnRow, HomeCard, HomeCol, HomeFeedRow, HomeIcon, HomeMark, HomeProps, HomeRow, HomeSearchItem, HomeTeamItem } from "./home";
+import { homeAnswerView, HOME_NEEDS_MAX } from "./home";
+import type { HomeAct, HomeCard, HomeCol, HomeFeedRow, HomeIcon, HomeMark, HomeNeedRow, HomeProps, HomeRow, HomeSearchItem, HomeTeamItem } from "./home";
 
 /** Home's own state: its two reads and the bar. */
 export interface HomeUi {
@@ -38,6 +39,8 @@ export interface HomeUi {
   active: number;
   /** The quick-search answer for `q` (null: none yet). */
   results: QuickSearchResult | null;
+  /** Unused since Needs you became a list in the page (it was the status line's popover). Kept, with main.ts's
+   *  `homeAttn` acts and its Escape layer, only until those can be removed without touching the shell's shared lines. */
   attnOpen: boolean;
   /** Which headline of the pool; moves on every entry to Home. */
   headIdx: number;
@@ -65,18 +68,80 @@ export function initialHomeUi(): HomeUi {
 }
 
 const mk = (k: StateKind): HomeMark => ({ shape: STATE_KIND[k].shape, tone: STATE_KIND[k].tone });
-const REVIEW_MARK: HomeMark = { shape: "ring", tone: "var(--accent)" };
-const PENDING_MARK: HomeMark = { shape: "ring", tone: "var(--blue)" };
+/** The status line's mark when what waits is an item (a row drawn with its kind's icon): the accent ring. */
+const WAITING_MARK: HomeMark = { shape: "ring", tone: "var(--accent)" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = (ymd: string): string => { const [, m, d] = ymd.split("-").map(Number); return `${MONTHS[m - 1]} ${d}`; };
 /** "12m", "3h", "2d" — the design's terse ages. */
 const age = (iso: string | null): string => relTime(iso).replace(/ ago$/, "");
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
-const daysSince = (iso: string): number => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000));
+const cap = (w: string): string => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w);
+const firstName = (name: string | null | undefined, handle: string): string => (name || handle).trim().split(/\s+/)[0];
 
-/** The rows that wait on someone, most urgent first: failing, then what waits on the viewer, then the rest. */
-function attentionRows(s: AppState): { rows: (HomeAttnRow & { urg: number })[]; failing: string | null } {
-  const rows: (HomeAttnRow & { urg: number })[] = [];
+/** Where the rows that did not fit live: Review, Relay's handoffs, My Work, the Roadmap or the queue. */
+type NeedDest = "review" | "handoffs" | "mywork" | "roadmap" | "tickets" | "repo" | "org";
+const DEST: Record<NeedDest, { word: string; act: HomeAct }> = {
+  review: { word: "in Review", act: { act: "goReview" } },
+  handoffs: { word: "in Relay", act: { act: "goHandoffs" } },
+  mywork: { word: "in My Work", act: { act: "goMyWork" } },
+  roadmap: { word: "on the Roadmap", act: { act: "goRoadmap" } },
+  tickets: { word: "in Tickets", act: { act: "goTickets" } },
+  repo: { word: "in Repo", act: { act: "goRepo" } },
+  org: { word: "in Org settings", act: { act: "orgGo", arg: "integrations" } },
+};
+/** A row and how it is ranked: `urg` 0 = failing (never behind "N more"), then what waits on the viewer, then the
+ *  rest; `group` = the kind it takes turns with; `n` = how many items it stands for (a group of pages is one row). */
+interface Need extends HomeNeedRow { urg: number; group: "fail" | "review" | "handoff" | "ticket" | "rest"; dest: NeedDest; n: number }
+
+/** What waits in Review, one row per item (a group of pages — an import's, one agent's — is ONE row, as in Review),
+ *  the kinds taking turns so five rows show the breadth of the queue: a doc change, a decision, a prompt, an
+ *  artifact, then the next of each. Unplaced is one row for the whole of it. */
+function reviewNeeds(s: AppState): Need[] {
+  const row = (icon: HomeIcon, title: string, meta: string, action: Need["action"], n = 1): Need =>
+    ({ icon, mark: null, title, meta, action, urg: 2, group: "review", dest: "review", n });
+  const review = (id: string): Need["action"] => ({ label: "Review", act: "openReviewItem", arg: id });
+  const who = (handle: string): string => `@${handle}`;
+
+  // Doc changes: an import's pages, or several by one person's agent, are one row.
+  const docs: Need[] = [];
+  const groups = new Map<string, typeof s.proposals.data>();
+  for (const p of s.proposals.data) {
+    if (s.reviewLeaving[`doc:${p.slug}@${p.version}`]) continue;
+    const key = groupKeyOf({ importId: p.import_id, kind: "proposal", agent: p.author }) ?? p.slug;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  for (const g of groups.values()) {
+    const p = g[0];
+    const where = [spaceName(s, p.space), cap(p.section)].filter(Boolean).join(" / ");
+    if (g.length === 1) {
+      docs.push(row("doc", p.title, [`Doc change in ${where}`, `proposed by ${who(p.author)}`, relTime(p.created_at)].join(" · "), review(`doc:${p.slug}@${p.version}`)));
+    } else if (p.import_id != null) {
+      docs.push(row("doc", `Import from ${p.import_file_name ?? "a file"}`, [`${g.length} pages for ${spaceName(s, p.space)}`, p.import_by ? `imported by ${who(p.import_by)}` : "", relTime(p.import_at ?? p.created_at)].filter(Boolean).join(" · "), { label: "Review", act: "goReview" }, g.length));
+    } else {
+      const person = s.persons.data.find((x) => x.handle.toLowerCase() === p.author.toLowerCase());
+      docs.push(row("doc", `${g.length} doc changes written by ${firstName(person?.name, p.author)}'s agent`, [`Doc changes`, `proposed by ${who(p.author)}`, relTime(p.created_at)].join(" · "), { label: "Review", act: "goReview" }, g.length));
+    }
+  }
+  const decisions = s.draftAdrs.data.filter((a) => !s.reviewLeaving[`adr:${a.id}`]).map((a) =>
+    row("decision", a.title, [`Decision ADR-${String(a.id).padStart(3, "0")}`, `drafted by ${who(a.created_by)}`, relTime(a.created_at)].join(" · "), review(`adr:${a.id}`)));
+  const req = s.reviewRequests.data;
+  const prompts = req.prompts.map((p) =>
+    row("prompt", p.title, [`Prompt, version ${p.version}`, `staged by ${who(p.author)}`, relTime(p.created_at)].join(" · "), review(`prompt:${p.slug}@${p.version}`)));
+  const artifacts = req.artifacts.map((a) =>
+    row("artifact", a.title, [`Artifact${a.area ? ` in ${a.area.length <= 3 ? a.area.toUpperCase() : cap(a.area)}` : ""}, version ${a.version}`, `published by ${who(a.author)}`, relTime(a.at)].join(" · "), review(`art:${a.slug}@${a.version}`)));
+
+  const out: Need[] = [];
+  const lists = [docs, decisions, prompts, artifacts];
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  const unplaced = triageCounts(s).unplaced;
+  if (unplaced > 0) out.push(row("review", `${plural(unplaced, "unplaced item")}`, "Sent by agents without a place. Give each one a place, or discard it.", { label: "Open Unplaced", act: "goUnplaced" }, unplaced));
+  return out;
+}
+
+/** Everything that waits on someone, most urgent first: failing, then what waits on the viewer (Review's items,
+ *  the handoffs left for them, their tickets that are late or not started), then the rest. */
+function needRows(s: AppState): { rows: Need[]; failing: string | null } {
+  const rows: Need[] = [];
   let failing: string | null = null;
   const facts = s.repo.data?.facts ?? null;
   if (facts) {
@@ -85,20 +150,20 @@ function attentionRows(s: AppState): { rows: (HomeAttnRow & { urg: number })[]; 
       const where = [a.app, a.env].filter(Boolean).join(" in ");
       const title = a.kind === "down" ? `${where || "An app"} is down` : `Deploy of ${where || "an app"} failed`;
       failing ??= title;
-      rows.push({ mark: mk("bad"), title, meta: a.refs.since ? `Since ${relTime(a.refs.since)}` : facts.repo, action: { label: "Open Repo", act: "goRepo" }, urg: 0 });
+      rows.push({ icon: null, mark: mk("bad"), title, meta: a.refs.since ? `Since ${relTime(a.refs.since)}` : facts.repo, action: { label: "Open Repo", act: "goRepo" }, urg: 0, group: "fail", dest: "repo", n: 1 });
     }
     const head = facts.ci.find((c) => c.state === "fail");
     if (head) {
       const title = `${head.env} is red`;
       failing ??= title;
-      rows.push({ mark: mk("bad"), title, meta: `${head.failing ? plural(head.failing, "check") + " failing" : "Checks failing"}${head.sha ? ` on ${head.sha.slice(0, 7)}` : ""}`, action: { label: "Open Repo", act: "goRepo", arg: "ci" }, urg: 0 });
+      rows.push({ icon: null, mark: mk("bad"), title, meta: `${head.failing ? plural(head.failing, "check") + " failing" : "Checks failing"}${head.sha ? ` on ${head.sha.slice(0, 7)}` : ""}`, action: { label: "Open Repo", act: "goRepo", arg: "ci" }, urg: 0, group: "fail", dest: "repo", n: 1 });
     }
   }
   // Connections: an admin can fix them (first, with Fix); a member sees a calm row with nothing to press.
   const admin = viewerIsAdmin(s);
   const conn = (title: string, meta: string, fixTab: string, calmTitle: string, calmMeta: string): void => {
-    if (admin) rows.push({ mark: mk("bad"), title, meta, action: { label: "Fix", act: "orgGo", arg: fixTab }, urg: 0 });
-    else rows.push({ mark: mk("waiting"), title: calmTitle, meta: calmMeta, action: null, urg: 9 });
+    if (admin) rows.push({ icon: null, mark: mk("bad"), title, meta, action: { label: "Fix", act: "orgGo", arg: fixTab }, urg: 0, group: "fail", dest: "org", n: 1 });
+    else rows.push({ icon: null, mark: mk("waiting"), title: calmTitle, meta: calmMeta, action: null, urg: 9, group: "rest", dest: "repo", n: 1 });
   };
   const gh = s.home.github.data;
   if (gh?.installation?.suspended_at) {
@@ -117,30 +182,54 @@ function attentionRows(s: AppState): { rows: (HomeAttnRow & { urg: number })[]; 
   for (const host of broken.values()) {
     conn(`${host} connection stopped working`, "Deploys and health from it are unknown until it is reconnected.", "hosting", `${host} readings are paused`, `An admin is reconnecting ${host}.`);
   }
-  // Review's queue and Unplaced (its other view): one row, both counted.
-  const tc = triageCounts(s);
-  const review = tc.review + tc.unplaced;
-  if (review > 0) {
-    const parts = [tc.review ? `${tc.review} to review` : "", tc.unplaced ? `${tc.unplaced} unplaced` : ""].filter(Boolean).join(" · ");
-    rows.push({ mark: REVIEW_MARK, title: `${review} waiting in Review`, meta: parts, action: { label: "Open Review", act: tc.review ? "goReview" : "goUnplaced" }, urg: 2 });
-  }
+  // Review: every verdict that waits, item by item.
+  rows.push(...reviewNeeds(s));
+  // Handoffs left for the viewer: the row opens the handoff (claiming it is the handoff page's).
   const me = s.me?.handle ?? "";
-  for (const h of handoffsForMe(s.handoffs.data, me).slice(0, 2)) {
-    const d = daysSince(h.created_at);
-    rows.push({ mark: PENDING_MARK, title: `Handoff from @${h.sender} waiting ${d === 0 ? "since today" : plural(d, "day")}`, meta: (h.body.split("\n").find((l) => l.trim()) ?? "").replace(/^#+\s*/, "").slice(0, 90), action: { label: "Claim", act: "mwHandoffClaim", arg: String(h.id) }, urg: 2 }); // My Work's Claim & copy: copies it as a prompt, then claims it
+  for (const h of handoffsForMe(s.handoffs.data, me)) {
+    const title = (h.body.split("\n").find((l) => l.trim()) ?? "").replace(/^#+\s*/, "").trim().slice(0, 120) || `Handoff #${h.id}`;
+    rows.push({ icon: "handoff", mark: null, title, meta: [`Handoff for you`, `from @${h.sender}`, relTime(h.created_at)].join(" · "), action: { label: "Open handoff", act: "openHandoff", arg: String(h.id) }, urg: 2, group: "handoff", dest: "handoffs", n: 1 });
+  }
+  // The viewer's tickets that are late (their sprint's date has passed) or assigned and not started. The rest of
+  // their tickets are My Work's, not Home's.
+  const sprintDue = new Map(s.sprints.data.map((sp) => [sp.id, sp.due]));
+  for (const t of s.mywork.data?.tickets ?? []) {
+    const due = t.sprint ? sprintDue.get(t.sprint.id) : null;
+    const late = due ? sprintDueState(due, Date.now())?.overdue === true : false;
+    if (!late && t.status !== "submitted") continue;
+    const why = late ? `overdue, was due ${shortDate(due!.slice(0, 10))}` : "assigned to you, not started";
+    rows.push({ icon: "ticket", mark: null, title: t.title, meta: [`Ticket #${t.id}`, t.sprint?.label ?? "Backlog", why].join(" · "), action: { label: "Open ticket", act: "openTicket", arg: String(t.id) }, urg: late ? 2 : 3, group: "ticket", dest: "mywork", n: 1 });
   }
   for (const sp of s.sprints.data) {
     if (sp.status === "done" || !sp.due) continue;
     const st = sprintDueState(sp.due, Date.now());
     if (!st?.overdue) continue;
-    rows.push({ mark: mk("warn"), title: `Sprint ${sp.label} is ${plural(st.daysLate, "day")} overdue`, meta: `${sp.progress.closed} of ${sp.progress.total} done · was due ${shortDate(sp.due.slice(0, 10))}`, action: { label: "Open sprint", act: "openSprint", arg: String(sp.id) }, urg: 3 });
+    rows.push({ icon: null, mark: mk("warn"), title: `Sprint ${sp.label} is ${plural(st.daysLate, "day")} overdue`, meta: `${sp.progress.closed} of ${sp.progress.total} done · was due ${shortDate(sp.due.slice(0, 10))}`, action: { label: "Open sprint", act: "openSprint", arg: String(sp.id) }, urg: 4, group: "rest", dest: "roadmap", n: 1 });
   }
   const triage = s.home.data.data?.triage;
   if (triage && triage.count > 0) {
-    rows.push({ mark: mk("waiting"), title: `${plural(triage.count, "ticket")} in Triage with no assignee`, meta: triage.oldest ? `The oldest was filed ${relTime(triage.oldest)}` : "Nobody has picked them up", action: { label: "Triage", act: "goTickets" }, urg: 4 });
+    rows.push({ icon: null, mark: mk("waiting"), title: `${plural(triage.count, "ticket")} in Triage with no assignee`, meta: triage.oldest ? `The oldest was filed ${relTime(triage.oldest)}` : "Nobody has picked them up", action: { label: "Triage", act: "goTickets" }, urg: 5, group: "rest", dest: "tickets", n: 1 });
   }
-  rows.sort((a, b) => a.urg - b.urg);
-  return { rows, failing };
+  return { rows: rows.map((r, i) => ({ r, i })).sort((a, b) => a.r.urg - b.r.urg || a.i - b.i).map((x) => x.r), failing };
+}
+
+/** The rows the list shows — every failing one, then up to `HOME_NEEDS_MAX` in all, each kind taking its share
+ *  (three from Review, two handoffs, two tickets) before the spare places go to whatever is next — and, for the
+ *  rest, where they live ("3 more in Review"). */
+function pickNeeds(rows: Need[]): { shown: Need[]; more: (HomeAct & { label: string })[] } {
+  const quota: Record<Need["group"], number> = { fail: Infinity, review: 3, handoff: 2, ticket: 2, rest: 2 };
+  const taken: Record<Need["group"], number> = { fail: 0, review: 0, handoff: 0, ticket: 0, rest: 0 };
+  const picked = new Set<Need>();
+  for (const r of rows) {
+    if (r.group !== "fail" && (picked.size >= HOME_NEEDS_MAX || taken[r.group] >= quota[r.group])) continue;
+    picked.add(r); taken[r.group]++;
+  }
+  for (const r of rows) { if (picked.size >= HOME_NEEDS_MAX) break; picked.add(r); }
+  const shown = rows.filter((r) => picked.has(r));
+  const hidden = new Map<NeedDest, number>();
+  for (const r of rows) if (!picked.has(r)) hidden.set(r.dest, (hidden.get(r.dest) ?? 0) + r.n);
+  const more = [...hidden].map(([dest, n]) => ({ label: `${n} more ${DEST[dest].word}`, ...DEST[dest].act }));
+  return { shown, more };
 }
 
 /** The headline: a greeting or a question, picked per entry; the page on fire asks what to fix. */
@@ -167,7 +256,7 @@ function repositoriesCol(s: AppState, admin: boolean): HomeCol {
     const r = homeRepos?.find((x) => x.repo === name) ?? null;
     rows.push({ icon: "repo", title: name, act: "goRepoFor", arg: name,
       // "No pushes yet" only where pushes are captured (the primary); another repository's silence is not known.
-      trail: r?.accessLost ? "Access removed" : r?.lastPush ? `${age(r.lastPush)} ago` : r?.primary ? "No pushes yet" : "",
+      trail: r?.accessLost ? "Access removed" : r?.lastPush ? relTime(r.lastPush) : r?.primary ? "No pushes yet" : "",
       mark: r?.accessLost ? mk("warn") : null });
     if (facts && facts.repo === name) {
       for (const app of facts.allApps) {
@@ -207,27 +296,6 @@ function roadmapCol(s: AppState, admin: boolean): HomeCol {
     ghost: known && open.length === 0 && backlog === undefined
       ? { text: "No sprints yet. A sprint has dates and tickets; its progress shows here.", action: admin ? { label: "New sprint", act: "goRoadmap" } : null }
       : null,
-  };
-}
-
-function forYouCol(s: AppState): HomeCol {
-  const d = s.mywork.data;
-  const known = !!d;
-  const sprintDue = new Map(s.sprints.data.map((sp) => [sp.id, sp.due]));
-  const tickets: HomeRow[] = (d?.tickets ?? []).slice(0, 3).map((t) => {
-    const due = t.sprint ? sprintDue.get(t.sprint.id) : null;
-    const st = due ? sprintDueState(due, Date.now()) : null;
-    return { icon: "ticket", title: t.title, post: TICKET_STATUS_LABEL[t.status], act: "openTicket", arg: String(t.id),
-      trail: st ? (st.overdue ? "Overdue" : `Due ${shortDate(due!.slice(0, 10))}`) : "",
-      trailTone: st?.overdue ? "var(--red)" : st?.soon ? "var(--amber)" : undefined };
-  });
-  const reviews = reviewHeadsFromReads(s.proposals.data, s.draftAdrs.data);
-  const review: HomeRow[] = reviews.slice(0, 1).map((r) => ({ icon: "review", title: r.title, post: r.kind === "decision" ? "Decision" : "Proposal", trail: age(r.time), mark: REVIEW_MARK, act: "openReviewItem", arg: r.id }));
-  const total = Math.max(d?.ticketsTotal ?? 0, tickets.length) + reviews.length;
-  const rows = review.concat(tickets).slice(0, 4);
-  return {
-    title: "For you", count: total || null, act: "mwAllTickets", rows: known ? rows : null,
-    ghost: known && rows.length === 0 ? { text: "Nothing assigned to you yet. Your open tickets and the reviews waiting on you show here.", action: { label: "New ticket", act: "newTicket" } } : null,
   };
 }
 
@@ -330,7 +398,8 @@ export function homeDropRows(s: AppState): { label: string; rows: QuickRow[] }[]
  *  is set by main.ts where the reads are started again (`refreshHome`), and after a wait whatever is still out. */
 export function homeHeadLanded(s: AppState): boolean {
   const landed = (l: { status: string }): boolean => l.status === "ok" || l.status === "error";
-  const review = s.badges.proposals !== undefined || (landed(s.proposals) && landed(s.draftAdrs) && landed(s.needsTriage));
+  // Needs you lists Review's items one by one, so its three lists must have landed; Unplaced is one counted row.
+  const review = landed(s.proposals) && landed(s.draftAdrs) && landed(s.reviewRequests) && (s.badges.unplaced !== undefined || landed(s.needsTriage));
   return !!s.me && review && [s.orgMe, s.mywork, s.sprints, s.handoffs, s.repo, s.home.data, s.home.github].every(landed);
 }
 function homeHeadReady(s: AppState): boolean {
@@ -339,20 +408,26 @@ function homeHeadReady(s: AppState): boolean {
 
 export function homeProps(s: AppState, mac: boolean, answer: string): HomeProps {
   const admin = viewerIsAdmin(s);
-  const { rows, failing } = attentionRows(s);
-  const actionable = rows.filter((r) => r.action).length;
+  const { rows, failing } = needRows(s);
+  // How many things need the viewer: every item, so a group of pages and Unplaced count what they hold and the
+  // figure is the rows shown plus the "N more" under them.
+  const actionable = rows.filter((r) => r.action).reduce((n, r) => n + r.n, 0);
   const empty = s.orgMe.status === "ok" && !(s.orgMe.data?.repos.all.length) && s.sprints.status === "ok" && s.sprints.data.length === 0 && s.mywork.status === "ok" && !(s.mywork.data?.tickets.length);
   const known = homeHeadReady(s);
   const status = !known ? null
     : failing ? { mark: mk("bad"), text: `${failing} · ${actionable} need${actionable === 1 ? "s" : ""} you` }
-    : actionable > 0 ? { mark: rows[0].mark, text: `${plural(actionable, "thing")} need${actionable === 1 ? "s" : ""} you` }
+    : actionable > 0 ? { mark: rows[0].mark ?? WAITING_MARK, text: `${plural(actionable, "thing")} need${actionable === 1 ? "s" : ""} you` }
     // A member's calm rows only (repo updates paused): the first one says what, with no count to act on.
-    : rows.length > 0 ? { mark: rows[0].mark, text: rows[0].title }
+    : rows.length > 0 ? { mark: rows[0].mark ?? WAITING_MARK, text: rows[0].title }
     : empty ? { mark: mk("waiting"), text: s.orgMe.data?.repos.primary ? "Waiting for the first push" : "No repository connected yet" }
     : { mark: mk("done"), text: "All clear · nothing needs you" };
-  const shown = rows.slice(0, 5);
-  // A failing row never falls behind "N more".
-  for (const r of rows.slice(5)) if (r.urg === 0) shown.push(r);
+  const { shown, more } = pickNeeds(rows);
+  // While the head's reads are out the list is its rows' shapes: as many as the counts already known say wait
+  // (`GET /badges` lands first), none when they say nothing does, three when nothing is known yet.
+  const rc = requestCounts(s);
+  const expected = s.badges.proposals === undefined ? 3
+    : Math.min(HOME_NEEDS_MAX, (s.badges.proposals ?? 0) + (s.badges.decisions ?? 0) + rc.prompts + rc.artifacts + (s.badges.unplaced ? 1 : 0) + (s.badges.handoffs ?? 0));
+  const strip = ({ icon, mark, title, meta, action }: Need): HomeNeedRow => ({ icon, mark, title, meta, action });
 
   const dropGroups = s.home.focused ? homeDropRows(s) : null;
   let i = 0;
@@ -375,10 +450,10 @@ export function homeProps(s: AppState, mac: boolean, answer: string): HomeProps 
   const feedToday = s.home.feed.data.filter((e) => new Date(e.created_at).toDateString() === new Date().toDateString()).length;
   const team = teamRows(s);
   return {
-    head: { headline: known ? headline(s, !!failing, rows.length === 0, empty) : null, status, attn: { open: s.home.attnOpen, rows: shown, more: rows.length - shown.length, countText: actionable ? `${actionable} need${actionable === 1 ? "s" : ""} you` : "" } },
+    head: { headline: known ? headline(s, !!failing, rows.length === 0, empty) : null, status, needs: { rows: known ? shown.map(strip) : null, pending: expected, more: known ? more : [] } },
     search: { q: s.home.q, mode: s.home.mode, askAvail: askAvailable(s), focused: s.home.focused, groups, none, mac },
     answer: s.home.answer ? homeAnswerView(s.home.answer) : answer,
-    cols: [repositoriesCol(s, admin), roadmapCol(s, admin), forYouCol(s)],
+    cols: [repositoriesCol(s, admin), roadmapCol(s, admin)],
     activity: { range, cards, from, nBars },
     latest: { rows: latestRows(s), sub: s.home.feed.status === "ok" && feedToday ? `${feedToday} today` : "" },
     team: { rows: team, count: s.home.data.data?.team.length ?? (s.persons.data.length || null), invite: admin && (team?.length ?? 0) === 1 },
