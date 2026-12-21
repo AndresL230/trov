@@ -445,7 +445,7 @@ smaller: never pad one out.
 ## The public pages, for crawlers (`shared/site-pages.ts`, `web/site-build.ts`, `src/site.ts`)
 
 `/`, `/pricing`, `/terms`, `/privacy`, `/refunds` and the docs (`/docs/setup`, `/docs/connect`, `/docs/concepts`,
-`/docs/mcp-tools`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
+`/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
 canonical link, Open Graph and Twitter tags, JSON-LD on `/` and `/pricing` — before any script runs, and the
 script then takes over the SAME markup. Everything else is the app, and is never indexed.
 
@@ -530,8 +530,8 @@ script then takes over the SAME markup. Everything else is the app, and is never
 
 ## Docs for people and agents (`/docs/<page>`, their Markdown, `/llms.txt`)
 
-The public docs are five `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
-client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MCP tools and Changelog.
+The public docs are six `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
+client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MCP tools, Self-hosting and Changelog.
 
 - **A self-hosted build** (`TROV_SELF_HOSTED`, `isSelfHosted()` at build time, SELF_HOSTING.md): Setup says to open
   this instance and sign in with its providers, and names no plan, price or Privacy Policy; Setup and Connect add
@@ -567,6 +567,18 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   count — "43 tools, plus 1 admin-only" — and its chips) reads the same file, grouped by `MCP_TOOL_GROUPS`
   (`shared/mcp-tools-core.ts`). **A new or changed tool**: `pnpm run build:web` rewrites the file, and a new tool
   needs a line in `MCP_TOOL_GROUPS`; `test/mcp-catalog.test.ts` fails on either until done.
+- **Self-hosting** (`/docs/self-hosting`, `selfHosting` in `docs-content.ts`) is the short version of
+  `SELF_HOSTING.md` at the repository's root, which is the ONLY source of its facts: what you need, how long it
+  takes, the commands, what the operator takes on, upgrading and what differs from the hosted service, with two
+  links to the file on GitHub (`SELF_HOSTING_GUIDE`, `site-chrome.ts`) for the full text. It is written, not
+  rendered from the file: the guide's first paragraph is longer than a description may be, its links are relative
+  to the repository, and most of it (the manual path, the var and secret tables, troubleshooting) is reference the
+  page leaves to the file. So `test/site-pages.test.ts` reads `SELF_HOSTING.md` and holds the page to it: every
+  line of every code block, every backticked name and the sentences that carry a number or a duty must be in the
+  guide. **Change the guide first, then the page.** It names no plan, price or address of the hosted service, so
+  a self-hosted build serves the same text (`test/render.selfhost-connect.test.ts`). It makes no statement about
+  support, because the guide makes none. A new docs page is a new Vite input: a running `vite build --watch`
+  (`pnpm run dev`) does not pick one up until it is restarted.
 - **Client configs** (Connect): Claude Code (plugin, and `claude mcp add --transport http --scope user`), Claude
   Desktop / claude.ai (custom connector), Cursor (`mcpServers.url`), VS Code (`servers` + `"type": "http"`,
   `inputs` for a token), Codex (`[mcp_servers.trov]`, `codex mcp add --url` / `codex mcp login`,
@@ -583,8 +595,8 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   `scopeError`'s hints say about "no checkout"; change them together. In the app, `otherClientsLink`
   (`mcp-connect.ts`) is the one link there: the guided setup's agent step, Settings › MCP access, the Guide.
 - **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary, a paragraph of context, then
-  `## Docs`, `## Pricing`, `## Changelog`, `## Optional` — links to the Markdown versions, each with its page's
-  description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
+  `## Docs` (Setup, Connect, Concepts, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
+  to the Markdown versions, each with its page's description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
   static files written by the build (`text/plain; charset=utf-8` by `_headers`), so the assets binding serves
   them before the Worker, with no session check. `/pricing.md` is `pricingMarkdown` (`pricing.ts`): the same
   tables and questions as the page.

@@ -122,6 +122,13 @@ export const SITE_PAGES: readonly SitePage[] = [
     description: "Every tool Trov's MCP server gives an agent, generated from the server's own registrations: what each does, its arguments, and its errors.",
     image: { path: "/og/docs-mcp-tools.png", alt: `${SITE_NAME} docs: MCP tools reference.` },
   },
+  // Running your own copy (SELF_HOSTING.md at the repository's root is the full text; the page is its short version).
+  {
+    key: "docs-self-hosting", path: "/docs/self-hosting", kind: "docs", indexed: true, markdown: "/docs/self-hosting.md", nav: "Self-hosting",
+    title: `Self-hosting Trov · ${SITE_NAME} docs`,
+    description: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it.",
+    image: { path: "/og/docs-self-hosting.png", alt: `${SITE_NAME} docs: self-hosting Trov.` },
+  },
   {
     key: "docs-changelog", path: "/docs/changelog", kind: "docs", indexed: true, markdown: "/docs/changelog.md", nav: "Changelog",
     title: `Changelog · ${SITE_NAME} docs`,

@@ -22,7 +22,7 @@ import { ARTIFACT_INLINE_BINARY_MAX } from "@shared/artifacts-core";
 import { LINK_DRAFT_TTL_MS, LINK_IDLE_MS, LINK_LIVE_MAX, LINK_NOTE_MAX, LINK_NOTES_PER_SIDE, LINK_OPEN_TTL_MS, LINK_REQUEST_TTL_MS } from "@shared/links";
 import { HOLD_CAPACITY_MAX, HOLD_LEASE_DEFAULT_MIN, HOLD_LEASE_MAX_MIN, HOLD_LIVE_MAX } from "@shared/holds";
 import { PLUGIN_INSTALL, CONNECTION_NOTE, browserConnectCommand } from "./mcp-connect";
-import { TROV_REPO } from "./site-chrome";
+import { SELF_HOSTING_GUIDE, TROV_REPO } from "./site-chrome";
 import { mcpToolsMarkdown } from "./docs-tools";
 import { changelogMarkdown } from "./docs-changelog";
 import { isSelfHosted, signInProviders } from "./instance";
@@ -367,6 +367,66 @@ function concepts(): string {
   ].join("\n\n");
 }
 
+// ── Self-hosting ─────────────────────────────────────────────────────────────
+
+/** The short version of SELF_HOSTING.md (the repository's root), which is the ONLY source of its facts: every
+ *  requirement, command, name and number below is that file's, and each code block is one of its own, line for
+ *  line (test/site-pages.test.ts reads the file and holds them to it). Change the guide, then this. One text for
+ *  both builds: it names no plan and no price, so someone's own instance can serve it as it is. */
+function selfHosting(): string {
+  return [
+    head("docs-self-hosting", "Self-hosting Trov"),
+    `Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of this same code. This page is the short version of the self-hosting guide. The full text, with every option, is [SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) in the repository.`,
+    "## What you need",
+    [
+      "- **A Cloudflare account.** In the dashboard, open **Workers & Pages** once to pick your `workers.dev` subdomain, and turn on **R2**. R2 has a free tier, but turning it on asks for a payment method.",
+      "- **Workers Paid ($5 a month) is recommended.** Each run of the repo dashboard's cron can use up to 900 subrequests, and the Free plan allows 50 per run. On Free, pass `--free-plan` to setup: everything works, but repo data refreshes more slowly.",
+      "- **Node 22 or later, pnpm 10 and git.**",
+      "- **A GitHub account** (for GitHub sign-in) **or a Google Cloud project** (for Google sign-in). You need at least one.",
+    ].join("\n"),
+    "## How long it takes",
+    "With a Cloudflare account ready, setup takes about 15 minutes, most of it creating the sign-in app on GitHub or Google. There is no server to look after.",
+    "## Set it up",
+    fence("sh", `git clone ${TROV_REPO} && cd trov\npnpm install\npnpm exec wrangler login\npnpm run setup`),
+    "`pnpm run setup` first settles which Cloudflare account to use, then asks for:",
+    [
+      "- **Instance name.** The default is `trov-selfhost`. It is the Worker's name, and the database and the bucket are named after it.",
+      "- **Public address.** Leave it blank to use `https://<instance name>.<your-subdomain>.workers.dev`. To use a custom domain, its DNS zone must be on the same Cloudflare account.",
+      "- **Sign-in provider.** `github`, `google` or `both`.",
+      "- **Your GitHub login or email address.** That person becomes the instance admin and gets the Platform area.",
+      "- **Who may create an account.** Leave it blank to let anyone in, or give `@example.com` and/or `github-org:<org>` entries. People you invite can always join.",
+    ].join("\n"),
+    "Then it writes `wrangler.self-host.toml`, prints a summary and waits for your yes, creates the database and the bucket that do not exist yet, applies the migrations, generates `COOKIE_SECRET` and `TROV_KEK` if the Worker does not have them, builds and deploys the Worker, prints the OAuth callback URL, asks for the sign-in app's client id and secret, and stores them as Worker secrets.",
+    "**Save the `TROV_KEK` it prints** in a password manager. Cloudflare will never show it again. If you lose it, you lose every integration secret your organizations store in Trov (GitHub tokens, hosting provider keys), for every organization at once.",
+    "Running setup again is safe. It reuses the database, the bucket and the Worker that `wrangler.self-host.toml` already names, and never replaces a secret the Worker already has. `pnpm run setup -- --help` lists every option.",
+    "After setup, open your instance and sign in as the admin you named (your first sign-in creates your account), create your organization and invite your team. Then connect your coding agent:",
+    fence("sh", "claude mcp add --transport http trov https://<your host>/mcp"),
+    "The first call opens your browser to approve the connection. The Claude Code plugin in `plugins/trov` is set up for trov.dev, so connect with the command above rather than through the plugin.",
+    "## What you are responsible for",
+    [
+      "- **You run it.** Backups (D1 Time Travel), the `TROV_KEK` copy, upgrades and the admin list are yours to manage.",
+      "- **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their providers bill you directly.",
+      "- **Limits come from you.** A refused call says to ask the instance's admin, who sets an organization's limits in Platform (its Plan section).",
+      "- **Terms.** You are the operator, so TrovLabs' terms do not apply. Publish your own if your users need them.",
+      "- **The source link.** `TROV_SOURCE_REPO` is where your instance's source code is. If you changed the code, point it at your fork (AGPL-3.0 section 13).",
+      "- **Bug reports and support messages** people send from your instance are mailed to `SUPPORT_NOTIFY_EMAIL`. When it is empty, they appear only in Platform › Support.",
+    ].join("\n"),
+    "## Upgrading",
+    fence("sh", "git pull\npnpm install\npnpm run self-host:upgrade"),
+    "The upgrade applies new migrations, rebuilds the web app with your instance's settings and deploys. It never changes a secret.",
+    "Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in the last 30 days.",
+    fence("sh", "pnpm exec wrangler d1 time-travel restore DB --timestamp=<time> -c wrangler.self-host.toml"),
+    "## What differs from the hosted service",
+    [
+      "- **No plans.** On your instance there are no plan limits and nothing to buy. Every organization has unlimited seats and AI use, and 10 repositories and 10 environments, which keep the cron within its budget. There is no pricing, checkout or billing.",
+      "- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up. The public docs at `/docs` and `llms.txt` name your instance and no plans.",
+      "- **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev.",
+    ].join("\n"),
+    "## The full guide",
+    `[SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) has what this page leaves out: the manual path, every var and secret, the optional features, running the Claude Code plugin from your fork, and troubleshooting.`,
+  ].join("\n\n");
+}
+
 // ── the registry ─────────────────────────────────────────────────────────────
 
 /** Every docs page's Markdown, by its key in shared/site-pages.ts. */
@@ -375,6 +435,7 @@ export const DOCS: Readonly<Record<string, () => string>> = {
   "docs-connect": connect,
   "docs-concepts": concepts,
   "docs-mcp-tools": () => mcpToolsMarkdown(page("docs-mcp-tools")),
+  "docs-self-hosting": selfHosting,
   "docs-changelog": () => changelogMarkdown(page("docs-changelog")),
 };
 

@@ -46,6 +46,7 @@ const PAGES = [
   { name: "docs-connect", path: "/docs/connect", eyebrow: "Docs", title: "Connect an MCP client", lede: "Trov is a remote MCP server at https://trov.dev/mcp. Setup to copy for Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code, Codex, Windsurf and more." },
   { name: "docs-concepts", path: "/docs/concepts", eyebrow: "Docs", title: "Concepts", lede: "Agents propose and people decide: how Trov keeps what agents read trustworthy, and what live, staged, unpromoted and draft mean." },
   { name: "docs-mcp-tools", path: "/docs/mcp-tools", eyebrow: "Docs", title: "MCP tools reference", lede: "Every tool Trov's MCP server gives an agent, generated from the server's own registrations: what each does, its arguments, and its errors." },
+  { name: "docs-self-hosting", path: "/docs/self-hosting", eyebrow: "Docs", title: "Self-hosting Trov", lede: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it." },
   { name: "docs-changelog", path: "/docs/changelog", eyebrow: "Docs", title: "Changelog", lede: "What changed in Trov, release by release, newest first." },
 ];
 
