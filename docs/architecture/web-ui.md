@@ -307,43 +307,39 @@ is the mark, large, faint and tilted behind the text. It appears exactly twice, 
 
 | Where | How |
 |---|---|
-| Hero (`.site-hero-band`) | the banner as an inset panel; the Home mockup (`.site-hero-mock`, the app's front page at `#home`) stands on its lower edge, inset by the same `--hero-pad` as the headline so their left edges align |
-| "Agents propose, people decide" (`.site-split`) | the card on its side: banner left, body right; stacked under 860px |
+| Hero (`.site-hero-band`) | the banner as an inset panel; the loop's window (`.site-hero-mock.site-loop`) stands on its lower edge, inset by the same `--hero-pad` as the headline so their left edges align |
+| "Only people decide" (`.site-split`, `#site-security`) | the card on its side: the claim on the banner, the security points beside it as its proof; stacked under 860px |
 
-The hero mockup's sidebar is the app's (`sidebar.ts` `sidebarView`): the same sections, entries, order, labels and
-icons, with the Library's starter spaces under it (A to Z). Its icon paths are copied into `landing.ts` `NAV_ICON`
-(sidebar.ts pulls the Library screen in), and `test/render.landing.test.ts` reads sidebar.ts to hold the two
-together: a sidebar change fails it until the hero follows. The window is 680px tall so the whole rail fits and Home has room above and below (Latest and Team show two rows each); Home is lit.
+**The page, in order (2026-12-21, the owner: the Review screenshot was not enough for the hero, and the page said
+the same thing three times).** Hero with the loop · the problem's three cards · "Only people decide" (the old
+"Agents propose, people decide" card merged with Security: ONE section) · the tour (one tabbed frame, then the
+smaller features) · For agents · Run it yourself · the plans, In every plan and Questions · footer. Under the hero
+every section is a **band** (`band()` in `landing.ts`, `.site-band`): a full-width ground, `--bg` and `--bg-sunken`
+in turn (the plans' band is sunken), one 1120px column, 96px above and below (64px on a phone), so headings and
+ledes keep one rhythm; a card on a band is `--bg-raised`. The bar's five jumps follow the page: How it works (the
+loop's window, `#site-how`), Security, Tour, For agents, Pricing. At 1440 the page went from 10,994px to 7,379px
+(the plans start at 5,078px); the plans and Questions are unchanged.
 
-**The hero's Home, looping** (`landing.ts` `heroHome`, trov.css "the hero's Home, looping"). The window draws Home
-(`home.ts`) with Home's own `.hm-*` classes — inert spans and divs, no button, `aria-hidden` — a little denser than the
-app so the whole page fits (`.site-hm` overrides: 24px headline, 32px rows, Activity's four cards on one row); Latest and
-Team are cut by the window's foot, as a page that scrolls on. Its row icons are `home.ts` `HOME_ICON`'s paths, copied
-(`HOME_ICON_COPY`; home.ts would pull Ask's Markdown into the landing's bundle) and held to it by the test. It acts out
-ONE story on a 14s loop (`--hl`), starting `--hs` (700ms) after the mockup is revealed:
+**The hero's loop** (`heroLoop`, trov.css "the hero's loop"). ONE window, three numbered steps, left to right
+(stacked under 900px), each a label, a track to the next step, one sentence and its panel; the three share their
+rows (subgrid) so labels, sentences and panels line up:
 
-| At | What happens |
+| Step | Panel |
 |---|---|
-| 0s | the page rises in; the status line counts up to "3 things need you" (0.3 to 1s) |
-| 1s | Activity fills: the bars grow, the four figures count up, the deltas follow (1.9s) |
-| 2.9s | the bar is focused and switched to Ask Trov; "What shipped this week?" types in (3.5 to 4.6s) and is sent (4.8s) |
-| 4.95s | Trov's answer opens under the bar: "Reading your organization…", then its words stream in (5.6 to 7.6s), then the byline, three sources, Wrong? and Continue in Trov (7.7s); it is closed at 9.1s and the bar goes back to Search |
-| 9.8s | the status line opens Needs attention; Claim pulses and is pressed on @leo's handoff (10.7 to 11.1s), its row leaves, the count drops to 2 and Relay's badge goes (11.3s); it closes at 12.3s |
-| 13.3s | the page fades out; at 14s the story starts again |
+| 01 Orient, work, record | the site's terminal (`--term`): the request, `trov · load-context`, what it read and built on, `record this session`, `trov · record-session`, its checks, "Staged for Review: ‹the doc›" |
+| 02 Review | "Nothing to review", then the proposal as Review draws it: where it goes, its title, "‹Name›'s agent", the diff's lines (`diffLine`, review.ts's colours), Reject and Promote; Promote is pressed and the card says Promoted (`glyphMark`), Reject steps back |
+| 03 Library and Feed | the Library page going from Version 2 to Version 3 ("Updated just now by Leo", the new text), and the Feed entry the session posted (it lands when the session is recorded: only the doc waits for a person) |
 
-- **One clock.** Every step is a keyframe (`hl-*`) in percent of `--hl`; an element's `--hd` is a stagger of at most
-  240ms, so every reset lands while the page is faded out (13.65s to 14s). Counts are registered properties
-  (`@property --hn`, `--hv`: integers drawn by `counter()`; `--hw`, the answer's word count, which each word's `--i`
-  is compared to). Without `@property` they step instead of counting.
-- **The settled end is each element's own style**: Search, unfocused, nothing open, Activity filled, "2 things need
-  you", the handoff claimed and Relay's badge gone. Reduced motion (`.cnpy-site *` stops every animation), no script
-  and the prerendered page all show it; nothing moves.
-- **Nothing on the page moves.** The window's height is fixed, and every step either changes a box in place or is laid
-  over the page (the answer, Needs attention): no step animates a layout property but the popover's own leaving row.
-- **Out of view it holds.** `landing-motion.ts` observes the mockup and sets `data-hold` while it is off screen, which
-  pauses every `hl-*` animation at once, so the steps stay in time with each other.
-- **Phone** (the phone block): the window is as tall as what it holds; Repositories, Roadmap, Latest, Team, ⌘K and the
-  clear button are dropped; For you, then Activity two by two. Home's smallest parts are 11px, the scale's floor.
+The step labels are the retired loop section's; the sentences are its own and the Guide's. It plays ONCE, on
+the page's reveal helpers (`site-st`, `site-type`, `site-check`, `site-swap`, `site-bar`, `site-ring` with
+`--rings:1`, `site-press`, `site-dim`), each part's `--d` a beat after the one before (all over in under 7s), and
+rests on its last frame. That frame is every element's settled style, so reduced motion, no script (`@media
+(scripting: none)` settles the swaps and Reject too) and the prerendered page all show it whole. Nothing in the
+window changes size as it plays: a part that arrives holds its place (`site-swap` stacks both faces in one grid
+cell). The panels are `aria-hidden` and `inert`; the labels and sentences are the text. Between 901 and 1200px
+the window takes the page's width and its code steps down to 11px, so a line of the session or the diff stays one
+line. The hero's second button is **Run it yourself** (`/docs/self-hosting`); the code is "read the code" at the
+end of the sign-up line and the GitHub mark in the bar. Someone's own instance shows "Read the code" instead.
 
 The sign-in dialog (`.site-signin-card`) has NO banner: it opens over the hero, which is the banner, and a
 second slab in front of the first read as the same thing twice. It is a plain card — the mark, the title, the
@@ -351,8 +347,8 @@ two providers as a narrow centred pair with an "or" rule between them, a foot. A
 (a border sits outside the banner and showed as a pale frame round it); its edge is a ring in the shadow.
 
 Everywhere else the page stays quiet. The one echo is `.site-stage`: each tour mockup stands on a field of the
-banner's dots in the page's own accent (purple in both themes), mirrored on a flipped row. Do not add
-a fourth banner or a second texture (the tour's dialog has none: its stage is the same dot field); a new section is plain unless it replaces one of the three.
+banner's dots in the page's own accent (purple in both themes). Do not add a third banner or a second texture
+(the tour's dialog has none: its stage is the same dot field); a new section is a plain band.
 
 - **Both themes.** The banner is the brand's purple on light AND dark (it is not the app's chrome); on dark it
   sits one step deeper so a slab that size does not glare. Text on it is white, buttons on it are
@@ -378,17 +374,17 @@ a fourth banner or a second texture (the tour's dialog has none: its stage is th
   rises by `translate` alone, in CSS from the first paint (`.site-hero-in .site-st`, `site-rise`), so it waits
   on no script. With scripting off, `@media (scripting: none)` shows every other reveal settled.
 - **Nav jumps** (`siteJump`) are one `scrollIntoView` per click, instant under reduced motion; where one lands
-  is the target's `scroll-margin-top` (`section[id^="site-"]`, -58px: the heading about 32px under the sticky
-  nav). Nothing else moves the scroll position: both dialogs take and return focus with `preventScroll`.
+  is the target's `scroll-margin-top` (a band, `section[id^="site-"]`, -4px: the heading about 32px under the sticky
+  nav; the loop's window 84px; the plans' section, inside its band, 92px). Nothing else moves the scroll position: both dialogs take and return focus with `preventScroll`.
 - **Copy that is fact:** anyone can sign up with GitHub or Google, no invitation; the help page is the
   **Guide**; prices are never restated outside `shared/pricing.ts` (link `/pricing`).
 - **Each thing is said once** (the table at the top of `landing.ts`): open sign-up under the hero's buttons;
-  the propose / decide rule on the authority card, with every person-only verdict listed in Security; whose
+  the loop in the hero; the propose / decide rule on the authority card, with every person-only verdict beside it; whose
   data it is and where the source is in the pricing Questions; running Trov yourself in its own block (below); the install commands and connect steps in the
   plugin card (from `mcp-connect.ts`, never retyped); a feature's detail in its dialog. A new sentence that
   repeats one of these is a link or nothing.
-- **Run it yourself** (`selfHost` in `landing.ts`, `#site-selfhost`, between Security and the plans): the one place
-  the landing says Trov can be self-hosted. A plain section in the problem cards' shape (a heading and lede, three
+- **Run it yourself** (`selfHost` in `landing.ts`, `#site-selfhost`, between For agents and the plans): the block that
+  says what self-hosting is (the hero's second button and the bar's Self-host link go to the guide). A plain section in the problem cards' shape (a heading and lede, three
   `.site-card`s, two outline buttons): what it runs on, that it is free under AGPL-3.0, what the operator takes
   on, then the guide (`/docs/self-hosting`) and the repository. Every sentence is `SELF_HOSTING.md`'s (the test
   reads the file), and it states no price and nothing about support. Because it sits just above the plans, the
@@ -400,13 +396,26 @@ a fourth banner or a second texture (the tour's dialog has none: its stage is th
 - Radii are inline (`border-radius:16px` on the band, `14px` on the cards) so the corners block scales them by
   value. Tests: `test/render.landing.test.ts`, `test/render.site-feature.test.ts`.
 
+### The tour, one tabbed frame (`tour` in `landing.ts`, `TOUR_TABS` in `site-feature-core.ts`)
+
+Five tabs in the sidebar's order: Review, Library, Feed, Tickets and Roadmap ("Plan" on a phone, tabs.ts
+`short`), Relay (Handoffs and Links). The bar is the app's own `tabBar()` (a tablist, roving tabindex, ←/→ and
+Home/End through `onTabBarKey`, the sliding underline by `syncTabBars`, both wired in `landing-page.ts` as in
+main.ts); a tab is the `siteTour` act and `state.siteTour`. **Every panel is in the markup**: the picked one is
+the tabpanel and the rest carry `hidden`, so a crawler, the prerender and a screen reader's browse mode get all
+five; with scripting off the bar is not drawn and every panel shows, stacked. A tab with one screen lays its copy
+beside the mockup; a tab with two lays them side by side (subgrid, so both mockups start on one line), stacked
+under 900px. Each feature keeps its paragraph and its Explore button; the dialogs are unchanged. My Work and
+Artifacts lost their rows: they are two cards over the small cards grid, each with its own Explore, the card being
+the box the dialog grows from (`data-fx`; site-feature.ts grows from any `[data-fx]`).
+
 ### The tour, explorable (`featureDialog` in `landing.ts`, `web/src/site-feature.ts`)
 
-Each tour row's mockup opens its feature in a large dialog: name and promise, the screen itself drawn at the
-dialog's size (`featureMock` in `web/src/landing-mocks.ts`; the row keeps its small teaser), three or four
+Each tour feature opens in a large dialog: name and promise, the screen itself drawn at the
+dialog's size (`featureMock` in `web/src/landing-mocks.ts`; the tab keeps its small teaser), three or four
 statements from Help › Guide
 (`TOUR_FACTS` — change them with the Guide; a test pins a phrase of each to `guideView`), and Previous / Next
-through all eight (wrapping), with the position as text and dots.
+through all nine (Review first, wrapping), with the position as text and dots.
 
 - **State and paint.** `state.siteFeature` (`{ key, dir, mode }`) like `signInOpen`; the dialog is a root-level
   `data-overlay="feature"`, so `paint()` patches it and never rebuilds the page behind. Only `.site-fx-main`
@@ -429,16 +438,17 @@ through all eight (wrapping), with the position as text and dots.
 - **Phone:** the app's modal sheet at full height; Previous / Next are 44px, at the bottom edge.
 - **The dialog's mockups** (`landing-mocks.ts`) are drawn from the real screens, and that is their contract:
   a mock shows NOTHING the product does not have. The file's header names the renderer each one copies
-  (the Library's doc page — `docTrail`, `docsPane`, `docPageView` and its rail —, `feedView`, `boardCard` /
+  (Review's queue and detail — `reviewCard`, `reviewDetail`, `triageSwitch` —, the Library's doc page — `docTrail`, `docsPane`, `docPageView` and its rail —, `feedView`, `boardCard` /
   `tableView`, `timelineView`, the My Work tiles, `handoffsView` / `handoffDetail`, the artifact viewer); ticket and artifact statuses are imported from `shared/`, and
   `test/render.site-feature.test.ts` asserts every other label still stands in the module that renders it —
   so renaming a label in the app fails the test until the mock follows. They are inert (`aria-hidden`, no
   button, link or `data-act`), use theme tokens only (dark shows the dark app), and are never zoomed or
   scaled: real type at the app's sizes. Layout is `.fxm*` in `trov.css`: ONE box (`.site-fx-mock`, the
-  stage's size, the same for all eight, so a step never changes the frame); stacked under 860px it is as
+  stage's size, the same for all nine, so a step never changes the frame); stacked under 860px it is as
   tall as its content; under 640px the secondary panes (`.fxm-wide`) are dropped, not shrunk. Sample data
   is one fictional team across the page (Maya Chen, Leo Park, Sam Ortiz; tickets #205–#230; PR #142;
-  ADR-0012; `acme/api`). When a real screen changes, change its mock and the page's teaser with it.
+  ADR-0012; `acme/api`). The hero's proposal (`PROPOSAL`) is the one Leo's agent staged and Maya promoted; the
+  tour's (`WAITING`, Deploy process) is still waiting, and is the change the Library page's banner points at. When a real screen changes, change its mock and the page's teaser with it.
 
 ### For agents
 
@@ -1296,8 +1306,8 @@ goes in that block; a template gets a class hook, never a second copy of its mar
   `state.siteMenu`, so opening it, toggling the theme in it and closing it patch the page (`data-morph`) and
   no reveal replays. `web/src/site-menu.ts` owns the scroll lock, focus (first link on open, the button on
   close), Esc, the Tab trap and the exit (`data-closing`, `MENU_EXIT_MS` = `--fx-fast`). A section link closes
-  it first, unlocking the scroll at once, then scrolls ONCE; sections carry 84px of top padding on a phone and
-  `scroll-margin-top:-8px`, so the heading lands 16px under the 60px bar. A tablet gets a card under the
+  it first, unlocking the scroll at once, then scrolls ONCE; bands carry 64px of top padding on a phone and
+  `scroll-margin-top:12px`, so the heading lands 16px under the 60px bar. A tablet gets a card under the
   button, a phone the sheet below.
 - **The sheet pattern.** The app's rule already turns every modal into a sheet under 640px (a full-screen
   wrapper whose child is `[role="dialog"][aria-modal="true"]`: bottom edge, full width, the safe area as a
@@ -1315,8 +1325,8 @@ goes in that block; a template gets a class hook, never a second copy of its mar
   authored at 11px or more like the app's; the only smaller inline sizes left are its avatars' initials (7.5px,
   8px, 10px), and one rule in the block keys on those (`[style*="font-size:8px"]`, the corners block's idiom)
   inside every mockup scope and raises them with their avatars. A new size under 11px needs its key there, and
-  the test names the size that is missing. The hero's Home keeps its head, its bar, For you and Activity (two
-  by two).
+  the test names the size that is missing. The hero's loop stacks its three steps; every word in it is 11px or
+  more as authored.
 - **Touch.** Hover lifts are off under `(hover:none)` and a press answers instead. A hover-only `title` is
   never the only label: in the menu the theme and GitHub rows are labelled.
 - **Checking it.** Phone widths are measured in a real phone-sized viewport (Playwright with `isMobile`, or an
@@ -1660,8 +1670,7 @@ them, 7.5px to 34px, most of them half-pixel steps; 12.5px was the most used). E
   field's text 14, and a title, a lede and reading prose (`.cnpy-md`, the legal and docs pages) 16. Every 15px
   went to 16: each was a title, a lede, prose, a phone's larger copy of a 14px control, or the palette's input.
 - **Hierarchy kept by hand** where two sizes that differed would have landed on one: `segmented()`'s three
-  sizes are 13 / 12 / 11 (`xs` went down, not up); the hero's Home mock stays a step under the real Home (its
-  figures 20, its phone headline 20); a narrow variant stays under its wide one (`.site-fx-titles h2`,
+  sizes are 13 / 12 / 11 (`xs` went down, not up); the landing's tour mocks stay a step under the real screens; a narrow variant stays under its wide one (`.site-fx-titles h2`,
   `.plat-tile-n`: 20 under 24); a tag page's figures are 24 under its 32 name; a FAQ's question is 16 over its
   14 answer. Left equal on purpose: a pair half a pixel apart that weight or colour already separates (a 13px
   name over 13px meta), and `h3` in prose, which is the body's 16px in bold.
