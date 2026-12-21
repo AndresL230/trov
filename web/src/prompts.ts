@@ -263,7 +263,7 @@ export function promptDetailView(p: PromptDetailProps): string {
   const opts = p.tagMenu ? tagOptions(x.tags, p.knownTags, p.tagDraft) : [];
   const tagMenu = p.tagMenu
     ? `<div data-act="promptTagMenu" style="position:fixed;inset:0;z-index:29"></div>
-      <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:30;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:0 14px 38px rgba(0,0,0,.38);width:200px">
+      <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:30;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:var(--menu-shadow);width:200px">
         <input data-act="promptTagDraft" data-field="promptTagDraft" value="${attr(p.tagDraft)}" placeholder="New tag…" aria-label="New tag" style="width:100%;box-sizing:border-box;height:30px;padding:0 9px;margin-bottom:4px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--fg);font-size:12px;font-family:var(--label);outline:none">
         ${opts.map((o) => `<button data-act="promptTagAdd" data-arg="${attr(o.tag)}" class="cnpy-menurow" style="display:flex;align-items:center;width:100%;text-align:left;padding:6px 9px;border-radius:7px;font-size:12px;font-family:var(--label);color:var(--fg-70)">${esc(o.label)}</button>`).join("")}
         ${opts.length ? "" : `<div style="padding:6px 9px;font-size:11.5px;color:var(--fg-40)">${p.tagDraft.trim() ? "Already added" : "Type to create a tag"}</div>`}

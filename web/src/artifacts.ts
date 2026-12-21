@@ -76,7 +76,7 @@ const isTicketStatus = (s: string): s is TicketStatus => (TICKET_STATUSES as rea
 const ticketStatusWord = (s: string): string => (isTicketStatus(s) ? TICKET_STATUS_LABEL[s] : s);
 const MONO_VAL = "font-family:var(--label);font-size:11.5px;color:var(--fg-70)";
 const SHELL = "width:100%;max-width:1440px;margin:0 auto;padding:26px clamp(20px,2.6 * var(--vw),46px) 100px";
-const MENU = "background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;box-shadow:0 14px 38px rgba(0,0,0,.3)";
+const MENU = "background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--menu-shadow)";
 const OUTLINE_BTN = "padding:7px 15px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70)";
 /** The toast shown when the author makes a page private (it replaced a standing banner). */
 const PRIVATE_NOTE = "Only you can see this artifact. Teammates who open the link get a not-found page until you publish it to the org.";
@@ -546,7 +546,7 @@ function viewerView(p: ArtProps, d: ArtifactDetailDTO): string {
   const visSwitch = `<button data-act="artVis" role="switch" aria-checked="${isPriv}" title="${gated ? "Only the author can make this private" : isPriv ? "Publish to the org" : "Make private"}" class="${gated ? "" : "cnpy-ghostbtn"}" style="display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 11px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;border:1px solid color-mix(in srgb,${tone} 45%,transparent);color:${tone};background:color-mix(in srgb,${tone} 10%,transparent);${gated ? "opacity:.6;cursor:not-allowed" : ""}">
     ${isPriv ? I.lock() : I.people()}
     <span style="display:grid;text-align:center">${(["Private", "Org"] as const).map((l) => `<span style="grid-area:1/1${(l === "Private") === isPriv ? "" : ";visibility:hidden"}"${(l === "Private") === isPriv ? "" : ' aria-hidden="true"'}>${l}</span>`).join("")}</span>
-    <span style="position:relative;width:30px;height:18px;border-radius:999px;flex:none;transition:background .18s ease;background:${tone}"><span style="position:absolute;top:2px;left:${isPriv ? 14 : 2}px;width:14px;height:14px;border-radius:999px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .18s cubic-bezier(.4,0,.2,1)"></span></span>
+    <span style="position:relative;width:30px;height:18px;border-radius:999px;flex:none;transition:background .18s ease;background:${tone}"><span style="position:absolute;top:2px;left:${isPriv ? 14 : 2}px;width:14px;height:14px;border-radius:999px;background:var(--bg);box-shadow:var(--shadow);transition:left .18s cubic-bezier(.4,0,.2,1)"></span></span>
   </button>`;
 
   const verMenu = ui.verMenu ? `<div data-act="artCloseMenus" style="position:fixed;inset:0;z-index:29"></div>
@@ -930,7 +930,7 @@ export function artifactsDialogs(p: ArtProps): string {
   const vno = d.version.version_no;
   const shell = (w: number, inner: string, label: string) => `<div data-act="artCloseDialogs" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);animation:cnpy-fade .14s ease"></div>
     <div style="position:fixed;inset:0;z-index:61;display:grid;place-items:center;padding:16px;pointer-events:none">
-      <div role="dialog" aria-modal="true" aria-label="${label}"${surface(`pointer-events:auto;width:min(${w}px,100%);max-height:calc(100 * var(--vh) - 32px);display:flex;flex-direction:column;background:var(--bg-overlay);border:1px solid var(--border-strong);box-shadow:0 20px 60px rgba(0,0,0,.45);animation:cnpy-pop .2s ease both`)}>${inner}</div>
+      <div role="dialog" aria-modal="true" aria-label="${label}"${surface(`pointer-events:auto;width:min(${w}px,100%);max-height:calc(100 * var(--vh) - 32px);display:flex;flex-direction:column;background:var(--bg-overlay);border:1px solid var(--border-strong);box-shadow:var(--modal-shadow);animation:cnpy-pop .2s ease both`)}>${inner}</div>
     </div>`;
 
   if (p.ui.nv) return shell(820, newVersionDialog(p, d, p.ui.nv), "New version");

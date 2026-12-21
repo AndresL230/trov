@@ -1740,6 +1740,29 @@ colour. Ask uses it in place of its spinner, clock and lone cursor (`ask.md`), a
 ribbon ("composing") while it writes, the globe ("searching") while it searches, the orbits ("working") for other work;
 "listening" and "shaping" are the engine's, unused in Ask.
 
+## Shadows — four elevation tokens (`trov.css`)
+
+A shadow says a thing floats; a line between two things on one plane is a border. Since 2026-12-21 every
+elevation shadow in `trov.css` and in the templates is one of four tokens, set per theme (two layers in light
+in the warm shadow ink `rgba(28,26,22,…)`; one quiet layer in dark, where the lighter `--bg-overlay` and
+`--border-strong` carry the lift):
+
+| Token | For | Light | Dark |
+| --- | --- | --- | --- |
+| `--shadow` | resting: a card (`.cnpy-surface`), a switch knob, the scrolled site nav | `0 1px 2px` 5% + `0 1px 1px` 3% | `0 1px 2px` black 35% |
+| `--lift-shadow` | lifted: a hovered card or image, a drag ghost, the site's big cards and mocks, the quick search | `0 32px 64px -24px` 18% + `0 4px 12px -4px` 8% | `0 16px 40px -16px` black 50% |
+| `--menu-shadow` | overlays: menus, popovers, `dropdown()`, tooltips, the toast | `0 2px 6px` 6% + `0 14px 38px -6px` 18% | `0 8px 24px` black 30% |
+| `--modal-shadow` | dialogs (`.cnpy-cmodal-box`), drawers, the lightbox, the site's sign-in card | `0 4px 12px` 8% + `0 24px 64px -12px` 28% | `0 20px 60px` black 45% |
+
+There were 29 distinct hand-written elevation shadows; 6 are left, on purpose: the two accent glows of the
+pricing page's lit plans (a brand colour, over `--shadow`), and the first-run card and the landing's feature
+dialog, light and dark, which a view transition morphs: their `::view-transition-group` hangs off `<html>`,
+outside any `[data-cnpy-theme]`, so it cannot read a theme token and the card keeps the same literal (now in
+the warm ink). A ring or hairline drawn with `box-shadow` (`0 0 0 1px …`, `inset 0 -1px 0 …`) is a border,
+not elevation: its geometry is its own and its colour is a token (the one exception: in dark the site's
+bannered cards, `.site-split`, `.site-signin-card` and `.site-menu-sheet`, keep a near-black ring, since a pale
+one frames the purple banner). A new floating thing picks one of the four; do not write a fifth.
+
 ## Corners — tighter than the design file
 
 Every radius renders at `--corner-scale` (`.4`) of its authored value: ONE block at the end of
