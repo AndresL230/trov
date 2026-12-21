@@ -31,7 +31,7 @@
     "ask:gallery": "esbuild scripts/ask-gallery/build.ts --bundle --platform=node --format=esm --packages=external --outfile=.ask-gallery/build.mjs --log-level=warning && node .ask-gallery/build.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "0.133.0",
+    "@anthropic-ai/sdk": "1.23.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "agents": "^0.16.2",
     "dompurify": "^3.4.11",
