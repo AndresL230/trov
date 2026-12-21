@@ -21,7 +21,7 @@ export type UsageWindow = (typeof USAGE_WINDOWS)[number];
 
 const LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
-const QUIET = "font-size:11.5px;color:var(--fg-40)";
+const QUIET = "font-size:12px;color:var(--fg-40)";
 
 /** 1234 → "1,234"; from 10,000 up "12.3K" / "4.56M" (the exact figure rides in `title`). */
 export function formatNumber(n: number): string {
@@ -123,7 +123,7 @@ export function aiKindsStrip(u: PlatformUsageResponse): string {
   const cell = (v: string) => `<span style="font-variant-numeric:tabular-nums">${esc(v)}</span>`;
   const body = rows.length
     ? rows.map((k) => `<div data-usage-kind="${attr(k.kind)}" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px">
-        <span style="font-family:var(--code);font-size:11.5px;color:var(--fg-70);min-width:170px">${esc(k.kind)}</span>
+        <span style="font-family:var(--code);font-size:12px;color:var(--fg-70);min-width:170px">${esc(k.kind)}</span>
         ${cell(`${formatNumber(k.accepted)} accepted`)}${cell(`${formatNumber(k.dismissed)} dismissed`)}
         ${cell(k.accept_rate === null ? "— taken" : `${Math.round(k.accept_rate * 100)}% taken`)}
         ${k.open ? cell(`${formatNumber(k.open)} waiting`) : ""}${k.superseded ? cell(`${formatNumber(k.superseded)} superseded`) : ""}
@@ -149,11 +149,11 @@ const aiLine = (a: AiUsage | undefined, attrs: string): string => a
  *  summaries key, in Platform › Usage's own sentence; null / absent leaves the line out. */
 export function usageBreakdown(a: UsageActivity, days: number, summaries?: OrgUsage["summaries"] | "off" | null, ai?: AiUsage): string {
   const created = CREATED_LABELS.map(([k, label]) =>
-    `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--border)"><span style="font-size:12.5px;color:var(--fg-70)">${label}</span><span style="${NUM};font-size:12.5px;color:${a.created[k] ? "var(--fg)" : "var(--fg-40)"}">${formatNumber(a.created[k])}</span></div>`).join("");
+    `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--border)"><span style="font-size:13px;color:var(--fg-70)">${label}</span><span style="${NUM};font-size:13px;color:${a.created[k] ? "var(--fg)" : "var(--fg-40)"}">${formatNumber(a.created[k])}</span></div>`).join("");
   const peak = Math.max(1, ...a.top_tools.map((t) => t.count));
   const tools = a.top_tools.length
     ? a.top_tools.map((t) => `<div style="padding:5px 0;border-top:1px solid var(--border)">
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-family:var(--code);font-size:12px;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.tool)}</span><span style="${NUM};font-size:12.5px">${formatNumber(t.count)}</span></div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-family:var(--code);font-size:12px;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.tool)}</span><span style="${NUM};font-size:13px">${formatNumber(t.count)}</span></div>
         <div aria-hidden="true" style="height:3px;margin-top:4px;background:var(--hover)"><div style="height:100%;width:${Math.max(2, Math.round((t.count / peak) * 100))}%;background:${MCP_COLOR}"></div></div>
       </div>`).join("")
     : `<div style="padding:8px 0;border-top:1px solid var(--border);${QUIET}">No MCP tool was called in the last ${days} days.</div>`;
@@ -174,7 +174,7 @@ export interface Tile { label: string; value: string; raw?: number; sub: string;
 export function tiles(items: Tile[]): string {
   return `<div class="repo-cells"><div class="plat-tiles">${items.map((t) => `<div style="padding:16px 20px">
       <div style="${LABEL};overflow:hidden;text-overflow:ellipsis">${esc(t.label)}</div>
-      <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:8px"><span class="plat-tile-n" style="${NUM};font-size:27px;letter-spacing:-0.02em"${t.raw !== undefined ? exact(t.raw) : ""}>${esc(t.value)}</span><span style="font-size:11px;color:var(--fg-40)">${esc(t.sub)}</span></div>
+      <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:8px"><span class="plat-tile-n" style="${NUM};font-size:24px;letter-spacing:-0.02em"${t.raw !== undefined ? exact(t.raw) : ""}>${esc(t.value)}</span><span style="font-size:11px;color:var(--fg-40)">${esc(t.sub)}</span></div>
       ${t.spark ? `<div style="margin-top:10px">${t.spark}</div>` : ""}
     </div>`).join("")}</div></div>`;
 }
@@ -184,7 +184,7 @@ export function tiles(items: Tile[]): string {
  *  AI summaries line says so, as Platform › Usage does, instead of showing figures. */
 export function orgUsageBlock(u: OrgUsage, days: number, summariesOn = true): string {
   const a = u.activity, z = u.sizes;
-  const size = (label: string, value: string) => `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--border)"><span style="font-size:12.5px;color:var(--fg-70)">${label}</span><span style="${NUM};font-size:12.5px">${value}</span></div>`;
+  const size = (label: string, value: string) => `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--border)"><span style="font-size:13px;color:var(--fg-70)">${label}</span><span style="${NUM};font-size:13px">${value}</span></div>`;
   return `<div${surface("overflow:hidden", { cls: "plat-cq" })}>
     ${tiles([
       { label: "API requests", value: formatNumber(a.api_requests), raw: a.api_requests, sub: `last ${days} days`, spark: sparkline(requestsOf(u.series), REQ_COLOR, "API requests per day", 30) },
@@ -220,11 +220,11 @@ function orgRow(u: OrgUsage, days: number, open: boolean, summariesOn: boolean):
   const cell = (label: string, inner: string, cls = "") => `<div class="plat-c${cls ? ` ${cls}` : ""}" style="min-width:0"><span class="plat-cl">${label}</span>${inner}</div>`;
   const metric = (n: number, spark: string) => `<div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="${NUM};font-size:14px;color:${n ? "var(--fg)" : "var(--fg-40)"};min-width:46px"${exact(n)}>${formatNumber(n)}</span><span style="flex:1;min-width:40px;max-width:120px">${spark}</span></div>`;
   // The figures that matter are the two metered ones; the sizes beside them are context.
-  const num = (n: number) => `<span style="font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:400;white-space:nowrap;color:${n ? "var(--fg-55)" : "var(--fg-40)"}">${formatNumber(n)}</span>`;
+  const num = (n: number) => `<span style="font-variant-numeric:tabular-nums;font-size:13px;font-weight:400;white-space:nowrap;color:${n ? "var(--fg-55)" : "var(--fg-40)"}">${formatNumber(n)}</span>`;
   const id = `plat-usage-${u.slug}`;
   return `<div class="plat-urow" data-open="${open ? "1" : "0"}">
     <button type="button" data-act="platUsageToggle" data-arg="${attr(u.slug)}" data-field="platUsageRow:${attr(u.slug)}" aria-expanded="${open}" aria-controls="${attr(id)}" class="plat-row plat-usage-grid" style="width:100%;text-align:left;padding:12px 20px">
-      <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:9px">${CHEV(open)}${orgTile(u.name, 24, u.logo_url)}<span style="min-width:0"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name)}</span>${u.status === "suspended" ? kindMark("Suspended", "stopped") : u.status === "archived" ? kindMark("Archived", "off") : ""}</span><span style="display:block;font-family:var(--code);font-size:11.5px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.slug)}</span></span></div>
+      <div class="plat-c plat-c-name" style="min-width:0;display:flex;align-items:center;gap:9px">${CHEV(open)}${orgTile(u.name, 24, u.logo_url)}<span style="min-width:0"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name)}</span>${u.status === "suspended" ? kindMark("Suspended", "stopped") : u.status === "archived" ? kindMark("Archived", "off") : ""}</span><span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.slug)}</span></span></div>
       ${cell("API requests", metric(a.api_requests, sparkline(requestsOf(u.series), REQ_COLOR, `${u.name}: API requests per day`)), "plat-c-wide")}
       ${cell("MCP calls", metric(a.mcp_tool_calls, sparkline(mcpOf(u.series), MCP_COLOR, `${u.name}: MCP tool calls per day`)), "plat-c-wide")}
       ${cell("Active", num(a.active_people))}
@@ -235,7 +235,7 @@ function orgRow(u: OrgUsage, days: number, open: boolean, summariesOn: boolean):
       ${cell("Last activity", `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">${u.last_activity_at ? esc(relTime(u.last_activity_at)) : "Never"}</span>`)}
     </button>
     ${open ? `<div id="${attr(id)}" style="padding:16px 20px 18px 41px;border-top:1px solid var(--border);background:var(--bg)" class="plat-urow-body">${usageBreakdown(a, days, summariesOn ? u.summaries : null, u.ai)}
-      <button type="button" data-act="platOpenOrg" data-arg="${attr(u.slug)}" class="cnpy-mutelink" style="margin-top:12px;padding:0;font-size:12.5px;font-weight:500;color:var(--accent)">Open ${esc(u.name)}</button></div>` : ""}
+      <button type="button" data-act="platOpenOrg" data-arg="${attr(u.slug)}" class="cnpy-mutelink" style="margin-top:12px;padding:0;font-size:13px;font-weight:500;color:var(--accent)">Open ${esc(u.name)}</button></div>` : ""}
   </div>`;
 }
 
@@ -248,7 +248,7 @@ export function usageWindowSwitch(days: UsageWindow): string {
 }
 
 const dashed = (title: string, sub: string): string =>
-  `<div style="border:1px dashed var(--border-strong);border-radius:11px;padding:22px 24px;text-align:center"><div style="font-size:13.5px;font-weight:600;color:var(--fg-70)">${esc(title)}</div><div style="font-size:12.5px;color:var(--fg-40);margin-top:4px;line-height:1.5">${esc(sub)}</div></div>`;
+  `<div style="border:1px dashed var(--border-strong);border-radius:11px;padding:22px 24px;text-align:center"><div style="font-size:14px;font-weight:600;color:var(--fg-70)">${esc(title)}</div><div style="font-size:13px;color:var(--fg-40);margin-top:4px;line-height:1.5">${esc(sub)}</div></div>`;
 
 export function usageView(p: UsageProps): string {
   const u = p.usage;

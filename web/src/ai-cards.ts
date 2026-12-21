@@ -77,7 +77,7 @@ export function reviewRiskLine(ai: AiSuggestion[] | undefined, ui: AiChipUi): st
   const open = ui.reasonOpen === key;
   const rid = `ai-why-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
   const busy = ui.busy.includes(r.id);
-  return leaveBox(r.id, ui, 1, "padding-top:14px", `<div class="cnpy-ai-risk-line" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--fg-55)">
+  return leaveBox(r.id, ui, 1, "padding-top:14px", `<div class="cnpy-ai-risk-line" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--fg-55)">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px">
       <span data-mtip="${attr(AI_TIP.suggestion)}" style="display:inline-flex;align-items:center;gap:6px">${aiMark(12)}<span>Trov: <span style="color:var(--fg-70);font-weight:500">${esc(r.label)}</span>,</span></span>
       <button type="button" data-act="aiReason" data-arg="${attr(key)}" aria-expanded="${open}" aria-controls="${attr(rid)}" class="cnpy-mutelink" style="padding:0;font:inherit;color:var(--fg-55);text-decoration:underline dotted;text-underline-offset:3px">because&hellip;</button>

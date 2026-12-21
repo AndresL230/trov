@@ -82,7 +82,7 @@ export function glyph(g: Glyph, tone: string, size = 14, label: string | null = 
   return svg(size, GLYPH[g], label === null ? null : esc(label), tone, undefined, t === null ? null : esc(t));
 }
 /** A glyph and its word in sentence case; `size` is the word's font size, `tip` what the state means. */
-export function glyphMark(g: Glyph, tone: string, word: string, size = 12.5, tip: string | null = null): string {
+export function glyphMark(g: Glyph, tone: string, word: string, size = 13, tip: string | null = null): string {
   return mark(glyph(g, tone, glyphFor(size)), word, size, tip);
 }
 
@@ -96,7 +96,7 @@ export function ticketStatusIcon(status: TicketStatus, size = 14, labelled = tru
 }
 
 /** The glyph and the status's word, in sentence case. `size` is the word's font size. */
-export function ticketStatusMark(status: TicketStatus, size = 12.5): string {
+export function ticketStatusMark(status: TicketStatus, size = 13): string {
   return mark(ticketStatusIcon(status, glyphFor(size), false), TICKET_STATUS_LABEL[status], size, TICKET_STATUS_HINT[status]);
 }
 
@@ -122,7 +122,7 @@ export function priorityIcon(p: TicketPriority, size = 14, labelled = true, colo
 
 /** The bars and the priority's word. `size` is the word's font size; `tip` says what the bars rank
  *  (a ticket's priority by default — a sprint passes its urgency). */
-export function priorityMark(p: TicketPriority, size = 12.5, tip = `${PRIORITY_LABEL[p]} priority`): string {
+export function priorityMark(p: TicketPriority, size = 13, tip = `${PRIORITY_LABEL[p]} priority`): string {
   return mark(priorityIcon(p, glyphFor(size), false), PRIORITY_LABEL[p], size, tip);
 }
 
@@ -152,7 +152,7 @@ export function markShape(shape: MarkShape, tone: string, size = 9): string {
 
 /** A small shape in `tone` and a sentence-case word in the text colour (the word keeps its
  *  contrast; the shape carries the hue). `size` is the word's font size. */
-export function stateMark(word: string, tone: string, shape: MarkShape, size = 12.5, tip: string | null = null): string {
+export function stateMark(word: string, tone: string, shape: MarkShape, size = 13, tip: string | null = null): string {
   return mark(svg(Math.round(size * 0.72), SHAPE[shape], null, tone, "0 0 10 10"), word, size, tip);
 }
 
@@ -177,7 +177,7 @@ export function kindMark(word: string, kind: StateKind, size = 12, tip: string |
 
 /** The gate's low-confidence flag on a proposal: an amber triangle and the words. The Review
  *  queue's one per-item mark (everything in it is waiting; its buttons say so). */
-export const LOW_CONFIDENCE = (size = 12.5): string =>
+export const LOW_CONFIDENCE = (size = 13): string =>
   stateMark("Low confidence", "var(--amber)", "triangle", size, "The agent was not sure of this change. Read it closely before you promote it.");
 
 // ── a handoff ────────────────────────────────────────────────────────────────
@@ -189,7 +189,7 @@ export const HANDOFF_MARK: Record<HandoffStatus, { word: string; tone: string; s
   claimed: { word: "Claimed", tone: "var(--fg-40)", shape: "dot", hint: "A session picked it up." },
   expired: { word: "Expired", tone: "var(--red)", shape: "square", hint: "Nobody claimed it in time." },
 };
-export function handoffMark(status: HandoffStatus, size = 12.5): string {
+export function handoffMark(status: HandoffStatus, size = 13): string {
   const m = HANDOFF_MARK[status];
   return stateMark(m.word, m.tone, m.shape, size, m.hint);
 }
@@ -209,7 +209,7 @@ export const LINK_MARK: Record<Exclude<LinkState, "open">, { word: string; tone:
   expired: { word: "Expired", tone: "var(--red)", shape: "square", hint: "Nobody acted in time, or neither session checked in for 12 hours." },
 };
 /** The mark for a link's state, or "" for an open link (the normal state). */
-export function linkMark(state: LinkState, size = 12.5): string {
+export function linkMark(state: LinkState, size = 13): string {
   if (state === "open") return "";
   const m = LINK_MARK[state];
   return stateMark(m.word, m.tone, m.shape, size, m.hint);
@@ -313,7 +313,7 @@ export const IMPORT_MARK = {
 export type ImportMarkKey = keyof typeof IMPORT_MARK;
 
 /** A run's mark: the glyph (a diamond for Failed — a state-mark shape, as everywhere a thing is failing) and its word. */
-export function importRunMark(key: ImportMarkKey, size = 12.5): string {
+export function importRunMark(key: ImportMarkKey, size = 13): string {
   const m = IMPORT_MARK[key];
   return m.glyph ? glyphMark(m.glyph, m.tone, m.word, size, m.hint) : stateMark(m.word, m.tone, "diamond", size, m.hint);
 }
@@ -326,7 +326,7 @@ export const IMPORT_FLAG = {
   skip: { word: "Skipped", hint: "Not imported: the page with this title stays as it is." },
   rename: { word: "Renamed", hint: "Imported as a new page under the name you gave it." },
 } as const;
-export function importFlagMark(choice: keyof typeof IMPORT_FLAG, size = 11.5): string {
+export function importFlagMark(choice: keyof typeof IMPORT_FLAG, size = 12): string {
   const f = IMPORT_FLAG[choice];
   if (choice === "version") return glyphMark("warn", "var(--amber)", f.word, size, f.hint);
   if (choice === "skip") return glyphMark("declined", "var(--fg-40)", f.word, size, f.hint);

@@ -199,7 +199,8 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
     const used = new Set<string>();
     const sources = [page(), ...(["docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "artifacts"] as const).map(featureMock)];
     for (const src of sources) for (const m of src.matchAll(/font-size:([\d.]+)px/g)) if (Number(m[1]) < 11) used.add(m[1]);
-    expect(used.size).toBeGreaterThan(3);
+    // Since the type scale the only inline sizes under 11px are the mocks' avatar initials (7.5px, 8px, 10px).
+    expect(used.size).toBeGreaterThan(2);
     for (const size of used) expect(floor![2], `a mockup uses ${size}px and the floor has no key for it`).toContain(`[style*="font-size:${size}px"]`);
   });
 
@@ -275,7 +276,7 @@ describe("pricing, the plugin card and the footer on a phone", () => {
   it("pricing: finger-sized interval switch and plan buttons, roomier limits, questions in one column", () => {
     expect(phone).toMatch(/\.site-interval label \{ flex:1 1 0; padding:11px 14px;/);
     expect(phone).toMatch(/\.site-plan-cta \{[^}]*min-height:48px;/);
-    expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14\.5px; \}/);
+    expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14px; \}/);
     expect(phone).toMatch(/\.site-faq summary \{ min-height:56px;/);
     expect(rules).toContain("@media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } }");
     expect(rules).toContain("@media (max-width:860px) { .site-faq-wrap { grid-template-columns:minmax(0, 1fr); } .site-faq-side { position:static; } }");

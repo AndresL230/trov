@@ -188,8 +188,8 @@ export function unplacedCard(u: UnplacedItem, selected: boolean, people: Person[
         <div style="flex:1 1 auto;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);min-width:0;overflow-wrap:anywhere">${esc(u.title)}</div>
         ${u.lowConfidence ? `<div class="cnpy-rv-marks" style="flex:none;margin-top:1px">${LOW_CONFIDENCE(12)}</div>` : ""}
       </div>
-      ${u.snippet && u.snippet !== u.title ? `<div style="font-size:12.5px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">${esc(u.snippet)}</div>` : ""}
-      <div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:11.5px;line-height:20px;color:var(--fg-55);min-width:0">
+      ${u.snippet && u.snippet !== u.title ? `<div style="font-size:13px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">${esc(u.snippet)}</div>` : ""}
+      <div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:12px;line-height:20px;color:var(--fg-55);min-width:0">
         <span data-slot="author" data-mtip="@${attr(who)}" style="flex:none;display:inline-flex;align-items:center">${avatar}</span>
         <span data-slot="kind" style="flex:none">${esc(KIND_WORD[kindOf(u)])}</span>${DOT}
         <span data-slot="why" data-mtip="${attr(u.reasonNote)}" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(u.reason)}</span>${DOT}
@@ -204,8 +204,8 @@ export function unplacedCard(u: UnplacedItem, selected: boolean, people: Person[
 function unplacedCardShape(i: number): string {
   return `<div class="cnpy-titem ${SURFACE}">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">${skLine(skW(i), 14, 1.5)}</div>
-    <div style="margin-top:5px">${skLines(["94%", skW(i + 1, ["58%", "40%", "72%"])], 12.5, 1.5)}</div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${skBox(18, 18)}${skLine(150, 11.5, 1.5)}</div>
+    <div style="margin-top:5px">${skLines(["94%", skW(i + 1, ["58%", "40%", "72%"])], 13, 1.5)}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${skBox(18, 18)}${skLine(150, 12, 1.5)}</div>
   </div>`;
 }
 
@@ -213,8 +213,8 @@ function unplacedCardShape(i: number): string {
 const DETAIL_FRAME = "max-width:var(--frame-reader);padding:24px 32px 100px";
 
 function unplacedDetailShapes(paras: number): string {
-  return `<div>${skLine(110, 12, 1.5)}<div style="margin-top:8px">${skLine("58%", 25, 1.2)}</div><div style="margin-top:10px">${skLine(220, 12, 1.5)}</div></div>
-    <div${surface("padding:14px 16px;margin-top:18px")}>${skBar(120, 8)}<div style="margin-top:10px">${skLines(["86%"], 12.5, 1.5)}</div></div>
+  return `<div>${skLine(110, 12, 1.5)}<div style="margin-top:8px">${skLine("58%", 24, 1.2)}</div><div style="margin-top:10px">${skLine(220, 12, 1.5)}</div></div>
+    <div${surface("padding:14px 16px;margin-top:18px")}>${skBar(120, 8)}<div style="margin-top:10px">${skLines(["86%"], 13, 1.5)}</div></div>
     <div${surface(`${CARD_PAD};margin-top:22px`)}>${skProse(paras)}</div>`;
 }
 
@@ -222,7 +222,7 @@ function unplacedDetailShapes(paras: number): string {
 const CARD_PAD = "padding:24px 28px 26px";
 function cardLabel(label: string, note = ""): string {
   return `<div class="cnpy-up-cardlabel" style="display:flex;align-items:center;gap:10px;margin:22px 0 10px">
-      <div style="${MONO_LABEL}">${esc(label)}</div>${note ? `<div style="font-size:11.5px;color:var(--fg-40)">${esc(note)}</div>` : ""}
+      <div style="${MONO_LABEL}">${esc(label)}</div>${note ? `<div style="font-size:12px;color:var(--fg-40)">${esc(note)}</div>` : ""}
     </div>`;
 }
 
@@ -266,7 +266,7 @@ export function assignPanel(it: UnplacedItem, p: MaintenanceProps, picked: boole
       id: "up-section", ariaLabel: "Section", act: "maintAssignSection", value: e.section ?? "", size: "sm",
       options: p.assign.sections.map((s) => ({ value: s, label: sectionLabel(s) })),
     });
-    const spaces = p.assign.spaces.length === 0 ? `<span style="font-size:12.5px;color:var(--fg-55)">No live space: a person creates or restores one in the Library.</span>`
+    const spaces = p.assign.spaces.length === 0 ? `<span style="font-size:13px;color:var(--fg-55)">No live space: a person creates or restores one in the Library.</span>`
       : p.assign.spaces.length <= 4 ? segmented({ id: "up-space", ariaLabel: "Space", act: "maintAssignSpace", value: e.space ?? "", size: "sm", options: p.assign.spaces.map((s) => ({ value: s.key, label: s.label })) })
       : dropdown(unplacedSpaceDropdown(p.assign, e.space), p.dd ?? initialDropdownUi());
     target = `<div class="cnpy-up-field"><div class="cnpy-up-label" id="up-section-l">Section</div>${sections}</div>
@@ -274,10 +274,10 @@ export function assignPanel(it: UnplacedItem, p: MaintenanceProps, picked: boole
   } else if (e.kind === "feed") {
     const chips = p.assign.tags.map((t) => {
       const on = p.assignTags.includes(t.name);
-      return `<button type="button" data-act="maintAssignTag" data-arg="${attr(t.name)}" class="cnpy-up-tag${on ? " is-on" : ""}" aria-pressed="${on}" style="border-radius:7px">${tagMark(t, { size: 12.5, link: false })}</button>`;
+      return `<button type="button" data-act="maintAssignTag" data-arg="${attr(t.name)}" class="cnpy-up-tag${on ? " is-on" : ""}" aria-pressed="${on}" style="border-radius:7px">${tagMark(t, { size: 13, link: false })}</button>`;
     }).join("");
     target = `<div class="cnpy-up-field"><div class="cnpy-up-label">Tags <span class="cnpy-up-opt">optional — with none picked it keeps the tags it came with that are on your list</span></div>
-      <div class="cnpy-up-tags">${chips || `<span style="font-size:12.5px;color:var(--fg-55)">Your organization has no tags yet.</span>`}</div></div>`;
+      <div class="cnpy-up-tags">${chips || `<span style="font-size:13px;color:var(--fg-55)">Your organization has no tags yet.</span>`}</div></div>`;
   }
   return `${cardLabel("Place it as")}<div${surface(CARD_PAD, { cls: "cnpy-up-place" })} data-item="${attr(it.id)}">
     ${kinds}
@@ -301,13 +301,13 @@ export function unplacedDetail(it: UnplacedItem, p: MaintenanceProps, idx: numbe
       <h2 class="cnpy-rvp-h">${esc(it.title)}</h2>
       <div class="cnpy-rvp-kind">
         <span>${esc(KIND_WORD[kindOf(it)])}</span>${DOT}
-        <span style="display:inline-flex;align-items:center;min-width:0">${personLink(chipPerson(au), it.author ?? "?", 18, au?.name ?? it.author ?? "unknown", "min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px", 6)}</span>${DOT}
-        <span style="font-size:12.5px;color:var(--fg-40)">${esc(it.when ?? "")}</span>
+        <span style="display:inline-flex;align-items:center;min-width:0">${personLink(chipPerson(au), it.author ?? "?", 18, au?.name ?? it.author ?? "unknown", "min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px", 6)}</span>${DOT}
+        <span style="font-size:13px;color:var(--fg-40)">${esc(it.when ?? "")}</span>
         ${it.lowConfidence ? LOW_CONFIDENCE(12) : ""}
       </div>
       <div${surface("padding:12px 15px;margin-top:18px", { cls: "cnpy-up-why" })}>
         <div style="font-size:12px;font-weight:600;color:var(--fg-70)">Why it wasn't placed</div>
-        <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55);margin-top:4px;overflow-wrap:anywhere">${esc(it.reasonNote)}</div>
+        <div style="font-size:13px;line-height:1.55;color:var(--fg-55);margin-top:4px;overflow-wrap:anywhere">${esc(it.reasonNote)}</div>
       </div>
       ${it.ai ? unplacedChip(it.ai, p.aiUi ?? NO_AI_UI) : ""}
       ${cardLabel("What the agent sent")}
@@ -363,7 +363,7 @@ export function maintenanceView(p: MaintenanceProps, hint = ""): string {
   return `${hint}${reviewFrame({
     view: "unplaced", pane, backAct: "maintBack", cls: "cnpy-up-screen", label: "Unplaced",
     // Review's list head: the intro, then (where Review has its filter) the same 12px before the first card.
-    head: `<div style="font-size:12.5px;color:var(--fg-55);margin-bottom:12px">${esc(UNPLACED_INTRO)}</div>`,
+    head: `<div style="font-size:13px;color:var(--fg-55);margin-bottom:12px">${esc(UNPLACED_INTRO)}</div>`,
     list, detail,
   })}`;
 }

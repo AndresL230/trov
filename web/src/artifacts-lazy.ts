@@ -17,7 +17,7 @@ function waiting(p: ArtProps): string {
   if (artifactsChunk.failed()) return `<div style="${SHELL}">${chunkFailedView("Artifacts")}</div>`;
   const body = p.screen === "artifacts"
     ? `<div style="${GRID}">${skList(6, (i) => skCard(`<div style="height:160px;border-bottom:1px solid var(--border);background:var(--bg)"></div><div style="padding:14px 16px">${skLine(skW(i), 14, 1.4)}<div style="margin-top:8px">${skLines(["92%", "60%"], 12, 1.5)}</div></div>`, "padding:0;overflow:hidden"))}</div>`
-    : `<div style="max-width:760px">${skLine("48%", 22, 1.3)}<div style="margin-top:22px">${skProse(3)}</div></div>`;
+    : `<div style="max-width:760px">${skLine("48%", 24, 1.3)}<div style="margin-top:22px">${skProse(3)}</div></div>`;
   return `<div style="${SHELL}">${skeleton("artifacts", "Loading Artifacts…", body)}</div>`;
 }
 
@@ -29,7 +29,7 @@ export function artifactsView(p: ArtProps): string {
 /** The header's title, crumb and controls: the screen's name until the chunk is in. */
 export function artifactsHeader(p: ArtProps): { title: string; crumb: string; controls: string } {
   const m = artifactsChunk.get();
-  return m ? m.artifactsHeader(p) : { title: `<h1 style="font-size:15px;font-weight:600;letter-spacing:-0.01em;margin:0">Artifacts</h1>`, crumb: "", controls: "" };
+  return m ? m.artifactsHeader(p) : { title: `<h1 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:0">Artifacts</h1>`, crumb: "", controls: "" };
 }
 
 /** The screens' dialogs: none can be open before the chunk is in. */

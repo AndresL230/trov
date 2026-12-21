@@ -97,8 +97,8 @@ export const supportCounter = (message: string): string => {
 };
 
 const LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px";
-const FIELD = "display:block;width:100%;box-sizing:border-box;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
-const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap";
+const FIELD = "display:block;width:100%;box-sizing:border-box;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
+const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 const OPTIONAL = `<span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span>`;
 const CLOSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
 const CHECK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M20 6 9 17l-5-5"></path></svg>`;
@@ -107,7 +107,7 @@ const CHECK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
  *  out (`anonymous`): the page and the browser, said with what was typed, and the Privacy Policy. */
 export function supportAttached(c: SupportContext, anonymous = false): string {
   const row = (label: string, value: string, mono = false) =>
-    `<div class="cnpy-support-ctx-r"><dt>${label}</dt><dd${mono ? ` style="font-family:var(--code);font-size:11.5px"` : ""}>${esc(value)}</dd></div>`;
+    `<div class="cnpy-support-ctx-r"><dt>${label}</dt><dd${mono ? ` style="font-family:var(--code);font-size:12px"` : ""}>${esc(value)}</dd></div>`;
   const rows = anonymous
     ? `${row("Page", c.route || "/", true)}${row("Browser", c.userAgent || "Unknown")}`
     : `${row("Screen", c.route || "None", !!c.route)}
@@ -122,7 +122,7 @@ export function supportAttached(c: SupportContext, anonymous = false): string {
       <dl>
         ${rows}
       </dl>
-      <div style="font-size:11.5px;line-height:1.5;color:var(--fg-40);margin-top:8px">${foot}</div>
+      <div style="font-size:12px;line-height:1.5;color:var(--fg-40);margin-top:8px">${foot}</div>
     </div>`;
 }
 
@@ -157,7 +157,7 @@ export function supportDialog(d: SupportDraft): string {
 
   if (d.sent) {
     return shell("sent", `<div id="support-t" style="padding-right:32px;font-size:16px;font-weight:600;letter-spacing:-0.01em">Thank you</div>
-      <p id="support-d" role="status" data-support-sent style="display:flex;align-items:flex-start;gap:9px;margin:10px 0 0;font-size:13.5px;line-height:1.55;color:var(--fg-70);overflow-wrap:anywhere">${CHECK}<span>${esc(supportSentSentence(d.sent.replyTo, anon))}</span></p>
+      <p id="support-d" role="status" data-support-sent style="display:flex;align-items:flex-start;gap:9px;margin:10px 0 0;font-size:14px;line-height:1.55;color:var(--fg-70);overflow-wrap:anywhere">${CHECK}<span>${esc(supportSentSentence(d.sent.replyTo, anon))}</span></p>
       <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
         <button type="button" data-act="supportAgain" class="cnpy-outlinebtn" style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">Send another</button>
         <button type="button" data-act="supportClose" data-support-focus class="cnpy-accentbtn" style="${BTN};border:1px solid transparent;background:var(--accent);color:var(--accent-fg)">Done</button>
@@ -189,12 +189,12 @@ export function supportDialog(d: SupportDraft): string {
       <div style="margin-top:14px">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
           <label for="support-message" style="${LABEL}">Message</label>
-          <span data-support-counter aria-live="polite" style="font-size:11.5px;font-variant-numeric:tabular-nums;color:${over ? "var(--red)" : "var(--fg-40)"}">${esc(counter)}</span>
+          <span data-support-counter aria-live="polite" style="font-size:12px;font-variant-numeric:tabular-nums;color:${over ? "var(--red)" : "var(--fg-40)"}">${esc(counter)}</span>
         </div>
         <textarea id="support-message" data-act="supportMessage" data-field="supportMessage" rows="6" maxlength="${SUPPORT_MESSAGE_MAX}" placeholder="${attr(copy.placeholder)}" required aria-required="true" aria-describedby="support-ctx support-err"${off} class="cnpy-input cnpy-scroll" style="${FIELD};min-height:${anon ? 108 : 132}px;max-height:calc(40 * var(--vh));padding:10px 12px;line-height:1.55;resize:vertical">${esc(d.message)}</textarea>
       </div>
       <div style="margin-top:14px">${supportAttached(d.context, anon)}</div>
-      <div id="support-err" data-support-error role="alert"${d.error ? "" : " hidden"} style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:12px">${esc(d.error ?? "")}</div>
+      <div id="support-err" data-support-error role="alert"${d.error ? "" : " hidden"} style="font-size:13px;line-height:1.5;color:var(--red);margin-top:12px">${esc(d.error ?? "")}</div>
       <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
         <button type="button" data-act="supportClose" class="cnpy-outlinebtn"${off} style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">Cancel</button>
         <button type="button" data-act="supportSend" data-support-send${ready ? ` class="cnpy-accentbtn"` : " disabled"}${d.busy ? ' aria-busy="true"' : ""} style="${BTN};${ready || d.busy ? "border:1px solid transparent;background:var(--accent);color:var(--accent-fg)" : "border:1px solid var(--border);background:transparent;color:var(--fg-40)"}">${esc(d.busy ? "Sending…" : copy.send)}</button>

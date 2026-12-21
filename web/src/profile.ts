@@ -41,7 +41,7 @@ export interface PersonCardProps {
 // is not known yet reads "—", so the card never changes height when the detail lands), then
 // one's own "Edit" action in a footer.
 const PROP_ROW = "display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;min-height:32px";
-const PROP_LABEL = "font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)";
+const PROP_LABEL = "font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)";
 const PROP_VALUE = "min-width:0;font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
 const NONE = `<span style="color:var(--fg-40)">—</span>`;
 
@@ -64,8 +64,8 @@ export function personCardModal(p: PersonCardProps): string {
           ${personChip(x, 64, x.handle)}
           <div style="min-width:0;flex:1">
             <div style="display:flex;align-items:center;gap:8px;min-width:0">
-              <div id="person-card-t" style="min-width:0;font-size:18px;font-weight:600;letter-spacing:-0.015em;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</div>
-              ${d?.admin ? `<span style="flex:none;font-size:12.5px;font-weight:500;color:var(--fg-55)">Admin</span>` : ""}
+              <div id="person-card-t" style="min-width:0;font-size:20px;font-weight:600;letter-spacing:-0.015em;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</div>
+              ${d?.admin ? `<span style="flex:none;font-size:13px;font-weight:500;color:var(--fg-55)">Admin</span>` : ""}
             </div>
             <div style="margin-top:5px">${handleTag(x, x.handle, 12)}</div>
           </div>
@@ -76,7 +76,7 @@ export function personCardModal(p: PersonCardProps): string {
           ${row("GITHUB", github)}
         </div>
         ${p.self ? `<div style="border-top:1px solid var(--border);padding:12px 22px 14px;display:flex;justify-content:flex-end">
-          <button data-act="goSettings" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70)">Edit photo and name</button>
+          <button data-act="goSettings" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Edit photo and name</button>
         </div>` : ""}
       </div>
     </div>

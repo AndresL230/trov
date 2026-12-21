@@ -83,7 +83,7 @@ export function aiFilterMenuTop(screen: AiFilterScreen, ui: AiFilterUi): string 
     </button>
     <div class="fm-ai-box" id="${id}-box"${open ? "" : " inert"}><div class="fm-ai-box-in">
       <div class="fm-ai-field">
-        <input id="${id}" data-act="aiFilterDraft" data-arg="${screen}" data-field="aiFilter:${screen}" data-enter="aiFilterRun" class="cnpy-search-in" style="font-size:12.5px" placeholder="${attr(AI_FILTER_PLACEHOLDER[screen])}" aria-label="Describe a filter in your own words" maxlength="${AI_FILTER_TEXT_MAX}" value="${attr(ui.drafts[screen])}" autocomplete="off" spellcheck="false"${err ? ` aria-invalid="true" aria-describedby="${id}-e"` : ""}>
+        <input id="${id}" data-act="aiFilterDraft" data-arg="${screen}" data-field="aiFilter:${screen}" data-enter="aiFilterRun" class="cnpy-search-in" style="font-size:13px" placeholder="${attr(AI_FILTER_PLACEHOLDER[screen])}" aria-label="Describe a filter in your own words" maxlength="${AI_FILTER_TEXT_MAX}" value="${attr(ui.drafts[screen])}" autocomplete="off" spellcheck="false"${err ? ` aria-invalid="true" aria-describedby="${id}-e"` : ""}>
         <button data-act="aiFilterRun" data-arg="${screen}" class="cnpy-ghostbtn fm-ai-run"${busy ? ' disabled aria-busy="true"' : ""}>${busy ? "Reading&hellip;" : `Apply${SEND_ICON}`}</button>
       </div>
       ${err ? `<p id="${id}-e" role="alert" class="fm-ai-err">${esc(err)}</p>` : ""}

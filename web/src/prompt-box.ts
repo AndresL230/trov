@@ -47,7 +47,7 @@ export function promptBox(p: PromptBoxProps): string {
   return `<div class="cnpy-promptbox cnpy-surface" style="position:relative;flex:1;display:flex;flex-direction:column;margin-top:${p.marginTop ?? 0}px;overflow:hidden">
     <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)">
       <div style="${MONO_EYEBROW}">Prompt</div>
-      <div style="flex:1;min-width:0;font-size:12.5px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title)}</div>
+      <div style="flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title)}</div>
       ${viewSwitch(p.view)}
       <div style="display:flex;align-items:center;gap:2px;flex:none;margin-right:-6px">
         <button data-act="${attr(p.copyAct)}"${argAttr(p.copyArg)} class="cnpy-iconbtn" title="Copy prompt" aria-label="Copy prompt" style="${ICON_BTN}">${COPY_ICON}</button>
@@ -56,7 +56,7 @@ export function promptBox(p: PromptBoxProps): string {
     </div>
     <div class="cnpy-scroll" style="flex:1 1 0;min-height:180px;min-width:0;overflow:auto;background:color-mix(in srgb,var(--fg) 2.5%,transparent)">
       ${p.view === "rendered"
-        ? `<div class="cnpy-md" style="padding:14px 18px;font-size:13.5px;line-height:1.65;color:var(--fg-70)">${renderMarkdown(p.body)}</div>`
+        ? `<div class="cnpy-md" style="padding:14px 18px;font-size:14px;line-height:1.65;color:var(--fg-70)">${renderMarkdown(p.body)}</div>`
         : `<pre style="margin:0;padding:14px 16px;font-family:var(--code);font-size:12px;line-height:1.65;color:var(--fg-70);white-space:pre;width:max-content;min-width:100%;box-sizing:border-box">${esc(p.body)}</pre>`}
     </div>
   </div>`;
@@ -79,10 +79,10 @@ export function promptModal(p: PromptModalProps): string {
         <div style="flex:1;font-size:14px;font-weight:600;letter-spacing:-0.005em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title)}</div>
         <button data-act="${attr(p.closeAct)}" class="cnpy-xbtn" aria-label="Close" style="width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--fg-55);flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 5l14 14M19 5 5 19"></path></svg></button>
       </div>
-      <div class="cnpy-scroll cnpy-md" style="overflow-y:auto;overflow-x:hidden;padding:18px;font-size:13.5px;line-height:1.65;color:var(--fg-70)">${renderMarkdown(p.body)}</div>
+      <div class="cnpy-scroll cnpy-md" style="overflow-y:auto;overflow-x:hidden;padding:18px;font-size:14px;line-height:1.65;color:var(--fg-70)">${renderMarkdown(p.body)}</div>
       <div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--border)">
-        <button data-act="${attr(p.closeAct)}" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap">Close</button>
-        <button data-act="${attr(p.copyAct)}"${argAttr(p.copyArg)} class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:7px 15px;font-size:12.5px;font-weight:600;white-space:nowrap">${COPY_ICON}Copy prompt</button>
+        <button data-act="${attr(p.closeAct)}" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">Close</button>
+        <button data-act="${attr(p.copyAct)}"${argAttr(p.copyArg)} class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:7px 15px;font-size:13px;font-weight:600;white-space:nowrap">${COPY_ICON}Copy prompt</button>
       </div>
     </div>
   </div>`;

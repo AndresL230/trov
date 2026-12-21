@@ -79,7 +79,7 @@ export function orgLogoSection(p: OrgLogoProps): string {
   const uploaded = !!logo.url && logo.source === "upload";
   const open = p.canEdit && p.ui.menu && !busy;
   const tile = orgTile(p.name, SIDE, logo.url, RADIUS);
-  const row = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap";
+  const row = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap";
   const menu = open ? `<div data-act="orgLogoMenuClose" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
       <div role="menu" aria-label="Organization image" data-avatar-menu data-orglogo-menu class="cnpy-avmenu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);width:268px;max-width:calc(100 * var(--vw) - 56px);background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:var(--menu-shadow)">
         <button type="button" role="menuitem" data-act="orgLogoPick" class="cnpy-menurow" style="${row};color:var(--fg-70)">${UPLOAD}${uploaded ? "Change image" : "Upload image"}</button>
@@ -107,7 +107,7 @@ export function orgLogoSection(p: OrgLogoProps): string {
       ${control}
       <div style="flex:1;min-width:0">
         <div style="${O_LABEL}">Image</div>
-        <div data-org-logo-source style="font-size:12.5px;line-height:1.55;color:var(--fg-55);margin-top:7px;overflow-wrap:anywhere">${orgLogoSource(logo, p.repo)}${hint}</div>
+        <div data-org-logo-source style="font-size:13px;line-height:1.55;color:var(--fg-55);margin-top:7px;overflow-wrap:anywhere">${orgLogoSource(logo, p.repo)}${hint}</div>
         ${p.canEdit && p.ui.error ? `<div role="alert" style="${O_ERR}">${esc(p.ui.error)}</div>` : ""}
       </div>
     </div>`;

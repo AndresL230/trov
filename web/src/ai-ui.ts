@@ -174,7 +174,7 @@ export function aiFromLine(sources: AiCite[], more: number): string {
 /** The mark and "Written by Trov, 12m ago" (`from` adds "from 6 events" before the time), with
  *  `tip` as the tooltip on the whole line. With nothing written yet it is the mark and "Trov". */
 export function aiByline(generatedAt: string | null, tip: string, o: { from?: string; size?: number; lead?: string } = {}): string {
-  const size = o.size ?? 12.5;
+  const size = o.size ?? 13;
   const when = generatedAt ? relTime(generatedAt) : "";
   const words = generatedAt
     ? `${esc(o.lead ?? "Written by Trov")}${o.from ? ` from ${esc(o.from)}` : ""}${when ? `, ${esc(when)}` : ""}`

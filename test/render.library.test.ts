@@ -152,7 +152,7 @@ describe("a space's home", () => {
 
   it("a reader who cannot edit: the description as text, owners by full name, New page — no edit or admin action", () => {
     const html = home();
-    expect(html).toContain('<p style="font-size:13.5px;line-height:1.45;color:var(--fg-70);max-width:600px;margin:2px 0 0">How we build, run and fix Trov.</p>');
+    expect(html).toContain('<p style="font-size:14px;line-height:1.45;color:var(--fg-70);max-width:600px;margin:2px 0 0">How we build, run and fix Trov.</p>');
     expect(html).toContain("Owned by Priya Natarajan and Anya L.");
     expect(html).toContain("3 pages");
     expect(html).toContain("2 waiting for review");

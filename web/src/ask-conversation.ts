@@ -98,7 +98,7 @@ export function inline(v: AskView, md: string, size: "inline" | "cell" = "inline
   const chips: string[] = [];
   const text = splitRefTokens(md).map((s) => {
     if ("text" in s) return esc(s.text);
-    chips.push(s.status ? statusCell(s.ref, v.look, size === "cell" ? 12.5 : 13) : refChip(s.ref, v.look, { size }));
+    chips.push(s.status ? statusCell(s.ref, v.look, size === "cell" ? 13 : 13) : refChip(s.ref, v.look, { size }));
     return `\u0000${chips.length - 1}\u0000`;
   }).join("");
   return emphasis(text).replace(/\u0000(\d+)\u0000/g, (_, n: string) => chips[Number(n)] ?? "");
@@ -543,7 +543,7 @@ export function conversationView(v: AskView): string {
   // (syncSkeletons) and the message list's first paint animates nothing (ask-motion.ts rules 1, 2, 5).
   const col = (inner: string) => `<div class="ask-col" data-morph-key="cv:${attr(c.uid)}">${inner}</div>`;
   if (c.status === "loading" && !c.messages.length) {
-    return col(`<div data-morph-key="sk">${skeleton("ask-thread", "Loading the thread…", `<div class="ask-q"><div class="ask-q-col" style="width:min(420px,70%)">${skLine("100%", 14.5, 1.55)}</div></div>${skLines(["92%", "84%", "88%", "60%"], 14.5, 1.7)}`)}</div>`);
+    return col(`<div data-morph-key="sk">${skeleton("ask-thread", "Loading the thread…", `<div class="ask-q"><div class="ask-q-col" style="width:min(420px,70%)">${skLine("100%", 14, 1.55)}</div></div>${skLines(["92%", "84%", "88%", "60%"], 14, 1.7)}`)}</div>`);
   }
   if (c.status === "error" && !c.messages.length) return col(`<div class="ask-loading" data-morph-key="err">Couldn't open this thread.</div>`);
   const roles = c.messages.map((m) => m.role);

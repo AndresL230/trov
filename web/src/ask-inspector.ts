@@ -193,13 +193,13 @@ const skKey = (ref: string): string => `ask-insp-${ref.replace(/[^A-Za-z0-9]+/g,
 /** The rest of a view while its read is out: rows of fields, then a list. */
 function detailSkeleton(ref: string, lead = true): string {
   const rows = [0, 1, 2, 3].map((i) => `<div class="ask-iv-row">${skBar(52, 8)}${skBar(["46%", "34%", "52%", "40%"][i], 10)}</div>`).join("");
-  return skeleton(skKey(ref), "Loading this item…", `${lead ? `<div style="margin:2px 0 16px">${skLines(["92%", "84%", "60%"], 13.5, 1.65)}</div>` : ""}
+  return skeleton(skKey(ref), "Loading this item…", `${lead ? `<div style="margin:2px 0 16px">${skLines(["92%", "84%", "60%"], 14, 1.65)}</div>` : ""}
     <div class="ask-iv-fields">${rows}</div>
     <div style="margin-top:20px">${skBar(90, 8)}</div>
     ${[0, 1, 2].map((i) => `<div class="ask-iv-skrow">${skBox(13, 13)}${skLine(["70%", "56%", "64%"][i], 13, 1.4)}</div>`).join("")}`);
 }
 function wholeSkeleton(ref: string): string {
-  return skeleton(skKey(ref), "Loading this item…", `${skBar(60, 9, "margin-bottom:10px")}${skLine("72%", 19, 1.3)}<div style="height:14px"></div>${skLines(["92%", "84%", "60%"], 13.5, 1.65)}`);
+  return skeleton(skKey(ref), "Loading this item…", `${skBar(60, 9, "margin-bottom:10px")}${skLine("72%", 20, 1.3)}<div style="height:14px"></div>${skLines(["92%", "84%", "60%"], 14, 1.65)}`);
 }
 const HIDDEN = "This item is not there, or it is not yours to see.";
 const failed = (ref: string): string =>
@@ -233,7 +233,7 @@ function ticketView(v: AskView, x: RefView, ref: string): string {
     return `${t.body ? `<p class="ask-iv-p" style="margin:0 0 18px">${esc(t.body)}</p>` : ""}
       <div class="ask-iv-fields">
         ${row("Status", refStatusMarkFor(x, t.status))}
-        ${row("Priority", priorityMark(t.priority as TicketPriority, 12.5))}
+        ${row("Priority", priorityMark(t.priority as TicketPriority, 13))}
         ${row("Category", `<span class="ask-iv-val">${esc(cap(t.category))}</span>`)}
         ${row("Assignees", asg.length ? `<span class="ask-iv-people">${asg.map((h) => personBtn(v, h)).join("")}</span>` : `<span class="ask-iv-val" style="font-style:italic;color:var(--fg-55)">Unassigned</span>`)}
         ${row("Sprint", t.sprint && sprintRef
@@ -246,12 +246,12 @@ function ticketView(v: AskView, x: RefView, ref: string): string {
       ${prs.length ? `${head("Linked pull requests")}
         <div class="ask-iv-list">${prs.map((p) => prRow(viewOf(v.look, p.ref) ?? p)).join("")}</div>` : ""}
       ${comments.length ? `${head("Latest comments", "", 20)}
-        <div class="ask-iv-comments">${comments.map((c) => `<div class="ask-iv-comment">${refAvatar(v.look, c.author, 20)}<div style="min-width:0"><div class="ask-iv-inline"><span style="font-size:12.5px;font-weight:600">${esc(personName(v.look, c.author))}</span><span class="ask-iv-quiet">${esc(relTime(c.created_at))}</span></div><div class="ask-iv-cbody">${esc(c.body)}</div></div></div>`).join("")}</div>` : ""}`;
+        <div class="ask-iv-comments">${comments.map((c) => `<div class="ask-iv-comment">${refAvatar(v.look, c.author, 20)}<div style="min-width:0"><div class="ask-iv-inline"><span style="font-size:13px;font-weight:600">${esc(personName(v.look, c.author))}</span><span class="ask-iv-quiet">${esc(relTime(c.created_at))}</span></div><div class="ask-iv-cbody">${esc(c.body)}</div></div></div>`).join("")}</div>` : ""}`;
   });
 }
 /** The ticket's status from the view (its server word and tip), else its row's. */
 function refStatusMarkFor(x: RefView, status: TicketStatus): string {
-  return x.status ? refStatusMark(x.status, 12.5) : `<span class="ask-iv-val">${esc(TICKET_STATUS_LABEL[status])}</span>`;
+  return x.status ? refStatusMark(x.status, 13) : `<span class="ask-iv-val">${esc(TICKET_STATUS_LABEL[status])}</span>`;
 }
 function prRow(p: RefView): string {
   const lead = p.status ? refStatusIcon(p.status, 13) : askIcon("pr", 13, "var(--fg-40)");
@@ -265,7 +265,7 @@ function prView(v: AskView, x: RefView, ref: string): string {
   const checks = checksOf(x);
   const pass = checks.filter((c) => PASS.has(c.state)).length;
   const top = `${eyebrow(`#${x.num ?? "?"}${str(e.repo) ? ` · ${str(e.repo)}` : ""}`)}${title(x.title)}
-    <div class="ask-iv-meta">${x.status ? refStatusMark(x.status, 12.5) : ""}${author ? personBtn(v, author) : ""}${x.updated ? quiet(`Updated ${relTime(x.updated)}`) : ""}</div>
+    <div class="ask-iv-meta">${x.status ? refStatusMark(x.status, 13) : ""}${author ? personBtn(v, author) : ""}${x.updated ? quiet(`Updated ${relTime(x.updated)}`) : ""}</div>
     ${str(e.head) ? `<div class="ask-iv-branches"><span class="ask-iv-mono">${esc(str(e.head)!)}</span><span aria-hidden="true" style="color:var(--fg-40)">→</span><span class="ask-iv-mono">${esc(str(e.base) ?? "main")}</span></div>` : ""}
     <div class="ask-iv-checks">
       <div class="ask-iv-h" style="margin:0 0 8px"><span>Checks</span><span class="ask-iv-count">${esc(checks.length ? `${pass} of ${plural(checks.length, "check")} pass` : "None captured")}</span></div>
@@ -315,7 +315,7 @@ function docView(v: AskView, x: RefView, ref: string): string {
     const body = (staged ? waiting : null) ?? str(d.body) ?? str(e.excerpt) ?? "";
     const excerpt = clipMarkdown(body);
     return `<div class="ask-iv-meta" style="margin-bottom:16px">
-        ${x.status ? refStatusMark(x.status, 12.5) : ""}
+        ${x.status ? refStatusMark(x.status, 13) : ""}
         ${space || shownV !== null ? `<span class="ask-iv-label">${esc([space ? cap(space) : null, shownV !== null ? `v${shownV}` : null].filter(Boolean).join(" · "))}</span>` : ""}
         ${owner ? personBtn(v, owner) : ""}
         ${x.updated ? quiet(`Updated ${relTime(x.updated)}`) : ""}
@@ -368,7 +368,7 @@ function sprintView(v: AskView, x: RefView, ref: string): string {
         const shown = g.rows.slice(0, GROUP_SHOWN);
         const more = g.rows.length - shown.length;
         return `<div class="ask-iv-group">
-          <div class="ask-iv-ghead">${ticketStatusIcon(g.st, 13, false)}<span style="font-size:12.5px;font-weight:600">${esc(TICKET_STATUS_LABEL[g.st])}</span><span class="ask-iv-label">${g.rows.length}</span></div>
+          <div class="ask-iv-ghead">${ticketStatusIcon(g.st, 13, false)}<span style="font-size:13px;font-weight:600">${esc(TICKET_STATUS_LABEL[g.st])}</span><span class="ask-iv-label">${g.rows.length}</span></div>
           ${shown.map((t) => itemRow(`ticket:${t.id}`, "", `#${t.id}`, t.title, t.assignees[0] ? `<span class="ask-iv-trail" data-mtip="${attr(personName(v.look, t.assignees[0]))}">${refAvatar(v.look, t.assignees[0], 16)}</span>` : `<span class="ask-iv-trail" data-mtip="Unassigned"></span>`)).join("")}
           ${more > 0 ? `<div class="ask-iv-more">and ${esc(plural(more, "more", "more"))}</div>` : ""}
         </div>`;
@@ -422,7 +422,7 @@ function repoView(v: AskView, x: RefView, ref: string): string {
       return `<div class="ask-iv-part"><span>${esc(many && p.label !== appLabel ? `${appLabel} · ${p.label}` : p.label)}</span><span class="ask-iv-quiet">on ${esc(p.host)}${off ? " · not connected" : ""}</span></div>`;
     }).join("");
     return `<div class="ask-iv-env">
-      <div class="ask-iv-envrow"><span class="ask-iv-envname">${esc(env.name)}</span><span class="ask-iv-code ask-iv-grow">${esc(url)}</span>${verdictMark(verdict, 12.5)}</div>
+      <div class="ask-iv-envrow"><span class="ask-iv-envname">${esc(env.name)}</span><span class="ask-iv-code ask-iv-grow">${esc(url)}</span>${verdictMark(verdict, 13)}</div>
       ${hosts}
     </div>`;
   }).join("");
@@ -447,7 +447,7 @@ function repoView(v: AskView, x: RefView, ref: string): string {
   const attention = f.attention.map((a) => attentionLine(a, full, now));
   const st = v.ui.inspectorUi.repoState[ref];
   const stateBox = !st || st.status === "idle" || st.status === "loading"
-    ? skeleton(`${skKey(ref)}-state`, "Loading the repository's state…", `${skBar(40, 8, "margin-bottom:10px")}${skLines(["88%", "64%"], 14.5, 1.45)}`, "padding:14px 16px;border:1px solid var(--border);border-radius:10px")
+    ? skeleton(`${skKey(ref)}-state`, "Loading the repository's state…", `${skBar(40, 8, "margin-bottom:10px")}${skLines(["88%", "64%"], 14, 1.45)}`, "padding:14px 16px;border:1px solid var(--border);border-radius:10px")
     : st.data && st.data.headline
       ? `<div class="ask-iv-box ask-iv-state">
           <div class="ask-iv-h" style="margin:0 0 6px"><span>State</span></div>
@@ -477,7 +477,7 @@ function handoffView(v: AskView, x: RefView, ref: string): string {
     const to = h.recipient === "anyone" ? `<span style="font-weight:500">Anyone</span>` : personBtn(v, h.recipient);
     const list = (label: string, items: string[], g: "done" | "todo") => items.length
       ? `${head(label, "", 14)}${items.map((t) => `<div class="ask-iv-step">${glyph(g, g === "done" ? "var(--accent)" : "var(--fg-55)", 14)}<span>${esc(t)}</span></div>`).join("")}` : "";
-    return `<div class="ask-iv-meta">${handoffMark(h.status, 12.5)}${quiet(whenLabel(h.created_at))}</div>
+    return `<div class="ask-iv-meta">${handoffMark(h.status, 13)}${quiet(whenLabel(h.created_at))}</div>
       <div class="ask-iv-fromto"><span class="ask-iv-lab">From</span>${personBtn(v, h.sender)}${askIcon("arrow", 14, "var(--fg-40)", 2)}<span class="ask-iv-lab">To</span>${to}</div>
       ${c.task ? `${head("Task", "", 14)}<p class="ask-iv-p ask-iv-p--fg" style="margin:0">${esc(c.task)}</p>` : ""}
       ${list("Done", c.done, "done")}
@@ -510,7 +510,7 @@ function feedView(v: AskView, x: RefView, ref: string): string {
     return `<div class="ask-iv-meta" style="margin-bottom:8px">
         ${k.kind ? `<span class="ask-iv-label" data-feed-kind="${esc(k.kind.toLowerCase())}">${esc(k.kind)}</span>` : ""}
         ${importanceMark(e?.importance, 12)}
-        ${author ? (byTrov ? `<span class="ask-iv-inline">${trovMark(14)}<span style="font-size:12.5px;font-weight:500">Trov</span></span>${aiMark(12)}` : `${personBtn(v, author)}${agentMark(12)}`) : ""}
+        ${author ? (byTrov ? `<span class="ask-iv-inline">${trovMark(14)}<span style="font-size:13px;font-weight:500">Trov</span></span>${aiMark(12)}` : `${personBtn(v, author)}${agentMark(12)}`) : ""}
         ${quiet(whenLabel(e?.created_at ?? x.updated ?? null))}
       </div>
       ${e?.tags?.length ? `<div class="ask-iv-meta" style="margin-bottom:8px">${tagWords(e.tags, { size: 12 })}</div>` : ""}
@@ -526,7 +526,7 @@ function personView(v: AskView, x: RefView, ref: string): string {
   const p = personOf(v.look, handle);
   const color = `var(--p-${p?.color ?? "slate"})`;
   const working = strs(x.extra.workingOn);
-  const top = `<div class="ask-iv-hero">${refAvatar(v.look, handle, 52)}<div style="min-width:0"><h2 class="ask-iv-title" style="margin:0">${esc(x.title)}</h2><div style="font-size:12.5px;font-weight:500;color:${color}">@${esc(handle)}</div>${str(x.extra.role) ? `<div style="margin-top:2px;font-size:12.5px;color:var(--fg-55)">${esc(str(x.extra.role)!)}</div>` : ""}</div></div>
+  const top = `<div class="ask-iv-hero">${refAvatar(v.look, handle, 52)}<div style="min-width:0"><h2 class="ask-iv-title" style="margin:0">${esc(x.title)}</h2><div style="font-size:13px;font-weight:500;color:${color}">@${esc(handle)}</div>${str(x.extra.role) ? `<div style="margin-top:2px;font-size:13px;color:var(--fg-55)">${esc(str(x.extra.role)!)}</div>` : ""}</div></div>
     ${head("Working on now", "", 0)}
     ${working.length ? `<div class="ask-iv-list ask-iv-list--ruled">${working.map((r) => refRow(v, r)).join("")}</div>` : note("Nothing in progress or testing.")}`;
   return top + detailOr(v, ref, (d) => {
@@ -552,7 +552,7 @@ function artifactView(v: AskView, x: RefView, ref: string): string {
     // Publishing is the author's step: only they see a private artifact, and only they may put it in the org.
     const mine = !!me && !!owner && owner.toLowerCase() === me.toLowerCase();
     const busy = !!v.ui.inspectorUi.publishing[ref];
-    return `<div class="ask-iv-meta">${x.status ? refStatusMark(x.status, 12.5) : ""}<span class="ask-iv-label">${esc([KIND_WORD[kind] ?? cap(kind), version !== null ? `v${version}` : null].filter(Boolean).join(" · "))}</span>${owner ? quiet(`${personName(v.look, owner)}${x.updated ? ` · ${relTime(x.updated)}` : ""}`) : ""}</div>
+    return `<div class="ask-iv-meta">${x.status ? refStatusMark(x.status, 13) : ""}<span class="ask-iv-label">${esc([KIND_WORD[kind] ?? cap(kind), version !== null ? `v${version}` : null].filter(Boolean).join(" · "))}</span>${owner ? quiet(`${personName(v.look, owner)}${x.updated ? ` · ${relTime(x.updated)}` : ""}`) : ""}</div>
       <div class="ask-iv-frame">
         <div class="ask-iv-chrome"><span class="ask-iv-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="ask-iv-chrome-t">${esc(`${v.app.orgSlug ?? ""}/a/${slug}`)}</span></div>
         ${preview ? `<div class="ask-iv-scroll">${preview}</div>` : `<div class="ask-iv-ph">${esc(raw ? "No preview for this kind. Open it to see it." : "No preview yet. Open it to see it.")}</div>`}
@@ -679,7 +679,7 @@ export function inspectorBody(v: AskView, ref: string): string {
     case "artifact": return wrap("artifact", artifactView(v, x, ref));
     default:
       // A decision or a prompt: the view's own words, and its page.
-      return wrap(x.type, `${eyebrow(refTypeWord(x))}${title(x.title)}<div class="ask-iv-meta">${x.status ? refStatusMark(x.status, 12.5) : ""}${x.owner ? personBtn(v, x.owner) : ""}${x.updated ? quiet(`Updated ${relTime(x.updated)}`) : ""}</div>`);
+      return wrap(x.type, `${eyebrow(refTypeWord(x))}${title(x.title)}<div class="ask-iv-meta">${x.status ? refStatusMark(x.status, 13) : ""}${x.owner ? personBtn(v, x.owner) : ""}${x.updated ? quiet(`Updated ${relTime(x.updated)}`) : ""}</div>`);
   }
 }
 

@@ -97,7 +97,7 @@ const LABEL_SM = LABEL.replace("10.5px", "10px");
 const FRAME = "max-width:var(--frame-dash);margin:0 auto;padding:22px 32px 36px";
 /** The dashboard's one panel: a surface card (`.cnpy-surface`) — its layout only here. */
 const PANEL = "display:flex;flex-direction:column;overflow:hidden";
-const CODE = "font-family:var(--label);font-size:12.5px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 5px";
+const CODE = "font-family:var(--label);font-size:13px;color:var(--fg);background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 5px";
 const TOP = "border-top:1px solid var(--border)";
 const LEFT = "border-left:1px solid var(--border)";
 
@@ -167,8 +167,8 @@ const emptyBlock = (sub: string): string =>
 const errorBlock = (): string =>
   `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:14px 0">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
-    <div><div style="font-size:13.5px;font-weight:500;color:var(--fg-70)">Couldn't load this section</div><div style="font-size:12.5px;color:var(--fg-40);margin-top:3px">The dashboard request failed.</div></div>
-    <button data-act="repoRefresh" class="cnpy-outlinebtn" style="padding:6px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70)">Retry now</button>
+    <div><div style="font-size:14px;font-weight:500;color:var(--fg-70)">Couldn't load this section</div><div style="font-size:13px;color:var(--fg-40);margin-top:3px">The dashboard request failed.</div></div>
+    <button data-act="repoRefresh" class="cnpy-outlinebtn" style="padding:6px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Retry now</button>
   </div>`;
 
 /** The design's "Source not connected" block. No button: there is no connect flow
@@ -177,8 +177,8 @@ const errorBlock = (): string =>
  *  (never a value), a webhook event, the repo's CI, or Sync GitHub. */
 const notConnected = (what: string): string =>
   `<div style="display:flex;align-items:center;justify-content:center;padding:14px 0;flex:1"><div style="border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:11px;padding:18px 24px;text-align:center;width:100%;background:color-mix(in srgb,var(--accent) 4%,transparent)">
-    <div style="font-size:13.5px;font-weight:600">Source not connected</div>
-    <div style="font-size:12.5px;color:var(--fg-55);margin-top:4px;line-height:1.55">${esc(what)}</div>
+    <div style="font-size:14px;font-weight:600">Source not connected</div>
+    <div style="font-size:13px;color:var(--fg-55);margin-top:4px;line-height:1.55">${esc(what)}</div>
   </div></div>`;
 
 /** `nc` is given only by a section the Worker can actually send as
@@ -272,7 +272,7 @@ export function repoControls(p: RepoProps): string {
     </button>`
     : "";
   return `${pills}${pills ? `<div style="width:1px;height:20px;background:var(--border);margin:0 2px"></div>` : ""}
-    ${p.synced ? `<span data-sync-slot="repo" class="sync-repo-l">${esc(p.synced)} ·</span>` : ""}<span data-repo-updated style="font-size:11.5px;color:var(--fg-40);white-space:nowrap">${esc(repoUpdatedLabel(p))}</span>${pollBtn}
+    ${p.synced ? `<span data-sync-slot="repo" class="sync-repo-l">${esc(p.synced)} ·</span>` : ""}<span data-repo-updated style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(repoUpdatedLabel(p))}</span>${pollBtn}
     <button data-act="repoRefresh" title="${canPoll ? REFRESH_TITLE : "Refresh"}" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"${busy ? ' style="animation:cnpy-spin .8s linear infinite"' : ""}><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
     </button>`;
@@ -300,15 +300,15 @@ function overviewTab(p: RepoProps): string {
     `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">${rows.map((e, i) => {
       return `<div style="padding:20px 22px 10px;min-width:0;${i ? LEFT : ""}">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-          <span style="font-size:16.5px;font-weight:600;letter-spacing:-0.01em;flex:1">${esc(e.name)}${e.note ? ` <span style="font-size:11.5px;font-weight:500;color:var(--fg-40)">${esc(e.note)}</span>` : ""}</span>
-          ${(({ word, kind, hint }) => kindMark(word, kind, 12.5, hint || null))(envVerdict(e.pill))}
+          <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em;flex:1">${esc(e.name)}${e.note ? ` <span style="font-size:12px;font-weight:500;color:var(--fg-40)">${esc(e.note)}</span>` : ""}</span>
+          ${(({ word, kind, hint }) => kindMark(word, kind, 13, hint || null))(envVerdict(e.pill))}
         </div>
         ${e.parts.map((pt) => kv(esc(pt.label),
           pt.deployedAt
-            ? `<div style="font-size:13.5px;line-height:1.6;color:var(--fg-70);display:flex;align-items:center;gap:9px;flex-wrap:wrap">${pt.sha ? `<span style="${CODE}">${esc(pt.sha)}</span>` : ""}<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(ago(pt.deployedAt, now))} ago${pt.deployedBy ? ` · by ${esc(pt.deployedBy)}` : ""} · ${esc(pt.host)}</span>${pt.result === "fail" ? kindMark("Failed", "bad", 12, "The newest deploy of this part failed on its host.") : pt.result === "running" ? kindMark("Deploying", "waiting", 12, "The host is building or releasing it now.") : ""}</div>`
-            : `<div style="font-size:12.5px;color:var(--fg-40)">No ${esc(pt.host)} deploy captured yet</div>`)).join("")}
-        ${kv("CI on head", `<div style="font-size:13.5px;line-height:1.6;display:flex;align-items:center;gap:7px;color:${TONE[e.ciTone]}"><span style="font-family:var(--label);font-size:13px">${e.ciTone === "good" ? "✓" : e.ciTone === "bad" ? "✕" : GDOT}</span>${esc(e.ci)}</div>`)}
-        ${kv("URL", `<div style="font-size:13.5px;line-height:1.6"><a href="${attr(safeUrl(e.url))}" target="_blank" rel="noopener" class="repo-link" style="font-family:var(--label);font-size:12.5px">${esc(e.url.replace(/^https?:\/\//, ""))} ↗</a></div>`)}
+            ? `<div style="font-size:14px;line-height:1.6;color:var(--fg-70);display:flex;align-items:center;gap:9px;flex-wrap:wrap">${pt.sha ? `<span style="${CODE}">${esc(pt.sha)}</span>` : ""}<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(ago(pt.deployedAt, now))} ago${pt.deployedBy ? ` · by ${esc(pt.deployedBy)}` : ""} · ${esc(pt.host)}</span>${pt.result === "fail" ? kindMark("Failed", "bad", 12, "The newest deploy of this part failed on its host.") : pt.result === "running" ? kindMark("Deploying", "waiting", 12, "The host is building or releasing it now.") : ""}</div>`
+            : `<div style="font-size:13px;color:var(--fg-40)">No ${esc(pt.host)} deploy captured yet</div>`)).join("")}
+        ${kv("CI on head", `<div style="font-size:14px;line-height:1.6;display:flex;align-items:center;gap:7px;color:${TONE[e.ciTone]}"><span style="font-family:var(--label);font-size:13px">${e.ciTone === "good" ? "✓" : e.ciTone === "bad" ? "✕" : GDOT}</span>${esc(e.ci)}</div>`)}
+        ${kv("URL", `<div style="font-size:14px;line-height:1.6"><a href="${attr(safeUrl(e.url))}" target="_blank" rel="noopener" class="repo-link" style="font-family:var(--label);font-size:13px">${esc(e.url.replace(/^https?:\/\//, ""))} ↗</a></div>`)}
       </div>`;
     }).join("")}</div>`);
 
@@ -323,13 +323,13 @@ function overviewTab(p: RepoProps): string {
       const c = g.kind === "pr" ? "var(--accent)" : g.kind === "behind" ? "var(--red)" : "var(--fg-55)";
       return `<div>
         <div style="display:flex;align-items:center;gap:9px;padding:10px 22px;${TOP};background:color-mix(in srgb,var(--fg) 2%,transparent)">
-          <span style="font-family:var(--label);font-size:11.5px;font-weight:600;color:${c};flex:none">${esc(g.kind === "pr" ? g.tag : g.tag.charAt(0) + g.tag.slice(1).toLowerCase())}</span>
+          <span style="font-family:var(--label);font-size:12px;font-weight:600;color:${c};flex:none">${esc(g.kind === "pr" ? g.tag : g.tag.charAt(0) + g.tag.slice(1).toLowerCase())}</span>
           <span style="font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.title)}</span>
-          <span style="font-size:11.5px;color:var(--fg-40);flex:none;margin-left:auto;white-space:nowrap">${esc(g.meta)}</span>
+          <span style="font-size:12px;color:var(--fg-40);flex:none;margin-left:auto;white-space:nowrap">${esc(g.meta)}</span>
         </div>
         ${g.commits.map((cm) => `<div style="display:grid;grid-template-columns:84px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:7px 22px 7px 30px;${TOP}">
-          <span style="font-family:var(--label);font-size:11.5px;color:var(--fg-55)">${esc(cm.sha)}</span>
-          <span style="font-size:12.5px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cm.msg)}</span>
+          <span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">${esc(cm.sha)}</span>
+          <span style="font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cm.msg)}</span>
           <span style="font-size:11px;color:var(--fg-40);text-align:right">${esc(ago(cm.at, now))}</span>
         </div>`).join("")}
       </div>`;
@@ -339,8 +339,8 @@ function overviewTab(p: RepoProps): string {
     `<div class="repo-tiles" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">${rows.map((s, i) => `<div style="padding:16px 22px;${i ? LEFT : ""}">
       <div style="${LABEL}">${esc(s.label)}</div>
       <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap">
-        <span data-count="${s.value}" style="font-family:var(--label);font-size:27px;font-weight:600;letter-spacing:-0.02em">${s.value}</span>
-        <span style="font-family:var(--label);font-size:11.5px;font-weight:600;color:${TONE[s.tone]}">${delta(s.delta)}</span>
+        <span data-count="${s.value}" style="font-family:var(--label);font-size:24px;font-weight:600;letter-spacing:-0.02em">${s.value}</span>
+        <span style="font-family:var(--label);font-size:12px;font-weight:600;color:${TONE[s.tone]}">${delta(s.delta)}</span>
         <span style="font-size:11px;color:var(--fg-40)">vs last week</span>
       </div>
     </div>`).join("")}</div>`);
@@ -353,8 +353,8 @@ function overviewTab(p: RepoProps): string {
     rows.map((h) => {
       const c = h.up ? "var(--green)" : "var(--red)";
       return `<div class="repo-hrow" style="display:grid;grid-template-columns:84px minmax(0,1fr) 110px 90px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)">
-        <span style="font-size:12.5px;font-weight:600;color:var(--fg-70)">${esc(h.env)}</span>
-        <a href="${attr(safeUrl(h.url))}" target="_blank" rel="noopener" class="repo-link" style="font-family:var(--label);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg-55)">${esc(h.url.replace(/^https?:\/\//, ""))}</a>
+        <span style="font-size:13px;font-weight:600;color:var(--fg-70)">${esc(h.env)}</span>
+        <a href="${attr(safeUrl(h.url))}" target="_blank" rel="noopener" class="repo-link" style="font-family:var(--label);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg-55)">${esc(h.url.replace(/^https?:\/\//, ""))}</a>
         <span style="display:inline-flex;align-items:center;gap:7px;font-family:var(--label);font-size:11px;font-weight:600;color:${c}"><span style="width:7px;height:7px;border-radius:50%;background:${c}"></span>${h.up ? "UP" : "DOWN"}</span>
         <span style="font-family:var(--label);font-size:12px;color:var(--fg-55);text-align:right">${h.ms} ms</span>
       </div>`;
@@ -392,7 +392,7 @@ function prRow(pr: RepoPr, now: number, persons: PersonSummary[] = [], touch = "
     ${touch}
     <span style="flex:none">${chip}</span>
     <span title="${ck ? ck[2] : ""}" style="width:16px;text-align:center;flex:none;font-family:var(--label);font-size:12px;font-weight:600;color:${ck ? ck[1] : "transparent"}">${ck ? ck[0] : ""}</span>
-    <span style="width:38px;text-align:right;flex:none;font-size:11.5px;color:var(--fg-40)">${esc(ago(pr.at, now))}</span>
+    <span style="width:38px;text-align:right;flex:none;font-size:12px;color:var(--fg-40)">${esc(ago(pr.at, now))}</span>
   </a>`;
 }
 
@@ -424,7 +424,7 @@ function codeTab(p: RepoProps): string {
       const h = (d.count / max) * 25;
       return `<rect class="repo-bar" style="--i:${i}" x="${(i * w + 0.8).toFixed(2)}" y="${(27 - h).toFixed(2)}" width="${(w - 1.6).toFixed(2)}" height="${h.toFixed(2)}" fill="var(--accent)" opacity="0.85"><title>${esc(fmt(d.date))} — ${d.count}</title></rect>`;
     }).join("")}</svg>
-    <div style="display:flex;justify-content:space-between;margin-top:6px;font-family:var(--label);font-size:10px;color:var(--fg-40)"><span>${esc(fmt(b.days[0].date))}</span><span>${esc(fmt(mid.date))}</span><span>${esc(fmt(b.days[b.days.length - 1].date))}</span></div>`;
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-family:var(--label);font-size:11px;color:var(--fg-40)"><span>${esc(fmt(b.days[0].date))}</span><span>${esc(fmt(mid.date))}</span><span>${esc(fmt(b.days[b.days.length - 1].date))}</span></div>`;
   });
 
   const prList = okData(p, (d) => d.prs);
@@ -441,9 +441,9 @@ function codeTab(p: RepoProps): string {
   const branches = sec(p, (d) => d.branches, { nc: "No branch snapshot yet. One is taken when an admin runs Sync GitHub and by the 6-hourly GitHub reconcile — both need the GitHub token in Org settings › Integrations.", empty: "No branches recorded." }, (b) =>
     b.rows.map((r) => `<div class="repo-brow" style="display:grid;grid-template-columns:minmax(0,1.4fr) 90px 130px 54px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
       <span style="font-family:var(--label);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
-      <span style="font-size:11.5px;color:var(--fg-40);white-space:nowrap">${esc(ago(r.at, now))} ago</span>
-      <span style="font-family:var(--label);font-size:11.5px;color:var(--fg-55);white-space:nowrap">+${r.ahead} / −${r.behind}${b.head ? ` vs ${esc(b.head)}` : ""}</span>
-      <span style="text-align:right">${r.stale ? kindMark("Stale", "warn", 11.5, "No commit in 14 days.") : ""}</span>
+      <span style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(ago(r.at, now))} ago</span>
+      <span style="font-family:var(--label);font-size:12px;color:var(--fg-55);white-space:nowrap">+${r.ahead} / −${r.behind}${b.head ? ` vs ${esc(b.head)}` : ""}</span>
+      <span style="text-align:right">${r.stale ? kindMark("Stale", "warn", 12, "No commit in 14 days.") : ""}</span>
     </div>`).join(""));
 
   return `${scopeStrip(facts, app, "code")}<div ${rise(0)}>${okData(p, (d) => d.codeStats) ? tiles : `<div style="padding:6px 20px">${tiles}</div>`}</div>
@@ -472,7 +472,7 @@ const ACTIVITY_ICON: Record<RepoActivityKind, [string, string]> = {
 
 function activityRow(a: RepoActivity, now: number, p: Pick<RepoProps, "persons" | "sample">): string {
   const [d, c] = ACTIVITY_ICON[a.kind];
-  const line = "font-size:12.5px;color:var(--fg-70);min-width:0;flex:1;line-height:1.5";
+  const line = "font-size:13px;color:var(--fg-70);min-width:0;flex:1;line-height:1.5";
   const actor = a.actor ? linkedPerson(a.actor, p) : null;
   const link = a.url && safeUrl(a.url) !== "#" ? safeUrl(a.url) : null;
   // A known actor's name opens their person card, so it sits BESIDE the event's link, never in it.
@@ -494,7 +494,7 @@ function activityRow(a: RepoActivity, now: number, p: Pick<RepoProps, "persons" 
 const trendBlock = (title: string, t: RepoTrend, stroke: string): string =>
   `<div style="display:flex;align-items:baseline;justify-content:space-between"><span style="${LABEL}">${title}</span><span style="font-family:var(--label);font-size:16px;font-weight:600;white-space:nowrap">${esc(t.value)}</span></div>
   ${spark(t.trend, stroke, 44)}
-  <div style="font-size:11.5px;color:var(--fg-40);margin-top:6px">${t.delta ? `<span style="font-family:var(--label);color:${TONE[t.tone]}">${esc(t.delta)}</span> ` : ""}${esc(t.note)}</div>`;
+  <div style="font-size:12px;color:var(--fg-40);margin-top:6px">${t.delta ? `<span style="font-family:var(--label);color:${TONE[t.tone]}">${esc(t.delta)}</span> ` : ""}${esc(t.note)}</div>`;
 const titled = (title: string, body: string): string => `<div style="${LABEL}">${title}</div>${body}`;
 
 function ciTab(p: RepoProps): string {
@@ -509,20 +509,20 @@ function ciTab(p: RepoProps): string {
       const okCount = row.deploys.filter((d) => d.result === "ok").length;
       const last = row.deploys[row.deploys.length - 1];
       return `<div style="display:flex;align-items:center;gap:16px;padding:${top ? 14 : 8}px 0;${top ? TOP : ""};flex-wrap:wrap">
-        <span style="width:118px;font-family:var(--label);font-size:11.5px;font-weight:600;color:var(--fg-70);flex:none">${esc(label)}</span>
+        <span style="width:118px;font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg-70);flex:none">${esc(label)}</span>
         <div style="display:flex;align-items:center;gap:9px">${row.deploys.map((d, i) => {
           const [color, word] = RESULT[d.result];
           // Pure CSS tooltip (hover + keyboard focus): no state, so no rerender on every dot.
           return `<span class="repo-dotwrap" style="position:relative;display:inline-block">
             <button class="repo-dot" style="--i:${i};width:15px;height:15px;border-radius:50%;background:${color};display:block;padding:0" aria-label="${attr(`${d.sha} ${word.toLowerCase()} ${ago(d.at, now)} ago by ${d.by}`)}"></button>
             <span class="repo-tip" role="tooltip">
-              <span style="display:block;font-family:var(--label);font-size:11.5px;font-weight:600">${esc(d.sha)}</span>
-              <span style="display:block;font-size:11.5px;color:var(--fg-55);margin-top:2px">${esc(ago(d.at, now))} ago · by ${esc(d.by)}</span>
-              <span style="display:block;font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.04em;margin-top:4px;color:${color}">${word}</span>
+              <span style="display:block;font-family:var(--label);font-size:12px;font-weight:600">${esc(d.sha)}</span>
+              <span style="display:block;font-size:12px;color:var(--fg-55);margin-top:2px">${esc(ago(d.at, now))} ago · by ${esc(d.by)}</span>
+              <span style="display:block;font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.04em;margin-top:4px;color:${color}">${word}</span>
             </span>
           </span>`;
         }).join("")}</div>
-        <span style="margin-left:auto;font-size:11.5px;color:var(--fg-40)">${last ? `last ${esc(ago(last.at, now))} ago · ` : ""}${okCount} of ${row.deploys.length} succeeded</span>
+        <span style="margin-left:auto;font-size:12px;color:var(--fg-40)">${last ? `last ${esc(ago(last.at, now))} ago · ` : ""}${okCount} of ${row.deploys.length} succeeded</span>
       </div>`;
   };
   const deploys = sec(p, (d) => d.deploys, { nc: "No deploy captured for a configured environment yet. Each part's deploys come from its hosting provider, polled every hour; an admin sets up the parts in Org settings › Hosting.", empty: multi && app ? "No deploys recorded for this app." : "No deploys recorded.", lines: 2 }, (rows) =>
@@ -530,7 +530,7 @@ function ciTab(p: RepoProps): string {
       ? groupDeployRows(facts, rows).map((g) => {
           const hosts = [...new Set(g.rows.map((r) => r.host).filter((h): h is string => !!h))];
           return `<div data-deploy-app="${attr(g.app)}" style="${TOP};padding:10px 0 4px">
-            <div style="display:flex;align-items:baseline;gap:9px"><span style="font-size:13.5px;font-weight:600">${esc(g.label)}</span>${hosts.length ? `<span style="font-size:11.5px;color:var(--fg-40)">${esc(hosts.join(", "))}</span>` : ""}</div>
+            <div style="display:flex;align-items:baseline;gap:9px"><span style="font-size:14px;font-weight:600">${esc(g.label)}</span>${hosts.length ? `<span style="font-size:12px;color:var(--fg-40)">${esc(hosts.join(", "))}</span>` : ""}</div>
             ${g.rows.map((r) => deployRow(r, r.envLabel ?? r.label, false)).join("")}
           </div>`;
         }).join("")
@@ -543,14 +543,14 @@ function ciTab(p: RepoProps): string {
   // themselves are facts and are always listed.
   const failures = sec(p, (d) => d.ciFailures, { nc: "No workflow run captured yet. Runs arrive when the GitHub webhook delivers workflow_run events, or when an admin runs Sync GitHub.", empty: "No CI failures this week." }, (f) =>
     `${f.rate === null
-        ? `<div style="margin-top:8px;font-size:12.5px;color:var(--fg-40)">${multi && app ? "A 7-day rate for one app appears once a week of runs is captured and every one of them can be told apart by its workflow or its head commit's files." : "A 7-day rate appears after a week of captured runs."}</div>`
+        ? `<div style="margin-top:8px;font-size:13px;color:var(--fg-40)">${multi && app ? "A 7-day rate for one app appears once a week of runs is captured and every one of them can be told apart by its workflow or its head commit's files." : "A 7-day rate appears after a week of captured runs."}</div>`
         : spark(f.trend, "var(--amber)", 40)}
-    ${f.total ? "" : `<div style="margin-top:10px;font-size:12.5px;color:var(--fg-55)">${multi && app ? "No CI failures of this app this week." : "No CI failures this week."}</div>`}
+    ${f.total ? "" : `<div style="margin-top:10px;font-size:13px;color:var(--fg-55)">${multi && app ? "No CI failures of this app this week." : "No CI failures this week."}</div>`}
     <div style="margin-top:10px">${f.rows.map((r) => `<div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 82px;gap:10px;align-items:center;padding:10px 4px;${TOP}">
       <span style="display:inline-flex;align-items:center;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--red);flex:none">✕</span><span style="font-family:var(--label);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.workflow)}</span>${failureApps(facts, r, app)}</span>
-      <span style="font-family:var(--label);font-size:11.5px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.branch)}</span>
+      <span style="font-family:var(--label);font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.branch)}</span>
       <span style="font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.job)}</span>
-      <span style="text-align:right;white-space:nowrap"><span style="font-size:11px;color:var(--fg-40)">${esc(ago(r.at, now))} · </span><a href="${attr(safeUrl(r.url))}" target="_blank" rel="noopener" class="repo-link" style="font-size:11.5px">Logs ↗</a></span>
+      <span style="text-align:right;white-space:nowrap"><span style="font-size:11px;color:var(--fg-40)">${esc(ago(r.at, now))} · </span><a href="${attr(safeUrl(r.url))}" target="_blank" rel="noopener" class="repo-link" style="font-size:12px">Logs ↗</a></span>
     </div>`).join("")}</div>
     ${f.total > f.rows.length ? `<div style="margin-top:8px;font-size:12px;color:var(--fg-40)">Latest ${f.rows.length} of ${f.total} failures this week.</div>` : ""}`);
 
@@ -569,7 +569,7 @@ function ciTab(p: RepoProps): string {
   return `${scopeStrip(facts, app, "ci")}<div ${rise(0, `padding:18px 20px 4px`)}>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <span style="${LABEL}">Deploy history — last 10${multi ? " per app" : ""}</span>
-        <span style="display:${okData(p, (d) => d.deploys) ? "inline-flex" : "none"};gap:14px;font-size:10.5px;font-family:var(--label);color:var(--fg-40)">${(["ok", "fail", "cancel"] as const).map((k) => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${RESULT[k][0]}"></span>${RESULT[k][1].toLowerCase()}</span>`).join("")}</span>
+        <span style="display:${okData(p, (d) => d.deploys) ? "inline-flex" : "none"};gap:14px;font-size:11px;font-family:var(--label);color:var(--fg-40)">${(["ok", "fail", "cancel"] as const).map((k) => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${RESULT[k][0]}"></span>${RESULT[k][1].toLowerCase()}</span>`).join("")}</span>
       </div>
       ${deploys}
     </div>
@@ -611,7 +611,7 @@ const absentLabel = (seen: boolean): string => (seen ? "no recent reading" : "no
 // notes, titles and environment names originate in ANOTHER service — every one
 // goes through `esc()` / `attr()`.
 const NUM = "font-family:var(--label);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap";
-const QUIET = "font-size:11.5px;color:var(--fg-40)";
+const QUIET = "font-size:12px;color:var(--fg-40)";
 const HEADLINE_KEYS = ["signups", "tutor_sessions", "llm_cost_cents", "errors_5xx", "chat_messages", "logins", "quizzes_completed"];
 const AI_LEAD = "llm_cost_cents";
 type Count = RepoProductEnv["groups"][number]["metrics"][number];
@@ -651,7 +651,7 @@ function headlineTiles(e: RepoProductEnv, range: RepoRange): string {
       <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:8px;min-height:34px">${
         value === null
           ? `<span style="${QUIET};line-height:34px">${absentLabel(true)}</span>`
-          : `<span ${countAttrs(value, raw)}${exactTitle(value, raw)} class="repo-kpi-n" style="${NUM};font-size:27px;letter-spacing:-0.02em;${alarm ? `color:${TONE.bad}` : ""}">${esc(value)}</span><span class="repo-kpi-s" style="font-size:11px;color:var(--fg-40);white-space:nowrap">last ${esc(range)}</span>`
+          : `<span ${countAttrs(value, raw)}${exactTitle(value, raw)} class="repo-kpi-n" style="${NUM};font-size:24px;letter-spacing:-0.02em;${alarm ? `color:${TONE.bad}` : ""}">${esc(value)}</span><span class="repo-kpi-s" style="font-size:11px;color:var(--fg-40);white-space:nowrap">last ${esc(range)}</span>`
       }</div>
       ${value === null ? "" : spark(m.trend, alarm ? TONE.bad : "var(--accent)", 34, 10)}
     </div>`;
@@ -668,8 +668,8 @@ function nowStrip(e: RepoProductEnv): string {
       <span style="${LABEL_SM};padding:0 14px;border-left:1px solid var(--border)">Right now</span>
       ${e.totals.map((t) => `<span style="display:inline-flex;align-items:baseline;gap:6px;padding:0 14px;border-left:1px solid var(--border);white-space:nowrap">${
         t.value === null
-          ? `<span style="font-size:12.5px;color:var(--fg-55)">${esc(t.label)}</span><span style="${QUIET}">${absentLabel(true)}</span>`
-          : `<span${exactTitle(t.value, t.raw)} style="${NUM};font-size:13.5px">${esc(t.value)}</span><span style="font-size:12.5px;color:var(--fg-55)">${esc(t.label)}</span>`
+          ? `<span style="font-size:13px;color:var(--fg-55)">${esc(t.label)}</span><span style="${QUIET}">${absentLabel(true)}</span>`
+          : `<span${exactTitle(t.value, t.raw)} style="${NUM};font-size:14px">${esc(t.value)}</span><span style="font-size:13px;color:var(--fg-55)">${esc(t.label)}</span>`
       }</span>`).join("")}
     </div></div>
     ${noteLines(e.totals)}
@@ -685,11 +685,11 @@ function rankedBlock(metrics: Count[], range: RepoRange): string {
   return rows.map(({ m, raw }, i) => {
     const value = m.values[range];
     return `<div class="repo-rank" data-prow="${attr(m.key)}">
-      <span class="repo-rank-l" title="${attr(m.label)}" style="font-size:12.5px;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
+      <span class="repo-rank-l" title="${attr(m.label)}" style="font-size:13px;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
       ${value === null
         ? `<span class="repo-rank-bar"></span><span style="${QUIET};text-align:right;white-space:nowrap">${absentLabel(true)}</span>`
         : `<span class="repo-rank-bar" style="display:block;height:5px;border-radius:999px;background:var(--hover);overflow:hidden">${raw ? `<span class="repo-fill" style="--i:${i};display:block;height:100%;min-width:2px;border-radius:999px;background:var(--accent);width:${(Math.round(((raw ?? 0) / max) * 1000) / 10)}%"></span>` : ""}</span>
-        <span${exactTitle(value, m.raw[range])} style="${NUM};font-size:12.5px;text-align:right">${esc(value)}</span>`}
+        <span${exactTitle(value, m.raw[range])} style="${NUM};font-size:13px;text-align:right">${esc(value)}</span>`}
     </div>`;
   }).join("");
 }
@@ -702,13 +702,13 @@ function featureBlock(metrics: Count[], range: RepoRange, lead: Count = metrics.
   return `<div data-prow="${attr(lead.key)}" style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;min-height:28px">${
       value === null
         ? `<span style="${QUIET}">${absentLabel(true)}</span>`
-        : `<span ${countAttrs(value, lead.raw[range])}${exactTitle(value, lead.raw[range])} style="${NUM};font-size:22px;letter-spacing:-0.02em">${esc(value)}</span>`
+        : `<span ${countAttrs(value, lead.raw[range])}${exactTitle(value, lead.raw[range])} style="${NUM};font-size:24px;letter-spacing:-0.02em">${esc(value)}</span>`
     }<span style="font-size:12px;color:var(--fg-55)">${esc(lead.label)} · last ${esc(range)}</span></div>
-    ${rest.length ? `<div style="overflow:hidden;margin-top:7px"><div style="display:flex;flex-wrap:wrap;gap:4px 0;margin-left:-11px;font-size:12.5px;color:var(--fg-55)">${rest.map((m) => {
+    ${rest.length ? `<div style="overflow:hidden;margin-top:7px"><div style="display:flex;flex-wrap:wrap;gap:4px 0;margin-left:-11px;font-size:13px;color:var(--fg-55)">${rest.map((m) => {
       const v = m.values[range];
       return `<span data-prow="${attr(m.key)}" style="white-space:nowrap;padding:0 10px;border-left:1px solid var(--border)">${
         v === null ? `${esc(m.label)} <span style="${QUIET}">${absentLabel(true)}</span>`
-          : `<span${exactTitle(v, m.raw[range])} style="${NUM};font-size:12.5px;color:var(--fg)">${esc(v)}</span> ${esc(m.label)}`}</span>`;
+          : `<span${exactTitle(v, m.raw[range])} style="${NUM};font-size:13px;color:var(--fg)">${esc(v)}</span> ${esc(m.label)}`}</span>`;
     }).join("")}</div></div>` : ""}
     ${value === null ? "" : spark(lead.trend, "var(--accent)", 72, 14)}`;
 }
@@ -727,8 +727,8 @@ function statusBlock(metrics: Count[], range: RepoRange, toneOf: (m: Count) => R
       const c = TONE[toneOf(m)];
       return `<div class="repo-rank-h" data-prow="${attr(m.key)}" style="display:flex;align-items:center;gap:10px;padding:5px 0">
         <span style="width:7px;height:7px;border-radius:50%;background:${c};flex:none"></span>
-        <span class="repo-rank-l" title="${attr(m.label)}" style="font-size:12.5px;color:var(--fg-70);min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
-        <span${exactTitle(m.values[range], m.raw[range])} style="${NUM};font-size:12.5px">${esc(m.values[range] ?? "")}</span>
+        <span class="repo-rank-l" title="${attr(m.label)}" style="font-size:13px;color:var(--fg-70);min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
+        <span${exactTitle(m.values[range], m.raw[range])} style="${NUM};font-size:13px">${esc(m.values[range] ?? "")}</span>
       </div>`;
     }).join("")}
     ${zero.length ? `<div data-pzero style="display:flex;gap:10px;padding:${hot.length ? 8 : 2}px 0 0;font-size:12px;line-height:1.55;color:var(--fg-40)"><span style="width:7px;height:7px;border-radius:50%;border:1px solid var(--border-strong);box-sizing:border-box;flex:none;margin-top:6px"></span><span style="min-width:0"><span style="color:var(--fg-55)">${zero.length} at zero</span> — ${names(zero)}</span></div>` : ""}
@@ -751,7 +751,7 @@ function pairsBlock(metrics: Count[], range: RepoRange): string {
     return `<div data-prow="${attr(m.key)}" style="min-width:0">
       <div style="min-height:27px;display:flex;align-items:baseline">${value === null
         ? `<span style="${QUIET}">${absentLabel(true)}</span>`
-        : `<span${exactTitle(value, m.raw[range])} style="${NUM};font-size:21px;letter-spacing:-0.02em">${esc(value)}</span>`}</div>
+        : `<span${exactTitle(value, m.raw[range])} style="${NUM};font-size:20px;letter-spacing:-0.02em">${esc(value)}</span>`}</div>
       <div title="${attr(m.label)}" style="font-size:12px;color:var(--fg-55);margin-top:2px;overflow:hidden;text-overflow:ellipsis">${esc(m.label)}</div>
     </div>`;
   }).join("")}</div>`;
@@ -762,8 +762,8 @@ function plainBlock(metrics: Count[], range: RepoRange): string {
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:0 40px">${metrics.map((m) => {
     const value = m.values[range];
     return `<div data-prow="${attr(m.key)}" style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;min-width:0">
-      <span title="${attr(m.label)}" style="font-size:12.5px;color:var(--fg-55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
-      ${value === null ? `<span style="${QUIET};white-space:nowrap">${absentLabel(true)}</span>` : `<span${exactTitle(value, m.raw[range])} style="${NUM};font-size:12.5px;color:var(--fg-70)">${esc(value)}</span>`}
+      <span title="${attr(m.label)}" style="font-size:13px;color:var(--fg-55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.label)}</span>
+      ${value === null ? `<span style="${QUIET};white-space:nowrap">${absentLabel(true)}</span>` : `<span${exactTitle(value, m.raw[range])} style="${NUM};font-size:13px;color:var(--fg-70)">${esc(value)}</span>`}
     </div>`;
   }).join("")}</div>`;
 }
@@ -781,8 +781,8 @@ function nowGroupStrip(g: RepoProductEnv["groups"][number]): string {
       ${g.metrics.map((m) => {
         const v = m.values["24h"], raw = m.raw["24h"];
         return `<span data-prow="${attr(m.key)}" style="display:inline-flex;align-items:baseline;gap:6px;padding:0 14px;border-left:1px solid var(--border);white-space:nowrap">${
-          v === null ? `<span style="font-size:12.5px;color:var(--fg-55)">${esc(m.label)}</span><span style="${QUIET}">${absentLabel(true)}</span>`
-            : `<span${exactTitle(v, raw)} style="${NUM};font-size:13.5px">${esc(v)}</span><span style="font-size:12.5px;color:var(--fg-55)">${esc(m.label)}</span>`}</span>`;
+          v === null ? `<span style="font-size:13px;color:var(--fg-55)">${esc(m.label)}</span><span style="${QUIET}">${absentLabel(true)}</span>`
+            : `<span${exactTitle(v, raw)} style="${NUM};font-size:14px">${esc(v)}</span><span style="font-size:13px;color:var(--fg-55)">${esc(m.label)}</span>`}</span>`;
       }).join("")}
     </div></div>
     ${g.note ? `<div class="repo-pnotes" style="font-size:11px;line-height:1.5;color:var(--fg-40);margin-top:10px">${esc(g.note)}</div>` : ""}
@@ -813,7 +813,7 @@ function productBody(e: RepoProductEnv, range: RepoRange, all: RepoProductEnv[],
   const shaped = shapedGroups(e, range, i);
   const groups = e.groups.filter((g) => !g.shape && g.metrics.length);
   if (!shaped && !groups.length && !e.totals.length) {
-    return `<div style="padding:0 20px 18px;font-size:12.5px;color:var(--fg-40)">This environment has reported no product metrics.</div>`;
+    return `<div style="padding:0 20px 18px;font-size:13px;color:var(--fg-40)">This environment has reported no product metrics.</div>`;
   }
   if (shaped && !groups.length && !e.totals.length) return shaped;
   // The status list is held to its tallest form across every range and
@@ -875,7 +875,7 @@ function productSection(p: RepoProps, i: number): string {
         id: "repo-product-env", ariaLabel: "Environment", act: "repoProductEnv", value: shown.name, size: "sm", inertOn: true,
         options: envs.map((e) => ({ value: e.name, label: e.name })),
       })
-    : `<span style="font-family:var(--label);font-size:11.5px;font-weight:600;color:var(--fg-70)">${esc(shown.name)}</span>`;
+    : `<span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg-70)">${esc(shown.name)}</span>`;
   const aside = `<div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 14px;min-width:0"><span style="font-size:11px;color:var(--fg-40)">${shown.version === 3 ? "from the app's own metrics endpoint" : "reported by the app"} · counts over ${esc(p.range)}</span>${seg}</div>`;
   // Contract v3: the body names the app it reports (`label`, else its `part`) — "Product · Trov".
   const named = shown.label ?? shown.part ?? null;
@@ -1037,7 +1037,7 @@ function usageTab(p: RepoProps): string {
     <div ${rise(5, `${TOP};flex:1`)} data-usage-hosting>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:14px 20px 12px">
         <span style="${LABEL}">Hosting</span>
-        <span style="font-size:11.5px;color:var(--fg-40)">${partCount === null ? "every part, whoever hosts it" : `${partCount} ${partCount === 1 ? "part" : "parts"} &middot; polled every hour`}</span>
+        <span style="font-size:12px;color:var(--fg-40)">${partCount === null ? "every part, whoever hosts it" : `${partCount} ${partCount === 1 ? "part" : "parts"} &middot; polled every hour`}</span>
       </div>
       ${hostingBody}
     </div>`;
@@ -1052,7 +1052,7 @@ function planningTab(p: RepoProps): string {
         ${due ? `<span style="margin-left:auto;font-size:12px;color:var(--fg-55);white-space:nowrap">Due ${esc(due)}</span>` : ""}
       </div>
       <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
-        <button data-act="openSprint" data-arg="${sp.id}" class="repo-quiet" style="font-size:16.5px;font-weight:600;letter-spacing:-0.01em;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0">${esc(sp.label)}</button>
+        <button data-act="openSprint" data-arg="${sp.id}" class="repo-quiet" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0">${esc(sp.label)}</button>
         <span style="font-family:var(--label);font-size:13px;font-weight:600;color:var(--accent);flex:none"><span data-count="${sp.pct}">${sp.pct}</span>%</span>
         <span style="font-size:12px;color:var(--fg-40);flex:none;white-space:nowrap">${sp.closed} closed · ${sp.total - sp.closed} open</span>
       </div>
@@ -1068,13 +1068,13 @@ function planningTab(p: RepoProps): string {
       const color = r.person.color ? `var(--p-${r.person.color})` : "var(--fg-40)";
       // A known person is one chip that opens their card; a bot or an unmapped login stays plain.
       const linked = linkedPerson(r.person, p);
-      const name = "font-family:var(--label);font-size:11.5px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      const name = "font-family:var(--label);font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
       return `<div style="display:grid;grid-template-columns:112px minmax(0,1fr) 74px;gap:12px;align-items:center;padding:5.5px 0;${TOP}">
         ${linked
           ? `<span style="display:inline-flex;min-width:0">${personLink(linked, r.person.login, 20, who(r.person), `min-width:0;${name}`)}</span>`
           : `<span style="display:inline-flex;align-items:center;gap:7px;min-width:0">${avatar(r.person, 20, p.persons)}<span style="${name}">${esc(who(r.person))}</span></span>`}
         <span style="display:block;height:6px;border-radius:999px;background:var(--hover);overflow:hidden"><span class="repo-fill" style="--i:${i};display:block;height:100%;border-radius:999px;background:${color};width:${Math.round(((r.pushes + r.merged + (r.reviews ?? 0)) / max) * 100)}%"></span></span>
-        <span style="font-family:var(--label);font-size:11.5px;color:var(--fg-55);text-align:right">${r.pushes} · ${r.merged} · ${r.reviews === null ? "—" : r.reviews}</span>
+        <span style="font-family:var(--label);font-size:12px;color:var(--fg-55);text-align:right">${r.pushes} · ${r.merged} · ${r.reviews === null ? "—" : r.reviews}</span>
       </div>`;
     }).join("");
   });
@@ -1085,7 +1085,7 @@ function planningTab(p: RepoProps): string {
     return l.rows.map((r, i) => {
       const bug = r.name.toLowerCase() === "bug";
       return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:12px;align-items:center;padding:9px 0;${TOP}">
-        <span style="font-family:var(--label);font-size:11.5px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
+        <span style="font-family:var(--label);font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
         <span style="display:block;height:6px;border-radius:999px;background:var(--hover);overflow:hidden"><span class="repo-fill" style="--i:${i};display:block;height:100%;border-radius:999px;background:${bug ? "var(--red)" : "var(--border-strong)"};width:${Math.round((r.count / max) * 100)}%"></span></span>
         <span style="font-family:var(--label);font-size:12px;font-weight:600;text-align:right;color:${bug ? "var(--red)" : "var(--fg)"}">${r.count}</span>
       </div>`;
@@ -1099,17 +1099,17 @@ function planningTab(p: RepoProps): string {
   // days", not "nothing has ever scanned this".
   const todos = sec(p, (d) => d.todos, { nc: "No TODO / FIXME count reported yet. It appears once the repo's CI posts a canopy/todo commit status on a push to the default environment branch; it is read from a status webhook event, the 6-hourly GitHub reconcile, or Poll now.", empty: "No count reported in the last 90 days." }, (t) =>
     `<div style="display:flex;align-items:baseline;gap:12px;margin-top:10px">
-      <span data-count="${t.count}" style="font-family:var(--label);font-size:31px;font-weight:600;letter-spacing:-0.02em">${t.count}</span>
-      ${t.delta === null ? "" : `<span style="font-family:var(--label);font-size:11.5px;font-weight:600;color:${t.delta <= 0 ? "var(--green)" : "var(--amber)"}">${t.delta < 0 ? "−" : "+"}${Math.abs(t.delta)}</span>
+      <span data-count="${t.count}" style="font-family:var(--label);font-size:32px;font-weight:600;letter-spacing:-0.02em">${t.count}</span>
+      ${t.delta === null ? "" : `<span style="font-family:var(--label);font-size:12px;font-weight:600;color:${t.delta <= 0 ? "var(--green)" : "var(--amber)"}">${t.delta < 0 ? "−" : "+"}${Math.abs(t.delta)}</span>
       <span style="font-size:11px;color:var(--fg-40)">since ${esc(t.since)}</span>`}
     </div>
     ${spark(t.trend, "var(--fg-55)", 52, 12)}
-    <div style="font-size:11.5px;color:var(--fg-40);margin-top:8px">counted by CI on each push to the default environment branch</div>`);
+    <div style="font-size:12px;color:var(--fg-40);margin-top:8px">counted by CI on each push to the default environment branch</div>`);
 
   return `<div ${rise(0, `padding:20px 22px`)}>${sprintLive ? sprint : `<div style="${LABEL}">Current sprint</div>${sprint}`}</div>
     <div ${rise(1, `display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));${TOP};flex:1`)}>
       <div style="padding:16px 20px;min-width:0">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="${LABEL}">Contributors this week</span><span title="pushes · merged PRs · reviews" style="font-family:var(--label);font-size:10px;color:var(--fg-40);letter-spacing:.04em">P · M · R</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="${LABEL}">Contributors this week</span><span title="pushes · merged PRs · reviews" style="font-family:var(--label);font-size:11px;color:var(--fg-40);letter-spacing:.04em">P · M · R</span></div>
         ${contributors}
       </div>
       <div style="padding:16px 20px;${LEFT};min-width:0">
@@ -1245,13 +1245,13 @@ export function repoView(props: RepoProps): string {
       ? `<span id="repo-sample-variant-l" style="font-size:12px;color:var(--fg-40)">Variant</span><span style="min-width:170px">${dropdown(sampleVariantDropdown(p.scenario), dd)}</span>` : ""}</span>`
     : "";
   const banner = p.sample
-    ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap;margin-bottom:16px;font-size:12.5px;color:var(--fg-55)">${info}
+    ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:var(--fg-55)">${info}
         <span><strong style="font-weight:600;color:var(--fg)">Sample data</strong> — every section shown with placeholder values, not this repo's.</span>
         ${sampleSwitch}
-        <button data-act="repoSampleOff" class="repo-textbtn" style="margin-left:auto;font-size:12.5px;font-weight:500;color:var(--accent);padding:0;white-space:nowrap">Back to live data</button>
+        <button data-act="repoSampleOff" class="repo-textbtn" style="margin-left:auto;font-size:13px;font-weight:500;color:var(--accent);padding:0;white-space:nowrap">Back to live data</button>
       </div>`
     : p.repo.data?.degraded
-      ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:9px;margin-bottom:16px;font-size:12.5px;color:var(--fg-55)">${info}Some reads failed, so this view may be incomplete.</div>`
+      ? `<div class="cnpy-rise" style="display:flex;align-items:center;gap:9px;margin-bottom:16px;font-size:13px;color:var(--fg-55)">${info}Some reads failed, so this view may be incomplete.</div>`
       : "";
   const nc = uncaptured(p);
   // The footer is also where "Preview with sample data" lives, so it shows whenever ANY section of the tab
@@ -1272,7 +1272,7 @@ export function repoView(props: RepoProps): string {
     // real headings and their content drawn empty (`sec` in the `blank` phase). The full picture is
     // one click away: Preview with sample data. An admin is also offered the way to connect one.
     const sampleBtn = `<button type="button" data-act="repoSampleOn" class="cnpy-empty-act">Preview with sample data</button>`;
-    const connectBtn = `<button type="button" data-act="orgGo" data-arg="repos" class="cnpy-accentbtn" style="height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:12.5px;font-weight:600;white-space:nowrap">Open Org settings &rsaquo; Repositories</button>`;
+    const connectBtn = `<button type="button" data-act="orgGo" data-arg="repos" class="cnpy-accentbtn" style="height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:13px;font-weight:600;white-space:nowrap">Open Org settings &rsaquo; Repositories</button>`;
     return `<div class="repo-frame" style="${FRAME}" data-screen-label="${SCREEN_LABEL[p.tab]}" data-repo-empty>
       ${repoTabBar(p.tab, summary)}
       <div${tabPanelAttrs("repo-tab", p.tab)} style="padding-top:20px">

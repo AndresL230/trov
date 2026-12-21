@@ -140,7 +140,7 @@ export function attentionLine(a: FactsAttention, f: RepoFacts, now: number): Att
 
 function actionHtml(a: AttentionAction, sample: boolean): string {
   const btn = "cnpy-outlinebtn repo-att-act";
-  const style = "height:30px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:500;border:1px solid var(--border-strong);color:var(--fg-70);background:var(--surface);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;text-decoration:none";
+  const style = "height:30px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;border:1px solid var(--border-strong);color:var(--fg-70);background:var(--surface);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;text-decoration:none";
   if (a.act) return `<button type="button" data-act="${attr(a.act)}" data-arg="${attr(a.arg ?? "")}" class="${btn}" style="${style}">${esc(a.label)}</button>`;
   if (a.href && !sample) return `<a href="${attr(a.href)}" target="_blank" rel="noopener" class="${btn}" style="${style}">${esc(a.label)} <span aria-hidden="true">↗</span></a>`;
   return `<button type="button" data-act="setRepoTab" data-arg="${attr(a.tab ?? "ci")}" class="${btn}" style="${style}">${esc(a.label)}</button>`;
@@ -154,7 +154,7 @@ function attentionRows(f: RepoFacts, x: OverviewCtx): string {
     return `<div class="repo-att-row" data-att-kind="${attr(a.kind)}" style="${i ? "border-top:1px solid var(--border);" : ""}">
       <div style="display:flex;align-items:flex-start;gap:12px;flex:1 1 300px;min-width:0">
         <span style="flex:none;display:flex;width:12px;justify-content:center;padding-top:5px">${markShape(k.shape, k.tone, 10)}</span>
-        <span data-att-text style="flex:1;min-width:0;font-size:13.5px;line-height:1.5;color:var(--fg);text-wrap:pretty">${esc(l.text)}</span>
+        <span data-att-text style="flex:1;min-width:0;font-size:14px;line-height:1.5;color:var(--fg);text-wrap:pretty">${esc(l.text)}</span>
       </div>
       ${actionHtml(l.action, x.sample)}
     </div>`;
@@ -180,7 +180,7 @@ export function attentionDialog(f: RepoFacts, x: OverviewCtx): string {
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
           <div style="min-width:0">
             <div id="repo-attention-t" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);line-height:1.35">Needs attention</div>
-            <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:4px">${n === 1 ? "One thing" : `${n} things`} to look at, worst first.</div>
+            <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:4px">${n === 1 ? "One thing" : `${n} things`} to look at, worst first.</div>
           </div>
           <button type="button" data-act="repoAttention" class="cnpy-iconbtn" aria-label="Close" style="width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--fg-55);flex:none">${close}</button>
         </div>

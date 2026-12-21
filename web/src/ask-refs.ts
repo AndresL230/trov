@@ -60,7 +60,7 @@ export function refStatusIcon(s: RefStatus, size = 12): string {
   return GLYPHS.includes(s.mark) ? glyph(s.mark as Glyph, tone, size) : markShape(s.mark as MarkShape, tone, Math.round(size * 0.72));
 }
 /** The status as a mark: its icon and its sentence-case word, the tip on `data-mtip` (marks.ts's idiom). */
-export function refStatusMark(s: RefStatus, size = 12.5): string {
+export function refStatusMark(s: RefStatus, size = 13): string {
   const icon = refStatusIcon(s, Math.round(size + 1.5));
   return `<span data-mtip="${attr(s.tip)}" style="display:inline-flex;align-items:center;gap:${size < 12 ? 5 : 6}px;font-size:${size}px;color:var(--fg-70);white-space:nowrap">${icon}${esc(s.word)}</span>`;
 }
@@ -149,7 +149,7 @@ export function refChip(ref: string, look: RefLook, o: RefChipOpts = {}): string
 }
 
 /** `[[ticket:14|status]]`: the item's live status mark and word; "—" when it has none or is not linked. */
-export function statusCell(ref: string, look: RefLook, size = 12.5): string {
+export function statusCell(ref: string, look: RefLook, size = 13): string {
   const v = viewOf(look, ref);
   return v?.status ? refStatusMark(v.status, size) : `<span style="color:var(--fg-40)">—</span>`;
 }
@@ -193,9 +193,9 @@ export function repoVerdicts(f: AskRepoFacts | null): { env: AskRepoFacts["envs"
   return f ? [...f.envs].sort((a, b) => a.position - b.position).map((env) => ({ env, verdict: envVerdict(f, env.key) })) : [];
 }
 /** A verdict as its mark (the Overview's tone, shape, word and tip). */
-export const verdictMark = (v: Pick<EnvVerdict, "word" | "tone" | "shape" | "tip">, size = 12.5): string => stateMark(v.word, v.tone, v.shape, size, v.tip);
+export const verdictMark = (v: Pick<EnvVerdict, "word" | "tone" | "shape" | "tip">, size = 13): string => stateMark(v.word, v.tone, v.shape, size, v.tip);
 /** A repository's headline mark: its head environment's verdict, or Unknown when there are no facts. */
-export function repoMark(f: AskRepoFacts | null, size = 12.5): string {
+export function repoMark(f: AskRepoFacts | null, size = 13): string {
   const head = f ? repoHeadEnv(f) : null;
   return verdictMark(f && head ? envVerdict(f, head.key) : VERDICT.unknown, size);
 }
@@ -204,7 +204,7 @@ export function repoMark(f: AskRepoFacts | null, size = 12.5): string {
  *  "passing" / "running", the PR summary's vocabulary), the line itself in the tooltip; "Unknown" when no checks were
  *  captured on the branch head (never guessed). A diagram's repo node is CI (the owner, QA-5): the design's "CI on
  *  main" node shows the checks, not the deploy verdict. */
-export function repoCiMark(f: AskRepoFacts | null, size = 12.5): string {
+export function repoCiMark(f: AskRepoFacts | null, size = 13): string {
   const head = f ? repoHeadEnv(f) : null;
   const c = f && head ? f.ci.find((x) => x.env === head.key) : undefined;
   const line = ciLine(c);
@@ -223,7 +223,7 @@ export const checksOf = (x: Pick<RefView, "extra">): PrCheck[] => (Array.isArray
   .filter((c) => typeof c.name === "string").map((c) => ({ name: String(c.name), state: String(c.state ?? "") })) : []);
 export const CHECK_PASS: ReadonlySet<string> = new Set(["success", "neutral", "skipped"]);
 export const CHECK_FAIL: ReadonlySet<string> = new Set(["failure", "timed_out", "cancelled", "action_required", "startup_failure"]);
-export function checkSummaryMark(checks: PrCheck[], size = 11.5): string {
+export function checkSummaryMark(checks: PrCheck[], size = 12): string {
   if (!checks.length) return "";
   if (checks.some((c) => CHECK_FAIL.has(c.state))) return stateMark("Checks failing", "var(--red)", "diamond", size, "At least one check failed on its newest commit.");
   if (checks.every((c) => CHECK_PASS.has(c.state))) return stateMark("Checks passing", "var(--green)", "dot", size, "Every check passed on its newest commit.");
@@ -246,18 +246,18 @@ export function hoverCard(v: RefView, look: RefLook, at: HoverAt): string {
     const working = Array.isArray(e.workingOn) ? (e.workingOn as unknown[]).filter((x): x is string => typeof x === "string") : [];
     const now = working.map((r) => { const w = viewOf(look, r); return w ? refShort(w) : refFallbackText(r); });
     body = `<div class="ask-hc-person">${refAvatar(look, handle, 36)}<div style="min-width:0"><div class="ask-hc-title">${esc(v.title)}</div><div style="font-size:12px;font-weight:500;color:var(--p-${personOf(look, handle)?.color ?? "slate"})">@${esc(handle)}</div></div></div>
-      ${str(e.role) ? `<div style="margin-top:10px;font-size:12.5px;color:var(--fg-70)">${esc(str(e.role)!)}</div>` : ""}
-      ${now.length ? `<div style="margin-top:4px;font-size:12.5px;color:var(--fg-55)">Working on ${esc(now.length > 1 ? `${now.slice(0, -1).join(", ")} and ${now[now.length - 1]}` : now[0])}</div>` : ""}`;
+      ${str(e.role) ? `<div style="margin-top:10px;font-size:13px;color:var(--fg-70)">${esc(str(e.role)!)}</div>` : ""}
+      ${now.length ? `<div style="margin-top:4px;font-size:13px;color:var(--fg-55)">Working on ${esc(now.length > 1 ? `${now.slice(0, -1).join(", ")} and ${now[now.length - 1]}` : now[0])}</div>` : ""}`;
   } else {
     const eyebrow = `${refTypeWord(v)}${v.num != null && (v.type === "ticket" || v.type === "pr" || v.type === "handoff") ? ` #${v.num}` : ""}`;
     body = `<div class="ask-hc-eyebrow">${askIcon(REF_ICON[v.type], 13, "var(--fg-40)")}${esc(eyebrow)}</div>
       <div class="ask-hc-title" style="margin-top:5px">${esc(v.title)}</div>
-      ${v.status ? `<div style="margin-top:8px">${refStatusMark(v.status, 12.5)}</div>` : ""}`;
+      ${v.status ? `<div style="margin-top:8px">${refStatusMark(v.status, 13)}</div>` : ""}`;
     if (v.type === "ticket") {
       const asg = Array.isArray(e.assignees) ? (e.assignees as unknown[]).filter((x): x is string => typeof x === "string") : [];
       const pr = str(e.priority);
       body += `<div class="ask-hc-row">${pr ? `<span style="display:inline-flex;align-items:center;gap:5px">${pr === "high" || pr === "normal" || pr === "low" ? priorityIcon(pr, 13, false) : ""}${esc(pr[0].toUpperCase() + pr.slice(1))}</span>` : ""}<span style="display:inline-flex;gap:2px">${asg.map((h) => refAvatar(look, h, 18)).join("")}</span><span style="color:var(--fg-55)">${esc(str(e.sprint) ? `Sprint ${str(e.sprint)}` : "Backlog")}</span></div>
-        ${v.updated ? `<div style="margin-top:8px;font-size:11.5px;color:var(--fg-40)">Updated ${esc(relTime(v.updated))}</div>` : ""}`;
+        ${v.updated ? `<div style="margin-top:8px;font-size:12px;color:var(--fg-40)">Updated ${esc(relTime(v.updated))}</div>` : ""}`;
     } else if (v.type === "pr") {
       const author = str(e.author);
       const checks = Array.isArray(e.checks) ? (e.checks as { name?: unknown; state?: unknown }[]) : [];

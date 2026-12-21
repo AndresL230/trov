@@ -138,7 +138,7 @@ const runIcon = (run: Pick<SyncRunView, "status">, size = 15): string =>
 // ── the header control ───────────────────────────────────────────────────────
 
 export const SYNC_PANEL_ID = "sync-panel";
-const BTN = "display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:500;white-space:nowrap";
+const BTN = "display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap";
 
 /** The button in the header (the panel's trigger), in the state the sync is in. "" when there is
  *  nothing to show (`syncShown`). */
@@ -164,7 +164,7 @@ export function syncControl(p: SyncProps): string {
     // A member: when it last ran, opening the same panel read-only. (`syncShown` already said there was a run.)
     return `<button ${wire} title="${attr(lastLong)}" class="cnpy-mutelink sync-btn sync-btn--quiet" style="${BTN};color:var(--fg-55)">${last && (last.status === "ok" || last.status === "partial") ? I_SYNC(14) : I_WARN(14)}<span>${esc(syncLastLabel(last, p.now, "short"))}</span></button>`;
   }
-  const sub = last ? `<span class="sync-sub" style="font-size:11.5px;color:var(--fg-40);white-space:nowrap">${esc(syncLastLabel(last, p.now, "short"))}</span>` : "";
+  const sub = last ? `<span class="sync-sub" style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(syncLastLabel(last, p.now, "short"))}</span>` : "";
   return `${sub}<button ${wire} title="${attr(lastLong || "See what a sync does, and start one")}" class="cnpy-outlinebtn sync-btn" style="${outline}">${I_SYNC()}<span>Sync GitHub</span></button>`;
 }
 
@@ -176,7 +176,7 @@ export function syncSlot(p: SyncProps): string {
 
 // ── the panel ────────────────────────────────────────────────────────────────
 
-const T = "font-size:12.5px;line-height:1.55";
+const T = "font-size:13px;line-height:1.55";
 const P_MAIN = `${T};color:var(--fg);margin:0`;
 const P_QUIET = `${T};color:var(--fg-70);margin:0`;
 const P_FAINT = "font-size:12px;line-height:1.5;color:var(--fg-40);margin:0";

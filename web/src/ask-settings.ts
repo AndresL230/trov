@@ -64,13 +64,13 @@ export const TROV_WHERE: readonly { tab: "integrations" | "repos" | "hosting" | 
   { tab: "environments", label: "Environments" },
 ];
 /** "Org settings › <tab>" as an in-app link (the house `orgGo` act; render.ts routes it). */
-const orgLink = (tab: string, label: string, fs = 12.5): string =>
+const orgLink = (tab: string, label: string, fs = 13): string =>
   `<button type="button" data-act="orgGo" data-arg="${tab}" class="cnpy-mutelink" style="padding:0;font-size:${fs}px;font-weight:500;color:var(--fg-70);text-decoration:underline;text-underline-offset:2px">${label}</button>`;
 /** The one-mode line: the design's "On Free, every question uses Smart.", for the plan on screen. */
 export const oneModeLine = (plan: string | null | undefined): string =>
   `On ${plan && plan in PLANS ? PLANS[plan as PlanId].name : "Free"}, every question uses Smart.`;
 
-const LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40)";
+const LABEL = "font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40)";
 const NOTE = "font-size:13px;line-height:1.55;color:var(--fg-55)";
 
 /** The text in the box: the draft, else what is saved. */
@@ -99,10 +99,10 @@ function instructionsTile(ui: TrovPrefsUi): string {
   const n = text.length;
   const tone = counterTone(n);
   const off = ui.state.data && !ui.state.data.enabled
-    ? `<div data-trov-off style="display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--fg-70)"><span style="flex:none;margin-top:4px">${markShape(STATE_KIND.off.shape, STATE_KIND.off.tone, 9)}</span><span>${esc(TROV_OFF.replace(/Org settings › AI\.$/, ""))}${orgLink("ai", "Org settings &rsaquo; AI")}.</span></div>`
+    ? `<div data-trov-off style="display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--fg-70)"><span style="flex:none;margin-top:4px">${markShape(STATE_KIND.off.shape, STATE_KIND.off.tone, 9)}</span><span>${esc(TROV_OFF.replace(/Org settings › AI\.$/, ""))}${orgLink("ai", "Org settings &rsaquo; AI")}.</span></div>`
     : "";
   const field = failed
-    ? `<div data-trov-error style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0 4px;font-size:13px;color:var(--fg-70)">${kindMark("Couldn't load your Trov settings.", "bad", 13)}<button type="button" data-act="trovSetRetry" class="cnpy-ghostbtn" style="padding:4px 12px;border-radius:7px;border:1px solid var(--border-strong);font-size:12.5px;color:var(--fg-70)">Try again</button></div>`
+    ? `<div data-trov-error style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0 4px;font-size:13px;color:var(--fg-70)">${kindMark("Couldn't load your Trov settings.", "bad", 13)}<button type="button" data-act="trovSetRetry" class="cnpy-ghostbtn" style="padding:4px 12px;border-radius:7px;border:1px solid var(--border-strong);font-size:13px;color:var(--fg-70)">Try again</button></div>`
     : ready
     ? `<textarea id="trov-instr" data-field="trovInstr" data-act="trovSetInstr" maxlength="${ASK_INSTRUCTIONS_MAX}" rows="6" aria-describedby="trov-instr-count"${tone === "over" ? ' aria-invalid="true"' : ""} placeholder="For example: lead with what is blocked, and keep it short." style="display:block;width:100%;min-height:140px;resize:vertical;padding:11px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font:inherit;font-size:14px;line-height:1.6;outline:none">${esc(text)}</textarea>
       <div style="display:flex;align-items:flex-start;gap:12px;margin-top:8px">
@@ -133,7 +133,7 @@ function modeTile(ui: TrovPrefsUi): string {
     const hint = modes.find((m) => m.id === picked)?.hint ?? "";
     body = `<p style="margin:14px 0 12px;${NOTE}">New threads start in this mode. You can switch per question in the composer.</p>
       ${segmented({ id: "trov-defmode", ariaLabel: "Default mode", value: picked ?? "", act: "trovSetMode", size: "md", fill: true, inertOn: true, options: modes.map((m) => ({ value: m.id, label: m.label })) })}
-      <div data-trov-hint style="margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--fg-70)">${esc(hint)}</div>`;
+      <div data-trov-hint style="margin-top:10px;font-size:13px;line-height:1.5;color:var(--fg-70)">${esc(hint)}</div>`;
   } else {
     // One mode (Free, Personal): nothing to pick — the plan's line says what every question uses.
     body = `<p data-trov-onemode style="margin:14px 0 0;${NOTE}">${esc(oneModeLine(plan))}</p>`;
@@ -158,14 +158,14 @@ function seeTile(ui: TrovPrefsUi): string {
   return `<section class="cnpy-tile cnpy-surface cnpy-set-trov-see">
     <div style="${LABEL}">What Trov can see</div>
     <div class="cnpy-trov-see">
-      <div><h3 style="margin:0 0 8px;font-size:13.5px;font-weight:600">It reads</h3><ul style="${list}">${TROV_SEES.map((t) => row(yes, t)).join("")}</ul>
-        <p data-trov-where style="margin:8px 0 0 18px;font-size:12.5px;line-height:1.55;color:var(--fg-55)">GitHub, hosts and environments are connected in Org settings &rsaquo; ${TROV_WHERE.map((w, i) => `${i === TROV_WHERE.length - 1 ? " and " : i ? ", " : ""}${orgLink(w.tab, w.label)}`).join("")}.</p></div>
-      <div><h3 style="margin:0 0 8px;font-size:13.5px;font-weight:600">It does not</h3><ul style="${list}">${TROV_DOES_NOT.map((t) => row(no, t)).join("")}</ul></div>
+      <div><h3 style="margin:0 0 8px;font-size:14px;font-weight:600">It reads</h3><ul style="${list}">${TROV_SEES.map((t) => row(yes, t)).join("")}</ul>
+        <p data-trov-where style="margin:8px 0 0 18px;font-size:13px;line-height:1.55;color:var(--fg-55)">GitHub, hosts and environments are connected in Org settings &rsaquo; ${TROV_WHERE.map((w, i) => `${i === TROV_WHERE.length - 1 ? " and " : i ? ", " : ""}${orgLink(w.tab, w.label)}`).join("")}.</p></div>
+      <div><h3 style="margin:0 0 8px;font-size:14px;font-weight:600">It does not</h3><ul style="${list}">${TROV_DOES_NOT.map((t) => row(no, t)).join("")}</ul></div>
     </div>
     <div class="cnpy-trov-foot">
-      <span style="flex:1 1 280px;min-width:0;font-size:12.5px;line-height:1.5;color:var(--fg-55)">${esc(TROV_GATE)}</span>
-      <span data-trov-err class="cnpy-trov-err" role="status" style="font-size:12.5px;color:var(--red)"${ui.error ? "" : " hidden"}>${esc(ui.error ?? "")}</span>
-      <button type="button" data-act="trovSetSave" class="cnpy-accentbtn cnpy-trov-save"${canSave ? "" : ' disabled aria-disabled="true"'} style="flex:none;padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">${label}</button>
+      <span style="flex:1 1 280px;min-width:0;font-size:13px;line-height:1.5;color:var(--fg-55)">${esc(TROV_GATE)}</span>
+      <span data-trov-err class="cnpy-trov-err" role="status" style="font-size:13px;color:var(--red)"${ui.error ? "" : " hidden"}>${esc(ui.error ?? "")}</span>
+      <button type="button" data-act="trovSetSave" class="cnpy-accentbtn cnpy-trov-save"${canSave ? "" : ' disabled aria-disabled="true"'} style="flex:none;padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">${label}</button>
     </div>
   </section>`;
 }

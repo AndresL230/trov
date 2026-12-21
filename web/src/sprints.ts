@@ -77,7 +77,7 @@ function leadBlock(lead: string | null, persons: PersonSummary[]): string {
 const NEXT_UP = stateMark("Next up", "var(--accent)", "ring", 12, "The next sprint to come due.");
 const OVERDUE = glyphMark("warn", "var(--red)", "Overdue", 12, "Past its due date with tickets still open.");
 /** A sprint's urgency is drawn as the tickets' priority bars; its tooltip says which it is. */
-const urgencyMark = (u: SprintView["urgency"], size = 12.5): string => priorityMark(u, size, `${PRIORITY_LABEL[u]} urgency`);
+const urgencyMark = (u: SprintView["urgency"], size = 13): string => priorityMark(u, size, `${PRIORITY_LABEL[u]} urgency`);
 
 // ── the Roadmap Timeline card ────────────────────────────────────────────────
 
@@ -168,8 +168,8 @@ export function sprintCard(sp: SprintView, persons: PersonSummary[], opts: Sprin
 
   const readyRow = ready
     ? `<div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-        <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--accent);flex:1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"></path></svg><span style="color:var(--fg-70)">Every ticket and issue in this sprint is closed — <strong style="color:var(--fg);font-weight:600">ready to complete</strong>.</span></div>
-        <button data-act="confirmSprint" data-arg="${sp.id}" class="cnpy-accentbtn" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600">Confirm done</button>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--accent);flex:1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"></path></svg><span style="color:var(--fg-70)">Every ticket and issue in this sprint is closed — <strong style="color:var(--fg);font-weight:600">ready to complete</strong>.</span></div>
+        <button data-act="confirmSprint" data-arg="${sp.id}" class="cnpy-accentbtn" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600">Confirm done</button>
       </div>`
     : "";
 
@@ -177,7 +177,7 @@ export function sprintCard(sp: SprintView, persons: PersonSummary[], opts: Sprin
   const rise = rmRising(opts.riseT);
   return `<div${surface(`padding:14px 16px;margin-bottom:8px${rise ? `;animation-delay:-${Math.round(opts.riseT!)}ms` : ""}`, rise ? { cls: "cnpy-flash" } : {})}>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-      <span style="font-size:14.5px;font-weight:600;letter-spacing:-0.01em">${esc(sp.label)}</span>
+      <span style="font-size:14px;font-weight:600;letter-spacing:-0.01em">${esc(sp.label)}</span>
       ${nextUp ? NEXT_UP : ""}
       ${overdue ? OVERDUE : ""}
       <span style="flex:1"></span>
@@ -185,7 +185,7 @@ export function sprintCard(sp: SprintView, persons: PersonSummary[], opts: Sprin
       ${leadBlock(sp.lead, persons)}
     </div>
     ${sp.summary ? `<p style="font-size:13px;line-height:1.65;color:var(--fg-70);margin:0 0 8px">${esc(sp.summary)}</p>` : ""}
-    <span style="font-size:11.5px;color:var(--fg-40);font-family:var(--label)">${esc(dateNote)}</span>${done ? "" : forecastLine(sp.forecast)}
+    <span style="font-size:12px;color:var(--fg-40);font-family:var(--label)">${esc(dateNote)}</span>${done ? "" : forecastLine(sp.forecast)}
     ${bar}${done ? "" : sprintNoteBlock(sp, sp.note, opts.ai ?? null)}
     <div style="display:flex;align-items:center;gap:10px;margin-top:11px;padding-top:10px;border-top:1px solid var(--border)">
       ${avatarStack(sp.members, persons, 20, true)}
@@ -215,7 +215,7 @@ export interface NewSprintState {
   busy?: boolean;
 }
 
-const NS_LABEL = "display:block;font-size:12.5px;font-weight:500;margin-bottom:7px";
+const NS_LABEL = "display:block;font-size:13px;font-weight:500;margin-bottom:7px";
 const NS_INPUT =
   "width:100%;height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:transparent;color:var(--fg);font-size:13px;outline:none";
 /** A native date field on the same box. `cnpy-date` (trov.css) sets `color-scheme`
@@ -223,7 +223,7 @@ const NS_INPUT =
 const nsDateInput = (arg: "start" | "due", value: string, label: string, invalid: boolean): string =>
   `<input type="date" class="cnpy-date" data-act="nsField" data-arg="${arg}" data-field="ns-${arg}" value="${attr(value)}" aria-label="${attr(label)}"${invalid ? ` aria-invalid="true" aria-describedby="ns-date-error"` : ""} style="${NS_INPUT};font-family:inherit;${invalid ? "border-color:var(--red);" : ""}" />`;
 const chipStyle = (on: boolean) =>
-  `padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
+  `padding:5px 12px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}`;
 /** The chip hover hook (trov.css), exactly as the ticket form uses it: the
  *  picked chip is painted inline and carries `is-on`, so the hover rule only firms
  *  up the ones that are NOT the current choice. (Urgency is the shared `segmented()`.) */
@@ -253,7 +253,7 @@ export function newSprintPanel(s: NewSprintState, persons: PersonSummary[]): str
   });
 
   const leadChips = persons.map((p) =>
-    `<button data-act="nsLead" data-arg="${attr(p.handle)}" class="${chipClass(s.lead === p.handle)}" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${s.lead === p.handle ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}">${personChip(p, 20, p.handle)}${esc(p.name || p.handle)}</button>`).join("");
+    `<button data-act="nsLead" data-arg="${attr(p.handle)}" class="${chipClass(s.lead === p.handle)}" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${s.lead === p.handle ? "var(--accent);color:var(--accent);background:var(--accent-soft)" : "var(--border);color:var(--fg-55);background:transparent"}">${personChip(p, 20, p.handle)}${esc(p.name || p.handle)}</button>`).join("");
 
   const domChips = SPRINT_DOMAINS.map((d) =>
     `<button data-act="nsDom" data-arg="${d}" class="${chipClass(s.domain === d)}" style="${chipStyle(s.domain === d)};font-family:var(--label)">${d}</button>`).join("");
@@ -290,25 +290,25 @@ export function newSprintPanel(s: NewSprintState, persons: PersonSummary[]): str
     <div style="display:flex;gap:6px;flex-wrap:wrap">${leadChips}</div>
     <label style="${NS_LABEL};margin:15px 0 7px">Codebase domain</label>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${domChips}</div>
-    <div style="font-size:11.5px;color:var(--fg-40);margin-top:12px">Sprints are the roadmap — a new sprint appears on the Roadmap timeline automatically.</div>
+    <div style="font-size:12px;color:var(--fg-40);margin-top:12px">Sprints are the roadmap — a new sprint appears on the Roadmap timeline automatically.</div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
-      <button data-act="nsToggle" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70)">Cancel</button>
-      <button data-act="nsCreate"${s.busy ? ' disabled aria-busy="true"' : ""} style="border-radius:8px;padding:7px 15px;font-size:12.5px;font-weight:600;${createStyle}">${s.busy ? "Creating…" : "Create sprint"}</button>
+      <button data-act="nsToggle" class="cnpy-outlinebtn" style="padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Cancel</button>
+      <button data-act="nsCreate"${s.busy ? ' disabled aria-busy="true"' : ""} style="border-radius:8px;padding:7px 15px;font-size:13px;font-weight:600;${createStyle}">${s.busy ? "Creating…" : "Create sprint"}</button>
     </div>
   </div>`;
 }
 
 /** The "New sprint" toggle button — the Timeline header affordance the panel opens from. */
 export function newSprintToggle(open: boolean): string {
-  return `<button data-act="nsToggle" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:500;border:1px solid ${open ? "var(--border-strong)" : "var(--border)"};color:${open ? "var(--fg)" : "var(--fg-70)"};white-space:nowrap;flex:none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>New sprint</button>`;
+  return `<button data-act="nsToggle" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:7px;font-size:13px;font-weight:500;border:1px solid ${open ? "var(--border-strong)" : "var(--border)"};color:${open ? "var(--fg)" : "var(--fg-70)"};white-space:nowrap;flex:none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>New sprint</button>`;
 }
 
 // ── the Sprint screen (design 490–571) ───────────────────────────────────────
 
 const PROP_ROW = "display:grid;grid-template-columns:74px 1fr;gap:10px;align-items:center;height:30px";
-const PROP_LABEL = "font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)";
+const PROP_LABEL = "font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--fg-40)";
 /** A property's value: plain text, no box. */
-const PROP_VALUE = "font-size:12.5px;color:var(--fg-70);white-space:nowrap";
+const PROP_VALUE = "font-size:13px;color:var(--fg-70);white-space:nowrap";
 const RAIL_EYEBROW =
   "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 
@@ -326,7 +326,7 @@ function resourceRow(lk: SprintResourceView): string {
     <span style="flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;color:var(--fg-70);background:color-mix(in srgb,var(--fg) 6%,transparent)">${RESOURCE_ICON[lk.kind] ?? RESOURCE_ICON.plain}</span>
     <span style="min-width:0;flex:1">
       <span style="display:block;font-size:12px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(lk.label)}</span>
-      <span style="display:block;font-family:var(--label);font-size:9.5px;font-weight:600;letter-spacing:.04em;color:var(--fg-40);margin-top:1px;white-space:nowrap">${esc(lk.meta)}</span>
+      <span style="display:block;font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--fg-40);margin-top:1px;white-space:nowrap">${esc(lk.meta)}</span>
     </span>
   </a>`;
 }
@@ -345,7 +345,7 @@ function sprintTicketCard(t: SprintTicketRow, persons: PersonSummary[]): string 
   const closed = t.status === "done" || t.status === "declined";
   const who = t.assignees.length > 0
     ? avatarStack(t.assignees, persons, 20, true)
-    : `<span style="font-size:11.5px;font-style:italic;color:var(--fg-40)">Unassigned</span>`;
+    : `<span style="font-size:12px;font-style:italic;color:var(--fg-40)">Unassigned</span>`;
   return `<div class="cnpy-tcard ${SURFACE} ${HITBOX}" style="display:flex;flex-direction:column;gap:10px;min-width:0;min-height:132px;text-align:left;padding:14px 15px 13px;${closed ? "opacity:.6;" : ""}">
     <div style="display:flex;align-items:center;gap:8px;width:100%;min-width:0">
       <span style="font-family:var(--label);font-size:11px;color:var(--fg-40);flex:none">#${t.id}</span>
@@ -353,13 +353,13 @@ function sprintTicketCard(t: SprintTicketRow, persons: PersonSummary[]): string 
       <span style="margin-left:auto;flex:none">${ticketStatusMark(t.status, 12)}</span>
     </div>
     <div style="width:100%;min-width:0">
-      <div style="font-size:13.5px;font-weight:600;line-height:1.4;letter-spacing:-0.005em;color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(t.title)}</div>
-      ${t.depth === 1 && t.parent_id !== null ? `<div style="font-size:11.5px;color:var(--fg-40);margin-top:4px">↳ sub-ticket of #${t.parent_id}</div>` : ""}
+      <div style="font-size:14px;font-weight:600;line-height:1.4;letter-spacing:-0.005em;color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(t.title)}</div>
+      ${t.depth === 1 && t.parent_id !== null ? `<div style="font-size:12px;color:var(--fg-40);margin-top:4px">↳ sub-ticket of #${t.parent_id}</div>` : ""}
     </div>
     <div style="display:flex;align-items:center;gap:8px;width:100%;margin-top:auto">
       ${who}
       <span style="margin-left:auto;flex:none">${priorityIcon(t.priority)}</span>
-      <span style="font-size:11.5px;color:var(--fg-40);font-family:var(--label);flex:none">${esc(age(t.created_at))}</span>
+      <span style="font-size:12px;color:var(--fg-40);font-family:var(--label);flex:none">${esc(age(t.created_at))}</span>
     </div>
     ${hitArea("openTicket", String(t.id), `#${t.id} ${t.title}`)}
   </div>`;
@@ -416,7 +416,7 @@ function deleteBlock(sp: SprintDetail, armed: boolean): string {
 /** The sprint page while its read is out: title, progress bar, the ticket grid and
  *  the rail, on the sprint page's own grid. */
 /** One ticket card of the sprint page as a shape — the loading skeleton's and the empty layout's. */
-const sprintTicketShape = (i: number): string => `<div${surface("padding:12px 13px")}>${skLines([skW(i), "44%"], 13.5, 1.45)}<div style="display:flex;align-items:center;gap:6px;margin-top:10px">${skBar(52, 8)}<span style="margin-left:auto;display:flex">${skBox(18, 18)}</span></div></div>`;
+const sprintTicketShape = (i: number): string => `<div${surface("padding:12px 13px")}>${skLines([skW(i), "44%"], 14, 1.45)}<div style="display:flex;align-items:center;gap:6px;margin-top:10px">${skBar(52, 8)}<span style="margin-left:auto;display:flex">${skBox(18, 18)}</span></div></div>`;
 /** A sprint with no tickets: what goes here, and where they come from. */
 export const SPRINT_TICKETS_EMPTY = "No tickets in this sprint yet. Move some in from the queue's sprint picker.";
 
@@ -425,9 +425,9 @@ export function sprintSkeleton(): string {
   const prop = (w: number) => `<div style="${PROP_ROW}">${skBar(44, 8)}${skBar(w, 10)}</div>`;
   return skeleton("sprint", "Loading the sprint&hellip;", `<div class="cnpy-sprint-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:28px">
       <div style="min-width:0">
-        ${skLine("46%", 22, 1.3)}
+        ${skLine("46%", 24, 1.3)}
         <div style="margin-top:9px">${skLine(120, 12, 1.5)}</div>
-        <div style="max-width:640px;margin-top:14px">${skLines(["100%", "92%", "60%"], 13.5, 1.65)}</div>
+        <div style="max-width:640px;margin-top:14px">${skLines(["100%", "92%", "60%"], 14, 1.65)}</div>
         <div style="display:flex;align-items:center;gap:12px;margin:16px 0 26px">${skBar("100%", 6, "flex:1")}${skBar(54, 8)}</div>
         <div style="padding-bottom:9px;border-bottom:1px solid var(--border-strong)">${skLine(160, 11, 1.5)}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px;margin-top:14px">${skList(6, card)}</div>
@@ -451,7 +451,7 @@ export function sprintScreen(p: SprintScreenProps): string {
   const activeChip = sp.active ? stateMark("Active", "var(--accent)", "dot", 12, "The sprint the team is working in now.") : "";
   const activeBtn = sp.status === "done"
     ? ""
-    : `<button data-act="sprintActive" data-arg="${sp.active ? "0" : "1"}" class="cnpy-outlinebtn" style="padding:4px 11px;border-radius:7px;border:1px solid var(--border-strong);font-size:11.5px;font-weight:500;color:var(--fg-70);flex:none">${sp.active ? "Mark inactive" : "Mark active"}</button>`;
+    : `<button data-act="sprintActive" data-arg="${sp.active ? "0" : "1"}" class="cnpy-outlinebtn" style="padding:4px 11px;border-radius:7px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);flex:none">${sp.active ? "Mark inactive" : "Mark active"}</button>`;
 
   const tickets = sp.tickets.length > 0
     ? `<div class="cnpy-stagger" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px;margin-top:14px">${sp.tickets.map((t) => sprintTicketCard(t, p.persons)).join("")}</div>`
@@ -473,20 +473,20 @@ export function sprintScreen(p: SprintScreenProps): string {
   return `<div style="${DETAIL_SHELL}">
     <div class="cnpy-sprint-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:28px">
       <div style="min-width:0">
-        <h2 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-0.02em">${esc(sp.label)}</h2>
+        <h2 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em">${esc(sp.label)}</h2>
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:9px;font-size:12px;color:var(--fg-55)">
           ${activeChip}
           ${activeBtn}
           ${sp.phase ? `<span style="color:var(--fg-40);white-space:nowrap">${esc(sp.phase)}</span>` : ""}
         </div>
         ${sp.description
-          ? `<div class="cnpy-md" style="font-size:13.5px;line-height:1.65;color:var(--fg-70);max-width:640px;margin-top:14px">${renderMarkdown(sp.description)}</div>`
+          ? `<div class="cnpy-md" style="font-size:14px;line-height:1.65;color:var(--fg-70);max-width:640px;margin-top:14px">${renderMarkdown(sp.description)}</div>`
           : sp.summary
-            ? `<div style="font-size:13.5px;line-height:1.65;color:var(--fg-70);max-width:640px;margin-top:14px">${esc(sp.summary)}</div>`
+            ? `<div style="font-size:14px;line-height:1.65;color:var(--fg-70);max-width:640px;margin-top:14px">${esc(sp.summary)}</div>`
             : ""}
         <div style="display:flex;align-items:center;gap:12px;margin:16px 0 26px">
           <div style="flex:1;height:6px;border-radius:999px;background:var(--border);overflow:hidden"><div style="height:100%;border-radius:999px;width:${sp.progress.pct}%;background:var(--accent)"></div></div>
-          <span style="font-size:11.5px;color:var(--fg-55);font-family:var(--label);white-space:nowrap;flex:none">${sp.progress.closed}/${sp.progress.total} done</span>
+          <span style="font-size:12px;color:var(--fg-55);font-family:var(--label);white-space:nowrap;flex:none">${sp.progress.closed}/${sp.progress.total} done</span>
         </div>
         ${sprintAi(sp, p.ai ?? null)}
         <div style="display:flex;align-items:baseline;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border-strong)">
@@ -502,8 +502,8 @@ export function sprintScreen(p: SprintScreenProps): string {
           ${prop("URGENCY", urgencyMark(sp.urgency))}
           ${prop("DOMAIN", `<span style="${PROP_VALUE}">${esc(sp.domain ?? "—")}</span>`)}
           ${prop("LEAD", sp.lead
-            ? `<div style="display:flex;min-width:0">${personLink(person(p.persons, sp.lead), sp.lead, 20, nameOf(p.persons, sp.lead), "min-width:0;font-size:12.5px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis")}</div>`
-            : `<span style="font-size:12.5px;color:var(--fg-40)">Unassigned</span>`)}
+            ? `<div style="display:flex;min-width:0">${personLink(person(p.persons, sp.lead), sp.lead, 20, nameOf(p.persons, sp.lead), "min-width:0;font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis")}</div>`
+            : `<span style="font-size:13px;color:var(--fg-40)">Unassigned</span>`)}
         </div>
         <div style="${RAIL_EYEBROW};margin:22px 0 8px">Assignees</div>
         ${members}
@@ -511,7 +511,7 @@ export function sprintScreen(p: SprintScreenProps): string {
         <div style="${RAIL_EYEBROW};margin:22px 0 8px">Resources</div>
         ${resources}
         <div style="display:flex;gap:7px">
-          <input data-act="sprintResourceDraft" data-field="sprint-resource" value="${attr(p.resourceDraft)}" placeholder="Add a URL…" style="flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:8px;background:transparent;color:var(--fg);font-size:11.5px;font-family:var(--label);outline:none" />
+          <input data-act="sprintResourceDraft" data-field="sprint-resource" value="${attr(p.resourceDraft)}" placeholder="Add a URL…" style="flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:8px;background:transparent;color:var(--fg);font-size:12px;font-family:var(--label);outline:none" />
           <button data-act="sprintResourceAdd" class="cnpy-outlinebtn" style="padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);flex:none">Add</button>
         </div>
         <div style="font-size:11px;color:var(--fg-40);margin-top:8px;line-height:1.5">Sprint-level links plus everything linked from its tickets.</div>

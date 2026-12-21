@@ -344,12 +344,12 @@ export function pricingView(dark: boolean, p: Pick<PricingProps, "plans" | "pric
       <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
         <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:9px;color:var(--fg);text-decoration:none">
           ${siteMark(20)}
-          <span style="font-size:16.5px;font-weight:650;letter-spacing:-0.01em">Trov</span>
+          <span style="font-size:16px;font-weight:650;letter-spacing:-0.01em">Trov</span>
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
           ${selfHostNavLink()}
           <button type="button" data-site-theme title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
-          <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
+          <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
         </div>
       </div>
     </nav>

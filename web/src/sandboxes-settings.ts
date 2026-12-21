@@ -26,9 +26,9 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 const isAdmin = (p: SandboxSettingsProps): boolean => p.role === "owner" || p.role === "admin";
 /** A card's own layout; its look (background, hairline, radius, shadow) is `surface()`'s. */
 const CARD = "padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0";
-const H3 = "margin:0;font-size:13.5px;font-weight:600;color:var(--fg)";
-const P = "margin:0;font-size:12.5px;line-height:1.55;color:var(--fg-55)";
-const SMALL = "margin:0;font-size:11.5px;line-height:1.5;color:var(--fg-40)";
+const H3 = "margin:0;font-size:14px;font-weight:600;color:var(--fg)";
+const P = "margin:0;font-size:13px;line-height:1.55;color:var(--fg-55)";
+const SMALL = "margin:0;font-size:12px;line-height:1.5;color:var(--fg-40)";
 
 /** The draft of a new profile, or of an existing one to edit. */
 export function draftOf(p: SandboxProfileView | null, repos: readonly string[]): ProfileDraft {
@@ -61,11 +61,11 @@ export function draftBody(d: ProfileDraft) {
 
 function lastBoot(p: SandboxProfileView, now: number): string {
   const b = p.boots[0];
-  if (!b) return kindMark("Not booted yet", "waiting", 12.5, "No sandbox has been created from this profile.");
+  if (!b) return kindMark("Not booted yet", "waiting", 13, "No sandbox has been created from this profile.");
   const when = whenOf(b.at, now);
-  if (b.boot_state === "failed") return kindMark(`Last boot failed · ${when}`, "bad", 12.5, "A step of the boot failed. Its output is on the sandbox in Monitor › Sandboxes.");
-  if (b.boot_state === "booting" || b.boot_state === "pending") return kindMark(`Booting · ${when}`, "waiting", 12.5, "Its boot is still running.");
-  return `<span style="font-size:12.5px;font-weight:500;color:var(--fg-70)">Last boot ${esc(when)}</span>`;
+  if (b.boot_state === "failed") return kindMark(`Last boot failed · ${when}`, "bad", 13, "A step of the boot failed. Its output is on the sandbox in Monitor › Sandboxes.");
+  if (b.boot_state === "booting" || b.boot_state === "pending") return kindMark(`Booting · ${when}`, "waiting", 13, "Its boot is still running.");
+  return `<span style="font-size:13px;font-weight:500;color:var(--fg-70)">Last boot ${esc(when)}</span>`;
 }
 
 function profileRow(p: SandboxProfileView, props: SandboxSettingsProps): string {
@@ -78,13 +78,13 @@ function profileRow(p: SandboxProfileView, props: SandboxSettingsProps): string 
   const by = props.person(p.boots[0]?.by ?? "")?.name ?? p.boots[0]?.by;
   return `<li style="display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding:14px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px">
     <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:5px">
-      <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px"><span style="font-size:14px;font-weight:600;letter-spacing:-0.005em">${esc(p.name)}</span><code style="font-family:var(--code);font-size:11.5px;color:var(--fg-40)">profile: "${esc(p.key)}"</code></div>
-      ${p.description ? `<span style="font-size:12.5px;line-height:1.5;color:var(--fg-55)">${esc(p.description)}</span>` : ""}
+      <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px"><span style="font-size:14px;font-weight:600;letter-spacing:-0.005em">${esc(p.name)}</span><code style="font-family:var(--code);font-size:12px;color:var(--fg-40)">profile: "${esc(p.key)}"</code></div>
+      ${p.description ? `<span style="font-size:13px;line-height:1.5;color:var(--fg-55)">${esc(p.description)}</span>` : ""}
       <span style="font-size:12px;color:var(--fg-40)">${facts}</span>
     </div>
     <div style="flex:0 1 240px;min-width:180px;display:flex;flex-direction:column;gap:4px">
       ${lastBoot(p, props.now)}
-      <span style="font-size:11.5px;color:var(--fg-40)">${p.boots.length ? `${esc(plural(p.boots.length, "recent boot"))}${by ? ` · last by ${esc(by)}` : ""}` : `Added ${esc(whenOf(p.created_at, props.now))}`}</span>
+      <span style="font-size:12px;color:var(--fg-40)">${p.boots.length ? `${esc(plural(p.boots.length, "recent boot"))}${by ? ` · last by ${esc(by)}` : ""}` : `Added ${esc(whenOf(p.created_at, props.now))}`}</span>
     </div>
     ${quietBtn(isAdmin(props) ? "Edit" : "View", "sbxProfileOpen", { arg: p.key, extra: "margin-left:auto", label: `${isAdmin(props) ? "Edit" : "View"} ${p.name}` })}
   </li>`;
@@ -119,7 +119,7 @@ function rulesCards(page: SandboxSettingsPage, props: SandboxSettingsProps): str
     </section>
     <section aria-labelledby="sbx-def-h"${surface(CARD)}>
       <h3 id="sbx-def-h" style="${H3}">Without a profile</h3>
-      <dl style="margin:0;display:grid;grid-template-columns:90px minmax(0,1fr);gap:9px 12px;font-size:12.5px;line-height:1.45">
+      <dl style="margin:0;display:grid;grid-template-columns:90px minmax(0,1fr);gap:9px 12px;font-size:13px;line-height:1.45">
         <dt style="color:var(--fg-40)">Machine</dt><dd style="margin:0;color:var(--fg-70)">The runner's default size</dd>
         <dt style="color:var(--fg-40)">Image</dt><dd style="margin:0;color:var(--fg-70)">Debian with Python and Node</dd>
         <dt style="color:var(--fg-40)">Auto-stop</dt><dd style="margin:0;color:var(--fg-70)">After 60 idle minutes</dd>
@@ -128,7 +128,7 @@ function rulesCards(page: SandboxSettingsPage, props: SandboxSettingsProps): str
       <p style="${SMALL}">The agent clones and sets it up itself. It can ask for more CPU, memory or disk.</p>
     </section>
     <section aria-labelledby="sbx-sec-h" style="border:1px dashed var(--border-strong);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;min-width:0">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><h3 id="sbx-sec-h" style="${H3};color:var(--fg-70)">Secrets</h3><span style="font-size:11.5px;color:var(--fg-40)">Coming next</span></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><h3 id="sbx-sec-h" style="${H3};color:var(--fg-70)">Secrets</h3><span style="font-size:12px;color:var(--fg-40)">Coming next</span></div>
       <p style="${P}">Keys a profile needs at boot, like a database URL or an API token. The runner will keep them and put them into the machine; Trov won't store them, and no agent will be able to read them back.</p>
     </section>
   </div>`;
@@ -139,7 +139,7 @@ export function sandboxSettingsTab(props: SandboxSettingsProps): string {
   if (ui.edit) return profileEditor(props, ui.edit);
   const page = ui.settings.data;
   if (!page) {
-    if (ui.settings.status === "error") return `<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-55);padding:10px 0">Couldn't load the sandbox settings. Check your connection, then ${quietBtn("Try again", "sbxSettingsReload")}</div>`;
+    if (ui.settings.status === "error") return `<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--fg-55);padding:10px 0">Couldn't load the sandbox settings. Check your connection, then ${quietBtn("Try again", "sbxSettingsReload")}</div>`;
     return loadingNote("sandbox profiles", { rows: 3, trail: 64 });
   }
   const admin = isAdmin(props);
@@ -166,13 +166,13 @@ export function sandboxSettingsTab(props: SandboxSettingsProps): string {
 
 const LABEL = (id: string, text: string) => `<label for="${attr(id)}" style="${O_LABEL}">${esc(text)}</label>`;
 const input = (o: { id: string; act: string; arg?: string; value: string; mono?: boolean; disabled: boolean; placeholder?: string; width?: string; numeric?: boolean; label?: string }) =>
-  `<input id="${attr(o.id)}" data-act="${attr(o.act)}"${o.arg !== undefined ? ` data-arg="${attr(o.arg)}"` : ""} data-field="${attr(o.id)}" value="${attr(o.value)}"${o.placeholder ? ` placeholder="${attr(o.placeholder)}"` : ""}${o.numeric ? ' inputmode="numeric"' : ""}${o.disabled ? " disabled" : ""}${o.label ? ` aria-label="${attr(o.label)}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" class="cnpy-input" style="${O_FIELD};${o.width ? `width:${o.width};` : ""}${o.mono ? "font-family:var(--code);font-size:12.5px;" : ""}" />`;
+  `<input id="${attr(o.id)}" data-act="${attr(o.act)}"${o.arg !== undefined ? ` data-arg="${attr(o.arg)}"` : ""} data-field="${attr(o.id)}" value="${attr(o.value)}"${o.placeholder ? ` placeholder="${attr(o.placeholder)}"` : ""}${o.numeric ? ' inputmode="numeric"' : ""}${o.disabled ? " disabled" : ""}${o.label ? ` aria-label="${attr(o.label)}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" class="cnpy-input" style="${O_FIELD};${o.width ? `width:${o.width};` : ""}${o.mono ? "font-family:var(--code);font-size:13px;" : ""}" />`;
 const X_ICON = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>`;
 const removeBtn = (act: string, arg: string, label: string, disabled: boolean) =>
   `<button type="button" data-act="${attr(act)}" data-arg="${attr(arg)}" aria-label="${attr(label)}"${disabled ? " disabled" : ""} class="cnpy-iconbtn" style="flex:none;width:32px;height:34px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">${X_ICON}</button>`;
 const section = (id: string, title: string, body: string, aside = "") =>
   `<section aria-labelledby="${attr(id)}">
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="${attr(id)}" style="${O_HEAD};margin:0">${esc(title)}</h2>${aside ? `<span style="font-size:11.5px;color:var(--fg-40)">${esc(aside)}</span>` : ""}</div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="${attr(id)}" style="${O_HEAD};margin:0">${esc(title)}</h2>${aside ? `<span style="font-size:12px;color:var(--fg-40)">${esc(aside)}</span>` : ""}</div>
     <div${surface(`${CARD};gap:16px`)}>${body}</div>
   </section>`;
 
@@ -281,17 +281,17 @@ function profileEditor(props: SandboxSettingsProps, d: ProfileDraft): string {
     </section>`;
   const boots = existing?.boots ?? [];
   const recent = existing ? `<section aria-labelledby="sbx-r-h">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="sbx-r-h" style="${O_HEAD};margin:0">Recent boots</h2><span style="font-size:11.5px;color:var(--fg-40)">from Trov's own record</span></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px"><h2 id="sbx-r-h" style="${O_HEAD};margin:0">Recent boots</h2><span style="font-size:12px;color:var(--fg-40)">from Trov's own record</span></div>
       ${boots.length ? `<ul${surface("list-style:none;margin:0;padding:0;overflow:hidden")}>${boots.map((b) => {
         const by = props.person(b.by)?.name ?? b.by;
         const mark = b.boot_state === "failed" ? kindMark("Failed", "bad", 12) : b.boot_state === "booting" || b.boot_state === "pending" ? kindMark("Booting", "waiting", 12) : b.boot_state === "ready" ? kindMark("Ready", "good", 12) : "";
-        return `<li style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);margin-bottom:-1px"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:12.5px;font-weight:500;color:var(--fg)">${esc(b.name)} <span style="font-weight:400;color:var(--fg-40)">· ${esc(by)}</span></span>${mark}</span><span style="flex:none;font-size:11.5px;color:var(--fg-40);white-space:nowrap">${esc(whenOf(b.at, props.now))}</span></li>`;
+        return `<li style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);margin-bottom:-1px"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:500;color:var(--fg)">${esc(b.name)} <span style="font-weight:400;color:var(--fg-40)">· ${esc(by)}</span></span>${mark}</span><span style="flex:none;font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(whenOf(b.at, props.now))}</span></li>`;
       }).join("")}</ul>` : `<p style="${P}">No sandbox has booted from it yet.</p>`}
     </section>` : "";
 
   return `${crumb}
     <div class="cnpy-lead"><p class="cnpy-lead-t">${summary}</p>${actions}</div>
-    ${d.error ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin:-10px 0 16px">${esc(d.error)}</div>` : ""}
+    ${d.error ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin:-10px 0 16px">${esc(d.error)}</div>` : ""}
     <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px 24px">
       <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:22px">
         ${section("sbx-s-p", "Profile", profile)}

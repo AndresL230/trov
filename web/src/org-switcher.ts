@@ -39,7 +39,7 @@ export function orgSwitcherButton(p: OrgSwitcherProps): string {
     <button type="button" data-act="orgsMenu" data-field="orgsMenu" data-orgsw-trigger class="cnpy-orgsw-b${p.open ? " is-open" : ""}" style="border-radius:8px" aria-haspopup="dialog" aria-expanded="${p.open}" aria-controls="orgs-menu" aria-label="${attr(label)}">
       ${orgTile(name, 24, p.org?.logo_url)}
       <span class="cnpy-lbl cnpy-orgsw-n">${esc(name)}</span>
-      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="${archived ? 1 : 0}">${kindMark("Archived", "off", 11.5, "This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings.")}</span>
+      <span class="cnpy-lbl cnpy-orgsw-arch" data-n="${archived ? 1 : 0}">${kindMark("Archived", "off", 12, "This organization is archived: everything in it is here to read, and nothing can be written. An owner can restore it in Org settings.")}</span>
       <span class="cnpy-lbl cnpy-badge" data-n="${waiting}" title="${attr(orgWaitingTitle(p.invites, p.logins ?? 0))}">${waiting}</span><span class="cnpy-dot" data-n="${waiting}"></span>
       ${UPDOWN}
     </button>

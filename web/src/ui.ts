@@ -78,7 +78,7 @@ export const ASIDE_ARROW = `<svg width="12" height="12" viewBox="0 0 24 24" fill
 /** An aside box's title row: a 14px title and, on the right, a quiet "label →" link. */
 export function asideHead(title: string, link?: { act: string; label: string; arg?: string }): string {
   const go = link
-    ? `<button data-act="${attr(link.act)}"${link.arg !== undefined ? ` data-arg="${attr(link.arg)}"` : ""} class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--fg-40);white-space:nowrap;padding:0">${esc(link.label)}${ASIDE_ARROW}</button>`
+    ? `<button data-act="${attr(link.act)}"${link.arg !== undefined ? ` data-arg="${attr(link.arg)}"` : ""} class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">${esc(link.label)}${ASIDE_ARROW}</button>`
     : "";
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 8px"><span style="font-size:14px;font-weight:500">${esc(title)}</span>${go}</div>`;
 }
@@ -91,7 +91,7 @@ export function asideNote(html: string): string {
 /** Selectable filter/view chip. `small` is the compact variant (diff view toggle). */
 export function selectChip(label: string, active: boolean, act: string, arg: string, small = false): string {
   const pad = small ? "4px 10px" : "5px 11px";
-  const size = small ? "12px" : "12.5px";
+  const size = small ? "12px" : "13px";
   const style = `padding:${pad};border-radius:7px;font-size:${size};font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${active ? "var(--accent)" : "var(--border)"};color:${active ? "var(--accent)" : "var(--fg-55)"};background:${active ? "var(--accent-soft)" : "transparent"}`;
   return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" style="${style}">${esc(label)}</button>`;
 }
@@ -109,15 +109,15 @@ export function primaryBtn(label: string, enabled: boolean, act: string, arg: st
   const style = on
     ? "background:var(--accent);color:var(--accent-fg);border:1px solid transparent;cursor:pointer"
     : "background:transparent;color:var(--fg-40);border:1px solid var(--border);cursor:default";
-  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${on ? "cnpy-accentbtn" : ""}"${busy ? ' disabled aria-busy="true"' : ""} style="${style};border-radius:8px;padding:7px 15px;font-size:12.5px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;${extraStyle}">${esc(label)}</button>`;
+  return `<button data-act="${attr(act)}" data-arg="${attr(arg)}" class="${on ? "cnpy-accentbtn" : ""}"${busy ? ' disabled aria-busy="true"' : ""} style="${style};border-radius:8px;padding:7px 15px;font-size:13px;font-weight:600;transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s ease;${extraStyle}">${esc(label)}</button>`;
 }
 
 /** Dashed-border empty-state card (Review list + detail). */
 export function dashedCard(title: string, sub: string, wide = false): string {
   const pad = wide ? "36px 44px" : "28px 20px";
   return `<div style="border:1px dashed var(--border-strong);border-radius:${wide ? "13px" : "11px"};padding:${pad};text-align:center;${wide ? "max-width:380px;" : "margin-top:4px;"}">
-    <div style="font-size:${wide ? "15px" : "13.5px"};font-weight:${wide ? "600" : "500"};color:var(--fg-70)">${esc(title)}</div>
-    <div style="font-size:12.5px;color:var(--fg-40);margin-top:${wide ? "6px" : "4px"}">${esc(sub)}</div>
+    <div style="font-size:${wide ? "16px" : "14px"};font-weight:${wide ? "600" : "500"};color:var(--fg-70)">${esc(title)}</div>
+    <div style="font-size:13px;color:var(--fg-40);margin-top:${wide ? "6px" : "4px"}">${esc(sub)}</div>
   </div>`;
 }
 

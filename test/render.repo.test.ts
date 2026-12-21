@@ -796,7 +796,7 @@ describe("repoView — product metrics", () => {
     expect(tile).toContain(">Signups<");
     expect(tile).toContain("last 7d");
     expect(tile).toContain("<polyline");
-    expect(tile).toMatch(/data-count="2"[^>]*font-size:27px/);
+    expect(tile).toMatch(/data-count="2"[^>]*font-size:24px/);
     expect(tileOf(html, "errors_5xx")).not.toContain("<polyline"); // no trend points → no line
   });
 
@@ -879,7 +879,7 @@ describe("repoView — product metrics", () => {
       count("llm_cost_cents", "LLM cost", 2961, { values: all3("$29.61"), trend: [1, 2, 3], note: "lower bound — unpriced models are not counted" }),
     ] }]);
     const ai = blockOf(html, "ai");
-    expect(ai).toMatch(/font-size:22px[^>]*>\$29\.61</);
+    expect(ai).toMatch(/font-size:24px[^>]*>\$29\.61</);
     expect(ai.indexOf("$29.61")).toBeLessThan(ai.indexOf("21.4K"));
     expect(ai).toMatch(/>21\.4K<\/span> LLM calls/);
     expect(ai).toMatch(/>33\.10M<\/span> LLM tokens/);
@@ -951,7 +951,7 @@ describe("repoView — product metrics", () => {
     }
     const row = rowOf(html, "signups", "growth");
     expect(row.indexOf(">21<")).toBeLessThan(row.indexOf(">Signups<"));
-    expect(row).toMatch(/font-size:21px[^>]*>21</);
+    expect(row).toMatch(/font-size:20px[^>]*>21</);
     expect(rowOf(html, "feedback", "community")).toContain(">0<"); // a measured zero is a reading
   });
 
@@ -1200,7 +1200,7 @@ describe("Poll now — the Repo top bar, every tab", () => {
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
     </button>`;
     const PINNED = `
-    <span data-repo-updated style="font-size:11.5px;color:var(--fg-40);white-space:nowrap">updated just now</span>
+    <span data-repo-updated style="font-size:12px;color:var(--fg-40);white-space:nowrap">updated just now</span>
     ${REFRESH}`;
     expect(repoControls(props({ admin: false }))).toBe(PINNED);
     expect(repoControls(props({ admin: true, sample: true }))).toBe(PINNED);

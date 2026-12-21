@@ -110,7 +110,7 @@ describe("Org settings › Tags", () => {
     const headRow = html.slice(html.indexOf(`class="cnpy-tagrow cnpy-taghead"`), html.indexOf("cnpy-tagrow-wrap"));
     expect(headRow).toMatch(/<div data-col="acts" class="cnpy-tagrow-acts"><button type="button" data-act="tagNew" data-field="tagNew" aria-haspopup="dialog"/);
     expect(headRow).not.toMatch(/class="cnpy-tagrow cnpy-taghead" aria-hidden/);   // the button stays reachable
-    expect(css).toMatch(/\.cnpy-taghead \{ min-height:52px; font-size:12\.5px; font-weight:600;/);
+    expect(css).toMatch(/\.cnpy-taghead \{ min-height:52px; font-size:13px; font-weight:600;/);
     expect(tab("member")).not.toContain(`data-act="tagNew"`);
     expect(html).not.toContain(`data-act="tagNameDraft"`);
     const modal = tagAddModal({ ...initialTagsUi(), addOpen: true, nameDraft: "billing", addColor: "rust" }, list());

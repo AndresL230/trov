@@ -24,7 +24,7 @@ const PROVIDER_NAME: Record<string, string> = {
 const providerName = (id: string | null): string | null => (id ? PROVIDER_NAME[id] ?? id : null);
 
 const SAMPLE_TIP = "Sample data: nothing is changed.";
-const BTN_PRIMARY = "height:32px;padding:0 13px;border-radius:8px;font-size:12.5px;font-weight:600;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;white-space:nowrap";
+const BTN_PRIMARY = "height:32px;padding:0 13px;border-radius:8px;font-size:13px;font-weight:600;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;white-space:nowrap";
 const BTN_OUTLINE = "height:28px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);color:var(--fg-70);background:transparent;white-space:nowrap";
 
 /** A write button: its act and argument, or — in sample mode — drawn disabled and saying why. */
@@ -43,9 +43,9 @@ function foundRow(a: FactsFoundApp, x: OverviewCtx): string {
     : "";
   return `<div class="repo-found-row${x.admin ? " has-act" : ""}" data-found="${attr(a.id)}" style="padding:10px 0;${TOP}">
     <span role="img" aria-label="Suggested" data-mtip="Suggested by the scan, not accepted. Nothing changes until a person accepts it." style="align-self:center;display:flex">${markShape("ring", "var(--blue)", 9)}</span>
-    <span style="font-family:var(--label);font-size:12.5px;color:var(--fg);overflow-wrap:anywhere">${esc(a.folder)}</span>
-    <span style="font-size:12.5px;color:var(--fg-70)">${esc(a.kind)}</span>
-    <span style="font-size:12.5px;color:${host ? "var(--fg-70)" : "var(--fg-40)"}">${esc(host ?? "no host")}</span>
+    <span style="font-family:var(--label);font-size:13px;color:var(--fg);overflow-wrap:anywhere">${esc(a.folder)}</span>
+    <span style="font-size:13px;color:var(--fg-70)">${esc(a.kind)}</span>
+    <span style="font-size:13px;color:${host ? "var(--fg-70)" : "var(--fg-40)"}">${esc(host ?? "no host")}</span>
     <span class="repo-found-ev" style="font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.evidence)}</span>
     ${actions}
   </div>`;
@@ -64,7 +64,7 @@ export const foundBlock: OverviewBlock = (f, x) => {
   return `<section class="repo-found" data-block="found" style="padding:20px 22px 16px">
     <div style="display:flex;align-items:flex-start;gap:10px 16px;flex-wrap:wrap">
       <div style="flex:1 1 360px;min-width:0">
-        <div style="font-size:16.5px;font-weight:600;letter-spacing:-0.01em">Trov found ${n} ${n === 1 ? "app" : "apps"} in ${esc(f.repo)}</div>
+        <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov found ${n} ${n === 1 ? "app" : "apps"} in ${esc(f.repo)}</div>
         <p style="margin:5px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55);max-width:70ch">${lead}</p>
       </div>
       ${x.admin ? `<div style="display:flex;gap:8px;flex:none">${orgReposBtn("Review in Org settings › Repositories")}</div>` : ""}
@@ -99,7 +99,7 @@ export const unseenBlock: OverviewBlock = (f, x) => {
   const none = u.deploymentsSeen30d === 0 ? " No host has reported a deploy to GitHub in 30 days." : "";
   return `<section class="repo-unseen" data-block="unseen">
     <div style="padding:20px 22px 16px">
-      <div style="font-size:16.5px;font-weight:600;letter-spacing:-0.01em">Trov does not see deploys for this repository</div>
+      <div style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov does not see deploys for this repository</div>
       <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55);max-width:76ch">${esc(looked + none)} Everything else on this page works without one.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:0 28px;margin-top:14px">
         ${unseenSees(u, x.now).map(([k, v]) => `<div data-sees="${attr(k)}" style="padding:10px 0;${TOP}"><div style="${LABEL_SM}">${esc(k)}</div><div style="font-size:13px;color:var(--fg-70);margin-top:4px">${esc(v)}</div></div>`).join("")}
@@ -108,7 +108,7 @@ export const unseenBlock: OverviewBlock = (f, x) => {
     </div>
     ${u.tags?.recent.length ? `<div style="${TOP};padding:14px 22px 8px">
       <div style="${LABEL};margin-bottom:4px">Latest tags</div>
-      ${u.tags.recent.map((t) => `<div class="repo-unseen-tag" style="display:grid;grid-template-columns:120px minmax(0,1fr) 60px;gap:12px;padding:8px 0;${TOP};align-items:center"><span style="font-family:var(--label);font-size:12.5px;font-weight:600">${esc(t.tag)}</span><span style="font-size:12px;color:var(--fg-55)">${t.by ? `by ${byName(t.by, x)}` : ""}</span><span style="font-size:11.5px;color:var(--fg-40);text-align:right">${esc(ago(t.at, x.now))}</span></div>`).join("")}
+      ${u.tags.recent.map((t) => `<div class="repo-unseen-tag" style="display:grid;grid-template-columns:120px minmax(0,1fr) 60px;gap:12px;padding:8px 0;${TOP};align-items:center"><span style="font-family:var(--label);font-size:13px;font-weight:600">${esc(t.tag)}</span><span style="font-size:12px;color:var(--fg-55)">${t.by ? `by ${byName(t.by, x)}` : ""}</span><span style="font-size:12px;color:var(--fg-40);text-align:right">${esc(ago(t.at, x.now))}</span></div>`).join("")}
     </div>` : ""}
   </section>`;
 };

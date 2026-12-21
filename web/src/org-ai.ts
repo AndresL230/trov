@@ -20,8 +20,8 @@ import { capReached, formatCount, meterPct } from "@shared/plans";
 
 const LIST = "overflow:hidden;list-style:none;margin:0;padding:0";
 const ROW = "display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px";
-const TITLE = "font-size:13.5px;font-weight:600";
-const SUB = "font-size:12.5px;color:var(--fg-55);margin-top:3px;line-height:1.55";
+const TITLE = "font-size:14px;font-weight:600";
+const SUB = "font-size:13px;color:var(--fg-55);margin-top:3px;line-height:1.55";
 
 /** Each provider's key on this Trov (owner ruling Q8): what it powers, and — when it is missing — what that stops,
  *  said as a fact, never as an error. The providers by their legal names: this is about the deployment's account with
@@ -60,7 +60,7 @@ function allowanceRow(key: AiAllowanceKey, r: AiAllowanceUse): string {
   const pct = meterPct(r.used, r.cap);
   const meter = r.cap === null ? "" : `<div class="cnpy-meter" data-meter="${used ? "full" : "ok"}" role="meter" aria-label="${attr(`${a.name} this month`)}" aria-valuemin="0" aria-valuemax="${r.cap}" aria-valuenow="${Math.min(r.used, r.cap)}" aria-valuetext="${attr(line)}"><span style="width:${pct}%"></span></div>`;
   const resume = used && r.resumesOn
-    ? `<div style="font-size:12.5px;color:var(--amber);margin-top:8px">Used up for this month: ${esc(a.stops)} until ${esc(aiDay(r.resumesOn))}.</div>` : "";
+    ? `<div style="font-size:13px;color:var(--amber);margin-top:8px">Used up for this month: ${esc(a.stops)} until ${esc(aiDay(r.resumesOn))}.</div>` : "";
   return `<li style="${ROW};flex-direction:column;gap:0" data-ai-allowance="${key}">
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%">
         <span style="${TITLE}">${esc(a.name)}</span>
@@ -74,7 +74,7 @@ function allowanceRow(key: AiAllowanceKey, r: AiAllowanceUse): string {
 /** A switch an admin flips, or its state as a word for a member. */
 function control(a: AiSettings, act: string, on: boolean, label: string, id: string, saving: boolean): string {
   return a.canEdit
-    ? `<span style="display:inline-flex;align-items:center;gap:10px"${saving ? ' aria-busy="true"' : ""}><span id="${id}" style="font-size:12.5px;color:var(--fg-55)">${on ? "On" : "Off"}</span>${switchBtn(act, null, on, label, saving)}</span>`
+    ? `<span style="display:inline-flex;align-items:center;gap:10px"${saving ? ' aria-busy="true"' : ""}><span id="${id}" style="font-size:13px;color:var(--fg-55)">${on ? "On" : "Off"}</span>${switchBtn(act, null, on, label, saving)}</span>`
     : `<span style="font-size:13px;font-weight:500;color:var(--fg-70)">${on ? "On" : "Off"}</span>`;
 }
 
@@ -87,7 +87,7 @@ export function aiTab(org: MyOrg, slice: OrgSlice<AiSettings | null>, saving: bo
   // The switch every AI feature sits under — an admin's; a member reads its state as words. An ended plan says so
   // under it, with the way to the plan (Org settings › General).
   const ended = a.planEnded
-    ? `<div data-ai-plan-ended style="font-size:12.5px;color:var(--fg-70);margin-top:6px;line-height:1.55">${kindMark("Ended", "stopped", 12)} ${esc(planEndedLine(a.planEnded))} ${goLink("Plan and billing", "orgGo", "general")}</div>`
+    ? `<div data-ai-plan-ended style="font-size:13px;color:var(--fg-70);margin-top:6px;line-height:1.55">${kindMark("Ended", "stopped", 12)} ${esc(planEndedLine(a.planEnded))} ${goLink("Plan and billing", "orgGo", "general")}</div>`
     : "";
   const automation = `<section aria-labelledby="org-ai-auto" data-org-ai="${on ? "on" : "off"}">
       ${orgHead("Automation", "", null, "org-ai-auto")}
@@ -125,7 +125,7 @@ export function aiTab(org: MyOrg, slice: OrgSlice<AiSettings | null>, saving: bo
           <div style="flex:1 1 260px;min-width:0">
             <div style="${TITLE}">${esc(p.name)}</div>
             <div style="${SUB}">${esc(p.powers)}</div>
-            ${set ? "" : `<div style="font-size:12.5px;color:var(--fg-70);margin-top:6px;line-height:1.55">${esc(p.missing)}</div>`}
+            ${set ? "" : `<div style="font-size:13px;color:var(--fg-70);margin-top:6px;line-height:1.55">${esc(p.missing)}</div>`}
           </div>
           <div style="flex:none;font-size:13px;font-weight:500;color:var(--fg-70)">${set ? "Key set" : kindMark("No key", "waiting", 12)}</div>
         </li>`;
@@ -141,7 +141,7 @@ export function aiTab(org: MyOrg, slice: OrgSlice<AiSettings | null>, saving: bo
 
   // What leaves Trov, and to whom — one list per provider, so it grows as features land.
   const sendRow = (s: AiSettings["sends"][number]) =>
-    `<li style="${ROW}"><div style="min-width:0"><div style="font-size:13.5px;line-height:1.5">${esc(s.what)}</div><div style="font-size:12px;color:var(--fg-55);margin-top:2px">For ${esc(/^(Sift|Ask Trov)\b/.test(s.for) ? s.for : s.for.charAt(0).toLowerCase() + s.for.slice(1))}</div></div></li>`;
+    `<li style="${ROW}"><div style="min-width:0"><div style="font-size:14px;line-height:1.5">${esc(s.what)}</div><div style="font-size:12px;color:var(--fg-55);margin-top:2px">For ${esc(/^(Sift|Ask Trov)\b/.test(s.for) ? s.for : s.for.charAt(0).toLowerCase() + s.for.slice(1))}</div></div></li>`;
   const byProvider = AI_PROVIDER_NAMES.map((p) => {
     const lines = a.sends.filter((s) => s.provider === p);
     const body = lines.length ? lines.map(sendRow).join("") : `<li style="${ROW}"><span style="font-size:13px;color:var(--fg-55)">Nothing is sent yet.</span></li>`;
@@ -152,7 +152,7 @@ export function aiTab(org: MyOrg, slice: OrgSlice<AiSettings | null>, saving: bo
       ${orgHead("What is sent", "", null, "org-ai-sent")}
       ${byProvider}
       <ul${surface(`${LIST};margin-top:10px`)}>
-        <li style="${ROW}"><div style="min-width:0"><div style="font-size:12px;font-weight:600;color:var(--fg-55)">Never sent</div><div style="font-size:13.5px;line-height:1.5;margin-top:2px">${esc(a.neverSent)}</div></div></li>
+        <li style="${ROW}"><div style="min-width:0"><div style="font-size:12px;font-weight:600;color:var(--fg-55)">Never sent</div><div style="font-size:14px;line-height:1.5;margin-top:2px">${esc(a.neverSent)}</div></div></li>
       </ul>
     </section>`;
   return `${lead}${automation}${providers}${month}${sent}`;

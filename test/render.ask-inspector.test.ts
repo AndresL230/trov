@@ -202,7 +202,7 @@ describe("repo: the Overview's facts (#186) — RepoFacts, its verdicts, stateMa
     const html = body(s);
     for (const { env, verdict } of repoVerdicts(facts)) {
       expect(html).toContain(esc(env.name));
-      expect(html).toContain(verdictMark(verdict, 12.5));
+      expect(html).toContain(verdictMark(verdict, 13));
       // Healthy only when the branch head's checks PASS.
       if (verdict.key === "healthy") expect(facts.ci.find((c) => c.env === env.key)?.state).toBe("pass");
     }

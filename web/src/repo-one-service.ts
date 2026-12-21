@@ -142,7 +142,7 @@ export function oneServiceBlock(d: RepoAppsSetupDTO, held: OneServiceDraft | nul
   const where = o.env.exists
     ? `It goes in ${esc(o.env.label)}, which deploys from <code style="font-family:var(--code);font-size:12px">${esc(o.env.branch)}</code>.`
     : `Trov makes one environment for it, ${esc(o.env.label)}.`;
-  const reads = p ? `<div data-one-reads style="margin-top:16px;font-size:12.5px;line-height:1.6;color:var(--fg-55)">${esc(ONE_SERVICE_READS)} ${where}
+  const reads = p ? `<div data-one-reads style="margin-top:16px;font-size:13px;line-height:1.6;color:var(--fg-55)">${esc(ONE_SERVICE_READS)} ${where}
       ${capabilityChips(p) ? `<div style="margin-top:6px">${capabilityChips(p)}</div>` : ""}</div>` : "";
   const connect = !p ? "" : live
     ? `<div data-one-connected style="${O_HELP}">${esc(p.label)} is connected.</div>`

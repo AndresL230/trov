@@ -144,8 +144,8 @@ export function billingCheckoutPage(s: BillingCheckoutUi, backdrop = ""): string
       <main${surface("overflow:hidden", { cls: "cnpy-orgs-card" })}>
         <header class="cnpy-orgs-banner">
           <span class="cnpy-orgs-art" aria-hidden="true">${trovMark(230, "currentColor")}</span>
-          <div style="position:relative;display:flex;align-items:center;gap:9px">${trovMark(20, "currentColor")}<span style="font-size:15px;font-weight:600;letter-spacing:-0.01em">Trov</span><span class="cnpy-onb-step">${esc(s.org ? `${plan} · ${s.org}` : `Your ${plan} organization`)}</span></div>
-          <h1 style="position:relative;margin:20px 0 0;font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1.2">${esc(c.title)}</h1>
+          <div style="position:relative;display:flex;align-items:center;gap:9px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span><span class="cnpy-onb-step">${esc(s.org ? `${plan} · ${s.org}` : `Your ${plan} organization`)}</span></div>
+          <h1 style="position:relative;margin:20px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.2">${esc(c.title)}</h1>
           <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:14px;line-height:1.55;max-width:56ch"${c.lede ? "" : " hidden"}>${esc(c.lede)}</p>
         </header>
         <div class="cnpy-orgs-body cnpy-billco-body" data-billco-phase="${s.phase}">
@@ -153,10 +153,10 @@ export function billingCheckoutPage(s: BillingCheckoutUi, backdrop = ""): string
           <div class="cnpy-billco-note" role="${paying ? "presentation" : "alert"}"${paying ? " hidden" : ""}>
             <p style="margin:0;font-size:14px;line-height:1.6;color:var(--fg-70);overflow-wrap:anywhere">${c.note}</p>
             <div class="cnpy-billdone-acts">${c.actions}</div>
-            <p role="status" style="margin:0;font-size:12.5px;line-height:1.5;color:var(--red)"${s.hostedError ? "" : " hidden"}>${esc(s.hostedError ?? "")}</p>
+            <p role="status" style="margin:0;font-size:13px;line-height:1.5;color:var(--red)"${s.hostedError ? "" : " hidden"}>${esc(s.hostedError ?? "")}</p>
           </div>
         </div>
-        <footer class="cnpy-orgs-foot"><span>${BILLING_FOOT}</span><span data-billing-terms style="margin-right:auto"><a class="cnpy-mutelink" href="${TERMS_PATH}" target="_blank" rel="noopener" style="color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">Terms</a> · <a class="cnpy-mutelink" href="${REFUNDS_PATH}" target="_blank" rel="noopener" style="color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">Refund policy</a></span><a class="cnpy-mutelink" data-billing-back href="${attr(billingCheckoutBackHref(s))}" style="font-size:12.5px;font-weight:500;text-decoration:none;color:var(--fg-55)">Back</a></footer>
+        <footer class="cnpy-orgs-foot"><span>${BILLING_FOOT}</span><span data-billing-terms style="margin-right:auto"><a class="cnpy-mutelink" href="${TERMS_PATH}" target="_blank" rel="noopener" style="color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">Terms</a> · <a class="cnpy-mutelink" href="${REFUNDS_PATH}" target="_blank" rel="noopener" style="color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">Refund policy</a></span><a class="cnpy-mutelink" data-billing-back href="${attr(billingCheckoutBackHref(s))}" style="font-size:13px;font-weight:500;text-decoration:none;color:var(--fg-55)">Back</a></footer>
       </main>
     </div>
   </div>`;

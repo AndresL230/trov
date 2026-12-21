@@ -158,10 +158,10 @@ describe("the signed-out site uses the app's marks — no pill anywhere", () => 
     expect(mocksSrc).toMatch(/from "\.\/marks"/);
     // The site's search, Library, review, handoff and artifact states are the app's own marks.
     const html = page();
-    expect(html).toContain(authorityMark("staged_pending", 11.5)); // the Library teaser's state line
+    expect(html).toContain(authorityMark("staged_pending", 12)); // the Library teaser's state line
     expect(html).toContain(authorityMark("staged_pending", 11));
     expect(html).toContain(handoffMark("claimed", 11));
-    expect(html).toContain(artifactStatusMark("ratified", 10.5));
+    expect(html).toContain(artifactStatusMark("ratified", 11));
     expect(featureMock("tickets")).toContain(ticketStatusMark("in_progress", 11));
     // Every status the default view shows (declined is hidden there, as in the app — the owner's ruling).
     for (const s of TICKET_STATUSES.filter((x) => x !== "declined")) expect(featureMock("tickets")).toContain(`${TICKET_STATUS_LABEL[s]}`);

@@ -12,8 +12,8 @@ import { ORG_ARCHIVE_BACK, ORG_ARCHIVE_DOES, ORG_ARCHIVE_WHERE, type OrgSettings
 
 export const ORG_ARCHIVE_ID = "org-archive-confirm";
 
-const LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px";
-const TEXT = "font-size:12.5px;line-height:1.55;color:var(--fg-55)";
+const LABEL = "font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px";
+const TEXT = "font-size:13px;line-height:1.55;color:var(--fg-55)";
 
 /** What the General tab keeps while the confirmation is up or a press is in flight. */
 export interface ArchiveUi {

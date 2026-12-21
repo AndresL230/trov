@@ -123,8 +123,8 @@ export function swatches(act: string, selected: PersonColor, compact = false, la
 export function feedPreviewRow(p: { name: string; handle: string; color: PersonColor }): string {
   return `<div style="display:flex;align-items:flex-start;gap:11px">
     ${personChip({ handle: p.handle, name: p.name, color: p.color }, 30, p.handle || "?")}
-    <div><div style="font-size:12.5px;color:var(--fg-55)"><b style="color:var(--fg);font-weight:600">${esc(p.name || "Your name")}</b> · ${handleTag({ handle: p.handle || "…", color: p.color }, p.handle || "…")} · 2 min ago</div>
-    <div style="font-size:13.5px;margin-top:3px;color:var(--fg-70)">Fixed the flaky deploy check; the pull request is ready for review.</div></div>
+    <div><div style="font-size:13px;color:var(--fg-55)"><b style="color:var(--fg);font-weight:600">${esc(p.name || "Your name")}</b> · ${handleTag({ handle: p.handle || "…", color: p.color }, p.handle || "…")} · 2 min ago</div>
+    <div style="font-size:14px;margin-top:3px;color:var(--fg-70)">Fixed the flaky deploy check; the pull request is ready for review.</div></div>
   </div>`;
 }
 
@@ -143,7 +143,7 @@ export function onboardView(o: OnboardState, backdrop = ""): string {
   const signedAs = o.prefill ? `Signed in with ${o.prefill.provider === "google" ? "Google" : "GitHub"} as <span style="font-family:var(--label);color:var(--fg-55)">${esc(o.prefill.label)}</span>` : "";
   // Every field is named by its label (`for` = the input's id), and its help is its description. A group
   // with no single input (the color swatches) is named by the label's id instead.
-  const field = (label: string, inner: string, help = "", id = "") => `<div>${id ? `<label for="${id}"` : `<div id="onb-color-l"`} style="display:block;font-size:12.5px;font-weight:500;color:var(--fg-70);margin-bottom:7px">${label}${id ? "</label>" : "</div>"}${inner}${help ? `<div id="${id}-help" style="font-size:12px;color:var(--fg-40);margin-top:7px;line-height:1.5">${help}</div>` : ""}</div>`;
+  const field = (label: string, inner: string, help = "", id = "") => `<div>${id ? `<label for="${id}"` : `<div id="onb-color-l"`} style="display:block;font-size:13px;font-weight:500;color:var(--fg-70);margin-bottom:7px">${label}${id ? "</label>" : "</div>"}${inner}${help ? `<div id="${id}-help" style="font-size:12px;color:var(--fg-40);margin-top:7px;line-height:1.5">${help}</div>` : ""}</div>`;
   const row = "display:flex;align-items:center;border:1px solid var(--border-strong);border-radius:9px;background:var(--bg);overflow:hidden";
   const input = "flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--fg);font-size:14px;padding:11px 12px";
   // The same card as the org picker that follows it (one banner, the things to fill in, a foot), in
@@ -153,9 +153,9 @@ export function onboardView(o: OnboardState, backdrop = ""): string {
     <div class="cnpy-orgs-col"><div${surface("overflow:hidden", { cls: "cnpy-orgs-card" })}>
     <header class="cnpy-orgs-banner">
       <span class="cnpy-orgs-art" aria-hidden="true">${trovMark(230, "currentColor")}</span>
-      <div style="position:relative;display:flex;align-items:center;gap:9px">${trovMark(20, "currentColor")}<span style="font-size:15px;font-weight:600;letter-spacing:-0.01em">Trov</span><span class="cnpy-onb-step" data-flow-step="1">Step 1 of 3</span></div>
-      <h1 style="position:relative;margin:20px 0 0;font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1.2">Choose how you'll appear.</h1>
-      <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:13.5px;line-height:1.55;max-width:500px">Your handle is how work gets attributed to you, in the feed, in decisions, in My Work. You can change it later in Settings. Your color can too.</p>
+      <div style="position:relative;display:flex;align-items:center;gap:9px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span><span class="cnpy-onb-step" data-flow-step="1">Step 1 of 3</span></div>
+      <h1 style="position:relative;margin:20px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.2">Choose how you'll appear.</h1>
+      <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:14px;line-height:1.55;max-width:500px">Your handle is how work gets attributed to you, in the feed, in decisions, in My Work. You can change it later in Settings. Your color can too.</p>
     </header>
     <div class="cnpy-orgs-body cnpy-onb-body">
       <div class="cnpy-onb-pair">
@@ -168,8 +168,8 @@ export function onboardView(o: OnboardState, backdrop = ""): string {
         <div style="font-family:var(--label);font-size:12px;color:var(--fg-40);margin-bottom:10px">How you'll appear in the feed</div>
         ${feedPreviewRow({ name: o.name, handle: o.handle, color: o.color })}
       </div>
-      ${!agreeing ? "" : `<label class="cnpy-onb-agree" style="display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--fg-70)"><input type="checkbox" id="onb-agree" data-act="onbAgree" data-field="onbAgree" required${o.agreed ? " checked" : ""} style="flex:none;margin:3px 0 0;width:15px;height:15px;accent-color:var(--accent)" /><span>${agreeHtml('style="color:var(--fg)"')}</span></label>`}
-      ${o.error ? `<div role="alert" style="font-size:12.5px;color:var(--red)">${esc(o.error)}</div>` : ""}
+      ${!agreeing ? "" : `<label class="cnpy-onb-agree" style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;color:var(--fg-70)"><input type="checkbox" id="onb-agree" data-act="onbAgree" data-field="onbAgree" required${o.agreed ? " checked" : ""} style="flex:none;margin:3px 0 0;width:15px;height:15px;accent-color:var(--accent)" /><span>${agreeHtml('style="color:var(--fg)"')}</span></label>`}
+      ${o.error ? `<div role="alert" style="font-size:13px;color:var(--red)">${esc(o.error)}</div>` : ""}
     </div>
     <footer class="cnpy-orgs-foot">
       <div style="display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap">

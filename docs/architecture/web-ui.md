@@ -343,7 +343,7 @@ ONE story on a 14s loop (`--hl`), starting `--hs` (700ms) after the mockup is re
 - **Out of view it holds.** `landing-motion.ts` observes the mockup and sets `data-hold` while it is off screen, which
   pauses every `hl-*` animation at once, so the steps stay in time with each other.
 - **Phone** (the phone block): the window is as tall as what it holds; Repositories, Roadmap, Latest, Team, ⌘K and the
-  clear button are dropped; For you, then Activity two by two. Home's 10.5px parts are raised to 11px.
+  clear button are dropped; For you, then Activity two by two. Home's smallest parts are 11px, the scale's floor.
 
 The sign-in dialog (`.site-signin-card`) has NO banner: it opens over the hero, which is the banner, and a
 second slab in front of the first read as the same thing twice. It is a plain card — the mark, the title, the
@@ -1311,10 +1311,12 @@ goes in that block; a template gets a class hook, never a second copy of its mar
   panel alone does nothing.
 - **The mockup rule.** A mockup on a phone is never a shrunken desktop window. It shows the screen's most
   telling pane in one column (`site-hide-sm` under 900px, `site-hide-ph` and `.fxm-wide` under 640px drop the
-  rest), and **no text in it renders under 11px**: one rule in the block keys on the inline sizes
-  (`[style*="font-size:9px"]`, the corners block's idiom) inside every mockup scope. A new mockup size under
-  11px needs its key there, and the test names the size that is missing. The hero's Home keeps its head, its bar,
-  For you and Activity (two by two), and raises Home's own 10.5px parts to 11px.
+  rest), and **no text in it renders under 11px**. Since the type scale (2026-12-21) a mockup's words are
+  authored at 11px or more like the app's; the only smaller inline sizes left are its avatars' initials (7.5px,
+  8px, 10px), and one rule in the block keys on those (`[style*="font-size:8px"]`, the corners block's idiom)
+  inside every mockup scope and raises them with their avatars. A new size under 11px needs its key there, and
+  the test names the size that is missing. The hero's Home keeps its head, its bar, For you and Activity (two
+  by two).
 - **Touch.** Hover lifts are off under `(hover:none)` and a press answers instead. A hover-only `title` is
   never the only label: in the menu the theme and GitHub rows are labelled.
 - **Checking it.** Phone widths are measured in a real phone-sized viewport (Playwright with `isMobile`, or an
@@ -1619,15 +1621,48 @@ headers, eyebrows) was letter-spaced capitals at 10–11.5px. Now each one is wr
 body face, with no tracking:
 
 - **A section head inside a tab** (`orgHead`, and Platform's and the plan tiles' `<h2>`) is `O_HEAD` in
-  `org-ui.ts`: 13.5px / 600 / fg, the row name's size, so it reads as a heading and not as a stamp.
+  `org-ui.ts`: 14px / 600 / fg, the row name's size, so it reads as a heading and not as a stamp.
 - **A field label, an eyebrow or a table header** is 12px / 500 / fg-40 (`O_LABEL`, `ui.ts` `MONO_LABEL`, and
-  the screens' local copies). Where the capitals were 11px or 11.5px, the label is 12.5px.
+  the screens' local copies). Where the capitals were 11px or 11.5px, the label is 13px.
 - **The sidebar's section heads** (`.cnpy-sec`: Workspace, Monitor, Knowledge, Help) are Geist (`var(--sans)`)
   at 12px / 500 / fg-40. Archivo Narrow stays only on the rail's badges and the ⌘K key.
 
 No file in `trov.css` or `web/src/**/*.ts` sets `text-transform:uppercase`, and the test enforces it. Write a
 label's words in the case they should read in. The e-mails' own styles (`src/notifications/`) are a separate
 surface and keep their capitals.
+
+### The type scale — ten sizes, whole pixels (`test/render.scales.test.ts`)
+
+Until 2026-12-21 `trov.css` held 36 distinct px font sizes and the templates' inline styles 31 (38 between
+them, 7.5px to 34px, most of them half-pixel steps; 12.5px was the most used). Every px size is now one of:
+
+| Where | Sizes |
+| --- | --- |
+| the app | 11, 12, 13, 14, 16, 20, 24 |
+| display (the site's headlines, Home's headline, a page or doc title, a big figure) | also 32, 44, 60 |
+
+- **How the old sizes moved:** 10.5 and under → 11; 11.5 → 12; 12.5 → 13; 13.5 and 14.5 → 14; 15 to 17.5 → 16;
+  18 to 21 → 20; 22 to 27 → 24; 28 to 34 → 32. So dense rows and labels are 12 or 13, a row's name and a
+  field's text 14, and a title, a lede and reading prose (`.cnpy-md`, the legal and docs pages) 16. Every 15px
+  went to 16: each was a title, a lede, prose, a phone's larger copy of a 14px control, or the palette's input.
+- **Hierarchy kept by hand** where two sizes that differed would have landed on one: `segmented()`'s three
+  sizes are 13 / 12 / 11 (`xs` went down, not up); the hero's Home mock stays a step under the real Home (its
+  figures 20, its phone headline 20); a narrow variant stays under its wide one (`.site-fx-titles h2`,
+  `.plat-tile-n`: 20 under 24); a tag page's figures are 24 under its 32 name; a FAQ's question is 16 over its
+  14 answer. Left equal on purpose: a pair half a pixel apart that weight or colour already separates (a 13px
+  name over 13px meta), and `h3` in prose, which is the body's 16px in bold.
+- **Fluid sizes stay fluid.** `clamp()` headlines, `em` / `%` sizes and the container-unit mocks (`cqw`) are
+  not on the scale and the test does not hold them; of the clamp bounds only the hero's (36 → 32, 62 → 60) and
+  the legal page's phone minimum (30 → 32) were rounded.
+- **A size passed as a number** (a mark's `size`, a handle's, `skLine`'s font size, `COMMENT_BOX.fontSize`) is
+  a whole pixel from the same list; a skeleton line takes the size of the text it stands for.
+- **Not on the scale, on purpose:** an avatar's initials, which are sized from the avatar (`people.ts`: 36% of
+  its side; `.cnpy-lcard-strip .cnpy-av` 8px in an 18px avatar; the mocks' `initials()`), the letter in an
+  org tile, and SVG text drawn to a shape. The e-mails and the Worker's own pages are a separate surface.
+
+The test scans `trov.css` and every `web/src/**/*.ts` and fails on a px font size off the list (an inline
+style, a size a template picks between two strings, or a half-pixel number given to a `size` / `fs`
+parameter). An exception is a line in the test's list with its reason.
 
 ### Contrast — WCAG AA, computed from the tokens (`test/render.contrast.test.ts`)
 

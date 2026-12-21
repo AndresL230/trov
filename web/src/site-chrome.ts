@@ -121,7 +121,7 @@ export function siteFooter(contact: "dialog" | "link" = "link"): string {
     <div class="site-foot-in" style="max-width:1120px;margin:0 auto;padding:44px 24px 56px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
       <div style="display:flex;align-items:center;gap:9px">
         ${siteMark(18)}
-        <span style="font-size:14.5px;font-weight:650">Trov</span>
+        <span style="font-size:14px;font-weight:650">Trov</span>
       </div>
       <div class="site-foot-r" style="margin-left:auto;display:flex;flex-direction:column;gap:6px;text-align:right;font-size:13px;color:var(--fg-55)">
         <span>A shared working memory for teams and their coding agents.</span>

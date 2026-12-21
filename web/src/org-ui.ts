@@ -26,11 +26,11 @@ export interface OrgSlice<T> { status: "idle" | "loading" | "ok" | "error"; data
 /** A field's label: sentence case, 12px / 500 / fg-40 (never capitals or tracking). */
 export const O_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 /** A section's heading (`orgHead`): sentence case at the row name's size and weight. */
-export const O_HEAD = "font-family:var(--label);font-size:13.5px;font-weight:600;color:var(--fg)";
-export const O_FIELD = "display:block;width:100%;box-sizing:border-box;height:36px;padding:0 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:13.5px;font-family:var(--sans);outline:none";
-export const O_HELP = "font-size:11.5px;line-height:1.5;color:var(--fg-40);margin-top:6px";
-export const O_ERR = "font-size:12.5px;line-height:1.5;color:var(--red);margin-top:6px";
-const O_BTN = "height:32px;padding:0 13px;border-radius:8px;font-size:12.5px;white-space:nowrap";
+export const O_HEAD = "font-family:var(--label);font-size:14px;font-weight:600;color:var(--fg)";
+export const O_FIELD = "display:block;width:100%;box-sizing:border-box;height:36px;padding:0 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;font-family:var(--sans);outline:none";
+export const O_HELP = "font-size:12px;line-height:1.5;color:var(--fg-40);margin-top:6px";
+export const O_ERR = "font-size:13px;line-height:1.5;color:var(--red);margin-top:6px";
+const O_BTN = "height:32px;padding:0 13px;border-radius:8px;font-size:13px;white-space:nowrap";
 
 export interface BtnOpts { arg?: string; disabled?: boolean; label?: string; field?: string; extra?: string; busy?: boolean; title?: string }
 const wire = (act: string, o: BtnOpts): string =>
@@ -51,11 +51,11 @@ export function dangerBtn(text: string, act: string, o: BtnOpts = {}): string {
 /** A destructive action's trigger as TEXT: quiet until hovered or focused, then red. It sits
  *  last in an opened row's actions (or a form's footer), never at the weight of the others. */
 export function dangerLink(text: string, act: string, o: BtnOpts = {}): string {
-  return `<button${wire(act, o)} class="${o.disabled ? "cnpy-org-off" : "cnpy-org-danger"}" aria-haspopup="dialog" style="height:32px;padding:0 4px;border-radius:6px;font-size:12.5px;font-weight:500;white-space:nowrap;color:${o.disabled ? "var(--fg-40)" : "var(--fg-55)"};${o.extra ?? ""}">${esc(text)}</button>`;
+  return `<button${wire(act, o)} class="${o.disabled ? "cnpy-org-off" : "cnpy-org-danger"}" aria-haspopup="dialog" style="height:32px;padding:0 4px;border-radius:6px;font-size:13px;font-weight:500;white-space:nowrap;color:${o.disabled ? "var(--fg-40)" : "var(--fg-55)"};${o.extra ?? ""}">${esc(text)}</button>`;
 }
 /** A text link that goes somewhere in the app. */
 export function goLink(text: string, act: string, arg?: string): string {
-  return `<button type="button" data-act="${attr(act)}"${arg !== undefined ? ` data-arg="${attr(arg)}"` : ""} class="cnpy-mutelink cnpy-org-link" style="padding:0;font-size:12.5px;font-weight:500;color:var(--fg-55);text-align:left">${esc(text)} &rarr;</button>`;
+  return `<button type="button" data-act="${attr(act)}"${arg !== undefined ? ` data-arg="${attr(arg)}"` : ""} class="cnpy-mutelink cnpy-org-link" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-55);text-align:left">${esc(text)} &rarr;</button>`;
 }
 /** A tab's first line: `summary` (markup — a sentence, its figures in <strong>) says what is here
  *  and what needs attention; `action` is the tab's ONE primary action, at the right. */
@@ -122,7 +122,7 @@ export function orgBanner(title: string, body: string, tone: "amber" | "red" = "
   const c = `var(--${tone})`;
   return `<div role="${tone === "red" ? "alert" : "status"}" class="cnpy-org-banner" style="border:1px solid color-mix(in srgb,${c} 45%,transparent);background:color-mix(in srgb,${c} 9%,transparent);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
-    <div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">${esc(title)}</div><div style="font-size:12.5px;line-height:1.55;color:var(--fg-70);margin-top:2px">${body}</div></div>
+    <div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">${esc(title)}</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:2px">${body}</div></div>
   </div>`;
 }
 /** A slice's placeholder while its read is out: a skeleton of the rows (or, with `form`,
@@ -134,7 +134,7 @@ export function loadingNote(what: string, o: { rows?: number; avatar?: number; t
   return o.form ? skForm(key, label, o.rows ?? 3) : skRows(key, label, o.rows ?? 3, { avatar: o.avatar, trail: o.trail ?? 64 });
 }
 export const failedNote = (what: string, act = "orgReload") =>
-  `<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-55);padding:10px 0">Couldn't load ${esc(what)}. Check your connection, then ${quietBtn("Try again", act)}</div>`;
+  `<div role="alert" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--fg-55);padding:10px 0">Couldn't load ${esc(what)}. Check your connection, then ${quietBtn("Try again", act)}</div>`;
 /** A slice's placeholder while it has nothing to show, or "" once it does. */
 export function sliceNote(s: OrgSlice<unknown>, what: string, has: boolean, shape: Parameters<typeof loadingNote>[1] = {}): string {
   if (has) return "";
@@ -145,7 +145,7 @@ export function sliceNote(s: OrgSlice<unknown>, what: string, has: boolean, shap
 export const ROLE_WORD: Record<OrgRole, string> = { owner: "Owner", admin: "Admin", member: "Member" };
 /** A role is a fact, not an alert: its word in plain muted text, never a chip (web-ui.md › Status marks). */
 export const roleWord = (role: OrgRole): string =>
-  `<span data-role="${role}" style="font-size:12.5px;color:var(--fg-55);white-space:nowrap;flex:none">${ROLE_WORD[role]}</span>`;
+  `<span data-role="${role}" style="font-size:13px;color:var(--fg-55);white-space:nowrap;flex:none">${ROLE_WORD[role]}</span>`;
 /** What a role can do, in one line each (docs/architecture/organizations.md §4) — said beside
  *  the role wherever one is picked. Each builds on the one before it. */
 export const ROLE_HINT: Record<OrgRole, string> = {

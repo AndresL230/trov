@@ -47,7 +47,7 @@ export const notShippedBlock: OverviewBlock = (f, x) => {
       <div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:14px 22px 12px">
         <span style="${LABEL};font-size:12px">Not shipped</span>
         <span style="font-size:13px;font-weight:500;color:var(--fg)">${app} is up to date in ${env}</span>
-        <span style="font-size:12.5px;color:var(--fg-55)">Everything merged is deployed.</span>
+        <span style="font-size:13px;color:var(--fg-55)">Everything merged is deployed.</span>
       </div>
     </div>`;
   }
@@ -56,7 +56,7 @@ export const notShippedBlock: OverviewBlock = (f, x) => {
   const hasGroups = n.groups.length > 0;
   const head = `<span style="${LABEL};font-size:12px">Not shipped</span>
     <span style="font-size:13px;font-weight:500;color:var(--fg)">${plural(n.count, "commit")} on ${app} not in ${env}</span>
-    ${n.oldestAt ? `<span style="font-size:11.5px;color:var(--fg-40);white-space:nowrap">oldest ${esc(ago(n.oldestAt, x.now))} ago</span>` : ""}`;
+    ${n.oldestAt ? `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">oldest ${esc(ago(n.oldestAt, x.now))} ago</span>` : ""}`;
   return `<div class="repo-notshipped" data-not-shipped="${attr(n.app)}" style="${TOP}">
     ${hasGroups
       ? `<button type="button" ${toggleAttrs(key, open)} class="repo-strip" style="width:100%;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:14px 22px 12px;text-align:left">${head}<span style="margin-left:auto;display:flex">${chevron(open)}</span></button>

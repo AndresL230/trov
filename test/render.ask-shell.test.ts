@@ -611,7 +611,7 @@ describe("a repo ref — RepoFacts, the Overview's verdict, stateMark (#186)", (
   });
 
   it("no facts is Unknown — never Healthy, never zero", () => {
-    expect(repoMark(null)).toBe(stateMark(VERDICT.unknown.word, VERDICT.unknown.tone, VERDICT.unknown.shape, 12.5, VERDICT.unknown.tip));
+    expect(repoMark(null)).toBe(stateMark(VERDICT.unknown.word, VERDICT.unknown.tone, VERDICT.unknown.shape, 13, VERDICT.unknown.tip));
     const card = hoverCard(view(null), look, { x: 0, y: 0 });
     expect(card).toContain("Unknown");
     expect(card).toContain("Trov has no reading of this repository yet.");

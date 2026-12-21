@@ -141,7 +141,7 @@ function pickerRows(p: NewDocProps): string {
   const empty = `<span class="cnpy-nd-wchev is-empty"></span>`;
   const top = pickerRow(d, { slug: null, label: `Top level of ${sp?.name ?? d.space}`, depth: 0, chev: empty });
   if (p.pages === null) {
-    return top + skList(4, (i) => `<div class="cnpy-nd-wrow" style="padding-left:${26 + (i % 2) * 16}px;border-radius:6px">${empty}${skLine(skW(i, ["58%", "44%", "62%", "50%"]), 12.5, 1.5, "flex:1")}</div>`);
+    return top + skList(4, (i) => `<div class="cnpy-nd-wrow" style="padding-left:${26 + (i % 2) * 16}px;border-radius:6px">${empty}${skLine(skW(i, ["58%", "44%", "62%", "50%"]), 13, 1.5, "flex:1")}</div>`);
   }
   const tree = buildTree(p.pages);
   const open = new Set(Object.keys(d.whereOpen).filter((k) => d.whereOpen[k]));
@@ -194,14 +194,14 @@ function templateCard(t: DocTemplate, on: boolean): string {
 /** ONE frame for both steps, so the page keeps its width when the step changes. */
 const FRAME = "max-width:880px;margin:0 auto;padding:28px 36px 90px";
 const FIELD = "display:block;width:100%;box-sizing:border-box;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--fg);outline:none";
-const LABEL = "display:block;font-size:12.5px;font-weight:500;color:var(--fg-70);margin:18px 0 6px";
+const LABEL = "display:block;font-size:13px;font-weight:500;color:var(--fg-70);margin:18px 0 6px";
 
 const fromBanner = (d: NewDocDraft): string =>
   d.from !== null
     ? `<div class="cnpy-surface" style="border-left:2px solid var(--accent);padding:11px 15px;margin-top:16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
-      <div style="font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--accent);flex:none">FROM HANDOFF</div>
-      <div style="font-size:12.5px;color:var(--fg-70);flex:1">Prefilled from handoff #${d.from}. Edit anything before staging.</div>
-      <button data-act="openHandoff" data-arg="${d.from}" class="cnpy-link" style="font-size:12.5px;font-weight:500;color:var(--accent)">Open handoff</button>
+      <div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--accent);flex:none">FROM HANDOFF</div>
+      <div style="font-size:13px;color:var(--fg-70);flex:1">Prefilled from handoff #${d.from}. Edit anything before staging.</div>
+      <button data-act="openHandoff" data-arg="${d.from}" class="cnpy-link" style="font-size:13px;font-weight:500;color:var(--accent)">Open handoff</button>
     </div>`
     : "";
 
@@ -222,7 +222,7 @@ function stepCount(n: 1 | 2, busy: boolean): string {
 function templateStep(t: DocTemplate): string {
   const cards = DOC_TEMPLATES.map((x) => templateCard(x, x.id === t.id)).join("");
   return `<div class="cnpy-nd-step cnpy-nd-s1" data-morph-key="nd-step:template">
-  <h1 id="nd-tpl-l" style="font-size:22px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">Pick a template</h1>
+  <h1 id="nd-tpl-l" style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">Pick a template</h1>
   <p style="font-size:13px;line-height:1.5;color:var(--fg-55);margin:6px 0 0">It starts the page with its sections. You write the page next.</p>
   <div class="cnpy-nd-tpls" role="radiogroup" aria-labelledby="nd-tpl-l">${cards}</div>
 </div>`;
@@ -234,12 +234,12 @@ function detailsStep(p: NewDocProps, t: DocTemplate): string {
   const sections = p.sections.includes(d.section) || !d.section ? p.sections : [...p.sections, d.section];
   const err = d.error ? `<p role="alert" class="cnpy-nd-err">${esc(d.error)}</p>` : "";
   return `<div class="cnpy-nd-step cnpy-nd-s2" data-morph-key="nd-step:details">
-  <h1 style="font-size:22px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
+  <h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
   ${fromBanner(d)}
   <div class="cnpy-nd-chosen" style="border-radius:10px">
     <span class="cnpy-nd-tpli" style="border-radius:8px;margin:0">${templateIcon(t.icon, 16)}</span>
     <span style="min-width:0;flex:1"><span class="cnpy-nd-tpln" style="display:block">${esc(t.name)}</span><span class="cnpy-nd-tpld" style="display:block">${esc(t.description)}</span></span>
-    <button type="button" data-act="ndStep" data-arg="template" class="cnpy-link" style="flex:none;padding:0;font-size:12.5px;font-weight:500;color:var(--accent)"${d.busy ? " disabled" : ""}>Change template</button>
+    <button type="button" data-act="ndStep" data-arg="template" class="cnpy-link" style="flex:none;padding:0;font-size:13px;font-weight:500;color:var(--accent)"${d.busy ? " disabled" : ""}>Change template</button>
   </div>
   ${goesIn(p)}
   <label for="nd-title" style="${LABEL}">Title</label>
@@ -247,7 +247,7 @@ function detailsStep(p: NewDocProps, t: DocTemplate): string {
   <div style="${LABEL}">Section</div>
   ${segmented({ id: "nd-section", ariaLabel: "Section", act: "ndSection", value: d.section, size: "sm", options: sections.map((s) => ({ value: s, label: s })) })}
   <label for="nd-body" style="${LABEL}">Body <span style="font-weight:400;color:var(--fg-40)">Markdown</span></label>
-  <textarea id="nd-body" data-act="ndField" data-arg="body" data-field="nd-body" rows="16"${d.busy ? " disabled" : ""} style="${FIELD};padding:10px 12px;font-size:12.5px;line-height:1.6;resize:vertical;font-family:var(--code)">${esc(d.body)}</textarea>
+  <textarea id="nd-body" data-act="ndField" data-arg="body" data-field="nd-body" rows="16"${d.busy ? " disabled" : ""} style="${FIELD};padding:10px 12px;font-size:13px;line-height:1.6;resize:vertical;font-family:var(--code)">${esc(d.body)}</textarea>
   ${err}
   <div class="cnpy-nd-foot">
     <span style="font-size:12px;line-height:1.5;color:var(--fg-40)">It waits in Review, like an agent's change. Nothing is live until someone approves it.</span>
@@ -258,7 +258,7 @@ function detailsStep(p: NewDocProps, t: DocTemplate): string {
 
 export function newDocView(p: NewDocProps): string {
   if (p.spaces.length === 0) {
-    return `<div class="cnpy-nd" data-screen-label="New page" style="${FRAME}"><h1 style="font-size:22px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
+    return `<div class="cnpy-nd" data-screen-label="New page" style="${FRAME}"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:1.25;margin:0">New page</h1>
       <div style="margin-top:22px">${emptyLayout("newdoc", { title: "No spaces yet", text: NEW_DOC_NO_SPACE, action: p.admin ? { label: "New space", act: "libNew" } : null })}</div>
     </div>`;
   }

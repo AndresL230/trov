@@ -41,9 +41,9 @@ export function scopeStrip(f: RepoFacts | null, app: string | null | undefined, 
   if (!f || !isMulti(f) || !app) return "";
   const text = scopeSentence(f, app, what);
   if (!text) return "";
-  return `<div data-repo-scope-line="${attr(app)}" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 20px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--accent) 4%,var(--surface));font-size:12.5px;color:var(--fg-70)">
+  return `<div data-repo-scope-line="${attr(app)}" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 20px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--accent) 4%,var(--surface));font-size:13px;color:var(--fg-70)">
     <span>${esc(text)}</span>
-    <button type="button" data-act="repoPickApp" data-arg="${ALL_APPS}" class="repo-textbtn" style="margin-left:auto;font-size:12.5px;font-weight:500;color:var(--accent);padding:0;white-space:nowrap">Show all apps</button>
+    <button type="button" data-act="repoPickApp" data-arg="${ALL_APPS}" class="repo-textbtn" style="margin-left:auto;font-size:13px;font-weight:500;color:var(--accent);padding:0;white-space:nowrap">Show all apps</button>
   </div>`;
 }
 
@@ -68,7 +68,7 @@ export function touchLines(f: Pick<RepoFacts, "allApps">, pr: Pick<RepoPr, "touc
 export function touchCell(f: Pick<RepoFacts, "allApps">, pr: RepoPr, app: string | null | undefined): string {
   const l = touchLines(f, pr, app);
   return `<span class="repo-touch" data-touch="${l ? "known" : "unknown"}" style="width:170px;flex:none;display:flex;flex-direction:column;gap:1px;min-width:0">${l
-    ? `<span style="font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.touches)}</span>${l.via ? `<span style="font-family:var(--label);font-size:10.5px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.via)}</span>` : ""}`
+    ? `<span style="font-size:12px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.touches)}</span>${l.via ? `<span style="font-family:var(--label);font-size:11px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.via)}</span>` : ""}`
     : ""}</span>`;
 }
 
@@ -78,7 +78,7 @@ export function failureApps(f: Pick<RepoFacts, "allApps"> | null, r: RepoCiFailu
   if (!f || !isMulti(f) || app || r.apps === undefined || r.apps === null) return "";
   const words = r.apps.length ? r.apps.map((k) => labelOf(f, k)).join(", ") : "repo-wide";
   const tip = r.approx ? ` data-mtip="${attr("Read from its push's changed files — its own commit listed none.")}"` : "";
-  return `<span data-fail-apps${tip} style="font-size:11.5px;color:var(--fg-40);white-space:nowrap;flex:none">· ${esc(words)}</span>`;
+  return `<span data-fail-apps${tip} style="font-size:12px;color:var(--fg-40);white-space:nowrap;flex:none">· ${esc(words)}</span>`;
 }
 
 /** The deploy strips' rows grouped per app, in the facts' app order (the part key IS the app key). */

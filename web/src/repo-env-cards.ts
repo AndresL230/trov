@@ -74,13 +74,13 @@ function partRow(f: RepoFacts, p: FactsPart, x: OverviewCtx): string {
   } else if (p.url && shown) health = `<span data-mtip="No health reading for this URL yet.">—</span>`;
 
   const oos = f.outOfStep.find((o) => o.env === p.env && o.app === p.app);
-  const flag = oos ? `<div style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--fg-70)">${repoShape("outOfStep")}<span style="white-space:nowrap">${plural(oos.behindBy, "commit")} behind ${esc(f.apps.find((a) => a.key === oos.of)?.label ?? oos.of)}</span></div>` : "";
+  const flag = oos ? `<div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--fg-70)">${repoShape("outOfStep")}<span style="white-space:nowrap">${plural(oos.behindBy, "commit")} behind ${esc(f.apps.find((a) => a.key === oos.of)?.label ?? oos.of)}</span></div>` : "";
 
   return `<div class="repo-envrow" data-part="${attr(`${p.app}/${p.env}`)}" style="${TOP}">
     <span class="repo-envrow-app" style="font-size:13px;font-weight:600;color:var(--fg);line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label)}</span>
     <div style="min-width:0;display:flex;flex-direction:column;gap:5px">
       <div style="display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;min-height:22px">${shaChip(sha)}<span style="font-size:12px;color:var(--fg-55)">${meta}</span>${state}</div>
-      ${lines.map((l) => `<div style="display:flex;align-items:flex-start;gap:7px;font-size:12.5px;line-height:1.5;color:var(--fg-70)">${l.mark ? `<span style="padding-top:4px;flex:none;display:flex">${l.mark}</span>` : ""}<span>${l.html}</span></div>`).join("")}
+      ${lines.map((l) => `<div style="display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.5;color:var(--fg-70)">${l.mark ? `<span style="padding-top:4px;flex:none;display:flex">${l.mark}</span>` : ""}<span>${l.html}</span></div>`).join("")}
       ${flag}
       ${p.url ? urlHtml(p.url, x) : ""}
     </div>
@@ -97,14 +97,14 @@ function envCard(f: RepoFacts, envKey: string, x: OverviewCtx): string {
   const verdict = envVerdict(f, envKey);
   return `<section class="repo-envcard" data-env="${attr(e.key)}" aria-label="${attr(e.name)}">
     <div style="display:flex;align-items:center;gap:6px 10px;margin-bottom:12px;flex-wrap:wrap">
-      <span style="font-size:16.5px;font-weight:600;letter-spacing:-0.01em">${esc(e.name)}</span>
-      ${e.branch ? `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">from <span style="font-family:var(--label);font-size:11.5px;color:var(--fg-55)">${esc(e.branch)}</span></span>` : ""}
-      <span style="margin-left:auto" data-verdict="${verdict.key}">${repoMark(verdict.key, 12.5)}</span>
+      <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${esc(e.name)}</span>
+      ${e.branch ? `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap">from <span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">${esc(e.branch)}</span></span>` : ""}
+      <span style="margin-left:auto" data-verdict="${verdict.key}">${repoMark(verdict.key, 13)}</span>
     </div>
     ${parts.map((p) => partRow(f, p, x)).join("")}
     ${ci ? `<div class="repo-envci" style="${TOP}">
       <span style="${LABEL}">CI on head</span>
-      <span style="font-size:12.5px;line-height:1.5;color:${CI_TONE[ci.tone]};display:flex;gap:7px;align-items:center;min-width:0"><span style="font-family:var(--label);font-size:12.5px;font-weight:600;flex:none">${CI_GLYPH[ci.tone]}</span><span>${esc(ci.text)}</span></span>
+      <span style="font-size:13px;line-height:1.5;color:${CI_TONE[ci.tone]};display:flex;gap:7px;align-items:center;min-width:0"><span style="font-family:var(--label);font-size:13px;font-weight:600;flex:none">${CI_GLYPH[ci.tone]}</span><span>${esc(ci.text)}</span></span>
     </div>` : ""}
   </section>`;
 }

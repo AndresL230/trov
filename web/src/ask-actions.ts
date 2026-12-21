@@ -612,7 +612,7 @@ function sprintBody(v: AskView, vm: AskActionVm): string {
   const fields = [
     label("Dates", dates ? `<span class="ask-act-v ask-act-iv">${askIcon("clock", 13, "var(--fg-55)")}<span>${esc(dates)}</span></span>` : `<span class="ask-act-v ask-act-iv ask-act-faint">No dates yet</span>`),
     lead ? label("Lead", `<span class="ask-act-v ask-act-iv ask-act-strong">${refAvatar(v.look, lead, 18)}<span>${esc(personName(v.look, lead))}</span></span>`) : "",
-    urgency && urgency in PRIORITY_LABEL ? label("Urgency", `<span class="ask-act-v ask-act-iv">${priorityMark(urgency, 12.5, `${PRIORITY_LABEL[urgency]} urgency`)}</span>`) : "",
+    urgency && urgency in PRIORITY_LABEL ? label("Urgency", `<span class="ask-act-v ask-act-iv">${priorityMark(urgency, 13, `${PRIORITY_LABEL[urgency]} urgency`)}</span>`) : "",
   ].filter(Boolean);
   return `<div class="ask-act-body">
     <div class="ask-act-title">${esc(vm.preview?.title ?? "New sprint")}</div>

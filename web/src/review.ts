@@ -162,7 +162,7 @@ export function reviewCard(it: ReviewItem, selected: boolean, verdict: ReviewVer
         <div style="flex:1 1 auto;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);min-width:0">${esc(it.title)}</div>
         ${it.flagged ? `<div class="cnpy-rv-marks" style="flex:none;margin-top:1px">${LOW_CONFIDENCE(12)}</div>` : ""}
       </div>
-      <div style="font-size:12.5px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(it.summary)}</div>
+      <div style="font-size:13px;color:var(--fg-55);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(it.summary)}</div>
       ${reviewMetaRow(it, type, id, dot)}
     </div>
     <span class="cnpy-rv-verdict" aria-hidden="true">${verdict ? `${verdict === "rejected" ? X_ICON : CHECK_ICON}${VERDICT_LABEL[verdict]}` : ""}</span>
@@ -175,7 +175,7 @@ export function reviewCard(it: ReviewItem, selected: boolean, verdict: ReviewVer
  *  a risk and one without stand the same height. */
 function reviewMetaRow(it: ReviewItem, type: string, id: string, dot: string): string {
   const isAdr = /^ADR-/i.test(id);
-  return `<div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:11.5px;line-height:20px;color:var(--fg-55);min-width:0">
+  return `<div class="cnpy-rv-meta" style="display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:6px;margin-top:10px;height:20px;font-size:12px;line-height:20px;color:var(--fg-55);min-width:0">
         <span data-slot="author" data-mtip="@${attr(it.agent)}" style="flex:none;display:inline-flex;align-items:center">${agentAvatar(it, 18)}</span>
         <span data-slot="kind" style="flex:none">${esc(type)}</span>${dot}
         <span data-slot="where"${id ? ` data-mtip="${attr(id)}"` : ""} style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis${isAdr ? ";font-family:var(--label);font-size:11px" : ""}">${esc(id)}</span>${dot}
@@ -216,14 +216,14 @@ export function reviewListEmpty(all = true): string {
 // ── detail pane pieces ───────────────────────────────────────────────────────
 export function staleBaseWarning(note: string): string {
   return `<div${surface("padding:11px 15px;margin-top:18px;display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap")}>
-    <div style="flex:none">${kindMark("Stale base", "warn", 12.5, "The live doc changed after this proposal was written.")}</div>
-    <div style="font-size:12.5px;color:var(--fg-70);min-width:0">${esc(note)}</div>
+    <div style="flex:none">${kindMark("Stale base", "warn", 13, "The live doc changed after this proposal was written.")}</div>
+    <div style="font-size:13px;color:var(--fg-70);min-width:0">${esc(note)}</div>
   </div>`;
 }
 
 // ── diff viewer ──────────────────────────────────────────────────────────────
 function diffLineStyle(t: DiffEntryKind): string {
-  const base = "font-family:var(--code);font-size:12.5px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;color:var(--fg-55);border-left:2px solid transparent";
+  const base = "font-family:var(--code);font-size:13px;line-height:1.75;padding:2px 16px 2px 12px;white-space:pre-wrap;color:var(--fg-55);border-left:2px solid transparent";
   if (t === "del") return `${base};border-left:2px solid var(--red);background:color-mix(in srgb,var(--red) 7%,transparent)`;
   if (t === "add") return `${base};border-left:2px solid var(--green);background:color-mix(in srgb,var(--green) 7%,transparent);color:var(--fg-70)`;
   if (t === "h") return `${base};color:var(--fg);font-weight:600`;
@@ -279,7 +279,7 @@ function splitCellHtml(c: SplitCell, isLeft: boolean): string {
   const borderRight = isLeft ? ";border-right:1px solid var(--border)" : "";
   if (c.t === "gap") return `<div style="${GAP_STYLE}${borderRight}"></div>`;
   if (c.t === "ellipsis") return `<div style="${ELLIPSIS_STYLE}${borderRight}">${esc(c.text)}</div>`;
-  if (c.t === "empty") return `<div style="font-family:var(--label);font-size:12.5px;line-height:1.75;padding:2px 16px 2px 12px;border-left:2px solid transparent;color:transparent${borderRight}">·</div>`;
+  if (c.t === "empty") return `<div style="font-family:var(--label);font-size:13px;line-height:1.75;padding:2px 16px 2px 12px;border-left:2px solid transparent;color:transparent${borderRight}">·</div>`;
   return `<div style="${diffLineStyle(c.t)}${borderRight}">${esc(c.text)}</div>`;
 }
 
@@ -289,8 +289,8 @@ export function splitDiff(entries: DiffEntry[], liveLabel: string): string {
   ).join("");
   return `<div${surface("overflow:hidden")}>
     <div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)">
-      <div style="padding:8px 14px;font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--fg-40);border-right:1px solid var(--border)">${esc(liveLabel)}</div>
-      <div style="padding:8px 14px;font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--accent)">PROPOSED</div>
+      <div style="padding:8px 14px;font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--fg-40);border-right:1px solid var(--border)">${esc(liveLabel)}</div>
+      <div style="padding:8px 14px;font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--accent)">PROPOSED</div>
     </div>
     <div style="padding:8px 0">${rows}</div>
   </div>`;
@@ -318,11 +318,11 @@ export function diffViewer(it: Pick<ReviewItem, "diff" | "liveVersion" | "liveBo
 export function adrRecord(sections: AdrSection[]): string {
   const body = sections.map((s) => `<div style="margin-bottom:18px">
       <div style="font-size:13px;font-weight:500;color:var(--fg-55);margin-bottom:6px">${esc(s.h)}</div>
-      <div style="font-size:14.5px;line-height:1.7;color:var(--fg-70)">${esc(s.p)}</div>
+      <div style="font-size:14px;line-height:1.7;color:var(--fg-70)">${esc(s.p)}</div>
     </div>`).join("");
   return `<div style="display:flex;align-items:center;gap:10px;margin:22px 0 10px">
     <div style="${MONO_LABEL}">PROPOSED RECORD</div>
-    <div style="font-size:11.5px;color:var(--fg-40)">new document — no prior version</div>
+    <div style="font-size:12px;color:var(--fg-40)">new document — no prior version</div>
   </div>
   <div${surface("padding:24px 28px 26px")}>${body}</div>`;
 }
@@ -343,7 +343,7 @@ function splitEyebrow(eyebrow: string): { type: string; id: string } {
 }
 
 // The header's status chips and its two buttons are ONE height, so the row reads as a set.
-const HEAD_BTN = "box-sizing:border-box;height:34px;display:inline-flex;align-items:center;border-radius:8px;font-size:12.5px";
+const HEAD_BTN = "box-sizing:border-box;height:34px;display:inline-flex;align-items:center;border-radius:8px;font-size:13px";
 
 export function reviewDetail(it: ReviewItem, diffView: DiffViewMode, aiUi: AiChipUi = NO_AI_UI): string {
   const acceptLabel = it.kind === "decision" ? "Ratify" : "Promote";
@@ -357,13 +357,13 @@ export function reviewDetail(it: ReviewItem, diffView: DiffViewMode, aiUi: AiChi
   return `<div class="cnpy-rv-body" data-morph-key="rvd:${attr(it.id)}" style="max-width:var(--frame-reader);padding:24px 32px 100px">
     <div class="cnpy-rv-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px">
       <div style="min-width:0">
-        <h2 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-0.02em">${esc(it.title)}</h2>
+        <h2 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em">${esc(it.title)}</h2>
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px;font-size:12px;color:var(--fg-55)">
           ${type ? `<span>${esc(type)}</span>` : ""}
-          ${id ? `${dot}<span style="font-family:var(--label);font-size:11.5px;color:var(--fg-55)">${esc(id)}</span>` : ""}
+          ${id ? `${dot}<span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">${esc(id)}</span>` : ""}
           ${dot}<span style="display:inline-flex;align-items:center;gap:6px">${agentLink(it, 18)}</span>
           ${dot}<span style="color:var(--fg-40)">${esc(it.time)}</span>
-        </div>${it.importId != null ? `<div class="cnpy-rv-from" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--fg-55)">${stateMark(it.isNew ? "New page" : "New version", "var(--fg-55)", "dashed", 12, it.isNew ? "A page the import adds. Nothing is live until it is approved." : "A new version of a page that is live. Everyone reads the live one until this is approved.")}${it.importPath ? `<span style="font-size:11.5px;color:var(--fg-40);overflow-wrap:anywhere">from ${esc(it.importPath)}</span>` : ""}</div>` : ""}
+        </div>${it.importId != null ? `<div class="cnpy-rv-from" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--fg-55)">${stateMark(it.isNew ? "New page" : "New version", "var(--fg-55)", "dashed", 12, it.isNew ? "A page the import adds. Nothing is live until it is approved." : "A new version of a page that is live. Everyone reads the live one until this is approved.")}${it.importPath ? `<span style="font-size:12px;color:var(--fg-40);overflow-wrap:anywhere">from ${esc(it.importPath)}</span>` : ""}</div>` : ""}
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex:none;padding-top:2px">
         ${it.flagged ? `<span style="margin-right:4px">${LOW_CONFIDENCE()}</span>` : ""}
@@ -381,7 +381,7 @@ export function reviewDetail(it: ReviewItem, diffView: DiffViewMode, aiUi: AiChi
 export function askFlagsLine(flags: AskFlag[]): string {
   const sorted = [...flags].sort((a, b) => b.count - a.count);
   const words = sorted.map((f) => `${esc(ASK_WRONG_LABELS[f.reason] ?? f.reason)} (${f.count})`).join(" &middot; ");
-  return `<p class="cnpy-rv-askflags" style="margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--fg-55)">Flagged in Ask: <span style="color:var(--fg-70)">${words}</span></p>`;
+  return `<p class="cnpy-rv-askflags" style="margin:14px 0 0;font-size:13px;line-height:1.5;color:var(--fg-55)">Flagged in Ask: <span style="color:var(--fg-70)">${words}</span></p>`;
 }
 
 /** The list pane while the queue's first read is out: cards in the review card's box. */
@@ -389,8 +389,8 @@ export function askFlagsLine(flags: AskFlag[]): string {
 function reviewCardShape(i: number): string {
   return `<div class="cnpy-titem ${SURFACE}">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">${skLine(skW(i), 14, 1.5)}${skBox(48, 18)}</div>
-    <div style="margin-top:5px">${skLines(["96%", skW(i + 1, ["54%", "70%"])], 12.5, 1.5)}</div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${skBox(18, 18)}${skLine(150, 11.5, 1.5)}</div>
+    <div style="margin-top:5px">${skLines(["96%", skW(i + 1, ["54%", "70%"])], 13, 1.5)}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${skBox(18, 18)}${skLine(150, 12, 1.5)}</div>
   </div>`;
 }
 function reviewListSkeleton(): string {
@@ -401,7 +401,7 @@ const DETAIL_FRAME = "max-width:var(--frame-reader);padding:24px 32px 100px";
 /** The detail pane as shapes: the title, byline and verdict buttons' row, then the record's card. */
 function reviewDetailShapes(paras: number): string {
   return `<div class="cnpy-rv-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px">
-      <div style="min-width:0;flex:1">${skLine("62%", 22, 1.3)}<div style="margin-top:8px">${skLine(220, 12, 1.5)}</div></div>
+      <div style="min-width:0;flex:1">${skLine("62%", 24, 1.3)}<div style="margin-top:8px">${skLine(220, 12, 1.5)}</div></div>
       <div style="display:flex;align-items:center;gap:10px;flex:none;padding-top:2px">${skBox(70, 32)}${skBox(86, 32)}</div>
     </div>
     <div${surface("padding:24px 28px 26px;margin-top:22px")}>${skBar(120, 8)}<div style="margin-top:18px">${skProse(paras)}</div></div>`;
@@ -556,8 +556,8 @@ function groupCard(g: ReviewGroup, p: ReviewProps, sel: ReviewItem | null, leavi
         <button type="button" data-act="reviewGroupToggle" data-arg="${arg}" class="cnpy-rvg-tog" aria-expanded="${open}"><span class="cnpy-rvg-chev" aria-hidden="true">${CHEV_R}</span>${open ? "Hide pages" : "Review one by one"}</button>
         <span class="cnpy-rvg-done"${decided > 0 ? "" : " hidden"}>${decided} of ${total} reviewed</span>
         <span style="flex:1"></span>
-        <button type="button" data-act="reviewGroupReject" data-arg="${arg}" data-confirm-trigger class="cnpy-rejectbtn" style="height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70)">Reject all</button>
-        <button type="button" data-act="reviewGroupApprove" data-arg="${arg}" class="cnpy-accentbtn" style="height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap">${approve}</button>
+        <button type="button" data-act="reviewGroupReject" data-arg="${arg}" data-confirm-trigger class="cnpy-rejectbtn" style="height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Reject all</button>
+        <button type="button" data-act="reviewGroupApprove" data-arg="${arg}" class="cnpy-accentbtn" style="height:30px;padding:0 13px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${approve}</button>
       </div>
       <div class="cnpy-rvg-list" data-open="${open ? "1" : "0"}"><div class="cnpy-rvg-clip"><div data-morph-list>${open ? rows : ""}</div></div></div>
     </div>
@@ -582,7 +582,7 @@ export function importPageBar(it: ReviewItem, g: ReviewGroup, leaving: Record<st
   total = kept >= 0 ? Math.max(total, order!.length) : total;
   const arrow = (to: ReviewItem | undefined, label: string, icon: string) =>
     `<button type="button" data-act="reviewSelect" data-arg="${attr(to?.id ?? it.id)}" class="cnpy-iconbtn" aria-label="${label}"${waiting.length < 2 ? " disabled" : ""} style="width:28px;height:28px;border-radius:7px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">${icon}</button>`;
-  return `<div class="cnpy-rvg-bar-top" data-morph-key="rvb:${attr(it.id)}"><span style="font-size:12.5px;color:var(--fg-55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Page ${pos} of ${total} · ${esc(g.file)}</span><span style="display:flex;gap:6px;flex:none">${arrow(prev, "Previous page", ARROW_L)}${arrow(next, "Next page", ARROW_R)}</span></div>`;
+  return `<div class="cnpy-rvg-bar-top" data-morph-key="rvb:${attr(it.id)}"><span style="font-size:13px;color:var(--fg-55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Page ${pos} of ${total} · ${esc(g.file)}</span><span style="display:flex;gap:6px;flex:none">${arrow(prev, "Previous page", ARROW_L)}${arrow(next, "Next page", ARROW_R)}</span></div>`;
 }
 
 // ── the page pane: a group's page, as the design draws it ──────────────────────
@@ -639,7 +639,7 @@ function pagePreview(body: string): string {
  *  REPLACES it. */
 export function reviewPagePane(it: ReviewItem, g: ReviewGroup, total: number, leaving: Record<string, ReviewVerdict>, spaceName: string, aiUi: AiChipUi = NO_AI_UI, order?: readonly string[]): string {
   const crumb = [spaceName, ...(it.path ?? [])].filter(Boolean).join(" › ");
-  const kind = stateMark(pageKindWord(it, g.kind), "var(--fg-55)", "dashed", 12.5, it.isNew ? PAGE_KIND_TIP.new : PAGE_KIND_TIP.version);
+  const kind = stateMark(pageKindWord(it, g.kind), "var(--fg-55)", "dashed", 13, it.isNew ? PAGE_KIND_TIP.new : PAGE_KIND_TIP.version);
   const id = attr(it.id);
   return `<div class="cnpy-rvp">
     ${importPageBar(it, g, leaving, total, order)}
@@ -728,7 +728,7 @@ export function reviewView(p: ReviewProps): string {
   const pane = p.selectedId !== null && sel ? "detail" : "list";
   return reviewFrame({
     view: "queue", pane, backAct: "reviewBack",
-    head: `<div style="font-size:12.5px;color:var(--fg-55)">${esc(REVIEW_INTRO)}</div>
+    head: `<div style="font-size:13px;color:var(--fg-55)">${esc(REVIEW_INTRO)}</div>
         ${reviewFilterSwitch(p.filter, counts)}`,
     list, detail,
   });

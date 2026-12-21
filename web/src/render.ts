@@ -965,8 +965,8 @@ function feedArtifacts(json: string | null): { kind: string; label: string; href
 }
 /** A linked GitHub chip (issue / PR / commit / issue group). */
 function ghChip(c: { kind: string; label: string; href: string }): string {
-  if (!c.href) return `<span title="No repository is connected to this organization" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;color:var(--fg-55)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></span>`;
-  return `<a href="${c.href}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></a>`;
+  if (!c.href) return `<span title="No repository is connected to this organization" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;color:var(--fg-55)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></span>`;
+  return `<a href="${c.href}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></a>`;
 }
 /** GitHub links for a sprint's github_ref. The bare number IS the number of an
  *  issue GROUP on GitHub, hence the "group" chip kind and the URL below. */
@@ -1019,17 +1019,17 @@ export function selfHostedSignInCard(): string {
   const cfg = getInstanceConfig();
   const providers = signInProviders();
   const btn = (p: "github" | "google", first: boolean): string => p === "github"
-    ? `<button data-act="signIn" data-signin-provider="github" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:13.5px;font-weight:600">${AUTH_GH}Continue with GitHub</button>`
-    : `<button data-act="signInGoogle" data-signin-provider="google" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:13.5px;font-weight:600">${AUTH_GOOGLE}Continue with Google</button>`;
+    ? `<button data-act="signIn" data-signin-provider="github" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:14px;font-weight:600">${AUTH_GH}Continue with GitHub</button>`
+    : `<button data-act="signInGoogle" data-signin-provider="google" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:14px;font-weight:600">${AUTH_GOOGLE}Continue with Google</button>`;
   const restricted = cfg.signup === "restricted"
     ? `<p data-signup-restricted style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">New accounts need the operator's approval or an invitation.</p>` : "";
   const by = cfg.legalEntity ? `Run by ${esc(cfg.legalEntity)} · ` : "";
   return `<div style="width:380px;max-width:100%" data-selfhost-signin>
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
-      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
       <div>
-        <h1 style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">Sign in</h1>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Shared memory for your team and its coding agents. Your first sign-in creates your account.</div>
+        <h1 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">Sign in</h1>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Shared memory for your team and its coding agents. Your first sign-in creates your account.</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;width:100%">${providers.map((p, i) => btn(p, i === 0)).join("")}</div>
       ${restricted}
@@ -1045,10 +1045,10 @@ function signupDeniedCard(): string {
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       ${DENIED_SEAL}
       <div>
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">This instance isn't open to new accounts.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. Ask them for an invitation${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">This instance isn't open to new accounts.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. Ask them for an invitation${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
       </div>
-      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
+      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Back to sign in</button>
     </div>
   </div>`;
 }
@@ -1071,10 +1071,10 @@ function nonmemberCard(): string {
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       ${DENIED_SEAL}
       <div>
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">That GitHub account couldn't sign in.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to ${contactLink()}.</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">That GitHub account couldn't sign in.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to ${contactLink()}.</div>
       </div>
-      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
+      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Back to sign in</button>
     </div>
   </div>`;
 }
@@ -1086,16 +1086,16 @@ function unverifiedCard(email: string | null): string {
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       ${DENIED_SEAL}
       <div>
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">Google hasn't verified this address yet.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Trov signs you in by the address Google confirms, and Google reports <span style="font-family:var(--label);font-size:12.5px;overflow-wrap:anywhere">${esc(email ?? "this address")}</span> as not verified. Verify it with Google and sign in again, or use another account.</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Google hasn't verified this address yet.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Trov signs you in by the address Google confirms, and Google reports <span style="font-family:var(--label);font-size:13px;overflow-wrap:anywhere">${esc(email ?? "this address")}</span> as not verified. Verify it with Google and sign in again, or use another account.</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;padding:9px 14px 9px 9px;border:1px solid var(--border);border-radius:999px;max-width:100%">
-        <div class="cnpy-av cnpy-av-anon" style="width:26px;height:26px;flex:none;border-radius:50%;${AVATAR};font-size:10px;font-weight:600;color:var(--fg-70)">${esc(initialsOf(email ?? "?"))}</div>
-        <div style="text-align:left;line-height:1.25;min-width:0"><div style="font-size:12.5px;font-weight:500">Signed in with Google as</div><div style="font-size:11.5px;color:var(--fg-55);font-family:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email ?? "unknown")}</div></div>
+        <div class="cnpy-av cnpy-av-anon" style="width:26px;height:26px;flex:none;border-radius:50%;${AVATAR};font-size:11px;font-weight:600;color:var(--fg-70)">${esc(initialsOf(email ?? "?"))}</div>
+        <div style="text-align:left;line-height:1.25;min-width:0"><div style="font-size:13px;font-weight:500">Signed in with Google as</div><div style="font-size:12px;color:var(--fg-55);font-family:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email ?? "unknown")}</div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;width:100%">
-        ${signInProviders().includes("github") ? `<button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Sign in with GitHub</button>` : ""}
-        <button data-act="signInGoogleSwitch" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Try a different Google account</button>
+        ${signInProviders().includes("github") ? `<button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600">Sign in with GitHub</button>` : ""}
+        <button data-act="signInGoogleSwitch" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Try a different Google account</button>
       </div>
       ${!showsLegalPages() ? "" : `<p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>`}
     </div>
@@ -1110,12 +1110,12 @@ export function bootFailedCard(step: "unreachable" | "failed"): string {
     : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, write to ${contactLink()}.`];
   return `<div style="width:400px;max-width:100%" role="alert" data-boot-failed="${step}">
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
-      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
       <div>
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">${title}</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">${body}</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">${title}</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">${body}</div>
       </div>
-      <button data-act="bootRetry" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Try again</button>
+      <button data-act="bootRetry" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600">Try again</button>
     </div>
   </div>`;
 }
@@ -1124,7 +1124,7 @@ function verifyingCard(): string {
   return `<div style="display:flex;flex-direction:column;align-items:center;gap:22px">
     <div style="display:flex;align-items:center;gap:11px;opacity:.95">
       ${logo(28)}
-      <span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span>
+      <span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span>
     </div>
     <div style="display:flex;align-items:center;gap:11px;color:var(--fg-55);font-size:13px">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" style="animation:cnpy-spin .8s linear infinite"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"></path></svg>
@@ -1167,13 +1167,13 @@ function sidebar(s: AppState): string {
 function docTrail(s: AppState): string | null {
   const d = s.docDetail.data;
   if (!d || (s.docSlug !== null && d.doc.slug !== s.docSlug)) return null;
-  const sep = `<span aria-hidden="true" style="color:var(--fg-40);font-size:15px;flex:none">›</span>`;
+  const sep = `<span aria-hidden="true" style="color:var(--fg-40);font-size:16px;flex:none">›</span>`;
   const link = (act: string, arg: string, label: string) =>
-    `<button type="button" data-act="${act}" data-arg="${attr(arg)}" class="cnpy-hdr-crumb" style="font-size:15px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:220px">${esc(label)}</button>`;
+    `<button type="button" data-act="${act}" data-arg="${attr(arg)}" class="cnpy-hdr-crumb" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:220px">${esc(label)}</button>`;
   const parts = [
     link("libOpenSpace", d.doc.space, spaceName(s, d.doc.space)),
     ...(d.page?.ancestors ?? []).map((a) => link("openDoc", a.slug, a.title)),
-    `<span aria-current="page" style="font-size:15px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(d.doc.title)}</span>`,
+    `<span aria-current="page" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(d.doc.title)}</span>`,
   ];
   return `<nav aria-label="Breadcrumb" style="display:inline-flex;align-items:center;gap:10px;min-width:0">${sep}${parts.join(sep)}</nav>`;
 }
@@ -1271,7 +1271,7 @@ function header(s: AppState): string {
   // `sizeAs`: another label the same slot shows on a sibling tab, laid invisibly in the same grid cell, so the button
   // is as wide as the longer one and the header's icons beside it stay put between Relay's two pages.
   const accentNew = (act: string, label: string, sizeAs?: string) =>
-    `<button data-act="${act}" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap;transition:filter .12s ease">${PLUS_ICON}${sizeAs
+    `<button data-act="${act}" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap;transition:filter .12s ease">${PLUS_ICON}${sizeAs
       ? `<span style="display:grid;justify-items:center"><span style="grid-area:1/1">${label}</span><span aria-hidden="true" style="grid-area:1/1;visibility:hidden">${sizeAs}</span></span>`
       : label}</button>`;
   const newControls = s.screen === "handoffs" ? accentNew("newHandoff", "New handoff", "Start a link") : s.screen === "links" ? accentNew("linkStartOpen", "Start a link", "New handoff") : s.screen === "prompts" ? accentNew("newPrompt", "New prompt") : s.screen === "projects" ? accentNew("projNew", "New project") : "";
@@ -1281,7 +1281,7 @@ function header(s: AppState): string {
   const roadmapControls = s.screen === "roadmap" ? accentNew("nsToggle", "New sprint") : "";
   // The import screen: its history is one step away here (the sidebar has no Imports row).
   const importControls = s.screen === "import"
-    ? `<button data-act="goImports" class="cnpy-outlinebtn" style="display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap">Imports history</button>`
+    ? `<button data-act="goImports" class="cnpy-outlinebtn" style="display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">Imports history</button>`
     : "";
 
   // Sync GitHub (web/src/sync.ts): the button that opens the Sync panel. On My Work for an admin
@@ -1298,7 +1298,7 @@ function header(s: AppState): string {
       { value: "table", label: "Table", act: "queueTable", arg: "", icon: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>` },
     ],
   })}
-    <button data-act="newTicket" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Submit a ticket</button>` : "";
+    <button data-act="newTicket" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Submit a ticket</button>` : "";
 
   // Review: the To review / Unplaced switch, and — on the queue only — the Order menu (#160). Unplaced has no
   // risk to order by, so the menu is not drawn there; nor is it drawn until a loaded item actually carries a
@@ -1348,11 +1348,11 @@ function header(s: AppState): string {
   const crumb = s.screen === "repo" ? repoCrumb(repoProps(s)) : trail ? trail : crumbText
     // The crumb is set like the title before it (15px, semibold) — the page you are on, in full strength; the
     // title is the quieter link back.
-    ? `<span style="display:inline-flex;align-items:center;gap:10px;min-width:0"><span style="color:var(--fg-40);font-size:15px">›</span><span style="font-size:15px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(crumbText)}</span></span>`
+    ? `<span style="display:inline-flex;align-items:center;gap:10px;min-width:0"><span style="color:var(--fg-40);font-size:16px">›</span><span style="font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(crumbText)}</span></span>`
     : "";
   const title = child
-    ? `<h1 style="font-size:15px;font-weight:600;letter-spacing:-0.01em;margin:0;white-space:nowrap;flex:none"><button data-act="${backAct}" style="font-size:15px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);cursor:pointer">${titles[s.screen]}</button></h1>`
-    : `<h1 style="font-size:15px;font-weight:600;letter-spacing:-0.01em;margin:0">${titles[s.screen]}</h1>`;
+    ? `<h1 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:0;white-space:nowrap;flex:none"><button data-act="${backAct}" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);cursor:pointer">${titles[s.screen]}</button></h1>`
+    : `<h1 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:0">${titles[s.screen]}</h1>`;
 
   // The Artifacts screens draw their own title + crumbs (a diff has two crumbs).
   const art = isArtScreen(s.screen) ? artifactsHeader(artProps(s, s.screen)) : null;
@@ -1382,7 +1382,7 @@ function header(s: AppState): string {
  *  review — in the Roadmap Narrative's two columns (ui.ts `asideColumns`). */
 function wrapFeed(s: AppState, inner: string, history = true): string {
   return asideColumns(`${aiFilterLine("feed", s.aiFilter, s.ai)}${inner}
-    ${history ? `<div style="text-align:center;padding:18px 0;font-size:11.5px;color:var(--fg-40);font-family:var(--label)">&mdash; start of recorded history &mdash;</div>` : ""}`, feedAside(s), undefined, { frame: "var(--frame-feed)", cls: "cnpy-feed-page" });
+    ${history ? `<div style="text-align:center;padding:18px 0;font-size:12px;color:var(--fg-40);font-family:var(--label)">&mdash; start of recorded history &mdash;</div>` : ""}`, feedAside(s), undefined, { frame: "var(--frame-feed)", cls: "cnpy-feed-page" });
 }
 
 /** An aside box's rows while its read is out: a title line and a meta line per row,
@@ -1402,7 +1402,7 @@ function asideEmpty(key: string, text: string, shapes: string): string {
  *  skeleton and the empty layout. */
 const feedCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:flex-start;gap:12px">
       ${skBox(30, 30, "margin-top:1px")}
-      <div style="flex:1;min-width:0">${skLine(skW(i), 14, 1.5)}<div style="margin-top:5px">${skLines(["100%", skW(i + 1, ["64%", "82%", "46%"])], 13.5, 1.6)}</div><div style="margin-top:12px">${skLine(170, 12, 1.5)}</div></div>
+      <div style="flex:1;min-width:0">${skLine(skW(i), 14, 1.5)}<div style="margin-top:5px">${skLines(["100%", skW(i + 1, ["64%", "82%", "46%"])], 14, 1.6)}</div><div style="margin-top:12px">${skLine(170, 12, 1.5)}</div></div>
     </div>`, "padding:16px 18px;margin-bottom:12px");
 /** The Feed's cards while its first read is out. */
 function feedSkeleton(): string {
@@ -1441,7 +1441,7 @@ function feedWeekBox(s: AppState): string {
   const d = st.data;
   const hasWeek = FEED_RANGES.some(([v]) => v === "7d");
   const head = asideHead("This week", hasWeek ? { act: "setRange", arg: "7d", label: "Everything this week" } : undefined);
-  const sub = `<div style="font-size:12.5px;color:var(--fg-40);padding:0 18px 10px;margin-top:-4px">Whole team, last 7 days</div>`;
+  const sub = `<div style="font-size:13px;color:var(--fg-40);padding:0 18px 10px;margin-top:-4px">Whole team, last 7 days</div>`;
   const wrap = (body: string) => `<section${surface(`${RM_CARD};overflow:hidden`, { cls: "cnpy-rise" })} data-screen-label="Feed · This week">${head}${sub}${body}</section>`;
   // The seven day bars as shapes — the loading skeleton's and the empty layout's.
   const weekBars = `<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0 18px 14px">${skList(7, () => `<span style="display:flex;flex-direction:column;align-items:center;gap:5px">${skBox("100%", 36)}${skBar(8, 10)}</span>`)}</div>`;
@@ -1465,7 +1465,7 @@ function feedWeekBox(s: AppState): string {
       : "";
     return `<span title="${attr(tip)}" data-day="${attr(x.date)}" data-n="${x.count}" style="display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0">
       <span style="display:flex;align-items:flex-end;height:36px;background:var(--hover);border-radius:2px;overflow:hidden">${fill}</span>
-      <span style="text-align:center;font-size:10.5px;line-height:1;color:${today ? "var(--fg-70)" : "var(--fg-40)"};font-weight:${today ? 600 : 400}">${WEEKDAY_1[at.getUTCDay()]}</span>
+      <span style="text-align:center;font-size:11px;line-height:1;color:${today ? "var(--fg-70)" : "var(--fg-40)"};font-weight:${today ? 600 : 400}">${WEEKDAY_1[at.getUTCDay()]}</span>
     </span>`;
   }).join("");
   const chart = `<div role="img" aria-label="${attr(`Entries per day, oldest first: ${d.days.map((x) => x.count).join(", ")}`)}" style="display:grid;grid-template-columns:repeat(${d.days.length},minmax(0,1fr));gap:6px;padding:0 18px 14px">${bars}</div>`;
@@ -1475,7 +1475,7 @@ function feedWeekBox(s: AppState): string {
   </div>`;
   const group = (label: string, chips: string) => chips
     ? `<div style="padding:10px 18px 12px;border-top:1px solid var(--border)">
-        <div style="font-size:11.5px;font-weight:500;color:var(--fg-40);margin-bottom:7px">${label}</div>
+        <div style="font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:7px">${label}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>
       </div>`
     : "";
@@ -1515,7 +1515,7 @@ function feedReviewBox(s: AppState): string {
       <span style="display:block;color:var(--fg);font-weight:500;line-height:1.45;overflow-wrap:anywhere">${esc(it.title)}</span>
       <span style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px;color:var(--fg-40)">
         <span style="color:var(--fg-55)">${it.kind === "decision" ? "Decision" : "Proposal"}</span>
-        <span>·</span>${handleLink(personFor(s, it.agent), it.agent, 11.5)}
+        <span>·</span>${handleLink(personFor(s, it.agent), it.agent, 12)}
         <span>·</span><span style="white-space:nowrap">${esc(it.time)}</span>
       </span>
       ${hitArea("mwOpenReview", it.id, it.title)}
@@ -1640,7 +1640,7 @@ export function feedTagNames(s: Pick<AppState, "tags" | "feedTag">): string[] {
  *  written without one (older plugin, not yet backfilled) shows the title alone. */
 function feedBrief(brief: string | null): string {
   if (!brief || !brief.trim()) return "";
-  return `<div class="cnpy-feed-brief" style="font-size:13.5px;color:var(--fg-70);line-height:1.6;margin-top:5px">${esc(brief)}</div>`;
+  return `<div class="cnpy-feed-brief" style="font-size:14px;color:var(--fg-70);line-height:1.6;margin-top:5px">${esc(brief)}</div>`;
 }
 
 /** Sift's rating in a byline (`feed.importance`): a dot and the mark for notable or breaking; NOTHING for routine or an
@@ -1686,7 +1686,7 @@ export const FEED_NO_TROV = "No Trov entries in this view.";
 export const FEED_AI_NOTE = "Trov now writes entries from your commits, about 45 minutes after your last push. Your agents can stick to decisions and findings.";
 function feedAiNote(): string {
   return `<aside aria-label="New" class="cnpy-ai-note" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:10px;padding:12px 16px;margin-bottom:12px">
-      <p style="margin:0;flex:1 1 320px;font-size:13.5px;line-height:1.55">${esc(FEED_AI_NOTE)} <button type="button" data-act="orgGo" data-arg="ai" class="cnpy-mutelink" style="padding:0;font:inherit;font-weight:500;color:var(--accent)">AI settings</button></p>
+      <p style="margin:0;flex:1 1 320px;font-size:14px;line-height:1.55">${esc(FEED_AI_NOTE)} <button type="button" data-act="orgGo" data-arg="ai" class="cnpy-mutelink" style="padding:0;font:inherit;font-weight:500;color:var(--accent)">AI settings</button></p>
       <button type="button" data-act="aiNoteGotIt" class="cnpy-ghostbtn" style="font-size:13px;font-weight:500;border:1px solid var(--border-strong);background:var(--surface);border-radius:6px;padding:5px 12px;min-height:32px">Got it</button>
     </aside>`;
 }
@@ -1710,8 +1710,8 @@ function feedTrovCard(s: AppState, e: FeedRow & { ai: NonNullable<FeedRow["ai"]>
             <span style="font-size:12px;color:var(--fg-40)">&middot;</span>
             <span style="font-size:12px;color:var(--fg-40)">${relTime(e.created_at)}</span>${feedImportance(s, e)}
           </div>
-          <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border);font-size:12.5px;color:var(--fg-55)">
-            ${from || "<span></span>"}${aiWrongBtn(aiFeedback("feed", aiItemRef.feed(e.id), "feed", a.model), 12.5)}
+          <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-55)">
+            ${from || "<span></span>"}${aiWrongBtn(aiFeedback("feed", aiItemRef.feed(e.id), "feed", a.model), 13)}
           </div>
         </div>
       </div>
@@ -1739,7 +1739,7 @@ function feedView(s: AppState): string {
     const artifacts = feedArtifacts(e.artifacts);
     const artifactRow = artifacts.length
       ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)">
-          ${artifacts.map((ar) => `<a href="${ar.href}" target="_blank" class="cnpy-issuechip" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(ar.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(ar.label)}</span></a>`).join("")}
+          ${artifacts.map((ar) => `<a href="${ar.href}" target="_blank" class="cnpy-issuechip" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(ar.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(ar.label)}</span></a>`).join("")}
         </div>`
       : "";
     return `<div${surface("padding:16px 18px;margin-bottom:12px", { hover: true })}>
@@ -1952,7 +1952,7 @@ function roadmapEnriched(sprints: SprintView[], confirmedSprints: Record<string,
  */
 /** One sprint card as a shape (its title and badge, two lines about it, the progress bar) —
  *  the Roadmap's loading skeleton and its empty layout. */
-const sprintCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">${skLine(skW(i, ["46%", "58%", "38%"]), 15, 1.4)}${skBox(64, 20)}</div>
+const sprintCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">${skLine(skW(i, ["46%", "58%", "38%"]), 16, 1.4)}${skBox(64, 20)}</div>
       <div style="margin-top:6px">${skLines(["92%", skW(i, ["54%", "70%"])], 13, 1.55)}</div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:11px">${skBar("100%", 5, "flex:1")}${skBar(46, 8)}</div>`, "padding:16px 18px;margin-bottom:10px");
 /** The Roadmap's empty sentences (the Guide › Roadmap and sprints). */
@@ -1966,7 +1966,7 @@ function roadmapSprintGroups(s: AppState): string {
   // No sprint at all: the group a new sprint lands in (Upcoming — it is created unscheduled and
   // inactive), its heading in a neutral tone, and its cards drawn empty.
   if (sprints.length === 0) {
-    return `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40)">Sprints</span><div style="flex:1;height:1px;background:var(--border)"></div></div>${
+    return `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40)">Sprints</span><div style="flex:1;height:1px;background:var(--border)"></div></div>${
       emptyLayout("roadmap-sprints", { text: ROADMAP_EMPTY.sprints, action: { label: "New sprint", act: "nsToggle" }, sayStyle: "margin-bottom:10px", shapes: skList(2, sprintCardShape) })}`;
   }
   const isDone = (sp: SprintView) => sp.status === "done" || !!s.confirmedSprints[String(sp.id)];
@@ -1978,7 +1978,7 @@ function roadmapSprintGroups(s: AppState): string {
   const nextId = nextSprintId(sprints, s.confirmedSprints, now);
 
   const sectionHeading = (label: string, color: string): string =>
-    `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="width:7px;height:7px;border-radius:50%;flex:none;background:${color}"></span><span style="font-size:12.5px;font-weight:500;font-family:var(--label);color:${color}">${label}</span><div style="flex:1;height:1px;background:var(--border)"></div></div>`;
+    `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="width:7px;height:7px;border-radius:50%;flex:none;background:${color}"></span><span style="font-size:13px;font-weight:500;font-family:var(--label);color:${color}">${label}</span><div style="flex:1;height:1px;background:var(--border)"></div></div>`;
 
   const renderGroup = (items: SprintView[], heading: string, color: string): string =>
     items.length === 0
@@ -2033,10 +2033,10 @@ function roadmapSkeleton(s: AppState): string {
   </div>`;
   }
   const sprint = sprintCardShape;
-  const main = `${roadmapNewSprint(s)}${skeleton("roadmap", label, `${skCard(`${skLine(104, 12, 1.5)}<div style="margin-top:8px">${skLines(["100%", "94%", "62%"], 14.5, 1.7)}</div>`, `${RM_CARD};padding:18px 20px`)}
+  const main = `${roadmapNewSprint(s)}${skeleton("roadmap", label, `${skCard(`${skLine(104, 12, 1.5)}<div style="margin-top:8px">${skLines(["100%", "94%", "62%"], 14, 1.7)}</div>`, `${RM_CARD};padding:18px 20px`)}
       <div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px">${skBox(7, 7)}${skLine(84, 11, 1.5)}</div>${skList(2, sprint)}
       <div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px">${skBox(7, 7)}${skLine(70, 11, 1.5)}</div>${skList(2, (i) => sprint(i + 2))}`)}`;
-  const aside = `<section${surface(`${RM_CARD};padding:16px 18px`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Now">${skeleton("roadmap-now", label, `${skLine(40, 11.5, 1.5)}<div style="margin-top:6px">${skLine("62%", 15, 1.4)}</div><div style="margin-top:2px">${skLine("44%", 12.5, 1.5)}</div>${skBar("100%", 4, "margin-top:12px")}`)}</section>${roadmapHappenings(s)}`;
+  const aside = `<section${surface(`${RM_CARD};padding:16px 18px`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Now">${skeleton("roadmap-now", label, `${skLine(40, 12, 1.5)}<div style="margin-top:6px">${skLine("62%", 16, 1.4)}</div><div style="margin-top:2px">${skLine("44%", 13, 1.5)}</div>${skBar("100%", 4, "margin-top:12px")}`)}</section>${roadmapHappenings(s)}`;
   return asideColumns(main, aside, { bar: roadmapTabBar(s), panel: tabPanelAttrs("roadmap-tab", s.roadmapTab) });
 }
 
@@ -2070,7 +2070,7 @@ export function planNarrativeBlock(narrative: string, markdownFn: (body: string)
     ? planNarrativeBox(parts, markdownFn, { cls: riseCls, attrs: riseStyle })
     : narrative.trim()
       ? `<div class="cnpy-md${riseCls}"${riseStyle}>${markdownFn(narrative)}</div>`
-      : emptyLayout("roadmap-narrative", { text: ROADMAP_EMPTY.narrative, plain: true, sayStyle: "margin-bottom:10px", shapes: skLines(["100%", "94%", "62%"], 14.5, 1.7) });
+      : emptyLayout("roadmap-narrative", { text: ROADMAP_EMPTY.narrative, plain: true, sayStyle: "margin-bottom:10px", shapes: skLines(["100%", "94%", "62%"], 14, 1.7) });
   return `<section${surface(`${RM_CARD};padding:18px 20px`, { cls: "cnpy-rise rm-narrative" })}>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;min-height:22px"><div style="font-size:12px;font-weight:500;color:var(--fg-40)">What's happening</div>${trov}</div>
     ${body}
@@ -2134,7 +2134,7 @@ function roadmapAside(s: AppState): string {
   // to the next upcoming goal when nothing is underway.
   const focus = inProgress[0] ?? list.find((m) => m.isNext) ?? list.find((m) => !m.done);
 
-  const nowLabel = `<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:500;color:var(--fg-40)"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none"></span>Now</div>`;
+  const nowLabel = `<div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--fg-40)"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none"></span>Now</div>`;
   const now = focus ? (() => {
     const barColor = focus.done ? "var(--green)" : focus.overdue ? "var(--red)" : "var(--accent)";
     const count = focus.total !== null && focus.closed !== null ? ` · ${focus.closed}/${focus.total} closed` : "";
@@ -2146,12 +2146,12 @@ function roadmapAside(s: AppState): string {
     // counts, beside the chips that link the issues themselves. Nothing renders
     // when the sprint has no cache row.
     const issueCount = focus.issues
-      ? `<span style="font-size:11.5px;color:var(--fg-55);font-family:var(--label);white-space:nowrap;flex:none">${focus.issues.closed}/${focus.issues.total} issues closed</span>`
+      ? `<span style="font-size:12px;color:var(--fg-55);font-family:var(--label);white-space:nowrap;flex:none">${focus.issues.closed}/${focus.issues.total} issues closed</span>`
       : "";
     return `<section${surface(`${RM_CARD};padding:16px 18px`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Now">
       ${nowLabel}
-      <button data-act="openSprint" data-arg="${focus.id}" class="mw-more" style="display:block;text-align:left;padding:0;font-size:15px;font-weight:500;margin-top:6px;letter-spacing:-0.01em;color:var(--fg)">${esc(focus.title)}</button>
-      <div style="font-size:12.5px;color:${focus.overdue ? "var(--red)" : "var(--fg-40)"};margin-top:2px">${esc(focus.dateLabel)}${count}</div>
+      <button data-act="openSprint" data-arg="${focus.id}" class="mw-more" style="display:block;text-align:left;padding:0;font-size:16px;font-weight:500;margin-top:6px;letter-spacing:-0.01em;color:var(--fg)">${esc(focus.title)}</button>
+      <div style="font-size:13px;color:${focus.overdue ? "var(--red)" : "var(--fg-40)"};margin-top:2px">${esc(focus.dateLabel)}${count}</div>
       ${bar}
       ${focus.about ? `<div class="cnpy-md rm-now-about">${renderMarkdown(focus.about)}</div>` : ""}
       ${chips.length || issueCount ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px">${chips.map(ghChip).join("")}${issueCount}</div>` : ""}
@@ -2176,11 +2176,11 @@ function roadmapHappenings(s: AppState): string {
     const shown = chips.slice(0, HAPPENINGS_CHIP_CAP);
     const rest = chips.slice(HAPPENINGS_CHIP_CAP);
     const more = rest.length
-      ? `<span title="${attr(rest.map((c) => `${c.kind} ${c.label}`).join(", "))}" style="display:inline-flex;align-items:center;font-size:11.5px;color:var(--fg-40);padding:3px 2px">+${rest.length}</span>`
+      ? `<span title="${attr(rest.map((c) => `${c.kind} ${c.label}`).join(", "))}" style="display:inline-flex;align-items:center;font-size:12px;color:var(--fg-40);padding:3px 2px">+${rest.length}</span>`
       : "";
     return `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 18px;border-top:1px solid var(--border);font-size:13px">
       <span style="font-size:12px;color:var(--fg-40);padding-top:1px;white-space:nowrap">${relTime(e.created_at).replace(/ ago$/, "")}</span>
-      <span style="color:var(--fg-70);line-height:1.5;min-width:0;overflow-wrap:anywhere">${handleLink(personFor(s, e.author), e.author, 11.5)} <span class="cnpy-md-inline">${renderMarkdownInline(e.summary)}</span>${chips.length ? `<span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${shown.map(ghChip).join("")}${more}</span>` : ""}</span>
+      <span style="color:var(--fg-70);line-height:1.5;min-width:0;overflow-wrap:anywhere">${handleLink(personFor(s, e.author), e.author, 12)} <span class="cnpy-md-inline">${renderMarkdownInline(e.summary)}</span>${chips.length ? `<span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${shown.map(ghChip).join("")}${more}</span>` : ""}</span>
     </div>`;
   }).join("");
   const happenings = `<section${surface(`${RM_CARD};overflow:hidden`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Recent happenings">
@@ -2234,7 +2234,7 @@ function searchOpenAttr(type: string, id: string): string | null {
 function primaryCard(r: QueryPrimary, sq: string): string {
   const preview = r.body.replace(/\s+/g, " ").trim().slice(0, 280);
   const inner = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:7px;flex-wrap:wrap">${searchTypeLabel(r.type)}${authorityMark(r.authority)}</div>
-    <div style="font-size:14.5px;font-weight:500;letter-spacing:-0.01em;margin-bottom:6px">${esc(r.title)}</div>
+    <div style="font-size:14px;font-weight:500;letter-spacing:-0.01em;margin-bottom:6px">${esc(r.title)}</div>
     <div style="font-size:13px;line-height:1.6;color:var(--fg-55)">${highlight(preview, sq)}${r.body.length > 280 ? "…" : ""}</div>`;
   const act = searchOpenAttr(r.type, r.id);
   return act
@@ -2244,7 +2244,7 @@ function primaryCard(r: QueryPrimary, sq: string): string {
 
 function pointerRow(r: QueryPointer, sq: string): string {
   const inner = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:500;letter-spacing:-0.01em">${esc(r.title)}</span>${searchTypeLabel(r.type)}${authorityMark(r.authority)}</div>
-    <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55)">${highlight(r.snippet, sq)}</div>`;
+    <div style="font-size:13px;line-height:1.55;color:var(--fg-55)">${highlight(r.snippet, sq)}</div>`;
   const act = searchOpenAttr(r.type, r.id);
   return act
     ? `<button ${act}${surface("display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;cursor:pointer", { hover: true })}>${inner}</button>`
@@ -2272,7 +2272,7 @@ function searchView(s: AppState): string {
   // A re-query (every keystroke is one) keeps the results on screen until the new ones
   // land; only a search with nothing to show yet gets the skeleton.
   if (s.searchResults.status === "loading" && primary.length === 0 && pointers.length === 0) {
-    body = skeleton("search", "Searching&hellip;", skList(4, (i) => skCard(`<div style="display:flex;align-items:center;gap:8px">${skBox(46, 18)}${skLine(skW(i, ["52%", "38%", "64%", "46%"]), 14.5, 1.5, "flex:1")}</div><div style="margin-top:8px">${skLines(["100%", skW(i + 1)], 13, 1.6)}</div>`, "padding:16px 18px;margin-bottom:12px")));
+    body = skeleton("search", "Searching&hellip;", skList(4, (i) => skCard(`<div style="display:flex;align-items:center;gap:8px">${skBox(46, 18)}${skLine(skW(i, ["52%", "38%", "64%", "46%"]), 14, 1.5, "flex:1")}</div><div style="margin-top:8px">${skLines(["100%", skW(i + 1)], 13, 1.6)}</div>`, "padding:16px 18px;margin-bottom:12px")));
   } else if (s.searchResults.status === "ok" && primary.length === 0 && pointers.length === 0) {
     body = notice("No results for that query.");
   } else {
@@ -2281,7 +2281,7 @@ function searchView(s: AppState): string {
       : "";
     const pointerBlock = pointers.length
       ? `<div style="margin-top:22px">
-           <div style="font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px">More pointers</div>
+           <div style="font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px">More pointers</div>
            ${pointers.map((r) => pointerRow(r, sq)).join("")}
          </div>`
       : "";
@@ -2297,7 +2297,7 @@ function searchView(s: AppState): string {
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px">
       <div style="display:flex;align-items:center;gap:7px">${typeChips}</div>
-      <span style="font-size:12.5px;color:var(--fg-40);font-family:var(--label)">${count} results</span>
+      <span style="font-size:13px;color:var(--fg-40);font-family:var(--label)">${count} results</span>
     </div>
     ${body}
   </div>`;
@@ -2348,11 +2348,11 @@ function guideView(s: AppState): string {
   // pick the variant that matches the viewer's active theme so the figures never clash
   // with the surrounding page.
   const th = resolved(s);
-  const gP = "font-size:14.5px;line-height:1.8;color:var(--fg-70);margin:0 0 4px";
-  const gH2 = "font-size:22px;font-weight:600;letter-spacing:-0.02em;margin:8px 0 10px";
-  const gH3 = "font-size:17px;font-weight:600;letter-spacing:-0.01em;margin:34px 0 10px";
-  const gEyebrow = "font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--fg-40);margin:52px 0 2px";
-  const gList = "font-size:14.5px;line-height:1.8;color:var(--fg-70);margin:10px 0 0;padding-left:22px";
+  const gP = "font-size:14px;line-height:1.8;color:var(--fg-70);margin:0 0 4px";
+  const gH2 = "font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:8px 0 10px";
+  const gH3 = "font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:34px 0 10px";
+  const gEyebrow = "font-family:var(--label);font-size:13px;font-weight:500;color:var(--fg-40);margin:52px 0 2px";
+  const gList = "font-size:14px;line-height:1.8;color:var(--fg-70);margin:10px 0 0;padding-left:22px";
   const gStrong = (t: string) => `<strong style="color:var(--fg);font-weight:600">${t}</strong>`;
   const gEm = (t: string) => `<strong style="color:var(--fg-55)">${t}</strong>`;
   const gCode = (t: string) => `<code style="font-family:var(--code);font-size:13px">${t}</code>`;
@@ -2386,13 +2386,13 @@ function guideView(s: AppState): string {
   // Someone's own instance (instance.ts): no plugin (it names trov.dev) and no Free plan.
   const byHand = connectsByHand();
   const self = isSelfHosted();
-  const gPre = (body: string) => `<pre style="background:var(--bg-sunken);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0 0"><code style="font-family:var(--code);font-size:12.5px;line-height:1.6;color:var(--fg-70)">${body}</code></pre>`;
+  const gPre = (body: string) => `<pre style="background:var(--bg-sunken);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0 0"><code style="font-family:var(--code);font-size:13px;line-height:1.6;color:var(--fg-70)">${body}</code></pre>`;
   const body = `<div style="flex:1;min-width:0;max-width:860px">
 
     <p style="${gP}">This page is the reference: the skills your agent uses every session, how a change goes from staged to settled, a tour of every screen, how accounts and agent connections work, and troubleshooting.</p>
     ${viewerOrg(s) ? `<div${surface("display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:14px 16px;margin:0 0 6px")} data-guide-setup>
-      <div style="flex:1 1 260px;min-width:0"><div style="font-size:13.5px;font-weight:600">Still setting up?</div><div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:1px">The guided setup takes ${esc(viewerOrg(s)!.name)} one step at a time${viewerIsAdmin(s) ? ": a repository, your coding agent, your team" : ": your coding agent, then where things live"}.</div></div>
-      <button type="button" data-act="welcomeOpen" data-field="guideWelcomeOpen" class="cnpy-ghostbtn" style="height:32px;padding:0 13px;border-radius:8px;font-size:12.5px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg);background:transparent">Open the guided setup</button>
+      <div style="flex:1 1 260px;min-width:0"><div style="font-size:14px;font-weight:600">Still setting up?</div><div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:1px">The guided setup takes ${esc(viewerOrg(s)!.name)} one step at a time${viewerIsAdmin(s) ? ": a repository, your coding agent, your team" : ": your coding agent, then where things live"}.</div></div>
+      <button type="button" data-act="welcomeOpen" data-field="guideWelcomeOpen" class="cnpy-ghostbtn" style="height:32px;padding:0 13px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg);background:transparent">Open the guided setup</button>
     </div>` : ""}
 
     ${sec("Every session", "Orient, work, record", "The skills")}
@@ -2551,7 +2551,7 @@ function guideView(s: AppState): string {
 }
 
 // ── settings ─────────────────────────────────────────────────────────────────
-const SECTION_LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:14px";
+const SECTION_LABEL = "font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:14px";
 
 /** Handle-check status wording, shared with onboarding's STATUS map (people.ts) —
  *  "same" (draft equals the current handle) and "idle" both render blank. */
@@ -2584,13 +2584,13 @@ export function profileSection(s: AppState): string {
         <input data-act="handleDraft" data-field="handleDraft" value="${attr(s.handleDraft)}" autocomplete="off" spellcheck="false" maxlength="24" class="cnpy-input" style="flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--fg);font-size:13px;padding:9px 4px;font-family:var(--sans)" />
         <span style="font-family:var(--label);font-size:11px;padding:0 10px;white-space:nowrap;color:${st.color}">${esc(st.text)}</span>
       </div>
-      <div style="font-size:11.5px;color:var(--fg-40);margin-top:8px;line-height:1.5">Every entry you've written is re-attributed to the new handle. Links to the old one stop working.</div>
+      <div style="font-size:12px;color:var(--fg-40);margin-top:8px;line-height:1.5">Every entry you've written is re-attributed to the new handle. Links to the old one stop working.</div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button data-act="handleSave" class="cnpy-accentbtn" ${canSave ? "" : "disabled "}style="padding:0 14px;height:32px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">Save</button>
-        <button data-act="handleCancel" class="cnpy-ghostbtn" style="padding:0 14px;height:32px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;color:var(--fg-55)">Cancel</button>
+        <button data-act="handleSave" class="cnpy-accentbtn" ${canSave ? "" : "disabled "}style="padding:0 14px;height:32px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">Save</button>
+        <button data-act="handleCancel" class="cnpy-ghostbtn" style="padding:0 14px;height:32px;border-radius:8px;border:1px solid var(--border);font-size:13px;color:var(--fg-55)">Cancel</button>
       </div>
     </div>`;
-  })() : `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">Handle ${me ? handleTag({ handle, color: me.color }, handle, 12) : handleTag(null, handle, 12)} <button data-act="handleEdit" class="cnpy-mutelink" style="font-size:11.5px;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px;margin-left:6px">Change</button></div>`;
+  })() : `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">Handle ${me ? handleTag({ handle, color: me.color }, handle, 12) : handleTag(null, handle, 12)} <button data-act="handleEdit" class="cnpy-mutelink" style="font-size:12px;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px;margin-left:6px">Change</button></div>`;
   // The avatar spans the label + the 40px field exactly: 16px line + 8px gap + 40px = 64px.
   const FIELD_LABEL = "display:block;font-size:13px;line-height:16px;font-weight:500;margin-bottom:8px";
   // The photo: the avatar IS the control. It opens a small menu — Upload (Change, over an
@@ -2602,7 +2602,7 @@ export function profileSection(s: AppState): string {
   const busy = s.avatarBusy;
   const uploaded = isUploadedAvatar(me?.avatar_url);
   const open = s.avatarMenu && !busy;
-  const row = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap";
+  const row = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap";
   const menu = open ? `<div data-act="avatarMenuClose" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
       <div role="menu" aria-label="Profile photo" data-avatar-menu class="cnpy-avmenu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);width:212px;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:var(--menu-shadow)">
         <button role="menuitem" data-act="avatarPick" class="cnpy-menurow" style="${row};color:var(--fg-70)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5"></path><path d="M12 3v12"></path></svg>${uploaded ? "Change photo" : "Upload photo"}</button>
@@ -2630,7 +2630,7 @@ export function profileSection(s: AppState): string {
         <label style="${FIELD_LABEL}">Display name</label>
         <div class="cnpy-set-name" style="display:flex;gap:10px">
           <input data-act="setDisplayName" data-field="displayName" value="${attr(s.displayName)}" class="cnpy-input" style="flex:1;min-width:0;height:40px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none" />
-          <button data-act="saveProfile" class="cnpy-accentbtn" style="padding:0 16px;height:40px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Save</button>
+          <button data-act="saveProfile" class="cnpy-accentbtn" style="padding:0 16px;height:40px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600">Save</button>
         </div>
         ${handleRow}
       </div>
@@ -2653,13 +2653,13 @@ export function accountSection(s: AppState): string {
     const btn = id
       ? `<button data-act="unlinkProvider" data-arg="${p}" class="cnpy-ghostbtn" ${last ? `disabled title="Link another sign-in method before unlinking this one" ` : ""}style="font-size:12px;color:var(--fg-40);padding:4px 10px;border-radius:6px;border:1px solid var(--border);${last ? "opacity:.45;cursor:default" : ""}">Unlink</button>`
       : `<button data-act="linkProvider" data-arg="${p}" class="cnpy-ghostbtn" style="font-size:12px;color:var(--fg-70);padding:4px 10px;border-radius:6px;border:1px solid var(--border-strong)">Link ${label}</button>`;
-    return `<div data-provider="${p}" style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)"><div style="line-height:1.25;min-width:0"><b style="font-size:13.5px;font-weight:600;display:block">${label}</b><span style="font-family:var(--label);font-size:11.5px;color:${id ? "var(--fg-55)" : "var(--fg-40)"};overflow-wrap:anywhere">${id ? esc(id.label) : "not linked"}</span></div>${btn}</div>`;
+    return `<div data-provider="${p}" style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)"><div style="line-height:1.25;min-width:0"><b style="font-size:14px;font-weight:600;display:block">${label}</b><span style="font-family:var(--label);font-size:12px;color:${id ? "var(--fg-55)" : "var(--fg-40)"};overflow-wrap:anywhere">${id ? esc(id.label) : "not linked"}</span></div>${btn}</div>`;
   };
   return `<section class="cnpy-tile cnpy-surface cnpy-set-account">
     <div style="${SECTION_LABEL}">Account</div>
     <div style="font-size:13px;font-weight:500;margin-bottom:8px">Sign-in methods <span style="font-weight:400;color:var(--fg-40)">· keep one linked</span></div>
     ${provRow("github", "GitHub")}${provRow("google", "Google")}
-    <div class="cnpy-tile-foot" style="padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;line-height:1.5;color:var(--fg-40)">${last ? "Your only way in. Link the other one before unlinking it." : "Either one signs you in to the same account."}</div>
+    <div class="cnpy-tile-foot" style="padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--fg-40)">${last ? "Your only way in. Link the other one before unlinking it." : "Either one signs you in to the same account."}</div>
   </section>`;
 }
 
@@ -2670,8 +2670,8 @@ export function helpSection(): string {
     <div style="${SECTION_LABEL}">Help</div>
     <div class="cnpy-set-who">
       <div style="flex:1 1 260px;min-width:0">
-        <div style="font-size:13.5px;font-weight:500;line-height:1.35">Contact support</div>
-        <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:3px">A question about your account, your organization or how Trov works, or feedback for us. We read every message and reply by email. To report something broken, use the bug button at the top right of any screen.</div>
+        <div style="font-size:14px;font-weight:500;line-height:1.35">Contact support</div>
+        <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:3px">A question about your account, your organization or how Trov works, or feedback for us. We read every message and reply by email. To report something broken, use the bug button at the top right of any screen.</div>
       </div>
       <button data-act="supportOpen" data-arg="question" data-support-trigger="question" data-field="supportOpen:question" aria-haspopup="dialog" class="cnpy-ghostbtn" style="flex:none;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:600;color:var(--fg)">Contact support</button>
     </div>
@@ -2703,8 +2703,8 @@ export function sessionSection(s: AppState): string {
     <div style="${SECTION_LABEL}">Session</div>
     <div data-account-who class="cnpy-set-who">
       <div style="flex:1 1 150px;min-width:0">
-        <div style="font-size:13.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere">Signed in as ${me ? handleLink({ handle: me.handle, name: me.name, color: me.color }, me.handle, 13) : ""}</div>
-        <div style="display:flex;align-items:baseline;gap:6px;font-size:11.5px;line-height:1.4;color:var(--green);margin-top:4px"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:var(--green);transform:translateY(-1px)"></span><span style="min-width:0;overflow-wrap:anywhere">${esc(memberLine)}</span></div>
+        <div style="font-size:14px;font-weight:500;line-height:1.35;overflow-wrap:anywhere">Signed in as ${me ? handleLink({ handle: me.handle, name: me.name, color: me.color }, me.handle, 13) : ""}</div>
+        <div style="display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:1.4;color:var(--green);margin-top:4px"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:var(--green);transform:translateY(-1px)"></span><span style="min-width:0;overflow-wrap:anywhere">${esc(memberLine)}</span></div>
       </div>
       <button data-act="signOut" class="cnpy-signout" style="flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:600;color:var(--fg)">${icon}Sign out</button>
     </div>
@@ -2773,8 +2773,8 @@ export function grantScopeDialog(s: Pick<AppState, "grants" | "grantScope"> & Pa
   const dd = s.dd ?? initialDropdownUi();
   const n = s.grantScopeNote ?? null;
   const busy = n?.kind === "saving";
-  const small = "font-size:12.5px;line-height:1.55;color:var(--fg-55)";
-  const label = "font-size:12.5px;font-weight:600;color:var(--fg-70)";
+  const small = "font-size:13px;line-height:1.55;color:var(--fg-55)";
+  const label = "font-size:13px;font-weight:600;color:var(--fg-70)";
   const mode = segmented({
     id: `grant-mode-${gr.id}`, ariaLabel: "How this connection picks an organization", value: gr.mode, act: "grantMode", size: "sm", inertOn: true, fill: true,
     options: [{ value: "repo", label: "Follow the repository", arg: `${gr.id}:repo` }, { value: "manual", label: "Manual", arg: `${gr.id}:manual` }],
@@ -2790,7 +2790,7 @@ export function grantScopeDialog(s: Pick<AppState, "grants" | "grantScope"> & Pa
     : `<div style="display:flex;flex-direction:column;gap:6px">
          <span id="grant-current-l-${gr.id}" style="${label}">Working in</span>
          ${gr.orgs.length ? dropdown({ ...grantCurrentDropdown(gr), fill: true, disabled: busy }, dd) : ""}
-         ${gr.org ? "" : `<span data-grant-noorg role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red)">The organization it was working in is no longer available to you, so it reads and writes nothing. Pick one.</span>`}
+         ${gr.org ? "" : `<span data-grant-noorg role="alert" style="font-size:13px;line-height:1.5;color:var(--red)">The organization it was working in is no longer available to you, so it reads and writes nothing. Pick one.</span>`}
        </div>
        <div style="display:flex;flex-direction:column;gap:8px">
          <span style="${label}">It may use</span>
@@ -2801,7 +2801,7 @@ export function grantScopeDialog(s: Pick<AppState, "grants" | "grantScope"> & Pa
          }).join("")}
        </div>`;
   const tone = n?.kind === "error" ? "var(--red)" : n?.kind === "saved" ? "var(--green)" : "var(--fg-55)";
-  const status = `<div data-grant-status="${n?.kind ?? "idle"}" role="status" aria-live="polite" style="flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:${tone}">${n && !(n.kind === "error" && n.org) ? esc(n.text) : n?.kind === "error" ? "That change was not saved." : "Changes save as you make them."}</div>`;
+  const status = `<div data-grant-status="${n?.kind ?? "idle"}" role="status" aria-live="polite" style="flex:1;min-width:0;font-size:13px;line-height:1.5;color:${tone}">${n && !(n.kind === "error" && n.org) ? esc(n.text) : n?.kind === "error" ? "That change was not saved." : "Changes save as you make them."}</div>`;
   const close = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
   return `<div data-overlay="grant-scope" class="cnpy-cmodal">
     <div data-act="grantScopeClose" class="cnpy-cmodal-back" aria-hidden="true"></div>
@@ -2838,7 +2838,7 @@ export function grantListBody(s: Pick<AppState, "grants" | "grantRevokeArm"> & P
     const note = g.status === "error" ? `Couldn't load connected apps${g.error ? ` &mdash; ${esc(g.error)}` : ""}.`
       : g.status !== "ok" ? "Loading connected apps&hellip;"
       : "No apps connected yet. Once you approve Claude Code in the browser, it shows up here with how it picks an organization. If you approved one and it isn't here, check which account the Allow page was signed in as.";
-    return wrap(`<div style="padding:10px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--fg-40)">${note}</div>`);
+    return wrap(`<div style="padding:10px 0;border-top:1px solid var(--border);font-size:13px;line-height:1.5;color:var(--fg-40)">${note}</div>`);
   }
   const btn = "flex:none;padding:4px 10px;border-radius:6px;font-size:12px";
   const all = !!s.grantsAll;
@@ -2853,7 +2853,7 @@ export function grantListBody(s: Pick<AppState, "grants" | "grantRevokeArm"> & P
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
       <div style="flex:1 1 180px;min-width:0;line-height:1.35">
         <span style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-size:13px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(gr.client_name)}</span>${grantScopeChip(gr, s.orgSlug ?? null)}</span>
-        <span style="display:block;font-size:11.5px;color:var(--fg-40)">${armed ? "The app is signed out the moment you disconnect it." : `Connected ${esc(relTime(gr.created_at))} &middot; ${gr.last_used_at ? `last used ${esc(relTime(gr.last_used_at))}` : "never used"}`}</span>
+        <span style="display:block;font-size:12px;color:var(--fg-40)">${armed ? "The app is signed out the moment you disconnect it." : `Connected ${esc(relTime(gr.created_at))} &middot; ${gr.last_used_at ? `last used ${esc(relTime(gr.last_used_at))}` : "never used"}`}</span>
       </div>
       ${actions}
       </div>
@@ -2884,12 +2884,12 @@ export function tokenListBody(s: Pick<AppState, "mcpTokens" | "tokenRevokeArm">,
       return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)">
         <div style="flex:1;min-width:0;line-height:1.35">
           <span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.hint ? `${esc(t.hint)}&hellip;` : "Access token"}</span>
-          <span style="display:block;font-size:11.5px;color:var(--fg-40)">${armed ? "Whatever uses this token stops working at once." : `Created ${esc(relTime(t.created_at))} &middot; ${t.last_used_at ? `last used ${esc(relTime(t.last_used_at))}` : "never used"}`}</span>
+          <span style="display:block;font-size:12px;color:var(--fg-40)">${armed ? "Whatever uses this token stops working at once." : `Created ${esc(relTime(t.created_at))} &middot; ${t.last_used_at ? `last used ${esc(relTime(t.last_used_at))}` : "never used"}`}</span>
         </div>
         ${actions}
       </div>`;
     }).join("")}
-    <div style="padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;line-height:1.5;color:var(--fg-40)">A token reaches this organization only. Trov no longer creates tokens here: connect through the browser instead.</div>
+    <div style="padding-top:8px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--fg-40)">A token reaches this organization only. Trov no longer creates tokens here: connect through the browser instead.</div>
   </div>`;
 }
 

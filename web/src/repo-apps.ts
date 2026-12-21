@@ -231,16 +231,16 @@ export function releaseDropdown(d: RepoAppsSetupDTO, id: "org-apps-release" | "o
 
 /** "Repositories › owner/name › Apps › api" — each step back is a link. */
 function crumb(route: OrgRepoRoute, appWord: string | null): string {
-  const link = (text: string, arg: string, code = false) => `<button type="button" data-act="orgAppsGo" data-arg="${attr(arg)}" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-55);${code ? "font-family:var(--code);font-size:12.5px;" : ""}">${esc(text)}</button>`;
+  const link = (text: string, arg: string, code = false) => `<button type="button" data-act="orgAppsGo" data-arg="${attr(arg)}" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-55);${code ? "font-family:var(--code);font-size:13px;" : ""}">${esc(text)}</button>`;
   const sep = `<span aria-hidden="true" style="color:var(--fg-40)">›</span>`;
-  const here = (text: string, code = false) => `<span aria-current="page" style="font-weight:600;${code ? "font-family:var(--code);font-size:12.5px;" : "white-space:nowrap;"}">${esc(text)}</span>`;
+  const here = (text: string, code = false) => `<span aria-current="page" style="font-weight:600;${code ? "font-family:var(--code);font-size:13px;" : "white-space:nowrap;"}">${esc(text)}</span>`;
   const steps = [link("Repositories", "")];
   if (route.view === "apps") steps.push(here(route.repo, true));
   else { steps.push(link(route.repo, "apps", true), link("Apps", "apps"), here(appWord ?? "")); }
   return `<nav aria-label="Where you are" data-apps-crumb style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:16px">${steps.join(sep)}</nav>`;
 }
 
-const SUGGESTED = (): string => stateMark("Suggested", "var(--blue)", "ring", 12.5, "Suggested by the scan, not accepted. Nothing changes until you accept it.");
+const SUGGESTED = (): string => stateMark("Suggested", "var(--blue)", "ring", 13, "Suggested by the scan, not accepted. Nothing changes until you accept it.");
 
 const CONN_KIND: Record<ConnectionStatus, StateKind> = { connected: "good", error: "bad", not_connected: "waiting", revoked: "stopped" };
 const CONN_WORD: Record<ConnectionStatus, string> = { connected: "Connected", error: "Error", not_connected: "Not connected", revoked: "Revoked" };
@@ -254,7 +254,7 @@ function suggestionRow(d: RepoAppsSetupDTO, s: AppSuggestionDTO, ui: RepoAppsUi)
   return `<li data-apps-suggestion="${attr(s.id)}" style="${ROW}">
     <span style="padding-top:2px;flex:none">${SUGGESTED()}</span>
     <div style="flex:1 1 360px;min-width:0">
-      <div style="display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap"><span style="font-size:13.5px;font-weight:600">${esc(s.key)}</span>${CODE(folderWord(s.folder))}<span style="font-size:12px;color:var(--fg-55);white-space:nowrap">${esc(s.kind)} · ${esc(host)}</span></div>
+      <div style="display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap"><span style="font-size:14px;font-weight:600">${esc(s.key)}</span>${CODE(folderWord(s.folder))}<span style="font-size:12px;color:var(--fg-55);white-space:nowrap">${esc(s.kind)} · ${esc(host)}</span></div>
       ${evidence}
     </div>
     <div style="display:flex;gap:8px;flex:none;margin-left:auto;align-items:center">
@@ -267,9 +267,9 @@ function suggestionRow(d: RepoAppsSetupDTO, s: AppSuggestionDTO, ui: RepoAppsUi)
 function appRow(d: RepoAppsSetupDTO, a: SetupApp): string {
   return `<li data-apps-app="${attr(a.key)}" style="border-bottom:1px solid var(--border);margin-bottom:-1px">
     <button type="button" data-act="orgAppsGo" data-arg="${attr(`app:${a.key}`)}" data-field="${attr(`orgAppsOpen:${a.key}`)}" class="cnpy-rowbtn" style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;width:100%;padding:13px 16px;text-align:left;color:var(--fg)">
-      <span style="font-size:13.5px;font-weight:600;min-width:90px">${esc(a.label)}</span>
+      <span style="font-size:14px;font-weight:600;min-width:90px">${esc(a.label)}</span>
       <span style="min-width:120px">${CODE(folderWord(a.folder))}</span>
-      <span style="font-size:12.5px;color:var(--fg-70);white-space:nowrap;min-width:150px">${esc(a.kind)} · ${esc(appHost(d, a))}</span>
+      <span style="font-size:13px;color:var(--fg-70);white-space:nowrap;min-width:150px">${esc(a.kind)} · ${esc(appHost(d, a))}</span>
       <span data-apps-targets style="font-size:12px;color:var(--fg-40);flex:1 1 200px;min-width:0">${esc(targetsLine(d, a))}</span>
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="2.4" aria-hidden="true" style="flex:none"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
@@ -309,14 +309,14 @@ function appsList(route: OrgRepoRoute, d: RepoAppsSetupDTO, ui: RepoAppsUi, dd: 
       ${orgHead("Suggestions", scanned, pending.length, "org-apps-sugg-t")}${scanError}
       <ul${surface(LIST)}>${pending.map((s) => suggestionRow(d, s, ui)).join("")}</ul>
     </section>` : `<section aria-labelledby="org-apps-sugg-t" data-apps-group="suggestions">${orgHead("Suggestions", scanned, 0, "org-apps-sugg-t")}${scanError}
-      <div data-apps-nosugg style="font-size:12.5px;color:var(--fg-55);padding:2px 0 4px">${d.scan.looked.length
+      <div data-apps-nosugg style="font-size:13px;color:var(--fg-55);padding:2px 0 4px">${d.scan.looked.length
         ? `Nothing to suggest. Trov looked for ${esc(listed(d.scan.looked.length > 6 ? [...d.scan.looked.slice(0, 6), "more"] : d.scan.looked))}, and at the deploys GitHub reported.`
         : "Nothing to suggest yet."} Add an app by hand if it ships some other way.</div>
     </section>`;
   const apps = `<section aria-labelledby="org-apps-apps-t" data-apps-group="apps" style="margin-top:30px">
       ${orgHead("Apps", "", n, "org-apps-apps-t")}
       ${n ? `<ul${surface(LIST)}>${d.apps.map((a) => appRow(d, a)).join("")}</ul>`
-        : `<div data-apps-none style="font-size:12.5px;color:var(--fg-55);padding:2px 0 4px">No app in ${esc(route.repo)} yet. Accept a suggestion, or add an app by hand.</div>`}
+        : `<div data-apps-none style="font-size:13px;color:var(--fg-55);padding:2px 0 4px">No app in ${esc(route.repo)} yet. Accept a suggestion, or add an app by hand.</div>`}
     </section>`;
   const un = d.unassigned;
   const unassigned = un.length ? `<section aria-labelledby="org-apps-un-t" data-apps-group="unassigned" style="margin-top:30px">
@@ -358,7 +358,7 @@ export type PartRowFn = (env: string, key: string) => string;
 
 function targetRow(d: RepoAppsSetupDTO, app: SetupApp, env: { key: string; label: string; branch: string }, dr: AppDraft, dd: DropdownUi, partRow: PartRowFn | null): string {
   const part = partIn(app, env.key);
-  const head = `<div style="min-width:120px"><div style="font-size:13.5px;font-weight:600">${esc(env.label)}</div><code style="font-family:var(--code);font-size:11.5px;color:var(--fg-55)">${esc(env.branch)}</code></div>`;
+  const head = `<div style="min-width:120px"><div style="font-size:14px;font-weight:600">${esc(env.label)}</div><code style="font-family:var(--code);font-size:12px;color:var(--fg-55)">${esc(env.branch)}</code></div>`;
   const ref = `${env.key}/${app.key}`;
   let how: string;
   let action: string;
@@ -371,7 +371,7 @@ function targetRow(d: RepoAppsSetupDTO, app: SetupApp, env: { key: string; label
   if (part && !viaGithub(d, part.provider)) {
     // A part on a host: who runs it, its connection (THE status function's word), and the part editor.
     const id = Object.values(part.settings).find(Boolean) ?? "";
-    how = `<div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-70)"><span>${esc(providerWord(d, part.provider))}${id ? ` &middot; ${CODE(id)}` : ""}</span>${kindMark(CONN_WORD[part.connection], CONN_KIND[part.connection], 12)}</div>`;
+    how = `<div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:13px;color:var(--fg-70)"><span>${esc(providerWord(d, part.provider))}${id ? ` &middot; ${CODE(id)}` : ""}</span>${kindMark(CONN_WORD[part.connection], CONN_KIND[part.connection], 12)}</div>`;
     action = quietBtn("Edit", "orgHxPartEdit", { arg: ref, field: `orgHxPartEdit:${ref}`, label: `Edit ${env.label} › ${app.label}` });
   } else {
     const picker = signalDropdown(d, app, env.key, dr);
@@ -418,12 +418,12 @@ function appView(d: RepoAppsSetupDTO, app: SetupApp, dr: AppDraft, dd: DropdownU
     </section>`;
   const targets = role === null ? `<section aria-labelledby="org-apps-tg-t" data-apps-group="targets" style="margin-top:30px">
       ${orgHead("Targets", "", 0, "org-apps-tg-t")}
-      <div data-apps-notargets style="font-size:12.5px;color:var(--fg-55)">${esc(targetsLine(d, app))}. A package is not deployed on its own.</div>
+      <div data-apps-notargets style="font-size:13px;color:var(--fg-55)">${esc(targetsLine(d, app))}. A package is not deployed on its own.</div>
     </section>`
     : `<section aria-labelledby="org-apps-tg-t" data-apps-group="targets" style="margin-top:30px">
       ${orgHead("Targets", "how Trov sees a deploy in each environment", n, "org-apps-tg-t")}
       ${envs.length ? `<ul${surface(LIST)}>${envs.map((e) => targetRow(d, app, e, dr, dd, partRow)).join("")}</ul>`
-        : `<div data-apps-noenvs style="font-size:12.5px;color:var(--fg-55)">No environment yet. ${quietBtn("Open Environments", "orgTab", { arg: "environments" })}</div>`}
+        : `<div data-apps-noenvs style="font-size:13px;color:var(--fg-55)">No environment yet. ${quietBtn("Open Environments", "orgTab", { arg: "environments" })}</div>`}
       <div style="${O_HELP}">Only deploys GitHub reported in the last ${SIGNAL_WINDOW_DAYS} days are offered. An environment holds at most ${MAX_PARTS_PER_ENVIRONMENT} parts.</div>
     </section>`;
   return `${lead}${general}${form}${targets}`;
@@ -543,8 +543,8 @@ export function appRemoveCopy(ui: RepoAppsUi, key: string): { title: string; bod
   const body = `Trov stops showing ${app.label}’s deploys, previews and usage on the Repo screen. Its pull requests and commits stay in Code.${
     n === 0 ? " Its deploy name goes back to unassigned, so you can add it again later." : ""}`;
   const choice = n === 0 ? "" : synthesised
-    ? `<div data-apps-rm-parts style="font-size:12.5px;line-height:1.55;color:var(--fg-70);margin-top:10px">${esc(app.label)} is read from its ${n === 1 ? "part" : `${n} parts`}: ${n === 1 ? "it goes" : "they go"} with it, with ${n === 1 ? "its" : "their"} deploy history.</div>`
-    : `<div data-apps-rm-parts style="margin-top:12px"><div style="font-size:12.5px;color:var(--fg-70);margin-bottom:7px">Its ${n === 1 ? "part" : `${n} parts`} in ${esc(listed([...new Set(app.parts.map((p) => d.environments?.find((e) => e.key === p.env)?.label ?? p.env))]))}</div>
+    ? `<div data-apps-rm-parts style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:10px">${esc(app.label)} is read from its ${n === 1 ? "part" : `${n} parts`}: ${n === 1 ? "it goes" : "they go"} with it, with ${n === 1 ? "its" : "their"} deploy history.</div>`
+    : `<div data-apps-rm-parts style="margin-top:12px"><div style="font-size:13px;color:var(--fg-70);margin-bottom:7px">Its ${n === 1 ? "part" : `${n} parts`} in ${esc(listed([...new Set(app.parts.map((p) => d.environments?.find((e) => e.key === p.env)?.label ?? p.env))]))}</div>
         ${segmented({ id: "org-apps-rm-parts", ariaLabel: "Its parts", act: "orgAppsRemoveParts", value: remove ? "remove" : "keep", size: "sm", inertOn: true, options: [{ value: "keep", label: "Keep them" }, { value: "remove", label: "Remove them too" }] })}
         <div style="${O_HELP}">${remove ? `Their deploy history goes with them, and the deploy ${n === 1 ? "name goes" : "names go"} back to unassigned.` : `They stay in their environments and keep reading: ${esc(app.label)} then reads as an app at the root of the primary repository.`}</div>
       </div>`;

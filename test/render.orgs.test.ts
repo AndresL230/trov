@@ -780,7 +780,7 @@ describe("Settings › MCP access — a connection is for one organization", () 
       expect(html).toContain('data-seg="grant-mode-1"');
       expect(html).toContain('data-act="grantMode" data-arg="1:repo"');
       expect(html).not.toContain('data-arg="1:manual"'); // the picked option is inert
-      expect(html).toContain(`data-grant-mode-says="manual" style="margin:0;font-size:12.5px;line-height:1.55;color:var(--fg-55)">${GRANT_MODE_SENTENCE.manual}</p>`);
+      expect(html).toContain(`data-grant-mode-says="manual" style="margin:0;font-size:13px;line-height:1.55;color:var(--fg-55)">${GRANT_MODE_SENTENCE.manual}</p>`);
       expect(html).toContain("only you can add one");
       expect(html).toContain('data-dd="grant-current-1"');
       expect(html).not.toContain("<select");

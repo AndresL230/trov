@@ -36,7 +36,7 @@ function previewRow(p: FactsPreview, x: OverviewCtx): string {
     </div>
     ${stateOf(p) ? `<span style="flex:none">${stateOf(p)}</span>` : ""}
     <span style="flex:0 1 auto;min-width:0;max-width:300px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${link}</span>
-    <span style="width:34px;text-align:right;flex:none;font-size:11.5px;color:var(--fg-40)">${esc(ago(p.at, x.now))}</span>
+    <span style="width:34px;text-align:right;flex:none;font-size:12px;color:var(--fg-40)">${esc(ago(p.at, x.now))}</span>
   </div>`;
 }
 
@@ -49,6 +49,6 @@ export const previewsBlock: OverviewBlock = (f, x) => {
       <span style="${LABEL}">Previews · ${n} open</span>
       <span style="font-size:11px;color:var(--fg-40);white-space:nowrap">one per open pull request</span>
     </div>
-    ${n ? f.previews.map((p) => previewRow(p, x)).join("") : `<div data-empty style="padding:14px 20px;font-size:12.5px;color:var(--fg-55)">No open pull requests, so no previews.</div>`}
+    ${n ? f.previews.map((p) => previewRow(p, x)).join("") : `<div data-empty style="padding:14px 20px;font-size:13px;color:var(--fg-55)">No open pull requests, so no previews.</div>`}
   </section>`;
 };
