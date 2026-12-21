@@ -1,7 +1,7 @@
 // The support form — ONE dialog for writing to the people who run Trov (docs/architecture/support.md),
 // in two settings:
 //
-//   SIGNED IN   opened by the bug button in the app header (on Bug), Contact support in Settings and the
+//   SIGNED IN   opened by Report a bug in the sidebar's Help menu (on Bug), Contact support in Settings and the
 //               org picker's link (on Question). A switch picks the kind, then a short subject and the
 //               message; a read-only block says exactly what is attached — the screen, the organization,
 //               the app version and the browser — and that nothing else is.
@@ -67,7 +67,7 @@ export const SUPPORT_COPY: Record<SupportKind, { title: string; lede: string; pl
 /** Signed out, a question is not about "your account": the visitor may not have one. */
 const ANON_QUESTION_LEDE = "Ask us anything about Trov, its plans or your account. We reply by email.";
 
-/** The signed-in entries: the header's bug button opens on Bug, Settings' and the picker's on Question. */
+/** The signed-in entries: the Help menu's Report a bug opens on Bug, Settings' and the picker's on Question. */
 export const SUPPORT_ENTRIES: readonly { kind: SupportKind; label: string }[] = [
   { kind: "bug", label: "Report a bug" },
   { kind: "question", label: "Contact support" },

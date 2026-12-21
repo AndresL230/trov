@@ -603,7 +603,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-navlist { display:flex; flex-direction:column; gap:3px; padding:0 10px 6px; flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
 .cnpy-navlist::-webkit-scrollbar { display:none; }
 
-.cnpy-searchwrap { padding:6px 1px 4px; }
+.cnpy-searchwrap { padding:6px 1px 8px; }
 .cnpy-search { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg-40); cursor:text; overflow:hidden; transition:border-color .12s ease, color .12s ease, background .15s ease, padding var(--side-t) var(--side-e); }
 .cnpy-search:hover { border-color:var(--border-strong); }
 .cnpy-search:focus-within { border-color:var(--border-strong); color:var(--fg-70); }
@@ -622,13 +622,11 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
    they were a narrow second sans, which is gone): a count keeps its width as it changes. Everything else in the rail
    is the body face, like --label everywhere. */
 .cnpy-aside :is(.cnpy-badge, .cnpy-sub-badge, .cnpy-kbd) { font-family:var(--code); font-variant-numeric:tabular-nums; }
-/* Sidebar section labels (Workspace, Monitor…): sentence case in the body face (2026-12-12), like every label. */
+/* Sidebar section labels (Plan, Knowledge, Operate): sentence case in the body face (2026-12-12), like every label.
+   The first group has no label since 2026-12-21: it sits under the search box. */
 .cnpy-sec { position:relative; flex:none; height:28px; padding:8px 12px 0; overflow:hidden; font-family:var(--sans); font-size:12px; font-weight:500; color:var(--fg-40); white-space:nowrap; transition:height var(--side-t) var(--side-e), padding var(--side-t) var(--side-e); }
-.cnpy-sec.is-first { height:31px; padding-top:10px; }
 .cnpy-sec::after { content:""; position:absolute; left:8px; right:8px; top:7px; height:1px; background:var(--border); opacity:0; transition:opacity var(--side-t) ease; }
-.cnpy-sec.is-first::after { top:4px; }
 [data-collapsed="1"] .cnpy-sec { height:10px; }
-[data-collapsed="1"] .cnpy-sec.is-first { height:7px; }
 [data-collapsed="1"] .cnpy-sec::after { opacity:1; }
 
 .cnpy-navrow { display:flex; align-items:center; flex:none; border-radius:8px; transition:background .15s ease; }
@@ -709,6 +707,30 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-chip-h { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.4; }
 [data-collapsed="1"] .cnpy-chip { padding-left:8px; padding-right:0; }
 [data-screen="settings"] .cnpy-chip svg.cnpy-lbl { transform:rotate(45deg); color:var(--fg-70); }
+
+/* The Help row (sidebar.ts `.n-help`, 2026-12-21): ONE row at the foot of the rail, over Collapse, that opens the Help
+   menu (help-menu.ts). A nav row in every state (hover, the current place on Guide and What's new, collapsed, the
+   drawer); open, it is held like the org switcher's button. Its caret sits where the Library's chevron does. */
+.cnpy-helpslot { padding:0 10px 2px; flex:none; }
+[data-collapsed="0"] .cnpy-helpslot .cnpy-navrow.n-help .cnpy-nav-i { padding-right:12px; }
+.cnpy-navrow.n-help.is-open:not(.is-active) { background:var(--fill-active); }
+.cnpy-navrow.n-help.is-open .cnpy-nav-i { color:var(--fg); }
+[data-cnpy-theme="light"] .cnpy-navrow.n-help.is-open:not(.is-active) { background:color-mix(in srgb,var(--surface) 60%,transparent); box-shadow:0 0 0 1px var(--border-strong); }
+/* Its menu: the org switcher's (`.cnpy-orgmenu`), opening upward from the row. help-menu-actions.ts sets `left` and
+   `bottom` from the row's rect after each paint (over it; beside it with the rail collapsed), so these two are only
+   where it is drawn before that. Its radius is inline, like its rows'. */
+.cnpy-helpmenu-layer { position:fixed; inset:0; z-index:var(--z-menu); }
+.cnpy-helpmenu-back { position:absolute; inset:0; }
+.cnpy-helpmenu { position:absolute; left:calc(10px + env(safe-area-inset-left)); bottom:112px; width:248px; max-width:calc(100 * var(--vw) - 16px); max-height:calc(100 * var(--dvh) - 16px); overflow-y:auto; box-sizing:border-box; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:var(--menu-shadow); transform-origin:bottom left; animation:cnpy-lkpop .14s cubic-bezier(.2,.9,.3,1.2) both; }
+.cnpy-helpmenu .cnpy-menurow:focus-visible, .cnpy-helpmenu button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+.cnpy-helpmenu .cnpy-menurow { min-height:36px; }
+.cnpy-helpmenu .cnpy-menurow.is-active { color:var(--fg); background:var(--fill-active); }
+/* In the phone drawer the list above always scrolls, so a hairline says where it ends and the fixed rows begin. */
+[data-phone="1"] .cnpy-helpslot { padding-top:6px; border-top:1px solid var(--border); }
+/* Finger-sized rows where the menu is opened from the phone drawer. */
+[data-phone="1"] .cnpy-helpmenu .cnpy-menurow { min-height:44px; }
+[data-phone="1"] .cnpy-helpmenu .cnpy-seg > .cnpy-seg-btn { min-height:36px; }
+@media (prefers-reduced-motion: reduce) { .cnpy-helpmenu { animation:none; } }
 
 /* Collapsed-rail tooltip. Positioned by main.ts (the nav list scrolls, and a
    scroll container clips — so it cannot be a CSS ::after on the row). */
@@ -3253,7 +3275,6 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
   [data-phone="0"][data-collapsed="1"] .cnpy-nav-i { padding-top:8px; padding-bottom:8px; }
   [data-phone="0"] .cnpy-navlist { gap:2px; }
   [data-phone="0"][data-collapsed="0"] .cnpy-sec { height:25px; padding-top:6px; }
-  [data-phone="0"][data-collapsed="0"] .cnpy-sec.is-first { height:26px; padding-top:8px; }
   [data-phone="0"] .cnpy-ghost { display:none; }
   [data-phone="0"] .cnpy-collapse { padding-bottom:4px; }
   [data-phone="0"] .cnpy-foot { padding:6px 10px; }
@@ -3263,10 +3284,9 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
   [data-phone="0"][data-collapsed="1"] .cnpy-nav-i { padding-top:6px; padding-bottom:6px; }
   [data-phone="0"] .cnpy-navlist { gap:1px; }
   [data-phone="0"][data-collapsed="0"] .cnpy-sec { height:22px; padding-top:4px; }
-  [data-phone="0"][data-collapsed="0"] .cnpy-sec.is-first { height:23px; padding-top:6px; }
   [data-phone="0"] .cnpy-logo { min-height:50px; padding-top:12px; padding-bottom:8px; }
   [data-phone="0"] .cnpy-orgslot { padding-bottom:4px; }
-  [data-phone="0"] .cnpy-searchwrap { padding-top:3px; padding-bottom:2px; }
+  [data-phone="0"] .cnpy-searchwrap { padding-top:3px; padding-bottom:4px; }
 }
 /* The confirmation modal's NEUTRAL confirm (confirm.ts `tone: "neutral"`): an action that undoes
    or restores — Unsuspend — is the accent button, not the destructive red. */
@@ -4321,9 +4341,8 @@ a.ask-btn { text-decoration:none; }
 
 /* ── Ask: phone ── (ask-phone.ts; inventory §10, design L111–118, L679–691, L748–756, L787, L1008). Every touch
    target here is ≥ 44px (the design draws 40 / 34). */
-/* The header: Open threads + New thread on the right; the bug and theme buttons leave on Ask (the design). */
-[data-phone="1"][data-screen="ask"] .cnpy-hdr-r > [data-act="supportOpen"],
-[data-phone="1"][data-screen="ask"] .cnpy-hdr-r > [data-act="cycleTheme"] { display:none !important; }   /* (their display is inline) */
+/* The header: Open threads + New thread on the right (no header carries the bug or theme button any more: they are in
+   the sidebar's Help menu). */
 .ask-ph-hbtn { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:8px; color:var(--fg-70); cursor:pointer; transition:background .12s ease, color .12s ease; }
 .ask-ph-hbtn:hover { background:var(--hover); color:var(--fg); }
 .ask-ph-hbtn--outline { border:1px solid var(--border); color:var(--fg-55); }

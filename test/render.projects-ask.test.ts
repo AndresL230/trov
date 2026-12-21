@@ -203,7 +203,7 @@ describe("the project refuses a new thread (before anything streams)", () => {
 });
 
 describe("the sidebar — one new row", () => {
-  it("Projects sits after Trov in Workspace, lit on the list and on a project's home", () => {
+  it("Projects sits after Ask Trov in the first group, lit on the list and on a project's home", () => {
     const base = { collapsed: false, navOpen: { ...NAV_CLOSED }, qView: "table" as const, roadmapTab: "timeline" as const, librarySpace: null, spaces: [], spacesLoaded: true, canAdmin: false, counts: { review: 0, tickets: 0, handoffs: 0, prompts: 0 }, me: null, displayName: "", logo: "" };
     const html = sidebarView({ ...base, screen: "project" });
     expect(html.indexOf('data-act="goProjects"')).toBeGreaterThan(html.indexOf('data-act="goAsk"'));

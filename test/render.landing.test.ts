@@ -305,7 +305,7 @@ describe("landing — the hero's app is today's app", () => {
     // The app's own markup: the org switcher, the search box, Collapse, the account chip.
     expect(side).toContain('class="cnpy-orgsw-b');
     expect(side).toContain(">Acme</span>");
-    expect(side).toMatch(/class="cnpy-lbl cnpy-search-in"[^>]*>Search Trov</);
+    expect(side).toMatch(/class="cnpy-lbl cnpy-search-in"[^>]*>Search or jump</);
     expect(side).toContain(">Collapse</span>");
     expect(side).toContain("Maya Chen");
     // Home lit; Review's count and Relay's (which the story clears) are the app's badges.

@@ -50,15 +50,15 @@ describe("route — #ask and #ask/<id>", () => {
   });
 });
 
-describe("sidebar — the Trov row", () => {
+describe("sidebar — the Ask Trov row", () => {
   const props = { collapsed: false, navOpen: { ...NAV_CLOSED }, qView: "table" as const, roadmapTab: "timeline" as const, librarySpace: null, spaces: [], spacesLoaded: false, canAdmin: false,
     counts: { review: 0, tickets: 0, handoffs: 0, prompts: 0 }, me: null, displayName: "", logo: "" };
-  it("sits in Workspace right after My Work, lit on the Ask screen", () => {
+  it("sits in the first group after Review and before Projects, labelled Ask Trov, lit on the Ask screen", () => {
     const html = sidebarView({ ...props, screen: "ask" });
     const acts = [...html.matchAll(/data-act="(go[A-Za-z]+)"/g)].map((m) => m[1]);
-    expect(acts.indexOf("goAsk")).toBe(acts.indexOf("goMyWork") + 1);
+    expect(acts.slice(acts.indexOf("goMyWork"), acts.indexOf("goProjects") + 1)).toEqual(["goMyWork", "goReview", "goAsk", "goProjects"]);
     expect(navKeyOf("ask")).toBe("ask");
-    expect(html).toMatch(/data-act="goAsk"[^>]*>[\s\S]*?Trov/);
+    expect(html).toMatch(/<div class="cnpy-navrow n-ask is-active" data-tip="Ask Trov">\s*<button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov" aria-current="page">/);
   });
 });
 

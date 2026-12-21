@@ -123,6 +123,7 @@ import { createAiFilterController } from "./ai-filter-actions";
 import type { AiFilterSnapshot } from "./ai-filter";
 import type { AiFilterByScreen, AiFilterScreen, ArtifactsAiFilter, FeedAiFilter, TicketsAiFilter } from "@shared/ai-filter-core";
 import { createOrgsController } from "./org-picker-actions";
+import { createHelpMenu } from "./help-menu-actions";
 import { createSupport } from "./support-actions";
 import { createDeletion, DELETED_PARAM, DELETED_SENTENCE } from "./deletion-actions";
 import { LATEST_RELEASE } from "./release-latest";
@@ -406,6 +407,8 @@ function applyAiFilter<S extends AiFilterScreen>(screen: S, filter: AiFilterBySc
   state.art.q = f.text ?? "";
   state.art.f = { area: f.area ?? "all", kind: f.kind ?? "all", author: f.author ?? "all", status: f.status ?? "all", sprint: f.sprint ?? "all" };
 }
+// The Help menu at the foot of the sidebar (web/src/help-menu-actions.ts): its place over the Help row and its keys.
+const helpCtl = createHelpMenu({ state, mount, rerender: () => rerender() });
 // Organizations as a person meets them (web/src/org-picker-actions.ts): the switcher's menu, the
 // picker, the create dialog — every `orgs…` act. Opening an org is a page load.
 const orgsCtl = createOrgsController({
@@ -733,6 +736,7 @@ function paintApp(): void {
   dropdowns.afterPaint();
   welcomeCtl.afterPaint();
   syncCtl.afterPaint();
+  helpCtl.afterPaint();   // the Help menu follows its row (help-menu-actions.ts)
   askCtl.afterPaint();
   projCtl.afterPaint();
   if (hasSandboxes()) sbxCtl.afterPaint(); // no runner here (instance.ts): nothing to read
@@ -951,6 +955,7 @@ function leaveScreen(): void {
   state.mcpSetup = false;
   state.grantRevokeArm = null; state.grantScope = null; state.grantScopeNote = null;
   state.avatarMenu = false;
+  state.helpMenu = false;
   state.handoffPromptOpen = false;
   state.promptExpanded = false;
   state.home.attnOpen = false;
@@ -3217,6 +3222,11 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
   // The landing page's acts — Sign in, the tour, the menu, the jumps (landing-actions.ts, shared with the
   // signed-out page's own boot, landing-page.ts).
   if (landingCtl.act(act, arg)) return;
+  // The Help menu (help-menu-actions.ts): its row and its backdrop. Any other act closes it first (a row of it was
+  // picked, or a shortcut led elsewhere), and the phone drawer it was opened from with it; except the theme switch
+  // inside it, which is tried with the menu open.
+  if (helpCtl.act(act)) return;
+  if (state.helpMenu && act !== "setTheme") { state.helpMenu = false; state.drawer = false; }
   switch (act) {
     // The state preview's banner: switch to the other state, or close it ("" = off). The flag
     // lives in the address bar, so it is rewritten there; nothing is loaded or sent.
@@ -5503,7 +5513,7 @@ mount.addEventListener("click", (e) => {
   if (!state.drawer) return;
   const el = (e.target as Element).closest<HTMLElement>(".cnpy-aside [data-act]");
   const act = el?.dataset.act;
-  if (!act || act === "navToggle" || act === "sideSearchFocus" || act === "sideSearch" || act === "orgsMenu") return;
+  if (!act || act === "navToggle" || act === "sideSearchFocus" || act === "sideSearch" || act === "orgsMenu" || act === "helpMenu") return;
   state.drawer = false;
   rerender();
 });
