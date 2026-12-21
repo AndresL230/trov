@@ -171,7 +171,11 @@ organization lands on the **org picker**, which lists their invitations; **Accep
 [`POST /api/invites/:id/accept`]. The invitation is read again IN the statement that adds the member: one
 revoked, answered elsewhere, or whose organization was suspended since the picker showed it adds nobody and
 writes no stamp or audit row (404 `not_found`; a suspended org's invitation stays pending for when it is lifted).
-Pending invitations do not expire (each holds a seat until it is answered or revoked).
+Pending invitations do not expire (each holds a seat until it is answered or revoked). The one place an
+invitation's age matters is a self-hosted instance's sign-up allowlist: with `TROV_SIGNUP_ALLOW` set, an invitation
+lets a NEW person create an account only while it is younger than `TROV_INVITE_MAX_AGE_DAYS` (default 14) and its
+org is working and not a Sample workspace (`auth-identity-people.md` › Who may sign up); someone who already has an
+account accepts it as above, whatever its age.
 
 ### The guided setup (`#welcome`)
 

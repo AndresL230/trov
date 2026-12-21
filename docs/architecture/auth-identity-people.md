@@ -164,27 +164,67 @@ auth classes, kept separate:
 
 ## Who may sign up (`TROV_SIGNUP_ALLOW`; `src/auth/signup.ts`)
 
-Unset (trov.dev): anyone, as above. Set, it is a comma-separated list of `@domain.com` and `github-org:<org>`, and the
-fork's third branch (a NEW person) asks it before any onboarding cookie is sealed (`completeSignIn`'s `mayCreate`):
-a provider-VERIFIED email at exactly a listed domain (not a subdomain); a GitHub sign-in whose login is a member of a
-listed organization (`GET /orgs/{org}/members/{login}` with the person's own sign-in token, 204 = member; while an
-org is listed the GitHub request also asks for `read:org`, so a PRIVATE member is seen through an OAuth App; a
-GitHub App's user token ignores scopes and needs the App's "Members: read" permission instead, else only public
-members pass); or a PENDING invitation (`org_invites`) to their verified email or GitHub login. Anyone else is sent
-to `/?denied=signup` and nothing is written. The first two branches (a known identity, a verified email already on
-a person) never ask it: an existing person always signs in. An entry of neither form is ignored and logged; a set
-list with no usable entry lets nobody new in (never reads as open).
+Unset (trov.dev): anyone, as above, and nothing below runs. Set, it is a comma-separated list of `@domain.com` and
+`github-org:<org>`, and the fork's third branch (a NEW person) asks it before any onboarding cookie is sealed
+(`completeSignIn`'s `mayCreate`). A new person gets in on any one of:
+
+- **A verified email at exactly a listed domain.** `profile.email` is the provider-VERIFIED address or null
+  (GitHub: the primary AND verified one from `GET /user/emails`, never a secondary or the profile email; Google: the
+  ID token's address, and a sign-in whose `email_verified` is not true is refused before the list is asked). The
+  domain is the part after the LAST `@`, lowercased, compared for equality: no subdomain (`eu.acme.com`), no longer
+  name that ends in it (`evilacme.com`), no name that starts with it (`acme.com.evil.io`). An entry is only
+  `@` + a hostname; no wildcard form is accepted.
+- **Active membership of a listed GitHub organization**, asked with the person's own sign-in token:
+  `GET /user/memberships/orgs/{org}` first, which shows a PRIVATE membership when the token can read it, and only
+  `state: "active"` for that same org counts (an invitation to the GitHub org that was not accepted does not). An
+  OAuth App's token can read it with `read:org`, which `/auth/login` asks for while an org is listed. A GitHub App's
+  user token ignores scopes: it needs the App's "Members: read" organization permission and the App installed on that
+  org. If that call does not say yes, `GET /orgs/{org}/public_members/{login}` (204 = a PUBLIC member) is asked. Both
+  calls are made with `redirect: "manual"`; an error, a 403, a redirect or a network failure is "no" (a 403 is logged,
+  since it usually means the token cannot see the org). The check fails closed.
+- **A recent invitation** (`org_invites`): pending, from an org that is working (`orgActive`: not suspended, not
+  archived; a deleted org's rows are gone) and not a Sample workspace, and created within
+  `TROV_INVITE_MAX_AGE_DAYS` (default 14, a whole number from 0 to 3650; `0` means invitations never admit; a bad
+  value is logged and reads as 14). An email invitation counts for the sign-in whose verified email is that address,
+  case ignored. A GitHub-login invitation counts only for a GitHub account created BEFORE the invitation
+  (`GET /user` `created_at`; none given means no): a login nobody held when it was invited, or a typo, cannot be
+  registered afterwards and used to get in. What it cannot stop without a migration (the invitation stores no account
+  id): an OLDER account renamed into the invited login inside the window. Inviting by email avoids that. This age
+  limit is only this check: the invitation itself stays acceptable in the app (org picker) as on trov.dev, where
+  invitations never expire (`organizations.md` › 2).
+
+Anyone else is sent to `/?denied=signup` and nothing is written. The first two branches (a known identity, a verified
+email already on a person) never ask it: an existing person always signs in. An entry of neither form is ignored and
+logged; a set list with no usable entry lets nobody new in (never reads as open).
+
+What the list does NOT control: once in, a person on a self-hosted instance (`TROV_SELF_HOSTED`) may create
+organizations and invite anyone, and each invitation they send admits one more new person for its window. The list
+controls first entry, not who an admitted person can bring in. A verified address can also be stale (GitHub never
+re-verifies one; a Google account made on a work address keeps `email_verified` after the person leaves), so a domain
+entry trusts the provider's word as of that sign-in.
 
 ## Superadmins from config (`TROV_ADMINS`; `src/auth/admins.ts`)
 
 The superadmin role is the `platform_admins` table (Platform › Admins grants and revokes it). A fresh database has
-no row, so a deployment names its first operators in `TROV_ADMINS`: comma-separated GitHub logins and/or email
-addresses. After every sign-in that resolves to a person (`finish` in `src/auth/routes.ts`) and after onboarding
-creates one (`POST /auth/onboard`), `ensureEnvAdmin` inserts the person when the sign-in's GitHub login (case
-ignored, a leading `@` dropped) or its provider-VERIFIED email is listed, never by Trov handle, which anyone picks at
-onboarding. `INSERT OR IGNORE`, audited `platform.admin.grant` with actor `TROV_ADMINS` only when it wrote, and
-logged. It never removes anyone: take a name off the list and revoke them in Platform; an admin revoked in Platform
-while still listed is granted again at their next sign-in. A failure is logged and the sign-in carries on.
+no row, so a deployment names its first operators in `TROV_ADMINS`, a comma-separated list of identities that cannot
+change hands:
+
+- `github:<numeric id>`: the GitHub account with that immutable id (`GET /user` `id`, held as `profile.uid`; the same
+  id `identities.provider_uid` binds);
+- `google:<sub>`: the Google account with that `sub` (the Google identity's `subject`), exact;
+- an email address: the sign-in's provider-VERIFIED email (as above), case ignored.
+
+A bare GitHub login (with or without `@`) is REFUSED: it is ignored and logged with how to fix it (once per isolate,
+`envAdmins` returns it in `ignored`). A login can be renamed away and re-registered, and one nobody holds yet can be
+registered by anyone, who would then onboard and get Platform. `pnpm run setup` converts a login it is given into
+`github:<id>` through GitHub's public `GET /users/<login>` at setup time, and `self-host:upgrade` converts one left in an
+older config (`scripts/setup/core.mjs` `resolveAdmins`). Never by Trov handle either, which anyone picks at onboarding.
+
+After every sign-in that resolves to a person (`finish` in `src/auth/routes.ts`) and after onboarding creates one
+(`POST /auth/onboard`, whose sealed payload carries `uid`), `ensureEnvAdmin` inserts the person when the sign-in
+matches. `INSERT OR IGNORE`, audited `platform.admin.grant` with actor `TROV_ADMINS` only when it wrote, and logged. It
+never removes anyone: take an entry off the list and revoke them in Platform; an admin revoked in Platform while still
+listed is granted again at their next sign-in. A failure is logged and the sign-in carries on.
 
 ## Identity — persons, not logins
 

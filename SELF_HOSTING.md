@@ -40,8 +40,11 @@ Then it asks for:
   such as `https://trov.example.com`, its DNS zone must be on the same Cloudflare account. The deploy attaches it.
 - **Sign-in provider.** `github`, `google` or `both`.
 - **Your GitHub login or email address.** That person becomes the instance admin and gets the Platform area.
+  Setup looks a GitHub login up on GitHub and stores its account number as `github:<id>`, because a login can be
+  renamed and taken by someone else, and the number cannot.
 - **Who may create an account.** Leave it blank to let anyone in, or give `@example.com` and/or
-  `github-org:<org>` entries. People you invite can always join.
+  `github-org:<org>` entries. People you invite can also join, for 14 days after the invitation
+  (`TROV_INVITE_MAX_AGE_DAYS`).
 
 Then it:
 
@@ -141,8 +144,9 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 | --- | --- |
 | `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. |
 | `TROV_SELF_HOSTED` | `"true"`: no plan limits (every organization reads as Enterprise), anyone may create organizations, and no pricing, billing or trov.dev marketing pages. |
-| `TROV_ADMINS` | GitHub logins or verified email addresses, comma-separated. Each becomes an instance admin when they sign in. Removing a name does not take admin away; do that in Platform. |
-| `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` and `github-org:<org>` entries, comma-separated. Existing accounts and invited people always get in. |
+| `TROV_ADMINS` | Who becomes an instance admin when they sign in, comma-separated: `github:<id>` (a GitHub account's number: `curl https://api.github.com/users/<login>` shows it as `id`), `google:<sub>`, or an email address the provider has verified. A plain GitHub login is ignored, with a line in the Worker's logs: logins can change hands. Setup and `self-host:upgrade` convert one for you. Removing an entry does not take admin away; do that in Platform. |
+| `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` (a verified email at exactly that domain, not a subdomain) and `github-org:<org>` (an active member of that GitHub organization) entries, comma-separated. Existing accounts always get in. So does someone with a recent pending invitation: to their verified email, or to their GitHub login if their GitHub account is older than the invitation. Invitations from a suspended or archived organization do not count. |
+| `TROV_INVITE_MAX_AGE_DAYS` | With `TROV_SIGNUP_ALLOW` set, how many days an invitation lets a new person in. Default 14; `0` means only the list does. After that the invitee needs a new invitation, or a matching entry. People who already have an account can still accept an old invitation. |
 | `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. |
 | `MAIL_FROM` | The address mail is sent from, on a domain you verified with Resend. |
 | `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. |
@@ -250,5 +254,13 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
   with a custom domain.
 - **Sign-in sends you to an error page**: check that the callback URL on the OAuth app matches `PUBLIC_ORIGIN`
   exactly, including `https://`.
-- **Nobody can open Platform**: set `TROV_ADMINS` to your GitHub login or email, run
-  `pnpm run self-host:upgrade`, and sign in again.
+- **Nobody can open Platform**: set `TROV_ADMINS` to your email address or `github:<id>` (a plain login is
+  ignored; `self-host:upgrade` converts one), run `pnpm run self-host:upgrade`, and sign in again. The Worker logs a
+  `TROV_ADMINS: ignored` line for every entry it cannot use.
+- **An invited person is told the instance isn't open**: with `TROV_SIGNUP_ALLOW` set, an invitation counts for 14
+  days, and only for the email address it was sent to (as GitHub or Google has verified it) or, for a GitHub-login
+  invitation, a GitHub account created before it was sent. Send a new invitation, preferably by email.
+- **A `github-org:` member is refused**: GitHub only shows private membership to a token that may read it. With a
+  GitHub OAuth App the person must grant the organization access when GitHub asks (an organization that restricts
+  OAuth Apps must approve yours). With a GitHub App, give the App the "Members: read" organization permission and
+  install it on that organization. Otherwise the member can make their membership public.
