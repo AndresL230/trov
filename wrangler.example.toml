@@ -104,7 +104,7 @@ STRIPE_PUBLISHABLE_KEY = ""
 #   ANTHROPIC_API_KEY      optional: AI summaries, briefs and Ask Trov
 #   GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, GITHUB_APP_WEBHOOK_SECRET   optional, with GITHUB_APP_SLUG
 # Every optional one above (and MAIL_FROM, GITHUB_APP_SLUG, a second sign-in provider) can instead be pasted by a
-# superadmin in Platform › Instance › Keys once you can sign in. A secret or var set here always wins.
+# superadmin listed in TROV_ADMINS, in Platform › Instance › Keys, once you can sign in. A secret or var set here wins.
 # COOKIE_SECRET and TROV_KEK cannot: they must be Worker secrets.
 
 [observability]
