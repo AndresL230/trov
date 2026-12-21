@@ -13,6 +13,7 @@ import { migrateBrowserStorage } from "./storage-migrate";
 import { installMarkTips } from "./tip";
 import { initFaqAccordion } from "./site-faq";
 import { syncSegments } from "./segmented";
+import { onTabBarKey, syncTabBars } from "./tabs";
 import { syncFavicon } from "./favicon";
 import { paint } from "./morph";
 import { followSkipLink, syncPageBackground } from "./site-chrome";
@@ -34,7 +35,7 @@ else bootLanding(mount);
 function bootLanding(mount: HTMLElement): void {
   const state: SiteState = {
     view: "auth", me: null,
-    signInOpen: false, signInMode: "signin", signInPlan: "free", siteFeature: null, siteMenu: false, landingSeen: new Set(),
+    signInOpen: false, signInMode: "signin", signInPlan: "free", siteFeature: null, siteTour: "review", siteMenu: false, landingSeen: new Set(),
     theme: "light", systemDark: true, screen: "mywork", collapsed: false, narrow: false, phone: false, drawer: false, feedAuthor: "all",
     support: initialSupport(),
     toast: null, toastAction: null, toastAt: 0, toastMs: 0,
@@ -62,6 +63,7 @@ function bootLanding(mount: HTMLElement): void {
     const theme = resolvedTheme(state);
     paint(mount, landingPageHtml(state));
     syncSegments(mount);
+    syncTabBars(mount);   // the tour's tab bar (tabs.ts): its underline slides to the picked tab
     // The tab icon and the page behind the app follow the theme (the build's theme boot set the first).
     syncFavicon(theme, mount.querySelector("[data-cnpy-theme]"));
     syncPageBackground(document.documentElement, theme);
@@ -153,7 +155,9 @@ function bootLanding(mount: HTMLElement): void {
   // A status mark's tooltip (`data-mtip`, marks.ts): one styled bubble on <body>, placed by tip.ts.
   installMarkTips(mount);
   // A switch's option widths change with the viewport and once the web fonts land.
-  const syncIndicators = () => { syncSegments(mount, { instant: true }); };
+  const syncIndicators = () => { syncSegments(mount, { instant: true }); syncTabBars(mount, { instant: true }); };
+  // The tour's tab bar: ←/→ step between its tabs, Home/End jump (tabs.ts `onTabBarKey`), as in the app.
+  mount.addEventListener("keydown", onTabBarKey);
   window.addEventListener("resize", syncIndicators);
   void document.fonts?.ready.then(syncIndicators);
 

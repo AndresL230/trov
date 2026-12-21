@@ -1,11 +1,15 @@
 // ── The tour's dialog mockups: each screen, drawn at the dialog's size ───────
 // The landing page's tour rows carry a small teaser mockup (landing.ts). When a row is opened
-// (`featureDialog`), the dialog has room for the screen itself, so each of the eight gets a fuller
+// (`featureDialog`), the dialog has room for the screen itself, so each of the nine gets a fuller
 // drawing here, built from what the REAL screen shows — its header controls, its section titles,
 // its chips and their wording. Where the product exports the words, they are imported (a rename
 // then changes the mock, and the test that pins them); the rest is copied from the renderer named
 // beside each mock, and must be changed with it:
 //
+//   review .... review.ts `reviewView`: the header's To review / Unplaced switch (render.ts `triageSwitch`), the intro
+//               line and the All / Imports / Written by agents filter, a queue card (`reviewCard`: title, summary,
+//               the author's avatar, kind, where, time) and the detail (`reviewDetail`: title, byline, Reject and
+//               Promote, "What changed" with Unified / Side by side / Rendered, the diff's lines)
 //   docs ...... render.ts `docTrail` (the header's Library › space › page), docs-pane.ts `docsPane` (PAGES and the
 //               count, no head row; the nested rows, their guides and status shapes, the active page) and
 //               doc-page.ts `docPageView` (the pending banner — "You're reading the live version…" / Open in
@@ -38,7 +42,7 @@ import { agentMark, authorityMark, handoffMark, linkMark, markShape, tagMark, ti
 import { stateTag as sprintStateMark, type TlState } from "./sprint-state";
 import { ARTIFACT_STATUSES } from "@shared/artifacts-core";
 
-export const MOCK_KEYS = ["docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "links", "artifacts"] as const;
+export const MOCK_KEYS = ["review", "docs", "feed", "tickets", "roadmap", "handoffs", "links", "mywork", "artifacts"] as const;
 export type MockKey = (typeof MOCK_KEYS)[number];
 
 // ── shared pieces (the page's small mockups use these too) ───────────────────
@@ -75,6 +79,83 @@ function win(title: string, right: string, body: string, grow = true): string {
   </div>`;
 }
 const SURF = "border:1px solid var(--border);background:var(--surface);border-radius:9px";
+
+// ── Review: the queue beside the selected proposal's diff ────────────────────
+/** One line of a proposal's diff as Review draws it (review.ts `diffLineStyle` / `diffPrefix`): removed in red, added
+ *  in green, each behind a 2px rule, in the code face; `h` is a heading of the page, for context. */
+export type DiffKind = "ctx" | "add" | "del" | "h";
+/** `size` null: the line takes its container's size (the hero's diff, which steps down on a narrower window). */
+export function diffLine(t: DiffKind, text: string, size: number | null = 12): string {
+  const tone = t === "del" ? "red" : t === "add" ? "green" : "";
+  const sign = t === "del" ? "−" : t === "add" ? "+" : "";
+  return `<div style="display:flex;font-family:var(--code);${size === null ? "" : `font-size:${size}px;`}line-height:1.7;padding:2px 12px 2px 10px;border-left:2px solid ${tone ? `var(--${tone})` : "transparent"};${tone ? `background:color-mix(in srgb, var(--${tone}) 7%, transparent);` : ""}color:var(--${t === "h" ? "fg" : t === "add" ? "fg-70" : "fg-55"})${t === "h" ? ";font-weight:600" : ""}"><span style="width:16px;flex:none;color:var(--${tone || "fg-40"})">${sign}</span><span style="min-width:0;overflow-wrap:anywhere">${text}</span></div>`;
+}
+/** The hero's proposal: a change to the API's rate-limiting page, staged by Leo's agent and promoted by Maya. */
+export const PROPOSAL = {
+  title: "Rate limiting on the public API",
+  summary: "Adds the per-organization budget and the Retry-After header.",
+  where: "Engineering / API",
+  diff: [
+    ["h", "## Limits"],
+    ["del", "Requests are limited per token."],
+    ["add", "Each organization has a budget."],
+    ["add", "A 429 carries Retry-After."],
+    ["ctx", "The budget resets every minute."],
+  ] as readonly (readonly [DiffKind, string])[],
+} as const;
+/** The proposal still waiting in the queue (the tour's Review, and the Library page's banner): Deploy process. */
+export const WAITING = {
+  title: "Deploy process",
+  summary: "Says what to do when a deploy fails after a migration.",
+  where: "Engineering",
+  diff: [
+    ["h", "## Rolling back"],
+    ["ctx", "Redeploy the previous tag."],
+    ["del", "Migrations only move forward."],
+    ["add", "Migrations only move forward: after a failed deploy, fix forward."],
+    ["add", "Page the on-call before a second rollback."],
+  ] as readonly (readonly [DiffKind, string])[],
+} as const;
+/** A queue card's meta row (review.ts `reviewMetaRow`): the author's avatar, kind, where, time. */
+export const reviewMeta = (who: string, kind: string, where: string, when: string, size = 12) =>
+  `<span style="display:flex;align-items:center;gap:6px;min-width:0;font-size:${size}px;color:var(--fg-55);white-space:nowrap">${initials(who, 18, "7.5px")}<span>${kind}</span>${SEP}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${where}</span>${SEP}<span style="color:var(--fg-40)">${when}</span></span>`;
+/** The two verdict buttons of a proposal (review.ts `reviewDetail`), drawn still. */
+export const verdictButtons = (accept = "Promote", h = 30) =>
+  `<span style="display:inline-flex;align-items:center;height:${h}px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;font-weight:500;color:var(--fg-70)">Reject</span><span style="display:inline-flex;align-items:center;height:${h}px;padding:0 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600">${accept}</span>`;
+
+function reviewMock(): string {
+  const qcard = (title: string, summary: string, meta: string, on = false) => `<div style="position:relative;${SURF};padding:12px 12px 10px;overflow:hidden${on ? ";background:var(--fill-active)" : ""}">
+      ${on ? `<span style="position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)"></span>` : ""}
+      <div style="font-size:13px;font-weight:600;line-height:1.35">${title}</div>
+      <div style="margin-top:3px;font-size:12px;line-height:1.5;color:var(--fg-55)">${summary}</div>
+      <div style="margin-top:8px">${meta}</div>
+    </div>`;
+  const list = `<div class="fxm-wide" style="width:244px;flex:none;border-right:1px solid var(--border);padding:14px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden">
+      <div style="font-size:12px;line-height:1.5;color:var(--fg-55)">Agent-produced changes waiting for a verdict.</div>
+      <div style="margin-bottom:4px">${seg(["All 2", "Imports 0", "Written by agents 2"], 0)}</div>
+      ${qcard(WAITING.title, WAITING.summary, reviewMeta("MC", "Proposal", WAITING.where, "2h"), true)}
+      ${qcard("Retry budget for webhook callers", "Three retries with backoff, then the delivery is dropped.", reviewMeta("LP", "Decision", `<span style="font-family:var(--label);font-size:11px">ADR-0012</span>`, "1d"))}
+    </div>`;
+  const detail = `<div style="flex:1;min-width:0;padding:18px 20px;overflow:hidden">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div style="min-width:0;flex:1 1 200px">
+          <div style="font-size:20px;font-weight:600;letter-spacing:-0.02em;line-height:1.2">${WAITING.title}</div>
+          <div style="margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--fg-55)"><span>Proposal</span>${SEP}<span>${WAITING.where}</span>${SEP}${initials("MC", 18, "7.5px")}<span style="color:var(--accent)">@maya</span>${AGENT_TAG}${SEP}<span style="color:var(--fg-40)">2h</span></div>
+        </div>
+        <span style="display:flex;gap:8px;flex:none">${verdictButtons("Promote", 32)}</span>
+      </div>
+      <div style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">${cap("What changed", "12px")}<span class="fxm-wide">${seg(["Unified", "Side by side", "Rendered"], 0)}</span></div>
+      <div style="margin-top:10px;${SURF};overflow:hidden;padding:8px 0">
+        ${diffLine("h", "## Migrations")}
+        ${diffLine("ctx", "Merges to main deploy automatically.")}
+        ${diffLine("ctx", "CI applies D1 migrations before the deploy step.")}
+        <div style="height:10px;border-bottom:1px solid var(--border);margin-bottom:10px"></div>
+        ${WAITING.diff.map(([t, text]) => diffLine(t, text)).join("")}
+        ${diffLine("ctx", "See Rolling back a bad deploy.")}
+      </div>
+    </div>`;
+  return win("Review", seg(["To review 2", "Unplaced 0"], 0), `<div style="display:flex;height:100%">${list}${detail}</div>`);
+}
 
 // ── Library: a doc page — the space's page tree, the page with its pending banner, the page's rail ──
 /** The Library's doc page as the app draws it: the header's trail (render.ts `docTrail`: Library › the space › the page),
@@ -530,7 +611,7 @@ function linksMock(): string {
   return win(`<span style="color:var(--fg-40);font-weight:500">Relay ›</span> Links`, hbtn("Start a link", true), body);
 }
 
-const MOCKS: Record<MockKey, () => string> = { docs: docsMock, feed: feedMock, tickets: ticketsMock, roadmap: roadmapMock, mywork: myworkMock, handoffs: handoffsMock, links: linksMock, artifacts: artifactsMock };
+const MOCKS: Record<MockKey, () => string> = { review: reviewMock, docs: docsMock, feed: feedMock, tickets: ticketsMock, roadmap: roadmapMock, mywork: myworkMock, handoffs: handoffsMock, links: linksMock, artifacts: artifactsMock };
 /** The dialog's drawing of a screen. Inert markup; the caller wraps it in `aria-hidden`. */
 export function featureMock(key: MockKey): string {
   return MOCKS[key]();

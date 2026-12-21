@@ -3,8 +3,22 @@
 // controller (and the DOM types) into a program that has none.
 
 /** The landing's product tour, in its order (landing.ts draws a card for each; the dialog steps through them). */
-export const TOUR_KEYS = ["docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "links", "artifacts"] as const;
+export const TOUR_KEYS = ["review", "docs", "feed", "tickets", "roadmap", "handoffs", "links", "mywork", "artifacts"] as const;
 export type TourKey = (typeof TOUR_KEYS)[number];
+
+/** The tour's tabs on the page, in the sidebar's order: each is one screen, or two that share a place in the app
+ *  (Tickets and Roadmap under Plan, Handoffs and Links on Relay). My Work and Artifacts are cards under the tour;
+ *  the dialog still steps through all nine. */
+export const TOUR_TABS = [
+  { key: "review", label: "Review", features: ["review"] },
+  { key: "library", label: "Library", features: ["docs"] },
+  { key: "feed", label: "Feed", features: ["feed"] },
+  { key: "plan", label: "Tickets and Roadmap", short: "Plan", features: ["tickets", "roadmap"] },
+  { key: "relay", label: "Relay", features: ["handoffs", "links"] },
+] as const satisfies readonly { key: string; label: string; short?: string; features: readonly TourKey[] }[];
+export type TourTab = (typeof TOUR_TABS)[number]["key"];
+/** The tab a name picks: itself when it is one, else the first. */
+export const tourTab = (v: string | null | undefined): TourTab => TOUR_TABS.find((t) => t.key === v)?.key ?? TOUR_TABS[0].key;
 
 export type FxMode = "vt" | "css" | "none";
 /** `dir`: how the feature on screen was reached — 0 opened, 1 next, -1 previous. */
