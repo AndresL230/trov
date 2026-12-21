@@ -13,7 +13,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildTrovMcpServer } from "../src/mcp";
 import type { Env } from "../src/env";
 import { app } from "../src/routes";
-import { all, first, run } from "./helpers/db";
+import { all, first, run, runStatements } from "./helpers/db";
 import { write_plan } from "../src/tools/plan";
 import { create_sprint, list_sprints } from "../src/tools/sprints";
 import type { SprintRow } from "@shared/rows";
@@ -239,7 +239,7 @@ async function runBackfill(): Promise<void> {
   const body = migration.replace(/^--.*$/gm, "");
   const statements = body.split(/;\s*$/m).map((s) => s.trim()).filter((s) => /^(UPDATE|WITH)\b/.test(s));
   expect(statements.length).toBe(2);
-  for (const st of statements) await env.DB.prepare(st).run();
+  await runStatements(env.DB, statements);
 }
 
 describe("0035 PART B backfill — start_date from the dates label, conservatively", () => {

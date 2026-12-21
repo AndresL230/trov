@@ -25,7 +25,7 @@ import { orgRowDeletes } from "../src/deletion/tables";
 import { AI_ROUTES } from "@shared/ai";
 import { AiThemesSchema, aiItemRef } from "@shared/ai";
 import type { RepoDashboard } from "@shared/repo";
-import { all, first, run } from "./helpers/db";
+import { all, first, run, runStatements } from "./helpers/db";
 import { FIXTURE_ADMIN, cookieFor } from "./helpers/persons";
 import { ORG_A, ORG_B, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
@@ -573,7 +573,7 @@ describe("the read: RepoDashboard.themes (and get_repo_dashboard's planning tab)
 
   it("the local dev seed (fixtures/dev/themes.json) draws a real section: active lanes, a person's pick, a caption, a proposal to decide", async () => {
     const fx = JSON.parse(Object.values(import.meta.glob("../fixtures/dev/themes.json", { query: "?raw", import: "default", eager: true }))[0] as string) as Record<string, unknown>;
-    for (const st of themesDevStatements(fx)) await env.DB.prepare(st).run();
+    await runStatements(env.DB, themesDevStatements(fx));
     const t = (await readRepoThemes(systemCtx(), REPO))!;
     expect(t).toBeDefined();
     const w8 = t["8w"]!;
@@ -593,7 +593,7 @@ describe("the read: RepoDashboard.themes (and get_repo_dashboard's planning tab)
 
   it("\"Wrong?\" on a range (the screen's own itemRef) leaves THAT range out of the reader's dashboard — only theirs; both → absent", async () => {
     const fx = JSON.parse(Object.values(import.meta.glob("../fixtures/dev/themes.json", { query: "?raw", import: "default", eager: true }))[0] as string) as Record<string, unknown>;
-    for (const st of themesDevStatements(fx)) await env.DB.prepare(st).run();
+    await runStatements(env.DB, themesDevStatements(fx));
     const me = await cookieFor(FIXTURE_ADMIN);
     const other = await cookieFor("theme-reader");
     const dash = async (cookie: string) => (await call<RepoDashboard>("GET", `${BASE}/repo/dashboard`, cookie)).json.themes;

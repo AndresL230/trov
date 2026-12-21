@@ -6,7 +6,7 @@ import { env } from "cloudflare:test";
 import { app } from "../src/routes";
 import { cookieFor } from "./helpers/persons";
 import { buildSeedStatements } from "../scripts/seed/build.mjs";
-import { all, first, run } from "./helpers/db";
+import { all, first, run, runStatements } from "./helpers/db";
 import { handleRepoCron } from "./helpers/org-config";
 import { expireDueHandoffs } from "../src/platform/sweeps";
 import type { Env } from "../src/env";
@@ -16,7 +16,7 @@ import type { HandoffView, PromptSummary, PromptDetail, PromptVersion } from "..
 import { platformCtx, systemCtx } from "./helpers/tenant";
 
 beforeEach(async () => {
-  for (const stmt of buildSeedStatements({ handoffs, prompts })) await env.DB.prepare(stmt).run();
+  await runStatements(env.DB, buildSeedStatements({ handoffs, prompts }));
 });
 
 const req = async (path: string, who = "AnyaL512", body?: unknown) =>
