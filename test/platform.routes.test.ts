@@ -28,6 +28,7 @@ const ROUTES: [method: string, path: string, body?: unknown][] = [
   ["GET", "/api/platform/audit"],
   ["GET", "/api/platform/usage"],
   ["GET", "/api/platform/sandbox-costs"],
+  ["GET", "/api/platform/instance"],
   ["GET", "/api/platform/support"],
   ["GET", "/api/platform/support/1"],
   ["POST", "/api/platform/support/1/resolve"],
