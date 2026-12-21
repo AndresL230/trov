@@ -11,6 +11,7 @@ import { varEntries, type InstanceStatus } from "@shared/instance-status-core";
 import { configuredOrigin, legalEntity, mailFromAddress, missingSecrets, selfHosted, signInProviders, sourceRepo } from "../instance";
 import { appConfigured } from "../github-app/api";
 import { cronSubrequestBudget } from "../repo/dispatch";
+import { workersDevOrigin } from "../first-run";
 
 const present = (v: string | undefined): boolean => !!v && !!v.trim();
 
@@ -21,7 +22,9 @@ export function instanceStatus(env: Env, requestUrl: string): InstanceStatus {
   const support = (env.SUPPORT_NOTIFY_EMAIL ?? "").trim();
   const missing = missingSecrets(env);
   return {
-    origin: own ? { value: own, source: "config" } : { value: new URL(requestUrl).origin, source: "request" },
+    origin: own
+      ? { value: own, source: "config", workersDev: false }
+      : { value: new URL(requestUrl).origin, source: "request", workersDev: workersDevOrigin(env, new URL(requestUrl)) },
     signIn: signInProviders(env),
     signup: { mode: allow.length ? "restricted" : "open", entries: allow },
     admins: { count: admins.length, entries: admins },

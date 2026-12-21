@@ -13,8 +13,9 @@
 export const INSTANCE_STATUS_ROUTE = "/instance";
 
 export interface InstanceStatus {
-  /** The public origin, and where it came from: `PUBLIC_ORIGIN` (`config`) or this request's own (`request`). */
-  origin: { value: string; source: "config" | "request" };
+  /** The public origin, and where it came from: `PUBLIC_ORIGIN` (`config`) or this request's own (`request`).
+   *  `workersDev`: unset AND this request came in on a `*.workers.dev` name (the page recommends PUBLIC_ORIGIN). */
+  origin: { value: string; source: "config" | "request"; workersDev: boolean };
   /** Which sign-in providers have both their client id and secret. */
   signIn: { github: boolean; google: boolean };
   /** `TROV_SIGNUP_ALLOW` as written, entry by entry; `open` when it is empty. */

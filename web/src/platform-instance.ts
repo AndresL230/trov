@@ -35,7 +35,9 @@ export function instanceRows(d: InstanceStatus): string {
     row("origin", "Public address", d.origin.source === "config"
       ? code(d.origin.value)
       : `${code(d.origin.value)}${kindMark("Not set", "warn", 12, "PUBLIC_ORIGIN is empty, so this is the address this page was opened on.")}`,
-    d.origin.source === "config" ? `From ${code("PUBLIC_ORIGIN")}.` : `Set ${code("PUBLIC_ORIGIN")}: until then links follow the address each request came in on, and digest mail is sent without links.`),
+    d.origin.source === "config" ? `From ${code("PUBLIC_ORIGIN")}.`
+      : d.origin.workersDev ? `You opened this on a workers.dev address. Set ${code("PUBLIC_ORIGIN")} to the instance's address, so links and sign-in callbacks don't follow whichever host a request used.`
+      : `Set ${code("PUBLIC_ORIGIN")}: until then links follow the address each request came in on, and digest mail is sent without links.`),
     row("signin", "Sign-in providers", providers.length
       ? esc(providers.join(", "))
       : kindMark("None", "bad", 12, "Nobody can sign in until a provider's client id and secret are both set."),

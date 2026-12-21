@@ -25,7 +25,7 @@ const SELF: InstanceConfig = {
 afterEach(() => setInstanceConfig(HOSTED_INSTANCE_CONFIG));
 
 const STATUS: InstanceStatus = {
-  origin: { value: "https://trov.acme.test", source: "config" },
+  origin: { value: "https://trov.acme.test", source: "config", workersDev: false },
   signIn: { github: true, google: false },
   signup: { mode: "restricted", entries: ["@acme.test", "github-org:acme"] },
   admins: { count: 2, entries: ["octocat", "ops@acme.test"] },
@@ -91,12 +91,16 @@ describe("Platform › Instance", () => {
     expect(rowOf(ok, "admins")).toContain("2 entries");
     expect(rowOf(ok, "admins")).toContain("ops@acme.test");
     expect(rowOf(ok, "signup")).toContain("github-org:acme");
-    const bad = instanceTab({ status: "ok", data: { ...STATUS, origin: { value: "https://t.workers.dev", source: "request" }, signIn: { github: false, google: false }, secrets: { cookieSecret: false, kek: false }, admins: { count: 0, entries: [] }, mail: { ...STATUS.mail, mode: "resend", resendKey: false } } });
+    const bad = instanceTab({ status: "ok", data: { ...STATUS, origin: { value: "https://t.workers.dev", source: "request", workersDev: true }, signIn: { github: false, google: false }, secrets: { cookieSecret: false, kek: false }, admins: { count: 0, entries: [] }, mail: { ...STATUS.mail, mode: "resend", resendKey: false } } });
     for (const key of ["origin", "signin", "cookie-secret", "kek", "admins", "mail"]) {
       expect(rowOf(bad, key), key).toContain("data-mtip");
       expect(rowOf(bad, key), key).toMatch(/role="img"|aria-hidden="true"/);
     }
     expect(rowOf(bad, "cookie-secret")).toContain("Missing");
+    // On its workers.dev name with no PUBLIC_ORIGIN: one line recommending it.
+    expect(rowOf(bad, "origin")).toContain("workers.dev address");
+    const other = instanceTab({ status: "ok", data: { ...STATUS, origin: { value: "https://trov.acme.test", source: "request", workersDev: false } } });
+    expect(rowOf(other, "origin")).not.toContain("workers.dev address");
   });
   it("never a pill: no uppercase, no tinted badge", () => {
     const h = instanceTab({ status: "ok", data: { ...STATUS, secrets: { cookieSecret: false, kek: false } } });
