@@ -4,7 +4,8 @@
  *
  *  - Text (1.4.3): 4.5:1 for every token used as text, on --bg and on --surface, and on the two ends of the
  *    surface scale, --bg-sunken (the sidebar, wells) and --bg-overlay (menus, dialogs); a tone also on its own chip
- *    (the app's `tint` idiom: the tone at 12% over the ground) and --accent on --accent-soft; the ink of a
+ *    (the app's `tint` idiom: the tone at 12% over the ground) and --accent on --accent-soft (its picked
+ *    chip: on all four grounds, since a menu, a dialog and the sidebar draw it too); the ink of a
  *    filled control on its fill (--accent-fg on --accent, --red-fg on --red, --p-ink on every person color).
  *  - Non-text (1.4.11): 3:1 for a text field's edge (--border-input) and the focus ring (--focus), on the
  *    same four grounds.
@@ -82,11 +83,13 @@ function pairs(theme: Theme): { pair: string; fg: RGBA; bg: RGB; min: number }[]
     out.push({ pair: `--border-input on --${gn}`, fg: c("border-input"), bg: g, min: 3 });
     out.push({ pair: `--focus on --${gn}`, fg: c("focus"), bg: g, min: 3 });
   }
-  // The ends of the surface scale: text and handles at 4.5:1, a field's edge and the ring at 3:1. (The 12% chips
-  // are held on --bg and --surface only.)
+  // The ends of the surface scale: text and handles at 4.5:1, the accent on its own soft fill (a picked chip
+  // in a menu or a dialog, the Imports count on the sidebar) at 4.5:1, a field's edge and the ring at 3:1.
+  // (The 12% tone chips are held on --bg and --surface only.)
   for (const gn of SCALE_ENDS) {
     const g = opaque(c(gn));
     for (const k of TEXT) out.push({ pair: `--${k} on --${gn}`, fg: c(k), bg: g, min: 4.5 });
+    out.push({ pair: `--accent on --accent-soft over --${gn}`, fg: c("accent"), bg: over(c("accent-soft"), g), min: 4.5 });
     for (const p of PEOPLE) out.push({ pair: `--p-${p} (a handle) on --${gn}`, fg: c(`p-${p}`), bg: g, min: 4.5 });
     out.push({ pair: `--border-input on --${gn}`, fg: c("border-input"), bg: g, min: 3 });
     out.push({ pair: `--focus on --${gn}`, fg: c("focus"), bg: g, min: 3 });

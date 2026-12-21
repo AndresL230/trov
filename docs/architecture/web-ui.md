@@ -1637,7 +1637,7 @@ regress silently:
 | Pair | Minimum |
 | --- | --- |
 | every text token (`--fg`, `--fg-70`, `--fg-55`, `--fg-40`, `--accent`, the five tones, the ten `--p-*` handle colors) on `--bg` and `--surface`, and on the ends of the surface scale, `--bg-sunken` and `--bg-overlay` | 4.5:1 |
-| each tone (and `--accent`) on its own chip — the `tint` idiom, the tone at 12% over the ground — and `--accent` on `--accent-soft` | 4.5:1 |
+| each tone (and `--accent`) on its own chip — the `tint` idiom, the tone at 12% over the ground — on `--bg` and `--surface`; `--accent` on `--accent-soft` on those two and on `--bg-sunken` and `--bg-overlay` | 4.5:1 |
 | the ink of a filled control on its fill: `--accent-fg` / `--accent`, `--red-fg` / `--red`, `--p-ink` / every `--p-*` (avatar initials) | 4.5:1 |
 | `--border-input` (a text field's edge) and `--focus` (the ring) on `--bg`, `--surface`, `--bg-sunken` and `--bg-overlay` | 3:1 |
 | white text on the brand banner, at its two light points (the first gradient stop; the highlight's peak over the middle stop) | 4.5:1 |
@@ -1655,25 +1655,27 @@ regress silently:
   | `--bg-sunken` | the sidebar, wells, board lanes, table heads, code | `#151310` | `#efede8` |
   | `--bg` | the canvas | `#1c1a16` | `#f8f6f2` |
   | `--bg-raised` (= `--surface`) | cards, panels | `#221f1b` | `#ffffff` |
-  | `--bg-overlay` | menus, popovers, the palette, dialogs, toasts, with `--border-strong` | `#2b2823` | `#ffffff` |
+  | `--bg-overlay` | menus, popovers, the palette, dialogs, toasts, with `--border-strong` | `#282520` | `#ffffff` |
   | `--bg-inset` (= `--bg`) | a field inside a raised surface | | |
   | `--bg-inverse` | a small emphasis ground in the other theme's ink | `#ede9e2` | `#1c1a16` |
   | `--fill-hover` (= `--hover`) | under the pointer | fg at 7% | ink at 5% (was 4%) |
   | `--fill-active` | pressed, current, open | fg at 11% | ink at 9% |
-  | `--fill-selected` (= `--accent-soft`) | picked | accent at 14% | accent at 12% |
+  | `--fill-selected` (= `--accent-soft`) | picked | accent at 11% | accent at 12% |
 
   `--surface`, `--hover` and `--accent-soft` keep their values and the new names point at them, so every older
   rule still works. The test holds the order (sunken < bg < raised <= overlay), the aliases and hover < active.
-  The 12% tone chips and `--accent` on `--accent-soft` are held on `--bg` and `--surface` only: at the ends of
-  the scale the accent on its own soft chip reads about 4.1:1 (dark `--bg-overlay`) and 4.2:1 (light
-  `--bg-sunken`). So on those two grounds a current or picked row is `--fill-active` with `--fg` / `--fg-70`
-  text, never accent text on `--fill-selected`; and text on `--fill-active` is `--fg` or `--fg-70`, since the
-  two quiet tiers drop under 4.5:1 on it.
+  The 12% tone chips are held on `--bg` and `--surface` only. `--accent` on `--accent-soft` is held on all
+  four grounds: at the ends of the scale it read 4.1:1 (dark `--bg-overlay`) and 4.2:1 (light `--bg-sunken`),
+  so three tokens moved the least that passes (2026-12-21): dark `--bg-overlay` `#2b2823` → `#282520` and dark
+  `--accent-soft` 14% → 11% (4.50 on the overlay), light `--accent` `#525cc3` → `#4b55c1` (hue and saturation
+  kept; 4.53 on `--bg-sunken`, and `--accent-soft` follows it). A current row on those grounds is still
+  `--fill-active` with `--fg` / `--fg-70` text; text on `--fill-active` is `--fg` or `--fg-70`, since the two
+  quiet tiers drop under 4.5:1 on it.
 - **Where each one goes** (2026-12-21; a tone step, not a redesign: no page was restructured):
   - *The sidebar* (`.cnpy-aside`) is `--bg-sunken`; its right hairline is `--border` at half strength, since the
     tone step carries the separation. The current row is the white `--bg-raised` tile in light (as before) and
     `--fill-active` in dark; hover is `--hover`. A count on the rail is `--fg-70` (it sits on its own fill over
-    the sunken ground) and the Imports count is the filled accent badge (`--accent-fg` on `--accent`).
+    the sunken ground) and the Imports count is the tinted badge it always was (`--accent` on `--accent-soft`).
   - *Overlays* are `--bg-overlay` with `--border-strong`: `dropdown()`'s menu, the quick search and Home's
     search drop, the org menu, the avatar / link / filter / tag / row menus, Ask's menus, pickers, hover card
     and Cmd-J panel, the timeline and new-doc popovers, the Sync panel, every `confirmModal` and other
@@ -1707,9 +1709,9 @@ regress silently:
   static pages' first paint carry the new `--bg`. NOT moved: the Worker's own pages (`src/auth/oauth-pages.ts`,
   the unsubscribe page) and the e-mails, which keep their own copies of the cool palette.
 - **The dark accent is the light accent's purple** (the owner, 2026-10-17: "the same purple instead of that
-  green"). `#525cc3` itself reads only 3.0:1 on the dark `--bg`, so dark `--accent` (and `--mark`, the tab icon,
+  green"). The light accent (then `#525cc3`) reads only 3.0:1 on the dark `--bg`, so dark `--accent` (and `--mark`, the tab icon,
   `TROV_MARK_COLORS.dark`) is the same hue (235°) and saturation lifted the least that passes: `#8d94d8` — 6.1:1 on
-  `--bg`, 5.8:1 on `--surface`, 4.6:1 on its own 14% `--accent-soft` (the tightest pair) — with `--accent-fg`
+  `--bg`, 5.8:1 on `--surface`, 4.5:1 on its own 11% `--accent-soft` over `--bg-overlay` (the tightest pair) — with `--accent-fg`
   `#11132e` (6.4:1) as the ink on it. It was the olive `#9aab65` / `#131a07`; the dark banner went back to the
   brand purple with it. The semantic `--green` and the `--p-moss` handle colour are unchanged. The landing's
   terminal mocks (`--term`, dark in both themes) draw their "⏺ trov · load-context" line in `--term-accent`, the
@@ -1775,7 +1777,7 @@ in the warm shadow ink `rgba(28,26,22,…)`; one quiet layer in dark, where the 
 | Token | For | Light | Dark |
 | --- | --- | --- | --- |
 | `--shadow` | resting: a card (`.cnpy-surface`), a switch knob, the scrolled site nav | `0 1px 2px` 5% + `0 1px 1px` 3% | `0 1px 2px` black 35% |
-| `--lift-shadow` | lifted: a hovered card or image, a drag ghost, the site's big cards and mocks, the quick search | `0 32px 64px -24px` 18% + `0 4px 12px -4px` 8% | `0 16px 40px -16px` black 50% |
+| `--lift-shadow` | lifted: a hovered card or image, a drag ghost, the site's big cards and mocks (not the pricing plans: they rest on `--shadow`), the quick search | `0 32px 64px -24px` 18% + `0 4px 12px -4px` 8% | `0 16px 40px -16px` black 50% |
 | `--menu-shadow` | overlays: menus, popovers, `dropdown()`, tooltips, the toast | `0 2px 6px` 6% + `0 14px 38px -6px` 18% | `0 8px 24px` black 30% |
 | `--modal-shadow` | dialogs (`.cnpy-cmodal-box`), drawers, the lightbox, the site's sign-in card | `0 4px 12px` 8% + `0 24px 64px -12px` 28% | `0 20px 60px` black 45% |
 

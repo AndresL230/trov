@@ -253,7 +253,7 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
    plus a small step (a backdrop under its panel, a wrap over its scrim). The numbers are the ones the rules had,
    so the stacking order is what it was. Declared on :root, so an overlay mounted on <body> reads them too. */
 :root { --z-raised:5; --z-dropdown:30; --z-sticky:50; --z-toast:50; --z-overlay:60; --z-sheet:70; --z-modal:80; --z-drawer:90; --z-menu:95; --z-palette:150; --z-lightbox:200; --z-top:1000; --z-skip:2000; }
-[data-cnpy-theme="dark"] { --mark:#8d94d8; --bg-sunken:#151310; --bg:#1c1a16; --surface:#221f1b; --bg-raised:var(--surface); --bg-overlay:#2b2823; --bg-inset:var(--bg); --bg-inverse:#ede9e2; --shadow:0 1px 2px rgba(0,0,0,0.35); --fg:#ede9e2; --fg-70:rgba(237,233,226,0.72); --fg-55:rgba(237,233,226,0.55); --fg-40:rgba(237,233,226,0.53); --border:rgba(237,233,226,0.11); --border-strong:rgba(237,233,226,0.20); --border-input:rgba(237,233,226,0.38); --hover:rgba(237,233,226,0.07); --fill-hover:var(--hover); --fill-active:rgba(237,233,226,0.11); --accent:#8d94d8; --accent-fg:#11132e; --accent-soft:rgba(141,148,216,0.14); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#5ab86c; --amber:#d98a52; --blue:#6aa8c4; --red:#df7372; --red-fg:#1c1a16; --purple:#a98bd6; --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+[data-cnpy-theme="dark"] { --mark:#8d94d8; --bg-sunken:#151310; --bg:#1c1a16; --surface:#221f1b; --bg-raised:var(--surface); --bg-overlay:#282520; --bg-inset:var(--bg); --bg-inverse:#ede9e2; --shadow:0 1px 2px rgba(0,0,0,0.35); --fg:#ede9e2; --fg-70:rgba(237,233,226,0.72); --fg-55:rgba(237,233,226,0.55); --fg-40:rgba(237,233,226,0.53); --border:rgba(237,233,226,0.11); --border-strong:rgba(237,233,226,0.20); --border-input:rgba(237,233,226,0.38); --hover:rgba(237,233,226,0.07); --fill-hover:var(--hover); --fill-active:rgba(237,233,226,0.11); --accent:#8d94d8; --accent-fg:#11132e; --accent-soft:rgba(141,148,216,0.11); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#5ab86c; --amber:#d98a52; --blue:#6aa8c4; --red:#df7372; --red-fg:#1c1a16; --purple:#a98bd6; --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 /* Light = the palette of the Claude Design `Canopy Restyled.dc.html` (2026-09-26), moved WARM on 2026-12-21 (the
    owner: both themes are one product): the dark theme's cream / brown hue (40°) for the ground, the ink, the text
    tiers and the hairlines; white surfaces with a hairline shadow; the indigo accent and the tones' hues kept.
@@ -275,7 +275,7 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
    Dark --accent (and --mark) is the light accent's purple, same hue (235°) and saturation, lifted the least that
    passes on the dark grounds and its own soft chip: #8d94d8, dark ink #11132e on it (2026-10-17; it was the
    olive #9aab65 / #131a07). */
-[data-cnpy-theme="light"] { --mark:#616ACB; --bg-sunken:#efede8; --bg:#f8f6f2; --surface:#ffffff; --bg-raised:var(--surface); --bg-overlay:#ffffff; --bg-inset:var(--bg); --bg-inverse:#1c1a16; --fg:#1c1a16; --fg-70:#544f47; --fg-55:#6f695e; --fg-40:#716b60; --border:rgba(28,26,22,0.08); --border-strong:rgba(28,26,22,0.15); --border-input:rgba(28,26,22,0.48); --hover:rgba(28,26,22,0.05); --fill-hover:var(--hover); --fill-active:rgba(28,26,22,0.09); --accent:#525cc3; --accent-fg:#ffffff; --accent-soft:rgba(82,92,195,0.12); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#007545; --amber:#945800; --blue:#2467af; --red:#c22231; --red-fg:#ffffff; --purple:#804db7; --shadow:0 1px 2px rgba(28,26,22,0.05), 0 1px 1px rgba(28,26,22,0.03); --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+[data-cnpy-theme="light"] { --mark:#616ACB; --bg-sunken:#efede8; --bg:#f8f6f2; --surface:#ffffff; --bg-raised:var(--surface); --bg-overlay:#ffffff; --bg-inset:var(--bg); --bg-inverse:#1c1a16; --fg:#1c1a16; --fg-70:#544f47; --fg-55:#6f695e; --fg-40:#716b60; --border:rgba(28,26,22,0.08); --border-strong:rgba(28,26,22,0.15); --border-input:rgba(28,26,22,0.48); --hover:rgba(28,26,22,0.05); --fill-hover:var(--hover); --fill-active:rgba(28,26,22,0.09); --accent:#4b55c1; --accent-fg:#ffffff; --accent-soft:rgba(75,85,193,0.12); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#007545; --amber:#945800; --blue:#2467af; --red:#c22231; --red-fg:#ffffff; --purple:#804db7; --shadow:0 1px 2px rgba(28,26,22,0.05), 0 1px 1px rgba(28,26,22,0.03); --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 
 /* ── My Work (web/src/mywork.ts) ──────────────────────────────────────────────
    The Claude Design bento on a 12-column grid (each tile says its own --span).
@@ -2308,7 +2308,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
    above the priced ones wears the site's banner (`.site-banner`: the hero's gradient, dots and tilted mark).
    No border on any of them — the edge is a ring in the shadow, as on every bannered card. */
 .site-plan { position:relative; display:flex; flex-direction:column; min-width:0; padding:26px 28px 28px; background:var(--surface);
-  box-shadow:0 0 0 1px var(--border), var(--lift-shadow);
+  box-shadow:0 0 0 1px var(--border), var(--shadow);
   transition:translate var(--fx-fast) var(--fx-ease), box-shadow var(--fx-fast) var(--fx-ease); }
 .site-plan:hover { translate:0 -3px; }
 .site-plan.is-accent { background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 11%, var(--surface)) 0%, var(--surface) 52%);
@@ -4841,7 +4841,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
    (+ New space, Import), and a space row with files over it. */
 .cnpy-sub-i.cnpy-sub-imp { display:flex; align-items:center; gap:8px; }
 .cnpy-sub-imp > svg { flex:none; color:var(--fg-40); }
-.cnpy-sub-badge { margin-left:auto; min-width:16px; height:16px; padding:0 5px; box-sizing:border-box; display:inline-grid; place-items:center; border-radius:5px; font-family:var(--label); font-size:10.5px; font-weight:600; color:var(--accent-fg); background:var(--accent); }
+.cnpy-sub-badge { margin-left:auto; min-width:16px; height:16px; padding:0 5px; box-sizing:border-box; display:inline-grid; place-items:center; border-radius:5px; font-family:var(--label); font-size:10.5px; font-weight:600; color:var(--accent); background:var(--accent-soft); }
 .cnpy-sub-badge[data-n="0"] { display:none; }
 .cnpy-sub-acts { display:flex; align-items:center; flex-wrap:wrap; }
 /* Customize sidebar's picked rows: dragged into order (customize-drag.ts), a grip at the start. */
