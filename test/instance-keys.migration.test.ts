@@ -32,14 +32,17 @@ async function wipe(): Promise<void> {
 
 beforeEach(wipe);
 
+/** The splitter keeps a statement's leading `--` comment lines (@cloudflare/vitest-plugin); compare the SQL itself. */
+const sqlOf = (q: string): string => q.replace(/^(?:\s*--[^\n]*(?:\n|$))+\s*/, "");
+
 describe("0096_instance_keys", () => {
   it("is the newest migration, and holds nothing but CREATE TABLE IF NOT EXISTS", () => {
     const names = env.TEST_MIGRATIONS.map((m) => m.name);
     expect(names.at(-1)).toBe(FILE);
     const own = env.TEST_MIGRATIONS.find((m) => m.name === FILE)!;
     expect(own.queries.length).toBe(1);
-    expect(own.queries[0]).toMatch(/^CREATE TABLE IF NOT EXISTS instance_keys \(/);
-    expect(own.queries[0]).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i);
+    expect(sqlOf(own.queries[0])).toMatch(/^CREATE TABLE IF NOT EXISTS instance_keys \(/);
+    expect(sqlOf(own.queries[0])).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i);
   });
 
   it("applies on a fresh database", async () => {
