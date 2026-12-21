@@ -1,11 +1,43 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-pool-workers";
 import { defineConfig } from "vitest/config";
 import path from "node:path";
+import fs from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 
 // A THROWAWAY RSA key for the GitHub App tests, made fresh on every run and never written anywhere: the
 // private half as GitHub issues it (PKCS#1 PEM) and as PKCS#8, the public half as a JWK to verify with.
 const testAppKey = generateKeyPairSync("rsa", { modulusLength: 2048 });
+
+// Which test files need the database (docs/architecture/testing.md › Two projects). A file needs it when it, or a file it
+// imports by a relative path (followed through test/helpers, scripts/ and so on, never node_modules), names
+// `cloudflare:test` or `cloudflare:workers`: nothing else reaches env, D1 or SELF (src/ imports neither). Those run in
+// the `d1` project, whose setup file migrates the database and loads the Worker. The rest (the SPA's render tests, pure
+// shared/ and src/ logic) run in `pure`, the SAME pool and runtime with no setup file: importing `cloudflare:test`
+// evaluates the whole Worker (wrangler.toml `main`) through the module runner, about 5 s a file before a migration runs.
+// A file put in `pure` by mistake fails loudly (no tables); one put in `d1` by mistake only runs slower.
+const root = import.meta.dirname;
+const USES_POOL = /["']cloudflare:(?:test|workers)["']/;
+const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
+const usesPoolMemo = new Map<string, boolean>();
+function usesPool(file: string): boolean {
+  const known = usesPoolMemo.get(file);
+  if (known !== undefined) return known;
+  usesPoolMemo.set(file, false); // a cycle reads as "not yet" and is settled by the file that started it
+  let text = "";
+  try { text = fs.readFileSync(file, "utf8"); } catch { return false; }
+  let result = USES_POOL.test(text);
+  for (const m of result ? [] : text.matchAll(RELATIVE_IMPORT)) {
+    const base = path.resolve(path.dirname(file), m[1]!);
+    if (base.includes(`${path.sep}node_modules${path.sep}`)) continue;
+    const hit = [base, `${base}.ts`, `${base}.mjs`, `${base}.js`, base.replace(/\.js$/, ".ts"), path.join(base, "index.ts")]
+      .find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
+    if (hit && usesPool(hit)) { result = true; break; }
+  }
+  usesPoolMemo.set(file, result);
+  return result;
+}
+const testFiles = fs.readdirSync(path.join(root, "test")).filter((f) => f.endsWith(".test.ts")).map((f) => `test/${f}`);
+const pureFiles = testFiles.filter((f) => !usesPool(path.join(root, f)));
 
 export default defineConfig({
   resolve: {
@@ -117,7 +149,12 @@ export default defineConfig({
     })),
   ],
   test: {
-    setupFiles: ["./test/apply-migrations.ts"],
+    // Two projects in the one pool (docs/architecture/testing.md): `d1` (the setup file migrates the database and loads
+    // the Worker) and `pure` (no setup file). `--shard` spreads the files of both.
+    projects: [
+      { extends: true, test: { name: "d1", include: ["test/**/*.test.ts"], exclude: pureFiles, setupFiles: ["./test/apply-migrations.ts"] } },
+      { extends: true, test: { name: "pure", include: pureFiles.length ? pureFiles : ["test/__none__"] } },
+    ],
     // Only this checkout's suite: a git worktree parked under .claude/worktrees
     // carries its own copy of test/ and must not be discovered from here (nor a repo
     // an agent cloned into a security range's sandbox folder, .sec-range/).
