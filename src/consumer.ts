@@ -16,6 +16,7 @@ import type { RepoEvent } from "./repo/types";
 import { type ReleaseCapture, RELEASE_NOTES_MAX, releaseRow, removeRelease, writeRelease } from "./repo/release-store";
 import { type CommitPathRow, writeCommitPaths } from "./repo/commit-paths";
 import { type PrFilesCapture, prFileRead, touchPrFileRead, writePrFiles } from "./repo/pr-files-store";
+import { captureRepo, repoColumn } from "./repo/config";
 import { applyArtifactLinks, type ArtifactLinkOutcome } from "./tools/artifacts-agent";
 import { routeAi } from "./tools/ai-route";
 import { docImageProblems } from "./tools/doc-images";
@@ -367,13 +368,18 @@ export async function ingestAdrDraft(ctx: TenantContext, draft: AdrDraft, author
  *  redelivery or backfill overlap drops as unchanged. No vocab/confidence checks:
  *  the event is external fact, captured verbatim. The writer is the authenticated
  *  principal; subject_login is the event's own identity (trusted post-HMAC). */
-export async function ingestEvent(ctx: TenantContext, p: PlatformContext, event: CapturedEvent, recordedBy: string, ledger?: LedgerRef): Promise<EventIngestResult> {
+export async function ingestEvent(
+  ctx: TenantContext, p: PlatformContext, event: CapturedEvent, recordedBy: string, ledger?: LedgerRef, repo?: string | null,
+): Promise<EventIngestResult> {
   if (ledger && (await ledgerLookup(ctx, ledger))) return { outcome: "unchanged" };
+  // The event's repository (src/repo/config.ts `captureRepo`): the delivery's, else the org's primary. Every
+  // repo-scoped reader filters on it, so it is written, never left to the column default.
+  const r = repoColumn(await captureRepo(ctx, repo));
   const res = await run(
     ctx,
-    `INSERT OR IGNORE INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ctx.orgId, event.semantic_key, event.event_type, event.ref_number, event.subject_login,
+    `INSERT OR IGNORE INTO events (org_id, ${r.col}semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+     VALUES (?, ${r.ph}?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ctx.orgId, ...r.params, event.semantic_key, event.event_type, event.ref_number, event.subject_login,
     event.raw, event.provenance, event.occurred_at ?? null, nowIso(), recordedBy
   );
   const written = (res.meta.changes ?? 0) > 0;
@@ -385,8 +391,8 @@ export async function ingestEvent(ctx: TenantContext, p: PlatformContext, event:
   if (!written && event.event_type === "pr_closed" && event.occurred_at) {
     await run(ctx,
       `UPDATE events SET occurred_at = ?, raw = ?, subject_login = ?, recorded_at = ?
-        WHERE org_id = ? AND semantic_key = ? AND event_type = 'pr_closed' AND (occurred_at IS NULL OR occurred_at < ?)`,
-      event.occurred_at, event.raw, event.subject_login, nowIso(), ctx.orgId, event.semantic_key, event.occurred_at);
+        WHERE org_id = ? ${r.where}AND semantic_key = ? AND event_type = 'pr_closed' AND (occurred_at IS NULL OR occurred_at < ?)`,
+      event.occurred_at, event.raw, event.subject_login, nowIso(), ctx.orgId, ...r.params, event.semantic_key, event.occurred_at);
   }
   // Identity intake AFTER the event write: an unmapped subject_login raises one
   // pending identity task (login PK, INSERT OR IGNORE). Runs on unchanged
@@ -407,13 +413,14 @@ export async function ingestEvent(ctx: TenantContext, p: PlatformContext, event:
  * CI) and no summaries. Reached only from the HMAC-verified webhook and the
  * admin backfill.
  */
-export async function ingestRepoEvent(ctx: TenantContext, ev: RepoEvent): Promise<{ outcome: "written" | "unchanged" }> {
+export async function ingestRepoEvent(ctx: TenantContext, ev: RepoEvent, repo?: string | null): Promise<{ outcome: "written" | "unchanged" }> {
+  const r = repoColumn(await captureRepo(ctx, repo)); // as ingestEvent: the delivery's repo, else the primary
   const res = await run(
     ctx,
     `INSERT OR IGNORE INTO repo_events
-       (org_id, semantic_key, kind, ref, sha, number, env, part, state, name, actor_login, title, url, count, raw, provenance, occurred_at, recorded_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ctx.orgId, ev.semantic_key, ev.kind, ev.ref ?? null, ev.sha ?? null, ev.number ?? null, ev.env ?? null, ev.part ?? null,
+       (org_id, ${r.col}semantic_key, kind, ref, sha, number, env, part, state, name, actor_login, title, url, count, raw, provenance, occurred_at, recorded_at)
+     VALUES (?, ${r.ph}?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ctx.orgId, ...r.params, ev.semantic_key, ev.kind, ev.ref ?? null, ev.sha ?? null, ev.number ?? null, ev.env ?? null, ev.part ?? null,
     ev.state ?? null, ev.name ?? null, ev.actor_login ?? null, ev.title ?? null, ev.url ?? null, ev.count ?? null,
     ev.raw, ev.provenance, ev.occurred_at, nowIso()
   );

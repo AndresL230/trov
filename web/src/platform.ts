@@ -1,4 +1,4 @@
-// Platform — the SUPERADMIN's screens (canopy-multitenancy.md §5.4), over /api/platform/*.
+// Platform — the SUPERADMIN's screens (docs/history/canopy-multitenancy.md §5.4), over /api/platform/*.
 // One page with a tab bar (the Repo / Org settings idiom):
 //   ORGANIZATIONS — every org with its status, owners, members, invites; "Add organization"
 //                   (a modal: name, slug, the org admin) and, behind a row, the org's DETAIL
@@ -45,13 +45,13 @@ import { supportTab, supportTabBadge, supportKindDropdown } from "./platform-sup
 // app's first download: the boot, the hash routes and the org picker need them); this module is the
 // lazy Platform chunk (platform-lazy.ts) and re-exports them unchanged.
 export {
-  PLAT_TABS, ADMIN_KINDS, blankAddOrg, blankOwner, initialPlat,
+  PLAT_TABS, platTabs, shownPlatTab, ADMIN_KINDS, blankAddOrg, blankOwner, initialPlat,
   slugFromName, slugError, nameError, adminError, adminTarget, addOrgErrors, addOrgServerError, ownerServerError,
   platformHeaderControls, platformCrumb, PLATFORM_PATH, isPlatformPath, platformPageShell,
   type PlatTab, type PlatSlice, type AdminKind, type AddOrgErrors, type AddOrgDraft, type OwnerDraft, type PlatState,
 } from "./platform-core";
 import {
-  PLAT_TABS, platformPageShell, adminError, cleanHandle,
+  platTabs, shownPlatTab, platformPageShell, adminError, cleanHandle,
   type PlatTab, type AdminKind, type AddOrgDraft, type PlatState,
 } from "./platform-core";
 const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", admins: "Admins", audit: "Audit" };
@@ -320,22 +320,23 @@ function gateNotice(p: Pick<PlatState, "superadmin">): string {
 
 /** `openReports` = how many support reports are open (null = not read yet): the Support tab's count. */
 export function platformTabBar(tab: PlatTab, openReports: number | null = null): string {
-  return tabBar({ id: "plat-tab", ariaLabel: "Platform sections", act: "platTab", value: tab, tabs: PLAT_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], ...(t === "support" ? { trail: supportTabBadge(openReports) } : {}) })) });
+  return tabBar({ id: "plat-tab", ariaLabel: "Platform sections", act: "platTab", value: shownPlatTab(tab), tabs: platTabs().map((t) => ({ value: t, label: TAB_LABEL[t], ...(t === "support" ? { trail: supportTabBadge(openReports) } : {}) })) });
 }
 
 export function platformView(p: PlatState, me: string | null = null, dd: DropdownUi = initialDropdownUi()): string {
   const gate = gateNotice(p);
   if (gate) return gate;
-  const body = p.tab === "usage" ? usageView({ status: p.usage.status, usage: p.usage.data, days: p.usageDays, open: p.usageOpen })
-    : p.tab === "sandboxes" ? sandboxCostsView({ status: p.sandboxCosts.status, costs: p.sandboxCosts.data, days: p.sandboxCostDays })
-    : p.tab === "admins" ? adminsTab(p, me)
-    : p.tab === "access" ? accessTab(p.access)
-    : p.tab === "support" ? supportTab(p.support, dd)
-    : p.tab === "audit" ? auditTab(p)
+  const tab = shownPlatTab(p.tab);
+  const body = tab === "usage" ? usageView({ status: p.usage.status, usage: p.usage.data, days: p.usageDays, open: p.usageOpen })
+    : tab === "sandboxes" ? sandboxCostsView({ status: p.sandboxCosts.status, costs: p.sandboxCosts.data, days: p.sandboxCostDays })
+    : tab === "admins" ? adminsTab(p, me)
+    : tab === "access" ? accessTab(p.access)
+    : tab === "support" ? supportTab(p.support, dd)
+    : tab === "audit" ? auditTab(p)
     : orgsTab(p);
   return `<div class="plat" data-screen-label="Platform" style="${FRAME}">
     ${platformTabBar(p.tab, p.support.open)}
-    <div${tabPanelAttrs("plat-tab", p.tab)} style="padding-top:18px">${body}</div>
+    <div${tabPanelAttrs("plat-tab", tab)} style="padding-top:18px">${body}</div>
   </div>`;
 }
 

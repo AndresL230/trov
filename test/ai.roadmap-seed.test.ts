@@ -31,7 +31,7 @@ const LOCAL = "http://localhost:8787";
 const DEPLOYED = "https://trov.dev";
 const withVars = (over: Partial<Env>): Env => ({ ...(env as unknown as Env), ...over });
 async function roadmapFor(origin: string, handle: string, e: Env): Promise<PlanView> {
-  const res = await app.request(`${origin}/api/o/saplinglearn/roadmap`, { headers: { cookie: await cookieFor(handle) } }, e);
+  const res = await app.request(`${origin}/api/o/mossgrove/roadmap`, { headers: { cookie: await cookieFor(handle) } }, e);
   expect(res.status).toBe(200);
   return (await res.json()) as PlanView;
 }
@@ -48,7 +48,7 @@ describe("the dev seed's Roadmap and doc-drift rows", () => {
     expect(admin.suggestions?.find((s) => s.kind === "sprint_draft")?.label).toBe("2 sprints from 4 backlog tickets");
     expect((await roadmapFor(LOCAL, "seed-member", env as unknown as Env)).suggestions).toBeUndefined();
     const proposals = await list_proposals(systemCtx());
-    const trov = proposals.find((p) => p.slug === "sapling-infrastructure");
+    const trov = proposals.find((p) => p.slug === "mossgrove-infrastructure");
     expect(trov).toMatchObject({ low_confidence: 1, author: "trov", confidence: "low" });
     expect(trov?.stagedBody).toContain("(`0001`–`0030`)");
   });
@@ -70,7 +70,7 @@ describe("LOCAL_AI_PREVIEW on /roadmap", () => {
 
   it("under `wrangler dev` an admin gets notes, the drift and the cards; a member no cards; a deployed origin nothing", async () => {
     const ctx = systemCtx();
-    await env.DB.prepare(`INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES (?, 'Hosting', '', 'in_progress', '2026-10-01T00:00:00Z', 'AndresL230')`).bind(ctx.orgId).run();
+    await env.DB.prepare(`INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES (?, 'Hosting', '', 'in_progress', '2026-10-01T00:00:00Z', 'AnyaL512')`).bind(ctx.orgId).run();
     const e = withVars({ LOCAL_AI_PREVIEW: "ready" });
     const admin = await roadmapFor(LOCAL, FIXTURE_ADMIN, e);
     expect(admin.sprints[0].note?.text).toBeTruthy();

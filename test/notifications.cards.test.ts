@@ -22,7 +22,7 @@ const brief = (o: Partial<BriefContent> = {}): BriefContent => ({
   ...o,
 });
 const assemble = (sections: Parameters<typeof assembleMessage>[0]["sections"], window = WINDOW) =>
-  assembleMessage({ sections, window, timeZone: "America/New_York", origin: "https://trov.dev", appBase: "https://trov.dev/acme", login: "andres", unsubscribeUrl: "https://trov.dev/u/x" });
+  assembleMessage({ sections, window, timeZone: "America/New_York", origin: "https://trov.dev", appBase: "https://trov.dev/acme", login: "anya", unsubscribeUrl: "https://trov.dev/u/x" });
 
 describe("Your brief", () => {
   it("Now, then Next (title linked, its why under it), then Also with its mark; titles escaped", () => {
@@ -89,7 +89,7 @@ describe("the assembled message", () => {
   it("a section's footnote is ONE line in the footer, above who the mail is for, in both parts (Q42)", () => {
     const m = assemble([{ ...renderBrief(brief())!, footnote: "Your brief is paused: this organization has used this month's AI allowance; it resumes Oct 1 (Org settings › AI)." }]);
     expect(m.html).toMatch(/<div data-footnote[^>]*>Your brief is paused: this organization has used this month&#39;s AI allowance; it resumes Oct 1 \(Org settings › AI\)\.<\/div>You&#39;re getting|<div data-footnote[^>]*>Your brief is paused[\s\S]*?<\/div>You're getting/);
-    expect(m.text).toMatch(/-+\nYour brief is paused: [^\n]+\nYou're getting the daily Trov digest for andres\./);
+    expect(m.text).toMatch(/-+\nYour brief is paused: [^\n]+\nYou're getting the daily Trov digest for anya\./);
     expect(assemble([renderBrief(brief())!]).html).not.toContain("data-footnote");
   });
 

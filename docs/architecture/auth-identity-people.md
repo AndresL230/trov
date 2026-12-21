@@ -6,7 +6,11 @@
 
 Anyone with a GitHub account, or a Google account whose address Google has verified, can sign in and so
 create an account (no org gate since multitenancy, no invitation gate on Google since open sign-up — what
-that person can then do is `abuse-limits.md` and `organizations.md`). Three auth classes, kept separate:
+that person can then do is `abuse-limits.md` and `organizations.md`), unless the deployment limits sign-up
+(`TROV_SIGNUP_ALLOW`, below). A provider is offered only when both its client id and secret are set
+(`signInProviders`, `src/instance.ts`): otherwise its `/auth/…/login` answers 503 `signin_unavailable`, the MCP
+sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). Three
+auth classes, kept separate:
 
 - **Session cookie** (humans, the Hono app): signed cookie; every route except the public auth paths
   passes `sessionGate`. The principal is `{ handle }`. Two providers feed ONE fork (`src/auth/onboard.ts`
@@ -49,6 +53,9 @@ that person can then do is `abuse-limits.md` and `organizations.md`). Three auth
   characters of the random part), and `POST …/mcp-tokens/:id/revoke` soft-revokes the caller's OWN token —
   someone else's id is the same 404 as an unknown one (`src/auth/token-routes.ts`). All three are session-cookie routes, never MCP tools;
   the two acts (mint, revoke) also refuse any request carrying an `Authorization` header (`cookieOnly`, 403).
+  On a self-hosted instance (`connectsByHand`, `web/src/mcp-connect.ts`) the plugin's `.mcp.json` names trov.dev, so
+  the three steps (Settings › MCP access, the guided setup, the Guide) start with that `claude mcp add` command and
+  this instance's address instead of the plugin, and the "without the plugin" link, modal and fold are not drawn.
   Settings › MCP access shows the list-and-revoke half only: "Access tokens for <org>" (`tokenListBody`), drawn
   when the person still has a live token there, with a two-click Revoke and a line saying Trov no longer
   creates tokens. Settings › MCP access (`mcpAccessSection` in `web/src/render.ts`) has, beside its heading, a quiet
@@ -154,6 +161,30 @@ that person can then do is `abuse-limits.md` and `organizations.md`). Three auth
   `resolveGithubCredential` — the org's installation token, then its stored `github_token` — never with a bare `resolveCredential(…, "github_token", …)`. The App's ONE
   webhook is `POST /webhook/github/app` (`GITHUB_APP_WEBHOOK_SECRET`; the same bare 401). Nothing reachable
   from `src/mcp.ts` may import `src/github-app/` (`test/secrets.mcp.test.ts`).
+
+## Who may sign up (`TROV_SIGNUP_ALLOW`; `src/auth/signup.ts`)
+
+Unset (trov.dev): anyone, as above. Set, it is a comma-separated list of `@domain.com` and `github-org:<org>`, and the
+fork's third branch (a NEW person) asks it before any onboarding cookie is sealed (`completeSignIn`'s `mayCreate`):
+a provider-VERIFIED email at exactly a listed domain (not a subdomain); a GitHub sign-in whose login is a member of a
+listed organization (`GET /orgs/{org}/members/{login}` with the person's own sign-in token, 204 = member; while an
+org is listed the GitHub request also asks for `read:org`, so a PRIVATE member is seen through an OAuth App; a
+GitHub App's user token ignores scopes and needs the App's "Members: read" permission instead, else only public
+members pass); or a PENDING invitation (`org_invites`) to their verified email or GitHub login. Anyone else is sent
+to `/?denied=signup` and nothing is written. The first two branches (a known identity, a verified email already on
+a person) never ask it: an existing person always signs in. An entry of neither form is ignored and logged; a set
+list with no usable entry lets nobody new in (never reads as open).
+
+## Superadmins from config (`TROV_ADMINS`; `src/auth/admins.ts`)
+
+The superadmin role is the `platform_admins` table (Platform › Admins grants and revokes it). A fresh database has
+no row, so a deployment names its first operators in `TROV_ADMINS`: comma-separated GitHub logins and/or email
+addresses. After every sign-in that resolves to a person (`finish` in `src/auth/routes.ts`) and after onboarding
+creates one (`POST /auth/onboard`), `ensureEnvAdmin` inserts the person when the sign-in's GitHub login (case
+ignored, a leading `@` dropped) or its provider-VERIFIED email is listed, never by Trov handle, which anyone picks at
+onboarding. `INSERT OR IGNORE`, audited `platform.admin.grant` with actor `TROV_ADMINS` only when it wrote, and
+logged. It never removes anyone: take a name off the list and revoke them in Platform; an admin revoked in Platform
+while still listed is granted again at their next sign-in. A failure is logged and the sign-in carries on.
 
 ## Identity — persons, not logins
 

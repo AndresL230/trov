@@ -653,7 +653,7 @@ still refers to or one the person published — rows at once, bytes after the co
 - **D1 Time Travel.** Cloudflare keeps point-in-time history of the database (documented as 30 days on
   Workers Paid, 7 on Free — **verify in the Cloudflare dashboard** for this account). Deleted rows can be
   brought back by a whole-database restore until that window passes; after it, they are gone. Trov keeps no
-  other backup (HANDOFF.md). R2 has no versioning configured by Trov (verify in the dashboard): a deleted
+  other backup (docs/deploying.md). R2 has no versioning configured by Trov (verify in the dashboard): a deleted
   object is gone.
 - **Cloudflare Workers Logs** (`[observability] enabled`): request URLs (which can hold a handle or a slug,
   e.g. `/api/platform/persons/<handle>/delete`) and the Worker's scrubbed log lines, kept for the plan's log
@@ -686,7 +686,7 @@ per-batch limits it would be refused whole (nothing deleted) and needs deleting 
 
 ## Before the first outside organization
 
-`HANDOFF.md` has the deploy runbook. The decisions that are the owner's to make, not the code's, are listed
+`docs/deploying.md` has the deploy runbook. The decisions that are the owner's to make, not the code's, are listed
 in `abuse-limits.md` › Residual risks (mail) and `data-layer.md` › Routes and gates (raw artifacts) — chiefly that
 mail goes out from one platform address under names and organization names strangers choose, and that raw
 artifacts are still served from the app's own origin.

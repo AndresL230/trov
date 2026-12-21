@@ -11,9 +11,10 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import worker from "../src/index";
 import { buildTrovMcpServer } from "../src/mcp";
 import { withErrorHint } from "../src/error-hints";
+import { publicOrigin } from "../src/instance";
 import type { Env } from "../src/env";
 import {
-  API_ERROR_HINTS, MCP_ERROR_HINTS, MCP_FALLBACK_HINT, MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT, STATUS_HINTS, apiErrorHint, mcpErrorHint,
+  API_ERROR_HINTS, MCP_ERROR_HINTS, MCP_FALLBACK_HINT, MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT, STATUS_HINTS, apiErrorHint, mcpErrorHint, hintAt,
 } from "@shared/error-hints";
 import { planRefusal } from "@shared/plans";
 import { cookieFor } from "./helpers/persons";
@@ -25,9 +26,10 @@ describe("HTTP: the API's JSON errors gain a hint, and keep their code and statu
   it("401 signed out, 403 not an admin", async () => {
     const r401 = await fetchAt("/api/orgs");
     expect(r401.status).toBe(401);
-    expect(await r401.json()).toEqual({ error: "unauthorized", hint: API_ERROR_HINTS.unauthorized });
+    // The hint's link names the deployment's own origin (PUBLIC_ORIGIN: trov.dev in production, the pool's here).
+    expect(await r401.json()).toEqual({ error: "unauthorized", hint: hintAt(API_ERROR_HINTS.unauthorized, publicOrigin(env as unknown as Env)) });
 
-    const r403 = await fetchAt("/api/o/saplinglearn/admin/backfill", { method: "POST", headers: { cookie: await cookieFor("not-admin") } });
+    const r403 = await fetchAt("/api/o/mossgrove/admin/backfill", { method: "POST", headers: { cookie: await cookieFor("not-admin") } });
     expect(r403.status).toBe(403);
     expect(await r403.json()).toEqual({ error: "admin only", hint: API_ERROR_HINTS["admin only"] });
 
@@ -37,14 +39,14 @@ describe("HTTP: the API's JSON errors gain a hint, and keep their code and statu
   });
 
   it("404: an organization you are not in and one that does not exist are still the same bytes — and the hint names neither", async () => {
-    const cookie = await cookieFor("AndresL230"); // a member of SaplingLearn, not of Acme (org_b, slug `acme`)
+    const cookie = await cookieFor("AnyaL512"); // a member of Mossgrove, not of Acme (org_b, slug `acme`)
     const theirs = await fetchAt("/api/o/acme/docs", { headers: { cookie } });
     const none = await fetchAt("/api/o/no-such-org-anywhere/docs", { headers: { cookie } });
     expect([theirs.status, none.status]).toEqual([404, 404]);
     const [a, b] = [await theirs.text(), await none.text()];
     expect(a).toBe(b);
     expect(JSON.parse(a)).toEqual({ error: "not_found", hint: API_ERROR_HINTS.not_found });
-    expect(a).not.toMatch(/acme|saplinglearn|no-such-org/i);
+    expect(a).not.toMatch(/acme|mossgrove|no-such-org/i);
   });
 
   it("an unknown address is the JSON 404 with a hint; a GET for a page is still the HTML page", async () => {
@@ -99,8 +101,8 @@ describe("HTTP: the API's JSON errors gain a hint, and keep their code and statu
     expect(apiErrorHint(422, "unreadable")).toBe(API_ERROR_HINTS.unreadable);
     // Through the Worker: the filter refused by the switch keeps its code and message and gains the AI hint.
     await env.DB.prepare(`UPDATE orgs SET ai_automation = 0 WHERE id = 'org_saplinglearn'`).run();
-    const r = await fetchAt("/api/o/saplinglearn/ai/filter", {
-      method: "POST", headers: { cookie: await cookieFor("AndresL230"), "content-type": "application/json" },
+    const r = await fetchAt("/api/o/mossgrove/ai/filter", {
+      method: "POST", headers: { cookie: await cookieFor("AnyaL512"), "content-type": "application/json" },
       body: JSON.stringify({ screen: "tickets", text: "my open bugs" }),
     });
     expect(r.status).toBe(403);
@@ -110,7 +112,7 @@ describe("HTTP: the API's JSON errors gain a hint, and keep their code and statu
   it("every hint is chosen by code and status alone and names no organization, slug or secret", () => {
     const all = [...Object.values(API_ERROR_HINTS), ...Object.values(STATUS_HINTS), ...Object.values(MCP_ERROR_HINTS), MCP_FALLBACK_HINT, MCP_UNAUTHORIZED_HINT, MCP_INVALID_TOKEN_HINT];
     for (const h of all) {
-      expect(h).not.toMatch(/saplinglearn|acme|\borg_b\b|trov_mcp_[A-Za-z0-9]{6}/i);
+      expect(h).not.toMatch(/mossgrove|acme|\borg_b\b|trov_mcp_[A-Za-z0-9]{6}/i);
       expect(h).not.toMatch(/COOKIE_SECRET|TROV_KEK|CLIENT_SECRET|STRIPE_/);
       expect(h.length).toBeGreaterThan(30);
     }
@@ -124,7 +126,7 @@ describe("/mcp's 401 says how to sign in", () => {
     const res = await fetchAt("/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     expect(res.status).toBe(401);
     expect(res.headers.get("www-authenticate")).toBe('Bearer resource_metadata="https://trov.test/.well-known/oauth-protected-resource"');
-    expect(await res.json()).toEqual({ error: "unauthorized", hint: MCP_UNAUTHORIZED_HINT });
+    expect(await res.json()).toEqual({ error: "unauthorized", hint: hintAt(MCP_UNAUTHORIZED_HINT, publicOrigin(env as unknown as Env)) });
   });
 
   it("with a refused token: invalid_token, and the same words whether or not the token ever existed", async () => {
@@ -136,7 +138,7 @@ describe("/mcp's 401 says how to sign in", () => {
     }
     const [ta, tb] = [await a.text(), await b.text()];
     expect(ta).toBe(tb);
-    expect(JSON.parse(ta)).toEqual({ error: "unauthorized", hint: MCP_INVALID_TOKEN_HINT });
+    expect(JSON.parse(ta)).toEqual({ error: "unauthorized", hint: hintAt(MCP_INVALID_TOKEN_HINT, publicOrigin(env as unknown as Env)) });
   });
 });
 
@@ -161,20 +163,20 @@ describe("MCP: every tool error carries the hint for its code", () => {
       ["get_ticket", { id: 999999 }], ["get_sprint", { id: 999999 }], ["get_handoff", { id: 999999 }],
       ["get_prompt", { slug: "no-such-prompt" }], ["artifact_get", { slug: "no-such-page" }],
     ] as const) {
-      const r = await call("AndresL230", name, args);
+      const r = await call("AnyaL512", name, args);
       expect(r.isError, name).toBe(true);
       const body = JSON.parse(r.text);
       expect(body.code, name).toBe("not_found");
       expect(body.hint, name).toBe(mcpErrorHint("not_found"));
     }
     // get_ticket's sentence is unchanged; it gained its code
-    expect(JSON.parse((await call("AndresL230", "get_ticket", { id: 999999 })).text)).toEqual({ error: "no such ticket: 999999", code: "not_found", hint: MCP_ERROR_HINTS.not_found });
+    expect(JSON.parse((await call("AnyaL512", "get_ticket", { id: 999999 })).text)).toEqual({ error: "no such ticket: 999999", code: "not_found", hint: MCP_ERROR_HINTS.not_found });
   });
 
   it("bad_request and a validation error: the hint for the code; the SDK's own validation text is untouched", async () => {
-    const bad = JSON.parse((await call("AndresL230", "assign_ticket", { id: 999999, login: "x", on: true })).text);
+    const bad = JSON.parse((await call("AnyaL512", "assign_ticket", { id: 999999, login: "x", on: true })).text);
     expect(bad.hint).toBe(mcpErrorHint(bad.code));
-    const invalid = await call("AndresL230", "get_ticket", { id: "not-a-number" });
+    const invalid = await call("AnyaL512", "get_ticket", { id: "not-a-number" });
     expect(invalid.isError).toBe(true);
     expect(invalid.text).toMatch(/^MCP error -32602: Input validation error: Invalid arguments for tool get_ticket/);
   });

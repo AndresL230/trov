@@ -39,13 +39,13 @@ loadWebChunks();
 const sources = import.meta.glob("../web/src/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
 const acme = (role: OrgRole = "owner"): MyOrg => ({ slug: "acme", name: "Acme Robotics", role });
-const sapling = (role: OrgRole = "member"): MyOrg => ({ slug: "saplinglearn", name: "SaplingLearn", role });
+const mossgrove = (role: OrgRole = "member"): MyOrg => ({ slug: "mossgrove", name: "Mossgrove", role });
 const invite = (o: Partial<MyInvite> = {}): MyInvite => ({
   id: 7, org: { slug: "globex", name: "Globex" }, role: "admin", invited_by: "hank", created_at: "2026-10-05T09:00:00.000Z", github_login: "ines-vidal", email: null, ...o,
 });
 /** A grant (shared/plans.ts): what lets a person create an organization. `mine()` holds one by default. */
-const teamGrant = (o: Partial<MyGrant> = {}): MyGrant => ({ id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "andres", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: null, ...o });
-const mine = (o: Partial<MyOrgsResponse> = {}): MyOrgsResponse => ({ orgs: [acme(), sapling()], invites: [], superadmin: false, can_create: true, grants: [teamGrant()], free: { can_create: false, owned: null }, ...o });
+const teamGrant = (o: Partial<MyGrant> = {}): MyGrant => ({ id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "anya", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: null, ...o });
+const mine = (o: Partial<MyOrgsResponse> = {}): MyOrgsResponse => ({ orgs: [acme(), mossgrove()], invites: [], superadmin: false, can_create: true, grants: [teamGrant()], free: { can_create: false, owned: null }, ...o });
 /** Nothing to create with: no grant, and a Free org owned already (src/plans/free.ts). */
 const noGrant = { can_create: false, grants: [], free: { can_create: false, owned: { slug: "acme", name: "Acme" } } };
 const me = (orgs: MyOrg[], o: Partial<Me> = {}): Me => ({
@@ -83,13 +83,13 @@ describe("the org in the URL", () => {
 
 describe("resolveLanding — /, /<slug>/, old deep links", () => {
   it("one org: `/` (and an old `/#tickets/12`) opens it, to be rewritten under its path", () => {
-    expect(resolveLanding({ pathSlug: null, orgs: [sapling()] })).toEqual({ kind: "org", slug: "saplinglearn", rewrite: true });
+    expect(resolveLanding({ pathSlug: null, orgs: [mossgrove()] })).toEqual({ kind: "org", slug: "mossgrove", rewrite: true });
     // A stale last-used slug changes nothing for a one-org person.
-    expect(resolveLanding({ pathSlug: null, orgs: [sapling()], lastUsed: "gone" })).toEqual({ kind: "org", slug: "saplinglearn", rewrite: true });
+    expect(resolveLanding({ pathSlug: null, orgs: [mossgrove()], lastUsed: "gone" })).toEqual({ kind: "org", slug: "mossgrove", rewrite: true });
   });
   it("several orgs: the last one opened in this browser, if they are still in it; otherwise the picker", () => {
-    const orgs = [acme(), sapling()];
-    expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "saplinglearn" })).toEqual({ kind: "org", slug: "saplinglearn", rewrite: true });
+    const orgs = [acme(), mossgrove()];
+    expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "mossgrove" })).toEqual({ kind: "org", slug: "mossgrove", rewrite: true });
     expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "left-that-one" })).toEqual({ kind: "picker", lost: null });
     expect(resolveLanding({ pathSlug: null, orgs })).toEqual({ kind: "picker", lost: null });
   });
@@ -97,13 +97,13 @@ describe("resolveLanding — /, /<slug>/, old deep links", () => {
     expect(resolveLanding({ pathSlug: null, orgs: [], lastUsed: "acme" })).toEqual({ kind: "picker", lost: null });
   });
   it("/<slug>/: that org when it is theirs (nothing to rewrite); not theirs → the picker, naming it", () => {
-    expect(resolveLanding({ pathSlug: "acme", orgs: [acme(), sapling()], lastUsed: "saplinglearn" })).toEqual({ kind: "org", slug: "acme", rewrite: false });
+    expect(resolveLanding({ pathSlug: "acme", orgs: [acme(), mossgrove()], lastUsed: "mossgrove" })).toEqual({ kind: "org", slug: "acme", rewrite: false });
     expect(resolveLanding({ pathSlug: "globex", orgs: [acme()] })).toEqual({ kind: "picker", lost: "globex" });
     expect(resolveLanding({ pathSlug: "globex", orgs: [] })).toEqual({ kind: "picker", lost: "globex" });
   });
   it("after sign-in the org they signed in FROM wins over last-used — if they are in it", () => {
-    const orgs = [acme(), sapling()];
-    expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "acme", returnOrg: "saplinglearn" })).toEqual({ kind: "org", slug: "saplinglearn", rewrite: true });
+    const orgs = [acme(), mossgrove()];
+    expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "acme", returnOrg: "mossgrove" })).toEqual({ kind: "org", slug: "mossgrove", rewrite: true });
     expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "acme", returnOrg: "globex" })).toEqual({ kind: "org", slug: "acme", rewrite: true });
   });
 });
@@ -185,7 +185,7 @@ describe("the org switcher — the sidebar's header", () => {
 
 describe("the switcher's menu", () => {
   const menu = (orgs: MyOrgsResponse | null, u: Partial<OrgsUi> = {}, current: string | null = "acme") =>
-    orgMenu({ orgs, mine: [acme(), sapling()], current, status: orgs ? "ok" : "loading", ui: ui({ menu: true, ...u }) });
+    orgMenu({ orgs, mine: [acme(), mossgrove()], current, status: orgs ? "ok" : "loading", ui: ui({ menu: true, ...u }) });
 
   it("is not rendered until it is opened", () => {
     expect(orgMenu({ orgs: mine(), mine: [], current: "acme", status: "ok", ui: ui() })).toBe("");
@@ -198,7 +198,7 @@ describe("the switcher's menu", () => {
     const html = menu(mine());
     expect(html).toContain('role="dialog" aria-label="Organizations"');
     expect(html).toMatch(/<a href="\/acme\/" data-act="orgsSwitch" data-arg="acme" data-orgs-item class="cnpy-menurow is-active" aria-current="true"/);
-    expect(html).toMatch(/<a href="\/saplinglearn\/" data-act="orgsSwitch" data-arg="saplinglearn" data-orgs-item class="cnpy-menurow"/);
+    expect(html).toMatch(/<a href="\/mossgrove\/" data-act="orgsSwitch" data-arg="mossgrove" data-orgs-item class="cnpy-menurow"/);
     expect(html).toContain(">Owner<");
     expect(html).toContain(">Member<");
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
@@ -206,7 +206,7 @@ describe("the switcher's menu", () => {
   it("shows the list from sign-in until GET /api/orgs lands — never an empty menu", () => {
     const html = menu(null);
     expect(html).toContain("Acme Robotics");
-    expect(html).toContain("SaplingLearn");
+    expect(html).toContain("Mossgrove");
     expect(html).not.toContain("Create organization");
   });
   it("pending invitations say who invited me and as what, with Accept and Decline", () => {
@@ -308,18 +308,18 @@ describe("the org picker / first run", () => {
     expect(html).toContain("Choose an organization");
     expect(html).toContain("Your organizations");
     expect(html).toMatch(/<a href="\/acme\/#tickets\/12" data-act="orgsSwitch" data-arg="acme" class="cnpy-orgs-row" aria-label="Open Acme Robotics"/);
-    expect(html).toContain('href="/saplinglearn/#tickets/12"');
+    expect(html).toContain('href="/mossgrove/#tickets/12"');
     expect(html).toContain("/acme/");
     expect(html).toContain(">Owner<");
     expect(html).not.toContain("Or wait for an invitation");
     expect(html).not.toContain("Welcome to Trov");
   });
   it("ONE ORG (the URL named another): its row, and the sentence about the one that did not open", () => {
-    const html = picker(mine({ orgs: [sapling()] }), { ui: { lost: "globex" } });
+    const html = picker(mine({ orgs: [mossgrove()] }), { ui: { lost: "globex" } });
     expect(html).toContain("That organization didn&#39;t open");
     expect(html).toContain(lostOrgSentence("globex").replace(/'/g, "&#39;"));
     expect(lostOrgSentence("globex")).toBe("You don't have access to “globex”. It may have been suspended, you may have been removed from it, or the link may be wrong.");
-    expect(html).toContain('href="/saplinglearn/"');
+    expect(html).toContain('href="/mossgrove/"');
     expect(html.match(/class="cnpy-orgs-row"/g)).toHaveLength(1);
   });
   it("INVITATIONS: who invited me, to what and as what, with Accept and Decline — also for a person with no org yet", () => {
@@ -453,18 +453,18 @@ describe("admin = admin or owner of the org on screen", () => {
     expect(isOrgAdmin(null)).toBe(false);
     expect(findOrg([acme()], "acme")?.name).toBe("Acme Robotics");
     const s = (orgSlug: string | null, orgs: MyOrg[], superadmin = false) => ({ orgSlug, myOrgs: { status: "idle" as const, data: null }, me: me(orgs, { superadmin }) });
-    expect(viewerIsAdmin(s("acme", [acme("admin"), sapling("member")]))).toBe(true);
-    expect(viewerIsAdmin(s("saplinglearn", [acme("admin"), sapling("member")]))).toBe(false);   // admin elsewhere
-    expect(viewerIsAdmin(s("saplinglearn", [sapling("member")], true))).toBe(false);            // a superadmin is not an org admin
+    expect(viewerIsAdmin(s("acme", [acme("admin"), mossgrove("member")]))).toBe(true);
+    expect(viewerIsAdmin(s("mossgrove", [acme("admin"), mossgrove("member")]))).toBe(false);   // admin elsewhere
+    expect(viewerIsAdmin(s("mossgrove", [mossgrove("member")], true))).toBe(false);            // a superadmin is not an org admin
     expect(viewerIsAdmin(s(null, [acme("owner")]))).toBe(false);
-    expect(viewerOrg(s("saplinglearn", [acme(), sapling()]))?.name).toBe("SaplingLearn");
+    expect(viewerOrg(s("mossgrove", [acme(), mossgrove()]))?.name).toBe("Mossgrove");
   });
   it("a role changed since sign-in is read from GET /api/orgs", () => {
     const s = { orgSlug: "acme", me: me([acme("member")]), myOrgs: { status: "ok" as const, data: mine({ orgs: [acme("admin")] }) } };
     expect(viewerIsAdmin(s)).toBe(true);
   });
 
-  const two = (role: OrgRole, over: Partial<AppState> = {}) => app({ me: me([{ ...acme(role) }, sapling("owner")]), ...over });
+  const two = (role: OrgRole, over: Partial<AppState> = {}) => app({ me: me([{ ...acme(role) }, mossgrove("owner")]), ...over });
   it("My Work's Sync GitHub is an admin's", () => {
     expect(render(two("admin", { screen: "mywork" }))).toContain('data-act="syncToggle"');
     expect(render(two("owner", { screen: "mywork" }))).toContain('data-act="syncToggle"');
@@ -715,11 +715,11 @@ describe("Settings › MCP access — a connection is for one organization", () 
     expect([...html.matchAll(/<li /g)]).toHaveLength(3);
   });
   it("each connected app shows how it is scoped: its organization, or that it follows the repository", () => {
-    const html = grantListBody({ grants: { status: "ok", data: [grant(1, { slug: "acme", name: "Acme Robotics" }), grant(2, { slug: "saplinglearn", name: "SaplingLearn" })] }, grantRevokeArm: null, orgSlug: "acme" });
+    const html = grantListBody({ grants: { status: "ok", data: [grant(1, { slug: "acme", name: "Acme Robotics" }), grant(2, { slug: "mossgrove", name: "Mossgrove" })] }, grantRevokeArm: null, orgSlug: "acme" });
     expect(html).toContain('data-grant-org="acme" title="This connection reaches Acme Robotics only"');
-    expect(html).toContain('data-grant-org="saplinglearn"');
-    expect(html).toContain(">SaplingLearn</span>");
-    const acme = { slug: "acme", name: "Acme Robotics" }, sap = { slug: "saplinglearn", name: "SaplingLearn" };
+    expect(html).toContain('data-grant-org="mossgrove"');
+    expect(html).toContain(">Mossgrove</span>");
+    const acme = { slug: "acme", name: "Acme Robotics" }, sap = { slug: "mossgrove", name: "Mossgrove" };
     const scoped = grantListBody({
       grants: { status: "ok", data: [
         { ...grant(1, acme), orgs: [acme, sap] },                                  // manual, two orgs, working in Acme
@@ -734,11 +734,11 @@ describe("Settings › MCP access — a connection is for one organization", () 
   });
 
   describe("a connection's scope opens as a DIALOG, never under its row", () => {
-    const acme = { slug: "acme", name: "Acme Robotics" }, sap = { slug: "saplinglearn", name: "SaplingLearn" }, third = { slug: "third", name: "Third <Co>" };
-    const who = { handle: "andres", orgs: [acme, sap, third].map((o) => ({ ...o, role: "member" as const })) } as unknown as AppState["me"];
+    const acme = { slug: "acme", name: "Acme Robotics" }, sap = { slug: "mossgrove", name: "Mossgrove" }, third = { slug: "third", name: "Third <Co>" };
+    const who = { handle: "anya", orgs: [acme, sap, third].map((o) => ({ ...o, role: "member" as const })) } as unknown as AppState["me"];
     const data = [
       { ...grant(1, acme), client_name: "Claude <Code>", orgs: [acme, sap] },      // manual, working in Acme
-      { ...grant(2, sap), mode: "repo" as const, org: null, orgs: [sap] },          // follows the repository, used in SaplingLearn
+      { ...grant(2, sap), mode: "repo" as const, org: null, orgs: [sap] },          // follows the repository, used in Mossgrove
       { ...grant(3, sap), org: null },                                              // manual, its current organization gone
     ];
     const grants = { status: "ok" as const, data };
@@ -785,7 +785,7 @@ describe("Settings › MCP access — a connection is for one organization", () 
       expect(html).toContain('data-dd="grant-current-1"');
       expect(html).not.toContain("<select");
       expect([...html.matchAll(/aria-label="([^"]+): this connection may use it" data-act="grantOrgToggle" data-arg="1:([a-z]+):(on|off)" role="switch" aria-checked="(true|false)"/g)].map((m) => [m[1], m[2], m[3], m[4]]))
-        .toEqual([["Acme Robotics", "acme", "off", "true"], ["SaplingLearn", "saplinglearn", "off", "true"], ["Third &lt;Co&gt;", "third", "on", "false"]]);
+        .toEqual([["Acme Robotics", "acme", "off", "true"], ["Mossgrove", "mossgrove", "off", "true"], ["Third &lt;Co&gt;", "third", "on", "false"]]);
       expect(html).toContain("working here");
       expect(html).not.toContain("data-grant-noorg");
       expect(html).not.toContain("data-grant-follow");
@@ -802,9 +802,9 @@ describe("Settings › MCP access — a connection is for one organization", () 
       expect(html).toContain(`data-grant-mode-says="repo"`);
       expect(html).toContain(GRANT_MODE_SENTENCE.repo);
       expect(html).toContain("Anywhere else it reads and writes nothing.");
-      expect([...html.matchAll(/data-grant-reach="([a-z]+)"/g)].map((m) => m[1])).toEqual(["acme", "saplinglearn", "third"]);
+      expect([...html.matchAll(/data-grant-reach="([a-z]+)"/g)].map((m) => m[1])).toEqual(["acme", "mossgrove", "third"]);
       expect(html).toContain("Each call uses the one that has the repository the agent is in connected");
-      expect(html).toContain("Used so far in SaplingLearn.");
+      expect(html).toContain("Used so far in Mossgrove.");
       expect(html).toContain('data-act="grantMode" data-arg="2:manual"');
       for (const gone of ["grantOrgToggle", "data-dd=", "data-grant-noorg"]) expect(html, gone).not.toContain(gone);
     });
@@ -831,9 +831,9 @@ describe("Settings › MCP access — a connection is for one organization", () 
   });
 
   it("the tile names the account connections land under, and the empty list says where else to look", () => {
-    const me = { handle: "andres", orgs: [] } as unknown as AppState["me"];
+    const me = { handle: "anya", orgs: [] } as unknown as AppState["me"];
     const html = mcpAccessSection({ grants: { status: "ok", data: [] }, grantRevokeArm: null, grantsAll: false, me });
-    expect(html).toMatch(/<span data-mcp-account>Connections you approve as <strong[^>]*>@andres<\/strong> show up here\.<\/span>/);
+    expect(html).toMatch(/<span data-mcp-account>Connections you approve as <strong[^>]*>@anya<\/strong> show up here\.<\/span>/);
     expect(html).toContain("If you approved one and it isn&#39;t here, check which account the Allow page was signed in as.".replace("&#39;", "'"));
     expect(mcpAccessSection({ grants: { status: "ok", data: [] }, grantRevokeArm: null, grantsAll: false })).not.toContain("data-mcp-account");
   });
@@ -881,7 +881,7 @@ describe("the confirmation modal has a neutral tone", () => {
 describe("the Sample workspace in the menu and on the picker (organizations.md › 1e)", () => {
   it("offers Create sample workspace only to someone who owns none", () => {
     const menu = (orgs: MyOrg[]) => orgMenu({ orgs: mine({ orgs }), mine: orgs, current: "acme", status: "ok", ui: ui({ menu: true }) });
-    expect(menu([acme(), sapling()])).toContain('data-act="orgsCreateSample"');
+    expect(menu([acme(), mossgrove()])).toContain('data-act="orgsCreateSample"');
     expect(menu([acme(), { slug: "sample-ines", name: "Sample workspace", role: "owner", sample: true }])).not.toContain('data-act="orgsCreateSample"');
     // Not before the person's orgs are known (the menu shows `me.orgs` until then).
     expect(orgMenu({ orgs: null, mine: [acme()], current: "acme", status: "loading", ui: ui({ menu: true }) })).not.toContain("orgsCreateSample");

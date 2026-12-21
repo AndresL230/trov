@@ -44,7 +44,7 @@ export async function deployRow(
     `INSERT INTO hosting_deploys (org_id, env, part, provider, deploy_id, state, target, sha, branch, message, actor, url, inspect_url, created_at, ready_at, recorded_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, 'production', ?, ?, ?, ?, 'https://x.example', 'https://x.example/i', ?, ?, ?, ?)`,
   ).bind(orgId, envKey, part, provider, id, state, o.sha === undefined ? "abc1234" : o.sha, o.branch === undefined ? "main" : o.branch,
-    o.message === undefined ? `msg ${id}` : o.message, o.actor === undefined ? "jose-a" : o.actor,
+    o.message === undefined ? `msg ${id}` : o.message, o.actor === undefined ? "joel-a" : o.actor,
     createdAt, o.readyAt ?? null, createdAt, createdAt).run();
 }
 

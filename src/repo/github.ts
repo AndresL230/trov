@@ -174,7 +174,7 @@ export async function reconcileRepo(ctx: TenantContext, opts: GhOpts, envs: Repo
    *  backfill overlap drops as `unchanged` on the UNIQUE semantic key. */
   const take = async (events: RepoEvent[]): Promise<void> => {
     for (const ev of events) {
-      const res = await ingestRepoEvent(ctx, ev);
+      const res = await ingestRepoEvent(ctx, ev, opts.repo);
       if (res.outcome === "written") out.written++; else out.unchanged++;
     }
   };

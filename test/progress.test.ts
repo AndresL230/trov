@@ -5,7 +5,7 @@ import { run, all, first, nowIso } from "./helpers/db";
 import type { SprintProgressRow } from "@shared/rows";
 import type { Env } from "../src/env";
 import { eventsFromDelivery } from "../src/webhook";
-import { handleGithubWebhook, SAPLING_HOOK, syncOrgConfig } from "./helpers/org-config";
+import { handleGithubWebhook, MOSSGROVE_HOOK, syncOrgConfig } from "./helpers/org-config";
 import { ingestEvent } from "../src/consumer";
 import worker from "../src/index";
 import {
@@ -39,7 +39,7 @@ async function seedSprint(githubRef: string | null, title = "M"): Promise<number
     "in_progress",
     githubRef,
     nowIso(),
-    "andres"
+    "anya"
   );
   return res.meta.last_row_id as number;
 }
@@ -64,7 +64,7 @@ function issuePayload(number: number, state: "open" | "closed", action: string) 
       html_url: `https://github.com/o/r/issues/${number}`,
       state,
       updated_at: "2026-07-01T10:00:00Z",
-      user: { login: "AndresL230" },
+      user: { login: "AnyaL512" },
       assignees: [],
       labels: [],
       milestone: null, // GitHub's own key — not Trov vocabulary
@@ -162,10 +162,10 @@ describe("webhook end-to-end — the progress seam", () => {
   it("issue-closed fixture through handleGithubWebhook writes the sprint_progress cache row", async () => {
     const id = await seedSprint("3");
     // A per-repo hook takes only a delivery that names its own repository (the pool's GITHUB_REPO).
-    const body = JSON.stringify({ ...issueClosed, repository: { full_name: "SaplingLearn/sapling" } });
+    const body = JSON.stringify({ ...issueClosed, repository: { full_name: "Mossgrove/mossgrove" } });
     const sig = await sign(SECRET, body);
     const res = await handleGithubWebhook(
-      new Request(`https://x/webhook/github/${SAPLING_HOOK}`, {
+      new Request(`https://x/webhook/github/${MOSSGROVE_HOOK}`, {
         method: "POST",
         headers: { "x-github-event": "issues", "x-hub-signature-256": sig, "content-type": "application/json" },
         body,

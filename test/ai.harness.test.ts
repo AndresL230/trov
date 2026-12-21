@@ -27,17 +27,17 @@ import {
 } from "./helpers/ai-pass";
 
 const e = env as unknown as Env;
-const REPO = "SaplingLearn/sapling";
+const REPO = "Mossgrove/mossgrove";
 const MIN = 60_000;
 const later = (ms: number) => new Date(Date.now() + ms);
 const pass = (s: Stub, jobs: readonly AiJob[], now: Date, o: { env?: Env; limit?: number } = {}): Promise<AiPassResult> =>
   runAiPass(o.env ?? keyedEnv(), newBudget(s.fetchImpl, o.limit ?? CRON_SUBREQUEST_BUDGET), { jobs, now });
 const count = async (sql: string, ...p: unknown[]) => (await first<{ n: number }>(env.DB, sql, ...p))!.n;
 
-/** One verified webhook delivery for SaplingLearn's primary repo, through the real capture (no summarizer). */
+/** One verified webhook delivery for Mossgrove's primary repo, through the real capture (no summarizer). */
 const deliver = (event: string, payload: unknown) =>
   captureDelivery(systemCtx(ORG_A, "github-webhook"), e, { repo: REPO, githubToken: async () => null }, event, JSON.stringify(payload), { summarizer: null, issueSummarizer: null });
-const push = (i: number, ref = "main", actor = "jose", commits = 1) => ({
+const push = (i: number, ref = "main", actor = "joel", commits = 1) => ({
   ref: `refs/heads/${ref}`, after: String(i).padStart(40, "a"), before: "0".repeat(40), compare: "https://github.com/x",
   repository: { full_name: REPO, default_branch: "main", pushed_at: 1_760_000_000 + i }, sender: { login: actor },
   head_commit: { id: String(i), message: `commit ${i}`, timestamp: "2026-10-14T10:00:00Z" },
@@ -46,7 +46,7 @@ const push = (i: number, ref = "main", actor = "jose", commits = 1) => ({
 const merge = (n: number) => ({
   action: "closed", repository: { full_name: REPO, default_branch: "main" },
   pull_request: { number: n, title: `PR ${n}`, body: "", html_url: `https://github.com/${REPO}/pull/${n}`, state: "closed", merged: true,
-    merged_at: "2026-10-14T10:30:00Z", closed_at: "2026-10-14T10:30:00Z", updated_at: "2026-10-14T10:30:00Z", user: { login: "AndresL230" },
+    merged_at: "2026-10-14T10:30:00Z", closed_at: "2026-10-14T10:30:00Z", updated_at: "2026-10-14T10:30:00Z", user: { login: "AnyaL512" },
     head: { ref: "feat/x", sha: "f".repeat(40) }, base: { ref: "main" }, milestone: null },
 });
 
@@ -60,7 +60,7 @@ describe("THE THREE COUNTS the master checks", () => {
     expect(await count(`SELECT COUNT(*) AS n FROM ai_dirty WHERE org_id = ? AND scope = 'session'`, ORG_A)).toBe(1);
     const s = stubProviders({ claude: answerEveryKey });
     const repoJob = claudeJob("repo");
-    await pass(s, [repoJob], later(30 * MIN)); // inside the 60-minute wait (SaplingLearn is Enterprise)
+    await pass(s, [repoJob], later(30 * MIN)); // inside the 60-minute wait (Mossgrove is Enterprise)
     expect(s.haiku).toBe(0);
     await pass(s, [repoJob], later(61 * MIN));
     await pass(s, [repoJob], later(71 * MIN)); // written: nothing left for the next tick
@@ -70,7 +70,7 @@ describe("THE THREE COUNTS the master checks", () => {
   });
 
   it("25 ticket cards give 25 Jev requests and ZERO Haiku calls", async () => {
-    for (let i = 1; i <= 25; i++) await create_ticket(systemCtx(ORG_A), { title: `Ticket ${i}`, body: "", category: "other", priority: "normal", assignees: [] }, "AndresL230");
+    for (let i = 1; i <= 25; i++) await create_ticket(systemCtx(ORG_A), { title: `Ticket ${i}`, body: "", category: "other", priority: "normal", assignees: [] }, "AnyaL512");
     expect(await count(`SELECT COUNT(*) AS n FROM ai_dirty WHERE org_id = ? AND scope = 'card'`, ORG_A)).toBe(25);
     const s = stubProviders();
     const cards = jevCardJob("ticket:");
@@ -82,8 +82,8 @@ describe("THE THREE COUNTS the master checks", () => {
   });
 
   it("a NON-substantive session burst gives one Jev (gate) call and no Haiku call; a substantive one, one of each", async () => {
-    for (let i = 1; i <= 3; i++) await deliver("push", push(i, "feat/typo", "jose"));
-    const key = `${REPO}:jose`;
+    for (let i = 1; i <= 3; i++) await deliver("push", push(i, "feat/typo", "joel"));
+    const key = `${REPO}:joel`;
     const s = stubProviders({ jev: () => 0.2, claude: answerEveryKey });
     const gate = sessionGate();
     const digest = claudeJob("session", { gate });
@@ -103,7 +103,7 @@ describe("THE THREE COUNTS the master checks", () => {
   });
 
   it("with Jev unavailable the gate's plain rule decides (no key: no Jev request at all)", async () => {
-    await markRow(ORG_A, "session", `${REPO}:jose`, new Date(Date.now() - 50 * MIN).toISOString());
+    await markRow(ORG_A, "session", `${REPO}:joel`, new Date(Date.now() - 50 * MIN).toISOString());
     const s = stubProviders({ claude: answerEveryKey });
     await pass(s, [claudeJob("session", { gate: sessionGate(true) })], later(0), { env: keyedEnv({ TYPESAFE_API_KEY: undefined }) });
     expect([s.jev, s.haiku]).toEqual([0, 1]);
@@ -131,7 +131,7 @@ describe("GROUPING: Jev one item per request; Haiku up to 20 per call", () => {
     const body = s.haikuBodies[0] as { messages: { content: { text: string; cache_control?: { type: string } }[] }[] };
     expect(body.messages[0].content).toHaveLength(2);
     expect(body.messages[0].content[0].cache_control).toEqual({ type: "ephemeral" });
-    expect(body.messages[0].content[0].text).toContain("# Organization\nSaplingLearn");
+    expect(body.messages[0].content[0].text).toContain("# Organization\nMossgrove");
     expect(body.messages[0].content[0].text).toContain("- auth: Sign-in, sessions, tokens, permissions");
     expect(body.messages[0].content[0].text).toContain("# Active themes\nnone");
     expect(body.messages[0].content[1].cache_control).toBeUndefined();
@@ -372,7 +372,7 @@ describe("MEASURED: what one tick spends (the cron headroom the handoff asked fo
       for (const id of ids) {
         for (let i = 1; i <= 5; i++) await markRow(id, "card", `ticket:${i}`, old);
         await markRow(id, "repo", REPO, old);
-        await markRow(id, "session", `${REPO}:jose`, old);
+        await markRow(id, "session", `${REPO}:joel`, old);
       }
       const s = stubProviders({ claude: answerEveryKey, jev: () => 0.9 });
       const jobs: AiJob[] = [jevCardJob(), claudeJob("repo"), claudeJob("session", { gate: sessionGate() })];

@@ -171,7 +171,7 @@ export const APP_SHELL_PATH = "/app";
  *  binding's own html handling would answer with a TEMPORARY 307. These rules run before the binding looks
  *  for a file; the query string is kept. The binding takes relative rules only, so `www.` and plain http
  *  are the Worker's for what it serves (src/site.ts `canonicalRedirect`, `/` included) and the zone's for
- *  the files (a Redirect Rule and "Always Use HTTPS" in the Cloudflare dashboard: HANDOFF.md). */
+ *  the files (a Redirect Rule and "Always Use HTTPS" in the Cloudflare dashboard: docs/deploying.md). */
 export function assetRedirects(commit: string | null = null): string {
   const rules: string[] = [];
   for (const p of SITE_PAGES.filter((pg) => pg.indexed)) {

@@ -25,7 +25,7 @@ import { cookieFor, createBinary, get, mcpCall, put, sha256Hex, uniqueBytes, upl
 import { FIXTURE_ADMIN } from "./helpers/persons";
 import { ORG_A, ORG_B, ensureMember, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 
-const RAW = "/api/o/saplinglearn/raw/a";
+const RAW = "/api/o/mossgrove/raw/a";
 const BUCKET = () => env.ARTIFACTS_BUCKET;
 const stream = (b: Uint8Array) => new Response(b).body!;
 /** A body with no Content-Length, one chunk per part. */
@@ -37,7 +37,7 @@ const putStream = (path: string, body: ReadableStream<Uint8Array>) => wf(path, {
 const statusOf = async (res: Response): Promise<number> => { await res.arrayBuffer().catch(() => undefined); return res.status; };
 const errOf = (p: Promise<unknown>): Promise<ArtifactError> => p.then(() => { throw new Error("expected a refusal"); }, (e: ArtifactError) => e);
 
-/** Remove `handle` from SaplingLearn the way Org settings does (an admin's act). */
+/** Remove `handle` from Mossgrove the way Org settings does (an admin's act). */
 async function removeFromOrg(handle: string): Promise<void> {
   await cookieFor(FIXTURE_ADMIN);
   await removeMember(platformCtx(FIXTURE_ADMIN), await tenantCtx(FIXTURE_ADMIN), handle);

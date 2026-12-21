@@ -7,7 +7,7 @@ import { createPersonWithIdentity, HandleTakenError, IdentityTakenError } from "
 import type { PersonRow, IdentityRow } from "@shared/rows";
 
 import { platformCtx } from "./helpers/tenant";
-const PAYLOAD: OnboardPayload = { provider: "google", subject: "g-123", label: "priya.n@gmail.com", email: "priya.n@gmail.com", name: "Priya Natarajan", avatar_url: null, suggested_handle: "priya-n" };
+const PAYLOAD: OnboardPayload = { provider: "google", subject: "g-123", label: "priya.n@example.net", email: "priya.n@example.net", name: "Priya Natarajan", avatar_url: null, suggested_handle: "priya-n" };
 const cookie = async (p = PAYLOAD) => `${ONBOARD_COOKIE}=${await sealOnboard(p, "test-cookie-secret")}`;
 const post = (path: string, c: string, body: unknown) => app.request(path, { method: "POST", headers: { cookie: c, "content-type": "application/json" }, body: JSON.stringify(body) }, env);
 
@@ -16,7 +16,7 @@ describe("GET /auth/onboard", () => {
     const res = await app.request("/auth/onboard", { headers: { cookie: await cookie() } }, env);
     expect(res.status).toBe(200);
     const body = await res.json() as Record<string, unknown>;
-    expect(body).toEqual({ provider: "google", label: "priya.n@gmail.com", email: "priya.n@gmail.com", name: "Priya Natarajan", avatar_url: null, suggested_handle: "priya-n" });
+    expect(body).toEqual({ provider: "google", label: "priya.n@example.net", email: "priya.n@example.net", name: "Priya Natarajan", avatar_url: null, suggested_handle: "priya-n" });
     expect((await app.request("/auth/onboard", {}, env)).status).toBe(401);
     expect((await app.request("/auth/onboard", { headers: { cookie: `${ONBOARD_COOKIE}=nope` } }, env)).status).toBe(401);
   });
@@ -27,7 +27,7 @@ describe("GET /auth/handle-check", () => {
     const c = await cookie();
     const q = async (h: string) => (await (await app.request(`/auth/handle-check?handle=${h}`, { headers: { cookie: c } }, env)).json()) as { available: boolean; reason?: string };
     expect(await q("priya-n")).toEqual({ available: true });
-    expect(await q("andresl230")).toEqual({ available: false, reason: "taken" });
+    expect(await q("anyal512")).toEqual({ available: false, reason: "taken" });
     expect(await q("Bad")).toEqual({ available: false, reason: "invalid" });
     expect(await q("admin")).toEqual({ available: false, reason: "reserved" });
   });
@@ -42,7 +42,7 @@ describe("POST /auth/onboard", () => {
     expect(setCookies).toContain("session=");
     expect(setCookies).toMatch(/onboard=;|onboard=; Max-Age=0|onboard=.*Max-Age=0/);
     const p = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'priya'`))!;
-    expect(p.name).toBe("Priya N"); expect(p.color).toBe("plum"); expect(p.email).toBe("priya.n@gmail.com");
+    expect(p.name).toBe("Priya N"); expect(p.color).toBe("plum"); expect(p.email).toBe("priya.n@example.net");
     expect((await first<IdentityRow>(env.DB, `SELECT * FROM identities WHERE subject = 'g-123'`))?.person).toBe("priya");
     // A new person's one org is their Sample workspace (0087_sample_orgs, src/orgs/sample.ts) — owned, made up; a real
     // one comes from an invitation or creating one. The session works at once.
@@ -55,7 +55,7 @@ describe("POST /auth/onboard", () => {
     const c = await cookie();
     expect((await post("/auth/onboard", c, { handle: "Bad", name: "x", color: "plum" })).status).toBe(400);
     expect((await post("/auth/onboard", c, { handle: "okay", name: "x", color: "neon" })).status).toBe(400);
-    const taken = await post("/auth/onboard", c, { handle: "andresl230", name: "x", color: "plum" });
+    const taken = await post("/auth/onboard", c, { handle: "anyal512", name: "x", color: "plum" });
     expect(taken.status).toBe(409);
     expect(await taken.json()).toEqual({ error: "handle_taken" });
     expect(taken.headers.get("set-cookie") ?? "").not.toContain("onboard=;");
@@ -88,13 +88,13 @@ describe("createPersonWithIdentity — the person and their sign-in are one batc
   const sign = { provider: "github" as const, subject: "race-dev", label: "race-dev", verifiedEmail: null, providerUid: "42" };
 
   it("a replay that raced past the pre-check (the sign-in is linked already) writes no person at all", async () => {
-    await env.DB.prepare(`INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('github', 'race-dev', 'race-dev', 'AndresL230', '2026-10-01T00:00:00Z', 'seed')`).run();
+    await env.DB.prepare(`INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('github', 'race-dev', 'race-dev', 'AnyaL512', '2026-10-01T00:00:00Z', 'seed')`).run();
     await expect(createPersonWithIdentity(platformCtx(), person("racedev2"), sign)).rejects.toBeInstanceOf(IdentityTakenError);
     expect(await first(env.DB, `SELECT handle FROM persons WHERE handle = 'racedev2'`)).toBeNull();
   });
 
   it("a handle taken in the meantime writes no identity", async () => {
-    await expect(createPersonWithIdentity(platformCtx(), person("andresl230"), sign)).rejects.toBeInstanceOf(HandleTakenError);
+    await expect(createPersonWithIdentity(platformCtx(), person("anyal512"), sign)).rejects.toBeInstanceOf(HandleTakenError);
     expect(await first(env.DB, `SELECT person FROM identities WHERE provider = 'github' AND subject = 'race-dev'`)).toBeNull();
   });
 

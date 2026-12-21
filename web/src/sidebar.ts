@@ -13,6 +13,7 @@ import type { PersonColor } from "@shared/rows";
 import { esc, attr } from "./ui";
 import { personChip, handleTag } from "./people";
 import { spaceTile } from "./space-tile";
+import { hasSandboxes } from "./instance";
 
 /** The Library group's Imports row (a clock with a back arrow) and its Import action (the upload arrow). */
 
@@ -198,7 +199,7 @@ export function sidebarView(p: SidebarProps): string {
       ${section("Monitor")}
       ${item("repo", "goRepo", "Repo")}
       ${item("feed", "goFeed", "Feed")}
-      ${item("sandboxes", "goSandboxes", "Sandboxes")}
+      ${hasSandboxes() ? item("sandboxes", "goSandboxes", "Sandboxes") : ""}
       ${section("Knowledge")}
       ${item("library", "goLibrary", "Library")}
       ${item("artifacts", "goArtifacts", "Artifacts")}

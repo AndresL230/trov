@@ -32,7 +32,7 @@ function sprint(o: Partial<SprintView> & { id: number; label: string }): SprintV
   return {
     summary: "Close out the soak test.", description: null, phase: "Phase 2", dates: "SEP 8 – 19",
     start: null, due: "2026-10-10", status: "upcoming", active: false, urgency: "normal", lead: null,
-    domain: null, github_ref: null, created_at: "2026-09-01T00:00:00Z", created_by: "jose-a",
+    domain: null, github_ref: null, created_at: "2026-09-01T00:00:00Z", created_by: "joel-a",
     updated_at: null, progress: { closed: 2, total: 5, pct: 40 }, issues: null, members: [], ...o,
   } as SprintView;
 }
@@ -40,7 +40,7 @@ function signedIn(): ReturnType<typeof initialState> {
   return {
     ...initialState(),
     view: "app",
-    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [{ provider: "github", label: "alice" }], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [{ provider: "github", label: "alice" }], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
   } as ReturnType<typeof initialState>;
 }
 

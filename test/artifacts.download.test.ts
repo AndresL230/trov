@@ -252,8 +252,8 @@ describe("the download token", () => {
     // not token-shaped → falls through to the app, where the old unprefixed path is no route at all (404)…
     expect((await fetchUrl(`${ORIGIN}/api/artifacts/download/v1`)).status).toBe(404);
     // …and the org's page slugged `download` is read through the session-gated app (401 without a cookie)
-    expect(isDownloadRequest(`/api/o/saplinglearn/artifacts/download`)).toBe(false);
-    expect((await fetchUrl(`${ORIGIN}/api/o/saplinglearn/artifacts/download`)).status).toBe(401);
+    expect(isDownloadRequest(`/api/o/mossgrove/artifacts/download`)).toBe(false);
+    expect((await fetchUrl(`${ORIGIN}/api/o/mossgrove/artifacts/download`)).status).toBe(401);
   });
 
   it("Content-Disposition: a non-ASCII filename gets an ASCII fallback plus filename*", () => {

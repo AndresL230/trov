@@ -1,6 +1,6 @@
 // The SPA lives at /<slug>/: the Worker answers a GET for /<slug> or /<slug>/ — a valid org slug that
 // is not reserved — with the app shell (web/app.html, asked for at its clean path /app), fetched from
-// the assets binding by name (canopy-multitenancy.md §11), never with a session gate's 401 — and never
+// the assets binding by name (docs/history/canopy-multitenancy.md §11), never with a session gate's 401 — and never
 // indexed. The old /o/<slug>/… redirects there. An address no route answers is the 404 page.
 import { describe, it, expect } from "vitest";
 import { env, createExecutionContext } from "cloudflare:test";
@@ -19,7 +19,7 @@ const get = (path: string, e: typeof env, method = "GET") => worker.fetch(new Re
 
 describe("GET /<slug>/ is the SPA shell", () => {
   it("answers /<slug>/ and /<slug> with the app shell, signed out and never indexed — and nothing deeper", async () => {
-    for (const path of ["/acme/", "/acme", "/Acme/", "/saplinglearn/?github=connected"]) {
+    for (const path of ["/acme/", "/acme", "/Acme/", "/mossgrove/?github=connected"]) {
       const a = withAssets(shell);
       const res = await get(path, a.env);
       expect(res.status, path).toBe(200);

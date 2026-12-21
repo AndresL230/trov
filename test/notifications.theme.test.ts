@@ -10,7 +10,7 @@ import { sampleSections } from "../src/notifications/sample";
 
 const window = { cadence: "daily" as const, id: "2026-09-13", start: new Date("2026-09-12T12:00:00Z"), end: new Date("2026-09-13T12:00:00Z") };
 const msg = () =>
-  assembleMessage({ sections: sampleSections(), window, timeZone: "America/New_York", origin: "https://trov.example", login: "andres", unsubscribeUrl: "https://trov.example/u/x.y" });
+  assembleMessage({ sections: sampleSections(), window, timeZone: "America/New_York", origin: "https://trov.example", login: "anya", unsubscribeUrl: "https://trov.example/u/x.y" });
 
 describe("email shell — site theming", () => {
   it("paints the brand palette: cool ground, near-white card, the mark's purple, cool ink — and none of the old olive", () => {
@@ -145,7 +145,7 @@ describe("email spacing — 8pt grid with a 4pt sub-grid", () => {
 });
 
 describe("email shell — width", () => {
-  const invite = () => renderInviteEmail({ orgName: "Acme Robotics", role: "member", inviteeName: "Priya", inviterName: "Andres", email: "p@example.com", signInUrl: "https://trov.example/x", host: "trov.example" }).html;
+  const invite = () => renderInviteEmail({ orgName: "Acme Robotics", role: "member", inviteeName: "Priya", inviterName: "Anya", email: "p@example.com", signInUrl: "https://trov.example/x", host: "trov.example" }).html;
 
   // The card is FLUID up to EMAIL_WIDTH. A table with `width="680"` cannot shrink below 680px, so on a
   // phone the whole mail was 680px wide whatever its `max-width` said — the bug this pins.

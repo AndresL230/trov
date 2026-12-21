@@ -523,7 +523,7 @@ function answer(v: AskView, a: AskAnswer, last: boolean): string {
   return `<div class="ask-a" data-morph-key="a:${attr(a.key)}" data-morph-list data-ask-enter="fade"${live ? ` aria-busy="true"` : ""}>${kids.filter(([, h]) => h).map(([k, h]) => h.replace(/^<(\w+)/, `<$1 data-morph-key="${k}"`)).join("")}</div>`;
 }
 
-/** "Link #12 with @jose: 2 new notes" — the thread's Trov links with notes waiting (`thread.links`, from the thread
+/** "Link #12 with @joel: 2 new notes" — the thread's Trov links with notes waiting (`thread.links`, from the thread
  *  read), ONE line at the top of the thread. The notes reach Trov with the next question (the server delivers them
  *  into that turn); nothing arrives mid-turn, and the line goes when a turn starts (ask-stream.ts `foldThreadEvent`). */
 export function linkNotesLine(v: Pick<AskView, "ui" | "where">): string {

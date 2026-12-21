@@ -18,7 +18,7 @@ function props(over: Partial<SidebarProps> = {}): SidebarProps {
     spaces: [{ key: "engineering", label: "Engineering", icon: "braces", color: "#525cc3" }, { key: "product", label: "Product", icon: "compass", color: "#2f7d57" }],
     spacesLoaded: true, canAdmin: false,
     counts: { review: 0, tickets: 0, handoffs: 0, prompts: 0 },
-    me: { handle: "jose-a", name: "Jose Alvarez", color: "moss" }, displayName: "Jose Alvarez", logo: "<svg></svg>",
+    me: { handle: "joel-a", name: "Joel Alvarez", color: "moss" }, displayName: "Joel Alvarez", logo: "<svg></svg>",
     ...over,
   };
 }

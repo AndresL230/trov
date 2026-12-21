@@ -29,7 +29,7 @@ const EMPTY = { status: "empty" } as const;
 /** What the Worker returns today for an empty store. */
 function live(over: Partial<RepoDashboard> = {}): RepoDashboard {
   return {
-    repo: "SaplingLearn/sapling", generatedAt: new Date().toISOString(), degraded: false,
+    repo: "Mossgrove/mossgrove", generatedAt: new Date().toISOString(), degraded: false,
     environments: NC, drift: NC, health: NC, branches: NC, deploys: NC, ciFailures: NC, coverage: NC, bundle: NC,
     usage: NC, providers: NC, product: NC, todos: NC,
     stats: EMPTY, codeStats: EMPTY, bars: EMPTY, prs: EMPTY, activity: EMPTY, sprint: EMPTY, contributors: EMPTY, labels: EMPTY,
@@ -297,15 +297,15 @@ describe("repoView — live content", () => {
 
   it("an environment card shows a line per part, by its label and host, and says when one has no capture", () => {
     const now = new Date().toISOString();
-    const data = live({ environments: { status: "ok", data: [{ key: "staging", name: "staging", note: "main", tone: "good", pill: "HEALTHY", ci: "All 8 checks passing", ciTone: "good", url: "https://staging.saplinglearn.com",
+    const data = live({ environments: { status: "ok", data: [{ key: "staging", name: "staging", note: "main", tone: "good", pill: "HEALTHY", ci: "All 8 checks passing", ciTone: "good", url: "https://staging.mossgrove.example.com",
       parts: [
-        { part: "backend", label: "Backend", provider: "railway", host: "Railway", sha: "abc1234", deployedAt: now, deployedBy: "AndresL230", result: "ok" },
+        { part: "backend", label: "Backend", provider: "railway", host: "Railway", sha: "abc1234", deployedAt: now, deployedBy: "AnyaL512", result: "ok" },
         { part: "frontend", label: "Frontend", provider: "cloudflare", host: "Cloudflare Workers", sha: null, deployedAt: null, deployedBy: null, result: null },
         { part: "edge", label: "Edge <cache>", provider: "fly", host: "Fly.io", sha: null, deployedAt: now, deployedBy: null, result: "running" },
       ] }] } });
     const html = repoView(props({ repo: { status: "ok", data } }));
     expect(html).toContain("Backend");
-    expect(html).toContain("by AndresL230 · Railway");
+    expect(html).toContain("by AnyaL512 · Railway");
     expect(html).toContain("No Cloudflare Workers deploy captured yet");
     // A deploy with no sha (a Fly.io release) still shows when and where — and that it is still going.
     expect(html).toContain("Edge &lt;cache&gt;");
@@ -409,7 +409,7 @@ describe("repoView — live content", () => {
 describe("repo header chrome", () => {
   it("names the repo beside the title — the tab is the tab bar's to name", () => {
     const html = repoCrumb(props({ tab: "ci" }));
-    expect(html).toContain("SaplingLearn/sapling");
+    expect(html).toContain("Mossgrove/mossgrove");
     expect(html).not.toContain("CI &amp; Deploys");
     expect(html).not.toContain("›");
     // Nothing until the slug is known — never a lone separator.
@@ -448,8 +448,8 @@ describe("Repo — the tab bar heading the page (the sidebar has no sub-page lis
     return at < 0 ? "" : html.slice(at, html.indexOf("</div>", at));
   };
   const app = (over: Partial<ReturnType<typeof initialState>> = {}) => render({
-    ...initialState(), view: "app", screen: "repo", repo: { status: "ok", data: live() }, orgSlug: "saplinglearn",
-    me: { handle: "andres", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "admin" as const }], superadmin: false, pending_invites: 0 },
+    ...initialState(), view: "app", screen: "repo", repo: { status: "ok", data: live() }, orgSlug: "mossgrove",
+    me: { handle: "anya", name: null, avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "admin" as const }], superadmin: false, pending_invites: 0 },
     ...over,
   });
   const header = (html: string) => html.slice(html.indexOf("<header"), html.indexOf("</header>"));
@@ -561,7 +561,7 @@ describe("Repo — the tab bar heading the page (the sidebar has no sub-page lis
 // The owner (2026-10-15): "split up the overview for the repo state and the ai overview into different screens in
 // the switcher". Trov's written state is the Summary tab, second in the bar; the Overview is the computed dashboard.
 describe("Repo › Summary — what Trov wrote, on its own tab", () => {
-  const REPO = "SaplingLearn/sapling";
+  const REPO = "Mossgrove/mossgrove";
   const NOW = new Date("2026-10-15T12:00:00Z");
   const st = repoStateFixture("ready", NOW);
   const ai = (o: Partial<ReturnType<typeof initialAiUi>> = {}) => ({ ui: { ...initialAiUi(), ...o }, admin: true, repo: REPO });
@@ -657,7 +657,7 @@ describe("Repo — the tab bar appears only on Repo", () => {
 });
 
 // ── "Poll now" (admin-only, Usage tab) ───────────────────────────────────────
-// ── product metrics (Sapling contract v2) ────────────────────────────────────
+// ── product metrics (Mossgrove contract v2) ────────────────────────────────────
 describe("repoView — product metrics", () => {
   const all3 = <T>(v: T) => ({ "24h": v, "7d": v, "30d": v });
   /** A count reading the same in every range (`null` = no recent reading). */
@@ -1408,9 +1408,9 @@ describe("Poll now — the Repo top bar, every tab", () => {
   });
 
   it("render() hands the viewer's admin flag and the session-only poll state through — on any tab", () => {
-    const base = { ...initialState(), view: "app" as const, screen: "repo" as const, repoTab: "code" as const, repo: { status: "ok" as const, data: live() }, orgSlug: "saplinglearn" };
+    const base = { ...initialState(), view: "app" as const, screen: "repo" as const, repoTab: "code" as const, repo: { status: "ok" as const, data: live() }, orgSlug: "mossgrove" };
     // The flag is the viewer's role in the org ON SCREEN: admin or owner there.
-    const me = (role: "owner" | "admin" | "member", slug = "saplinglearn") => ({ handle: "andres", name: null, avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug, name: "SaplingLearn", role }], superadmin: false, pending_invites: 0 });
+    const me = (role: "owner" | "admin" | "member", slug = "mossgrove") => ({ handle: "anya", name: null, avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug, name: "Mossgrove", role }], superadmin: false, pending_invites: 0 });
     expect(render({ ...base, me: me("admin") })).toContain('data-act="repoPollNow"');
     expect(render({ ...base, me: me("owner") })).toContain('data-act="repoPollNow"');
     expect(render({ ...base, me: me("member") })).not.toContain("repoPollNow");

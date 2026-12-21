@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 (D19) — a secret's plaintext is in NO response, NO log line and NO D1
+// docs/history/canopy-multitenancy.md §10.5 (D19) — a secret's plaintext is in NO response, NO log line and NO D1
 // column. A distinct 64-character canary is stored for every kind and scope; every scan looks for the
 // canary and for every 8-character piece of it. Upstreams are stubbed to do their worst: echo the
 // request's credential and headers straight back in their error bodies.
@@ -252,7 +252,7 @@ describe("never in a log line or in D1", () => {
       await expectCleanResponse(res, "rotate");
     }
     await expectCleanD1("rotate");
-    expect(await rotateOrgKey(await tenantCtx("AndresL230"))).toMatchObject({ rotated: true, secrets: SLOTS.length });
+    expect(await rotateOrgKey(await tenantCtx("AnyaL512"))).toMatchObject({ rotated: true, secrets: SLOTS.length });
     await expectCleanD1("rotate-key");
     // The secrets really are there, and really are the canaries — the scans above were not vacuous.
     for (const [kind, scope] of SLOTS) {

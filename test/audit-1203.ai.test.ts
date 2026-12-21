@@ -23,7 +23,7 @@ import { captureDelivery } from "../src/webhook";
 import { acceptLink, joinLink, requestLinkFromAsk, sendLinkNote } from "../src/tools/links";
 import { all, first, run } from "./helpers/db";
 import { cookieFor } from "./helpers/persons";
-import { ORG_A, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
+import { ORG_A_REPO, ORG_A, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { keyedEnv, stubProviders, type ClaudeReply } from "./helpers/ai-pass";
 import { BASE, ask, call, eventsOf, fakeModel, streamResponse, threadOf, withAsk, type SentRequest } from "./helpers/ask";
@@ -106,7 +106,7 @@ describe("audit-1203 phase 5: where a model's words are drawn", () => {
 
 // ── AUD-T5-02 and AUD-T5-05: the session digest ──────────────────────────────────────────────────────────────────
 
-const REPO = "SaplingLearn/sapling";
+const REPO = ORG_A_REPO; // the org's primary repo: what the captured rows are filed under
 /** A GitHub login that is NOT a member of the org (no person row, no membership): anyone who can push or open a PR. */
 const OUTSIDER = "aud-outside-contributor";
 const MIN = 60_000;
@@ -192,7 +192,7 @@ describe("audit-1203 phase 5: Trov's own feed entry, written from a stranger's p
 
 // ── AUD-T5-03: link notes in a thread shared to continue ─────────────────────────────────────────────────────────
 
-const J = "Jose-Gael-Cruz-Lopez";
+const J = "Joel-Amaro-Ruiz-Lara";
 const NOTE = "aud-link-note: the lookup key moves to the vault tonight";
 const allText = (req: SentRequest): string => JSON.stringify(req.messages);
 
@@ -203,8 +203,8 @@ async function sharedThreadWithLinkNote(OWNER: string, COLLAB: string) {
   const t = await threadOf(owner);
   const l = await requestLinkFromAsk(await tenantCtx(OWNER), OWNER, t, { target: { person: J }, reason: "touching auth" });
   await acceptLink(await tenantCtx(J), J, l.id);
-  await joinLink(await tenantCtx(J), J, { id: l.id, session: "jose-s" }, "mcp");
-  await sendLinkNote(await tenantCtx(J), platformCtx(), J, { id: l.id, session: "jose-s", body: NOTE }, "mcp");
+  await joinLink(await tenantCtx(J), J, { id: l.id, session: "joel-s" }, "mcp");
+  await sendLinkNote(await tenantCtx(J), platformCtx(), J, { id: l.id, session: "joel-s", body: NOTE }, "mcp");
   const first = fakeModel([[{ type: "text", text: `Noted.${final}` }]]);
   const r = await withAsk({ fetchImpl: first.fetchImpl }, () => ask(owner, { threadId: t, text: "anything new on the link?" }));
   must(r.status === 200 && allText(first.sent[0]).includes(NOTE), "the owner's own turn got the note (the designed delivery)");

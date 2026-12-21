@@ -67,7 +67,7 @@ export async function verifiedAppJwt(jwt: string): Promise<{ header: Record<stri
 }
 
 export function fakeApp(over: Partial<FakeWorld> = {}): FakeApp {
-  const world: FakeWorld = { user: { login: "AndresL230", id: 9001 }, installations: {}, reachable: [], userRepos: {}, now: () => Date.now(), ...over };
+  const world: FakeWorld = { user: { login: "AnyaL512", id: 9001 }, installations: {}, reachable: [], userRepos: {}, now: () => Date.now(), ...over };
   const seen: Seen[] = [];
   const minted: string[] = [];
   const mints: Mint[] = [];
@@ -189,7 +189,7 @@ export async function seedInstallation(
   const made = await env.DB.prepare(
     `INSERT INTO org_github_installations (org_id, installation_id, account_login, account_id, account_type, repository_selection, repo_access, connected_by, connected_at, suspended_at)
      VALUES (?, ?, ?, ?, ?, 'all', ?, ?, '2026-10-06T00:00:00.000Z', ?)`,
-  ).bind(orgId, installationId, account, o.accountId ?? String(installationId), o.type ?? "Organization", o.repos ? "selected" : "all", o.by ?? "AndresL230", o.suspended ? "2026-10-06T00:00:00.000Z" : null).run();
+  ).bind(orgId, installationId, account, o.accountId ?? String(installationId), o.type ?? "Organization", o.repos ? "selected" : "all", o.by ?? "AnyaL512", o.suspended ? "2026-10-06T00:00:00.000Z" : null).run();
   for (const [i, r] of (o.repos ?? []).entries()) {
     await env.DB.prepare(`INSERT INTO org_github_installation_repos (org_id, binding_id, repo_id, repo_full_name, private) VALUES (?, ?, ?, ?, ?)`)
       .bind(orgId, made.meta.last_row_id, installationId * 10_000 + 900 + i, r.full_name, r.private ? 1 : 0).run();

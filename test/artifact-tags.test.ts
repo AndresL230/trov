@@ -22,11 +22,11 @@ async function artifact(o: { slug: string; title?: string; area?: string; visibi
   const id = o.id ?? Math.floor(Math.random() * 100000) + 50000;
   await exec(
     `INSERT INTO artifact_pages (id, org_id, slug, title, kind, area, repo, author_id, status, visibility, current_version, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'markdown', ?, '', 'AndresL230', 'published', ?, 1, '2026-11-01T10:00:00.000Z', '2026-11-02T10:00:00.000Z')`,
+     VALUES (?, ?, ?, ?, 'markdown', ?, '', 'AnyaL512', 'published', ?, 1, '2026-11-01T10:00:00.000Z', '2026-11-02T10:00:00.000Z')`,
     id, o.org ?? ORG_A, o.slug, o.title ?? o.slug, o.area ?? "ui", o.visibility ?? "org");
   await exec(
     `INSERT INTO artifact_versions (org_id, page_id, version_no, summary, content, size_bytes, content_type, sha256, created_by, created_at)
-     VALUES (?, ?, 1, 'A summary', ?, 100, 'text/markdown', '${"ab".repeat(32)}', 'AndresL230', '2026-11-02T10:00:00.000Z')`,
+     VALUES (?, ?, 1, 'A summary', ?, 100, 'text/markdown', '${"ab".repeat(32)}', 'AnyaL512', '2026-11-02T10:00:00.000Z')`,
     o.org ?? ORG_A, id, o.body ?? "# Body\n\nSessions and tokens.");
 }
 
@@ -52,7 +52,7 @@ describe("a person's own write", () => {
     const ctx = await tenantCtx();
     await artifact({ slug: "secret-notes", visibility: "private" });
     await exec(`INSERT INTO artifact_pages (id, org_id, slug, title, kind, area, repo, author_id, status, visibility, current_version, created_at, updated_at)
-                VALUES (60001, ?, 'no-version', 'No version', 'markdown', 'ui', '', 'AndresL230', 'draft', 'org', 0, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z')`, ORG_A);
+                VALUES (60001, ?, 'no-version', 'No version', 'markdown', 'ui', '', 'AnyaL512', 'draft', 'org', 0, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z')`, ORG_A);
     for (const slug of ["nope", "secret-notes", "no-version"]) {
       await expect(setItemTags(ctx, "artifact", slug, ["auth"])).rejects.toThrow();
     }
@@ -108,7 +108,7 @@ describe("a tag's page", () => {
     // The note is the area: the drawer it is filed in, beside what the tag says it is about.
     expect(page!.items.artifact[0]).toMatchObject({ type: "artifact", title: "Login screens", note: "ui" });
     expect(page!.tag.counts.artifact).toBe(1);
-    expect(page!.authors.map((a) => a.handle)).toContain("AndresL230");
+    expect(page!.authors.map((a) => a.handle)).toContain("AnyaL512");
   });
 
   it("never names a PRIVATE artifact, even when it carries the tag", async () => {
@@ -132,7 +132,7 @@ describe("the library's reads", () => {
     await artifact({ slug: "without-tags", title: "Without tags" });
     await setItemTags(ctx, "artifact", "with-tags", ["auth", "api"]);
 
-    const pages = await listPages(ctx, {}, "AndresL230");
+    const pages = await listPages(ctx, {}, "AnyaL512");
     expect(pages.find((p) => p.slug === "with-tags")!.tags).toEqual(["api", "auth"]);
     expect(pages.find((p) => p.slug === "without-tags")!.tags).toEqual([]);
   });

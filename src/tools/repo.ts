@@ -258,7 +258,7 @@ const signed = (n: number, d: number, unit = ""): string => `${n > 0 ? "+" : n <
 // ── usage (Task 16) ──────────────────────────────────────────────────────────
 const HOUR = 3_600_000;
 /** What the `metricsEver` existence check asks about for the Usage section: the web parts' hourly counts
- *  (`hx_requests` / `hx_errors`, any provider) and the `active_users_<range>` gauges `pollSaplingMetrics`
+ *  (`hx_requests` / `hx_errors`, any provider) and the `active_users_<range>` gauges `pollMetricsEndpoint`
  *  writes (src/repo/poll.ts) — one metric PER RANGE, because a 7-day distinct count is not derivable from
  *  24-hour ones. Every series is READ by `usageReadGroups`, each over its own bound. */
 const USAGE_METRICS = [hostingMetricName("requests"), hostingMetricName("errors"), "active_users_24h", "active_users_7d", "active_users_30d"];

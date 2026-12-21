@@ -62,12 +62,12 @@ async function addPart(orgId: string, envKey: string, key: string, provider: str
   ).bind(orgId, envKey, key, position, key, role, provider, JSON.stringify(settings)).run();
 }
 
-/** SaplingLearn's two environments with ONE stored Vercel part on staging, and (by default) its credential. */
+/** Mossgrove's two environments with ONE stored Vercel part on staging, and (by default) its credential. */
 async function setup(o: { credential?: boolean } = {}) {
   await setOrgEnvironments(ENVS, ORG_A);
   await addPart(ORG_A, "staging", "web", "vercel", "web", { project_id: "prj_abc123" });
   if (o.credential !== false) {
-    const admin = await tenantCtx("AndresL230");
+    const admin = await tenantCtx("AnyaL512");
     await setSecret(admin, "vercel", "", LONG_TOKEN);
     await setIntegrationConfig(admin, "vercel", "", { team: "acme" });
   }
@@ -115,7 +115,7 @@ describe("pollPart — a successful poll is stored", () => {
           { metric: "bandwidth_bytes", at: h("2026-09-20T11:00:00Z"), value: 5_000_000 },
         ],
         deploys: [
-          { id: "dpl_1", state: "ready", target: "production", sha: "ABCDEF1234567", branch: "main", message: "ship it", by: "jose-a",
+          { id: "dpl_1", state: "ready", target: "production", sha: "ABCDEF1234567", branch: "main", message: "ship it", by: "joel-a",
             createdAt: "2026-09-20T10:15:00Z", readyAt: "2026-09-20T10:17:30Z", url: "https://app-1.vercel.app", inspectUrl: "https://vercel.com/acme/app/1" },
           { id: "dpl_2", state: "building", target: null, sha: null, branch: "feat/x", message: null, by: null,
             createdAt: "2026-09-20T12:30:00Z", readyAt: null, url: null, inspectUrl: null },
@@ -139,7 +139,7 @@ describe("pollPart — a successful poll is stored", () => {
       { metric: "hx_requests", env: "staging", part: "web", at: "2026-09-20T11:00:00.000Z", value: 95 },
     ]);
     expect(await deploys()).toEqual([
-      { deploy_id: "dpl_1", state: "ready", target: "production", sha: "abcdef1234567", branch: "main", message: "ship it", actor: "jose-a",
+      { deploy_id: "dpl_1", state: "ready", target: "production", sha: "abcdef1234567", branch: "main", message: "ship it", actor: "joel-a",
         url: "https://app-1.vercel.app/", inspect_url: "https://vercel.com/acme/app/1", created_at: "2026-09-20T10:15:00.000Z", ready_at: "2026-09-20T10:17:30.000Z" },
       { deploy_id: "dpl_2", state: "building", target: null, sha: null, branch: "feat/x", message: null, actor: null,
         url: null, inspect_url: null, created_at: "2026-09-20T12:30:00.000Z", ready_at: null },
@@ -270,7 +270,7 @@ describe("pollPart — the covered interval", () => {
     expect(failed).toMatchObject({ status: "failed", detail: "vercel 503", covered_from: "2026-09-20T17:00:00.000Z", last_ok_at: "2026-09-20T20:40:00.000Z" });
     // The part re-pointed to another provider: the old provider's history is not the new one's.
     await env.DB.prepare(`UPDATE org_environment_parts SET provider = 'render', settings = '{}' WHERE org_id = ? AND part_key = 'web'`).bind(ORG_A).run();
-    await setSecret(await tenantCtx("AndresL230"), "render", "", `rnd_${LONG_TOKEN}`);
+    await setSecret(await tenantCtx("AnyaL512"), "render", "", `rnd_${LONG_TOKEN}`);
     const [part] = await listAllParts(systemCtx(ORG_A));
     const render = fake(async () => ({ covered: { from: "2026-09-20T19:00:00Z", to: "2026-09-20T22:00:00Z" } }), { id: "render", label: "Render", partSettings: [] });
     await pollPart(e, systemCtx(ORG_A), part, NOW + 10 * HOUR, recorder().fetchImpl, { render });
@@ -361,7 +361,7 @@ describe("pollPart — a failure never lets the credential out", () => {
     await setup();
     // An install's row, so the credential is a grant the provider could have removed on its side.
     await env.DB.prepare(`INSERT INTO org_hosting_connections (org_id, provider, scope, method, external_id, status, connected_by, connected_at)
-      VALUES (?, 'vercel', '', 'install', 'icfg_poll', 'active', 'AndresL230', '2026-09-20T00:00:00.000Z')`).bind(ORG_A).run();
+      VALUES (?, 'vercel', '', 'install', 'icfg_poll', 'active', 'AnyaL512', '2026-09-20T00:00:00.000Z')`).bind(ORG_A).run();
     const refusing = fake(async (pc) => {
       const res = new Response(JSON.stringify({ error: { message: `invalid token ${pc.credential.secret.reveal()}` } }), { status: 401 });
       return (await import("../src/hosting/http")).refuse("vercel deployments", res, pc.credential.secret);
@@ -406,7 +406,7 @@ describe("runHostingPolls — one org's parts, as that org", () => {
   it("not_configured with no part (environments alone are not parts); a bearer context is refused", async () => {
     await setOrgEnvironments(ENVS, ORG_A); // environments, no part
     expect(await runHostingPolls(e, systemCtx(ORG_A), NOW, recorder().fetchImpl, {})).toBe("not_configured");
-    await expect(runHostingPolls(e, await bearerCtx("AndresL230"), NOW)).rejects.toBeInstanceOf(JobAccessError);
+    await expect(runHostingPolls(e, await bearerCtx("AnyaL512"), NOW)).rejects.toBeInstanceOf(JobAccessError);
   });
 
   it("polls every stored part of ITS org with ITS credential, in part order; another org's parts are never touched", async () => {
@@ -415,7 +415,7 @@ describe("runHostingPolls — one org's parts, as that org", () => {
     await addPart(ORG_A, "staging", "web", "vercel", "web", { project_id: "prj_a1" });
     await addPart(ORG_A, "production", "web", "vercel", "web", { project_id: "prj_a2" });
     await addPart(ORG_B, "staging", "web", "vercel", "web", { project_id: "prj_b1" });
-    await setSecret(await tenantCtx("AndresL230"), "vercel", "", `a_${LONG_TOKEN}`);
+    await setSecret(await tenantCtx("AnyaL512"), "vercel", "", `a_${LONG_TOKEN}`);
     await setSecret(await tenantCtx("bob", "admin", { orgId: ORG_B }), "vercel", "", `b_${LONG_TOKEN}`);
     const asked: string[] = [];
     const w = recorder();

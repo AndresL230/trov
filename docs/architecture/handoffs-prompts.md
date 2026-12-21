@@ -292,7 +292,7 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   session has joined draws nothing: that link is only in the rows, with its join hint. Teammates sit BELOW the line,
   one orb per person, a quieter arc dropping to them from the station that holds the link (from your photo when your
   side has no session); a request waiting for you pulses up toward you, its Accept / Decline in a callout under the
-  picture ("Luke asks to link with you"). Words sit under stations and persons, off every arc. One canvas
+  picture ("Leah asks to link with you"). Words sit under stations and persons, off every arc. One canvas
   (`link-line.ts` `linkHeroCanvas`: orbs, segments with a shape — `u` over, `d` down, `o` loop — and the line, as
   data attributes; the shared orb loop); over it each station and person is a real `<a>` with an aria-label and a
   hover / focus card. Past six people, "+N more". No live link: your photo in a quiet halo, `LINKS_LEAD` and "Link
@@ -305,13 +305,13 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   reason, the newest note (who, excerpt, when) with "N new" at the right — or "No notes yet" / "Notes start once
   it's open" — and a footer pinned to the bottom: "join #n" with Copy / Open-in-Ask icon buttons when a side of
   yours has no session, and the steps at the right (Accept / Decline on a waiting card, which has an accent border
-  and reads "Luke asks to link with you"; Close; Cancel request through confirmModal, `state.linkCancelId`; Send /
+  and reads "Leah asks to link with you"; Close; Cancel request through confirmModal, `state.linkCancelId`; Send /
   Cancel on a draft). No canvas on a card — the diagram carries the motion. The
   card is a `hitArea`; its buttons sit above it. Then the PAST links, always shown (`pastRow`, latest
   `LINKS_PAST_SHOWN` with "Show all N", `state.linksPastAll`): a dim glyph, the topic, the reason, how it ended in
-  words (`linkEndWords`: "Closed by you: Both merged", "Declined by Jose", "Cancelled by you", "Expired after 12 h
+  words (`linkEndWords`: "Closed by you: Both merged", "Declined by Joel", "Cancelled by you", "Expired after 12 h
   idle", "Expired: not answered in 24 h", "Expired: never sent"), when, and its note count. A link about a person
-  reads "With Luke" in the history, "Link with Luke" on its page (`linkAboutHtml`).
+  reads "With Leah" in the history, "Link with Leah" on its page (`linkAboutHtml`).
 - **Start a link** (`linkStartCard`): the header's "Start a link" (`linkStartOpen`) opens a card in a stable slot at
   the top of the tab (the tab is `data-morph="links"`, so typing never rebuilds it). A `segmented()` picks who it is
   between: **Between my sessions** (the default: target = yourself, opens at once; two client orbs) or **With a
@@ -338,8 +338,8 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
 - **A link's page**: topic and reason; the link line with each side in words under its orb (a self-link's two
   name its two sessions): the person and the session — "coding session on `branch`", "web chat" (with "a web chat checks for
   notes when you ask it to": that claude.ai polls on its own is not verified), "Ask thread" (a link to `#ask/<id>` on the viewer's OWN side
-  only), or "waiting for a session". The notes thread says who wrote each ("@jose's agent", "@jose's Ask
-  thread", "@jose"); bodies are text, never markup. A composer (1,000 characters, counted) for the viewer's own
+  only), or "waiting for a session". The notes thread says who wrote each ("@joel's agent", "@joel's Ask
+  thread", "@joel"); bodies are text, never markup. A composer (1,000 characters, counted) for the viewer's own
   side, only while the link is open; on a self-link a `segmented()` "Write as" switch picks which of the two
   sessions the note is from (`side` on `POST /links/:id/notes`, default the requester's). An open link whose viewer side has no session shows "Tell your agent: join
   Trov link #12" with a Copy button.

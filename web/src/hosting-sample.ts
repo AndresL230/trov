@@ -599,7 +599,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
           "console_url": "https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/workers/services/view/acme-web-staging/production",
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -616,7 +616,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
           "console_url": null,
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -662,7 +662,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -688,7 +688,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
             "unavailable": []
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         }
       ]
     },
@@ -740,7 +740,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -771,7 +771,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -797,7 +797,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
             "unavailable": []
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -815,7 +815,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
           "console_url": "https://app.netlify.com/sites/acme-docs/overview",
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         }
       ]
     }
@@ -833,7 +833,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
         "account_id": "0123456789abcdef0123456789abcdef"
       },
       "hint_last4": "9f3a",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -856,7 +856,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
       "external_id": null,
       "config": {},
       "hint_last4": "c71e",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -885,7 +885,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
         "team_slug": "acme"
       },
       "hint_last4": "",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -912,7 +912,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
       "external_id": null,
       "config": {},
       "hint_last4": "b2e4",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T09:40:15.000Z",
       "last_error": "render deployments 401: Unauthorized — the credential is not valid",
@@ -941,7 +941,7 @@ export const HOSTING_SAMPLE_MIXED: HostingSetupDTO = {
         "org_slug": "acme"
       },
       "hint_last4": "Q2xk",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -1154,7 +1154,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
           "console_url": "https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/workers/services/view/acme-web-staging/production",
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -1171,7 +1171,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
           "console_url": null,
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -1217,7 +1217,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -1243,7 +1243,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
             "unavailable": []
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         }
       ]
     },
@@ -1295,7 +1295,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -1326,7 +1326,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -1352,7 +1352,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
             "unavailable": []
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -1370,7 +1370,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
           "console_url": "https://app.netlify.com/sites/acme-docs/overview",
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         }
       ]
     }
@@ -1388,7 +1388,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
         "account_id": "0123456789abcdef0123456789abcdef"
       },
       "hint_last4": "9f3a",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -1411,7 +1411,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
       "external_id": null,
       "config": {},
       "hint_last4": "c71e",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -1440,7 +1440,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
         "team_slug": "acme"
       },
       "hint_last4": "",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": null,
       "last_error": null,
@@ -1467,7 +1467,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
       "external_id": null,
       "config": {},
       "hint_last4": "b2e4",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T09:40:15.000Z",
       "last_error": "render deployments 401: Unauthorized — the credential is not valid",
@@ -1496,7 +1496,7 @@ export const HOSTING_SAMPLE_REVOKED: HostingSetupDTO = {
         "org_slug": "acme"
       },
       "hint_last4": "Q2xk",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -1631,7 +1631,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
           "console_url": "https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/workers/services/view/acme-web-staging/production",
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -1648,7 +1648,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
           "console_url": null,
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -1694,7 +1694,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "staging",
@@ -1720,7 +1720,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
             "unavailable": []
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         }
       ]
     },
@@ -1772,7 +1772,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -1803,7 +1803,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
             ]
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -1829,7 +1829,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
             "unavailable": []
           },
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         },
         {
           "env": "production",
@@ -1847,7 +1847,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
           "console_url": "https://app.netlify.com/sites/acme-docs/overview",
           "last_poll": null,
           "updated_at": "2026-10-06T16:20:00.000Z",
-          "updated_by": "andres"
+          "updated_by": "anya"
         }
       ]
     }
@@ -1865,7 +1865,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
         "account_id": "0123456789abcdef0123456789abcdef"
       },
       "hint_last4": "9f3a",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -1888,7 +1888,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
       "external_id": null,
       "config": {},
       "hint_last4": "c71e",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -1917,7 +1917,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
         "team_slug": "acme"
       },
       "hint_last4": "",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -1944,7 +1944,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
       "external_id": null,
       "config": {},
       "hint_last4": "b2e4",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T09:40:15.000Z",
       "last_error": "render deployments 401: Unauthorized — the credential is not valid",
@@ -1973,7 +1973,7 @@ export const HOSTING_SAMPLE_SECRETS_LOCKED: HostingSetupDTO = {
         "org_slug": "acme"
       },
       "hint_last4": "Q2xk",
-      "connected_by": "andres",
+      "connected_by": "anya",
       "connected_at": "2026-10-06T16:05:00.000Z",
       "last_used_at": "2026-10-07T12:40:11.000Z",
       "last_error": null,
@@ -2199,8 +2199,8 @@ const label = (id: HostingProviderId): string => HOSTING_SAMPLE_PROVIDERS.find((
 
 /** Railway's old per-environment PROJECT tokens, as 0057 left them in an org that had them (the "Leftover tokens" flow). */
 const LEFTOVERS: HostingLeftoverDTO[] = [
-  { provider: "railway", scope: "staging", scope_label: "Staging", label: LEFTOVER_TOKEN_LABEL, hint_last4: "5024", created_by: "andres", created_at: "2026-09-02T10:12:00.000Z" },
-  { provider: "railway", scope: "production", scope_label: "Production", label: LEFTOVER_TOKEN_LABEL, hint_last4: "51b1", created_by: "andres", created_at: "2026-09-02T10:14:00.000Z" },
+  { provider: "railway", scope: "staging", scope_label: "Staging", label: LEFTOVER_TOKEN_LABEL, hint_last4: "5024", created_by: "anya", created_at: "2026-09-02T10:12:00.000Z" },
+  { provider: "railway", scope: "production", scope_label: "Production", label: LEFTOVER_TOKEN_LABEL, hint_last4: "51b1", created_by: "anya", created_at: "2026-09-02T10:14:00.000Z" },
 ];
 
 export function hostingScenario(flow: HostingSampleKey, stack: HostingStackKey): HostingSetupDTO {
@@ -2233,7 +2233,7 @@ export function hostingScenario(flow: HostingSampleKey, stack: HostingStackKey):
       provider: id, scope: "", scope_label: null, status,
       method: live ? c.method : null, account: live || status === "revoked" ? c.account : null, external_id: live || status === "revoked" ? c.external_id : null,
       config: live || status === "revoked" ? { ...c.config } : {}, hint_last4: live ? c.hint_last4 : "",
-      connected_by: live || status === "revoked" ? "andres" : null, connected_at: live || status === "revoked" ? "2026-10-06T16:05:00.000Z" : null,
+      connected_by: live || status === "revoked" ? "anya" : null, connected_at: live || status === "revoked" ? "2026-10-06T16:05:00.000Z" : null,
       last_used_at: polled(id) || status === "error" ? AT : null,
       last_error: status === "error" ? `${id} deployments 401: Unauthorized — the credential is not valid` : null,
       revoked_reason: status === "revoked" ? `Removed on ${label(id)}` : null,
@@ -2255,7 +2255,7 @@ export function hostingScenario(flow: HostingSampleKey, stack: HostingStackKey):
           at: AT, status: "ok", detail: null, last_ok_at: AT, covered: { from: "2026-10-07T09:00:00.000Z", to: "2026-10-07T12:00:00.000Z" },
           unavailable: unread.map((m) => ({ metric: m, reason: `${prov.label} does not report it through its API` })),
         } : null,
-        updated_at: "2026-10-06T16:20:00.000Z", updated_by: "andres",
+        updated_at: "2026-10-06T16:20:00.000Z", updated_by: "anya",
       };
     }) : [],
     // The app metrics token: production's is set once the org is live; staging's never is in the sample.

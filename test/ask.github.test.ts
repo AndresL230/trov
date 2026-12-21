@@ -18,8 +18,8 @@ import { BASE, KEYED, ask, call, eventsOf, fakeModel, withAsk, type SentRequest 
 
 const ME = "ask-gh"; // a plain member with a linked GitHub identity (login = handle): what they read is what THEIR GitHub account can
 const TOKEN = "ghp_asktest_TOKEN_0123456789abcdefghijkl";
-const PRIMARY = "SaplingLearn/sapling";
-const SECOND = "SaplingLearn/docs-site";
+const PRIMARY = "Mossgrove/mossgrove";
+const SECOND = "Mossgrove/docs-site";
 const final = "\n<trov-meta>{\"title\": \"Code check\", \"followups\": []}</trov-meta>";
 
 async function connect(o: { switchOn?: boolean } = {}): Promise<void> {
@@ -27,7 +27,7 @@ async function connect(o: { switchOn?: boolean } = {}): Promise<void> {
   await run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_gh1', ?, ?, 1, ?, 'test')`, ORG_A, PRIMARY, at);
   await run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_gh2', ?, ?, 0, ?, 'test')`, ORG_A, SECOND, at);
   await run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_gh3', ?, 'OtherCo/secret', 1, ?, 'test')`, ORG_B, at);
-  await setSecret(await tenantCtx("AndresL230"), "github_token", "", TOKEN);
+  await setSecret(await tenantCtx("AnyaL512"), "github_token", "", TOKEN);
   // The admin's switch (0076, off by default): on, unless a test is about it being off.
   await run(env.DB, `UPDATE orgs SET ai_chat_github = ? WHERE id = ?`, o.switchOn === false ? 0 : 1, ORG_A);
 }
@@ -181,7 +181,7 @@ describe("in a shared conversation (0076_10_17_staging › 0077_ask_people_shari
     const owner = await cookieFor("ask-gh-owner");
     const collab = await cookieFor("ask-gh-collab");
     const reader = await cookieFor("ask-gh-reader");
-    const g1 = fakeGithub(() => json(fileBody("README.md", "# Sapling\n")));
+    const g1 = fakeGithub(() => json(fileBody("README.md", "# Mossgrove\n")));
     const m1 = readOnce();
     const r = await withAsk({ fetchImpl: m1.fetchImpl, githubFetch: g1.fetchImpl }, () => ask(owner, { text: "Readme?" }));
     const threadId = eventsOf(r.events, "thread")[0].id as number;
@@ -260,7 +260,7 @@ describe("a connected repository", () => {
   it("reopening the conversation reads the stored answer — GitHub is not asked again", async () => {
     await connect();
     const cookie = await cookieFor(ME);
-    const gh = fakeGithub(() => json(fileBody("README.md", "# Sapling\n")));
+    const gh = fakeGithub(() => json(fileBody("README.md", "# Mossgrove\n")));
     const model = fakeModel([[{ type: "tool_use", name: "github_read", input: { path: "README.md" } }], [{ type: "text", text: `A readme.${final}` }]]);
     const r = await withAsk({ fetchImpl: model.fetchImpl, githubFetch: gh.fetchImpl }, () => ask(cookie, { text: "Readme?" }));
     const threadId = eventsOf(r.events, "thread")[0].id;
@@ -275,13 +275,13 @@ describe("a connected repository", () => {
     await connect();
     const cookie = await cookieFor(ME);
     const gh = fakeGithub((url) => {
-      if (url.pathname === `/repos/${PRIMARY}/pulls/7`) return json({ number: 7, title: "Add the gate", state: "open", user: { login: "AndresL230" }, head: { ref: "feat/gate", sha: "f00" }, base: { ref: "main" }, body: "Why.", changed_files: 1, html_url: "https://github.com/x/y/pull/7" });
+      if (url.pathname === `/repos/${PRIMARY}/pulls/7`) return json({ number: 7, title: "Add the gate", state: "open", user: { login: "AnyaL512" }, head: { ref: "feat/gate", sha: "f00" }, base: { ref: "main" }, body: "Why.", changed_files: 1, html_url: "https://github.com/x/y/pull/7" });
       if (url.pathname === `/repos/${PRIMARY}/pulls/7/files`) return json([{ filename: "src/gate.ts", status: "added", additions: 3, deletions: 0, patch: "@@ +1,3 @@\n+a\n+b\n+c" }]);
-      if (url.pathname === `/repos/${SECOND}/releases`) return json([{ tag_name: "v1.2.0", name: "1.2", published_at: "2026-10-01T00:00:00Z", author: { login: "meilin" }, body: "Notes" }, { tag_name: "v1.1.0" }]);
+      if (url.pathname === `/repos/${SECOND}/releases`) return json([{ tag_name: "v1.2.0", name: "1.2", published_at: "2026-10-01T00:00:00Z", author: { login: "melina" }, body: "Notes" }, { tag_name: "v1.1.0" }]);
       return json({ message: "Not Found" }, 404);
     });
     const model = fakeModel([
-      [{ type: "tool_use", name: "github_pull_request", input: { number: 7 } }, { type: "tool_use", name: "github_list", input: { repo: "saplinglearn/DOCS-SITE", what: "releases" } }],
+      [{ type: "tool_use", name: "github_pull_request", input: { number: 7 } }, { type: "tool_use", name: "github_list", input: { repo: "mossgrove/DOCS-SITE", what: "releases" } }],
       [{ type: "text", text: `[[pr:7]] adds the gate; docs-site is on v1.2.0.${final}` }],
     ]);
     const r = await withAsk({ fetchImpl: model.fetchImpl, githubFetch: gh.fetchImpl }, () => ask(cookie, { text: "PR 7, and the docs site's latest release?" }));
@@ -293,7 +293,7 @@ describe("a connected repository", () => {
     const acts = eventsOf(r.events, "activity").filter((a) => a.state === "done");
     expect(acts[0].results).toEqual(["pr:7"]);
     expect(acts[1].resultLine).toBe("2 results");
-    expect(eventsOf(r.events, "activity")[2].label).toBe("Listed recent releases in saplinglearn/DOCS-SITE on GitHub");
+    expect(eventsOf(r.events, "activity")[2].label).toBe("Listed recent releases in mossgrove/DOCS-SITE on GitHub");
   });
 
   it("CI on the default branch: the repository, then its check runs and combined status", async () => {
@@ -343,7 +343,7 @@ describe("only the org's connected repositories", () => {
   });
 
   it("an org with no connected repository is offered no GitHub tool", async () => {
-    await setSecret(await tenantCtx("AndresL230"), "github_token", "", TOKEN);
+    await setSecret(await tenantCtx("AnyaL512"), "github_token", "", TOKEN);
     await run(env.DB, `UPDATE orgs SET ai_chat_github = 1 WHERE id = ?`, ORG_A); // switched on, but nothing to read
     const cookie = await cookieFor(ME);
     const model = fakeModel([[{ type: "text", text: `Hi.${final}` }]]);

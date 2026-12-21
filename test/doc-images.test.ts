@@ -46,7 +46,7 @@ async function call(name: string, args: Record<string, unknown>, handle = ME): P
 const fetchWorker = (path: string, init: RequestInit = {}) =>
   worker.fetch(new Request(`${ORIGIN}${path}`, init), env as unknown as Env, ctx);
 /** Every org route answers only under its slug: a doc's `/img/<sha>` ref is served at `/api/o/<slug>/img/<sha>`. */
-const BASE = "/api/o/saplinglearn";
+const BASE = "/api/o/mossgrove";
 
 /** A distinct fake PNG per seed; the server stores bytes, it does not sniff them. */
 function png(seed: string): Uint8Array {

@@ -48,13 +48,13 @@ describe("AUD-T3 cross-org: findings, fixed (each asserts the secure behaviour)"
     const ADMIN_TYPED = "people-ops@first-org.example";
     const MOVER = "aud-x-mover";
     const got = await arrange(async () => {
-      // A member of SaplingLearn only (no Sample workspace, like everyone from before 0087_sample_orgs). Their address
+      // A member of Mossgrove only (no Sample workspace, like everyone from before 0087_sample_orgs). Their address
       // is the one their sign-in provider verified (`verified`: what a real GitHub sign-in records on the identity) —
       // the fix sends another org's digest THERE, so without it nothing would be sent and nothing asserted.
       await seedPerson(MOVER, { email: "mover@personal.example", verified: true });
       const admin = await cookieFor(FIXTURE_ADMIN);
       // The org's admin sets the member's address: allowed, because the member is in no other org RIGHT NOW.
-      const set = await send("PUT", `/api/o/saplinglearn/notifications/persons/${MOVER}`, admin, { email: ADMIN_TYPED });
+      const set = await send("PUT", `/api/o/mossgrove/notifications/persons/${MOVER}`, admin, { email: ADMIN_TYPED });
       must(set.status === 200, `the admin's write is accepted (${set.status} ${JSON.stringify(set.json)})`);
       // Later the person leaves that org and joins another one. Nothing about the address is revisited.
       await ensureMember(MOVER, "member", ORG_B);
@@ -83,13 +83,13 @@ describe("AUD-T3 cross-org: findings, fixed (each asserts the secure behaviour)"
       must(admin, "an admin");
       const member = await cookieFor(LEAVER);
       const pdf = new TextEncoder().encode("%PDF-1.7 audit-1203 upload after removal");
-      const mint = await send("POST", "/api/o/saplinglearn/artifacts/upload-url", member,
+      const mint = await send("POST", "/api/o/mossgrove/artifacts/upload-url", member,
         { kind: "pdf", size_bytes: pdf.byteLength, sha256: await sha256Hex(pdf), filename: "after.pdf", title: "Aud X2 after removal", area: "api" });
       must(mint.status === 201 && typeof mint.json?.upload_url === "string", `an upload URL was minted (${mint.status})`);
       // An admin removes the member. Their MCP tokens and grants into the org are revoked in the same batch.
       await removeMember(platformCtx(FIXTURE_ADMIN), await tenantCtx(FIXTURE_ADMIN), LEAVER);
       must(!(await first(env.DB, `SELECT 1 AS x FROM memberships WHERE org_id = ? AND user_id = ?`, ORG_A, LEAVER)), "the member is removed");
-      must((await send("GET", "/api/o/saplinglearn/artifacts", member)).status === 404, "the removed member's session reaches nothing in the org");
+      must((await send("GET", "/api/o/mossgrove/artifacts", member)).status === 404, "the removed member's session reaches nothing in the org");
       // The URL minted before the removal is used after it.
       const put = await worker.fetch(new Request(`${ORIGIN}${new URL(mint.json.upload_url).pathname}`, { method: "PUT", body: pdf }), env, exec);
       await put.arrayBuffer().catch(() => undefined);
@@ -110,9 +110,9 @@ describe("AUD-T3 cross-org: verified fine (pins no other test holds)", () => {
     await ensureMember(BOTH, "member", ORG_B);
     const admin = await cookieFor(FIXTURE_ADMIN);
     const both = await cookieFor(BOTH);
-    const put = await send("PUT", `/api/o/saplinglearn/members/${BOTH}`, admin, { title: "Set by the first org", responsibilities: "First org's notes" });
+    const put = await send("PUT", `/api/o/mossgrove/members/${BOTH}`, admin, { title: "Set by the first org", responsibilities: "First org's notes" });
     expect(put.status).toBe(200);
-    expect((await send("GET", "/api/o/saplinglearn/me", both)).json).toMatchObject({ title: "Set by the first org", responsibilities: "First org's notes" });
+    expect((await send("GET", "/api/o/mossgrove/me", both)).json).toMatchObject({ title: "Set by the first org", responsibilities: "First org's notes" });
     expect((await send("GET", "/api/o/acme/me", both)).json).toMatchObject({ role: "member", title: null, responsibilities: null });
     // The global person row's old columns (0036) are not written by the org route: nothing another org reads moved.
     expect(await first(env.DB, `SELECT role, responsibilities FROM persons WHERE handle = ?`, BOTH)).toEqual({ role: null, responsibilities: null });
@@ -125,7 +125,7 @@ describe("AUD-T3 cross-org: verified fine (pins no other test holds)", () => {
     await ensureMember("aud-x-boss", "owner", ORG_B);
     const boss = await cookieFor("aud-x-boss", { member: false });
     const admin = await cookieFor(FIXTURE_ADMIN);
-    for (const [slug, cookie] of [["saplinglearn", admin], ["acme", boss]] as const) {
+    for (const [slug, cookie] of [["mossgrove", admin], ["acme", boss]] as const) {
       const r = await send("PUT", `/api/o/${slug}/notifications/persons/${BOTH}`, cookie, { email: `typed-by-${slug}@example.com` });
       expect([slug, r.status, r.json]).toEqual([slug, 409, { error: "email_not_yours_to_set" }]);
     }
@@ -137,9 +137,9 @@ describe("AUD-T3 cross-org: verified fine (pins no other test holds)", () => {
     await seedPerson(BOTH);
     await ensureMember(BOTH, "member", ORG_B);
     const both = await cookieFor(BOTH);
-    const put = await send("PUT", "/api/o/saplinglearn/ask/settings", both, { instructions: "First org only: our release train leaves on Tuesdays." });
+    const put = await send("PUT", "/api/o/mossgrove/ask/settings", both, { instructions: "First org only: our release train leaves on Tuesdays." });
     expect(put.status).toBe(200);
-    expect((await send("GET", "/api/o/saplinglearn/ask/settings", both)).json.instructions).toContain("release train");
+    expect((await send("GET", "/api/o/mossgrove/ask/settings", both)).json.instructions).toContain("release train");
     const other = await send("GET", "/api/o/acme/ask/settings", both);
     expect(other.status).toBe(200);
     expect(JSON.stringify(other.json)).not.toContain("release train");

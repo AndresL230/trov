@@ -39,11 +39,11 @@ const RAW = (slug: string) => `/api/o/acme/raw/a/${slug}@v1`;
 
 function fileDetail(slug: string, v: { content_type: string; size_bytes?: number; filename?: string | null }): ArtifactDetailDTO {
   const version = {
-    version_no: 1, summary: "v1", created_by: "AndresL230", created_at: T0, size_bytes: v.size_bytes ?? 1200,
+    version_no: 1, summary: "v1", created_by: "AnyaL512", created_at: T0, size_bytes: v.size_bytes ?? 1200,
     content_type: v.content_type, sha256: "ab".repeat(32), filename: v.filename ?? null,
   } as ArtifactVersionDTO;
   return {
-    id: 1, slug, title: slug, kind: "file", area: "ui", repo: "", author_id: "AndresL230", status: "published", visibility: "org",
+    id: 1, slug, title: slug, kind: "file", area: "ui", repo: "", author_id: "AnyaL512", status: "published", visibility: "org",
     current_version: 1, updated_at: T0, published_at: T0, size_bytes: version.size_bytes, excerpt: null, ticket_ids: [], sprint_ids: [], tags: [],
     ratified_version: null, ratified_by: null, ratified_at: null, versions: [version], links: [], version, content: null,
     raw_url: `/raw/a/${slug}@v1`,
@@ -53,7 +53,7 @@ function viewer(d: ArtifactDetailDTO): ArtProps {
   const ui = initialArtUi();
   ui.details[detailKey(d.slug, null)] = { status: "ok", data: d };
   return {
-    screen: "artifact", route: { slug: d.slug, v: null, diff: null }, ui, me: "AndresL230", admin: false, persons: [],
+    screen: "artifact", route: { slug: d.slug, v: null, diff: null }, ui, me: "AnyaL512", admin: false, persons: [],
     host: "trov.test", theme: "dark", tickets: [], sprints: [],
   };
 }

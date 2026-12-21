@@ -38,9 +38,9 @@ async function wipe(): Promise<void> {
 }
 
 const doc = (org: string, slug: string, space: string) =>
-  `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by, space, owner) VALUES ('${org}', '${slug}', 'reference', '${slug}', 'body of ${slug}', 1, 't', 'andres', '${space}', 'andres')`;
+  `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by, space, owner) VALUES ('${org}', '${slug}', 'reference', '${slug}', 'body of ${slug}', 1, 't', 'anya', '${space}', 'anya')`;
 const SEED = [
-  `INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_saplinglearn', 'saplinglearn', 'SaplingLearn', 't', 'migration')`,
+  `INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_saplinglearn', 'mossgrove', 'Mossgrove', 't', 'migration')`,
   `INSERT INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_two', 'two', 'Two', 't', 'migration')`,
   doc("org_saplinglearn", "tech", "technical"), doc("org_saplinglearn", "prod", "product"), doc("org_saplinglearn", "old", "canopy"),
   doc("org_two", "stray", "sapling"), doc("org_two", "prod", "product"),
@@ -91,7 +91,7 @@ describe("0076_10_17_staging › 0081_docs_library", () => {
   it("a name is unique per org among LIVE spaces, whatever its case; an archived one frees it", async () => {
     await applyD1Migrations(db(), own());
     const add = (org: string, slug: string, name: string) => db().prepare(
-      `INSERT INTO doc_spaces (org_id, slug, name, icon, color, created_at, created_by) VALUES (?, ?, ?, 'shield', '#b4562c', 't', 'andres')`).bind(org, slug, name).run();
+      `INSERT INTO doc_spaces (org_id, slug, name, icon, color, created_at, created_by) VALUES (?, ?, ?, 'shield', '#b4562c', 't', 'anya')`).bind(org, slug, name).run();
     await expect(add("org_two", "eng-2", "ENGINEERING")).rejects.toThrow(/UNIQUE/i);
     await add("org_saplinglearn", "security", "Security");
     await add("org_two", "security", "Security"); // another org's

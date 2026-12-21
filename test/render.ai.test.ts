@@ -45,12 +45,12 @@ const NOW = new Date("2026-10-14T12:00:00.000Z");
 beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
 afterAll(() => { vi.useRealTimers(); });
 
-const ME = { handle: "andres", name: "Andres", avatar_url: null, color: "sky" as const, identities: [], orgs: [{ slug: "trov", name: "Trov", role: "admin" as const }], superadmin: false, pending_invites: 0 };
-const PERSONS = [{ handle: "andres", name: "Andres", color: "sky" as const, avatar_url: null, role: null }];
+const ME = { handle: "anya", name: "Anya", avatar_url: null, color: "sky" as const, identities: [], orgs: [{ slug: "trov", name: "Trov", role: "admin" as const }], superadmin: false, pending_invites: 0 };
+const PERSONS = [{ handle: "anya", name: "Anya", color: "sky" as const, avatar_url: null, role: null }];
 function app(o: Partial<AppState>, role: "admin" | "member" = "admin"): AppState {
   return { ...initialState(), view: "app", me: { ...ME, orgs: [{ ...ME.orgs[0], role }] }, orgSlug: "trov", persons: { status: "ok", data: PERSONS }, ...o };
 }
-const dash = (o: Partial<DashboardData> = {}): DashboardData => ({ person: "andres", previousActivity: [], todo: [], tickets: [], ticketsTotal: 0, degraded: false, ...o });
+const dash = (o: Partial<DashboardData> = {}): DashboardData => ({ person: "anya", previousActivity: [], todo: [], tickets: [], ticketsTotal: 0, degraded: false, ...o });
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&hellip;/g, "…").replace(/\s+/g, " ").trim();
 const ui = (o: Partial<AiUi> = {}): AiUi => ({ ...initialAiUi(), ...o });
 const rp = (o: Partial<RepoAiProps> = {}): RepoAiProps => ({ ui: ui(), admin: true, repo: "AndresL230/trov", ...o });
@@ -499,21 +499,21 @@ describe("Repo › Planning › Where the work went", () => {
 // ── Feed ────────────────────────────────────────────────────────────────────
 
 describe("Feed — entries written by Trov", () => {
-  const agent: FeedRow = { id: 5, author: "andres", summary: "Decision: hosting connections stay read-only", brief: "Read-only.", body: null, artifacts: null, created_at: new Date(NOW.getTime() - 3 * 3_600_000).toISOString() };
+  const agent: FeedRow = { id: 5, author: "anya", summary: "Decision: hosting connections stay read-only", brief: "Read-only.", body: null, artifacts: null, created_at: new Date(NOW.getTime() - 3 * 3_600_000).toISOString() };
   const rows = (): FeedRow[] => {
     const [a, b] = feedFixtures(NOW);
     return [a, agent, b];
   };
-  const feed = (o: Partial<AppState> = {}) => app({ screen: "feed", feedView: "reading", feed: { status: "ok", data: rows() }, feedAuthors: ["trov", "andres"], ...o });
+  const feed = (o: Partial<AppState> = {}) => app({ screen: "feed", feedView: "reading", feed: { status: "ok", data: rows() }, feedAuthors: ["trov", "anya"], ...o });
 
-  it("an entry Trov wrote: the AI mark as its avatar, 'Trov', 'for @andres', its sources and Wrong?", () => {
+  it("an entry Trov wrote: the AI mark as its avatar, 'Trov', 'for @anya', its sources and Wrong?", () => {
     const html = render(feed());
     const card = html.slice(html.indexOf('data-feed-id="990001"'));
     const one = card.slice(0, card.indexOf('data-feed-id="990002"'));
     expect(one).toContain("cnpy-ai-av");
     expect(one).toContain(`d="${TROV_MARK_PATH}"`);
-    expect(text(one)).toContain("Trov for @andres");
-    expect(one).toContain('data-act="openPerson" data-arg="andres"');
+    expect(text(one)).toContain("Trov for @anya");
+    expect(one).toContain('data-act="openPerson" data-arg="anya"');
     expect(text(one)).toContain("From #173 , 65b9f1f , a1c04e2 and 2 more");
     expect(one).toContain("Written by Trov from #173, 65b9f1f, a1c04e2 and 2 more. Not official; check the sources.");
     expect(one).toContain('data-act="aiWrong"');
@@ -538,7 +538,7 @@ describe("Feed — entries written by Trov", () => {
     expect(html).toContain('data-act="orgGo" data-arg="ai"');
     expect(html).toContain('data-act="aiNoteGotIt"');
     expect((html.match(/cnpy-ai-note/g) ?? []).length).toBe(1);
-    expect(render(feed({ ai: ui({ noteSeen: ["Andres"] }) }))).not.toContain("cnpy-ai-note");
+    expect(render(feed({ ai: ui({ noteSeen: ["Anya"] }) }))).not.toContain("cnpy-ai-note");
     // Above the first Trov entry ON SCREEN: with Agents picked, there is none, so no note.
     expect(render(feed({ ai: ui({ feedSource: "agents" }) }))).not.toContain("cnpy-ai-note");
   });

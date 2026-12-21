@@ -56,7 +56,7 @@ describe("write_plan", () => {
           due: "2026-09-30",
           status: "in_progress",
           urgency: "high",
-          lead: "AndresL230",
+          lead: "AnyaL512",
           domain: "tickets",
           github_ref: [1, 2],
         }],
@@ -71,14 +71,14 @@ describe("write_plan", () => {
     expect(row.phase).toBe("Now");
     expect(row.dates).toBe("Sep 16 – Sep 30");
     expect(row.urgency).toBe("high");
-    expect(row.lead).toBe("AndresL230");
+    expect(row.lead).toBe("AnyaL512");
     expect(row.domain).toBe("tickets");
     expect(JSON.parse(row.github_ref!)).toEqual([1, 2]);
 
     // …and the view exposes the same row in the product's vocabulary.
     const view = await get_plan(systemCtx());
     expect(view.sprints[0]).toMatchObject({
-      label: "Ticket queue", due: "2026-09-30", active: true, urgency: "high", lead: "AndresL230", domain: "tickets",
+      label: "Ticket queue", due: "2026-09-30", active: true, urgency: "high", lead: "AnyaL512", domain: "tickets",
     });
   });
 
@@ -99,7 +99,7 @@ describe("write_plan", () => {
         sprints: [{
           label: "Ticket queue", summary: "goal line", description: "desc", phase: "Phase 2",
           dates: "Oct 1 – 10", due: "2026-10-01", status: "upcoming", urgency: "high",
-          lead: "AndresL230", domain: "tickets", github_ref: 42,
+          lead: "AnyaL512", domain: "tickets", github_ref: 42,
         }],
       },
       AUTHOR
@@ -122,7 +122,7 @@ describe("write_plan", () => {
     expect(row.phase).toBe("Phase 2");
     expect(row.dates).toBe("Oct 1 – 10");
     expect(row.urgency).toBe("high");
-    expect(row.lead).toBe("AndresL230");
+    expect(row.lead).toBe("AnyaL512");
     expect(row.domain).toBe("tickets");
     expect(JSON.parse(row.github_ref!)).toBe(42);
   });
@@ -135,7 +135,7 @@ describe("write_plan", () => {
         sprints: [{
           label: "Ticket queue", summary: "goal line", description: "desc", phase: "Phase 2",
           dates: "Oct 1 – 10", due: "2026-10-01", status: "upcoming", urgency: "high",
-          lead: "AndresL230", domain: "tickets", github_ref: 42,
+          lead: "AnyaL512", domain: "tickets", github_ref: 42,
         }],
       },
       AUTHOR

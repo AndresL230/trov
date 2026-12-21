@@ -18,10 +18,10 @@ const BODY = "# Deploys\n\nDeploys are manual: an engineer runs the deploy scrip
 
 async function liveDoc(): Promise<void> {
   const ctx = systemCtx();
-  await propose_doc_update(ctx, { slug: SLUG, section: "reference", title: "Deploys", body: BODY, change_summary: "first", confidence: "high", space: "technical" }, "AndresL230");
-  await promote_doc(ctx, SLUG, 1, "AndresL230");
+  await propose_doc_update(ctx, { slug: SLUG, section: "reference", title: "Deploys", body: BODY, change_summary: "first", confidence: "high", space: "technical" }, "AnyaL512");
+  await promote_doc(ctx, SLUG, 1, "AnyaL512");
 }
-async function entry(summary: string, body: string, author = "Jose-Gael-Cruz-Lopez"): Promise<number> {
+async function entry(summary: string, body: string, author = "Joel-Amaro-Ruiz-Lara"): Promise<number> {
   const r = await first<{ id: number }>(env.DB, `INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES (?, ?, ?, ?, NULL, ?) RETURNING id`,
     ORG_A, author, summary, body, new Date(Date.now() + 1000).toISOString());
   return r!.id;

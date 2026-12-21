@@ -12,7 +12,7 @@ import { ownerCookie, roleCookie, seedOrgSettings } from "./helpers/integrations
 import { fakeProviders, hostingTestApp, installEnv, seedBareEnvironment, send } from "./helpers/hosting-setup";
 import { ORG_A } from "./helpers/tenant";
 
-const A = "/api/o/saplinglearn";
+const A = "/api/o/mossgrove";
 const partPath = (envKey: string, part: string) => `${A}/environments/${envKey}/parts/${part}`;
 const partsOf = (envKey: string) => all<{ part_key: string; provider: string; role: string; label: string; settings: string; position: number }>(env.DB,
   `SELECT part_key, provider, role, label, settings, position FROM org_environment_parts WHERE org_id = ? AND env_key = ? ORDER BY position`, ORG_A, envKey);
@@ -42,7 +42,7 @@ describe("a stored part", () => {
     expect(part.created).toBe(true);
     expect(part.part).toMatchObject({
       env: "staging", key: "web", label: "Web", role: "web", provider: "vercel", settings: { project: "secret-ish-project" },
-      connection: "not_connected", console_url: "https://fake-host.test/personal/secret-ish-project", last_poll: null, updated_by: "AndresL230",
+      connection: "not_connected", console_url: "https://fake-host.test/personal/secret-ish-project", last_poll: null, updated_by: "AnyaL512",
     });
     // After the migrated Cloudflare frontend (0) and Railway backend (1).
     expect((await partsOf("staging")).slice(2)).toEqual([{ part_key: "web", provider: "vercel", role: "web", label: "Web", settings: JSON.stringify({ project: "secret-ish-project" }), position: 2 }]);
@@ -59,10 +59,10 @@ describe("a stored part", () => {
 
     const audit = await adminAudit("part.set");
     expect(audit.map((a) => [a.actor, a.target, JSON.parse(a.detail)])).toEqual([
-      ["AndresL230", "staging/web", { provider: "vercel", created: true, fields: ["settings.project"] }],
-      ["AndresL230", "staging/web", { provider: "vercel", created: false, fields: ["label", "settings.branch", "settings.project"] }],
-      ["AndresL230", "staging/docs", { provider: "vercel", created: true, fields: ["settings.project"] }],
-      ["AndresL230", "staging/docs", { provider: "vercel", created: false, fields: ["label"] }],
+      ["AnyaL512", "staging/web", { provider: "vercel", created: true, fields: ["settings.project"] }],
+      ["AnyaL512", "staging/web", { provider: "vercel", created: false, fields: ["label", "settings.branch", "settings.project"] }],
+      ["AnyaL512", "staging/docs", { provider: "vercel", created: true, fields: ["settings.project"] }],
+      ["AnyaL512", "staging/docs", { provider: "vercel", created: false, fields: ["label"] }],
     ]);
     for (const a of audit) expect(a.detail).not.toMatch(/secret-ish|other|docs"/);
   });

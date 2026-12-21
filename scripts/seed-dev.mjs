@@ -14,8 +14,9 @@
 //                                             words but no chips). Default: tried at :8787, skipped if nothing answers.
 //   --persist-to <dir>                        wrangler's local state directory (default: its own .wrangler/state)
 //
-// `--guide-demo` loads the Guide screenshots' made-up dataset instead (scripts/seed/guide-demo.mjs: the same
-// fixtures with a fictional team, organization and product); sign in as DEV_LOGIN=maya-chen.
+// Every scenario is made up: the `team` scenario is Mossgrove, a fictional study-app team (owner AnyaL512, the default
+// DEV_LOGIN). `--guide-demo` loads the Guide screenshots' dataset instead (scripts/seed/guide-demo.mjs: the same
+// fixtures with the Guide's cast and dates moved to this week); sign in as DEV_LOGIN=maya-chen.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -81,12 +82,12 @@ const server = (arg("--server") || "http://localhost:8787").replace(/\/+$/, "");
 let views = null;
 if (names.includes("team")) {
   try {
-    const res = await fetch(`${server}/api/o/saplinglearn/ask/peek`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refs: ["ticket:1"] }), signal: AbortSignal.timeout(2500) });
+    const res = await fetch(`${server}/api/o/mossgrove/ask/peek`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refs: ["ticket:1"] }), signal: AbortSignal.timeout(2500) });
     if (res.ok) {
       views = async (refs) => {
         const out = {};
         for (let i = 0; i < refs.length; i += 50) {
-          const r = await fetch(`${server}/api/o/saplinglearn/ask/peek`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refs: refs.slice(i, i + 50) }) });
+          const r = await fetch(`${server}/api/o/mossgrove/ask/peek`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refs: refs.slice(i, i + 50) }) });
           if (!r.ok) continue;
           for (const it of (await r.json()).items ?? []) if (!it.hidden) out[it.ref] = it;
         }

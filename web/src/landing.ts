@@ -58,6 +58,7 @@ import { LINK_LIVE_MAX } from "@shared/links";
 import { aiMark, artifactStatusMark, authorityMark, handoffMark, markShape } from "./marks";
 import { artifactKindLabel } from "@shared/artifacts-core";
 import { STARTER_SPACES, SIDEBAR_SPACES_MAX, spaceOrder } from "@shared/docs-core";
+import { signInProviders } from "./instance";
 
 
 // Who says what, ONCE (the 2026-10 redundancy pass — keep it that way):
@@ -966,9 +967,13 @@ function signInDialog(mode: SignInMode = "signin", plan: SignUpPlan = "free"): s
   const sellPro = canPurchasePlan("team", PRICING.team);
   const choosing = mode === "signup" && sellPro;
   const pro = choosing && plan === "team";
-  const providers = `<button data-act="signIn" class="site-signin-btn site-btn-solid" style="border-radius:9px">${GH_24}Continue with GitHub</button>
+  // The providers this deployment has credentials for (instance.ts): both on trov.dev.
+  const offered = signInProviders();
+  const providers = offered.length === 2 ? `<button data-act="signIn" class="site-signin-btn site-btn-solid" style="border-radius:9px">${GH_24}Continue with GitHub</button>
           <div class="site-signin-or" aria-hidden="true"><span></span>or<span></span></div>
-          <button data-act="signInGoogle" class="site-signin-btn site-btn-outline" style="border-radius:9px">${GOOGLE_24}Continue with Google</button>`;
+          <button data-act="signInGoogle" class="site-signin-btn site-btn-outline" style="border-radius:9px">${GOOGLE_24}Continue with Google</button>`
+    : offered[0] === "github" ? `<button data-act="signIn" class="site-signin-btn site-btn-solid" style="border-radius:9px">${GH_24}Continue with GitHub</button>`
+    : `<button data-act="signInGoogle" class="site-signin-btn site-btn-solid" style="border-radius:9px">${GOOGLE_24}Continue with Google</button>`;
   // Pro: the SAME two buttons. Each is the billing route with the provider already picked (`via`), so it
   // seals the purchase to return to and goes straight to that provider's sign-in, then on to Stripe — no
   // second page asking "sign in with what?".

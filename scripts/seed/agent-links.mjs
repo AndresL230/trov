@@ -6,7 +6,7 @@
 //
 //   node scripts/seed/agent-links.mjs [--persist-to <dir>] [--list]
 //
-// IDEMPOTENT. It owns, in SaplingLearn (org_saplinglearn) only:
+// IDEMPOTENT. It owns, in Mossgrove (org_saplinglearn) only:
 //   • agent links numbered 11 and up (row ids 6411–6430 for its own; any link numbered ≥ 11 that a test run made
 //     is removed too, with its notes, so a rerun starts from the same live-link counts), and their notes
 //     (ids 6400–6499, plus every note on a link numbered ≥ 11);
@@ -18,34 +18,34 @@
 // or service. The sessions are obviously fake (`e2e-…`), and an Ask side's session is `ask-thread-<id>`.
 //
 // The story it tells (owner, 2026-10-17): links are mostly between YOUR OWN sessions — a coding agent, a web chat, an
-// Ask thread — and a teammate's session is the second case. What it gives AndresL230 (the main viewer) — exactly
+// Ask thread — and a teammate's session is the second case. What it gives AnyaL512 (the main viewer) — exactly
 // FIVE live links, the cap (#1, #12, #14, #15, #16), so Send on the draft #11 is refused until one ends:
-// Andres has ONE Claude Code session (`seed-session-andres`, on feat/stream-export), so the Links tab's arc diagram
-// shows three stations — Claude Code, Web chat, Ask thread — with two arcs, and Jose, Priya and Luke below:
-//   #1  open       (team-rich.mjs) Jose ↔ Andres, PR #231: Andres's side = that Claude Code session
-//   #11 draft      Andres → Jose, PR #231, from that SAME session (one arc down to Jose carries both)
-//   #12 open       Andres ↔ Andres (a self-link), PR #185, NEITHER side joined: not in the picture, only in the rows
+// Anya has ONE Claude Code session (`seed-session-anya`, on feat/stream-export), so the Links tab's arc diagram
+// shows three stations — Claude Code, Web chat, Ask thread — with two arcs, and Joel, Priya and Leah below:
+//   #1  open       (team-rich.mjs) Joel ↔ Anya, PR #231: Anya's side = that Claude Code session
+//   #11 draft      Anya → Joel, PR #231, from that SAME session (one arc down to Joel carries both)
+//   #12 open       Anya ↔ Anya (a self-link), PR #185, NEITHER side joined: not in the picture, only in the rows
 //                  (its join hint); Ask thread 6403 holds a join_link card for it
-//   #15 open       Andres ↔ Andres: Claude Code ↔ a web chat; a note from the chat waiting
-//   #16 open       Andres ↔ Andres: Claude Code ↔ an Ask thread (6401); notes from the coding side waiting for the
+//   #15 open       Anya ↔ Anya: Claude Code ↔ a web chat; a note from the chat waiting
+//   #16 open       Anya ↔ Anya: Claude Code ↔ an Ask thread (6401); notes from the coding side waiting for the
 //                  thread (the thread-list mark), one delivered from the thread
-//   #14 (Priya, his side not joined: an arc from his photo) and team-rich's #2 (Luke's request waiting for him)
-// CHANGED for the new story (the e2e log's B-cases that used them): #12 is no longer Andres's request to meilin (no
+//   #14 (Priya, his side not joined: an arc from his photo) and team-rich's #2 (Leah's request waiting for him)
+// CHANGED for the new story (the e2e log's B-cases that used them): #12 is no longer Anya's request to melina (no
 // "Cancel request" confirm on the seed — start one with Start a link › With a teammate), #15 is no longer Ask ↔
 // unbound, and #16 is no longer the Ask ↔ Ask link with Omar (Ask threads 6402 / 6403 stay, now unlinked / on #12).
-//   #13 requested  Jose → meilin, ticket #23                                        (meilin: Accept; Andres: outsider)
-//   #14 open       priya-n → Andres, ticket #41; priya's web chat; Andres's side unbound (join hint), an agent note
+//   #13 requested  Joel → melina, ticket #23                                        (melina: Accept; Anya: outsider)
+//   #14 open       priya-n → Anya, ticket #41; priya's web chat; Anya's side unbound (join hint), an agent note
 //                  and a person note from priya
-//   #17 declined   Andres → Jose        #18 cancelled  Andres → sanaok
-//   #19 expired    Jose → Andres: accepted, then 12 h idle (one note) — with team-rich's #3 (closed by Andres, "Both
+//   #17 declined   Anya → Joel        #18 cancelled  Anya → sanneo
+//   #19 expired    Joel → Anya: accepted, then 12 h idle (one note) — with team-rich's #3 (closed by Anya, "Both
 //                  merged.") the Links tab's PAST history shows all four endings
-//   #20 open       sanaok → priya-n: sanaok's coding side has written its 20 notes (the per-side cap, as sanaok)
-//   #21 open       meilin → Jose, ticket #23: meilin's side = Ask thread 6406 (Andres's, shared with her to
-//                  continue); one note from Jose's agent waiting for HER side (her line, never Andres's)
-// Luke's request #2 (team-rich.mjs) waits for Andres; it counts toward LUKE's cap, not his.
-// Ask threads (Andres's unless said): 6401 #16's side · 6402 Omar's (no link now) · 6403 a join_link card for #12 ·
-//   6404 a request_link card to meilin and one to himself (a self-link) · 6405 an answer citing [[link:1]] ·
-//   6406 shared with meilin ("Can continue"), her turn proposing a request_link card to Jose · 6407 Auto on, a
+//   #20 open       sanneo → priya-n: sanneo's coding side has written its 20 notes (the per-side cap, as sanneo)
+//   #21 open       melina → Joel, ticket #23: melina's side = Ask thread 6406 (Anya's, shared with her to
+//                  continue); one note from Joel's agent waiting for HER side (her line, never Anya's)
+// Leah's request #2 (team-rich.mjs) waits for Anya; it counts toward Leah's cap (LUKE in team-content.mjs), not Anya's.
+// Ask threads (Anya's unless said): 6401 #16's side · 6402 Omar's (no link now) · 6403 a join_link card for #12 ·
+//   6404 a request_link card to melina and one to himself (a self-link) · 6405 an answer citing [[link:1]] ·
+//   6406 shared with melina ("Can continue"), her turn proposing a request_link card to Joel · 6407 Auto on, a
 //   join_link card for #14 WAITING (Confirm-only, even on Auto).
 import { targetsRemote } from "./build.mjs";
 
@@ -55,8 +55,8 @@ if (targetsRemote(process.argv.slice(2))) {
 }
 
 const ORG = "org_saplinglearn";
-const ME = "AndresL230", JOSE = "Jose-Gael-Cruz-Lopez", MEI = "meilin", SANA = "sanaok", PRIYA = "priya-n", OMAR = "omar-h";
-const REPO = "SaplingLearn/sapling";
+const ME = "AnyaL512", JOEL = "Joel-Amaro-Ruiz-Lara", MEI = "melina", SANA = "sanneo", PRIYA = "priya-n", OMAR = "omar-h";
+const REPO = "Mossgrove/mossgrove";
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const FIRST_NUMBER = 11;
 
@@ -105,8 +105,8 @@ export function agentLinksStatements(now = new Date()) {
 
   s.push(link(11, {
     state: "draft", repo: REPO, topic_kind: "pr", topic_ref: "231", reason: "My topic grid reads the mastery API you are reshaping in PR #231.",
-    requester: ME, requester_kind: "code", requester_agent_session: "seed-session-andres", requester_branch: "feat/stream-export", requester_seen_at: ago(10 * MIN),
-    recipient: JOSE, created_at: ago(10 * MIN), expires_at: ahead(50 * MIN),
+    requester: ME, requester_kind: "code", requester_agent_session: "seed-session-anya", requester_branch: "feat/stream-export", requester_seen_at: ago(10 * MIN),
+    recipient: JOEL, created_at: ago(10 * MIN), expires_at: ahead(50 * MIN),
   }));
   s.push(link(12, {
     state: "open", repo: REPO, topic_kind: "pr", topic_ref: "185", reason: "Two of my sessions on PR #185's review; neither has joined yet.",
@@ -114,7 +114,7 @@ export function agentLinksStatements(now = new Date()) {
   }));
   s.push(link(13, {
     state: "requested", topic_kind: "ticket", topic_ref: "23", reason: "Class-code collisions: my fix and your teacher view both touch the lookup.",
-    requester: JOSE, recipient: MEI, created_at: ago(40 * MIN), sent_at: ago(40 * MIN), expires_at: ahead(23 * HOUR),
+    requester: JOEL, recipient: MEI, created_at: ago(40 * MIN), sent_at: ago(40 * MIN), expires_at: ahead(23 * HOUR),
   }));
   s.push(link(14, {
     state: "open", topic_kind: "ticket", topic_ref: "41", reason: "Planning the study-screen copy in a web chat while you change the deck endpoints.",
@@ -123,19 +123,19 @@ export function agentLinksStatements(now = new Date()) {
   }));
   s.push(link(15, {
     state: "open", repo: REPO, topic_kind: "branch", topic_ref: "feat/stream-export", reason: "The terminal changes the export's progress events; the web chat plans the export screen's copy around them.",
-    requester: ME, requester_kind: "code", requester_agent_session: "seed-session-andres", requester_branch: "feat/stream-export", requester_seen_at: ago(8 * MIN),
-    recipient: ME, recipient_kind: "chat", recipient_agent_session: "e2e-andres-chat", recipient_seen_at: ago(35 * MIN),
+    requester: ME, requester_kind: "code", requester_agent_session: "seed-session-anya", requester_branch: "feat/stream-export", requester_seen_at: ago(8 * MIN),
+    recipient: ME, recipient_kind: "chat", recipient_agent_session: "e2e-anya-chat", recipient_seen_at: ago(35 * MIN),
     ...opened(3 * HOUR, 3 * HOUR),
   }));
   s.push(link(16, {
     state: "open", repo: REPO, topic_kind: "branch", topic_ref: "feat/stream-export", reason: "My Ask thread keeps track of the export work while the coding session lands it.",
-    requester: ME, requester_kind: "code", requester_agent_session: "seed-session-andres", requester_branch: "feat/stream-export", requester_seen_at: ago(4 * MIN),
+    requester: ME, requester_kind: "code", requester_agent_session: "seed-session-anya", requester_branch: "feat/stream-export", requester_seen_at: ago(4 * MIN),
     recipient: ME, recipient_kind: "ask", recipient_agent_session: "ask-thread-6401", recipient_seen_at: ago(50 * MIN),
     ...opened(HOUR, HOUR),
   }));
   s.push(link(17, {
-    state: "declined", topic_kind: "person", topic_ref: JOSE, reason: "Both of us were in the auth middleware.",
-    requester: ME, recipient: JOSE, created_at: ago(DAY + 2 * HOUR), sent_at: ago(DAY + 2 * HOUR), decided_at: ago(DAY), closed_at: ago(DAY), expires_at: ago(2 * HOUR),
+    state: "declined", topic_kind: "person", topic_ref: JOEL, reason: "Both of us were in the auth middleware.",
+    requester: ME, recipient: JOEL, created_at: ago(DAY + 2 * HOUR), sent_at: ago(DAY + 2 * HOUR), decided_at: ago(DAY), closed_at: ago(DAY), expires_at: ago(2 * HOUR),
   }));
   s.push(link(18, {
     state: "cancelled", topic_kind: "person", topic_ref: SANA, reason: "Seed data for the gradebook export.",
@@ -143,7 +143,7 @@ export function agentLinksStatements(now = new Date()) {
   }));
   s.push(link(19, {
     state: "expired", repo: REPO, topic_kind: "pr", topic_ref: "219", reason: "The streak counters moved; your cache reads them.",
-    requester: JOSE, requester_kind: "code", requester_agent_session: "e2e-jose-streak", requester_branch: "fix/streak-cache",
+    requester: JOEL, requester_kind: "code", requester_agent_session: "e2e-joel-streak", requester_branch: "fix/streak-cache",
     recipient: ME, created_at: ago(3 * DAY), sent_at: ago(3 * DAY), decided_at: ago(3 * DAY - HOUR),
     expires_at: ago(3 * DAY - 13 * HOUR), closed_at: ago(3 * DAY - 13 * HOUR), // accepted, then 12 h with no sign: expired idle
   }));
@@ -155,7 +155,7 @@ export function agentLinksStatements(now = new Date()) {
   s.push(link(21, {
     state: "open", topic_kind: "ticket", topic_ref: "23", reason: "Mei follows the class-code fix from the shared Ask thread.",
     requester: MEI, requester_kind: "ask", requester_agent_session: "ask-thread-6406", requester_seen_at: ago(HOUR),
-    recipient: JOSE, recipient_kind: "code", recipient_agent_session: "e2e-jose-code", recipient_branch: "fix/class-code-collisions", recipient_seen_at: ago(15 * MIN),
+    recipient: JOEL, recipient_kind: "code", recipient_agent_session: "e2e-joel-code", recipient_branch: "fix/class-code-collisions", recipient_seen_at: ago(15 * MIN),
     ...opened(2 * HOUR, 90 * MIN),
   }));
 
@@ -163,13 +163,13 @@ export function agentLinksStatements(now = new Date()) {
   const notes = [
     [6401, 14, "requester", PRIYA, "agent", "e2e-priya-chat", "Renaming the deck screen's empty state copy; nothing in the endpoints changes on my side.", 100, null],
     [6402, 14, "requester", PRIYA, "person", null, "I'll be on the copy until Friday.", 60, null],
-    [6403, 15, "recipient", ME, "agent", "e2e-andres-chat", "Export screen copy: \"Preparing 3 of 12 files\" reads the new { done, total }.", 30, null],
-    [6404, 16, "requester", ME, "agent", "seed-session-andres", "Progress events now carry { done, total }; the last one is 100%.", 40, null],
-    [6405, 16, "requester", ME, "agent", "seed-session-andres", "Pushed to feat/stream-export; CI is running.", 12, null],
-    [6406, 16, "recipient", ME, "ask", "ask-thread-6401", "Luke's OCR queue feeds the export job: keep its page order.", 55, 45],
-    [6407, 21, "recipient", JOSE, "agent", "e2e-jose-code", "Merged the collision fix; the lookup now retries once on a duplicate code.", 30, null],
+    [6403, 15, "recipient", ME, "agent", "e2e-anya-chat", "Export screen copy: \"Preparing 3 of 12 files\" reads the new { done, total }.", 30, null],
+    [6404, 16, "requester", ME, "agent", "seed-session-anya", "Progress events now carry { done, total }; the last one is 100%.", 40, null],
+    [6405, 16, "requester", ME, "agent", "seed-session-anya", "Pushed to feat/stream-export; CI is running.", 12, null],
+    [6406, 16, "recipient", ME, "ask", "ask-thread-6401", "Leah's OCR queue feeds the export job: keep its page order.", 55, 45],
+    [6407, 21, "recipient", JOEL, "agent", "e2e-joel-code", "Merged the collision fix; the lookup now retries once on a duplicate code.", 30, null],
     [6409, 12, "requester", ME, "person", null, "PR #185's review wants one more test for the empty queue; whichever session joins first takes it.", 20, null],
-    [6410, 19, "requester", JOSE, "agent", "e2e-jose-streak", "Streak counters now reset at local midnight.", 3 * 24 * 60 - 90, 3 * 24 * 60 - 80],
+    [6410, 19, "requester", JOEL, "agent", "e2e-joel-streak", "Streak counters now reset at local midnight.", 3 * 24 * 60 - 90, 3 * 24 * 60 - 80],
   ];
   for (let i = 0; i < 20; i++) notes.push([6420 + i, 20, "requester", SANA, "agent", "e2e-sana-code", `Roster CSV parser, change ${i + 1} of 20: trailing columns are dropped.`, 300 - i * 10, 200 - i * 10]);
   for (const [id, n, side, author, kind, session, body, m, d] of notes) {
@@ -237,20 +237,20 @@ export function agentLinksStatements(now = new Date()) {
     ],
   });
 
-  const l1 = linkView(1, `Link with @${JOSE} on PR #231`, { owner: JOSE, updated: ago(6 * HOUR), extra: { with: JOSE, self: false, topic: "PR #231", reason: "Both of us are changing the mastery query this week.", state: "open" } });
+  const l1 = linkView(1, `Link with @${JOEL} on PR #231`, { owner: JOEL, updated: ago(6 * HOUR), extra: { with: JOEL, self: false, topic: "PR #231", reason: "Both of us are changing the mastery query this week.", state: "open" } });
   thread(6405, ME, "E2E: what is link #1 about", ago(15 * MIN));
-  question(6405, "What is my link with Jose about?", ago(16 * MIN));
-  answer(6405, 1, "Your open link with Jose is [[link:1]]: both of you are changing the mastery query this week, and his agent said it is renaming `mastery_score` to `score`.", ago(15 * MIN), { cites: [l1], refs: ["link:1"] });
+  question(6405, "What is my link with Joel about?", ago(16 * MIN));
+  answer(6405, 1, "Your open link with Joel is [[link:1]]: both of you are changing the mastery query this week, and his agent said it is renaming `mastery_score` to `score`.", ago(15 * MIN), { cites: [l1], refs: ["link:1"] });
 
   thread(6406, ME, "E2E: shared with Mei, the class-code lookup", ago(25 * MIN), { turn: 2 });
   s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 6406, handle: MEI, access: "continue", shared_at: ago(3 * HOUR) }));
   question(6406, "Where does the class-code collision fix stand?", ago(3 * HOUR), ME);
-  answer(6406, 1, "Jose's fix is in testing; Omar verified the main path.", ago(3 * HOUR), { askedBy: ME });
-  question(6406, "Ask Jose for a link so his agent tells me when the lookup changes.", ago(26 * MIN), MEI);
-  answer(6406, 2, "Here is the request to Jose. It is sent only when you confirm it.", ago(25 * MIN), { askedBy: MEI,
-    cards: [{ id: 6404, tool: "request_link", args: { target: { person: JOSE }, reason: "Tell me when the class-code lookup changes." },
-      preview: { title: `Link request to @${JOSE}`, lines: [line("With", `@${JOSE}`), line("Reason", "Tell me when the class-code lookup changes."),
-        line("What it does", `Confirm sends it. @${JOSE} accepts or declines it in Trov; once open, their agent's notes reach this thread.`)], item: null } }],
+  answer(6406, 1, "Joel's fix is in testing; Omar verified the main path.", ago(3 * HOUR), { askedBy: ME });
+  question(6406, "Ask Joel for a link so his agent tells me when the lookup changes.", ago(26 * MIN), MEI);
+  answer(6406, 2, "Here is the request to Joel. It is sent only when you confirm it.", ago(25 * MIN), { askedBy: MEI,
+    cards: [{ id: 6404, tool: "request_link", args: { target: { person: JOEL }, reason: "Tell me when the class-code lookup changes." },
+      preview: { title: `Link request to @${JOEL}`, lines: [line("With", `@${JOEL}`), line("Reason", "Tell me when the class-code lookup changes."),
+        line("What it does", `Confirm sends it. @${JOEL} accepts or declines it in Trov; once open, their agent's notes reach this thread.`)], item: null } }],
   });
 
   thread(6407, ME, "E2E: Auto thread joins link #14", ago(5 * MIN), { auto_mode: 1 });
@@ -266,8 +266,8 @@ export function agentLinksStatements(now = new Date()) {
 /** What should hold after a run: [what, sql, expected]. */
 export const CHECKS = [
   ["links 11–21", `SELECT COUNT(*) AS n FROM agent_links WHERE org_id = '${ORG}' AND number BETWEEN 11 AND 21`, 11],
-  ["Andres's live links (the cap)", `SELECT COUNT(*) AS n FROM agent_links WHERE org_id = '${ORG}' AND ((requester = '${ME}' AND state IN ('requested','open')) OR (recipient = '${ME}' AND state = 'open'))`, 5],
-  ["sanaok's notes on #20", `SELECT COUNT(*) AS n FROM agent_link_notes WHERE org_id = '${ORG}' AND link_number = 20 AND side = 'requester'`, 20],
+  ["Anya's live links (the cap)", `SELECT COUNT(*) AS n FROM agent_links WHERE org_id = '${ORG}' AND ((requester = '${ME}' AND state IN ('requested','open')) OR (recipient = '${ME}' AND state = 'open'))`, 5],
+  ["sanneo's notes on #20", `SELECT COUNT(*) AS n FROM agent_link_notes WHERE org_id = '${ORG}' AND link_number = 20 AND side = 'requester'`, 20],
   ["Ask threads", `SELECT COUNT(*) AS n FROM chat_threads WHERE org_id = '${ORG}' AND id BETWEEN 6401 AND 6409`, 7],
   ["link cards", `SELECT COUNT(*) AS n FROM chat_actions WHERE org_id = '${ORG}' AND id BETWEEN 6401 AND 6409`, 5],
 ];
@@ -276,7 +276,7 @@ async function main() {
   const { localD1 } = await import("./local-d1.mjs");
   const argv = process.argv.slice(2);
   if (argv.includes("--list")) {
-    console.log("agent-links seed: links #11–#21, Ask threads 6401–6407 in SaplingLearn (see this file's header).");
+    console.log("agent-links seed: links #11–#21, Ask threads 6401–6407 in Mossgrove (see this file's header).");
     return;
   }
   const i = argv.indexOf("--persist-to");
@@ -295,7 +295,7 @@ async function main() {
     console.log(`  ${got === want ? "ok " : "BAD"} ${what}: ${got}${got === want ? "" : ` (want ${want})`}`);
   });
   if (!ok) process.exit(1);
-  console.log("agent-links seed: done. Sign in: /auth/dev/as?handle=AndresL230 (or meilin, sanaok, …), then #links.");
+  console.log("agent-links seed: done. Sign in: /auth/dev/as?handle=AnyaL512 (or melina, sanneo, …), then #links.");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

@@ -30,9 +30,9 @@ const WINDOW: Window = {
 };
 const FRI = new Date("2026-09-11T12:00:00.000Z"); // Friday 08:00 ET
 const MON = new Date("2026-09-14T12:00:00.000Z"); // Monday 08:00 ET
-const LOGIN = "AndresL230";
-const OTHER = "lpcooper-arch";
-const FILER = "meilin"; // a Google-only non-engineer — the queue's requester
+const LOGIN = "AnyaL512";
+const OTHER = "lmhart-dev";
+const FILER = "melina"; // a Google-only non-engineer — the queue's requester
 
 const kind = () => getKind("ticketq")!;
 
@@ -105,7 +105,7 @@ describe("ticketq renderer", () => {
   it("returns null when nothing is unassigned and nothing is assigned to the recipient", async () => {
     // A submitted ticket that IS assigned (to someone else) and a done ticket:
     // neither qualifies for either half, so the section is dropped entirely.
-    await file("Assigned to Luke", { assignees: [OTHER] });
+    await file("Assigned to Leah", { assignees: [OTHER] });
     const done = await file("Already finished", { assignees: [LOGIN] });
     await transition_ticket(systemCtx(), done, "in_progress", LOGIN);
     await transition_ticket(systemCtx(), done, "done", LOGIN);
@@ -145,7 +145,7 @@ describe("ticketq renderer", () => {
     const finished = await file("Mine, done", { assignees: [LOGIN] });
     await transition_ticket(systemCtx(), finished, "in_progress", LOGIN);
     await transition_ticket(systemCtx(), finished, "done", LOGIN);
-    await file("Luke's ticket", { assignees: [OTHER] });
+    await file("Leah's ticket", { assignees: [OTHER] });
 
     const s = (await kind().render(systemCtx(), LOGIN, WINDOW))!;
     expect(s.text).toBe("Tickets: 2 assigned to you");
@@ -171,7 +171,7 @@ describe("runDigest with ticketq", () => {
   const delivery = () => localDelivery(systemCtx());
 
   it("writes ONE outbox row carrying ticketq, keyed org:user:cadence:window_id, with the ticket in the body — a re-run adds nothing", async () => {
-    await user(LOGIN, "andres@example.com");
+    await user(LOGIN, "anya@example.com");
     await file("Projector in room 3 is dead", { at: "2026-09-10T12:00:00Z" });
 
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
@@ -189,7 +189,7 @@ describe("runDigest with ticketq", () => {
   });
 
   it("a run where every kind renders null writes a skipped row and no body", async () => {
-    await user(LOGIN, "andres@example.com");
+    await user(LOGIN, "anya@example.com");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
     const rows = await outbox();
     expect(rows).toHaveLength(1);
@@ -198,7 +198,7 @@ describe("runDigest with ticketq", () => {
   });
 
   it("a user pref of weekly excludes ticketq from the daily run and includes it in the weekly run", async () => {
-    await user(LOGIN, "andres@example.com");
+    await user(LOGIN, "anya@example.com");
     await file("Badge reader at the side door", { at: "2026-09-10T12:00:00Z" });
     await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES (?, 'ticketq', 'weekly', 'now')`, LOGIN);
 
@@ -220,7 +220,7 @@ describe("runDigest with ticketq", () => {
 describe("policy + prefs surfaces", () => {
   it("GET /api/notifications/policy lists ticketq with its registry defaults", async () => {
     const cookie = await cookieFor("admin-user");
-    const res = await app.request("/api/o/saplinglearn/notifications/policy", { headers: { cookie } }, env);
+    const res = await app.request("/api/o/mossgrove/notifications/policy", { headers: { cookie } }, env);
     expect(res.status).toBe(200);
     const view = (await res.json()) as { kinds: { id: string; label: string; description: string; registryDefault: string; enabled: boolean; default_cadence: string; allowedCadences: string[] }[] };
     expect(view.kinds.map((k) => k.id)).toContain("ticketq");
@@ -236,23 +236,23 @@ describe("policy + prefs surfaces", () => {
 
   it("disabling ticketq org-wide removes it from a user's Settings prefs and from the next run's kinds", async () => {
     const admin = await cookieFor("admin-user");
-    const mine = await cookieFor(LOGIN, { email: "andres@example.com" });
-    await user(LOGIN, "andres@example.com");
+    const mine = await cookieFor(LOGIN, { email: "anya@example.com" });
+    await user(LOGIN, "anya@example.com");
     await file("Laptop swap for the new hire", { at: "2026-09-10T12:00:00Z" });
 
     // Enabled: the row is in Settings.
-    let prefs = (await (await app.request("/api/o/saplinglearn/notifications/prefs", { headers: { cookie: mine } }, env)).json()) as { kinds: { id: string }[] };
+    let prefs = (await (await app.request("/api/o/mossgrove/notifications/prefs", { headers: { cookie: mine } }, env)).json()) as { kinds: { id: string }[] };
     expect(prefs.kinds.map((k) => k.id)).toContain("ticketq");
 
     const res = await app.request(
-      "/api/o/saplinglearn/notifications/policy",
+      "/api/o/mossgrove/notifications/policy",
       { method: "PUT", headers: { cookie: admin, "content-type": "application/json" }, body: JSON.stringify({ kind: "ticketq", enabled: false }) },
       env
     );
     expect(res.status).toBe(200);
     expect(await first<NotificationPolicyRow>(env.DB, `SELECT * FROM notification_policy WHERE kind = 'ticketq'`)).toMatchObject({ enabled: 0 });
 
-    prefs = (await (await app.request("/api/o/saplinglearn/notifications/prefs", { headers: { cookie: mine } }, env)).json()) as { kinds: { id: string }[] };
+    prefs = (await (await app.request("/api/o/mossgrove/notifications/prefs", { headers: { cookie: mine } }, env)).json()) as { kinds: { id: string }[] };
     expect(prefs.kinds.map((k) => k.id)).not.toContain("ticketq");
 
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: localDelivery(systemCtx()) });

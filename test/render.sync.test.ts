@@ -18,7 +18,7 @@ const at = (minsAgo: number): string => new Date(NOW - minsAgo * 60_000).toISOSt
 
 const counts = (over: Partial<SyncCounts> = {}): SyncCounts => ({ ...zeroSyncCounts(), ...over });
 const run = (over: Partial<SyncRunView> = {}): SyncRunView => ({
-  id: 7, repo: "acme/widgets", by: "andres", started_at: at(13), updated_at: at(12), ended_at: at(12), status: "ok",
+  id: 7, repo: "acme/widgets", by: "anya", started_at: at(13), updated_at: at(12), ended_at: at(12), status: "ok",
   batch: 3, batches: 3, phase: "done", done: null, total: null, counts: counts(), failures: [], previous_at: null, ...over,
 });
 const live = (over: Partial<SyncRunView> = {}): SyncRunView =>
@@ -29,7 +29,7 @@ const status = (over: Partial<SyncStatusView> = {}): SyncStatusView => ({
   repo: "acme/widgets", admin: true, blocked: null, connect: "token", via: "token", wrong_account: null, running: null, last: run(), summaries: summaries(), refreshed_at: at(125), ...over,
 });
 const ui = (over: Partial<SyncUi> = {}): SyncUi => ({ ...initialSyncUi(), load: "ok", status: status(), ...over });
-const props = (u: Partial<SyncUi> = {}, over: Partial<SyncProps> = {}): SyncProps => ({ ui: ui(u), admin: true, me: "andres", home: true, now: NOW, ...over });
+const props = (u: Partial<SyncUi> = {}, over: Partial<SyncProps> = {}): SyncProps => ({ ui: ui(u), admin: true, me: "anya", home: true, now: NOW, ...over });
 const panel = (u: Partial<SyncUi> = {}, over: Partial<SyncProps> = {}): string => syncOverlay(props({ open: true, ...u }, over));
 /** The markup's words, as a person reads them. */
 const text = (html: string): string => html.replace(/<title>[^<]*<\/title>/g, "").replace(/<[^>]+>/g, " ").replace(/&rarr;/g, "→").replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -58,7 +58,7 @@ describe("the header control", () => {
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('aria-controls="sync-panel"');
     expect(html).toContain("<span>Sync GitHub</span>");
-    expect(html).toContain('title="Last synced 12 minutes ago by @andres"');
+    expect(html).toContain('title="Last synced 12 minutes ago by @anya"');
     expect(html).toContain('class="sync-sub"');
     expect(text(html)).toContain("Synced 12m ago");
     expect(syncControl(props({ open: true }))).toContain('aria-expanded="true"');
@@ -106,7 +106,7 @@ describe("the header control", () => {
     const html = syncControl(member());
     expect(html).toContain("<span>Synced 12m ago</span>");
     expect(html).toContain('data-act="syncToggle"');
-    expect(html).toContain('title="Last synced 12 minutes ago by @andres"');
+    expect(html).toContain('title="Last synced 12 minutes ago by @anya"');
     expect(html).not.toContain("Sync GitHub");
     expect(syncControl(member({ last: null }))).toBe("");
     expect(syncShown(member({ last: null }))).toBe(false);
@@ -151,7 +151,7 @@ describe("ready", () => {
     expect(t).toContain("Reads every closed pull request and every open issue in acme/widgets from GitHub.");
     expect(t).toContain("Updates My Work, the tickets mirrored from issues, and AI summaries.");
     expect(t).toContain("Then refreshes deployments, CI, branches and drift. It never closes or deletes anything.");
-    expect(t).toContain("Last synced 12 minutes ago by @andres. Took 1m 0s.");
+    expect(t).toContain("Last synced 12 minutes ago by @anya. Took 1m 0s.");
     expect(t).toContain("About 12 items are waiting for an AI summary. This sync tries them, and anything new. 38 of 100 left this month.");
     expect(t).toContain("Trov also refreshes deployments and CI on its own every 6 hours. Last refreshed 2 hours ago.");
     expect(html.match(/cnpy-accentbtn/g)).toHaveLength(1);
@@ -188,17 +188,17 @@ describe("ready", () => {
   it("the last run by someone else, and one that finished with problems", () => {
     expect(text(panel({ status: status({ last: run({ by: "maya", ended_at: at(180), started_at: at(182) }) }) }))).toContain("Last synced 3 hours ago by @maya. Took 2m 0s.");
     const partial = text(panel({ status: status({ last: run({ status: "partial", failures: [{ code: "reconcile:deployments" }] }) }) }));
-    expect(partial).toContain("Last synced 12 minutes ago by @andres, with 1 problem.");
+    expect(partial).toContain("Last synced 12 minutes ago by @anya, with 1 problem.");
     expect(partial).toContain("Could not read deployments from GitHub.");
     const failed = text(panel({ status: status({ last: run({ status: "failed", failures: [{ code: "list_prs", status: 403 }] }) }) }));
-    expect(failed).toContain("Stopped 12 minutes ago. Started by @andres.");
+    expect(failed).toContain("Stopped 12 minutes ago. Started by @anya.");
     expect(failed).toContain("Could not read pull requests: GitHub refused the token (403). Nothing was written.");
   });
   it("abandoned: 'did not finish', what it saved is kept, and Sync now is available again", () => {
     const html = panel({ status: status({ last: run({ status: "abandoned", ended_at: at(4), updated_at: at(4) }) }) });
-    expect(text(html)).toContain("The last sync did not finish. Whatever it had saved is kept. Started by @andres, last heard from 4 minutes ago.");
+    expect(text(html)).toContain("The last sync did not finish. Whatever it had saved is kept. Started by @anya, last heard from 4 minutes ago.");
     expect(html).toContain(">Sync now</button>");
-    expect(syncLastLabel(run({ status: "abandoned" }), NOW)).toBe("Last sync did not finish (started by @andres)");
+    expect(syncLastLabel(run({ status: "abandoned" }), NOW)).toBe("Last sync did not finish (started by @anya)");
   });
   it("loading and a failed read", () => {
     expect(text(panel({ status: null, load: "loading" }))).toContain("Checking the last sync…");
@@ -227,7 +227,7 @@ describe("cannot run", () => {
     expect(html).toContain('data-act="orgGo" data-arg="integrations"');
     expect(html).not.toContain('data-arg="repos"');
     expect(text(html)).toContain("Add one in Org settings › Integrations →");
-    expect(text(html)).toContain("Last synced 12 minutes ago by @andres.");
+    expect(text(html)).toContain("Last synced 12 minutes ago by @anya.");
     expect(html).not.toContain("syncStart");
   });
   it("no GitHub credential, where the GitHub App is configured: sends the admin to Repositories to Connect with GitHub — the setup checklist's own choice", () => {
@@ -262,7 +262,7 @@ describe("cannot run", () => {
     const p = { ...member(), ui: { ...member().ui, open: true } };
     const html = syncOverlay(p);
     expect(syncMode(p)).toBe("readonly");
-    expect(text(html)).toContain("Last synced 12 minutes ago by @andres.");
+    expect(text(html)).toContain("Last synced 12 minutes ago by @anya.");
     expect(text(html)).toContain("Only an admin or owner can start a sync.");
     expect(text(html)).toContain("Reads every closed pull request");
     expect(html).not.toContain("syncStart");
@@ -322,7 +322,7 @@ describe("running — only what the server reported", () => {
     const html = panel({ status: status({ blocked: "running", running: live() }) });
     expect(text(html)).toContain("You started this sync from another tab, or before this page was reloaded. If that tab is closed, it stops after its current pass; whatever it has saved is kept.");
     expect(html).not.toContain("syncStart");
-    expect(text(html)).not.toContain("started by @andres"); // the note above already says whose it is
+    expect(text(html)).not.toContain("started by @anya"); // the note above already says whose it is
   });
   it("a watched run that has gone quiet says for how long — its heartbeat, not a guess", () => {
     const quiet = text(panel({ status: status({ blocked: "running", running: live({ by: "maya", updated_at: at(1.5) }) }) }));
@@ -462,7 +462,7 @@ describe("finished — a result that stays until dismissed", () => {
 
 describe("the Repo header's line", () => {
   it("names how the last sync ended — and nothing while one runs (the button beside it says so)", () => {
-    expect(syncRepoLabel(ui(), NOW)).toBe("synced 12m ago by @andres");
+    expect(syncRepoLabel(ui(), NOW)).toBe("synced 12m ago by @anya");
     expect(syncRepoLabel(ui({ status: status({ last: null }) }), NOW)).toBe("");
     expect(syncRepoLabel(ui({ status: null }), NOW)).toBe("");
     expect(syncRepoLabel(ui({ status: status({ last: run({ status: "abandoned" }) }) }), NOW)).toBe("last sync did not finish");

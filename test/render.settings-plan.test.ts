@@ -261,7 +261,7 @@ describe("Settings › Organizations — every org I belong to, and what I may c
   const birch: MyOrg = { slug: "birch", name: "Birch Labs", role: "member", logo_url: null, plan: "team", paid: true };
   const cedar: MyOrg = { slug: "cedar", name: "Cedar", role: "admin", logo_url: null, plan: "free", paid: false };
   const gifted: MyOrg = { slug: "dune", name: "Dune", role: "owner", logo_url: null, plan: "enterprise", paid: false };
-  const grant: MyGrant = { id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "andres", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: null };
+  const grant: MyGrant = { id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "anya", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: null };
   const mine = (o: Partial<MyOrgsResponse> = {}): MyOrgsResponse => ({ orgs: [acme, birch, cedar, gifted], invites: [], superadmin: false, can_create: false, grants: [], free: { can_create: false, owned: null }, ...o });
   const tile = (orgs: MyOrgsResponse | null, o: Partial<Parameters<typeof settingsOrgsTile>[0]> = {}) => settingsOrgsTile({ orgs, mine: [], status: orgs ? "ok" : "loading", current: "acme", ...o });
   const rowOf = (html: string, slug: string) => html.match(new RegExp(`<li><a href="/${slug}/"[\\s\\S]*?</a></li>`))?.[0] ?? "";

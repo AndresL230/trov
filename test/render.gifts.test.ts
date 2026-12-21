@@ -28,7 +28,7 @@ const section = (p: PlatformOrgPlan) => orgPlanSection({ slug: "acme", name: "Ac
 const draft = (o: Partial<GiftDraft> = {}): GiftDraft => ({ slug: "acme", name: "Acme", current: orgPlan("enterprise"), mode: "give", plan: "team", seats: "", length: "60", date: "", confirm: false, busy: false, error: null, ...o });
 const access = (o: Partial<AccessState> = {}): AccessState => ({ ...initialAccess(), grants: { status: "ok", data: [] }, ...o });
 const pg = (o: Partial<PlatformGrant> = {}): PlatformGrant => ({
-  id: 9, handle: null, github_login: "nova-dev", email: null, plan: "team", overrides: {}, note: null, source: "granted", granted_by: "andres", gift_days: null,
+  id: 9, handle: null, github_login: "nova-dev", email: null, plan: "team", overrides: {}, note: null, source: "granted", granted_by: "anya", gift_days: null,
   created_at: "2026-10-06T09:00:00.000Z", expires_at: null, status: "unused", used_at: null, used_by: null, org: null, revoked_at: null, revoked_by: null,
   mail_status: null, mail_at: null, mail_error: null, ...o,
 });
@@ -207,7 +207,7 @@ describe("Platform › Access › Grant an organization — Free for", () => {
   });
 
   it("the grantee reads it before and while creating the organization", () => {
-    const g: MyGrant = { id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "andres", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: 90 };
+    const g: MyGrant = { id: 4, plan: "team", plan_name: "Pro", entitlements: PLANS.team.entitlements, granted_by: "anya", created_at: "2026-10-05T09:00:00.000Z", expires_at: null, gift_days: 90 };
     const orgs: MyOrgsResponse = { orgs: [], invites: [], superadmin: false, can_create: true, grants: [g], free: { can_create: false, owned: null } };
     const me = { handle: "ines", name: "Ines Vidal", identities: [{ provider: "github" as const, label: "ines-vidal" }] };
     expect(orgPickerView({ me, mine: [], orgs, status: "ok", ui: initialOrgsUi(), hash: "" })).toContain("For up to 50 people, free for 3 months. You choose its name and become its owner.");

@@ -8,7 +8,7 @@ describe("0012 stores", () => {
     const now = nowIso();
     const ins = (key: string) =>
       run(env.DB, `INSERT OR IGNORE INTO events (semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-                   VALUES (?, 'pr_merged', 42, 'AndresL230', '{}', 'webhook', ?, ?, 'github-webhook')`, key, now, now);
+                   VALUES (?, 'pr_merged', 42, 'AnyaL512', '{}', 'webhook', ?, ?, 'github-webhook')`, key, now, now);
     const first = await ins("gh:pr:42:merged");
     expect(first.meta.changes).toBe(1);
     const dup = await ins("gh:pr:42:merged");
@@ -22,10 +22,10 @@ describe("0012 stores", () => {
       `SELECT i.subject AS subject, p.name AS name FROM identities i JOIN persons p ON p.handle = i.person WHERE i.provider = 'github' ORDER BY i.subject`
     );
     expect(identities.map((i) => [i.subject, i.name])).toEqual([
-      ["AndresL230", "Andres"],
-      ["Darkest-Teddy", "Jack"],
-      ["Jose-Gael-Cruz-Lopez", "Jose"],
-      ["lpcooper-arch", "Luke"],
+      ["AnyaL512", "Anya"],
+      ["Dusky-Otter", "Jasper"],
+      ["Joel-Amaro-Ruiz-Lara", "Joel"],
+      ["lmhart-dev", "Leah"],
     ]);
   });
 

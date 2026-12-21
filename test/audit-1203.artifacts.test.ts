@@ -23,8 +23,8 @@ import markdownSrc from "../web/src/markdown.ts?raw";
 import markdownLibSrc from "../web/src/markdown-lib.ts?raw";
 import mainSrc from "../web/src/main.ts?raw";
 
-const RAW = "/api/o/saplinglearn/raw/a";
-const API = "/api/o/saplinglearn";
+const RAW = "/api/o/mossgrove/raw/a";
+const API = "/api/o/mossgrove";
 
 async function arrange<T>(fn: () => Promise<T>): Promise<T | null> {
   try { return await fn(); } catch (err) {
@@ -34,7 +34,7 @@ async function arrange<T>(fn: () => Promise<T>): Promise<T | null> {
 }
 const must = (cond: unknown, what: string): void => { if (!cond) throw new Error(`setup: ${what}`); };
 
-/** Remove `handle` from SaplingLearn the way Org settings does (an admin's act). */
+/** Remove `handle` from Mossgrove the way Org settings does (an admin's act). */
 async function removeFromOrg(handle: string): Promise<void> {
   await cookieFor(FIXTURE_ADMIN);
   await removeMember(platformCtx(FIXTURE_ADMIN), await tenantCtx(FIXTURE_ADMIN), handle);

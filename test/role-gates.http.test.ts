@@ -1,4 +1,4 @@
-// Org role gates (canopy-multitenancy.md §5.2): every route that used to ask a Worker-wide allowlist of
+// Org role gates (docs/history/canopy-multitenancy.md §5.2): every route that used to ask a Worker-wide allowlist of
 // handles now asks the caller's role IN THE ORG the request resolved. A member is 403 (with nothing
 // written); an admin and an owner pass. Each route is exercised at its one mount, `/api/o/:slug/…` (the old
 // alias paths are gone). The allowlist var is gone; a Worker that still has it set grants nothing by it.
@@ -16,9 +16,9 @@ import { cookieFor, seedPerson, FIXTURE_ADMIN } from "./helpers/persons";
 import { ORG_A, ORG_B, ensureMember, platformCtx, systemCtx } from "./helpers/tenant";
 
 const MEMBER = "casey";
-const OWNER = "AndresL230";
+const OWNER = "AnyaL512";
 const AUTHOR = "author-ann"; // a plain member who authors the prompt / artifact below
-const SLUG = "/api/o/saplinglearn";
+const SLUG = "/api/o/mossgrove";
 
 const send = async (method: string, path: string, cookie: string, body?: unknown, e: Env = env as unknown as Env) => {
   const res = await app.request(path, {

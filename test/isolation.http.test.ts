@@ -1,9 +1,9 @@
-// Route-level cross-tenant isolation (canopy-multitenancy.md §10.2), for EVERY route registered on the app.
+// Route-level cross-tenant isolation (docs/history/canopy-multitenancy.md §10.2), for EVERY route registered on the app.
 //
 // The matrix rows are generated from the Hono route registry (`app.routes`), not hand-listed: a route with
 // no entry below fails "every registered route has a matrix entry", so a new endpoint cannot ship untested.
 //
-// Fixture: org A (SaplingLearn) holds content whose every text field carries `CANARY_A`; org B (acme) has
+// Fixture: org A (Mossgrove) holds content whose every text field carries `CANARY_A`; org B (acme) has
 // a member `bob`, an owner `boss`, and content of its own under the SAME slugs. Per tenant route, with A's
 // ids / slugs / handles / shas in the path and a body that would succeed against A:
 //   • under A's slug — bob, boss, a SUPERADMIN with no membership (§5.4), a REMOVED member and a person in
@@ -40,7 +40,7 @@ const A = () => systemCtx(ORG_A);
 const B = () => systemCtx(ORG_B);
 const NOT_FOUND = JSON.stringify({ error: "not_found" });
 const ALICE = "iso-alice"; // in A only
-const OWNER_A = "AndresL230";
+const OWNER_A = "AnyaL512";
 const INVITED = "canary-invitee@x.io";
 
 // ── the fixture ──────────────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ async function seed(): Promise<Fx> {
   };
   await run(env.DB, `INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('root', ?, 'seed')`, T);
   // `gone` WAS a member of A: removed through the real route (membership, tokens and grants go).
-  expect((await app.request("/api/o/saplinglearn/members/gone", { method: "DELETE", headers: { cookie: ownerA } }, env)).status).toBe(200);
+  expect((await app.request("/api/o/mossgrove/members/gone", { method: "DELETE", headers: { cookie: ownerA } }, env)).status).toBe(200);
 
   // ── org A: one of everything, every text field a canary ──
   await propose_doc_update(A(), doc("iso-doc", CANARY), ALICE);
@@ -126,7 +126,7 @@ async function seed(): Promise<Fx> {
   await run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES (?, ?, ?, 1, ?, ?)`, hookId, ORG_A, `canary-a/${CANARY}-repo`, T, ALICE);
   const envKey = "canary-env";
   await run(env.DB, `INSERT INTO org_environments (org_id, key, position, label, branch, created_at, updated_at, updated_by) VALUES (?, ?, 0, ?, 'main', ?, ?, ?)`, ORG_A, envKey, `${CANARY} env`, T, T, ALICE);
-  const invited = await app.request("/api/o/saplinglearn/invites", { method: "POST", headers: { cookie: ownerA, "content-type": "application/json" }, body: JSON.stringify({ email: INVITED, name: `${CANARY} Invitee` }) }, env);
+  const invited = await app.request("/api/o/mossgrove/invites", { method: "POST", headers: { cookie: ownerA, "content-type": "application/json" }, body: JSON.stringify({ email: INVITED, name: `${CANARY} Invitee` }) }, env);
   expect(invited.status).toBe(201);
   const inviteId = (await first<{ id: number }>(env.DB, `SELECT id FROM org_invites WHERE org_id = ? AND email = ?`, ORG_A, INVITED))!.id;
   await mintTokenFor(ALICE, ORG_A);
@@ -246,7 +246,7 @@ function paramValue(suffix: string, name: string, fx: Fx): string {
     case "part": return "web";
     case "provider": return "vercel"; // never `test` against a configured credential: B has none, and A's is never B's
     case "name": return under("/repos") ? "sapling" : "auth"; // a repository's name (A's), else a tag: every org has the starter of that name, each its own row
-    case "owner": return "SaplingLearn"; // A's repository owner
+    case "owner": return "Mossgrove"; // A's repository owner
     default: throw new Error(`no fixture value for :${name} in ${suffix}`);
   }
 }
@@ -369,7 +369,7 @@ const TENANT: Record<string, Row> = {
   // src/github-app/routes.ts — the GitHub App's connection. `GET /github/install` only ever redirects (to GitHub for an
   // admin of the org in the path, back to its own Repositories tab otherwise); B has no installation, so the rest answer
   // B's own "not connected" and never reach for the network.
-  "GET /github": {}, "GET /github/install": {}, "GET /github/repositories": {}, "POST /github/repositories": J({ repo_full_name: "SaplingLearn/sapling" }),
+  "GET /github": {}, "GET /github/install": {}, "GET /github/repositories": {}, "POST /github/repositories": J({ repo_full_name: "Mossgrove/mossgrove" }),
   "POST /github/test": J({}), "POST /github/disconnect": J({}),
   "GET /environments": {}, "PUT /environments": J({ order: [] }), "PUT /environments/:key": J({ label: "hijacked", branch: "main" }), "DELETE /environments/:key": {},
   // src/hosting/routes.ts — Org settings › Hosting (A's environment key in the path; B has no such environment)
@@ -386,7 +386,7 @@ const TENANT: Record<string, Row> = {
   "POST /billing/upgrade": { body: { plan: "team" }, allow: [503] },
   // src/orgs/routes.ts — deleting the organization in the PATH (src/deletion/org.ts): its owner only. The body
   // names A's slug, so B's own owner is refused (400 confirm_mismatch) and B's member gets the 403; A is never touched.
-  "GET /deletion": {}, "POST /delete": J({ confirm: "saplinglearn" }),
+  "GET /deletion": {}, "POST /delete": J({ confirm: "mossgrove" }),
   // src/orgs/routes.ts — archiving the organization in the PATH (src/orgs/archive.ts): its owner only, and it acts
   // on that org alone. B's member gets the 403; A stays live whatever B's owner presses. Restore is run FIRST in
   // the suite's order, so B is left as it was found.
@@ -423,7 +423,7 @@ const TENANT: Record<string, Row> = {
   "GET /projects/:project/candidates": { query: "?q=CANARY" },
   // src/repo/settings-routes.ts — the PATH's org's default for one of ITS repositories (0071_repo_settings): A's repo
   // is not B's, so B's admin gets 404 and B's member the 403; nothing is written for A.
-  "PUT /repo/settings": J({ repo: "SaplingLearn/sapling", overview_group: "app" }),
+  "PUT /repo/settings": J({ repo: "Mossgrove/mossgrove", overview_group: "app" }),
   // src/repo/scan-routes.ts — Scan again and the suggestions of one of the PATH org's repositories (0072_repo_scans): A's
   // repository is not B's, so B's admin gets 404 and B's member the 403; nothing of A's is read or written.
   "POST /repos/:owner/:name/scan": J({}), "POST /repos/:owner/:name/suggestions/undo": J({ undo: "x" }),
@@ -503,6 +503,8 @@ const PLATFORM: Record<string, string> = {
   // Billing (0045_billing, src/billing/routes.ts) — person-level: a purchase is made before the buyer has any org.
   "GET /billing/start": "public: reads the session itself — signed out, a sign-in page; signed in, a Stripe Checkout Session bound to the CALLER (their handle on the row, their own verified e-mail), rate-limited per person; touches no org",
   "GET /api/billing/config": "public: which plans can be bought (config only) and, signed in, the caller's OWN paid orgs (owner memberships)",
+  // What this deployment is (src/instance.ts): booleans and public values from its own vars, the same for everyone.
+  "GET /api/instance": "public: this deployment's own config (which sign-in providers, self-hosted, billing on, its origin, source, operator and addresses); reads no table and no person, never a secret (test/selfhost.signin.test.ts)",
   "GET /api/billing/status": "session: a checkout the CALLER started — anyone else's session id is the same 404 as an unknown one (test/billing.flow.test.ts)",
   "POST /api/billing/checkout": "session, cookie only: the payment page's call (embedded checkout) — a Checkout Session bound to the CALLER, whose client secret is answered to the caller alone; a `session_id` is honoured only when it is the caller's own row for the same purchase (anyone else's is ignored and they get a session of their own); touches no org (test/billing.embedded.test.ts)",
 };
@@ -566,8 +568,8 @@ describe("every tenant route, called from outside org A with A's ids", () => {
 
     // Under A's slug: not a member — one 404 for everyone, whatever the route, role or reason.
     for (const who of OUTSIDERS) {
-      const r = await send(method, `/api/o/saplinglearn${path}`, fx.cookies[who], body);
-      expect([r.status, r.text], `${who} ${method} /api/o/saplinglearn${path}`).toEqual([404, NOT_FOUND]);
+      const r = await send(method, `/api/o/mossgrove${path}`, fx.cookies[who], body);
+      expect([r.status, r.text], `${who} ${method} /api/o/mossgrove${path}`).toEqual([404, NOT_FOUND]);
     }
     // Under B's slug: members reach the route, which must find nothing of A's.
     for (const who of ["bob", "boss"] as const) {
@@ -602,7 +604,7 @@ describe("controls", () => {
     const seen: string[] = [];
     for (const key of TENANT_ROUTES.filter((k) => k.startsWith("GET "))) {
       const [method, suffix] = key.split(" ");
-      const r = await send(method, `/api/o/saplinglearn${fill(suffix, fx)}${TENANT[key].query ?? ""}`, fx.ownerA);
+      const r = await send(method, `/api/o/mossgrove${fill(suffix, fx)}${TENANT[key].query ?? ""}`, fx.ownerA);
       if (r.raw.includes(CANARY)) seen.push(suffix);
     }
     expect(seen).toEqual(expect.arrayContaining([
@@ -616,7 +618,7 @@ describe("controls", () => {
   it("the digest notices a write to org A", async () => {
     const fx = await seed();
     const before = await digestA();
-    expect((await send("POST", `/api/o/saplinglearn/tickets/${fx.ticketId}/comment`, fx.ownerA, { body: "a real comment" })).status).toBe(200);
+    expect((await send("POST", `/api/o/mossgrove/tickets/${fx.ticketId}/comment`, fx.ownerA, { body: "a real comment" })).status).toBe(200);
     const after = await digestA();
     expect(Object.keys(after).filter((t) => after[t] !== before[t])).toEqual(expect.arrayContaining(["ticket_comments", "tickets"]));
   });
@@ -679,8 +681,8 @@ describe("/api/o/:slug/mcp-tokens are the caller's own tokens for that org", () 
     const fx = await seed();
     const before = await digestA();
     // Outside A: the gate's 404. Under B: his own (empty) list, and alice's id is not found.
-    expect(await send("GET", "/api/o/saplinglearn/mcp-tokens", fx.cookies.bob)).toMatchObject({ status: 404, text: NOT_FOUND });
-    expect(await send("POST", `/api/o/saplinglearn/mcp-tokens/${fx.tokenId}/revoke`, fx.cookies.bob, {})).toMatchObject({ status: 404, text: NOT_FOUND });
+    expect(await send("GET", "/api/o/mossgrove/mcp-tokens", fx.cookies.bob)).toMatchObject({ status: 404, text: NOT_FOUND });
+    expect(await send("POST", `/api/o/mossgrove/mcp-tokens/${fx.tokenId}/revoke`, fx.cookies.bob, {})).toMatchObject({ status: 404, text: NOT_FOUND });
     expect(await list("acme", fx.cookies.bob)).toEqual([]);
     expect(await send("POST", `/api/o/acme/mcp-tokens/${fx.tokenId}/revoke`, fx.cookies.bob, {})).toMatchObject({ status: 404, text: NOT_FOUND });
     expect((await send("POST", `/auth/mcp-tokens/${fx.tokenId}/revoke`, fx.cookies.bob, {})).status).toBe(404); // the old path is gone
@@ -688,10 +690,10 @@ describe("/api/o/:slug/mcp-tokens are the caller's own tokens for that org", () 
 
     // Even as a member of A — an admin of it — another member's tokens are not his to see or revoke.
     await ensureMember("bob", "admin", ORG_A);
-    expect(await list("saplinglearn", fx.cookies.bob)).toEqual([]);
-    expect((await send("POST", `/api/o/saplinglearn/mcp-tokens/${fx.tokenId}/revoke`, fx.cookies.bob, {})).status).toBe(404);
+    expect(await list("mossgrove", fx.cookies.bob)).toEqual([]);
+    expect((await send("POST", `/api/o/mossgrove/mcp-tokens/${fx.tokenId}/revoke`, fx.cookies.bob, {})).status).toBe(404);
     expect(await live(fx.tokenId)).toBe(true);
-    expect((await list("saplinglearn", fx.alice)).map((t) => t.id)).toEqual([fx.tokenId]);
+    expect((await list("mossgrove", fx.alice)).map((t) => t.id)).toEqual([fx.tokenId]);
   });
 
   it("a token id from org A is not found under org B, for its own holder", async () => {
@@ -707,8 +709,8 @@ describe("/api/o/:slug/mcp-tokens are the caller's own tokens for that org", () 
     const minted = await send("POST", "/api/o/acme/mcp-tokens", fx.alice, {});
     expect(minted.status).toBe(200);
     const [inB] = await list("acme", fx.alice);
-    expect((await list("saplinglearn", fx.alice)).map((t) => t.id)).toEqual([fx.tokenId]);
-    expect((await send("POST", `/api/o/saplinglearn/mcp-tokens/${inB.id}/revoke`, fx.alice, {})).status).toBe(404);
+    expect((await list("mossgrove", fx.alice)).map((t) => t.id)).toEqual([fx.tokenId]);
+    expect((await send("POST", `/api/o/mossgrove/mcp-tokens/${inB.id}/revoke`, fx.alice, {})).status).toBe(404);
     expect((await send("POST", `/api/o/acme/mcp-tokens/${inB.id}/revoke`, fx.alice, {})).status).toBe(200);
     expect([await live(inB.id), await live(fx.tokenId)]).toEqual([false, true]);
   });
@@ -728,7 +730,7 @@ describe("the person-level routes show a stranger nothing of org A", () => {
       // The superadmin surface is closed to both…
       for (const key of Object.keys(PLATFORM).filter((k) => k.includes("/api/platform/"))) {
         const [method, pattern] = key.split(" ");
-        const path = pattern.replace(":slug", "saplinglearn").replace(":handle", ALICE);
+        const path = pattern.replace(":slug", "mossgrove").replace(":handle", ALICE);
         const r = await send(method, path, fx.cookies[who], method === "GET" || method === "DELETE" ? undefined : {});
         expect([403, 404], `${who} ${key} → ${r.status}`).toContain(r.status);
         expectClean(`${who} ${key}`, r);
@@ -761,7 +763,7 @@ describe("billing is nobody's way into an org (0045_billing)", () => {
     const before = await digestA();
     const { billingEnv, postWebhook, signature, event } = await import("./helpers/billing");
     // An event that names A's org id, A's owner and a made-up subscription — forged, so unsigned or wrongly signed.
-    const forged = JSON.stringify(event("checkout.session.completed", { id: "cs_forged", status: "complete", payment_status: "paid", mode: "subscription", subscription: "sub_forged", client_reference_id: OWNER_A, metadata: { trov_ref: "x", trov_org: "saplinglearn" } }));
+    const forged = JSON.stringify(event("checkout.session.completed", { id: "cs_forged", status: "complete", payment_status: "paid", mode: "subscription", subscription: "sub_forged", client_reference_id: OWNER_A, metadata: { trov_ref: "x", trov_org: "mossgrove" } }));
     const answers = new Set<string>();
     const attempts: Record<string, string>[] = [{}, { cookie: fx.alice }, { cookie: fx.ownerA }, { cookie: fx.cookies.root }, { cookie: fx.alice, "stripe-signature": await signature(forged, "whsec_not_the_secret") }];
     for (const headers of attempts) {
@@ -781,9 +783,9 @@ describe("billing is nobody's way into an org (0045_billing)", () => {
     const before = await digestA();
     const { deliver, event } = await import("./helpers/billing");
     for (const object of [
-      { id: "cs_unknown", status: "complete", payment_status: "paid", mode: "subscription", subscription: "sub_x", client_reference_id: OWNER_A, metadata: { trov_ref: "x", trov_org: "saplinglearn", trov_person: OWNER_A } },
+      { id: "cs_unknown", status: "complete", payment_status: "paid", mode: "subscription", subscription: "sub_x", client_reference_id: OWNER_A, metadata: { trov_ref: "x", trov_org: "mossgrove", trov_person: OWNER_A } },
     ]) expect((await deliver(event("checkout.session.completed", object))).json).toEqual({ ok: true, outcome: "unknown_checkout" });
-    expect((await deliver(event("customer.subscription.deleted", { id: "sub_x", customer: "cus_x", status: "canceled", metadata: { trov_org: "saplinglearn" } }))).json).toEqual({ ok: true, outcome: "unknown_subscription" });
+    expect((await deliver(event("customer.subscription.deleted", { id: "sub_x", customer: "cus_x", status: "canceled", metadata: { trov_org: "mossgrove" } }))).json).toEqual({ ok: true, outcome: "unknown_subscription" });
     expect(await digestA()).toEqual(before);
   });
 
@@ -810,7 +812,7 @@ describe("billing is nobody's way into an org (0045_billing)", () => {
       expect([st.status, st.text], who).toEqual([404, NOT_FOUND]);
     }
     // A's owner is the one person it is offered to; signed out, nobody's orgs are listed.
-    expect((JSON.parse((await ask("/api/billing/config", fx.ownerA)).text) as { manage: { slug: string }[] }).manage.map((m) => m.slug)).toEqual(["saplinglearn"]);
+    expect((JSON.parse((await ask("/api/billing/config", fx.ownerA)).text) as { manage: { slug: string }[] }).manage.map((m) => m.slug)).toEqual(["mossgrove"]);
     expect((JSON.parse((await ask("/api/billing/config", "")).text) as { manage: unknown[]; signed_in: boolean })).toMatchObject({ manage: [], signed_in: false });
     expect((await ask("/api/billing/status?session_id=cs_test_alice", "")).status).toBe(401);
   });

@@ -1,7 +1,8 @@
-// The Guide screenshots' DEMO dataset (scripts/capture-guide.mjs): the dev seed's content with every
-// person, the organization and the product it describes swapped for made-up ones, so a published
-// figure shows no real person's name, handle or address and no real company. Capture-only: the tests
-// and `npm run seed` keep using fixtures/dev/*.json and scripts/seed/reset.mjs unchanged.
+// The Guide screenshots' DEMO dataset (scripts/capture-guide.mjs): the dev seed's content with the
+// Guide's own cast (Maya Chen and team) in place of the dev seed's, and every date moved so the
+// newest activity is yesterday. Both casts are made up (the dev seed's team is fictional too, see
+// scripts/seed/reset.mjs); this one only keeps the published figures matching their captions.
+// Capture-only: the tests and `pnpm run seed` keep using fixtures/dev/*.json and scripts/seed/reset.mjs.
 //
 //   node scripts/seed-dev.mjs --guide-demo     (then DEV_LOGIN=maya-chen in .dev.vars)
 //
@@ -19,39 +20,34 @@ export const DEMO_ORG = { id: "org_saplinglearn", name: "Mossgrove", slug: "moss
 export const DEMO_LOGIN = "maya-chen";
 const MAIL = "mossgrove.example"; // RFC 2606: a domain that can never be anyone's
 
-/** The made-up team. `from` / `first` name the dev seed's person and first name each one stands in for. */
+/** The Guide's team. `from` / `first` name the dev seed's person and first name each one stands in for. */
 export const DEMO_PEOPLE = [
-  { from: "AndresL230", first: "Andres", handle: "maya-chen", name: "Maya Chen", color: "moss", github: true, mail: "maya",
+  { from: "AnyaL512", first: "Anya", handle: "maya-chen", name: "Maya Chen", color: "moss", github: true, mail: "maya",
     role: "Founding engineer", responsibilities: "The platform: the API, database migrations, agent tooling and auth. Deploys and production incidents." },
-  { from: "Jose-Gael-Cruz-Lopez", first: "Jose", handle: "jweber", name: "Jonas Weber", color: "sky", github: true,
+  { from: "Joel-Amaro-Ruiz-Lara", first: "Joel", handle: "jweber", name: "Jonas Weber", color: "sky", github: true,
     role: "Backend engineer", responsibilities: "The Mossgrove API: the tutor, quizzes and the retrieval pipeline. LLM cost and backend errors." },
-  { from: "lpcooper-arch", first: "Luke", handle: "priyar", name: "Priya Raman", color: "fern", github: true,
+  { from: "lmhart-dev", first: "Leah", handle: "priyar", name: "Priya Raman", color: "fern", github: true,
     role: "Frontend engineer", responsibilities: "The Mossgrove web app: study screens, flashcards, onboarding, accessibility and bundle size." },
-  { from: "Darkest-Teddy", first: "Jack", handle: "tortega", name: "Tomás Ortega", color: "plum", github: true,
+  { from: "Dusky-Otter", first: "Jasper", handle: "tortega", name: "Tomás Ortega", color: "plum", github: true,
     role: "Infrastructure engineer", responsibilities: "CI, the Workers builds, environments and health checks, the metrics endpoint." },
-  { from: "meilin", first: "Meilin", handle: "amina-y", name: "Amina Yusuf", color: "rose", mail: "amina",
+  { from: "melina", first: "Melina", handle: "amina-y", name: "Amina Yusuf", color: "rose", mail: "amina",
     role: "Product manager", responsibilities: "The roadmap and sprint planning, user research, triage of incoming requests." },
-  { from: "sanaok", first: "Sana", handle: "kofi-m", name: "Kofi Mensah", color: "ochre", mail: "kofi",
+  { from: "sanneo", first: "Sanne", handle: "kofi-m", name: "Kofi Mensah", color: "ochre", mail: "kofi",
     role: "Community lead", responsibilities: "Student and teacher support, community content, bug reports from users." },
 ];
 
 const word = (w) => new RegExp(`\\b${w}\\b`, "g");
 /** Applied in order to every string in the fixtures: longest and most specific first. */
 export const DEMO_REWRITES = [
-  [/SaplingLearn\/sapling/g, "mossgrove/mossgrove"],
-  [/saplinglearn\.(com|org)/gi, MAIL],
-  [/SaplingLearn/g, DEMO_ORG.name],
-  [/saplinglearn/gi, DEMO_ORG.slug],
-  [/SAPLING/g, "MOSSGROVE"],
-  [/Sapling/g, "Mossgrove"],
-  [/sapling/g, "mossgrove"],
+  [/Mossgrove\/mossgrove/g, "mossgrove/mossgrove"],
+  [/mossgrove\.example\.(com|org)/gi, MAIL],
   [/CANOPY/g, "TROV"],
   [/Canopy/g, "Trov"],
   [/canopy/g, "trov"],
   ...DEMO_PEOPLE.map((p) => [word(p.from), p.handle]),
   ...DEMO_PEOPLE.map((p) => [word(p.first), p.name.split(" ")[0]]),
-  [word("Zhao"), "Yusuf"],
-  [word("Okafor"), "Mensah"],
+  [word("Zorn"), "Yusuf"],
+  [word("Oberg"), "Mensah"],
 ];
 
 export const demoText = (s) => DEMO_REWRITES.reduce((t, [re, to]) => t.replace(re, to), s);

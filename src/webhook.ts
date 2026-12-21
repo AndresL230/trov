@@ -265,14 +265,14 @@ export { progressFromIssueEvent } from "./tools/progress";
 // store a capture-time summary. `summarizer` is already resolved by the
 // caller (an explicit `opts.summarizer` — null included — else the env's Claude one, else null);
 // storePrSummary itself never throws, so a summary failure never fails capture.
-async function summarizePrSeam(ctx: TenantContext, summarizer: Summarizer<PrSummary> | null, event: CapturedEvent): Promise<void> {
+async function summarizePrSeam(ctx: TenantContext, summarizer: Summarizer<PrSummary> | null, event: CapturedEvent, repo: string): Promise<void> {
   const parsed = JSON.parse(event.raw) as { pr: { number: number; title: string; body: string | null } };
   await storePrSummary(ctx, summarizer, {
     semantic_key: event.semantic_key,
     pr_number: parsed.pr.number,
     title: parsed.pr.title,
     body: parsed.pr.body ?? "",
-  });
+  }, repo);
 }
 
 // Task 4: mirror summarizePrSeam for issues, but ONLY on the "assigned" action —
@@ -281,14 +281,14 @@ async function summarizePrSeam(ctx: TenantContext, summarizer: Summarizer<PrSumm
 // alone (every issue action is captured as event_type:"issue"), so it's read
 // back off the event's own raw JSON.
 const issueNeedsSummary = (event: CapturedEvent): boolean => (JSON.parse(event.raw) as { action?: string }).action === "assigned";
-async function summarizeIssueSeam(ctx: TenantContext, summarizer: Summarizer<IssueSummary> | null, event: CapturedEvent): Promise<void> {
+async function summarizeIssueSeam(ctx: TenantContext, summarizer: Summarizer<IssueSummary> | null, event: CapturedEvent, repo: string): Promise<void> {
   const parsed = JSON.parse(event.raw) as { action: string; issue: { number: number; title: string; body: string | null } };
   if (parsed.action !== "assigned") return;
   await storeIssueSummary(ctx, summarizer, {
     issue_number: parsed.issue.number,
     title: parsed.issue.title,
     body: parsed.issue.body ?? "",
-  });
+  }, repo);
 }
 
 // Task 5: apply this newly-captured issue event's implication(s) to the
@@ -393,7 +393,8 @@ export async function captureDelivery(
   let unchanged = 0;
   if (forWork) {
     for (const ev of eventsFromDelivery(eventName, payload)) {
-      const res = await ingestEvent(ctx, platform(env, "github-webhook"), ev, "github-webhook");
+      // Filed under the hook's repo (`scope.repo`, the org's spelling of the repo the payload was verified to name).
+      const res = await ingestEvent(ctx, platform(env, "github-webhook"), ev, "github-webhook", undefined, scope.repo);
       if (res.outcome !== "written") { unchanged++; continue; }
       captured++;
       if (ev.event_type === "pr_merged" || ev.event_type === "pr_closed") {
@@ -403,14 +404,14 @@ export async function captureDelivery(
         // `!== undefined`, not `??`: an EXPLICIT `summarizer: null` means "no
         // summarizer" — `??` skips null as well and fell through to the org's one.
         const summarizer = opts?.summarizer !== undefined ? opts.summarizer : (await summarizers()).pr();
-        await summarizePrSeam(ctx, summarizer, ev);
+        await summarizePrSeam(ctx, summarizer, ev, scope.repo);
         if (!summarizer && opts?.summarizer === undefined) await (await summarizers()).skipped("pr");
       } else if (ev.event_type === "issue") {
         await progressSeam(ctx, payload);
         if (!issueNeedsSummary(ev)) continue;
         if (opts?.issueSummarizer === undefined && (await summarizers()).switchedOff()) continue;
         const issueSummarizer = opts?.issueSummarizer !== undefined ? opts.issueSummarizer : (await summarizers()).issue();
-        await summarizeIssueSeam(ctx, issueSummarizer, ev);
+        await summarizeIssueSeam(ctx, issueSummarizer, ev, scope.repo);
         if (!issueSummarizer && opts?.issueSummarizer === undefined) await (await summarizers()).skipped("issue");
       }
     }
@@ -474,7 +475,7 @@ export async function captureDelivery(
         // The repository's default branch, as the delivery names it (null = unknown): what the AI router reads.
         const defaultBranch = repoDefaultBranch(payload);
         for (const ev of repoEventsFromDelivery(eventName, payload)) {
-          const res = await ingestRepoEvent(ctx, ev);
+          const res = await ingestRepoEvent(ctx, ev, scope.repo);
           if (res.outcome !== "written") { repo.unchanged++; continue; }
           repo.captured++;
           await routeAi(ctx, { type: "repo_activity", repo: scope.repo, ev, defaultBranch });

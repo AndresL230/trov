@@ -20,11 +20,11 @@ import { askRefFixtures, askStateFixture, askThreadsFixture } from "@shared/ai-f
 import answerSse from "../docs/superpowers/specs/ask-transcripts/answer.sse?raw";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 
 function answered(): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.ask.vw = 1440;
   s.ask.state = { status: "ok", data: askStateFixture("pro", NOW) };

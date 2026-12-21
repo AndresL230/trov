@@ -25,7 +25,7 @@ describe("0029_oauth schema", () => {
 
 describe("oauthOrigin", () => {
   it("forces https for public hosts and keeps http for local dev", () => {
-    expect(oauthOrigin("http://canopy.saplinglearn.com/mcp")).toBe("https://canopy.saplinglearn.com");
+    expect(oauthOrigin("http://canopy.example.com/mcp")).toBe("https://canopy.example.com");
     expect(oauthOrigin("http://localhost:8787/mcp")).toBe("http://localhost:8787");
     expect(oauthOrigin("http://127.0.0.1:8787/x")).toBe("http://127.0.0.1:8787");
   });

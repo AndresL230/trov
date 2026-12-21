@@ -5,7 +5,7 @@
 // still paints it in the visitor's stored theme. The site's own look: the legal pages' banner header
 // (`.site-legal-band`, trov.css) and the shared footer.
 import { trovMark } from "@shared/mark";
-import { siteFooter, siteMark, skipLink } from "./site-chrome";
+import { pricingNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 
 export const NOT_FOUND_TITLE = "Page not found";
 export const NOT_FOUND_LEDE = "There is no page at this address. The link may be mistyped, or the page may have moved.";
@@ -22,7 +22,7 @@ export function notFoundView(): string {
           <span style="font-size:16.5px;font-weight:650;letter-spacing:-0.01em">Trov</span>
         </a>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
-          <a href="/pricing" class="site-navlink site-hide-sm">Pricing</a>
+          ${pricingNavLink()}
           <a href="/" class="cnpy-accentbtn" style="padding:7px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
         </div>
       </div>
@@ -36,7 +36,7 @@ export function notFoundView(): string {
           <p class="site-legal-lede">${NOT_FOUND_LEDE}</p>
           <div class="site-hero-cta">
             <a href="/" class="site-btn site-btn-onb">Go to the home page</a>
-            <a href="/pricing" class="site-btn site-btn-onb-line">See pricing</a>
+            ${pricingNavLink() ? `<a href="/pricing" class="site-btn site-btn-onb-line">See pricing</a>` : ""}
           </div>
         </div>
       </div>

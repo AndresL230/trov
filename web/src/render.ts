@@ -18,7 +18,8 @@ import { roadmapTimeline, timelineShapes } from "./timeline";
 import type { SprintUrgency, SprintDomain } from "@shared/sprints";
 import { initialOnboard, onboardView, personChip, personLink, personAvatarLink, handleTag, handleLink, swatches, type OnboardState } from "./people";
 import { skipLink } from "./site-chrome";
-import { LEGAL_LINKS, NOTICES_PATH, consentHtml } from "@shared/legal-core";
+import { LEGAL_LINKS, NOTICES_PATH, SOURCE_PATH, consentHtml } from "@shared/legal-core";
+import { contactAddress, getInstanceConfig, hasSandboxes, isSelfHosted, showsLegalPages, signInProviders } from "./instance";
 import { personCardModal } from "./profile";
 import { AVATAR_TYPES } from "@shared/people";
 import type { DashboardData, MyWorkTicket } from "@shared/dashboard";
@@ -102,7 +103,7 @@ import { orgSwitcherButton, orgMenu, orgPickerView, createOrgModal, initialOrgsU
 import { billingDonePage, type BillingDoneUi } from "./billing";
 import { billingCheckoutPage, type BillingCheckoutUi } from "./billing-checkout";
 import { isOrgAdmin } from "./org-context";
-import { PLUGIN_INSTALL, browserConnectCommand, connectSteps, copyBox, mcpCode, mcpEndpoint, mcpStrong, otherClientsLink, CONNECTION_NOTE } from "./mcp-connect";
+import { PLUGIN_INSTALL, browserConnectCommand, connectSteps, connectsByHand, copyBox, mcpCode, mcpEndpoint, mcpStrong, otherClientsLink, CONNECTION_NOTE } from "./mcp-connect";
 import { welcomeView, welcomeOverlays, initialWelcomeUi, type WelcomeProps, type WelcomeUi } from "./welcome";
 import { initialSyncUi, syncOverlay, syncRepoLabel, syncSlot, type SyncProps, type SyncUi } from "./sync";
 import { previewBanner, previewState, type PreviewMode } from "./preview";
@@ -185,7 +186,7 @@ export interface AppState {
   /** `nonmember` = a GitHub sign-in that was refused; `unverified` = a Google account whose address Google has not verified;
    *  `unreachable` = the boot's `/auth/me` did not answer (offline, a 5xx: nothing is known about the session, so it is
    *  not "signed out"); `failed` = opening the app threw (main.ts `showBootFailed`). */
-  authStep: "login" | "verifying" | "nonmember" | "unverified" | "onboard" | "unreachable" | "failed";
+  authStep: "login" | "verifying" | "nonmember" | "unverified" | "signupDenied" | "onboard" | "unreachable" | "failed";
   /** The landing page's sign-in dialog (authStep "login" only). */
   signInOpen: boolean;
   /** Which button opened it (landing.ts `SignInMode`): the dialog's title and foot follow. */
@@ -987,7 +988,9 @@ function notice(text: string): string {
 
 // ── auth states ──────────────────────────────────────────────────────────────
 function authView(s: AppState): string {
-  // Signed out → the landing page; its Sign in opens the provider dialog.
+  // Signed out → the landing page; its Sign in opens the provider dialog. On someone's own instance
+  // (instance.ts) there is no trov.dev landing: the sign-in card, with the providers it has.
+  if (s.authStep === "login" && isSelfHosted()) return authWrap(selfHostedSignInCard());
   if (s.authStep === "login") return landingView({ dark: resolved(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, menuOpen: s.siteMenu });
   // Onboarding is a form: `data-morph` patches it in place per keystroke (morph.ts `paint`) instead of
   // rebuilding the card and the backdrop behind it. The other auth cards have nothing to type in.
@@ -996,15 +999,69 @@ function authView(s: AppState): string {
   return `<div role="main" class="cnpy-authwrap"${s.authStep === "onboard" ? ' data-morph="onboard"' : ""} style="min-height:calc(100 * var(--vh));display:flex;align-items:center;justify-content:center;padding:32px">
     ${s.authStep === "nonmember" ? nonmemberCard() : ""}
     ${s.authStep === "unverified" ? unverifiedCard(s.deniedEmail) : ""}
+    ${s.authStep === "signupDenied" ? signupDeniedCard() : ""}
     ${s.authStep === "verifying" ? verifyingCard() : ""}
     ${s.authStep === "unreachable" || s.authStep === "failed" ? bootFailedCard(s.authStep) : ""}
     ${s.authStep === "onboard" ? onboardView(s.onboard, firstRunBackdrop()) : ""}
   </div>`;
 }
 
+/** The page's main landmark around one auth card. */
+const authWrap = (card: string): string =>
+  `<div role="main" class="cnpy-authwrap" style="min-height:calc(100 * var(--vh));display:flex;align-items:center;justify-content:center;padding:32px">${card}</div>`;
+
+const AUTH_GH = `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.21 11.16.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.05-3.34.72-4.04-1.61-4.04-1.61-.55-1.38-1.34-1.75-1.34-1.75-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.83 2.81 1.3 3.49.99.11-.77.42-1.3.76-1.6-2.67-.3-5.47-1.32-5.47-5.87 0-1.3.47-2.36 1.23-3.19-.12-.3-.53-1.51.12-3.15 0 0 1.01-.32 3.3 1.22a11.5 11.5 0 0 1 6 0c2.29-1.54 3.3-1.22 3.3-1.22.65 1.64.24 2.85.12 3.15.77.83 1.23 1.89 1.23 3.19 0 4.56-2.81 5.57-5.49 5.86.43.37.81 1.1.81 2.22 0 1.6-.01 2.89-.01 3.29 0 .32.22.7.83.58A12.01 12.01 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z"></path></svg>`;
+const AUTH_GOOGLE = `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.5-1.5-.5-3.1 0-4.6V6.6H1.2c-1.6 3.3-1.6 7.3 0 10.6l4.1-2.9z"/><path fill="#EA4335" d="M12 4.7c1.7 0 3.3.6 4.5 1.7l3.4-3.4C17.9 1.1 15.1 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4.1 3.1c.9-2.9 3.6-5 6.7-5z"/></svg>`;
+
+/** Signed out on someone's own instance: its name, and a button per sign-in provider it has. No plans, no trov.dev
+ *  terms (this instance's operator is not TrovLabs), and the source link AGPL-3.0 asks for. */
+export function selfHostedSignInCard(): string {
+  const cfg = getInstanceConfig();
+  const providers = signInProviders();
+  const btn = (p: "github" | "google", first: boolean): string => p === "github"
+    ? `<button data-act="signIn" data-signin-provider="github" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:13.5px;font-weight:600">${AUTH_GH}Continue with GitHub</button>`
+    : `<button data-act="signInGoogle" data-signin-provider="google" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:9px;font-size:13.5px;font-weight:600">${AUTH_GOOGLE}Continue with Google</button>`;
+  const restricted = cfg.signup === "restricted"
+    ? `<p data-signup-restricted style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">New accounts need the operator's approval or an invitation.</p>` : "";
+  const by = cfg.legalEntity ? `Run by ${esc(cfg.legalEntity)} · ` : "";
+  return `<div style="width:380px;max-width:100%" data-selfhost-signin>
+    <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
+      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div>
+        <h1 style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">Sign in</h1>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Shared memory for your team and its coding agents. Your first sign-in creates your account.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%">${providers.map((p, i) => btn(p, i === 0)).join("")}</div>
+      ${restricted}
+      <p style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-40)">${by}<a href="${SOURCE_PATH}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">Source code (AGPL-3.0)</a></p>
+    </div>
+  </div>`;
+}
+
+/** A new person this instance does not let in (TROV_SIGNUP_ALLOW; the Worker sends `/?denied=signup`). */
+function signupDeniedCard(): string {
+  const contact = contactAddress();
+  return `<div style="width:400px;max-width:100%" data-signup-denied>
+    <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
+      ${DENIED_SEAL}
+      <div>
+        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">This instance isn't open to new accounts.</div>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. Ask them for an invitation${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
+      </div>
+      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
+    </div>
+  </div>`;
+}
+
 const DENIED_SEAL = `<div class="cnpy-seal" style="width:52px;height:52px;border-radius:50%;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55)">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
       </div>`;
+
+/** Where people write: trov.dev's address, or the instance's (instance.ts `contactEmail`). */
+const contactLink = (): string => {
+  const to = getInstanceConfig().contactEmail;
+  return `<a href="mailto:${attr(to)}" style="color:var(--fg-70)">${esc(to)}</a>`;
+};
 
 /** A GitHub sign-in that was refused. Any GitHub account can sign in, so this is the one case left:
  *  the login belongs to a Trov account, but under a different GitHub account id (the login was
@@ -1015,7 +1072,7 @@ function nonmemberCard(): string {
       ${DENIED_SEAL}
       <div>
         <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">That GitHub account couldn't sign in.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to <a href="mailto:hello@trov.dev" style="color:var(--fg-70)">hello@trov.dev</a>.</div>
+        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to ${contactLink()}.</div>
       </div>
       <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
     </div>
@@ -1037,10 +1094,10 @@ function unverifiedCard(email: string | null): string {
         <div style="text-align:left;line-height:1.25;min-width:0"><div style="font-size:12.5px;font-weight:500">Signed in with Google as</div><div style="font-size:11.5px;color:var(--fg-55);font-family:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email ?? "unknown")}</div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;width:100%">
-        <button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Sign in with GitHub</button>
+        ${signInProviders().includes("github") ? `<button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Sign in with GitHub</button>` : ""}
         <button data-act="signInGoogleSwitch" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Try a different Google account</button>
       </div>
-      <p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>
+      ${!showsLegalPages() ? "" : `<p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>`}
     </div>
   </div>`;
 }
@@ -1050,7 +1107,7 @@ function unverifiedCard(email: string | null): string {
 export function bootFailedCard(step: "unreachable" | "failed"): string {
   const [title, body] = step === "unreachable"
     ? ["Trov couldn't be reached.", "Nothing answered just now, so Trov can't tell whether you're signed in. Check your connection and try again."]
-    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, write to <a href="mailto:hello@trov.dev" style="color:var(--fg-70)">hello@trov.dev</a>.`];
+    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, write to ${contactLink()}.`];
   return `<div style="width:400px;max-width:100%" role="alert" data-boot-failed="${step}">
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
@@ -1315,7 +1372,7 @@ function header(s: AppState): string {
       ${ask ? ask.crumb : art ? art.crumb : crumb}
     </div>
     <div class="cnpy-hdr-r" style="display:flex;align-items:center;gap:8px;flex:none">
-      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
+      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" && hasSandboxes() ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
     </div>
   </header>`;
 }
@@ -2326,6 +2383,9 @@ function guideView(s: AppState): string {
     toc[toc.length - 1]?.subs.push({ id, label: title });
     return `<h3 id="${id}" class="cnpy-guide-anchor" style="${gH3}">${title}</h3>`;
   };
+  // Someone's own instance (instance.ts): no plugin (it names trov.dev) and no Free plan.
+  const byHand = connectsByHand();
+  const self = isSelfHosted();
   const gPre = (body: string) => `<pre style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0 0"><code style="font-family:var(--code);font-size:12.5px;line-height:1.6;color:var(--fg-70)">${body}</code></pre>`;
   const body = `<div style="flex:1;min-width:0;max-width:860px">
 
@@ -2434,22 +2494,23 @@ function guideView(s: AppState): string {
     <ul style="${gList}">
       <li>${gStrong("One account, either sign-in.")} Signing in with GitHub or with Google creates your account the first time. ${gStrong("Settings › Account")} links the other one, and then either signs you in.</li>
       <li>${gStrong("Handle and color.")} You picked them when you signed up; both can be changed in ${gStrong("Settings › Profile")}. The handle is how work is attributed to you everywhere.</li>
-      <li>${gStrong("Organizations.")} Everything in Trov belongs to one. You join by accepting an invitation, or create a Free one of your own (one at a time). The switcher at the top of the sidebar shows the one you're in and takes you to the others; each has its own docs, tickets, roadmap and feed.</li>
+      <li>${gStrong("Organizations.")} Everything in Trov belongs to one. You join by accepting an invitation, or create ${self ? "one of your own" : "a Free one of your own (one at a time)"}. The switcher at the top of the sidebar shows the one you're in and takes you to the others; each has its own docs, tickets, roadmap and feed.</li>
       <li>${gStrong("A repository needs GitHub.")} Connecting one is approved on GitHub, so an owner or admin who signed up with Google links a GitHub account first (the guided setup offers it).</li>
     </ul>
 
     ${sec("Reference", "Connecting a coding agent", "Connect an agent")}
     <p style="${gP}">Your agent talks to Trov over the ${gStrong("Model Context Protocol")} (MCP). You connect it by signing in to Trov in your browser, once. It acts as you: it sees what you see, and what it writes is recorded as yours.</p>
 
-    ${sub("Claude Code: install the plugin")}
-    <p style="${gP}">The plugin wires up the MCP server and installs every skill below. Three steps, the same ones ${gStrong("Settings › MCP access")} shows:</p>
+    ${byHand ? sub("Claude Code: add the server") : sub("Claude Code: install the plugin")}
+    <p style="${gP}">${byHand ? "The Trov plugin connects to trov.dev, so on this instance you add the server by hand. Three steps, the same ones" : "The plugin wires up the MCP server and installs every skill below. Three steps, the same ones"} ${gStrong("Settings › MCP access")} shows:</p>
     <ol style="${gList}">
-      <li>In Claude Code, install the plugin:
-        ${gPre(PLUGIN_INSTALL)}</li>
+      ${byHand ? `<li>In Claude Code, add the server:
+        ${gPre(esc(browserConnectCommand()))}</li>` : `<li>In Claude Code, install the plugin:
+        ${gPre(PLUGIN_INSTALL)}</li>`}
       <li>Run ${gCode("/mcp")}, pick ${gStrong("trov")} and choose ${gStrong("Authenticate")}.</li>
       <li>Your browser opens Trov: sign in if asked, then click ${gStrong("Allow")}. The connection is listed in ${gStrong("Settings › MCP access")} under ${gStrong("Connected apps")}, where ${gStrong("Revoke")} disconnects it immediately.</li>
     </ol>
-    <p style="${gP}">Not using the plugin? Open ${gStrong("Set it up without the plugin")} in ${gStrong("Settings › MCP access")} for the command that adds the server by hand. Run it, then do steps 2 and 3. Don't do both, or you'll have two Trov servers.</p>
+    ${byHand ? "" : `<p style="${gP}">Not using the plugin? Open ${gStrong("Set it up without the plugin")} in ${gStrong("Settings › MCP access")} for the command that adds the server by hand. Run it, then do steps 2 and 3. Don't do both, or you'll have two Trov servers.</p>`}
 
     ${sub("Other agents")}
     <p style="${gP}">Any MCP client that can sign in through the browser (OAuth) connects to the same address, ${gCode(esc(mcpEndpoint()))}, and shows up under ${gStrong("Connected apps")} once you approve it. Trov no longer creates access tokens in Settings; a token you already set up (for Codex or CI) keeps working.</p>
@@ -2458,13 +2519,13 @@ function guideView(s: AppState): string {
 
     ${sec("Troubleshooting", "When something doesn't work", "Troubleshooting")}
     <ul style="${gList}">
-      <li>${gStrong("You signed in and see no organization.")} Ask an admin of your team's organization to invite your GitHub login or email from ${gStrong("Org settings › Members")}; the invitation appears the next time you open Trov. Or create a Free organization yourself: one you own at a time.</li>
+      <li>${gStrong("You signed in and see no organization.")} Ask an admin of your team's organization to invite your GitHub login or email from ${gStrong("Org settings › Members")}; the invitation appears the next time you open Trov. ${self ? "Or create an organization yourself." : "Or create a Free organization yourself: one you own at a time."}</li>
       <li>${gStrong("Google sign-in says the address isn't verified.")} Trov signs you in by the address Google confirms. Verify it with Google and sign in again, or sign in with GitHub.</li>
       <li>${gStrong("Trov shows as needing authentication in Claude Code.")} Run ${gCode("/mcp")}, pick ${gStrong("trov")} and choose ${gStrong("Authenticate")}. If the browser says Trov doesn't recognise the app, choose ${gStrong("Clear authentication")} first, then Authenticate again. A connection you revoked in Settings needs the same.</li>
       <li>${gStrong("An agent set up with an older access token (Codex, CI) gets 401 Unauthorized.")} The token is missing, mistyped, or revoked. Check that ${gCode("echo $TROV_MCP_TOKEN")} prints it in the terminal you launch the agent from; if you set it in one shell's profile (say ${gCode("~/.zshrc")}) but run another (say fish), that shell never sees it. Settings no longer creates tokens, so if the agent can sign in through the browser, reconnect it that way instead.</li>
-      <li>${gStrong("The Trov server doesn't appear in /mcp.")} Restart Claude Code after installing the plugin. Run ${gCode("/plugin")} to check that ${gCode("trov")} is installed and enabled.</li>
+      ${byHand ? `<li>${gStrong("The Trov server doesn't appear in /mcp.")} Run ${gCode("claude mcp list")} to check that ${gCode("trov")} is there with this instance's address, then restart Claude Code.</li>` : `<li>${gStrong("The Trov server doesn't appear in /mcp.")} Restart Claude Code after installing the plugin. Run ${gCode("/plugin")} to check that ${gCode("trov")} is installed and enabled.</li>
       <li>${gStrong("The plugin is out of date.")} Run ${gCode("/plugin marketplace update trov")}, then restart.</li>
-      <li>${gStrong("Your agent sees every tool twice.")} It's connected both through the plugin and through a manual setup. Remove one: ${gCode("claude mcp remove trov")} drops the manual one.</li>
+      <li>${gStrong("Your agent sees every tool twice.")} It's connected both through the plugin and through a manual setup. Remove one: ${gCode("claude mcp remove trov")} drops the manual one.</li>`}
       <li>${gStrong("Your agent can't change a ticket.")} Agents can only change tickets assigned to you. Assign yourself in the web app first.</li>
       <li>${gStrong("An agent's change isn't live.")} That's by design: it's waiting in ${gStrong("Review")} for a person to promote it.</li>
       <li>${gStrong("A Repo section reads not connected.")} Nothing has been captured for it yet. The section names what it's waiting on.</li>
@@ -2587,6 +2648,8 @@ export function accountSection(s: AppState): string {
   const last = (me?.identities.length ?? 0) <= 1;
   const provRow = (p: "github" | "google", label: string) => {
     const id = me?.identities.find((i) => i.provider === p);
+    // A provider this deployment has no credentials for (instance.ts) cannot be linked: no row for it.
+    if (!id && !signInProviders().includes(p)) return "";
     const btn = id
       ? `<button data-act="unlinkProvider" data-arg="${p}" class="cnpy-ghostbtn" ${last ? `disabled title="Link another sign-in method before unlinking this one" ` : ""}style="font-size:12px;color:var(--fg-40);padding:4px 10px;border-radius:6px;border:1px solid var(--border);${last ? "opacity:.45;cursor:default" : ""}">Unlink</button>`
       : `<button data-act="linkProvider" data-arg="${p}" class="cnpy-ghostbtn" style="font-size:12px;color:var(--fg-70);padding:4px 10px;border-radius:6px;border:1px solid var(--border-strong)">Link ${label}</button>`;
@@ -2619,7 +2682,9 @@ export function helpSection(): string {
 /** The legal pages, the source of the version running (AGPL-3.0 §13: `/source`, the deployed commit) and the
  *  third-party notices — in Settings › Help and on Help › What's new. Static pages, so they open beside the app. */
 export function legalLinksRow(): string {
-  const links = [...LEGAL_LINKS, { label: "Third-party notices", path: NOTICES_PATH }]
+  // A deployment trov.dev's terms do not cover (instance.ts `legalPages`): only the source and the notices.
+  const legal = showsLegalPages() ? LEGAL_LINKS : LEGAL_LINKS.filter((l) => l.path === SOURCE_PATH);
+  const links = [...legal, { label: "Third-party notices", path: NOTICES_PATH }]
     .map((l) => `<a href="${l.path}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">${esc(l.label)}</a>`)
     .join(`<span aria-hidden="true"> · </span>`);
   return `<nav class="cnpy-legal-links" aria-label="Legal and source" data-legal-links style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.7;color:var(--fg-40)">${links}</nav>`;
@@ -2841,7 +2906,7 @@ export function mcpAccessSection(s: Pick<AppState, "grants" | "grantRevokeArm" |
   return `<section class="cnpy-tile cnpy-surface cnpy-set-mcp">
     <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:12px;row-gap:2px;margin-bottom:14px">
       <div style="${SECTION_LABEL};margin-bottom:0">MCP access</div>
-      <button data-act="mcpSetupOpen" data-mcp-setup-trigger aria-haspopup="dialog" class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--fg-55)">Set it up without the plugin &rarr;</button>
+      ${connectsByHand() ? "" : `<button data-act="mcpSetupOpen" data-mcp-setup-trigger aria-haspopup="dialog" class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--fg-55)">Set it up without the plugin &rarr;</button>`}
     </div>
     <div style="font-size:13px;line-height:1.5;color:var(--fg-55)">Sign Claude Code in with your browser; it acts as you, in one of your organizations at a time.${s.me?.handle ? ` <span data-mcp-account>Connections you approve as <strong style="font-weight:600;color:var(--fg-70)">@${esc(s.me.handle)}</strong> show up here.</span>` : ""}</div>
     <div class="cnpy-mcp-body">
@@ -2912,9 +2977,9 @@ function settingsView(s: AppState): string {
 
     ${accountSection(s)}
 
-    ${settingsPlanTile(plan)}
+    ${isSelfHosted() ? "" : settingsPlanTile(plan)}
 
-    ${settingsLimitsTile(plan)}
+    ${settingsLimitsTile(plan, { wide: isSelfHosted() })}
 
     ${settingsOrgsTile({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], status: s.myOrgs.status, current: s.orgSlug })}
 
@@ -3309,10 +3374,14 @@ function screenBody(s: AppState): string {
     case "org": return orgSettingsView(orgProps(s));
     case "projects": return projectsListView(projectsListProps(s));
     case "project": return projectHomeView(projectHomeProps(s));
-    case "sandboxes": return sandboxesView({ ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h) });
+    // An instance with no sandbox runner (instance.ts `hasSandboxes`) lists no Sandboxes anywhere; an old link says so.
+    case "sandboxes": return hasSandboxes() ? sandboxesView({ ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h) }) : SANDBOXES_OFF;
     default: return feedView(s);
   }
 }
+
+/** Monitor › Sandboxes on an instance with no sandbox runner: a plain line, nothing to set up. */
+const SANDBOXES_OFF = `<div data-sandboxes-off style="text-align:center;padding:60px;color:var(--fg-40);font-size:13px">Sandboxes aren't turned on for this instance.</div>`;
 
 /** Project the app state onto the guided setup's props (welcome.ts): Org settings' reads, and MY
  *  agent connections — the two reads Settings › MCP access makes. */
@@ -3468,7 +3537,7 @@ export function render(real: AppState): string {
     ${s.toast ? toastBlock(s.toast, Math.max(0, Date.now() - s.toastAt), s.toastMs, s.toastAction) : ""}
     ${s.view === "app" ? syncOverlay(syncPropsOf(s)) : ""}
     ${askOverlays(s)}
-    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}${s.view === "app" && (s.screen === "sandboxes" || s.screen === "org") ? sandboxesOverlays(s.sandboxes) : ""}
+    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}${s.view === "app" && hasSandboxes() && (s.screen === "sandboxes" || s.screen === "org") ? sandboxesOverlays(s.sandboxes) : ""}
     ${s.view === "app" && isArtScreen(s.screen) ? artifactsDialogs(artProps(s, s.screen)) : ""}
     ${s.view === "app" && s.screen === "handoff" && s.handoffPromptOpen && s.handoffDetail.data ? handoffPromptModal(s.handoffDetail.data) : ""}
     ${s.view === "app" && s.personCard ? personCardFor(s, s.personCard) : ""}

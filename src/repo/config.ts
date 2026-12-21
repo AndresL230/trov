@@ -14,7 +14,7 @@ export interface RepoEnvConfig {
 // What hosts an environment (a Cloudflare Worker, a Railway service, a Vercel project, …) is not here:
 // those are its PARTS (`org_environment_parts`, src/hosting/parts.ts), read by the hosting providers.
 
-// ── the org's own configuration (canopy-multitenancy.md §9, D16) ─────────────
+// ── the org's own configuration (docs/history/canopy-multitenancy.md §9, D16) ─────────────
 // What `GITHUB_REPO` and `REPO_ENVIRONMENTS` were, read from the org's rows (0042_organizations seeded SaplingLearn's
 // from those two vars). Every background job reads its repo and environments through these; nothing in
 // the cron, the webhook or the backfill reads the vars any more.
@@ -45,6 +45,29 @@ export async function orgEnvironment(ctx: TenantContext, key: string): Promise<R
 export async function orgPrimaryRepo(ctx: TenantContext): Promise<{ id: string; repo: string } | null> {
   const row = await first<{ id: string; repo_full_name: string }>(ctx, `SELECT id, repo_full_name FROM org_repos WHERE org_id = ? AND is_primary = 1`, ctx.orgId);
   return row ? { id: row.id, repo: row.repo_full_name } : null;
+}
+
+/**
+ * The repository a CAPTURED row (`events`, `pr_summaries`, `issue_summaries`, `repo_events`) is filed under, which
+ * every repo-scoped reader (the weekly digest, session digests, repo state, the brief) filters on. `given` is the
+ * caller's: the verified delivery's repo as the org spells it in `org_repos` (the webhook's and the App's
+ * `DeliveryScope.repo`, Sync's and reconcile's primary). Without one, the org's primary repo. The org's own
+ * spelling, never the payload's: a redelivery must key the same, and the readers compare with `=`.
+ *
+ * null only for an org with NO repository, which no capture path reaches (the hook, the App, Sync and reconcile
+ * all start from a repo row). The writers then leave the column to its schema default, the one place it is still
+ * read; nothing else may depend on that default (it names the old seed org's repo, migrations/0042).
+ */
+export async function captureRepo(ctx: TenantContext, given?: string | null): Promise<string | null> {
+  if (given) return given;
+  return (await orgPrimaryRepo(ctx))?.repo ?? null;
+}
+
+/** The `repo` column's pieces for a captured row's statement, from `captureRepo`: `col` / `ph` go before the next
+ *  column and placeholder of an INSERT, `where` after an `org_id = ?` (trailing space included), `params` bind in
+ *  that place. With no repo all three are empty and the column keeps its schema default. */
+export function repoColumn(repo: string | null): { col: string; ph: string; where: string; params: string[] } {
+  return repo === null ? { col: "", ph: "", where: "", params: [] } : { col: "repo, ", ph: "?, ", where: "AND repo = ? ", params: [repo] };
 }
 
 /** The org's repositories, the primary first — what `GET /repo/dashboard?repo=` and MCP `get_repo_dashboard`'s

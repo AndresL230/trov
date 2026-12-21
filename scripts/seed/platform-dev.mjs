@@ -3,9 +3,9 @@
 // shared seed (scripts/seed/build.mjs, which the tests pin) — never part of the test reset.
 // Deterministic for a given day: the figures come from a fixed sequence, not Math.random.
 //
-// `acme: false` leaves out everything outside SaplingLearn — Acme's (`org_b`) owner and usage, and the admin trail.
-// Acme exists only after the canonical reset (scripts/seed/reset.mjs); a freshly migrated D1 has SaplingLearn alone,
-// so the team scenario's plain (no --reset) load writes SaplingLearn's usage only (#189).
+// `acme: false` leaves out everything outside Mossgrove — Acme's (`org_b`) owner and usage, and the admin trail.
+// Acme exists only after the canonical reset (scripts/seed/reset.mjs); a freshly migrated D1 has Mossgrove alone,
+// so the team scenario's plain (no --reset) load writes Mossgrove's usage only (#189).
 
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
 const DAY_MS = 86_400_000;
@@ -27,8 +27,8 @@ export function platformDevStatements(now = new Date(), { acme = true } = {}) {
     if (count > 0) rows.push(`(${q(org)}, ${q(day)}, ${q(metric)}, ${q(actor)}, ${count}, ${q(`${day}T00:05:00.000Z`)})`);
   };
 
-  // SaplingLearn: 45 days, busier on weekdays, four people and their agents.
-  const people = ["AndresL230", "Jose-Gael-Cruz-Lopez", "lpcooper-arch", "meilin"];
+  // Mossgrove: 45 days, busier on weekdays, four people and their agents.
+  const people = ["AnyaL512", "Joel-Amaro-Ruiz-Lara", "lmhart-dev", "melina"];
   for (let back = 44; back >= 0; back--) {
     const ms = now.getTime() - back * DAY_MS;
     const day = dayOf(ms);
@@ -45,11 +45,11 @@ export function platformDevStatements(now = new Date(), { acme = true } = {}) {
     }
   }
   // Acme: a new org — an owner, and a first few quiet days.
-  if (acme) s.push(`INSERT OR IGNORE INTO memberships (org_id, user_id, role, title, responsibilities, created_at, created_by) VALUES ('org_b', 'sanaok', 'owner', 'Founder', NULL, ${q(new Date(now.getTime() - 6 * DAY_MS).toISOString())}, 'AndresL230')`);
+  if (acme) s.push(`INSERT OR IGNORE INTO memberships (org_id, user_id, role, title, responsibilities, created_at, created_by) VALUES ('org_b', 'sanneo', 'owner', 'Founder', NULL, ${q(new Date(now.getTime() - 6 * DAY_MS).toISOString())}, 'AnyaL512')`);
   for (const back of acme ? [5, 3, 2, 0] : []) {
     const day = dayOf(now.getTime() - back * DAY_MS);
-    usage("org_b", day, "api_read", "sanaok", 6 + back * 3);
-    usage("org_b", day, "api_write", "sanaok", 1 + back);
+    usage("org_b", day, "api_read", "sanneo", 6 + back * 3);
+    usage("org_b", day, "api_write", "sanneo", 1 + back);
   }
   // A multi-row INSERT per 50 rows: several hundred single statements make the file too big for one local execute.
   for (let i = 0; i < rows.length; i += 50) {
@@ -57,11 +57,11 @@ export function platformDevStatements(now = new Date(), { acme = true } = {}) {
   }
   // The administration trail behind that.
   const audit = (org, action, target, detail, back) =>
-    s.push(`INSERT INTO org_admin_audit (org_id, actor, action, target, detail, at) VALUES (${org ? q(org) : "NULL"}, 'AndresL230', ${q(action)}, ${q(target)}, ${q(JSON.stringify(detail))}, ${q(new Date(now.getTime() - back * DAY_MS).toISOString())})`);
+    s.push(`INSERT INTO org_admin_audit (org_id, actor, action, target, detail, at) VALUES (${org ? q(org) : "NULL"}, 'AnyaL512', ${q(action)}, ${q(target)}, ${q(JSON.stringify(detail))}, ${q(new Date(now.getTime() - back * DAY_MS).toISOString())})`);
   if (acme) {
     audit("org_b", "org.create", "acme", { name: "Acme" }, 6);
-    audit("org_b", "member.add", "sanaok", { role: "owner" }, 6);
-    audit(null, "platform.org_limit", "meilin", { limit: 5 }, 2);
+    audit("org_b", "member.add", "sanneo", { role: "owner" }, 6);
+    audit(null, "platform.org_limit", "melina", { limit: 5 }, 2);
   }
   return s;
 }

@@ -31,7 +31,7 @@ useAiKey();
 const WINDOW: Window = { cadence: "daily", start: new Date("2026-09-10T12:00:00.000Z"), end: new Date("2026-09-11T12:00:00.000Z"), id: "2026-09-11" };
 const IN_WINDOW = "2026-09-11T03:00:00Z"; // GitHub-style (no millis) — must still fall inside
 const BEFORE_WINDOW = "2026-09-09T03:00:00Z";
-const LOGIN = "AndresL230";
+const LOGIN = "AnyaL512";
 const ORG = "org_saplinglearn";
 
 function prEvent(number: number, login: string, occurredAt: string, title = `PR ${number}`, repo = "o/r"): CapturedEvent {
@@ -89,7 +89,7 @@ describe("my_work renderer: Your brief and Also", () => {
     await ticket("Second", [LOGIN], { status: "in_progress", at: "2026-09-10T00:00:00Z" });
     await ticket("Newest <b>", [LOGIN], { at: "2026-09-11T00:00:00Z" });
     await ticket("Third", [LOGIN], { at: "2026-09-09T00:00:00Z" });
-    await ticket("Someone else's", ["lpcooper-arch"]);
+    await ticket("Someone else's", ["lmhart-dev"]);
     const before = await tableCounts();
     const s = (await kind().render(systemCtx(), LOGIN, WINDOW))!;
     expect(await tableCounts()).toEqual(before); // pure read
@@ -145,16 +145,16 @@ describe("my_work renderer: Your brief and Also", () => {
 
   it("a capped brief adds ONE footer line, for an admin or owner only — why briefs are paused, and when they resume", async () => {
     await aiOn();
-    await seedPerson("lpcooper-arch");
+    await seedPerson("lmhart-dev");
     await storeTheBrief();
-    await storeBrief(systemCtx(), "lpcooper-arch", { generatedAt: "2026-09-11T11:00:00.000Z", model: "claude-haiku-5-5", promptVersion: "brief.1", inputHash: "h", briefJson: JSON.stringify(BRIEF) });
+    await storeBrief(systemCtx(), "lmhart-dev", { generatedAt: "2026-09-11T11:00:00.000Z", model: "claude-haiku-5-5", promptVersion: "brief.1", inputHash: "h", briefJson: JSON.stringify(BRIEF) });
     await ticket("Mine", [LOGIN]);
-    await ticket("Luke's", ["lpcooper-arch"]);
+    await ticket("Leah's", ["lmhart-dev"]);
     await run(env.DB, `UPDATE orgs SET plan = 'free' WHERE id = ?`, ORG);
     await run(env.DB, `INSERT INTO org_usage_daily (org_id, day, metric, actor, count, last_at) VALUES (?, '2026-09-05', 'ai_run:brief', 'x', 250, ?)`, ORG, IN_WINDOW);
-    const owner = (await kind().render(systemCtx(), LOGIN, WINDOW))!; // AndresL230 is the seed org's owner
+    const owner = (await kind().render(systemCtx(), LOGIN, WINDOW))!; // AnyaL512 is the seed org's owner
     expect(owner.footnote).toBe("Your brief is paused: this organization has used this month's AI allowance; it resumes Oct 1 (Org settings › AI).");
-    const member = (await kind().render(systemCtx(), "lpcooper-arch", WINDOW))!;
+    const member = (await kind().render(systemCtx(), "lmhart-dev", WINDOW))!;
     expect(member.footnote).toBeUndefined();
     // An ended plan says so instead of a date.
     await run(env.DB, `UPDATE orgs SET plan = 'team', plan_status = 'canceled' WHERE id = ?`, ORG);
@@ -172,23 +172,23 @@ describe("my_work renderer: Your brief and Also", () => {
 
   // Q43 (owner ruling 2026-10-16): what touches the person's work, since when, which 3 win, where each links.
   it("ALSO: notable / breaking items that touch their tickets, their pull requests or a repository they pushed to — each linking into Trov", async () => {
-    await seedPerson("lpcooper-arch");
-    const REPO = "SaplingLearn/sapling";
+    await seedPerson("lmhart-dev");
+    const REPO = "Mossgrove/mossgrove";
     // A PR they authored → My Work.
     await merged(10, LOGIN, IN_WINDOW, "notable", "Mine, notable");
-    // Luke's PR linked to a ticket they REQUESTED (assigned to Luke) → that ticket.
-    const t = await ticket("Their request", ["lpcooper-arch"]);
+    // Leah's PR linked to a ticket they REQUESTED (assigned to Leah) → that ticket.
+    const t = await ticket("Their request", ["lmhart-dev"]);
     await run(env.DB, `UPDATE tickets SET requester = ? WHERE id = ?`, LOGIN, t);
     const tn = (await first<{ number: number }>(env.DB, `SELECT number FROM tickets WHERE id = ?`, t))!.number;
-    await merged(20, "lpcooper-arch", "2026-09-11T04:00:00Z", "breaking", "On their ticket");
+    await merged(20, "lmhart-dev", "2026-09-11T04:00:00Z", "breaking", "On their ticket");
     await run(env.DB, `INSERT INTO ticket_links (org_id, ticket_id, url, kind, label, meta, created_by, created_at) VALUES (?, ?, 'https://github.com/o/r/pull/20', 'github', '#20', '{}', ?, ?)`, ORG, t, LOGIN, IN_WINDOW);
-    // Luke's PR in a repository they pushed to this week → its Repo dashboard.
-    await merged(30, "lpcooper-arch", "2026-09-11T05:00:00Z", "notable", "In their repo", "Other/elsewhere");
+    // Leah's PR in a repository they pushed to this week → its Repo dashboard.
+    await merged(30, "lmhart-dev", "2026-09-11T05:00:00Z", "notable", "In their repo", "Other/elsewhere");
     await run(env.DB, `INSERT INTO repo_events (org_id, repo, semantic_key, kind, actor_login, raw, provenance, occurred_at, recorded_at) VALUES (?, ?, 'push:1', 'push', ?, '{}', 'webhook', '2026-09-05T00:00:00Z', '2026-09-05T00:00:00Z')`, ORG, "Other/elsewhere", LOGIN);
     // A push older than 14 days does not make a repository theirs.
-    await run(env.DB, `INSERT INTO repo_events (org_id, repo, semantic_key, kind, actor_login, raw, provenance, occurred_at, recorded_at) VALUES (?, ?, 'push:2', 'push', ?, '{}', 'webhook', '2026-08-20T00:00:00Z', '2026-08-20T00:00:00Z')`, ORG, "Luke/solo", LOGIN);
-    // Not theirs: Luke's PR in a repository they did not push to lately, on no ticket of theirs.
-    await merged(40, "lpcooper-arch", IN_WINDOW, "breaking", "Luke's own", "Luke/solo");
+    await run(env.DB, `INSERT INTO repo_events (org_id, repo, semantic_key, kind, actor_login, raw, provenance, occurred_at, recorded_at) VALUES (?, ?, 'push:2', 'push', ?, '{}', 'webhook', '2026-08-20T00:00:00Z', '2026-08-20T00:00:00Z')`, ORG, "Leah/solo", LOGIN);
+    // Not theirs: Leah's PR in a repository they did not push to lately, on no ticket of theirs.
+    await merged(40, "lmhart-dev", IN_WINDOW, "breaking", "Leah's own", "Leah/solo");
     // Rated routine or not at all, or merged before the window: never.
     await merged(11, LOGIN, IN_WINDOW, "routine", "Routine of mine");
     await merged(12, LOGIN, IN_WINDOW, null, "Unrated of mine");
@@ -205,16 +205,16 @@ describe("my_work renderer: Your brief and Also", () => {
     expect(s.html).toContain(`href="{{trov-app}}/#repo?repo=Other%2Felsewhere"`);
     expect(s.html).toContain(`href="{{trov-app}}/#mywork"`);
     expect(s.html).not.toContain("github.com");
-    for (const no of ["Luke&#39;s own", "Routine of mine", "Unrated of mine", "Old notable of mine"]) expect(s.html).not.toContain(no);
+    for (const no of ["Leah&#39;s own", "Routine of mine", "Unrated of mine", "Old notable of mine"]) expect(s.html).not.toContain(no);
   });
 
   it("ALSO from the Feed: an entry naming their PR, an issue of their ticket, or a session in their repo — not one that only has them as author", async () => {
-    await seedPerson("lpcooper-arch");
+    await seedPerson("lmhart-dev");
     await merged(14, LOGIN, BEFORE_WINDOW, null, "Their older PR"); // named below; not itself a line
-    await note("lpcooper-arch", "Luke on my PR", "notable", "2026-09-11T01:00:00Z", ["#14"]);
+    await note("lmhart-dev", "Leah on my PR", "notable", "2026-09-11T01:00:00Z", ["#14"]);
     const t = await ticket("Mirrored", [LOGIN], { status: "done" });
     await run(env.DB, `UPDATE tickets SET source = 'github', source_ref = 'o/r#77' WHERE id = ?`, t);
-    await run(env.DB, `INSERT INTO feed (org_id, author, summary, artifacts, created_at, importance) VALUES (?, 'lpcooper-arch', 'About issue 77', ?, '2026-09-11T02:00:00Z', 'breaking')`, ORG, JSON.stringify({ prs: [], commits: [], issues: [77] }));
+    await run(env.DB, `INSERT INTO feed (org_id, author, summary, artifacts, created_at, importance) VALUES (?, 'lmhart-dev', 'About issue 77', ?, '2026-09-11T02:00:00Z', 'breaking')`, ORG, JSON.stringify({ prs: [], commits: [], issues: [77] }));
     await run(env.DB, `INSERT INTO repo_events (org_id, repo, semantic_key, kind, actor_login, raw, provenance, occurred_at, recorded_at) VALUES (?, 'O/r', 'push:9', 'push', ?, '{}', 'webhook', '2026-09-10T00:00:00Z', '2026-09-10T00:00:00Z')`, ORG, LOGIN);
     const f = await run(env.DB, `INSERT INTO feed (org_id, author, summary, artifacts, created_at, importance) VALUES (?, 'trov', 'Shipped: the repo work', '{}', '2026-09-11T00:30:00Z', 'notable')`, ORG);
     await run(env.DB, `INSERT INTO ai_sessions (org_id, repo, actor_login, started_at, ended_at, status, feed_id, created_at) VALUES (?, 'O/r', 'someone', 'a', 'b', 'done', ?, 'c')`, ORG, f.meta.last_row_id);
@@ -222,7 +222,7 @@ describe("my_work renderer: Your brief and Also", () => {
     const s = (await kind().render(systemCtx(), LOGIN, WINDOW))!;
     const also = s.html.slice(s.html.indexOf("data-brief-also"));
     const titles = [...also.matchAll(/<a href="([^"]*)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[2], m[1]]);
-    expect(titles).toEqual([["About issue 77", "{{trov-app}}/#feed"], ["Luke on my PR", "{{trov-app}}/#feed"], ["Shipped: the repo work", "{{trov-app}}/#feed"]]);
+    expect(titles).toEqual([["About issue 77", "{{trov-app}}/#feed"], ["Leah on my PR", "{{trov-app}}/#feed"], ["Shipped: the repo work", "{{trov-app}}/#feed"]]);
     expect(s.html).not.toContain("Mine, about nothing of theirs");
   });
 
@@ -290,7 +290,7 @@ describe("review_queue renderer: one line", () => {
     await ingestAdrDraft(systemCtx(), { title: "Pending", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     await seedPerson("an-admin", { member: false });
     await run(env.DB, `INSERT INTO memberships (org_id, user_id, role, created_at, created_by) VALUES (?, 'an-admin', 'admin', 'now', 'seed')`, ORG);
-    for (const who of [LOGIN /* owner */, "an-admin", "lpcooper-arch" /* member */]) {
+    for (const who of [LOGIN /* owner */, "an-admin", "lmhart-dev" /* member */]) {
       expect((await kind().render(systemCtx(), who, WINDOW))?.text, who).toBe("Review: 1 waiting");
     }
     await seedPerson("outsider", { member: false });
@@ -313,9 +313,9 @@ describe("roadmap_plan renderer: the Sprint line", () => {
     const s = await create_sprint(systemCtx(), SprintCreate.parse({ label: "Hosting", due: "2026-09-14" }), LOGIN);
     await set_sprint_active(systemCtx(), s.id, true);
     await ticket("a", [LOGIN], { sprint: s.id });
-    await ticket("b", ["lpcooper-arch"], { sprint: s.id, status: "done" });
-    await ticket("c", ["lpcooper-arch"], { sprint: s.id, status: "done" });
-    await ticket("d", ["lpcooper-arch"], { sprint: s.id, status: "declined" });
+    await ticket("b", ["lmhart-dev"], { sprint: s.id, status: "done" });
+    await ticket("c", ["lmhart-dev"], { sprint: s.id, status: "done" });
+    await ticket("d", ["lmhart-dev"], { sprint: s.id, status: "declined" });
     const before = await tableCounts();
     const line = (await kind().render(systemCtx(), LOGIN, WINDOW))!;
     expect(await tableCounts()).toEqual(before);
@@ -323,7 +323,7 @@ describe("roadmap_plan renderer: the Sprint line", () => {
     // The same numbers the sprint card reads (`sprintProgress`): the mail and the Roadmap never disagree.
     expect((await get_sprint(systemCtx(), s.id))!.progress).toMatchObject({ closed: 3, total: 4 });
     // Someone with nothing in either gets the org's sprint due soonest; a sprint with no tickets has no count.
-    expect((await kind().render(systemCtx(), "Darkest-Teddy", WINDOW))!.text).toBe("Sprint: Other, due Sat");
+    expect((await kind().render(systemCtx(), "Dusky-Otter", WINDOW))!.text).toBe("Sprint: Other, due Sat");
   });
 
   it("due words: today, a weekday within the week, a date beyond it, days late; nothing for no date (Q45)", () => {

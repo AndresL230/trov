@@ -16,15 +16,15 @@ const roleOf = async (slug: string, handle: string) =>
 
 const ROUTES: [method: string, path: string, body?: unknown][] = [
   ["GET", "/api/platform/orgs"],
-  ["POST", "/api/platform/orgs", { slug: "x-co", name: "X", admin: { handle: "meilin" } }],
+  ["POST", "/api/platform/orgs", { slug: "x-co", name: "X", admin: { handle: "melina" } }],
   ["GET", "/api/platform/orgs/acme"],
-  ["POST", "/api/platform/orgs/acme/admin", { handle: "meilin" }],
+  ["POST", "/api/platform/orgs/acme/admin", { handle: "melina" }],
   ["POST", "/api/platform/orgs/acme/suspend"],
   ["POST", "/api/platform/orgs/acme/unsuspend"],
-  ["PUT", "/api/platform/persons/meilin/org-limit", { limit: 9 }],
+  ["PUT", "/api/platform/persons/melina/org-limit", { limit: 9 }],
   ["GET", "/api/platform/admins"],
-  ["POST", "/api/platform/admins", { handle: "meilin" }],
-  ["DELETE", "/api/platform/admins/AndresL230"],
+  ["POST", "/api/platform/admins", { handle: "melina" }],
+  ["DELETE", "/api/platform/admins/AnyaL512"],
   ["GET", "/api/platform/audit"],
   ["GET", "/api/platform/usage"],
   ["GET", "/api/platform/sandbox-costs"],
@@ -38,7 +38,7 @@ const ROUTES: [method: string, path: string, body?: unknown][] = [
 describe("/api/platform/* — the gate", () => {
   it("404s every route for a non-superadmin — an org owner included — and changes nothing", async () => {
     await ensureMember("olive", "owner", ORG_B);
-    for (const cookie of [await cookieFor("meilin"), await loner("olive"), await loner("nobody")]) {
+    for (const cookie of [await cookieFor("melina"), await loner("olive"), await loner("nobody")]) {
       for (const [method, path, body] of ROUTES) {
         const r = await call(method, path, cookie, body);
         expect([r.status, r.json], `${method} ${path}`).toEqual([404, { error: "not_found" }]);
@@ -46,7 +46,7 @@ describe("/api/platform/* — the gate", () => {
     }
     expect(await one(`SELECT COUNT(*) AS n FROM orgs`)).toEqual({ n: 2 });
     expect(await rows(`SELECT person FROM platform_admins`)).toEqual([{ person: SUPERADMIN }]);
-    expect(await one(`SELECT org_limit FROM persons WHERE handle = 'meilin'`)).toEqual({ org_limit: null });
+    expect(await one(`SELECT org_limit FROM persons WHERE handle = 'melina'`)).toEqual({ org_limit: null });
     expect(await one(`SELECT suspended_at FROM orgs WHERE id = ?`, ORG_B)).toEqual({ suspended_at: null });
   });
 
@@ -67,14 +67,14 @@ describe("/api/platform/* — the gate", () => {
 describe("POST /api/platform/orgs — take on an org and name its admin", () => {
   it("an existing person becomes the OWNER at once; the superadmin is NOT a member and gets the org's 404s", async () => {
     const cookie = await boss();
-    const res = await call<{ ok: true; org: PlatformOrgRow; admin: AdminAssignment }>("POST", "/api/platform/orgs", cookie, { slug: "birch", name: "Birch Labs", admin: { handle: "MEILIN" } });
+    const res = await call<{ ok: true; org: PlatformOrgRow; admin: AdminAssignment }>("POST", "/api/platform/orgs", cookie, { slug: "birch", name: "Birch Labs", admin: { handle: "MELINA" } });
     expect(res.status).toBe(201);
-    expect(res.json.admin).toEqual({ status: "owner", handle: "meilin" });
+    expect(res.json.admin).toEqual({ status: "owner", handle: "melina" });
     expect(res.json.org).toMatchObject({
       slug: "birch", name: "Birch Labs", status: "active", created_by: SUPERADMIN, suspended_at: null,
-      owners: [{ handle: "meilin", name: "Meilin Zhao" }], member_count: 1, pending_invites: 0, last_activity_at: null,
+      owners: [{ handle: "melina", name: "Melina Zorn" }], member_count: 1, pending_invites: 0, last_activity_at: null,
     });
-    expect(await roleOf("birch", "meilin")).toBe("owner");
+    expect(await roleOf("birch", "melina")).toBe("owner");
     expect(await roleOf("birch", SUPERADMIN)).toBeNull();
     // The singletons are there (the same createOrg as POST /api/orgs).
     const id = (await one<{ id: string }>(`SELECT id FROM orgs WHERE slug = 'birch'`))!.id;
@@ -86,9 +86,9 @@ describe("POST /api/platform/orgs — take on an org and name its admin", () => 
       expect((await call("GET", path, cookie)).status, path).toBe(404);
     }
     expect((await call("PUT", "/api/o/birch/settings", cookie, { name: "Mine now" })).status).toBe(404);
-    expect((await call<MyOrgsResponse>("GET", "/api/orgs", cookie)).json.orgs.map((o) => o.slug)).toEqual(["saplinglearn"]);
-    // …while its owner does (meilin is now in two orgs, which the slug routes do not mind).
-    expect((await call("GET", "/api/o/birch/me", await cookieFor("meilin"))).json).toMatchObject({ role: "owner" });
+    expect((await call<MyOrgsResponse>("GET", "/api/orgs", cookie)).json.orgs.map((o) => o.slug)).toEqual(["mossgrove"]);
+    // …while its owner does (melina is now in two orgs, which the slug routes do not mind).
+    expect((await call("GET", "/api/o/birch/me", await cookieFor("melina"))).json).toMatchObject({ role: "owner" });
   });
 
   it("an unknown admin is INVITED as owner: they sign in, accept, and own the org", async () => {
@@ -116,21 +116,21 @@ describe("POST /api/platform/orgs — take on an org and name its admin", () => 
 
   it("a github_login / email that already belongs to a person resolves to them — no invite", async () => {
     const cookie = await boss();
-    const byLogin = await call<{ admin: AdminAssignment }>("POST", "/api/platform/orgs", cookie, { slug: "elm", name: "Elm", admin: { github_login: "lpcooper-arch" } });
-    expect(byLogin.json.admin).toEqual({ status: "owner", handle: "lpcooper-arch" });
-    const byEmail = await call<{ admin: AdminAssignment }>("POST", "/api/platform/orgs", cookie, { slug: "fir", name: "Fir", admin: { email: "Meilin@SaplingLearn.org" } });
-    expect(byEmail.json.admin).toEqual({ status: "owner", handle: "meilin" });
+    const byLogin = await call<{ admin: AdminAssignment }>("POST", "/api/platform/orgs", cookie, { slug: "elm", name: "Elm", admin: { github_login: "lmhart-dev" } });
+    expect(byLogin.json.admin).toEqual({ status: "owner", handle: "lmhart-dev" });
+    const byEmail = await call<{ admin: AdminAssignment }>("POST", "/api/platform/orgs", cookie, { slug: "fir", name: "Fir", admin: { email: "Melina@mossgrove.example.org" } });
+    expect(byEmail.json.admin).toEqual({ status: "owner", handle: "melina" });
   });
 
   it("validates before it creates: a bad admin, an unknown handle, or a bad slug leaves no org behind", async () => {
     const cookie = await boss();
     const bad: [unknown, number, string][] = [
       [{ slug: "oak", name: "Oak" }, 400, "invalid_admin"],
-      [{ slug: "oak", name: "Oak", admin: { handle: "meilin", email: "a@b.co" } }, 400, "invalid_admin"],
+      [{ slug: "oak", name: "Oak", admin: { handle: "melina", email: "a@b.co" } }, 400, "invalid_admin"],
       [{ slug: "oak", name: "Oak", admin: { email: "nope" } }, 400, "invalid_admin"],
       [{ slug: "oak", name: "Oak", admin: { handle: "ghost" } }, 404, "no_such_person"],
-      [{ slug: "api", name: "Oak", admin: { handle: "meilin" } }, 400, "reserved_slug"],
-      [{ slug: "acme", name: "Oak", admin: { handle: "meilin" } }, 409, "slug_taken"],
+      [{ slug: "api", name: "Oak", admin: { handle: "melina" } }, 400, "reserved_slug"],
+      [{ slug: "acme", name: "Oak", admin: { handle: "melina" } }, 409, "slug_taken"],
     ];
     for (const [body, status, error] of bad) {
       const r = await call("POST", "/api/platform/orgs", cookie, body);
@@ -150,7 +150,7 @@ describe("GET /api/platform/orgs[/:slug]", () => {
     const cookie = await boss();
 
     const list = (await call<{ orgs: PlatformOrgRow[] }>("GET", "/api/platform/orgs", cookie)).json.orgs;
-    expect(list.map((o) => o.slug).sort()).toEqual(["acme", "saplinglearn"]);
+    expect(list.map((o) => o.slug).sort()).toEqual(["acme", "mossgrove"]);
     expect(list.find((o) => o.slug === "acme")).toEqual({
       slug: "acme", name: "Acme", logo_url: null, status: "active", created_at: "2026-10-06T00:00:00.000Z", created_by: "migration",
       suspended_at: null, suspended_by: null, archived_at: null, archived_by: null, // 0094_org_archive: live until its owner archives it
@@ -162,7 +162,7 @@ describe("GET /api/platform/orgs[/:slug]", () => {
         entitlements: { seats: null, repositories: 10, environments: 10, artifact_bytes: null, agent_connections: null, ai_summaries: null, ai_runs: null, jev_checks: null, ai_chat: null, tags: null, projects: null, project_pins: null, sandboxes: null }, // 0086_projects, 0090_sandbox_monitor
       },
     });
-    expect(list.find((o) => o.slug === "saplinglearn")).toMatchObject({ owners: [{ handle: SUPERADMIN, name: "Andres" }], member_count: 6 });
+    expect(list.find((o) => o.slug === "mossgrove")).toMatchObject({ owners: [{ handle: SUPERADMIN, name: "Anya" }], member_count: 6 });
     expect(list[0]).not.toHaveProperty("id");
 
     const d = (await call<PlatformOrgDetail>("GET", "/api/platform/orgs/acme", cookie)).json;
@@ -184,8 +184,8 @@ describe("POST /api/platform/orgs/:slug/admin — rescue an org", () => {
     const cookie = await boss();
     expect((await call("POST", "/api/platform/orgs/acme/admin", cookie, { handle: "mia" })).json).toEqual({ ok: true, admin: { status: "owner", handle: "mia" } });
     expect(await roleOf("acme", "mia")).toBe("owner");
-    expect((await call("POST", "/api/platform/orgs/acme/admin", cookie, { handle: "sanaok" })).json).toMatchObject({ admin: { status: "owner", handle: "sanaok" } });
-    expect(await roleOf("acme", "sanaok")).toBe("owner");
+    expect((await call("POST", "/api/platform/orgs/acme/admin", cookie, { handle: "sanneo" })).json).toMatchObject({ admin: { status: "owner", handle: "sanneo" } });
+    expect(await roleOf("acme", "sanneo")).toBe("owner");
 
     const invited = await call<{ admin: Extract<AdminAssignment, { status: "invited" }> }>("POST", "/api/platform/orgs/acme/admin", cookie, { email: "New.Owner@Acme.test" });
     expect(invited.json.admin).toEqual({ status: "invited", invite_id: expect.any(Number), github_login: null, email: "new.owner@acme.test" });
@@ -227,7 +227,7 @@ describe("suspend / unsuspend", () => {
     expect(await one(`SELECT COUNT(*) AS n FROM feed WHERE org_id = ?`, ORG_B)).toEqual({ n: 1 });
     expect(await one(`SELECT role FROM memberships WHERE org_id = ? AND user_id = 'olive'`, ORG_B)).toEqual({ role: "owner" });
     // Another org is unaffected.
-    expect((await call("GET", "/api/o/saplinglearn/me", await cookieFor("meilin"))).status).toBe(200);
+    expect((await call("GET", "/api/o/mossgrove/me", await cookieFor("melina"))).status).toBe(200);
 
     const back = await call<{ org: PlatformOrgRow }>("POST", "/api/platform/orgs/acme/unsuspend", cookie);
     expect(back.json.org).toMatchObject({ status: "active", suspended_at: null, suspended_by: null });
@@ -255,44 +255,44 @@ describe("suspend / unsuspend", () => {
 describe("superadmins, audit", () => {
   it("the per-person org limit is gone: its route no longer exists; a grant, or one owned Free org, is what opens creation (test/plans.grants.test.ts)", async () => {
     const cookie = await boss();
-    expect((await call("PUT", "/api/platform/persons/meilin/org-limit", cookie, { limit: 10 })).status).toBe(404);
-    expect((await call<MyOrgsResponse>("GET", "/api/orgs", await cookieFor("meilin"))).json).toMatchObject({ can_create: true, grants: [], free: { can_create: true, owned: null } });
+    expect((await call("PUT", "/api/platform/persons/melina/org-limit", cookie, { limit: 10 })).status).toBe(404);
+    expect((await call<MyOrgsResponse>("GET", "/api/orgs", await cookieFor("melina"))).json).toMatchObject({ can_create: true, grants: [], free: { can_create: true, owned: null } });
   });
 
   it("grants and revokes superadmin; the last one cannot be removed", async () => {
     const cookie = await boss();
     expect((await call<{ admins: PlatformAdmin[] }>("GET", "/api/platform/admins", cookie)).json.admins)
-      .toEqual([{ handle: SUPERADMIN, name: "Andres", granted_at: "2026-10-06T00:00:00.000Z", granted_by: "seed" }]);
+      .toEqual([{ handle: SUPERADMIN, name: "Anya", granted_at: "2026-10-06T00:00:00.000Z", granted_by: "seed" }]);
     const last = await call("DELETE", `/api/platform/admins/${SUPERADMIN}`, cookie);
     expect([last.status, last.json.error]).toEqual([409, "last_superadmin"]);
 
     expect((await call("POST", "/api/platform/admins", cookie, { handle: "ghost" })).status).toBe(404);
-    const granted = await call<{ admins: PlatformAdmin[] }>("POST", "/api/platform/admins", cookie, { handle: "meilin" });
-    expect(granted.json.admins.map((a) => [a.handle, a.granted_by])).toEqual([[SUPERADMIN, "seed"], ["meilin", SUPERADMIN]]);
-    const meilin = await cookieFor("meilin");
-    expect((await call("GET", "/api/platform/orgs", meilin)).status).toBe(200);
-    // Superadmin is not an org role: meilin is still a plain member of SaplingLearn.
-    expect((await call("GET", "/api/o/saplinglearn/me", meilin)).json).toMatchObject({ role: "member" });
+    const granted = await call<{ admins: PlatformAdmin[] }>("POST", "/api/platform/admins", cookie, { handle: "melina" });
+    expect(granted.json.admins.map((a) => [a.handle, a.granted_by])).toEqual([[SUPERADMIN, "seed"], ["melina", SUPERADMIN]]);
+    const melina = await cookieFor("melina");
+    expect((await call("GET", "/api/platform/orgs", melina)).status).toBe(200);
+    // Superadmin is not an org role: melina is still a plain member of Mossgrove.
+    expect((await call("GET", "/api/o/mossgrove/me", melina)).json).toMatchObject({ role: "member" });
 
     expect((await call("DELETE", "/api/platform/admins/ghost", cookie)).status).toBe(404);
-    expect((await call<{ admins: PlatformAdmin[] }>("DELETE", "/api/platform/admins/meilin", cookie)).json.admins.map((a) => a.handle)).toEqual([SUPERADMIN]);
-    expect((await call("GET", "/api/platform/orgs", meilin)).status).toBe(404);
+    expect((await call<{ admins: PlatformAdmin[] }>("DELETE", "/api/platform/admins/melina", cookie)).json.admins.map((a) => a.handle)).toEqual([SUPERADMIN]);
+    expect((await call("GET", "/api/platform/orgs", melina)).status).toBe(404);
   });
 
   it("GET /audit merges the org-administration and secrets trails, newest first, filterable by org", async () => {
     const cookie = await boss();
-    await call("POST", "/api/platform/orgs", cookie, { slug: "birch", name: "Birch", admin: { handle: "meilin" } });
-    await call("POST", "/api/platform/grants", cookie, { to: { handle: "meilin" }, plan: "team" });
+    await call("POST", "/api/platform/orgs", cookie, { slug: "birch", name: "Birch", admin: { handle: "melina" } });
+    await call("POST", "/api/platform/grants", cookie, { to: { handle: "melina" }, plan: "team" });
     await exec(`INSERT INTO org_audit (org_id, actor, action, target, detail, at) VALUES (?, 'olive', 'secret.set', 'github_token:', '{"hint_last4":"wxyz","key_version":1}', '2020-01-01T00:00:00.000Z')`, ORG_B);
 
     const all = (await call<{ audit: PlatformAuditRow[] }>("GET", "/api/platform/audit", cookie)).json.audit;
     expect(all.map((a) => [a.org, a.action, a.target])).toEqual([
       [null, "grant.create", expect.stringMatching(/^grant:\d+$/)],
-      ["birch", "member.add", "meilin"],
+      ["birch", "member.add", "melina"],
       ["birch", "org.create", "birch"],
       ["acme", "secret.set", "github_token:"],
     ]);
-    expect(all[0]).toMatchObject({ id: expect.stringMatching(/^a\d+$/), actor: SUPERADMIN, detail: { to: "@meilin", plan: "team" } });
+    expect(all[0]).toMatchObject({ id: expect.stringMatching(/^a\d+$/), actor: SUPERADMIN, detail: { to: "@melina", plan: "team" } });
     expect(all[3]).toMatchObject({ id: expect.stringMatching(/^s\d+$/), actor: "olive", detail: { hint_last4: "wxyz", key_version: 1 } });
     expect([...all].sort((a, b) => b.at.localeCompare(a.at)).map((a) => a.at)).toEqual(all.map((a) => a.at));
 

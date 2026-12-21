@@ -22,14 +22,14 @@ import { feedFixtures, feedImportanceFixtures, aiPreviewFixtures } from "@shared
 const NOW = new Date("2026-10-15T12:00:00.000Z");
 
 function row(o: Partial<FeedRow> = {}): FeedRow {
-  return { id: 1, author: "AndresL230", summary: "Shipped a thing.", brief: null, body: null, artifacts: null, created_at: "2026-10-15T10:00:00Z", tags: ["ui"], ...o };
+  return { id: 1, author: "AnyaL512", summary: "Shipped a thing.", brief: null, body: null, artifacts: null, created_at: "2026-10-15T10:00:00Z", tags: ["ui"], ...o };
 }
 function state(rows: FeedRow[]): ReturnType<typeof initialState> {
   const s = initialState();
   return {
     ...s, view: "app", screen: "feed", feedView: "agents",
-    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
-    persons: { status: "ok", data: [{ handle: "AndresL230", name: "Andres", color: "moss", avatar_url: null, role: null }] },
+    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
+    persons: { status: "ok", data: [{ handle: "AnyaL512", name: "Anya", color: "moss", avatar_url: null, role: null }] },
     feed: { status: "ok", data: rows },
     feedAuthors: [...new Set(rows.map((r) => r.author))],
   };

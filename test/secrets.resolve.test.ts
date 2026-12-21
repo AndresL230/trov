@@ -1,5 +1,5 @@
-// canopy-multitenancy.md §8.7.6 — `resolveCredential`: the org's stored secret, or null. Since the Phase 7
-// cleanup no Worker secret answers for any org, SaplingLearn included.
+// docs/history/canopy-multitenancy.md §8.7.6 — `resolveCredential`: the org's stored secret, or null. Since the Phase 7
+// cleanup no Worker secret answers for any org, Mossgrove included.
 import { describe, it, expect } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../src/env";
@@ -11,7 +11,7 @@ import { HOOK_A, seedOrgSettings } from "./helpers/integrations";
 import { ORG_A, ORG_B, systemCtx, tenantCtx } from "./helpers/tenant";
 
 const e = env as unknown as Env;
-// The Worker secrets SaplingLearn's credentials once fell back to — set here to show they answer nothing.
+// The Worker secrets Mossgrove's credentials once fell back to — set here to show they answer nothing.
 const OLD_VARS = {
   ...e,
   GITHUB_SERVICE_TOKEN: "legacy-github-service-token",
@@ -36,7 +36,7 @@ describe("resolveCredential", () => {
 
   it("answers with the org's stored secret and config, kind and scope by kind and scope", async () => {
     await seedOrgSettings();
-    const owner = await tenantCtx("AndresL230");
+    const owner = await tenantCtx("AnyaL512");
     await setSecret(owner, "github_token", "", STORED);
     await setSecret(owner, "cloudflare_analytics", "", STORED + "-cf");
     await setSecret(owner, "railway", "", STORED + "-rw");
@@ -58,7 +58,7 @@ describe("resolveCredential", () => {
 
   it("refuses a bearer or member context before it looks anywhere", async () => {
     await seedOrgSettings();
-    for (const ctx of [await tenantCtx("meilin", "admin", { via: "bearer" }), await tenantCtx("sanaok", "member")]) {
+    for (const ctx of [await tenantCtx("melina", "admin", { via: "bearer" }), await tenantCtx("sanneo", "member")]) {
       await expect(resolveCredential(ctx, "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
       await expect(resolveCredential(ctx, "github_webhook", HOOK_A)).rejects.toBeInstanceOf(SecretAccessError);
     }
@@ -69,7 +69,7 @@ describe("resolveCredential", () => {
     const noKek = { ...e, TROV_KEK: "" } as Env;
     const ctx = systemCtx(ORG_A, "system", noKek); // the KEK is read off the context's own Env
     expect(await resolveCredential(ctx, "github_token", "")).toBeNull();
-    await setSecret(await tenantCtx("AndresL230"), "github_token", "", STORED);
+    await setSecret(await tenantCtx("AnyaL512"), "github_token", "", STORED);
     await expect(resolveCredential(ctx, "github_token", "")).rejects.toBeInstanceOf(SecretsUnavailableError);
   });
 });

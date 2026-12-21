@@ -46,10 +46,10 @@ describe("0070_repo_apps", () => {
     ]);
   });
 
-  it("seeds SaplingLearn's frontend (a Worker) and backend (a Service)", async () => {
+  it("seeds Mossgrove's frontend (a Worker) and backend (a Service)", async () => {
     const apps = await listRepoApps(systemCtx(ORG_A));
     expect(apps.map((a) => [a.key, a.kind, a.repo, a.source])).toEqual([
-      ["frontend", "Worker", "SaplingLearn/sapling", "migrated"], ["backend", "Service", "SaplingLearn/sapling", "migrated"],
+      ["frontend", "Worker", "Mossgrove/mossgrove", "migrated"], ["backend", "Service", "Mossgrove/mossgrove", "migrated"],
     ]);
   });
 });
@@ -65,14 +65,14 @@ describe("listRepoApps", () => {
       { key: "jobs", repo: "acme/shop", label: "Jobs", folder: "/", kind: "Service", watch: ["/"], releaseSignal: null, source: "synthesised", position: 0 },
       { key: "site", repo: "acme/shop", label: "Site", folder: "/", kind: "Site", watch: ["/"], releaseSignal: null, source: "synthesised", position: 1 },
     ]);
-    // Never another org's rows: SaplingLearn's seeded apps are not Acme's.
+    // Never another org's rows: Mossgrove's seeded apps are not Acme's.
     expect(apps.some((a) => a.key === "frontend")).toBe(false);
   });
 
   it("narrows to one repository, case-insensitively; a row stored with repo '' is the primary's", async () => {
     await addOrgRepo("acme/shop", ORG_B);
     await addOrgRepo("acme/docs", ORG_B, { primary: false });
-    const admin = await tenantCtx("AndresL230", "admin", { orgId: ORG_B });
+    const admin = await tenantCtx("AnyaL512", "admin", { orgId: ORG_B });
     await putRepoApp(admin, "docs", { kind: "Site", repo: "acme/docs", folder: "site/" });
     await env.DB.prepare(`INSERT INTO repo_apps (org_id, key, repo, label, kind, created_at, created_by, updated_at, updated_by)
       VALUES (?, 'api', '', 'API', 'Service', 'x', 'migration', 'x', 'migration')`).bind(ORG_B).run();
@@ -84,7 +84,7 @@ describe("listRepoApps", () => {
 describe("putRepoApp / deleteRepoApp", () => {
   it("is admin-only", async () => {
     await addOrgRepo("acme/shop", ORG_B);
-    const member = await tenantCtx("Jose-Gael-Cruz-Lopez", "member", { orgId: ORG_B });
+    const member = await tenantCtx("Joel-Amaro-Ruiz-Lara", "member", { orgId: ORG_B });
     await expect(putRepoApp(member, "web", { kind: "Site" })).rejects.toThrow();
     await expect(deleteRepoApp(member, "web")).rejects.toThrow();
     expect(await all(env.DB, `SELECT key FROM repo_apps WHERE org_id = ?`, ORG_B)).toEqual([]);
@@ -92,7 +92,7 @@ describe("putRepoApp / deleteRepoApp", () => {
 
   it("writes, updates and removes an app — each audited with the changed keys, never a value", async () => {
     await addOrgRepo("acme/shop", ORG_B);
-    const admin = await tenantCtx("AndresL230", "admin", { orgId: ORG_B });
+    const admin = await tenantCtx("AnyaL512", "admin", { orgId: ORG_B });
     const made = await putRepoApp(admin, "web", { kind: "Site", label: "Storefront", folder: "/apps/web/" });
     expect(made.created).toBe(true);
     expect(made.app).toMatchObject({ key: "web", repo: "acme/shop", label: "Storefront", folder: "apps/web", kind: "Site", watch: ["apps/web"], source: "manual" });
@@ -103,14 +103,14 @@ describe("putRepoApp / deleteRepoApp", () => {
     expect(await all(env.DB, `SELECT key FROM repo_apps WHERE org_id = ?`, ORG_B)).toEqual([]);
     const audit = await all<{ action: string; target: string; actor: string; detail: string }>(
       env.DB, `SELECT action, target, actor, detail FROM org_admin_audit WHERE org_id = ? ORDER BY id`, ORG_B);
-    expect(audit.map((a) => [a.action, a.target, a.actor])).toEqual([["app.set", "web", "AndresL230"], ["app.set", "web", "AndresL230"], ["app.delete", "web", "AndresL230"]]);
+    expect(audit.map((a) => [a.action, a.target, a.actor])).toEqual([["app.set", "web", "AnyaL512"], ["app.set", "web", "AnyaL512"], ["app.delete", "web", "AnyaL512"]]);
     expect(JSON.parse(audit[1].detail)).toEqual({ created: false, kind: "Site", fields: ["source", "watch"] });
     expect(audit.map((a) => a.detail).join(" ")).not.toContain("Storefront");
   });
 
   it("refuses what an app cannot be", async () => {
     await addOrgRepo("acme/shop", ORG_B);
-    const admin = await tenantCtx("AndresL230", "admin", { orgId: ORG_B });
+    const admin = await tenantCtx("AnyaL512", "admin", { orgId: ORG_B });
     const field = async (key: string, body: unknown): Promise<string | undefined> => {
       try { await putRepoApp(admin, key, body); return "accepted"; } catch (e) { return e instanceof SettingsError ? e.field : String(e); }
     };
@@ -128,7 +128,7 @@ describe("putRepoApp / deleteRepoApp", () => {
 
   it("validates release_signal: tag:<glob> (bounded), workflow:<file>@<branch>, or nothing — anything else is a 400 on the field", async () => {
     await addOrgRepo("acme/shop", ORG_B);
-    const admin = await tenantCtx("AndresL230", "admin", { orgId: ORG_B });
+    const admin = await tenantCtx("AnyaL512", "admin", { orgId: ORG_B });
     const field = async (signal: unknown): Promise<string | undefined> => {
       try { await putRepoApp(admin, "ui", { kind: "Package", release_signal: signal }); return "accepted"; } catch (e) { return e instanceof SettingsError ? `${e.status} ${e.field}` : String(e); }
     };

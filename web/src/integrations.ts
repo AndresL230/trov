@@ -1,4 +1,4 @@
-// Org settings › Integrations — the org's credentials (canopy-multitenancy.md §8.7).
+// Org settings › Integrations — the org's credentials (docs/history/canopy-multitenancy.md §8.7).
 //
 // Every integration the org is EXPECTED to have is listed, set or not: GitHub (the App, or
 // the token and one webhook secret per repository) and every non-hosting integration. A

@@ -3,7 +3,7 @@
 An organization's agents can create and drive **sandboxes** over MCP: cloud Linux VMs (Daytona) to clone a repo
 into, install, run tests, start a dev server and open it in a browser. Trov does the deciding (who is calling,
 which org, whether the org has sandboxes on, whether a sandbox is the org's); a second Worker in this repo,
-**trov-sandbox** (`workers/sandbox/`), does the running. It holds the Daytona API key, so no MCP path in Trov reads a secret (canopy-multitenancy.md D14,
+**trov-sandbox** (`workers/sandbox/`), does the running. It holds the Daytona API key, so no MCP path in Trov reads a secret (docs/history/canopy-multitenancy.md D14,
 `test/secrets.mcp.test.ts` unchanged).
 
 Code: `src/tools/sandboxes.ts` (the switch, ownership, names, the record, the runner call, reading boots), the
@@ -29,6 +29,14 @@ its plan. `sandboxAccess` (src/plans/gate.ts) answers the three cases the screen
 - the `SANDBOX` binding exists (env.md › Bindings),
 - the org is not a Sample workspace (`orgs.sample`), and
 - `sandboxAccess` reads `on`.
+
+On a **self-hosted** copy (`TROV_SELF_HOSTED`, `plans.md` › Self-hosted) every org reads as Enterprise, so
+`sandboxAccess` is `on` with no limit and sandboxes work exactly when the `SANDBOX` binding is configured: the
+operator deploys trov-sandbox with their own `DAYTONA_API_KEY` (below) and keeps the `[[services]]` block, or drops
+the block and nothing sandbox-related is listed. An override of 0 still turns them off for one org.
+Without the binding `GET /api/instance` says `sandboxes: false` and the web app follows it (`hasSandboxes`,
+`web/src/instance.ts`): no sidebar row, Org settings tab, Platform tab or Sandboxes limit row, and an old
+`#sandboxes` link shows one line saying they are off (`test/render.selfhost-sandboxes.test.ts`).
 
 Otherwise **every** sandbox tool is refused `not_enabled` before anything is asked of the runner, its message naming
 the plan when that is why — turning them off cuts off the org's existing sandboxes too (they then stop and delete on

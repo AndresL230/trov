@@ -37,7 +37,7 @@ import { addPart } from "./helpers/dashboard-hosting";
 import { ORG_A, systemCtx } from "./helpers/tenant";
 
 const REPO = "AndresL230/trov";
-const A = "/api/o/saplinglearn";
+const A = "/api/o/mossgrove";
 const PATH = `${A}/repos/AndresL230/trov`;
 
 // ── the test case: this repository's own wrangler.toml ─────────────────────────
@@ -128,7 +128,7 @@ function testApp(over: Partial<AppsSetupDeps> = {}): Hono<AppEnv> {
   return a;
 }
 
-/** SaplingLearn, but its primary repository is Trov with nothing set up: no app, no part. */
+/** Mossgrove, but its primary repository is Trov with nothing set up: no app, no part. */
 async function seedBare(envs: RepoEnvConfig[] = []): Promise<void> {
   await run(env.DB, `DELETE FROM org_environment_parts WHERE org_id = ?`, ORG_A);
   await run(env.DB, `DELETE FROM repo_apps WHERE org_id = ?`, ORG_A);
@@ -179,7 +179,7 @@ describe("GET …/apps offers one service; POST …/one-service sets it up in on
     expect(await all(env.DB, `SELECT key, repo, folder, kind, source FROM repo_apps WHERE org_id = ?`, ORG_A)).toEqual([
       { key: "trov", repo: REPO, folder: "/", kind: "Worker", source: "suggested" },
     ]);
-    expect(await all(env.DB, `SELECT state, decided_by FROM repo_app_suggestions WHERE org_id = ?`, ORG_A)).toEqual([{ state: "accepted", decided_by: "AndresL230" }]);
+    expect(await all(env.DB, `SELECT state, decided_by FROM repo_app_suggestions WHERE org_id = ?`, ORG_A)).toEqual([{ state: "accepted", decided_by: "AnyaL512" }]);
     const audit = await all<{ action: string }>(env.DB, `SELECT action FROM org_admin_audit WHERE org_id = ? AND action IN ('app.set', 'part.set') ORDER BY id`, ORG_A);
     expect(audit.map((x) => x.action)).toEqual(["app.set", "part.set"]);
     // Once set up, the page offers nothing more.

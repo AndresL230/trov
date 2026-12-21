@@ -5,9 +5,9 @@
     "logins, sprint ids 3 / 4 (the two in_progress sprints in roadmap.json) and null for the",
     "backlog. The design's relative offsets are anchored at 2026-07-06T12:00:00Z, one day",
     "after the seeded plan's updated_at, so the queue reads as 'this week'.",
-    "Handle mapping from the design's demo logins: jose-a → Jose-Gael-Cruz-Lopez,",
-    "dev-raj → AndresL230, the assignee 'meilin' → lpcooper-arch, the assignee 'sanaok'",
-    "→ Darkest-Teddy. meilin / sanaok stay themselves as REQUESTERS — they are the two",
+    "Handle mapping from the design's demo logins: joel-a → Joel-Amaro-Ruiz-Lara,",
+    "dev-raj → AnyaL512, the assignee 'melina' → lmhart-dev, the assignee 'sanneo'",
+    "→ Dusky-Otter. melina / sanneo stay themselves as REQUESTERS — they are the two",
     "non-engineer staff seeded in scripts/seed/reset.mjs, and the whole point of the queue.",
     "Ticket 2 is a sub-ticket of ticket 3 (the one parent/child pair); ticket 3 carries the",
     "two links; tickets 1 and 6 are unassigned + open, so the sidebar badge reads 2."
@@ -20,7 +20,7 @@
       "category": "bug",
       "priority": "high",
       "status": "submitted",
-      "requester": "meilin",
+      "requester": "melina",
       "parent_id": null,
       "sprint_id": 3,
       "created_at": "2026-07-06T10:00:00Z",
@@ -29,7 +29,7 @@
       "links": [],
       "comments": [],
       "events": [
-        { "actor": "meilin", "from_status": null, "to_status": "submitted", "created_at": "2026-07-06T10:00:00Z" }
+        { "actor": "melina", "from_status": null, "to_status": "submitted", "created_at": "2026-07-06T10:00:00Z" }
       ]
     },
     {
@@ -39,17 +39,17 @@
       "category": "access",
       "priority": "normal",
       "status": "in_progress",
-      "requester": "sanaok",
+      "requester": "sanneo",
       "parent_id": 3,
       "sprint_id": 4,
       "created_at": "2026-07-05T12:00:00Z",
       "updated_at": "2026-07-06T07:00:00Z",
-      "assignees": ["lpcooper-arch"],
+      "assignees": ["lmhart-dev"],
       "links": [],
       "comments": [],
       "events": [
-        { "actor": "sanaok", "from_status": null, "to_status": "submitted", "created_at": "2026-07-05T12:00:00Z" },
-        { "actor": "lpcooper-arch", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-06T07:00:00Z" }
+        { "actor": "sanneo", "from_status": null, "to_status": "submitted", "created_at": "2026-07-05T12:00:00Z" },
+        { "actor": "lmhart-dev", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-06T07:00:00Z" }
       ]
     },
     {
@@ -59,19 +59,19 @@
       "category": "request",
       "priority": "normal",
       "status": "in_progress",
-      "requester": "meilin",
+      "requester": "melina",
       "parent_id": null,
       "sprint_id": 3,
       "created_at": "2026-07-04T12:00:00Z",
       "updated_at": "2026-07-06T08:00:00Z",
-      "assignees": ["AndresL230"],
+      "assignees": ["AnyaL512"],
       "links": [
         {
-          "url": "https://github.com/SaplingLearn/sapling/issues/214",
+          "url": "https://github.com/Mossgrove/mossgrove/issues/214",
           "kind": "github",
-          "label": "sapling #214",
+          "label": "mossgrove #214",
           "meta": "GITHUB · ISSUE",
-          "created_by": "AndresL230",
+          "created_by": "AnyaL512",
           "created_at": "2026-07-05T14:00:00Z"
         },
         {
@@ -79,17 +79,17 @@
           "kind": "figma",
           "label": "Planner duration",
           "meta": "FIGMA · DESIGN",
-          "created_by": "AndresL230",
+          "created_by": "AnyaL512",
           "created_at": "2026-07-05T14:05:00Z"
         }
       ],
       "comments": [
-        { "author": "meilin", "body": "Even a plain minutes field would help — no need for anything fancy.", "created_at": "2026-07-04T12:00:00Z" },
-        { "author": "AndresL230", "body": "Started on this. @meilin the planner needs a schema migration first — expect it on staging Thursday.", "created_at": "2026-07-06T08:00:00Z" }
+        { "author": "melina", "body": "Even a plain minutes field would help — no need for anything fancy.", "created_at": "2026-07-04T12:00:00Z" },
+        { "author": "AnyaL512", "body": "Started on this. @melina the planner needs a schema migration first — expect it on staging Thursday.", "created_at": "2026-07-06T08:00:00Z" }
       ],
       "events": [
-        { "actor": "meilin", "from_status": null, "to_status": "submitted", "created_at": "2026-07-04T12:00:00Z" },
-        { "actor": "AndresL230", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-05T14:00:00Z" }
+        { "actor": "melina", "from_status": null, "to_status": "submitted", "created_at": "2026-07-04T12:00:00Z" },
+        { "actor": "AnyaL512", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-05T14:00:00Z" }
       ]
     },
     {
@@ -99,20 +99,20 @@
       "category": "question",
       "priority": "low",
       "status": "done",
-      "requester": "meilin",
+      "requester": "melina",
       "parent_id": null,
       "sprint_id": 3,
       "created_at": "2026-07-03T12:00:00Z",
       "updated_at": "2026-07-04T12:00:00Z",
-      "assignees": ["Darkest-Teddy"],
+      "assignees": ["Dusky-Otter"],
       "links": [],
       "comments": [
-        { "author": "Darkest-Teddy", "body": "A retry fired after a slow send was already through. Data was fine; the dedupe window is fixed as of yesterday.", "created_at": "2026-07-04T12:00:00Z" }
+        { "author": "Dusky-Otter", "body": "A retry fired after a slow send was already through. Data was fine; the dedupe window is fixed as of yesterday.", "created_at": "2026-07-04T12:00:00Z" }
       ],
       "events": [
-        { "actor": "meilin", "from_status": null, "to_status": "submitted", "created_at": "2026-07-03T12:00:00Z" },
-        { "actor": "Darkest-Teddy", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-04T09:00:00Z" },
-        { "actor": "Darkest-Teddy", "from_status": "in_progress", "to_status": "done", "created_at": "2026-07-04T12:00:00Z" }
+        { "actor": "melina", "from_status": null, "to_status": "submitted", "created_at": "2026-07-03T12:00:00Z" },
+        { "actor": "Dusky-Otter", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-04T09:00:00Z" },
+        { "actor": "Dusky-Otter", "from_status": "in_progress", "to_status": "done", "created_at": "2026-07-04T12:00:00Z" }
       ]
     },
     {
@@ -122,7 +122,7 @@
       "category": "request",
       "priority": "normal",
       "status": "declined",
-      "requester": "sanaok",
+      "requester": "sanneo",
       "parent_id": null,
       "sprint_id": null,
       "created_at": "2026-07-01T12:00:00Z",
@@ -130,11 +130,11 @@
       "assignees": [],
       "links": [],
       "comments": [
-        { "author": "meilin", "body": "The term rollover job already archives these automatically on Sep 30 — declining as covered.", "created_at": "2026-07-02T12:00:00Z" }
+        { "author": "melina", "body": "The term rollover job already archives these automatically on Sep 30 — declining as covered.", "created_at": "2026-07-02T12:00:00Z" }
       ],
       "events": [
-        { "actor": "sanaok", "from_status": null, "to_status": "submitted", "created_at": "2026-07-01T12:00:00Z" },
-        { "actor": "meilin", "from_status": "submitted", "to_status": "declined", "created_at": "2026-07-02T12:00:00Z" }
+        { "actor": "sanneo", "from_status": null, "to_status": "submitted", "created_at": "2026-07-01T12:00:00Z" },
+        { "actor": "melina", "from_status": "submitted", "to_status": "declined", "created_at": "2026-07-02T12:00:00Z" }
       ]
     },
     {
@@ -144,7 +144,7 @@
       "category": "bug",
       "priority": "normal",
       "status": "submitted",
-      "requester": "sanaok",
+      "requester": "sanneo",
       "parent_id": null,
       "sprint_id": null,
       "created_at": "2026-07-06T11:15:00Z",
@@ -153,7 +153,7 @@
       "links": [],
       "comments": [],
       "events": [
-        { "actor": "sanaok", "from_status": null, "to_status": "submitted", "created_at": "2026-07-06T11:15:00Z" }
+        { "actor": "sanneo", "from_status": null, "to_status": "submitted", "created_at": "2026-07-06T11:15:00Z" }
       ]
     },
     {
@@ -163,19 +163,19 @@
       "category": "bug",
       "priority": "high",
       "status": "in_progress",
-      "requester": "sanaok",
+      "requester": "sanneo",
       "parent_id": null,
       "sprint_id": 3,
       "created_at": "2026-07-06T06:00:00Z",
       "updated_at": "2026-07-06T08:00:00Z",
-      "assignees": ["Jose-Gael-Cruz-Lopez"],
+      "assignees": ["Joel-Amaro-Ruiz-Lara"],
       "links": [],
       "comments": [
-        { "author": "Jose-Gael-Cruz-Lopez", "body": "Reproduced — the session cookie is being set with the wrong domain for this account's tenant. Fix in progress.", "created_at": "2026-07-06T08:00:00Z" }
+        { "author": "Joel-Amaro-Ruiz-Lara", "body": "Reproduced — the session cookie is being set with the wrong domain for this account's tenant. Fix in progress.", "created_at": "2026-07-06T08:00:00Z" }
       ],
       "events": [
-        { "actor": "sanaok", "from_status": null, "to_status": "submitted", "created_at": "2026-07-06T06:00:00Z" },
-        { "actor": "Jose-Gael-Cruz-Lopez", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-06T08:00:00Z" }
+        { "actor": "sanneo", "from_status": null, "to_status": "submitted", "created_at": "2026-07-06T06:00:00Z" },
+        { "actor": "Joel-Amaro-Ruiz-Lara", "from_status": "submitted", "to_status": "in_progress", "created_at": "2026-07-06T08:00:00Z" }
       ]
     }
   ]

@@ -4,12 +4,12 @@
 // refuses --remote, and every step it runs refuses it too. Idempotent: the dev seed rewrites every scenario whole and
 // each layer deletes the rows it owns before writing them, so a run is also the reset between cases.
 //
-//   1. the dev seed, every scenario (`scripts/seed-dev.mjs`)             team (SaplingLearn), dayone, pro, …
+//   1. the dev seed, every scenario (`scripts/seed-dev.mjs`)             team (Mossgrove), dayone, pro, …
 //   2. dark-accent-purple's people (its `statements()`, without its own `--scenario team` reseed, which step 1 did)
 //   3. prompt-card-copy-slug's `test-copy-*` prompts
 //   4. ask-github's people, repositories and switches (`--github on|off`, `--ai on|off`, default on / on)
 //   5. artifact-inspector-width's `test-aiw-*` pages and threads — it asks the RUNNING Worker to build the chips, so
-//      a dev server signed in as AndresL230 (DEV_LOGIN) must be up: `--server <origin>` (default :8851). With
+//      a dev server signed in as AnyaL512 (DEV_LOGIN) must be up: `--server <origin>` (default :8851). With
 //      `--no-server`, step 5 is skipped (the D1-only reset, e.g. between G cases).
 //
 // usage: node scripts/seed/10-17-batch.mjs [--server http://localhost:8851] [--github on|off] [--ai on|off] [--no-server]
@@ -33,13 +33,13 @@ const node = (...args) => execFileSync("node", args, { stdio: "inherit" });
 const SAP = "org_saplinglearn";
 /** [fixture, query, want] — each the row count the fixture must have. */
 const CHECKS = [
-  ["org-team (SaplingLearn) with its owner", `SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${SAP}' AND user_id = 'AndresL230' AND role = 'owner'`, 1],
+  ["org-team (Mossgrove) with its owner", `SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${SAP}' AND user_id = 'AnyaL512' AND role = 'owner'`, 1],
   ["org-dayone (empty org)", "SELECT COUNT(*) AS n FROM orgs WHERE slug = 'dayone'", 1],
-  ["member meilin", `SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${SAP}' AND user_id = 'meilin' AND role = 'member'`, 1],
+  ["member melina", `SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${SAP}' AND user_id = 'melina' AND role = 'member'`, 1],
   ["sync run with a coded failure (Z32)", `SELECT COUNT(*) AS n FROM sync_runs WHERE org_id = '${SAP}' AND status = 'partial' AND failures LIKE '%"code":"reconcile:deployments"%'`, 1],
   ...DARK_FIXTURES.filter((f) => f.check).map((f) => [`dark: ${f.name}`, f.check[0], f.check[1]]),
   ["prompt-card: 5 live test-copy prompts", `SELECT COUNT(*) AS n FROM prompts WHERE org_id = '${SAP}' AND slug LIKE 'test-copy-%' AND deleted_at IS NULL`, 5],
-  ["ask-github: 6 test-gh people in SaplingLearn", `SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${SAP}' AND user_id LIKE 'test-gh-%'`, 6],
+  ["ask-github: 6 test-gh people in Mossgrove", `SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${SAP}' AND user_id LIKE 'test-gh-%'`, 6],
   ["ask-github: 5 GitHub-linked", "SELECT COUNT(*) AS n FROM identities WHERE provider = 'github' AND person LIKE 'test-gh-%'", 5],
   ["ask-github: the second repository", `SELECT COUNT(*) AS n FROM org_repos WHERE org_id = '${SAP}' AND repo_full_name = 'test-e2e/docs-site'`, 1],
   [`ask-github: lookups ${GITHUB}, AI ${AI}`, `SELECT COUNT(*) AS n FROM orgs WHERE id = '${SAP}' AND ai_chat_github = ${GITHUB === "off" ? 0 : 1} AND ai_automation = ${AI === "off" ? 0 : 1}`, 1],

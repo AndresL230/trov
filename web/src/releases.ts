@@ -108,7 +108,7 @@ export const RELEASES: Release[] = [
   // merges it cuts it to the next 0.N.
   {
     version: "Unreleased",
-    date: "2026-12-15",
+    date: "2026-12-19",
     unreleased: true,
     title: "Holds: agents stay off what another is using",
     headline: "Agent sessions now tell each other what they are using, so two of them never run the heavy thing at once.",
@@ -125,6 +125,7 @@ export const RELEASES: Release[] = [
     ops: [
       "Merging applies `0095_resource_holds`. Nothing changes for an existing organization: agents' holds start switched on, and nothing is held.",
       "Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.",
+      "After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.",
     ],
     patches: {
       added: [
@@ -134,12 +135,15 @@ export const RELEASES: Release[] = [
         "Relay \u203a Holds: an admin's switch for whether agents take holds on their own (#245)",
         "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
         "Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension (#246)",
+        "Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` (#248)",
       ],
       changed: [],
-      fixed: [],
+      fixed: [
+        "Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard (#248)",
+      ],
       removed: [],
     },
-    prs: [245, 246, 247],
+    prs: [245, 246, 247, 248],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {
@@ -657,7 +661,7 @@ export const RELEASES: Release[] = [
     ],
     ops: [
       "No migration and no new secret. Before deploying, check no organization uses a newly reserved slug: `og`, `404`, `fonts`, `source`, `refunds`.",
-      "One-time in Cloudflare: Always Use HTTPS on, a www → apex redirect, and AI Crawl Control and the managed robots.txt off for the search and assistant crawlers (`HANDOFF.md` › 10).",
+      "One-time in Cloudflare: Always Use HTTPS on, a www → apex redirect, and AI Crawl Control and the managed robots.txt off for the search and assistant crawlers (`docs/deploying.md` › 10).",
       "Stripe dashboard, test and live: set the Terms, Privacy and refund policy URLs, cancel at the end of the period in the Customer Portal, and turn on payment receipts.",
       "After a dependency change, run `node scripts/licenses/notices.mjs` and commit `THIRD-PARTY-NOTICES.txt`.",
     ],

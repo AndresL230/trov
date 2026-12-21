@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 "Write-only API" — /api/o/:slug/integrations, /repos, /environments
+// docs/history/canopy-multitenancy.md §10.5 "Write-only API" — /api/o/:slug/integrations, /repos, /environments
 // (src/integrations/routes.ts): the gates, the write-only contract, the audit trail, Test connection.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { env } from "cloudflare:test";
@@ -38,7 +38,7 @@ describe("GET /integrations", () => {
     for (const i of body.integrations) expect(i).not.toHaveProperty("legacy_fallback");
     const [gh, hook, cf, rw, metrics] = body.integrations;
     expect(gh).toMatchObject({ scope_type: "org", scope_label: null, webhook_url: null });
-    expect(hook).toMatchObject({ scope_type: "repo", scope_label: "SaplingLearn/sapling", webhook_url: `https://trov.test/webhook/github/${HOOK_A}` });
+    expect(hook).toMatchObject({ scope_type: "repo", scope_label: "Mossgrove/mossgrove", webhook_url: `https://trov.test/webhook/github/${HOOK_A}` });
     // Cloudflare and Railway are hosting providers like any other: ONE org-wide credential each, described by the provider.
     expect(cf).toMatchObject({ scope_type: "org", scope_label: null });
     expect(cf.config_fields.map((f) => [f.key, f.required])).toEqual([["account_id", true]]);
@@ -71,7 +71,7 @@ describe("set / rotate / delete", () => {
     const set = await call(me, "/integrations/github_token", { method: "PUT", body: { secret: TOKEN } });
     expect(set.status).toBe(201);
     const row = await one(set);
-    expect(row).toMatchObject({ kind: "github_token", scope: "", configured: true, hint_last4: TOKEN.slice(-4), created_by: "AndresL230", rotated_at: null });
+    expect(row).toMatchObject({ kind: "github_token", scope: "", configured: true, hint_last4: TOKEN.slice(-4), created_by: "AnyaL512", rotated_at: null });
     expect(JSON.stringify(row)).not.toContain(TOKEN.slice(0, 8));
 
     const again = await call(me, "/integrations/github_token", { method: "PUT", body: { secret: OTHER } });
@@ -97,9 +97,9 @@ describe("set / rotate / delete", () => {
     expect(await json(missing)).toMatchObject({ error: "not_configured" });
 
     expect((await audit(me)).map((a) => [a.action, a.target, a.actor])).toEqual([
-      ["secret.delete", "github_token:", "AndresL230"],
-      ["secret.rotate", "github_token:", "AndresL230"],
-      ["secret.set", "github_token:", "AndresL230"],
+      ["secret.delete", "github_token:", "AnyaL512"],
+      ["secret.rotate", "github_token:", "AnyaL512"],
+      ["secret.set", "github_token:", "AnyaL512"],
     ]);
   });
 
@@ -193,16 +193,16 @@ describe("config and the org's data key", () => {
     const me = await ownerCookie();
     await call(me, "/integrations/github_token", { method: "PUT", body: { secret: TOKEN } });
     await call(me, "/integrations/metrics_endpoint/staging", { method: "PUT", body: { secret: OTHER } });
-    const admin = await roleCookie("meilin", "admin");
+    const admin = await roleCookie("melina", "admin");
     expect((await call(admin, "/integrations/rotate-key", { method: "POST" })).status).toBe(403);
     const res = await call(me, "/integrations/rotate-key", { method: "POST" });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ rotated: true, key_version: 2, secrets: 2 });
     expect((await json<IntegrationsListDTO>(await call(me, "/integrations"))).key_version).toBe(2);
-    expect((await audit(me))[0]).toMatchObject({ action: "key.rotate", target: "org_keys", actor: "AndresL230" });
+    expect((await audit(me))[0]).toMatchObject({ action: "key.rotate", target: "org_keys", actor: "AnyaL512" });
     // An admin can do everything else.
     expect((await call(admin, "/integrations/github_token/rotate", { method: "POST", body: { secret: OTHER } })).status).toBe(200);
-    expect((await audit(admin))[0]).toMatchObject({ action: "secret.rotate", actor: "meilin" });
+    expect((await audit(admin))[0]).toMatchObject({ action: "secret.rotate", actor: "melina" });
   });
 
   it("answers 503 secrets_unavailable while TROV_KEK is unset or malformed — and stores nothing", async () => {
@@ -270,7 +270,7 @@ describe("who may call it", () => {
   it("a member is refused on every integrations route and every write; nothing changes", async () => {
     await seedOrgSettings();
     await call(await ownerCookie(), "/integrations/github_token", { method: "PUT", body: { secret: OTHER } });
-    const member = await roleCookie("sanaok", "member");
+    const member = await roleCookie("sanneo", "member");
     const before = await digest();
     for (const [method, path, body] of REQUESTS) {
       const res = await call(member, path, { method, body });
@@ -281,7 +281,7 @@ describe("who may call it", () => {
     expect(await digest()).toBe(before);
     // What a member does read carries no hook id.
     const repos = (await json<{ repos: OrgRepoDTO[] }>(await call(member, "/repos"))).repos;
-    expect(repos).toMatchObject([{ id: null, webhook_url: null, repo_full_name: "SaplingLearn/sapling", is_primary: true }]);
+    expect(repos).toMatchObject([{ id: null, webhook_url: null, repo_full_name: "Mossgrove/mossgrove", is_primary: true }]);
   });
 
   it("an Authorization header is refused on every route — even the owner's, even beside a valid cookie", async () => {
@@ -341,13 +341,13 @@ describe("Test connection", () => {
     await env.DB.exec(`UPDATE org_secrets SET last_error = 'an earlier failure'`);
 
     const seen = upstream((req) => {
-      if (req.url === "https://api.github.com/repos/SaplingLearn/sapling") return Response.json({ full_name: "SaplingLearn/sapling" });
+      if (req.url === "https://api.github.com/repos/Mossgrove/mossgrove") return Response.json({ full_name: "Mossgrove/mossgrove" });
       if (req.url === "https://api.example.com/api/internal/metrics") return Response.json({ active_users: { "24h": 1, "7d": 2, "30d": 3 } });
       return new Response("unexpected", { status: 500 });
     });
 
     const gh = await test(me, "github_token");
-    expect(gh).toMatchObject({ ok: true, detail: "GitHub answered for SaplingLearn/sapling." });
+    expect(gh).toMatchObject({ ok: true, detail: "GitHub answered for Mossgrove/mossgrove." });
     expect(gh.integration).toMatchObject({ last_error: null });
     expect(gh.integration.last_used_at).not.toBeNull();
     expect(seen.at(-1)).toMatchObject({ method: "GET", headers: { authorization: `Bearer ${TOKEN}` } });
@@ -368,7 +368,7 @@ describe("Test connection", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     upstream(() => Response.json({ message: "Bad credentials" }, { status: 401 }));
     const failed = await test(me, "github_token");
-    expect(failed).toMatchObject({ ok: false, detail: "github 401 for SaplingLearn/sapling — the token is not valid" });
+    expect(failed).toMatchObject({ ok: false, detail: "github 401 for Mossgrove/mossgrove — the token is not valid" });
     expect(failed.integration.last_error).toBe(failed.detail);
     expect(logged).toHaveBeenCalledWith("integration test failed", "github_token", "", failed.detail);
     vi.restoreAllMocks();
@@ -432,7 +432,7 @@ describe("Test connection", () => {
     expect(seen.length).toBe(0);
   });
 
-  it("SaplingLearn's old Worker secret is no fallback: the token is listed as not set and there is nothing to test", async () => {
+  it("Mossgrove's old Worker secret is no fallback: the token is listed as not set and there is nothing to test", async () => {
     await seedOrgSettings();
     const me = await ownerCookie();
     const legacy = { ...env, GITHUB_SERVICE_TOKEN: OTHER };
@@ -455,7 +455,7 @@ describe("/repos", () => {
     const first = await call(me, "/repos", { method: "POST", body: { repo_full_name: "acme/widgets" } });
     expect(first.status).toBe(201);
     const a = (await json<{ repo: OrgRepoDTO }>(first)).repo;
-    expect(a).toMatchObject({ repo_full_name: "acme/widgets", is_primary: true, webhook_secret_configured: false, created_by: "AndresL230" });
+    expect(a).toMatchObject({ repo_full_name: "acme/widgets", is_primary: true, webhook_secret_configured: false, created_by: "AnyaL512" });
     expect(a.id).toMatch(/^hook_[0-9a-f]{40}$/);
     expect(a.webhook_url).toBe(`https://trov.test/webhook/github/${a.id}`);
 
@@ -523,7 +523,7 @@ describe("/environments", () => {
     expect(created.status).toBe(201);
     expect(await created.json()).toMatchObject({
       created: true, removed_secrets: [],
-      environment: { key: "preview", position: 2, label: "preview", note: null, branch: "preview", api_url: "https://api.preview.example.com", health_path: "/", updated_by: "AndresL230" },
+      environment: { key: "preview", position: 2, label: "preview", note: null, branch: "preview", api_url: "https://api.preview.example.com", health_path: "/", updated_by: "AnyaL512" },
     });
 
     const updated = await call(me, "/environments/preview", { method: "PUT", body: { label: "Preview", note: "the preview branch" } });
@@ -543,7 +543,7 @@ describe("/environments", () => {
       expect((await call(me, "/environments", { method: "PUT", body: { order } })).status).toBe(400);
     }
     // Any member reads them; only an admin writes.
-    const member = await roleCookie("sanaok", "member");
+    const member = await roleCookie("sanneo", "member");
     expect((await envs(member)).length).toBe(3);
     expect((await call(member, "/environments/preview", { method: "PUT", body: { label: "x" } })).status).toBe(403);
   });
@@ -645,7 +645,7 @@ describe("repository and environment changes are audited", () => {
     expect((await call(me, "/environments/edge", { method: "PUT", body: { branch: "edge" } })).status).toBe(201);
     expect((await call(me, "/environments", { method: "PUT", body: { order: ["edge", "preview"] } })).status).toBe(200);
     expect((await call(me, "/environments/edge", { method: "DELETE" })).status).toBe(200);
-    const member = await roleCookie("sanaok", "member");
+    const member = await roleCookie("sanneo", "member");
     expect((await call(member, "/environments/preview", { method: "DELETE" })).status).toBe(403);
 
     expect(await adminRows(ORG_A)).toEqual([
@@ -663,7 +663,7 @@ describe("repository and environment changes are audited", () => {
     // A row says WHICH fields changed, never what to: no URL, no branch name.
     const raw = (await env.DB.prepare(`SELECT group_concat(detail) AS d FROM org_admin_audit`).first<{ d: string }>())!.d;
     expect(raw).not.toContain("example.com");
-    expect((await env.DB.prepare(`SELECT DISTINCT actor FROM org_admin_audit`).all()).results).toEqual([{ actor: "AndresL230" }]);
+    expect((await env.DB.prepare(`SELECT DISTINCT actor FROM org_admin_audit`).all()).results).toEqual([{ actor: "AnyaL512" }]);
   });
 
   it("GET /integrations/audit is ONE list — secret rows and settings rows, newest first, this org's only", async () => {
@@ -686,14 +686,14 @@ describe("repository and environment changes are audited", () => {
     ]);
     expect(log.map((r) => r.id[0])).toEqual(["s", "a", "s", "a", "s"]);
     expect(new Set(log.map((r) => r.id)).size).toBe(5);
-    expect(log.every((r) => r.actor === "AndresL230")).toBe(true);
+    expect(log.every((r) => r.actor === "AnyaL512")).toBe(true);
     // A membership change is in the org's admin trail, but it is not this page's history.
-    await env.DB.prepare(`INSERT INTO org_admin_audit (org_id, actor, action, target, detail, at) VALUES (?, 'AndresL230', 'member.add', 'sanaok', '{}', '2099-01-01T00:00:00.000Z')`).bind(ORG_A).run();
+    await env.DB.prepare(`INSERT INTO org_admin_audit (org_id, actor, action, target, detail, at) VALUES (?, 'AnyaL512', 'member.add', 'sanneo', '{}', '2099-01-01T00:00:00.000Z')`).bind(ORG_A).run();
     expect((await audit(me)).map((r) => r.action)).not.toContain("member.add");
     expect((await json<{ audit: OrgAuditDTO[] }>(await call(me, "/integrations/audit?limit=2"))).audit).toHaveLength(2);
 
     // The superadmin's audit page sees the same rows through its own merge.
-    const platform = (await listAudit(platformCtx(), { orgSlug: "saplinglearn" })).map((r) => r.action);
+    const platform = (await listAudit(platformCtx(), { orgSlug: "mossgrove" })).map((r) => r.action);
     expect(platform).toEqual(expect.arrayContaining(["environment.delete", "environment.set", "secret.set", "secret.delete", "member.add"]));
   });
 });

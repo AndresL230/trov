@@ -1,4 +1,4 @@
-// The Phase 3 exit criteria, enforced over the SOURCE TEXT of src/ (canopy-multitenancy.md §4.4).
+// The Phase 3 exit criteria, enforced over the SOURCE TEXT of src/ (docs/history/canopy-multitenancy.md §4.4).
 //
 //   1. D1 is reached only inside src/data/ — no `.prepare(` / `.batch(` / `.exec(` / `D1Database` /
 //      `env.DB` anywhere else. No allowlist.
@@ -337,7 +337,7 @@ describe("data layer — static enforcement (§4.4)", () => {
     const named: string[] = [];
     for (const [file, src] of Object.entries(SOURCES)) {
       const code = scanSource(file, src).code;
-      if (/org_saplinglearn|\bSAPLINGLEARN_ORG_ID\b|\b(isLegacyOrg|liveLegacyInvite|consumeLegacyInvite|soleTenantGate)\b/.test(code)) named.push(file);
+      if (/org_saplinglearn|\bMOSSGROVE_ORG_ID\b|\b(isLegacyOrg|liveLegacyInvite|consumeLegacyInvite|soleTenantGate)\b/.test(code)) named.push(file);
     }
     expect(named).toEqual([]);
   });

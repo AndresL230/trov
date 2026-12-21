@@ -159,14 +159,14 @@ describe("vercel — probe", () => {
     const r = await vercel.probe(ctx(fetchImpl, {}), part({ project: "prj_Qm3xT8vLp2Rk7Yw4Nf6Hs9Bd1Cz5" }));
     expect(r).toEqual({ ok: true, detail: "Vercel answered for project web." });
     const personal = stub(() => json(project));
-    expect(await vercel.probe(ctx(personal.fetchImpl, { team_slug: "andres" }), part({ project: "web" }))).toEqual({ ok: true, detail: "Vercel answered for project web." });
+    expect(await vercel.probe(ctx(personal.fetchImpl, { team_slug: "anya" }), part({ project: "web" }))).toEqual({ ok: true, detail: "Vercel answered for project web." });
     expect(calls[0].url.pathname).toBe("/v9/projects/prj_Qm3xT8vLp2Rk7Yw4Nf6Hs9Bd1Cz5");
     expect(calls[0].url.search).toBe(""); // no team configured → no teamId
   });
 
   it("proves the token alone with no part: the user, or the team when one is set", async () => {
     const personal = stub(() => json(user));
-    expect(await vercel.probe(ctx(personal.fetchImpl, {}), null)).toEqual({ ok: true, detail: "Vercel answered for andres's account." });
+    expect(await vercel.probe(ctx(personal.fetchImpl, {}), null)).toEqual({ ok: true, detail: "Vercel answered for anya's account." });
     expect(personal.calls.map((c) => c.url.pathname)).toEqual(["/v2/user"]);
     expectAuth(personal.calls[0]);
 
@@ -258,7 +258,7 @@ describe("vercel — poll", () => {
       sha: "4c1e9a7b2d6f8e0a3b5c7d9e1f2a4b6c8d0e2f41",
       branch: "production",
       message: "Ticket board: keep the drag slot under the pointer",
-      by: "andres",
+      by: "anya",
       createdAt: "2026-10-07T12:14:05.000Z",
       readyAt: null, // in flight
       url: "https://web-q7m2x9k4p-acme.vercel.app",
@@ -270,7 +270,7 @@ describe("vercel — poll", () => {
     expect(ready.createdAt).toBe("2026-10-07T09:41:22.000Z");
     const failed = r.deploys.find((d) => d.id === "dpl_5Bn8HiJ0lN4oP7rS9tU1vW2xY3zA")!;
     expect(failed.readyAt).toBe("2026-10-06T22:17:03.000Z");
-    expect(failed.by).toBe("sanaok");
+    expect(failed.by).toBe("sanneo");
     const cli = r.deploys.find((d) => d.id === "dpl_1xj4DeF6hJ0kL3nO5pQ7rS8tU9vW")!;
     expect([cli.sha, cli.branch, cli.message]).toEqual([null, null, null]); // no git meta: unknown, not guessed
   });
@@ -491,7 +491,7 @@ describe("vercel — install", () => {
     expect(calls.map((c) => c.url.pathname)).toEqual(["/v2/oauth/access_token", "/v2/user"]);
     expect(calls[1].url.search).toBe("");
     expect(grant).toEqual({
-      accessToken: ACCESS, externalId: "icfg_Sm4nO5pQ6rS7tU8vW9xY0zA1", accountId: "Xk2mP9qL4rT7vW1yZ3bN5cD8", accountLabel: "andres", config: { team_slug: "andres" },
+      accessToken: ACCESS, externalId: "icfg_Sm4nO5pQ6rS7tU8vW9xY0zA1", accountId: "Xk2mP9qL4rT7vW1yZ3bN5cD8", accountLabel: "anya", config: { team_slug: "anya" },
     });
   });
 
@@ -543,7 +543,7 @@ describe("vercel — install", () => {
 
   it("names where the grant is managed: the team's integrations page when the install told Trov the team, else the dashboard's; a token's page", () => {
     expect(vercel.manageUrl!(TEAM, "install")).toBe("https://vercel.com/acme/~/integrations");
-    expect(vercel.manageUrl!({ team_slug: "andres" }, "install")).toBe("https://vercel.com/dashboard/integrations");
+    expect(vercel.manageUrl!({ team_slug: "anya" }, "install")).toBe("https://vercel.com/dashboard/integrations");
     expect(vercel.manageUrl!({ team_id: TEAM_ID, team_slug: "../evil" }, "install")).toBe("https://vercel.com/dashboard/integrations");
     expect(vercel.manageUrl!(TEAM, "token")).toBe("https://vercel.com/account/tokens");
     expect(vercel.manageUrl!(TEAM, "oauth")).toBeNull();

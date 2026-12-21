@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Verify the organizations migration (migrations/0042_organizations.sql) against a LOCAL COPY of production data
-// (canopy-multitenancy.md §3.4). Production data never leaves your machine and never enters git
+// (docs/history/canopy-multitenancy.md §3.4). Production data never leaves your machine and never enters git
 // (`.mt/` is gitignored).
 //
 // 1. Export the base tables' DATA from production. `wrangler d1 export` refuses databases with virtual

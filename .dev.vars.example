@@ -3,6 +3,9 @@
 GITHUB_CLIENT_ID=your-oauth-app-client-id
 GITHUB_CLIENT_SECRET=your-oauth-app-client-secret
 COOKIE_SECRET=a-long-random-string
+# Mail: `local` stores each message in the database and sends nothing (wrangler.toml ships `resend`, which needs
+# RESEND_API_KEY and a verified sender). docs/architecture/notifications.md.
+NOTIFICATIONS_MODE=local
 # The GitHub App (docs/architecture/github-app.md). GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET above are the
 # App's own client id and secret. The four below let an org connect its repositories by installing it;
 # leave them out and Org settings offers only the pasted-token path.

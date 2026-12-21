@@ -28,7 +28,7 @@ import { loadWebChunks } from "./helpers/web-chunks";
 loadWebChunks();
 
 const org = (over: Partial<PlatformOrgRow> = {}): PlatformOrgRow => ({
-  slug: "acme", name: "Acme", status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "andres",
+  slug: "acme", name: "Acme", status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "anya",
   suspended_at: null, suspended_by: null, owners: [{ handle: "maya", name: "Maya Ortiz" }], member_count: 4, pending_invites: 1,
   last_activity_at: "2026-10-05T10:00:00.000Z", ...over,
 });
@@ -82,14 +82,14 @@ const detailOf = (over: Partial<PlatformOrgDetail> = {}): PlatformOrgDetail => (
     { handle: "sam", name: null, role: "member", title: null, joined_at: "2026-09-02T10:00:00.000Z" },
   ],
   invites: [
-    { id: 7, github_login: "octocat", email: null, role: "owner", status: "pending", invited_by: "andres", created_at: "2026-10-01T10:00:00.000Z", responded_at: null, responded_by: null, name: null, mail_status: null, mail_at: null, mail_error: null },
+    { id: 7, github_login: "octocat", email: null, role: "owner", status: "pending", invited_by: "anya", created_at: "2026-10-01T10:00:00.000Z", responded_at: null, responded_by: null, name: null, mail_status: null, mail_at: null, mail_error: null },
     { id: 8, github_login: null, email: "old@acme.example", role: "member", status: "revoked", invited_by: "maya", created_at: "2026-09-01T10:00:00.000Z", responded_at: null, responded_by: null, name: null, mail_status: null, mail_at: null, mail_error: null },
   ],
   usage: usageOf(),
   ...over,
 });
 const audit = (over: Partial<PlatformAuditRow> = {}): PlatformAuditRow =>
-  ({ id: "a1", org: "acme", actor: "andres", action: "org.create", target: "acme", detail: { name: "Acme" }, at: "2026-10-01T10:00:00.000Z", ...over });
+  ({ id: "a1", org: "acme", actor: "anya", action: "org.create", target: "acme", detail: { name: "Acme" }, at: "2026-10-01T10:00:00.000Z", ...over });
 const plat = (over: Partial<PlatState> = {}): PlatState => ({ ...initialPlat(), superadmin: true, ...over });
 const app = (over: Partial<AppState> = {}): AppState => ({ ...initialState(), view: "app", ...over });
 
@@ -129,7 +129,7 @@ describe("Organizations", () => {
     expect(html).toMatch(/<strong>2<\/strong> organizations &middot; <span class="cnpy-lead-flag"[^>]*>[\s\S]*?1 with no owner yet<\/span>\. Select one to manage it\./);
   });
   it("marks a suspended org clearly: a red mark, a muted name, and it is said in the row's name and the count", () => {
-    const html = orgsTab({ orgs: { status: "ok", data: [org({ status: "suspended", suspended_at: "2026-10-02T10:00:00.000Z", suspended_by: "andres" })] } });
+    const html = orgsTab({ orgs: { status: "ok", data: [org({ status: "suspended", suspended_at: "2026-10-02T10:00:00.000Z", suspended_by: "anya" })] } });
     expect(html).toContain(">Suspended</span>");
     expect(html).toContain("var(--red)");
     expect(html).toContain('class="plat-row plat-orgs-grid is-suspended" aria-label="Acme, suspended — open"');
@@ -263,7 +263,7 @@ describe("one organization", () => {
     const html = platformOrgView(open());
     expect(html).toContain(">Acme</h2>");
     expect(html).toContain(">Active</span>");
-    expect(html).toContain("created Sep 1, 2026 by @andres");
+    expect(html).toContain("created Sep 1, 2026 by @anya");
     expect(html).toContain("Maya Ortiz");
     expect(html).toContain(">Owner</span>");
     expect(html).toContain(">Member</span>");
@@ -295,9 +295,9 @@ describe("one organization", () => {
     const active = platformOrgView(open());
     // Suspend is text until pointed at (`cnpy-org-danger`), never a button at the weight of the page's actions.
     expect(active).toMatch(/<button data-confirm-trigger aria-expanded="false" aria-controls="plat-suspend-confirm" type="button" data-act="platSuspendArm" data-arg="suspend"[^>]*class="cnpy-org-danger" aria-haspopup="dialog"[^>]*>Suspend<\/button>/);
-    const sus = platformOrgView(open({ detail: { status: "ok", data: detailOf({ org: org({ status: "suspended", suspended_at: "2026-10-02T10:00:00.000Z", suspended_by: "andres" }) }) } }));
+    const sus = platformOrgView(open({ detail: { status: "ok", data: detailOf({ org: org({ status: "suspended", suspended_at: "2026-10-02T10:00:00.000Z", suspended_by: "anya" }) }) } }));
     expect(sus).toContain(">Suspended</span>");
-    expect(sus).toContain("by @andres");
+    expect(sus).toContain("by @anya");
     expect(sus).toContain("No data was deleted.");
     expect(sus).toContain('data-act="platSuspendArm" data-arg="unsuspend"');
     expect(sus).not.toContain('data-arg="suspend"');
@@ -484,12 +484,12 @@ describe("Usage", () => {
 describe("Admins & limits", () => {
   const admins = (over: Partial<PlatState> = {}) => plat({
     tab: "admins",
-    admins: { status: "ok", data: [{ handle: "andres", name: "Andres", granted_at: "2026-10-01T10:00:00.000Z", granted_by: "migration" }, { handle: "maya", name: null, granted_at: "2026-10-02T10:00:00.000Z", granted_by: "andres" }] },
+    admins: { status: "ok", data: [{ handle: "anya", name: "Anya", granted_at: "2026-10-01T10:00:00.000Z", granted_by: "migration" }, { handle: "maya", name: null, granted_at: "2026-10-02T10:00:00.000Z", granted_by: "anya" }] },
     ...over,
   });
   it("lists the superadmins, marks you, and offers Remove with a name a screen reader can tell apart", () => {
-    const html = adminsTab(admins(), "Andres");
-    expect(html).toContain("@andres");
+    const html = adminsTab(admins(), "Anya");
+    expect(html).toContain("@anya");
     expect(html).toContain("by @migration");
     expect((html.match(/>\(you\)</g) ?? []).length).toBe(1);
     expect(html).toContain('data-act="platRevokeArm" data-arg="maya"');
@@ -507,8 +507,8 @@ describe("Admins & limits", () => {
     const modal = platformDialogs(admins({ revokeArm: "maya" }), "platform");
     expect(modal).toContain("Remove @maya as superadmin?");
     expect(modal).toContain('data-confirm-act="platRevokeGo" data-confirm-cancel="platRevokeCancel" data-arg="maya"');
-    expect(lastSuperadminSentence("andres")).toBe("@andres is the only superadmin, so they can't be removed. Grant someone else first, then remove them.");
-    const html = adminsTab(admins({ revokeError: lastSuperadminSentence("andres") }), "andres");
+    expect(lastSuperadminSentence("anya")).toBe("@anya is the only superadmin, so they can't be removed. Grant someone else first, then remove them.");
+    const html = adminsTab(admins({ revokeError: lastSuperadminSentence("anya") }), "anya");
     expect(html).toContain('role="alert"');
     expect(html).toContain("is the only superadmin");
   });
@@ -533,7 +533,7 @@ describe("Audit", () => {
     expect(html).toContain("limit: 5");
     expect(html).not.toContain("[object Object]");
     expect(html).toContain(">platform</span>");
-    expect(html).toContain("@andres");
+    expect(html).toContain("@anya");
     expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
   });
   it("filters by org with a labelled select; filtered, the org column goes", () => {
@@ -584,7 +584,7 @@ describe("the standalone Platform page (/platform/)", () => {
   const plat = (over: Partial<PlatState> = {}): PlatState => ({ ...initialPlat(), superadmin: true, orgs: { status: "ok", data: [org()] }, ...over });
   const page = (over: Partial<AppState> = {}): AppState => ({
     ...initialState(), view: "platform", screen: "platform", orgSlug: null, plat: plat(),
-    me: { handle: "andres", name: "Andres", email: null, color: "moss", avatar_url: null, avatar_source: null, admin: false, identities: [], orgs: [], superadmin: true, pending_invites: 0 } as AppState["me"],
+    me: { handle: "anya", name: "Anya", email: null, color: "moss", avatar_url: null, avatar_source: null, admin: false, identities: [], orgs: [], superadmin: true, pending_invites: 0 } as AppState["me"],
     ...over,
   });
 

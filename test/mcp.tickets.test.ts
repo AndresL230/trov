@@ -20,8 +20,8 @@ import { bearerCtx, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 
 // A bare issue ref (`#214`) resolves against the ORG's primary repository — there is no default one —
-// so the suite's org has SaplingLearn's connected, as 0042_organizations seeds it in production.
-beforeEach(async () => { await addOrgRepo("SaplingLearn/sapling"); });
+// so the suite's org has Mossgrove's connected, as 0042_organizations seeds it in production.
+beforeEach(async () => { await addOrgRepo("Mossgrove/mossgrove"); });
 
 // The ticket/sprint MCP READ surface. Every test here drives the REAL registered
 // closures over an in-memory transport (the same ones production builds per
@@ -56,7 +56,7 @@ const BANNED_WRITE_TOOLS = ["toggle_assignee"] as const;
 
 // Only "admin-user" is bound as an org ADMIN (see the client below), so every handle used
 // below is a plain, non-admin principal.
-const ISSUE_214 = "https://github.com/SaplingLearn/sapling/issues/214";
+const ISSUE_214 = "https://github.com/Mossgrove/mossgrove/issues/214";
 const FIGMA_URL = "https://www.figma.com/file/abc/Queue-board";
 
 async function withClient<T>(handle: string, fn: (client: Client) => Promise<T>): Promise<T> {
@@ -116,50 +116,50 @@ interface Queue {
  * (the dedupe case), and a progress cache on sprint A (the GitHub half).
  */
 async function seedQueue(): Promise<Queue> {
-  for (const h of ["andres", "beatrix", "meilin"]) await seedPerson(h);
+  for (const h of ["anya", "beatrix", "melina"]) await seedPerson(h);
 
-  const a = await create_sprint(systemCtx(), SprintCreate.parse({ label: "Queue cleanup", due: "2026-08-01", phase: "Now" }), "andres");
-  const b = await create_sprint(systemCtx(), SprintCreate.parse({ label: "Search polish", due: "2026-09-01" }), "andres");
+  const a = await create_sprint(systemCtx(), SprintCreate.parse({ label: "Queue cleanup", due: "2026-08-01", phase: "Now" }), "anya");
+  const b = await create_sprint(systemCtx(), SprintCreate.parse({ label: "Search polish", due: "2026-09-01" }), "anya");
   await set_sprint_active(systemCtx(), a.id, true);
 
   const loginBug = await create_ticket(
     systemCtx(),
-    TicketCreate.parse({ title: "Login page throws on submit", body: "500 on the POST", category: "bug", assignees: ["andres"], sprint_id: a.id }),
-    "meilin"
+    TicketCreate.parse({ title: "Login page throws on submit", body: "500 on the POST", category: "bug", assignees: ["anya"], sprint_id: a.id }),
+    "melina"
   );
   const loginChild = await create_ticket(
     systemCtx(),
     TicketCreate.parse({ title: "Add a regression test", category: "other", sprint_id: a.id }),
-    "meilin"
+    "melina"
   );
   const csvDone = await create_ticket(
     systemCtx(),
     TicketCreate.parse({ title: "Export the roster as CSV", category: "request", assignees: ["beatrix"], sprint_id: a.id }),
-    "meilin"
+    "melina"
   );
   const vpn = await create_ticket(
     systemCtx(),
     TicketCreate.parse({ title: "VPN access for the new hire", category: "access" }),
-    "meilin"
+    "melina"
   );
   const declined = await create_ticket(
     systemCtx(),
-    TicketCreate.parse({ title: "Rewrite everything in Rust", category: "other", assignees: ["andres"] }),
-    "meilin"
+    TicketCreate.parse({ title: "Rewrite everything in Rust", category: "other", assignees: ["anya"] }),
+    "melina"
   );
   const question = await create_ticket(
     systemCtx(),
     TicketCreate.parse({ title: "How do I rotate my MCP token", category: "question", assignees: ["beatrix"], sprint_id: b.id }),
-    "meilin"
+    "melina"
   );
 
   await set_ticket_parent(systemCtx(), loginBug, loginChild);
-  await add_ticket_link(systemCtx(), loginBug, "#214", "andres");
-  await add_ticket_comment(systemCtx(), loginBug, "Reproduced on staging.", "andres");
+  await add_ticket_link(systemCtx(), loginBug, "#214", "anya");
+  await add_ticket_comment(systemCtx(), loginBug, "Reproduced on staging.", "anya");
 
   await transition_ticket(systemCtx(), csvDone, "in_progress", "beatrix");
   await transition_ticket(systemCtx(), csvDone, "done", "beatrix");
-  await transition_ticket(systemCtx(), declined, "declined", "andres");
+  await transition_ticket(systemCtx(), declined, "declined", "anya");
 
   // Sprint A owns the same issue url its ticket links (first wins, one row out),
   // plus a design file of its own.
@@ -174,7 +174,7 @@ async function seedQueue(): Promise<Queue> {
 
 describe("the MCP ticket/sprint surface", () => {
   it("tools/list carries exactly the reads + the eight scoped ticket writes, and NOT toggle_assignee", async () => {
-    const names = await toolNames("andres");
+    const names = await toolNames("anya");
     for (const t of READ_TOOLS) expect(names).toContain(t);
     for (const t of WRITE_TOOLS) expect(names).toContain(t);
     for (const banned of BANNED_WRITE_TOOLS) expect(names).not.toContain(banned);
@@ -205,7 +205,7 @@ describe("the MCP ticket/sprint surface", () => {
   });
 
   it("descriptions state the read/write split: reads unscoped, writes scoped to your lane", async () => {
-    const desc = await toolDescriptions("andres");
+    const desc = await toolDescriptions("anya");
     for (const t of READ_TOOLS) expect(desc.get(t) ?? "").toMatch(/read-only/i);
     // ADR-007, amended: a ticket may be sourced from a GitHub issue, but is never the issue itself.
     expect(desc.get("list_tickets")!).toMatch(/sourced from a GitHub issue, but is never the issue itself/i);
@@ -238,7 +238,7 @@ describe("registered MCP list_tickets tool", () => {
   it("defaults to seg 'open' — done and declined tickets are absent until you ask for them", async () => {
     const q = await seedQueue();
 
-    const open = body<TicketListItem[]>(await callTool("andres", "list_tickets", {}));
+    const open = body<TicketListItem[]>(await callTool("anya", "list_tickets", {}));
     const openIds = open.map((t) => t.id);
     expect(openIds).toContain(q.loginBug);
     expect(openIds).toContain(q.vpn);
@@ -247,25 +247,25 @@ describe("registered MCP list_tickets tool", () => {
     expect(open.every((t) => t.status === "submitted" || t.status === "in_progress")).toBe(true);
 
     // seg:'all' DOES carry them — so the default is a real filter, not an empty table.
-    const all = body<TicketListItem[]>(await callTool("andres", "list_tickets", { seg: "all" }));
+    const all = body<TicketListItem[]>(await callTool("anya", "list_tickets", { seg: "all" }));
     expect(all.map((t) => t.id)).toEqual(expect.arrayContaining([q.csvDone, q.declined]));
     expect(all).toHaveLength(6);
 
-    const closed = body<TicketListItem[]>(await callTool("andres", "list_tickets", { seg: "closed" }));
+    const closed = body<TicketListItem[]>(await callTool("anya", "list_tickets", { seg: "closed" }));
     expect(closed.map((t) => t.id).sort()).toEqual([q.csvDone, q.declined].sort());
   });
 
   it("each row carries its assignees, link count, sub count and sprint label", async () => {
     const q = await seedQueue();
-    const rows = body<TicketListItem[]>(await callTool("andres", "list_tickets", { seg: "all" }));
+    const rows = body<TicketListItem[]>(await callTool("anya", "list_tickets", { seg: "all" }));
     const byId = new Map(rows.map((r) => [r.id, r]));
 
     expect(byId.get(q.loginBug)).toMatchObject({
-      assignees: ["andres"],
+      assignees: ["anya"],
       link_count: 1,
       sub_count: 1,
       sprint_label: "Queue cleanup",
-      requester: "meilin",
+      requester: "melina",
     });
     expect(byId.get(q.loginChild)).toMatchObject({ assignees: [], link_count: 0, sub_count: 0, sprint_label: "Queue cleanup" });
     expect(byId.get(q.vpn)).toMatchObject({ assignees: [], sprint_label: null });
@@ -275,35 +275,35 @@ describe("registered MCP list_tickets tool", () => {
   it("assignee:'me' resolves to the principal the SERVER was built for, not a client argument", async () => {
     const q = await seedQueue();
 
-    const mine = body<TicketListItem[]>(await callTool("andres", "list_tickets", { assignee: "me", seg: "all" }));
+    const mine = body<TicketListItem[]>(await callTool("anya", "list_tickets", { assignee: "me", seg: "all" }));
     const hers = body<TicketListItem[]>(await callTool("beatrix", "list_tickets", { assignee: "me", seg: "all" }));
 
     expect(mine.map((t) => t.id).sort()).toEqual([q.loginBug, q.declined].sort());
     expect(hers.map((t) => t.id).sort()).toEqual([q.csvDone, q.question].sort());
-    expect(mine.every((t) => t.assignees.includes("andres"))).toBe(true);
+    expect(mine.every((t) => t.assignees.includes("anya"))).toBe(true);
     expect(hers.every((t) => t.assignees.includes("beatrix"))).toBe(true);
     // Two principals, two different answers — `me` cannot be a constant.
     expect(mine.map((t) => t.id).sort()).not.toEqual(hers.map((t) => t.id).sort());
 
     // A principal with nothing assigned gets an empty list, never everyone's.
-    expect(body<TicketListItem[]>(await callTool("meilin", "list_tickets", { assignee: "me", seg: "all" }))).toEqual([]);
+    expect(body<TicketListItem[]>(await callTool("melina", "list_tickets", { assignee: "me", seg: "all" }))).toEqual([]);
 
-    const unassigned = body<TicketListItem[]>(await callTool("andres", "list_tickets", { assignee: "unassigned" }));
+    const unassigned = body<TicketListItem[]>(await callTool("anya", "list_tickets", { assignee: "unassigned" }));
     expect(unassigned.map((t) => t.id).sort()).toEqual([q.loginChild, q.vpn].sort());
   });
 
   it("filters by category, and rejects a category outside the vocabulary", async () => {
     const q = await seedQueue();
 
-    expect(body<TicketListItem[]>(await callTool("andres", "list_tickets", { category: "bug" })).map((t) => t.id)).toEqual([q.loginBug]);
-    expect(body<TicketListItem[]>(await callTool("andres", "list_tickets", { category: "access" })).map((t) => t.id)).toEqual([q.vpn]);
-    expect(body<TicketListItem[]>(await callTool("andres", "list_tickets", { category: "question" })).map((t) => t.id)).toEqual([q.question]);
+    expect(body<TicketListItem[]>(await callTool("anya", "list_tickets", { category: "bug" })).map((t) => t.id)).toEqual([q.loginBug]);
+    expect(body<TicketListItem[]>(await callTool("anya", "list_tickets", { category: "access" })).map((t) => t.id)).toEqual([q.vpn]);
+    expect(body<TicketListItem[]>(await callTool("anya", "list_tickets", { category: "question" })).map((t) => t.id)).toEqual([q.question]);
     // seg and category compose.
     expect(
-      body<TicketListItem[]>(await callTool("andres", "list_tickets", { category: "request", seg: "closed" })).map((t) => t.id)
+      body<TicketListItem[]>(await callTool("anya", "list_tickets", { category: "request", seg: "closed" })).map((t) => t.id)
     ).toEqual([q.csvDone]);
 
-    const bad = await callTool("andres", "list_tickets", { category: "chore" });
+    const bad = await callTool("anya", "list_tickets", { category: "chore" });
     expect(bad.isError).toBeTruthy();
   });
 });
@@ -312,24 +312,24 @@ describe("registered MCP get_ticket tool", () => {
   it("returns the whole TicketDetail — assignees, links, comments, events, parent, children, sprint", async () => {
     const q = await seedQueue();
 
-    const t = body<TicketDetail>(await callTool("andres", "get_ticket", { id: q.loginBug }));
+    const t = body<TicketDetail>(await callTool("anya", "get_ticket", { id: q.loginBug }));
     expect(t.id).toBe(q.loginBug);
     expect(t.title).toBe("Login page throws on submit");
     expect(t.status).toBe("submitted");
     expect(t.category).toBe("bug");
-    expect(t.requester).toBe("meilin");
-    expect(t.assignees).toEqual(["andres"]);
+    expect(t.requester).toBe("melina");
+    expect(t.assignees).toEqual(["anya"]);
     expect(t.links.map((l) => [l.url, l.kind])).toEqual([[ISSUE_214, "github"]]);
-    expect(t.comments.map((c) => [c.author, c.body])).toEqual([["andres", "Reproduced on staging."]]);
+    expect(t.comments.map((c) => [c.author, c.body])).toEqual([["anya", "Reproduced on staging."]]);
     // The opening history row: nothing → submitted.
     expect(t.events).toHaveLength(1);
-    expect(t.events[0]).toMatchObject({ actor: "meilin", from_status: null, to_status: "submitted" });
+    expect(t.events[0]).toMatchObject({ actor: "melina", from_status: null, to_status: "submitted" });
     expect(t.parent).toBeNull();
     expect(t.children.map((c) => c.id)).toEqual([q.loginChild]);
     expect(t.sprint).toEqual({ id: q.sprintA, label: "Queue cleanup" });
 
     // The child sees its parent from the other side.
-    const child = body<TicketDetail>(await callTool("andres", "get_ticket", { id: q.loginChild }));
+    const child = body<TicketDetail>(await callTool("anya", "get_ticket", { id: q.loginChild }));
     expect(child.parent).toMatchObject({ id: q.loginBug, title: "Login page throws on submit", status: "submitted" });
     expect(child.children).toEqual([]);
 
@@ -344,7 +344,7 @@ describe("registered MCP get_ticket tool", () => {
 
   it("an unknown id is an error result — { error } text with isError set", async () => {
     await seedQueue();
-    const res = await callTool("andres", "get_ticket", { id: 999_999 });
+    const res = await callTool("anya", "get_ticket", { id: 999_999 });
     expect(res.isError).toBeTruthy();
     const err = body<{ error: string }>(res);
     expect(typeof err.error).toBe("string");
@@ -355,7 +355,7 @@ describe("registered MCP get_ticket tool", () => {
 describe("registered MCP list_sprints tool", () => {
   it("carries TICKETS-ONLY progress, the cached issue counts as their own field, and the real member list", async () => {
     const q = await seedQueue();
-    const sprints = body<SprintView[]>(await callTool("andres", "list_sprints", {}));
+    const sprints = body<SprintView[]>(await callTool("anya", "list_sprints", {}));
     expect(sprints).toHaveLength(2);
 
     const a = sprints.find((s) => s.id === q.sprintA)!;
@@ -366,7 +366,7 @@ describe("registered MCP list_sprints tool", () => {
     // never folded in (the old combined number was 2/5).
     expect(a.progress).toEqual({ closed: 1, total: 3, pct: 33 });
     expect(a.issues).toEqual({ closed: 1, total: 2 });
-    expect(a.members).toEqual(["andres", "beatrix"]);
+    expect(a.members).toEqual(["anya", "beatrix"]);
 
     const b = sprints.find((s) => s.id === q.sprintB)!;
     expect(b.active).toBe(false);
@@ -380,12 +380,12 @@ describe("registered MCP list_sprints tool", () => {
 describe("registered MCP get_sprint tool", () => {
   it("orders tickets roots-then-children and dedupes resources by url", async () => {
     const q = await seedQueue();
-    const sp = body<SprintDetail>(await callTool("andres", "get_sprint", { id: q.sprintA }));
+    const sp = body<SprintDetail>(await callTool("anya", "get_sprint", { id: q.sprintA }));
 
     expect(sp.label).toBe("Queue cleanup");
     expect(sp.progress).toEqual({ closed: 1, total: 3, pct: 33 });
     expect(sp.issues).toEqual({ closed: 1, total: 2 });
-    expect(sp.members).toEqual(["andres", "beatrix"]);
+    expect(sp.members).toEqual(["anya", "beatrix"]);
 
     // Only the sprint's own tickets, and the sub-ticket sits DIRECTLY under its root.
     expect(sp.tickets.map((t) => t.id).sort()).toEqual([q.loginBug, q.loginChild, q.csvDone].sort());
@@ -400,14 +400,14 @@ describe("registered MCP get_sprint tool", () => {
     expect(sp.resources.map((r) => r.kind)).toEqual(["github", "figma"]);
 
     // The other sprint lists only its own ticket, and no resources.
-    const other = body<SprintDetail>(await callTool("andres", "get_sprint", { id: q.sprintB }));
+    const other = body<SprintDetail>(await callTool("anya", "get_sprint", { id: q.sprintB }));
     expect(other.tickets.map((t) => t.id)).toEqual([q.question]);
     expect(other.resources).toEqual([]);
   });
 
   it("an unknown id is an error result — { error } text with isError set", async () => {
     await seedQueue();
-    const res = await callTool("andres", "get_sprint", { id: 999_999 });
+    const res = await callTool("anya", "get_sprint", { id: 999_999 });
     expect(res.isError).toBeTruthy();
     const err = body<{ error: string }>(res);
     expect(typeof err.error).toBe("string");

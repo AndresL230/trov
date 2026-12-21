@@ -8,7 +8,7 @@
 // created, the person owns more Free orgs than allowed — which fails the statement and with it the whole
 // batch. Two racing requests cannot both make a second Free org (the pattern of src/plans/grants.ts
 // `consumeStmt`).
-import { isSuperadmin } from "../data/context";
+import { isSuperadmin, selfHostedOf } from "../data/context";
 import { type PlatformContext, type Stmt, first, stmt } from "../data/platform-sql";
 import { OrgError, createOrg, type OrgRow } from "../orgs/repo";
 import { FREE_PLAN } from "@shared/plans";
@@ -29,6 +29,9 @@ export async function ownedFreeOrg(p: PlatformContext, handle: string): Promise<
 export async function freeOrgState(p: PlatformContext, handle: string): Promise<{ can_create: boolean; owned: OrgSummary | null }> {
   if (await isSuperadmin(p, handle)) return { can_create: false, owned: null };
   const owned = await ownedFreeOrg(p, handle);
+  // A self-hosted instance has no Free tier to protect (every org reads as Enterprise, src/plans/state.ts
+  // `planOf`): a person may create as many organizations as they like.
+  if (selfHostedOf(p)) return { can_create: true, owned };
   const n = owned ? (await first<{ n: number }>(p, `SELECT COUNT(*) AS n ${OWNED_FREE}`, handle))?.n ?? 1 : 0;
   return { can_create: n < DEFAULT_ORG_LIMIT, owned };
 }
@@ -57,7 +60,7 @@ export async function createFreeOrg(p: PlatformContext, handle: string, input: {
     return await createOrg(p, {
       slug: input.slug, name: input.name, owner: handle,
       plan: { id: FREE_PLAN, overrides: {}, source: "granted" },
-      extra: (orgId, at) => [freeGuardStmt(p, handle, orgId, input.slug.trim(), at)],
+      extra: (orgId, at) => (selfHostedOf(p) ? [] : [freeGuardStmt(p, handle, orgId, input.slug.trim(), at)]),
     });
   } catch (e) {
     if (FREE_SPENT.test(e instanceof Error ? e.message : String(e))) throw limitReached(await ownedFreeOrg(p, handle));

@@ -151,6 +151,7 @@ import { createPaintQueue } from "./paint-queue";
 import { onMarkdownLib, prefetchMarkdownLib } from "./markdown-load";
 import { pointOf, rectOf } from "./zoom";
 import { boardCardId, boardDropArg } from "./board-drop";
+import { hasSandboxes, isSelfHosted, loadInstanceConfig, showsLegalPages } from "./instance";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("Trov: #app mount point missing");
@@ -656,7 +657,8 @@ function paintApp(): void {
   if (state.view === "app" && state.screen === "releases") withChunk(releasesChunk);
   // The landing is its own chunk in the app (the signed-out page `/` boots it alone, landing-page.ts):
   // a signed-out paint, or the landing reopened by the sidebar logo, starts the load.
-  if (state.view === "auth" ? state.authStep === "login" : state.view === "app" && state.screen === "site") withChunk(landingChunk);
+  // Someone's own instance has no landing (instance.ts): its signed-out paint is the sign-in card, no chunk.
+  if (state.view === "auth" ? state.authStep === "login" && !isSelfHosted() : state.view === "app" && state.screen === "site") withChunk(landingChunk);
   // Org settings is its own chunk: painting it without it starts the load.
   if (state.view === "app" && state.screen === "org") withChunk(orgChunk);
   // The Repo screen is its own chunk: painting it without it starts the load.
@@ -733,12 +735,12 @@ function paintApp(): void {
   syncCtl.afterPaint();
   askCtl.afterPaint();
   projCtl.afterPaint();
-  sbxCtl.afterPaint();
+  if (hasSandboxes()) sbxCtl.afterPaint(); // no runner here (instance.ts): nothing to read
   if (pendingFlash) {
     for (const el of Array.from(mount.querySelectorAll(pendingFlash))) el.classList.add("cnpy-flash");
     pendingFlash = null;
   }
-  const onLanding = state.view === "auth" ? state.authStep === "login" : state.screen === "site";
+  const onLanding = state.view === "auth" ? state.authStep === "login" && !isSelfHosted() : state.screen === "site";
   if (onLanding && landingChunk.get()) mountLandingMotion(mount, state.landingSeen);
   else unmountLandingMotion();
   if (field) {
@@ -1063,7 +1065,7 @@ function startScreenLoads(screen: Screen): void {
     case "welcome": welcomeCtl.enter(); break;
     case "ask": askCtl.enter(askRoute); askRoute = null; break;
     case "projects": projCtl.loadList(); rerender(); break;
-    case "sandboxes": sbxCtl.loadPage(); rerender(); break;
+    case "sandboxes": if (hasSandboxes()) sbxCtl.loadPage(); rerender(); break;
     case "project": if (state.projects.slug) projCtl.open(state.projects.slug); else rerender(); break;
     // The queue's sprint group headers and the form/rail menus all read `sprints`.
     case "tickets": loadSprintsIfNeeded(); loadTicketsIfNeeded(); break;
@@ -3252,7 +3254,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     }
     case "onbSubmit": {
       const o = state.onboard;
-      if (o.check !== "available" || o.submitting || (!o.edit && !o.agreed)) return;
+      if (o.check !== "available" || o.submitting || (!o.edit && !o.agreed && showsLegalPages())) return;
       o.submitting = true; o.error = null; rerender();
       if (o.edit) {
         // Save what changed (the same writes Settings › Profile makes), then on to the welcome card.
@@ -3661,7 +3663,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     // ── Tickets: navigation ──────────────────────────────────────────────────
     case "goAsk": state.screen = "ask"; askCtl.enter(null); return;
     case "goProjects": state.screen = "projects"; state.projects.rowMenu = null; projCtl.loadList(); rerender(); return;
-    case "goSandboxes": state.screen = "sandboxes"; sbxCtl.loadPage(); rerender(); return;
+    case "goSandboxes": state.screen = "sandboxes"; if (hasSandboxes()) sbxCtl.loadPage(); rerender(); return;
     case "goTickets": state.screen = "tickets"; state.ticketId = null; loadSprintsIfNeeded(); loadTicketsIfNeeded(); return;
     case "newTicket":
       state.screen = "newticket";
@@ -6152,6 +6154,9 @@ const billingCheckoutHost: BillingCheckoutHost = {
 
 // ── boot: detect session via /auth/me ────────────────────────────────────────
 const params = new URLSearchParams(location.search);
+// What this deployment is (instance.ts): asked once, beside /auth/me. The signed-out screen waits for it, so an
+// instance's sign-in card never shows a provider it does not have; on any failure it is trov.dev's, as before.
+const instanceReady = loadInstanceConfig();
 if (params.get("denied") === "1") {
   // A GitHub sign-in that was refused (/auth/callback): the login belongs to another GitHub account.
   state.view = "auth";
@@ -6163,6 +6168,15 @@ if (params.get("denied") === "1") {
   state.authStep = "unverified";
   state.deniedEmail = params.get("email");
   rerender();
+} else if (params.get("denied") === "signup") {
+  // A new person this instance does not let in (TROV_SIGNUP_ALLOW): /auth/…/callback redirected here.
+  state.view = "auth";
+  state.authStep = "signupDenied";
+  rerender();
+  void instanceReady.then(() => rerender());
+} else if (isSelfHosted() && (location.pathname === BILLING_CHECKOUT_PATH || location.pathname === BILLING_DONE_PATH)) {
+  // Someone's own instance sells nothing: a stale link to a payment page goes home.
+  location.replace("/");
 } else if (location.pathname === BILLING_CHECKOUT_PATH) {
   // Embedded checkout (billing-checkout.ts): Stripe's form in Trov's own card. The page asks the Worker for
   // its session, which answers the signed-in buyer only; a URL that names no plan Trov sells is the plans.
@@ -6254,7 +6268,7 @@ if (params.get("denied") === "1") {
     }, (e: unknown) => {
       // No session (401) → the landing page. Anything else — offline, a 5xx — says nothing about the session, so it
       // is never taken for a sign-out (never guess): the page says Trov could not be reached.
-      if (e instanceof Unauthorized) showSignedOut(); else showBootFailed("unreachable", e);
+      if (e instanceof Unauthorized) void instanceReady.then(showSignedOut); else showBootFailed("unreachable", e);
     })
     // A throw while opening what the answer named (an org, the picker, Platform) is the app's own failure, not a sign-out.
     .catch((e: unknown) => showBootFailed("failed", e));

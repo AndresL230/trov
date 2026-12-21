@@ -2,7 +2,7 @@
 // agents create and drive over MCP, and its people watch on Monitor › Sandboxes. Trov does the deciding — who is
 // calling, which org, whether that org has sandboxes, whether the sandbox is the org's, what its name is — and the
 // trov-sandbox Worker (the `SANDBOX` Service Binding) does the running: it holds the Daytona key, so no MCP path here
-// ever reads a secret (canopy-multitenancy.md D14), and it labels and checks every sandbox with the org it is told.
+// ever reads a secret (docs/history/canopy-multitenancy.md D14), and it labels and checks every sandbox with the org it is told.
 //
 // Every operation on a sandbox writes ONE `sandbox_events` row: Trov's own record of what happened, which the
 // Monitor screen tells as stories (shared/sandboxes-core.ts `sandboxStories`). A call from MCP is source `agent`;

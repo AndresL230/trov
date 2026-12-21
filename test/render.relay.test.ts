@@ -26,9 +26,9 @@ const grant = (id: number, client_name: string, over: Partial<OAuthGrantSummary>
 });
 const ok = <T,>(data: T) => ({ status: "ok" as const, data });
 const props = (over: Partial<RelayProps> = {}): RelayProps => ({
-  me: "andres", orgSlug: "acme",
-  handoffs: ok([handoff(1, "jose", "andres"), handoff(2, "mei", "anyone"), handoff(3, "andres", "jose"), handoff(4, "andres", "mei", "claimed")]),
-  links: ok({ ...NO_LINK_BOXES, waiting: [link(9, "requested", "jose", "andres")], open: [link(7, "open", "andres", "mei")], mine: [link(8, "requested", "andres", "luke")] }),
+  me: "anya", orgSlug: "acme",
+  handoffs: ok([handoff(1, "joel", "anya"), handoff(2, "mei", "anyone"), handoff(3, "anya", "joel"), handoff(4, "anya", "mei", "claimed")]),
+  links: ok({ ...NO_LINK_BOXES, waiting: [link(9, "requested", "joel", "anya")], open: [link(7, "open", "anya", "mei")], mine: [link(8, "requested", "anya", "leah")] }),
   grants: ok([grant(1, "Claude Code"), grant(2, "Claude", { orgs: [{ slug: "other", name: "Other" }] }), grant(3, "Claude", { mode: "repo", orgs: [] })]),
   tokens: ok([{ id: 5, hint: "x7Qa", created_at: T0, last_used_at: null }]),
   ask: ok({ enabled: true, eligibility: "eligible" as never }),
@@ -110,7 +110,7 @@ describe("Relay › Overview", () => {
 describe("Relay › Overview — the Holds row", () => {
   const board = (n: number) => ({
     personal: [{ scope: "personal" as const, resource: "mbp/heavy-job", capacity: 2, waiting: 0, mine_waiting: [],
-      holds: Array.from({ length: n }, (_, i) => ({ id: `h${i}`, scope: "personal" as const, resource: "mbp/heavy-job", state: "held" as const, holder: "andres", mine: true, session: `s${i}`, note: "", repo: null, since: T0, expires_at: T0 })) }],
+      holds: Array.from({ length: n }, (_, i) => ({ id: `h${i}`, scope: "personal" as const, resource: "mbp/heavy-job", state: "held" as const, holder: "anya", mine: true, session: `s${i}`, note: "", repo: null, since: T0, expires_at: T0 })) }],
     shared: [], agents: true,
   });
 

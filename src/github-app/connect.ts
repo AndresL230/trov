@@ -136,7 +136,7 @@ export async function startInstall(c: C, deps: ConnectDeps = {}): Promise<Respon
     // An ordinary authorization: our state AND a PKCE challenge, exactly as sign-in sends them.
     const { state, challenge } = await beginTx(c, "connect");
     await seal({ ...base, state, mode: "existing", ...(account && GITHUB_LOGIN_RE.test(account) ? { account } : {}) });
-    return c.redirect(buildAuthorizeUrl({ clientId: c.env.GITHUB_CLIENT_ID, redirectUri: callbackUrl(c.req.url), state, challenge }), 302);
+    return c.redirect(buildAuthorizeUrl({ clientId: c.env.GITHUB_CLIENT_ID ?? "", redirectUri: callbackUrl(c.req.url), state, challenge }), 302);
   }
   const state = randomToken(16);
   await seal({ ...base, state, mode: "install" });

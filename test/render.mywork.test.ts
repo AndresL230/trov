@@ -25,7 +25,7 @@ import { zeroSyncCounts, type SyncRunView } from "@shared/sync";
 function makePr(overrides: Partial<MyWorkPr> = {}): MyWorkPr {
   return {
     number: 42, title: "Fix the thing", displayTitle: null,
-    url: "https://github.com/SaplingLearn/sapling/pull/42", merged: true,
+    url: "https://github.com/Mossgrove/mossgrove/pull/42", merged: true,
     occurredAt: new Date().toISOString(), what: null, why: null, impact: null, baseRef: null,
     ...overrides,
   };
@@ -33,19 +33,19 @@ function makePr(overrides: Partial<MyWorkPr> = {}): MyWorkPr {
 function makeTodo(overrides: Partial<MyWorkTodo> = {}): MyWorkTodo {
   return {
     number: 7, title: "Investigate flaky test", displayTitle: null, priority: "P1",
-    labels: ["bug", "flaky", "ci", "extra"], url: "https://github.com/SaplingLearn/sapling/issues/7",
+    labels: ["bug", "flaky", "ci", "extra"], url: "https://github.com/Mossgrove/mossgrove/issues/7",
     updatedAt: new Date().toISOString(), summary: null, sprint: null, nextStep: null,
     ...overrides,
   };
 }
 const PERSONS: PersonSummary[] = [
-  { handle: "meilin", name: "Meilin Zhao", color: "rose", avatar_url: null, role: null },
+  { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null, role: null },
   { handle: "alice", name: "Alice Ng", color: "moss", avatar_url: null, role: null },
 ];
 function makeTicket(overrides: Partial<MyWorkTicket> = {}): MyWorkTicket {
   return {
     id: 12, title: "SSO login loops on Safari", body: "It bounces me back to the sign-in page.",
-    category: "bug", priority: "high", status: "submitted", source: "canopy", requester: "meilin",
+    category: "bug", priority: "high", status: "submitted", source: "canopy", requester: "melina",
     sprint: { id: 3, label: "Sprint 13 — Tickets" },
     updatedAt: new Date(Date.now() - 3600_000).toISOString(),
     createdAt: new Date(Date.now() - 7200_000).toISOString(),
@@ -188,7 +188,7 @@ describe("beside the brief (BR-OWNER-2/3): two rows each in fixed boxes, then 'N
   it("Repo, narrow under Needs your review: two rows (titles truncate), then 'N more in Repo'", () => {
     type Repo = NonNullable<Parameters<typeof repoTile>[0]>;
     const pr = (number: number) => ({ number, title: `PR ${number}`, url: `https://github.com/o/r/pull/${number}`, author: { login: "x", handle: null, name: null, color: null }, branch: "feat/x", state: "review", checks: null, at: new Date().toISOString() });
-    const repo = (n: number, open: number) => ({ repo: "SaplingLearn/sapling", environments: { status: "not_connected" }, drift: { status: "not_connected" }, prs: { status: "ok", data: { openCount: open, rows: Array.from({ length: n }, (_, i) => pr(i + 1)) } } }) as unknown as Repo;
+    const repo = (n: number, open: number) => ({ repo: "Mossgrove/mossgrove", environments: { status: "not_connected" }, drift: { status: "not_connected" }, prs: { status: "ok", data: { openCount: open, rows: Array.from({ length: n }, (_, i) => pr(i + 1)) } } }) as unknown as Repo;
     const four = repoTile(repo(4, 4), "ok", "prs", 4, { beside: true });
     expect(four).toContain("PR 2");
     expect(four).not.toContain("PR 3");
@@ -244,14 +244,14 @@ describe("reviewTile", () => {
 
 describe("repoTile", () => {
   it("says not connected rather than showing a zero", () => {
-    const repo = { repo: "SaplingLearn/sapling", environments: { status: "not_connected" }, prs: { status: "not_connected" } } as unknown as Parameters<typeof repoTile>[0];
+    const repo = { repo: "Mossgrove/mossgrove", environments: { status: "not_connected" }, prs: { status: "not_connected" } } as unknown as Parameters<typeof repoTile>[0];
     const html = repoTile(repo, "ok", "prs", 6);
     expect(html).toContain("Not connected yet");
     expect(html).not.toMatch(/>0</);
   });
 
   type Repo = NonNullable<Parameters<typeof repoTile>[0]>;
-  const dash = (over: Record<string, unknown>): Repo => ({ repo: "SaplingLearn/sapling", environments: { status: "not_connected" }, drift: { status: "not_connected" }, ...over }) as unknown as Repo;
+  const dash = (over: Record<string, unknown>): Repo => ({ repo: "Mossgrove/mossgrove", environments: { status: "not_connected" }, drift: { status: "not_connected" }, ...over }) as unknown as Repo;
   const pr = (number: number, state: string) => ({ number, title: `PR ${number}`, url: `https://github.com/o/r/pull/${number}`, author: { login: "x", handle: null, name: null, color: null }, branch: "feat/x", state, checks: null, at: new Date().toISOString() });
 
   it("PRs: shows the projection's real open count, not a count of the capped list", () => {
@@ -314,8 +314,8 @@ describe("render() — My Work screen", () => {
       ...s,
       view: "app",
       screen: "mywork",
-      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: admin ? "admin" : "member" }], superadmin: false, pending_invites: 0 },
-      orgSlug: "saplinglearn",
+      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: admin ? "admin" : "member" }], superadmin: false, pending_invites: 0 },
+      orgSlug: "mossgrove",
       persons: { status: "ok", data: PERSONS },
       mywork: { status: "ok", data },
     };
@@ -331,7 +331,7 @@ describe("render() — My Work screen", () => {
     // The GitHub issue / PR lists stay off this screen (My Work's DTO still carries them for MCP).
     expect(html).not.toContain("Issues assigned to you");
     expect(html).not.toContain("Your recent PRs");
-    expect(html).not.toContain("https://github.com/SaplingLearn/sapling/issues/7");
+    expect(html).not.toContain("https://github.com/Mossgrove/mossgrove/issues/7");
     expect(html).not.toContain("Recent happenings");
   });
 
@@ -446,7 +446,7 @@ describe("render() — the Get Started guide", () => {
       ...s,
       view: "app" as const,
       screen: "guide" as const,
-      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
     };
   };
 
@@ -523,7 +523,7 @@ import type { HandoffView } from "@shared/handoffs";
 const mainSrc = Object.values(import.meta.glob("../web/src/main.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
 
 describe("My Work — audit fixes", () => {
-  const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 };
+  const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 };
   const dash = (o: Partial<DashboardData> = {}): DashboardData =>
     ({ person: "alice", previousActivity: [], todo: [], tickets: [], ticketsTotal: 0, degraded: false, ...o });
   /** Every slice My Work reads, loaded ok and empty — override what a test is about. */

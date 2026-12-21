@@ -16,7 +16,7 @@ describe("non-destructive doc write", () => {
       confidence: "high" as const,
     };
 
-    const out = await propose_doc_update(systemCtx(), proposal, "andres");
+    const out = await propose_doc_update(systemCtx(), proposal, "anya");
     expect(out).toEqual({ slug: "architecture", version: 1, status: "staged" });
 
     const doc = await first<DocRow>(env.DB, `SELECT * FROM docs WHERE slug = ?`, "architecture");
@@ -39,7 +39,7 @@ describe("non-destructive doc write", () => {
     const out = await propose_doc_update(
       systemCtx(),
       { slug: "auth-flow", section: "reference", body: "x", change_summary: "s", confidence: "high" },
-      "andres"
+      "anya"
     );
     expect(out.version).toBe(1);
     const doc = await first<DocRow>(env.DB, `SELECT * FROM docs WHERE slug = ?`, "auth-flow");
@@ -48,8 +48,8 @@ describe("non-destructive doc write", () => {
 
   it("appends v2 on a second proposal and still promotes nothing", async () => {
     const base = { slug: "architecture", section: "reference", title: "Architecture", confidence: "high" as const };
-    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "andres");
-    const second = await propose_doc_update(systemCtx(), { ...base, body: "# v2", change_summary: "second" }, "andres");
+    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "anya");
+    const second = await propose_doc_update(systemCtx(), { ...base, body: "# v2", change_summary: "second" }, "anya");
     expect(second.version).toBe(2);
 
     const doc = await first<DocRow>(env.DB, `SELECT * FROM docs WHERE slug = ?`, "architecture");

@@ -4,7 +4,7 @@
 // registration, `resolveHoldSession` / `resolveHolderOrg` (src/data/bearer.ts) and the `hold_session` /
 // `hold_person` filters (src/data/context.ts), not a re-implementation of them.
 //
-// The cast: `dana` — admin of SaplingLearn (A), member of Acme (B) and of a third org (C); `bob` — member of A and B.
+// The cast: `dana` — admin of Mossgrove (A), member of Acme (B) and of a third org (C); `bob` — member of A and B.
 import { describe, it, expect, beforeEach } from "vitest";
 import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import worker from "../src/index";
@@ -233,7 +233,7 @@ describe("link_inbox also hands a session its hold notices", () => {
     await hold(await pasted("dana", ORG_B), { resource: "mbp/db:dev", session: "s1" });
     await lapse(ORG_B, "mbp/db:dev");
     expect((await inbox(await pasted("dana", ORG_A), "s1")).text).toBe(EMPTY_CHAT); // a token for A never reads B
-    expect((await inbox(await manual("dana", ["saplinglearn"], "saplinglearn"), "s1")).text).toBe(EMPTY_CHAT);
+    expect((await inbox(await manual("dana", ["mossgrove"], "mossgrove"), "s1")).text).toBe(EMPTY_CHAT);
     expect((await inbox(await pasted("bob", ORG_B), "s1")).text).toBe(EMPTY_CHAT); // bob's `s1` is not dana's
     expect((await inbox(await pasted("dana", ORG_B), "s1")).text).toContain("`mbp/db:dev` ran out");
   });

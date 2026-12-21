@@ -7,6 +7,7 @@
 // cap: `planRefusal` answers, and a refusal travels as a `PlanLimitError` — HTTP 402 with its body
 // (src/routes.ts `app.onError`), an MCP tool error with `code: "plan_limit"`.
 import { type PlatformContext, type Stmt, first, stmt, batch, nowIso } from "../data/platform-sql";
+import { selfHostedOf } from "../data/context";
 import {
   planRefusal, resolveEntitlements, storedOverrides, parseOverrides, planDef, isPlanId, PLAN_STATUSES, PLAN_SOURCES, FREE_PLAN,
   type OrgPlanState, type PlanFeatureRefusal, type PlanRefusal, type PlanId, type PlanOverrides, type PlanSource, type PlanStatus, type PlatformOrgPlan,
@@ -60,6 +61,9 @@ export interface OrgPlan extends OrgPlanState {
   gift_until: string | null;
 }
 
+/** The plan every org reads as on a self-hosted instance (`planOf`). */
+export const SELF_HOSTED_PLAN = "enterprise" satisfies PlanId;
+
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : null);
 
 /** A stored row as the state every gate reads. An unknown plan id reads as the smallest plan and an
@@ -70,7 +74,21 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (t
  *  rule, `expireGifts` only makes the row say so. (An org that pays through Stripe keeps its paid plan:
  *  the sweep only clears its gift.) `now` = null reads the row AS STORED — what a plan WRITE starts from
  *  (`orgPlan(…, { stored: true })`): extending a gift that lapsed a minute ago, or auditing what it was. */
-export function planOf(r: OrgPlanRow | null, now: string | null = nowIso()): OrgPlan {
+export function planOf(r: OrgPlanRow | null, now: string | null = nowIso(), o: { selfHosted?: boolean } = {}): OrgPlan {
+  // A SELF-HOSTED instance (`TROV_SELF_HOSTED`, src/instance.ts) has no plans to sell: every org reads as
+  // Enterprise, active, with no gift, whatever its row says, so every gate (`planRefusal` through
+  // `requirePlan`, `seatGate`, `sandboxAccess`, the AI allowances) answers as for Enterprise. The org's own
+  // overrides still apply: that is how the instance's superadmin lifts Enterprise's repository and environment
+  // caps (the repo cron's budget) or turns sandboxes off (`sandboxes: 0`). A stored read (`now` null, what a
+  // plan WRITE starts from) is the row as it is.
+  if (o.selfHosted && now !== null) {
+    return {
+      plan: SELF_HOSTED_PLAN, overrides: storedOverrides(r?.plan_overrides), status: "active", source: oneOf(PLAN_SOURCES, r?.plan_source),
+      period_end: r?.plan_period_end ?? null, customer_id: r?.billing_customer_id ?? null, subscription_id: r?.billing_subscription_id ?? null,
+      gift_until: null,
+      ...(r?.plan_members !== undefined && r?.plan_members !== null ? { members: Number(r.plan_members) } : {}),
+    };
+  }
   if (now !== null && r?.plan_gift_until && r.plan_gift_until <= now && r.plan_source !== "billing") {
     return {
       plan: FREE_PLAN, overrides: {}, status: "active", source: "granted", period_end: r.plan_period_end ?? null,
@@ -89,7 +107,7 @@ export function planOf(r: OrgPlanRow | null, now: string | null = nowIso()): Org
 
 /** The org's plan as every gate reads it — or, `stored`, as its row holds it (a lapsed gift still a gift). */
 export async function orgPlan(p: PlatformContext, orgId: string, o: { stored?: boolean } = {}): Promise<OrgPlan> {
-  return planOf(await first<OrgPlanRow>(p, `SELECT ${PLAN_COLS} FROM orgs WHERE id = ?`, orgId), o.stored ? null : nowIso());
+  return planOf(await first<OrgPlanRow>(p, `SELECT ${PLAN_COLS} FROM orgs WHERE id = ?`, orgId), o.stored ? null : nowIso(), { selfHosted: selfHostedOf(p) });
 }
 
 // ── seats ────────────────────────────────────────────────────────────────────

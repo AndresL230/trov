@@ -16,9 +16,9 @@
     "ago_min": 300
   },
   "backlog_tickets": [
-    { "id": 81, "title": "Streak freeze for missed days", "body": "Learners ask for one free missed day a week.", "category": "request", "priority": "normal", "requester": "sanaok" },
-    { "id": 82, "title": "Streak widget on the home screen", "body": "Show the current streak where a learner lands.", "category": "request", "priority": "low", "requester": "meilin" },
-    { "id": 83, "title": "Docs reader: table of contents on long docs", "body": "Long architecture docs need a contents list.", "category": "request", "priority": "normal", "requester": "meilin" }
+    { "id": 81, "title": "Streak freeze for missed days", "body": "Learners ask for one free missed day a week.", "category": "request", "priority": "normal", "requester": "sanneo" },
+    { "id": 82, "title": "Streak widget on the home screen", "body": "Show the current streak where a learner lands.", "category": "request", "priority": "low", "requester": "melina" },
+    { "id": 83, "title": "Docs reader: table of contents on long docs", "body": "Long architecture docs need a contents list.", "category": "request", "priority": "normal", "requester": "melina" }
   ],
   "suggestions": [
     {
@@ -40,11 +40,11 @@
     }
   ],
   "drift_feed": [
-    { "id": 901, "author": "Darkest-Teddy", "summary": "Baselined prod into the migration runner", "body": "Prod now has public.schema_migrations, baselined with every file through 0029, so python -m db.migrate is safe against prod.", "ago_min": 2880 },
-    { "id": 902, "author": "Jose-Gael-Cruz-Lopez", "summary": "Added migration 0030 for the streak indexes", "body": "backend/db/migrations/0030_streak_indexes.sql, applied through the runner.", "ago_min": 1440 }
+    { "id": 901, "author": "Dusky-Otter", "summary": "Baselined prod into the migration runner", "body": "Prod now has public.schema_migrations, baselined with every file through 0029, so python -m db.migrate is safe against prod.", "ago_min": 2880 },
+    { "id": 902, "author": "Joel-Amaro-Ruiz-Lara", "summary": "Added migration 0030 for the streak indexes", "body": "backend/db/migrations/0030_streak_indexes.sql, applied through the runner.", "ago_min": 1440 }
   ],
   "doc_drift": {
-    "slug": "sapling-infrastructure",
+    "slug": "mossgrove-infrastructure",
     "edits": [
       { "find": "numbered SQL files (`0001`–`0029`)", "replace": "numbered SQL files (`0001`–`0030`)" },
       { "find": "but **prod has no such table**", "replace": "and prod was baselined into it (every file through 0029)" }

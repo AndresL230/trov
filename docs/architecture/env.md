@@ -8,7 +8,7 @@
 is set with `wrangler secret put <NAME>` (local: `.dev.vars`, see `.dev.vars.example`) and never appears in
 the repo, a log or a response. A **var** is a plain value in `wrangler.toml` `[vars]`, and a deploy sets it
 from THERE — a value changed only in the Cloudflare dashboard is put back by the next deploy. **Changing a
-secret creates a new deployment at once** (`HANDOFF.md` › Secrets). A var and a secret must never share a
+secret creates a new deployment at once** (`docs/deploying.md` › Secrets). A var and a secret must never share a
 name: the deploy fails.
 
 Per-organization credentials are NOT here. An organization's GitHub access is its App installation or its
@@ -79,10 +79,13 @@ for an organization whose admin turned them on, in the background, each request 
 
 | Name | Kind | What it is | Missing → |
 |---|---|---|---|
-| `GITHUB_CLIENT_ID` | secret | the GitHub App's OAuth client id — the same App signs people in and connects repositories (`auth-identity-people.md`, `github-app.md`) | required: GitHub sign-in does not work without it |
-| `GITHUB_CLIENT_SECRET` | secret | its client secret | the code exchange fails; nobody signs in with GitHub |
-| `GOOGLE_CLIENT_ID` | secret | the Google OAuth client id (the second sign-in provider) | `/auth/google/login` answers 503 |
-| `GOOGLE_CLIENT_SECRET` | secret | its client secret | the redirect still happens, the exchange fails and `/auth/google/callback` 401s `exchange_failed` |
+| `GITHUB_CLIENT_ID` | secret | the GitHub App's OAuth client id; the same App signs people in and connects repositories (`auth-identity-people.md`, `github-app.md`). A self-hosted copy may use a plain GitHub OAuth App instead | with either GitHub half missing, GitHub sign-in is not offered: `/auth/login` answers 503 `signin_unavailable` (never a redirect with an empty id), `GET /api/instance` says `signIn.github: false` and the MCP sign-in page hides the button |
+| `GITHUB_CLIENT_SECRET` | secret | its client secret | as above |
+| `GOOGLE_CLIENT_ID` | secret | the Google OAuth client id (the second sign-in provider) | with either Google half missing, `/auth/google/login` answers 503 `signin_unavailable` and the button is hidden, as for GitHub |
+| `GOOGLE_CLIENT_SECRET` | secret | its client secret | as above |
+
+At least one provider must be configured, or nobody can sign in. A provider counts as configured only with BOTH its
+id and its secret (`signInProviders`, `src/instance.ts`).
 | `COOKIE_SECRET` | secret | the HMAC key for the session cookie, the sealed onboarding / OAuth-transaction cookies, the unsubscribe token (`/u/…`), artifact download links, and the hashed client address of a signed-out support report | no session can be made or read |
 | `DEV_LOGIN` | local only (`.dev.vars`) | bypasses OAuth and acts as this seeded user; where it does, `/` is the app shell, never the prerendered landing. Honoured only for a request to a loopback `http://` origin and never beside a live Stripe key (`devLogin`, `src/auth/dev-signin.ts` — the dev sign-in's own rule), so on a deployed origin it signs nobody in even if it is set. A session cookie wins over it, which is how the local dev sign-in (`/auth/dev/as`, `pnpm run dev:as`) switches person — `local-dev.md` | — never set in production |
 
@@ -118,6 +121,34 @@ a Worker secret.
 | `PUBLIC_ORIGIN` | var | the absolute origin for links Trov hands out: mail deep links and unsubscribe, MCP tool results (artifact and handoff URLs), webhook URLs shown in Org settings. Its host is also the deployment's public host (`src/site.ts`): on any other host (a Preview) every Worker response is `noindex`, and `www.` / plain http on it are redirected there. The pages' canonical links and the sitemap use `SITE_ORIGIN` (`shared/site-pages.ts`), which a test pins to this value | a request-driven path uses the request's own origin; the digest cron, which has no request, writes relative links; the public host is `SITE_ORIGIN`'s |
 | `SUPPORT_NOTIFY_EMAIL` | var | where each bug report / support message is mailed — the operator's inbox; not a secret | empty or absent: the report is stored and shown in Platform › Support but NOT mailed (mail outcome `skipped`) |
 
+`MAIL_FROM` (var, this instance's) is the address every mail is sent from (This instance, below).
+
+### This instance (`src/instance.ts`; a self-hosted copy)
+
+Every name here is a **var**, optional, and read only through `src/instance.ts` (the cron budget through
+`src/repo/dispatch.ts`, the sign-up and admin lists through `src/auth/signup.ts` / `src/auth/admins.ts`). Absent,
+each is trov.dev's own value, so the hosted service is unchanged. What the web app needs of them it reads from
+`GET /api/instance` (public; `shared/instance-config.ts` `InstanceConfig`: booleans and public values, never a
+secret).
+
+| Name | Kind | What it is | Missing → |
+|---|---|---|---|
+| `TROV_SELF_HOSTED` | var | `"true"` (case and spaces ignored; nothing else) marks a self-hosted copy. Every org's plan then READS as Enterprise, active, no gift, through the one plan read `planOf` (`plans.md` › Self-hosted), so every limit gate answers as for Enterprise; the org's own overrides still apply. A person may create any number of organizations (the one-Free-org rule is off). Billing stays whatever Stripe's vars make it (off without them: 503 `billing_unavailable`). `GET /api/instance` says `selfHosted: true`, which the web uses to hide pricing, upgrade and checkout | the hosted plans: Free for a new org, the limits of `PLANS` |
+| `TROV_ADMINS` | var | comma-separated GitHub logins (a leading `@` allowed) and/or email addresses. At each sign-in a person whose GitHub login, or provider-VERIFIED email, is listed is made a superadmin (`platform_admins`, audited `platform.admin.grant` by `TROV_ADMINS`), never by Trov handle. Idempotent; never removes anyone (`auth-identity-people.md` › Superadmins from config) | no change: superadmins are granted only in Platform |
+| `TROV_SIGNUP_ALLOW` | var | comma-separated `@domain.com` (a verified email at exactly that domain) and/or `github-org:<org>` (a member of that GitHub organization; sign-in then also asks GitHub for `read:org`). Limits who may create a NEW account; existing people and anyone with a pending invitation always may. Refused: `/?denied=signup`, nothing written (`auth-identity-people.md` › Who may sign up). An entry of neither form is ignored and logged; a set var with no usable entry lets nobody new in | open sign-up, as on trov.dev |
+| `MAIL_FROM` | var | the address every mail is sent from (a bare address; `Name <address>` gives its address). The display name stays the org's setting (Org settings › Notifications), checked as before. Must be an address the Resend account may send from | hello@trov.dev |
+| `LEGAL_ENTITY` | var | who runs the instance: the Worker's pages' foot (`© <year> <name>`) and `GET /api/instance` `legalEntity`. Any value but the hosted company's means the hosted service's Terms, Privacy and Refunds are NOT this instance's: the Worker's pages drop those links and the consent sentence, and the MCP server's instructions name no Terms (`legalPages: false`) | "TrovLabs, Inc."; with `TROV_SELF_HOSTED`, nobody (no company line, `legalPages: false`) |
+| `TROV_SOURCE_REPO` | var | the repository this instance is built from (AGPL-3.0 §13). The MCP server's instructions name it as the source, and the Worker's `/source` fallback redirects to it. The build's own `/source` rule (`_redirects`) is the web build's (below) | https://github.com/AndresL230/trov |
+| `TROV_CRON_SUBREQUEST_BUDGET` | var | the repo cron's outbound requests per invocation (`repo-dashboard.md` › The budget): a whole number from 10 up. Workers Free allows 50 an invocation: set 45 | 900 (Workers Paid) |
+
+`PUBLIC_ORIGIN` (Mail, above) is also the instance's origin on every surface that names one: robots.txt and the
+sitemap, error hints' links (`hintAt`, `shared/error-hints.ts`), the MCP server's `websiteUrl` and instructions.
+
+**Sandboxes on a self-hosted copy.** With `TROV_SELF_HOSTED` every org's plan includes unlimited sandboxes, so they
+work exactly when the `SANDBOX` binding is configured (Bindings, above; `sandboxes.md`): deploy trov-sandbox with
+its own `DAYTONA_API_KEY`, keep the `[[services]]` block, and the tools are listed. Without the binding nothing
+sandbox-related is listed or read. A superadmin turns them off for one org with the override `sandboxes: 0`.
+
 ### Summaries
 
 | Name | Kind | What it is | Missing → |
@@ -145,6 +176,9 @@ a Worker secret.
 | `STRIPE_TEST_API_BASE` | local / test only | a stand-in for Stripe's API, honoured ONLY for a loopback `http://` origin and never with a live key (`src/platform/loopback.ts`) | production: unset |
 
 ### Build-time only (Workers Builds sets it; not a Worker var)
+
+`TROV_SOURCE_REPO`, as a BUILD env too (not only the Worker var above): the web build should write `/source` to it
+when set, so a fork's `/source` is its own (wired by the web build, `web/site-build.ts`). Unset: the upstream repository.
 
 `WORKERS_CI_COMMIT_SHA` — the commit Workers Builds is building. `web/site-build.ts` reads it (`process.env`, while
 `pnpm run build:web` runs) and writes `/source <github>/tree/<sha> 302` into `web/dist/_redirects`: the AGPL source
@@ -204,7 +238,7 @@ deploy:preview` — never the production command**: Cloudflare refuses `wrangler
 but it does NOT refuse `wrangler d1 migrations apply trov --remote`, which applies an unreviewed branch's
 migration to production. Build command for both: `pnpm run build:web`. **This is a dashboard setting, not
 something the repo can enforce, and as of 2026-10-09 it is not set this way**: a push of any branch applies
-that branch's new migrations to the PRODUCTION database (and does not deploy the Worker). `HANDOFF.md` ›
+that branch's new migrations to the PRODUCTION database (and does not deploy the Worker). `docs/deploying.md` ›
 "A push of any other branch" says how to check and what to do until it is changed.
 
 ## Cron triggers
@@ -214,4 +248,4 @@ subrequest budget are described ONCE, under "The repo cron" in `repo-dashboard.m
 digest candidates, `0 * * * *` and `0 * * * SUN,MON` (`notifications.md`). `REPO_CRON` in `src/repo/cron.ts`
 and the expression in `wrangler.toml` must stay identical (pinned by a test), Cloudflare cron weekdays are
 1–7 or SUN–SAT (never 0), and a change to this list needs `wrangler triggers deploy` after the merge — a
-Workers Builds deploy does not update the schedule (`HANDOFF.md`).
+Workers Builds deploy does not update the schedule (`docs/deploying.md`).

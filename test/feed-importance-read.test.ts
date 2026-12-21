@@ -25,7 +25,7 @@ async function seedRated(): Promise<void> {
   for (const [id, summary, importance, at] of rows) {
     await exec(
       `INSERT INTO feed (id, org_id, author, summary, brief, body, artifacts, created_at, importance)
-       VALUES (?, ?, 'AndresL230', ?, NULL, NULL, NULL, ?, ?)`,
+       VALUES (?, ?, 'AnyaL512', ?, NULL, NULL, NULL, ?, ?)`,
       id, ORG_A, summary, at, importance);
   }
   // One in the OTHER org, rated breaking: no read below may ever see it.
@@ -114,8 +114,8 @@ describe("GET /feed?importance=&order=", () => {
   it("passes both through, and works with the org's AI switch OFF — a rating is a record", async () => {
     await seedRated();
     await exec(`UPDATE orgs SET ai_automation = 0 WHERE id = ?`, ORG_A);
-    const cookie = await cookieFor("AndresL230", { member: false });
-    const r = await call<{ feed: FeedRow[] }>("GET", "/api/o/saplinglearn/feed?importance=notable&order=importance", cookie);
+    const cookie = await cookieFor("AnyaL512", { member: false });
+    const r = await call<{ feed: FeedRow[] }>("GET", "/api/o/mossgrove/feed?importance=notable&order=importance", cookie);
     expect(r.status).toBe(200);
     expect(summaries(r.json.feed)).toEqual(["breaking one", "notable one"]);
     expect((await one<{ ai_automation: number }>(`SELECT ai_automation FROM orgs WHERE id = ?`, ORG_A))?.ai_automation).toBe(0);
@@ -123,10 +123,10 @@ describe("GET /feed?importance=&order=", () => {
 
   it("ignores a value that is not one of ours rather than refusing: the Feed still draws, plainly", async () => {
     await seedRated();
-    const cookie = await cookieFor("AndresL230", { member: false });
+    const cookie = await cookieFor("AnyaL512", { member: false });
     const plain = ["routine one", "notable one", "unrated one", "breaking one"];
     for (const qs of ["importance=routine", "importance=whatever", "order=created_at", "order=importance%20DESC", "importance=&order="]) {
-      const r = await call<{ feed: FeedRow[] }>("GET", `/api/o/saplinglearn/feed?${qs}`, cookie);
+      const r = await call<{ feed: FeedRow[] }>("GET", `/api/o/mossgrove/feed?${qs}`, cookie);
       expect([qs, r.status]).toEqual([qs, 200]);
       expect([qs, summaries(r.json.feed)]).toEqual([qs, plain]);
     }

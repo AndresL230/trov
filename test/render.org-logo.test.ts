@@ -96,7 +96,7 @@ describe("the image is wherever the org's name is", () => {
 
   it("Platform's organization list", () => {
     const row = (o: Partial<PlatformOrgRow>): PlatformOrgRow => ({
-      slug: "acme", name: "Acme", status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "andres", suspended_at: null, suspended_by: null,
+      slug: "acme", name: "Acme", status: "active", created_at: "2026-09-01T10:00:00.000Z", created_by: "anya", suspended_at: null, suspended_by: null,
       owners: [], member_count: 1, pending_invites: 0, last_activity_at: null, ...o,
     });
     const html = orgsTab({ orgs: { status: "ok", data: [row({ logo_url: URL_A }), row({ slug: "birch", name: "Birch" })] } });
@@ -213,7 +213,7 @@ describe("General › a member who is not an admin", () => {
   it("the General tab carries the control for an admin and the plain image for a member", () => {
     const ui = (can_edit: boolean, logo: OrgLogo): OrgUi => ({
       ...initialOrgUi(), slug: "acme", tab: "general",
-      settings: { status: "ok", data: { org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "andres", logo }, can_edit } },
+      settings: { status: "ok", data: { org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "anya", logo }, can_edit } },
       repos: { status: "ok", data: [] },
     });
     const admin = generalTab(acme("admin"), ui(true, IMPORTED));

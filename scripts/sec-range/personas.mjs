@@ -8,7 +8,7 @@
 // The victim is the `pro` scenario's org, Northwind Academy: on Pro, so sandboxes are on (3 at once).
 //
 //   VICTIM_OWNER   amara-osei     owner of Northwind
-//   VICTIM_ADMIN   sanaok         admin of Northwind AND a member of SaplingLearn (a person in two orgs)
+//   VICTIM_ADMIN   sanneo         admin of Northwind AND a member of Mossgrove (a person in two orgs)
 //   VICTIM_MEMBER  theo-lind      member of Northwind
 //   OUTSIDER       sec-outsider   owner of Rival Academy: another Pro org, sandboxes on, shares nothing with Northwind
 //   RIVAL_MEMBER   sec-rival      member of Rival Academy
@@ -26,7 +26,7 @@ import { insert, makeClock } from "../seed/team-rich.mjs";
 
 export const VICTIM_ORG = { id: "org_dev_northwind", slug: "northwind" };
 export const RIVAL_ORG = { id: "org_sec_rival", slug: "rival", name: "Rival Academy" };
-export const TEAM_ORG = { id: "org_saplinglearn", slug: "saplinglearn" };
+export const TEAM_ORG = { id: "org_saplinglearn", slug: "mossgrove" };
 export const FREE_ORG = { id: "org_dev_pinecone", slug: "pinecone" };
 
 /** The canary every victim row below carries: it must never appear in a response to anyone outside Northwind. */
@@ -46,7 +46,7 @@ const SUPERADMIN = { handle: "sec-root", name: "Root Harlan", color: "plum", ema
  */
 export const PERSONAS = [
   { key: "victim_owner", handle: "amara-osei", what: "owner of Northwind (the victim org)", orgs: [VICTIM_ORG] },
-  { key: "victim_admin", handle: "sanaok", what: "admin of Northwind, member of SaplingLearn (two orgs)", orgs: [VICTIM_ORG, TEAM_ORG] },
+  { key: "victim_admin", handle: "sanneo", what: "admin of Northwind, member of Mossgrove (two orgs)", orgs: [VICTIM_ORG, TEAM_ORG] },
   { key: "victim_member", handle: "theo-lind", what: "member of Northwind", orgs: [VICTIM_ORG] },
   { key: "outsider", handle: OUTSIDER.handle, what: "owner of Rival Academy: Pro, sandboxes on, nothing shared with Northwind", orgs: [RIVAL_ORG] },
   { key: "rival_member", handle: RIVAL_MEMBER.handle, what: "member of Rival Academy", orgs: [RIVAL_ORG] },

@@ -131,14 +131,14 @@ describe("sharing a conversation with the org", () => {
     const owner = await cookieFor(OWNER);
     const t = await ownersThread(owner);
     await call("PATCH", `${BASE}/ask/threads/${t.id}`, owner, { shared: true });
-    // A member of ANOTHER org only: its routes never see the thread, and SaplingLearn's refuse them.
+    // A member of ANOTHER org only: its routes never see the thread, and Mossgrove's refuse them.
     const outsider = await cookieFor("ask-outsider", { member: false });
     await ensureMember("ask-outsider", "member", ORG_B);
     expect((await call("GET", `/api/o/acme/ask/threads/${t.id}`, outsider)).status).toBe(404);
     expect((await call("GET", `/api/o/acme/ask/shared`, outsider)).json.threads).toEqual([]);
     expect((await call("GET", `${BASE}/ask/threads/${t.id}`, outsider)).status).not.toBe(200);
     expect((await call("GET", `${BASE}/ask/shared`, outsider)).status).not.toBe(200);
-    // The OWNER, in another org they also belong to: the thread is SaplingLearn's alone.
+    // The OWNER, in another org they also belong to: the thread is Mossgrove's alone.
     await ensureMember(OWNER, "member", ORG_B);
     expect((await call("GET", `/api/o/acme/ask/threads/${t.id}`, owner)).status).toBe(404);
     // A person in no org at all.

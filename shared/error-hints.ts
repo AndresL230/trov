@@ -121,3 +121,36 @@ export const MCP_UNAUTHORIZED_HINT =
   "Sign in to use Trov's MCP server: it uses OAuth 2.1 with PKCE. The WWW-Authenticate header points at its metadata (RFC 9728), so an MCP client that supports OAuth (Claude Code: run /mcp, choose trov, then Authenticate) opens the browser sign-in itself. Setup for each client: https://trov.dev/docs/connect";
 export const MCP_INVALID_TOKEN_HINT =
   "The bearer token was not accepted: it is mistyped, revoked or expired, or its person has no organization left that it can act in. Sign in again through your MCP client (Claude Code: /mcp, choose trov, then Authenticate); a pasted trov_mcp_ token that was revoked cannot be renewed. Setup: https://trov.dev/docs/connect";
+
+/** On a self-hosted instance (TROV_SELF_HOSTED) there are no plans to buy: every organization reads as Enterprise,
+ *  so a plan refusal comes from a cap of the instance itself or a limit its admin set for the organization
+ *  (Platform, the organization's Plan section). These say so instead of pointing at trov.dev's plans. Keyed by the hosted text, so
+ *  STATUS_HINTS[402] (the same sentence as `plan_limit`) is covered too. */
+const SELF_HOSTED_HINTS: ReadonlyMap<string, string> = new Map([
+  [MCP_ERROR_HINTS.plan_limit,
+    "The organization is at a limit set on this Trov instance; retrying will not help and nothing was written. Tell the person: an owner can make room in Trov › Org settings, or ask the instance's admin to raise the limit."],
+  [MCP_ERROR_HINTS.plan_feature,
+    "This is turned off for the organization on this Trov instance; retrying will not help and nothing was written. Tell the person to ask the instance's admin."],
+  [API_ERROR_HINTS.plan_limit,
+    "The organization is at a limit set on this instance; retrying will not help and nothing was changed. `message` names the limit. An owner can make room in Org settings, or ask the instance's admin to raise the limit."],
+  [API_ERROR_HINTS.plan_feature,
+    "This is turned off for the organization on this instance; nothing was changed. Ask the instance's admin."],
+]);
+
+/** Which deployment a hint is said by: its public origin, and whether it is someone's own instance. */
+export interface HintInstance { origin?: string | null; selfHosted?: boolean }
+
+/** A hint as THIS deployment says it: a self-hosted instance's plan refusals name its admin
+ *  (`SELF_HOSTED_HINTS`), then links point at its own origin (`hintAt`). The same for every answer of a
+ *  deployment, so the rules above still hold. Unchanged on trov.dev. */
+export function instanceHint(hint: string, at: HintInstance): string {
+  const h = at.selfHosted ? SELF_HOSTED_HINTS.get(hint) ?? hint : hint;
+  return at.origin ? hintAt(h, at.origin) : h;
+}
+
+/** A hint as THIS instance says it: its links to the hosted service's origin (trov.dev) point at the instance's own
+ *  (`PUBLIC_ORIGIN`). The same for every answer of a deployment, so the rules above still hold. Unchanged on trov.dev. */
+export const hintAt = (hint: string, origin: string): string =>
+  origin === HINT_ORIGIN ? hint : hint.split(HINT_ORIGIN).join(origin);
+/** The origin the hints above are written with. */
+const HINT_ORIGIN = "https://trov.dev";

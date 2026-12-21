@@ -1,5 +1,5 @@
 // Org settings › Integrations, Repositories, Environments — mounted at `/api/o/:slug`
-// (canopy-multitenancy.md §8.7.3, §8.7.4, D14, D16, D18).
+// (docs/history/canopy-multitenancy.md §8.7.3, §8.7.4, D14, D16, D18).
 //
 //   /integrations   WRITE-ONLY secrets. Every route is admin+ (rotate-key: owner). A secret is accepted,
 //                   encrypted and never returned, logged, audited or echoed in a validation error.

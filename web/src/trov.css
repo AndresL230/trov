@@ -768,7 +768,7 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 
 .cnpy-achip { padding:5px 11px; border-radius:7px; font-size:12.5px; font-weight:500; border:1px solid var(--border); color:var(--fg-55); background:transparent; transition:border-color .12s ease; white-space:nowrap; }
 .cnpy-achip:hover { border-color:var(--border-strong); }
-[data-author="all"] .cnpy-achip.a-all, [data-author="jose-a"] .cnpy-achip.a-jose-a, [data-author="meilin"] .cnpy-achip.a-meilin, [data-author="dev-raj"] .cnpy-achip.a-dev-raj, [data-author="sanaok"] .cnpy-achip.a-sanaok { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+[data-author="all"] .cnpy-achip.a-all, [data-author="joel-a"] .cnpy-achip.a-joel-a, [data-author="melina"] .cnpy-achip.a-melina, [data-author="dev-raj"] .cnpy-achip.a-dev-raj, [data-author="sanneo"] .cnpy-achip.a-sanneo { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 /* A Review queue card: a surface (class="cnpy-titem cnpy-surface cnpy-card") — this only lays it out. */
 .cnpy-titem { display:block; width:100%; text-align:left; padding:13px 15px; margin-bottom:8px; position:relative; transition:all .12s ease; cursor:pointer; }
 .cnpy-selbar { position:absolute; inset:0; border-radius:inherit; border:1px solid var(--border-strong); background:var(--hover); box-shadow:inset 2px 0 0 var(--accent); pointer-events:none; }
@@ -1187,6 +1187,8 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .cnpy-set-appear { grid-column:9 / -1; grid-row:2; }
 .cnpy-set-plan { grid-column:1 / span 5; grid-row:3; }
 .cnpy-set-limits { grid-column:6 / -1; grid-row:3; }
+/* Someone's own instance has no Plan tile (instance.ts): Limits takes the row. */
+.cnpy-set-limits-wide { grid-column:1 / -1; }
 .cnpy-set-orgs-tile { grid-column:1 / -1; grid-row:4; }
 .cnpy-set-mcp { grid-column:1 / -1; grid-row:5; }
 /* Help (Contact support): a slim tile on a row of its own, after Email notifications. */
@@ -3489,7 +3491,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 
 /* ── Ask: conversation ── (ask-conversation.ts; inventory §1b, §2; ask-trov.dc.html L299–L650) */
 .ask-col { animation:ask-fade-in var(--fx-base) var(--fx-ease) both; }
-/* "Link #12 with @jose: 2 new notes" — one quiet line at the top of the thread (`linkNotesLine`). */
+/* "Link #12 with @joel: 2 new notes" — one quiet line at the top of the thread (`linkNotesLine`). */
 .ask-links-line { display:flex; align-items:baseline; gap:8px; margin:0 0 14px; padding:0 0 10px; border-bottom:1px solid var(--border); font-size:12.5px; line-height:1.5; color:var(--fg-70); }
 .ask-links-line > svg { flex:none; align-self:center; }
 .ask-links-a { color:var(--fg); font-weight:500; text-decoration:underline; text-decoration-color:var(--fg-40); text-underline-offset:2px; }

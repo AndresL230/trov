@@ -19,10 +19,10 @@ import { call } from "./helpers/orgs";
 import { cookieFor } from "./helpers/persons";
 import { ORG_A, ORG_B, ensureMember, mintTokenFor, systemCtx } from "./helpers/tenant";
 
-const OWNER = "AndresL230";          // the org's owner (and the platform's superadmin: never rate limited)
-const MEMBER = "lpcooper-arch";
-const OTHER = "Darkest-Teddy";
-const BASE = "/api/o/saplinglearn/imports";
+const OWNER = "AnyaL512";          // the org's owner (and the platform's superadmin: never rate limited)
+const MEMBER = "lmhart-dev";
+const OTHER = "Dusky-Otter";
+const BASE = "/api/o/mossgrove/imports";
 const A = () => systemCtx(ORG_A);
 
 /** A manifest entry for a Markdown file: its size and its heading, as the browser computes them. */
@@ -115,7 +115,7 @@ describe("an import run, end to end", () => {
     expect(body("first-week")).not.toContain("# Your first week");
 
     // Review carries the import.
-    const proposals = (await call<{ proposals: { slug: string; import_id: number | null; import_file_name: string | null; import_path: string | null; import_by: string | null; parent_slug: string | null; path: string[] }[] }>("GET", "/api/o/saplinglearn/proposals", cookie)).json.proposals;
+    const proposals = (await call<{ proposals: { slug: string; import_id: number | null; import_file_name: string | null; import_path: string | null; import_by: string | null; parent_slug: string | null; path: string[] }[] }>("GET", "/api/o/mossgrove/proposals", cookie)).json.proposals;
     expect(proposals.filter((p) => p.import_id === run.id)).toHaveLength(4);
     // Each carries where it sits — the titles above it, top first (Review's crumb, E2E RV5).
     expect(Object.fromEntries(proposals.filter((p) => p.import_id === run.id).map((p) => [p.slug, p.path]))).toEqual({
@@ -136,7 +136,7 @@ describe("an import run, end to end", () => {
     expect((await pages(cookie, run.id, handbookPages().slice(0, 1))).json).toMatchObject({ error: "not_running" });
 
     // The doc page says where it came from.
-    const pg = (await call<{ page: { info: { imported_from: { path: string; file_name: string } | null } } }>("GET", "/api/o/saplinglearn/doc/first-week", cookie)).json.page;
+    const pg = (await call<{ page: { info: { imported_from: { path: string; file_name: string } | null } } }>("GET", "/api/o/mossgrove/doc/first-week", cookie)).json.page;
     expect(pg.info.imported_from).toEqual({ path: "handbook/onboarding/first-week.md", file_name: "handbook.zip" });
   });
 
@@ -465,7 +465,7 @@ describe("the doc_links backfill", () => {
 
   it("charges the pages it reads, not a full page per org: an org with nothing to read costs no budget (E2E CR1)", async () => {
     // org_b (read first, by id) has no page. With a budget of one page-read's worth, the run still reaches
-    // SaplingLearn and finishes — before, org_b's empty read used the whole budget and the run stopped short.
+    // Mossgrove and finishes — before, org_b's empty read used the whole budget and the run stopped short.
     await livePage("target", "Target");
     await livePage("p1", "P1", { body: "See [[target]]." });
     await env.DB.prepare(`DELETE FROM doc_links`).run();

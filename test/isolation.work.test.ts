@@ -1,6 +1,6 @@
 /**
- * Cross-tenant isolation — the work and notification modules (canopy-multitenancy.md §10.2).
- * Two orgs (SaplingLearn = A, Acme = B) hold tickets, sprints, a plan and notification state; every
+ * Cross-tenant isolation — the work and notification modules (docs/history/canopy-multitenancy.md §10.2).
+ * Two orgs (Mossgrove = A, Acme = B) hold tickets, sprints, a plan and notification state; every
  * row written under one is invisible and unmodifiable from the other, a cross-org edge is refused as
  * not-found, and each org numbers its tickets from its own counter.
  */
@@ -430,7 +430,7 @@ describe("a sprint's lead is a member of the sprint's org", () => {
   });
 
   it("over HTTP a lead who is not a member is a 400 that names the handle, and no sprint is created", async () => {
-    const r = await app.request("/api/o/saplinglearn/sprints", { method: "POST", headers: { cookie: await cookieFor("alice"), "content-type": "application/json" }, body: JSON.stringify({ label: "x", lead: "bob" }) }, env);
+    const r = await app.request("/api/o/mossgrove/sprints", { method: "POST", headers: { cookie: await cookieFor("alice"), "content-type": "application/json" }, body: JSON.stringify({ label: "x", lead: "bob" }) }, env);
     expect(r.status).toBe(400);
     expect(JSON.stringify(await r.json())).toContain("bob");
     expect(await count("sprints", ORG_A)).toBe(0);

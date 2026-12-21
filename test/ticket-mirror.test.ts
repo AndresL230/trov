@@ -3,7 +3,7 @@ import { env } from "cloudflare:test";
 import { all, first, run } from "./helpers/db";
 import type { Env } from "../src/env";
 import { ticketFromIssue, mirrorIssue } from "../src/tools/ticket-mirror";
-import { handleGithubWebhook, runBackfill, SAPLING_HOOK, type LegacyEnv } from "./helpers/org-config";
+import { handleGithubWebhook, runBackfill, MOSSGROVE_HOOK, type LegacyEnv } from "./helpers/org-config";
 import { listOpenAssignedIssues } from "../src/tools/mywork";
 import { transition_ticket } from "../src/tools/tickets";
 
@@ -12,7 +12,7 @@ import { systemCtx, platformCtx } from "./helpers/tenant";
 // ticket_links, ticket_events, ticket_assignees, events — never a mock call.
 
 const SECRET = "test-webhook-secret"; // matches vitest.config.ts binding
-const REPO = "SaplingLearn/sapling";  // the pool env's GITHUB_REPO (vitest.config.ts)
+const REPO = "Mossgrove/mossgrove";  // the pool env's GITHUB_REPO (vitest.config.ts)
 
 async function sign(body: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -22,7 +22,7 @@ async function sign(body: string): Promise<string> {
 
 async function deliver(payload: unknown, e: Env = env as unknown as Env, opts?: Parameters<typeof handleGithubWebhook>[2]): Promise<Response> {
   const body = JSON.stringify(payload);
-  const req = new Request(`https://x/webhook/github/${SAPLING_HOOK}`, {
+  const req = new Request(`https://x/webhook/github/${MOSSGROVE_HOOK}`, {
     method: "POST",
     headers: { "x-github-event": "issues", "x-hub-signature-256": await sign(body), "content-type": "application/json" },
     body,
@@ -48,7 +48,7 @@ function issuePayload(action: string, o: IssueOpts = {}) {
       state: o.state ?? "open",
       state_reason: o.state_reason ?? null,
       updated_at: o.updated_at ?? "2026-09-20T10:00:00Z",
-      user: { login: o.author ?? "AndresL230" },
+      user: { login: o.author ?? "AnyaL512" },
       assignees: (o.assignees ?? []).map((login) => ({ login })),
       labels: (o.labels ?? []).map((name) => ({ name })),
       milestone: null,
@@ -107,11 +107,11 @@ describe("the mirror, through the webhook", () => {
     expect(await counts()).toEqual({ tickets: 1, links: 1, events: 1, assignees: 0 });
     expect(t).toMatchObject({
       title: "Login page times out", body: "Steps to reproduce…", priority: "high", category: "other",
-      status: "submitted", requester: "AndresL230", source: "github", source_ref: `${REPO}#214`,
-      source_author: "AndresL230", source_updated_at: "2026-09-20T10:00:00Z",
+      status: "submitted", requester: "AnyaL512", source: "github", source_ref: `${REPO}#214`,
+      source_author: "AnyaL512", source_updated_at: "2026-09-20T10:00:00Z",
     });
     expect((await links())[0]).toMatchObject({
-      ticket_id: t.id, url: `https://github.com/${REPO}/issues/214`, kind: "github", label: "sapling #214", locked: 1, created_by: "github-webhook",
+      ticket_id: t.id, url: `https://github.com/${REPO}/issues/214`, kind: "github", label: "mossgrove #214", locked: 1, created_by: "github-webhook",
     });
     expect((await events())[0]).toMatchObject({ ticket_id: t.id, actor: "github-webhook", from_status: null, to_status: "submitted" });
   });
@@ -154,10 +154,10 @@ describe("the mirror, through the webhook", () => {
   });
 
   it("reopens a ticket with a mapped assignee to submitted too (Triage), from done", async () => {
-    await deliver(issuePayload("opened", { assignees: ["Jose-Gael-Cruz-Lopez"], updated_at: "2026-09-20T10:00:00Z" }));
+    await deliver(issuePayload("opened", { assignees: ["Joel-Amaro-Ruiz-Lara"], updated_at: "2026-09-20T10:00:00Z" }));
     expect((await tickets())[0].status).toBe("in_progress");
-    await deliver(issuePayload("closed", { state: "closed", state_reason: "completed", assignees: ["Jose-Gael-Cruz-Lopez"], updated_at: "2026-09-20T11:00:00Z" }));
-    await deliver(issuePayload("reopened", { assignees: ["Jose-Gael-Cruz-Lopez"], updated_at: "2026-09-20T12:00:00Z" }));
+    await deliver(issuePayload("closed", { state: "closed", state_reason: "completed", assignees: ["Joel-Amaro-Ruiz-Lara"], updated_at: "2026-09-20T11:00:00Z" }));
+    await deliver(issuePayload("reopened", { assignees: ["Joel-Amaro-Ruiz-Lara"], updated_at: "2026-09-20T12:00:00Z" }));
     expect((await tickets())[0].status).toBe("submitted");
   });
 
@@ -178,9 +178,9 @@ describe("the mirror, through the webhook", () => {
   });
 
   it("a mapped GitHub assignee lands as the person's handle; an unmapped one is dropped", async () => {
-    await run(env.DB, `UPDATE identities SET subject = 'jose-gh' WHERE person = 'Jose-Gael-Cruz-Lopez' AND provider = 'github'`);
-    await deliver(issuePayload("opened", { assignees: ["jose-gh", "stranger"] }));
-    expect(await assignees()).toEqual([{ ticket_id: (await tickets())[0].id, login: "Jose-Gael-Cruz-Lopez" }]);
+    await run(env.DB, `UPDATE identities SET subject = 'joel-gh' WHERE person = 'Joel-Amaro-Ruiz-Lara' AND provider = 'github'`);
+    await deliver(issuePayload("opened", { assignees: ["joel-gh", "stranger"] }));
+    expect(await assignees()).toEqual([{ ticket_id: (await tickets())[0].id, login: "Joel-Amaro-Ruiz-Lara" }]);
     expect((await tickets())[0].status).toBe("in_progress");
   });
 
@@ -222,10 +222,10 @@ describe("the mirror, through the webhook", () => {
     await deliver(issuePayload("opened", { updated_at: "2026-09-20T10:00:00Z" }));
     const id = (await tickets())[0].id;
     await run(env.DB, `UPDATE tickets SET title = 'Trov title', body = 'Trov body' WHERE id = ?`, id);
-    await transition_ticket(systemCtx(), id, "in_progress", "meilin");
+    await transition_ticket(systemCtx(), id, "in_progress", "melina");
 
     await deliver(issuePayload("edited", { title: "[P3] GitHub retitled", body: "GitHub body", updated_at: "2026-09-20T11:00:00Z" }));
-    await deliver(issuePayload("assigned", { assignees: ["Darkest-Teddy"], updated_at: "2026-09-20T12:00:00Z" }));
+    await deliver(issuePayload("assigned", { assignees: ["Dusky-Otter"], updated_at: "2026-09-20T12:00:00Z" }));
 
     expect((await tickets())[0]).toMatchObject({ title: "Trov title", body: "Trov body", status: "in_progress", priority: "high", source_updated_at: "2026-09-20T12:00:00Z" });
     expect(await assignees()).toEqual([]);
@@ -246,10 +246,10 @@ describe("the mirror, through the webhook", () => {
 
 describe("capture changes for deleted / transferred", () => {
   it("a deleted issue leaves the To-do even though its snapshot still reads open", async () => {
-    await deliver(issuePayload("assigned", { assignees: ["AndresL230"], updated_at: "2026-09-20T10:00:00Z" }));
-    expect(await listOpenAssignedIssues(systemCtx(), ["AndresL230"])).toHaveLength(1);
-    await deliver(issuePayload("deleted", { assignees: ["AndresL230"], updated_at: "2026-09-20T11:00:00Z" }));
-    expect(await listOpenAssignedIssues(systemCtx(), ["AndresL230"])).toHaveLength(0);
+    await deliver(issuePayload("assigned", { assignees: ["AnyaL512"], updated_at: "2026-09-20T10:00:00Z" }));
+    expect(await listOpenAssignedIssues(systemCtx(), ["AnyaL512"])).toHaveLength(1);
+    await deliver(issuePayload("deleted", { assignees: ["AnyaL512"], updated_at: "2026-09-20T11:00:00Z" }));
+    expect(await listOpenAssignedIssues(systemCtx(), ["AnyaL512"])).toHaveLength(0);
   });
 
   it("the raw snapshot carries state_reason", async () => {
@@ -261,8 +261,8 @@ describe("capture changes for deleted / transferred", () => {
 
 describe("mirrorIssue directly", () => {
   it("matches GITHUB_REPO without case, and keys the webhook's and a backfill's spelling to ONE ticket", async () => {
-    // GitHub's own full_name for this repo is "SaplingLearn/Sapling"; wrangler.toml says "SaplingLearn/sapling".
-    expect(await mirrorIssue(systemCtx(), platformCtx(), REPO, issuePayload("opened", { repo: "SaplingLearn/Sapling" }))).toBe("created");
+    // GitHub's own full_name for this repo is "Mossgrove/Mossgrove"; wrangler.toml says "Mossgrove/mossgrove".
+    expect(await mirrorIssue(systemCtx(), platformCtx(), REPO, issuePayload("opened", { repo: "Mossgrove/Mossgrove" }))).toBe("created");
     expect(await mirrorIssue(systemCtx(), platformCtx(), REPO, issuePayload("opened", { repo: REPO }))).toBe("unchanged");
     expect((await tickets()).map((t) => t.source_ref)).toEqual([`${REPO}#214`]);
   });
@@ -286,7 +286,7 @@ describe("backfill hook", () => {
   const listItem = (number: number, state: "open" | "closed") => ({
     number, title: `Issue ${number}`, body: "b", html_url: `https://github.com/o/r/issues/${number}`, state,
     state_reason: state === "closed" ? "completed" : null, updated_at: "2026-09-20T10:00:00Z",
-    user: { login: "AndresL230" }, assignees: [], labels: [], milestone: null,
+    user: { login: "AnyaL512" }, assignees: [], labels: [], milestone: null,
   });
 
   it("mirrors open issues and skips closed ones", async () => {

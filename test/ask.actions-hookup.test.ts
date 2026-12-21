@@ -60,8 +60,8 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
  *  actions part's own event hook run on each (as the controller does), over the real routes. */
 async function screenFrom(w: Web, events: AskEventRead[], cookie: string) {
   const s = w.initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
-  s.me = { handle: ME, name: "Ask Hookup", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" }], superadmin: false, pending_invites: 0 };
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
+  s.me = { handle: ME, name: "Ask Hookup", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" }], superadmin: false, pending_invites: 0 };
   s.ask.page = { uid: "c1", threadId: null, thread: null, title: "", status: "ok", busy: false,
     messages: [{ role: "user", key: "q1", id: null, text: "Q", context: [], attachments: [], command: null }, { role: "assistant", key: "a1", turn: w.newTurn("smart") }] };
   const { ctx, flashes } = ctxOf(s, apiFor(w, cookie));
@@ -137,7 +137,7 @@ describe("Ask's write cards, the real routes into the real screen", { timeout: 6
   it("GUARD — Publish never runs in Auto: the route streams it as a WAITING card with its note; only the person's Confirm publishes", async () => {
     const w = await web();
     const cookie = await cookieFor(ME);
-    await ingestDocProposal(await tenantCtx("AndresL230"), { slug: "hookup-doc", section: "reference", title: "Hookup doc", body: "# Hookup\n\n- one line", change_summary: "new", confidence: "high" }, "AndresL230");
+    await ingestDocProposal(await tenantCtx("AnyaL512"), { slug: "hookup-doc", section: "reference", title: "Hookup doc", body: "# Hookup\n\n- one line", change_summary: "new", confidence: "high" }, "AnyaL512");
     const model = fakeModel([[
       { type: "tool_use", name: "publish_doc", input: { slug: "hookup-doc" } },
       { type: "tool_use", name: "create_ticket", input: { title: "Auto made" } },
@@ -160,13 +160,13 @@ describe("Ask's write cards, the real routes into the real screen", { timeout: 6
   it("GUARD — Undo refused when the item changed since: the line says so, links the item, and nothing is undone", async () => {
     const w = await web();
     const cookie = await cookieFor(ME);
-    const n = await create_ticket(await tenantCtx("AndresL230"), { title: "Hookup undo", body: "b", category: "other", priority: "normal", assignees: [ME] }, "AndresL230");
+    const n = await create_ticket(await tenantCtx("AnyaL512"), { title: "Hookup undo", body: "b", category: "other", priority: "normal", assignees: [ME] }, "AnyaL512");
     const model = fakeModel([[{ type: "tool_use", name: "transition_ticket", input: { id: n, to: "testing" } }], answer()]);
     const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "move it", auto: true }));
     const { s, ctx, flashes } = await screenFrom(w, r.events, cookie);
     expect(text(lines(w, s)[0])).toBe(`Moved ticket #${n} to Testing Just now Undo`);
     await new Promise((res) => setTimeout(res, 5));
-    await edit_ticket(await tenantCtx("AndresL230"), n, { body: "someone else" }, "AndresL230");
+    await edit_ticket(await tenantCtx("AnyaL512"), n, { body: "someone else" }, "AnyaL512");
     await w.undoCards(ctx, [eventsOf(r.events, "action_result")[0].id]);
     const line = lines(w, s)[0];
     expect(text(line)).toBe(`Moved ticket #${n} to Testing Changed since. Undo it by hand. Open ticket #${n}`);

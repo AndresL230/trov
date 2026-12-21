@@ -25,7 +25,7 @@ describe("the release block — scenario I", () => {
   it("the latest tag, its age in words, its date and who cut it, and its notes", () => {
     const t = text(draw(f));
     expect(t).toContain("Latest release");
-    expect(t).toContain("v2.4.0 9 days ago · 6 Oct · by meilin");
+    expect(t).toContain("v2.4.0 9 days ago · 6 Oct · by melina");
     expect(t).toContain("Select gains async options and a loading state.");
   });
 

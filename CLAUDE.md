@@ -36,7 +36,7 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
   plain reload. Never run `build:web` (which empties `web/dist`) under a running `wrangler dev`.
 - `pnpm run build:web`, `pnpm run deploy`; `pnpm run db:create` / `db:migrate:local` / `db:migrate:remote`.
 - A merge to `main` deploys to production (Workers Builds). A change to `[triggers] crons` also needs
-  `wrangler triggers deploy` after the merge. The deploy runbook is `HANDOFF.md`.
+  `wrangler triggers deploy` after the merge. The deploy runbook is `docs/deploying.md`.
 
 ## Layout
 
@@ -128,7 +128,7 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
   every org begins with. A feed entry's tags are checked against the ORG's own list (`org_tags`), never `TAGS`.
 - **Tests** use real Miniflare D1; `scripts/seed/reset.mjs` truncates data tables before each test and is
   the canonical seed: two orgs (`org_saplinglearn` with six persons — four GitHub engineers + Google-only
-  `meilin` / `sanaok` — and an empty `org_b`). **Add every new table there.** GitHub I/O, the model client (Anthropic) and other
+  `melina` / `sanneo` — and an empty `org_b`). **Add every new table there.** GitHub I/O, the model client (Anthropic) and other
   network clients are dependency-injected (`fetchImpl`, `summarizer`) — stub at the `Response` level, never
   hit the network. `vitest.config.ts` blanks every network secret from `.dev.vars`; a test that needs one
   passes its own env.

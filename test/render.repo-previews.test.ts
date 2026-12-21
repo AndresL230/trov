@@ -87,9 +87,9 @@ describe("the Previews list", () => {
   });
 
   it("who opened it goes through people.ts: a card on live data, a plain chip in sample mode", () => {
-    const andres = { handle: "andres", name: "Andres Lopez", color: "moss", avatar_url: null } as unknown as PersonSummary;
-    expect(draw(sc("B"), { sample: false, persons: [andres] })).toContain('data-act="openPerson" data-arg="andres"');
-    expect(draw(sc("B"), { persons: [andres] })).not.toContain("openPerson");
+    const anya = { handle: "anya", name: "Anya Lowe", color: "moss", avatar_url: null } as unknown as PersonSummary;
+    expect(draw(sc("B"), { sample: false, persons: [anya] })).toContain('data-act="openPerson" data-arg="anya"');
+    expect(draw(sc("B"), { persons: [anya] })).not.toContain("openPerson");
     expect(text(draw(sc("B")))).not.toMatch(/not connected/i);
   });
 });

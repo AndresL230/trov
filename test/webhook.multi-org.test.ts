@@ -1,5 +1,5 @@
 /**
- * Multitenancy Phase 5b — GitHub webhooks are PER ORG (canopy-multitenancy.md §8.5, §10.2 "non-session
+ * Multitenancy Phase 5b — GitHub webhooks are PER ORG (docs/history/canopy-multitenancy.md §8.5, §10.2 "non-session
  * surfaces"). `POST /webhook/github/:hookId` verifies against THAT repo's stored secret and writes into
  * THAT org — the only webhook URL: the old `POST /webhook/github` (no hook id) and the Worker's
  * GITHUB_WEBHOOK_SECRET are gone. Every refusal is checked to have written NOTHING, in any table.
@@ -10,7 +10,7 @@ import type { Env } from "../src/env";
 import worker from "../src/index";
 import { all, first, run, nowIso } from "./helpers/db";
 import { ORG_A, ORG_B, tenantCtx } from "./helpers/tenant";
-import { SAPLING_HOOK, addOrgRepo, setOrgEnvironments } from "./helpers/org-config";
+import { MOSSGROVE_HOOK, addOrgRepo, setOrgEnvironments } from "./helpers/org-config";
 import { ENVS } from "./helpers/repo";
 import { rotateSecret, setSecret } from "../src/data/secrets";
 import { webhookPath } from "../src/github-hook";
@@ -21,7 +21,7 @@ const e = env as unknown as Env;
 const LEGACY_SECRET = "test-webhook-secret"; // vitest.config.ts — the Worker's old GITHUB_WEBHOOK_SECRET, which verifies nothing now
 const SECRET_A = "whsec_alpha_0123456789abcdef0123456789";
 const SECRET_B = "whsec_beta_0123456789abcdef0123456789";
-const REPO_A = "SaplingLearn/sapling";
+const REPO_A = "Mossgrove/mossgrove";
 const REPO_B = "beta-co/app";
 const HOOK_B = "hook_beta_app";
 const GH_TOKEN_B = "ghs_beta_0123456789abcdef0123456789abcdef";
@@ -64,10 +64,10 @@ const eventOrgs = async () => (await all<{ org_id: string }>(env.DB, `SELECT org
 const lastUsed = async (org: string, scope: string) =>
   (await first<{ last_used_at: string | null }>(env.DB, `SELECT last_used_at FROM org_secrets WHERE org_id = ? AND kind = 'github_webhook' AND scope = ?`, org, scope))?.last_used_at ?? null;
 
-/** SaplingLearn and Acme, each with its repo and the repo's own stored webhook secret. */
+/** Mossgrove and Acme, each with its repo and the repo's own stored webhook secret. */
 async function twoOrgs(): Promise<void> {
-  await addOrgRepo(REPO_A, ORG_A, { id: SAPLING_HOOK });
-  await setSecret(await tenantCtx("AndresL230"), "github_webhook", SAPLING_HOOK, SECRET_A);
+  await addOrgRepo(REPO_A, ORG_A, { id: MOSSGROVE_HOOK });
+  await setSecret(await tenantCtx("AnyaL512"), "github_webhook", MOSSGROVE_HOOK, SECRET_A);
   await addOrgRepo(REPO_B, ORG_B, { id: HOOK_B });
   await setSecret(await tenantCtx("bob", "admin", { orgId: ORG_B }), "github_webhook", HOOK_B, SECRET_B);
 }
@@ -90,17 +90,17 @@ describe("POST /webhook/github/:hookId", () => {
     expect(await lastUsed(ORG_B, HOOK_B)).not.toBeNull(); // what "Test connection" reports for a webhook
   });
 
-  it("SaplingLearn's hook verifies on ITS stored secret only — the Worker's old GITHUB_WEBHOOK_SECRET verifies nothing", async () => {
-    await addOrgRepo(REPO_A, ORG_A, { id: SAPLING_HOOK }); // as 0042_organizations left it: no stored secret
+  it("Mossgrove's hook verifies on ITS stored secret only — the Worker's old GITHUB_WEBHOOK_SECRET verifies nothing", async () => {
+    await addOrgRepo(REPO_A, ORG_A, { id: MOSSGROVE_HOOK }); // as 0042_organizations left it: no stored secret
     const unset = await everything();
-    expect((await deliver(SAPLING_HOOK, LEGACY_SECRET, "pull_request", pr(REPO_A))).status).toBe(401);
+    expect((await deliver(MOSSGROVE_HOOK, LEGACY_SECRET, "pull_request", pr(REPO_A))).status).toBe(401);
     expect(await everything()).toBe(unset);
     // Once its admin stores one, that secret — and only it — verifies.
-    await setSecret(await tenantCtx("AndresL230"), "github_webhook", SAPLING_HOOK, SECRET_A);
+    await setSecret(await tenantCtx("AnyaL512"), "github_webhook", MOSSGROVE_HOOK, SECRET_A);
     const before = await everything();
-    expect((await deliver(SAPLING_HOOK, LEGACY_SECRET, "issues", issue(REPO_A))).status).toBe(401);
+    expect((await deliver(MOSSGROVE_HOOK, LEGACY_SECRET, "issues", issue(REPO_A))).status).toBe(401);
     expect(await everything()).toBe(before);
-    expect((await deliver(SAPLING_HOOK, SECRET_A, "issues", issue(REPO_A))).status).toBe(200);
+    expect((await deliver(MOSSGROVE_HOOK, SECRET_A, "issues", issue(REPO_A))).status).toBe(200);
     expect(await all(env.DB, `SELECT org_id, source_ref FROM tickets`)).toEqual([{ org_id: ORG_A, source_ref: `${REPO_A}#31` }]);
   });
 
@@ -108,9 +108,9 @@ describe("POST /webhook/github/:hookId", () => {
     await twoOrgs();
     const before = await everything();
     for (const [hook, secret, repo] of [
-      [HOOK_B, SECRET_A, REPO_B], [HOOK_B, SECRET_A, REPO_A], [SAPLING_HOOK, SECRET_B, REPO_A], [SAPLING_HOOK, SECRET_B, REPO_B],
+      [HOOK_B, SECRET_A, REPO_B], [HOOK_B, SECRET_A, REPO_A], [MOSSGROVE_HOOK, SECRET_B, REPO_A], [MOSSGROVE_HOOK, SECRET_B, REPO_B],
       // the Worker's old secret, on either org's hook
-      [HOOK_B, LEGACY_SECRET, REPO_B], [SAPLING_HOOK, LEGACY_SECRET, REPO_A],
+      [HOOK_B, LEGACY_SECRET, REPO_B], [MOSSGROVE_HOOK, LEGACY_SECRET, REPO_A],
     ] as const) {
       for (const [name, payload] of [["pull_request", pr(repo)], ["issues", issue(repo)], ["workflow_run", { ...workflowRun, repository: { full_name: repo } }]] as const) {
         const res = await deliver(hook, secret, name, payload);
@@ -191,7 +191,7 @@ describe("POST /webhook/github/:hookId", () => {
   it("an issue delivered to B's hook becomes a ticket in B — numbered and keyed in B, invisible to A", async () => {
     await twoOrgs();
     expect((await deliver(HOOK_B, SECRET_B, "issues", issue(REPO_B, 7))).status).toBe(200);
-    expect((await deliver(SAPLING_HOOK, SECRET_A, "issues", issue(REPO_A, 7))).status).toBe(200); // the same issue number, SaplingLearn's repo
+    expect((await deliver(MOSSGROVE_HOOK, SECRET_A, "issues", issue(REPO_A, 7))).status).toBe(200); // the same issue number, Mossgrove's repo
     expect(await all(env.DB, `SELECT org_id, source_ref FROM tickets ORDER BY org_id`)).toEqual([
       { org_id: ORG_B, source_ref: `${REPO_B}#7` }, { org_id: ORG_A, source_ref: `${REPO_A}#7` },
     ]);
@@ -221,13 +221,13 @@ describe("POST /webhook/github/:hookId", () => {
     expect(seen).toHaveLength(1);
     expect(seen[0].url).toContain(`/repos/${REPO_B}/actions/runs/`);
     expect(seen[0].auth).toBe(`Bearer ${GH_TOKEN_B}`);
-    // SaplingLearn has no fallback either: with no token stored, its hook makes no GitHub read with the Worker's…
-    expect((await send(SAPLING_HOOK, SECRET_A, REPO_A, withLegacyToken)).status).toBe(200);
+    // Mossgrove has no fallback either: with no token stored, its hook makes no GitHub read with the Worker's…
+    expect((await send(MOSSGROVE_HOOK, SECRET_A, REPO_A, withLegacyToken)).status).toBe(200);
     expect(seen).toHaveLength(1);
     // …and with its own stored, it reads with that token and its own repo.
-    await setSecret(await tenantCtx("AndresL230"), "github_token", "", GH_TOKEN_A);
+    await setSecret(await tenantCtx("AnyaL512"), "github_token", "", GH_TOKEN_A);
     await setOrgEnvironments(ENVS, ORG_A);
-    expect((await send(SAPLING_HOOK, SECRET_A, REPO_A, withLegacyToken, workflowRun.workflow_run.id + 7)).status).toBe(200);
+    expect((await send(MOSSGROVE_HOOK, SECRET_A, REPO_A, withLegacyToken, workflowRun.workflow_run.id + 7)).status).toBe(200);
     expect(seen).toHaveLength(2);
     expect(seen[1].url).toContain(`/repos/${REPO_A}/actions/runs/`);
     expect(seen[1].auth).toBe(`Bearer ${GH_TOKEN_A}`);
@@ -253,7 +253,7 @@ describe("POST /webhook/github/:hookId", () => {
 
   it("a suspended org's hook reads as unknown", async () => {
     await twoOrgs();
-    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AndresL230' WHERE id = ?`, nowIso(), ORG_B);
+    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AnyaL512' WHERE id = ?`, nowIso(), ORG_B);
     const before = await everything();
     expect((await deliver(HOOK_B, SECRET_B, "pull_request", pr(REPO_B))).status).toBe(401);
     expect(await everything()).toBe(before);

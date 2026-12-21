@@ -1,6 +1,7 @@
 import type { PrSummaryRow, IssueSummaryRow } from "@shared/rows";
 import { z } from "zod";
 import { type TenantContext, run, nowIso } from "../data/sql";
+import { captureRepo, repoColumn } from "../repo/config";
 import { AI_TIMEOUT_MS, CLAUDE_MODEL, providerFor, type AiUsage, type ClaudeKind } from "../ai/client";
 
 export type { AiUsage };
@@ -170,7 +171,9 @@ export function excerptSummary(title: string, body: string): string {
 export async function storePrSummary(
   ctx: TenantContext,
   summarizer: Summarizer<PrSummary> | null,
-  pr: { semantic_key: string; pr_number: number; title: string; body: string }
+  pr: { semantic_key: string; pr_number: number; title: string; body: string },
+  /** The PR event's repository, the one `ingestEvent` filed it under (the row's key, and its FK to `events`). */
+  repo?: string | null
 ): Promise<PrSummaryRow> {
   let structured: PrSummary | null = null;
   let model = "excerpt";
@@ -183,15 +186,17 @@ export async function storePrSummary(
     }
   }
   const created_at = nowIso();
+  const r = repoColumn(await captureRepo(ctx, repo));
   await run(
     ctx,
     // An upsert of the summary's OWN columns, never a REPLACE: a re-summarized PR keeps what the AI pass computed
     // about it (`importance`, 0060 — src/ai/importance.ts).
-    `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what, why, impact)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO pr_summaries (org_id, ${r.col}semantic_key, pr_number, model, created_at, title, what, why, impact)
+     VALUES (?, ${r.ph}?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(org_id, repo, semantic_key) DO UPDATE SET pr_number = excluded.pr_number, model = excluded.model, created_at = excluded.created_at,
        title = excluded.title, what = excluded.what, why = excluded.why, impact = excluded.impact`,
     ctx.orgId,
+    ...r.params,
     pr.semantic_key,
     pr.pr_number,
     model,
@@ -221,7 +226,9 @@ export async function storePrSummary(
 export async function storeIssueSummary(
   ctx: TenantContext,
   summarizer: Summarizer<IssueSummary> | null,
-  issue: { issue_number: number; title: string; body: string }
+  issue: { issue_number: number; title: string; body: string },
+  /** The issue's repository (as `storePrSummary`): the delivery's, else the org's primary. */
+  repo?: string | null
 ): Promise<IssueSummaryRow> {
   let structured: IssueSummary | null = null;
   let model = "excerpt";
@@ -235,11 +242,13 @@ export async function storeIssueSummary(
   }
   const summary = structured ? structured.summary : excerptSummary(issue.title, issue.body);
   const created_at = nowIso();
+  const r = repoColumn(await captureRepo(ctx, repo));
   await run(
     ctx,
-    `INSERT OR REPLACE INTO issue_summaries (org_id, issue_number, summary, model, created_at, title, next_step)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO issue_summaries (org_id, ${r.col}issue_number, summary, model, created_at, title, next_step)
+     VALUES (?, ${r.ph}?, ?, ?, ?, ?, ?)`,
     ctx.orgId,
+    ...r.params,
     issue.issue_number,
     summary,
     model,

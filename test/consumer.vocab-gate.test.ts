@@ -7,7 +7,7 @@ import { get_feed } from "../src/tools/reads";
 import { all } from "./helpers/db";
 import type { NeedsTriageRow, DocVersionRow } from "@shared/rows";
 
-const session = { id: "sess-vocab", author: "andres", ended_at: "2026-06-24T00:00:00Z", skill_version: "1.0" };
+const session = { id: "sess-vocab", author: "anya", ended_at: "2026-06-24T00:00:00Z", skill_version: "1.0" };
 
 describe("vocabulary gate", () => {
   // 0056_org_tags: a tag that is not on the org's list no longer sends the entry to triage. The entry
@@ -21,7 +21,7 @@ describe("vocabulary gate", () => {
       ],
     });
 
-    const result = await consume(systemCtx(), payload, { handle: "andres" });
+    const result = await consume(systemCtx(), payload, { handle: "anya" });
     expect(result.feed.written).toBe(2);
     expect(result.feed.triaged).toBe(0);
     expect(result.suggested_tags).toEqual(["not-a-real-tag"]);
@@ -49,7 +49,7 @@ describe("vocabulary gate", () => {
       needs_triage: [{ raw: "raw blob", reason: "ambiguous section" }],
     });
 
-    const result = await consume(systemCtx(), payload, { handle: "andres" });
+    const result = await consume(systemCtx(), payload, { handle: "anya" });
     // good-doc + low-conf (flagged) stage; bad-section is REFUSED with the valid sections; both decisions stage.
     expect(result.docs).toEqual({ staged: 2, unchanged: 0 });
     expect(result.adrs).toEqual({ staged: 2, unchanged: 0 });

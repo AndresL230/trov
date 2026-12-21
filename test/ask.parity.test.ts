@@ -94,17 +94,17 @@ describe("what each person and mode is offered", () => {
   });
 
   it("the link tools are offered with Ask's own words (the thread is the side, Confirm is the Send) and no session, kind or branch", async () => {
-    const offered = offeredTools(await tenantCtx("AndresL230"), "smart");
+    const offered = offeredTools(await tenantCtx("AnyaL512"), "smart");
     const req = offered.find((t) => t.name === "request_link")!;
     expect(req.description).toContain("THIS Ask thread");
     expect(req.description).toContain("never runs by itself, even in Auto");
     expect(Object.keys(req.input_schema.properties as Record<string, unknown>).sort()).toEqual(["reason", "target"]);
     expect(offered.map((t) => t.name)).not.toContain("link_inbox");
-    expect(offeredTools(await tenantCtx("AndresL230"), "fast").map((t) => t.name)).toContain("list_links");
+    expect(offeredTools(await tenantCtx("AnyaL512"), "fast").map((t) => t.name)).toContain("list_links");
   });
 
   it("Fast is offered only the index (search and list tools, stored cards); Smart and Thinking the full catalog", async () => {
-    const ctx = await tenantCtx("AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
     const fast = offeredTools(ctx, "fast").map((t) => t.name);
     expect(fast.every((n) => INDEX_TOOLS.has(n))).toBe(true);
     expect(fast).not.toContain("create_ticket");

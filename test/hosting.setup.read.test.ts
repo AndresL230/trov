@@ -17,14 +17,14 @@ import { cookieFor } from "./helpers/persons";
 import { fakeProviders, hostingTestApp, installEnv, seedBareEnvironment, send } from "./helpers/hosting-setup";
 import { ORG_A, ORG_B, ensureMember, tenantCtx } from "./helpers/tenant";
 
-const A = "/api/o/saplinglearn";
+const A = "/api/o/mossgrove";
 const TOKEN = "tok_" + "Pp4Qq5Rr".repeat(6);
 const ids = (items: HostingChecklistItem[]) => items.map((i) => [i.id, i.done]);
 
 describe("GET /hosting", () => {
-  it("SaplingLearn as migrated: two environments, each with its Cloudflare frontend and Railway backend parts; every provider described", async () => {
+  it("Mossgrove as migrated: two environments, each with its Cloudflare frontend and Railway backend parts; every provider described", async () => {
     await seedOrgSettings();
-    await setIntegrationConfig(await tenantCtx("AndresL230"), "cloudflare_analytics", "", { account_id: "0123456789abcdef0123456789abcdef" });
+    await setIntegrationConfig(await tenantCtx("AnyaL512"), "cloudflare_analytics", "", { account_id: "0123456789abcdef0123456789abcdef" });
     const r = await send(app, "GET", `${A}/hosting`, await ownerCookie(), undefined, env as never);
     expect(r.status).toBe(200);
     const dto = r.json as unknown as HostingSetupDTO;
@@ -90,7 +90,7 @@ describe("GET /hosting", () => {
 
 describe("the checklist", () => {
   it("no environment: one step", async () => {
-    const dto = await getHostingSetup(await tenantCtx("AndresL230"), installEnv(), fakeProviders().providers);
+    const dto = await getHostingSetup(await tenantCtx("AnyaL512"), installEnv(), fakeProviders().providers);
     expect(dto.checklist).toEqual([{ id: "add_environment", title: "Add an environment", detail: expect.any(String), done: false, action: { kind: "add_environment" } }]);
     expect(dto.environments).toEqual([]);
     expect(dto.connections).toEqual([]);
@@ -101,7 +101,7 @@ describe("the checklist", () => {
     const { providers } = fakeProviders();
     const web = hostingTestApp(providers);
     const me = await ownerCookie();
-    const ctx = await tenantCtx("AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
     const steps = async () => (await getHostingSetup(ctx, installEnv(), providers)).checklist;
 
     expect(ids(await steps())).toEqual([["add_environment", true], ["add_part:staging", false]]);
@@ -135,7 +135,7 @@ describe("the checklist", () => {
     await seedBareEnvironment(ORG_A, "staging", 0, "Staging");
     await run(env.DB, `INSERT INTO org_environment_parts (org_id, env_key, part_key, position, label, role, provider, settings, created_at, updated_at, updated_by)
       VALUES (?, 'staging', 'frontend', 0, 'Frontend', 'web', 'cloudflare', '{}', 'now', 'now', 'seed')`, ORG_A);
-    const ctx = await tenantCtx("AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
     const { providers } = fakeProviders();
     const cf = providers.cloudflare;
     const [first, ...rest] = cf.partSettings.filter((f) => f.required);
@@ -149,7 +149,7 @@ describe("the checklist", () => {
 
   it("is a pure function of its inputs (what the screen keys on is stable)", async () => {
     await seedOrgSettings();
-    const ctx = await tenantCtx("AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
     const { providers } = fakeProviders();
     const parts = await listAllParts(ctx);
     const conns = await listConnections(ctx, installEnv(), providers);
@@ -182,7 +182,7 @@ describe("gates and isolation", () => {
     const web = hostingTestApp(providers);
     const ownerA = await ownerCookie();
     expect((await send(web, "PUT", `${A}/environments/staging/parts/web`, ownerA, { provider: "vercel", settings: { project: "a-site" } })).status).toBe(201);
-    await setSecret(await tenantCtx("AndresL230"), "vercel", "", TOKEN);
+    await setSecret(await tenantCtx("AnyaL512"), "vercel", "", TOKEN);
     await ensureMember("boss", "owner", ORG_B);
     await ensureMember("bob", "member", ORG_B);
     const boss = await cookieFor("boss", { member: false });
@@ -230,7 +230,7 @@ describe("an environment's app metrics token, for its parts' editor", () => {
   it("each environment carries the token's metadata (never its value), with the API URL it is sent to", async () => {
     await seedOrgSettings();
     const value = "mt_" + "Q7w8E9r0".repeat(5) + "beef";
-    await setSecret(await tenantCtx("AndresL230"), "metrics_endpoint", "production", value);
+    await setSecret(await tenantCtx("AnyaL512"), "metrics_endpoint", "production", value);
     const r = await send(app, "GET", `${A}/hosting`, await ownerCookie(), undefined, env as never);
     const dto = r.json as unknown as HostingSetupDTO;
     expect(dto.environments.map((e) => [e.key, e.app_metrics])).toEqual([

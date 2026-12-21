@@ -12,7 +12,8 @@ import { kindMark } from "./marks";
 import { segmented } from "./segmented";
 import { skeleton, skBox, skLine, skList, skW, skRows } from "./skeleton";
 import { dropdown, initialDropdownUi, type DropdownProps, type DropdownUi } from "./dropdown";
-import { PLATFORM_FROM_ADDRESS, PLATFORM_SENDER_NAME, SENDER_NAME_MAX, senderNamePart } from "@shared/sender";
+import { PLATFORM_SENDER_NAME, SENDER_NAME_MAX, senderNamePart } from "@shared/sender";
+import { getInstanceConfig } from "./instance";
 
 const LABEL = "font-family:var(--label)";
 const cadCap = (c: Cadence): string => (c === "off" ? "Off" : c.charAt(0).toUpperCase() + c.slice(1));
@@ -265,7 +266,7 @@ export function notificationsAdminSections(p: NotifAdminProps): string {
       <div>
         <label for="sched-from" style="${FIELD_LABEL}">Sender name</label>
         <input id="sched-from" data-act="schedFrom" data-field="schedFrom" data-commit="1" maxlength="${SENDER_NAME_MAX}" autocomplete="off" spellcheck="false" value="${attr(p.fromDraft ?? (s ? senderNamePart(s.from_address) : ""))}"${s ? "" : " disabled"}${p.fromError ? ' aria-invalid="true"' : ""} aria-describedby="sched-from-h" title="Letters, digits, spaces and . &amp; ' + _ - , up to ${SENDER_NAME_MAX} characters. Saves when you leave the field." class="cnpy-input" style="width:100%;box-sizing:border-box;height:36px;padding:0 12px;border:1px solid ${p.fromError ? "var(--red)" : "var(--border-strong)"};border-radius:8px;background:transparent;color:var(--fg);font-size:12.5px;font-family:var(--sans);outline:none" />
-        <div id="sched-from-h" data-sender-address style="${O_HELP};overflow-wrap:anywhere">Sent from <span style="color:var(--fg-70)">${esc(sender)} &lt;${PLATFORM_FROM_ADDRESS}&gt;</span>. The address is Trov's and can't be changed.</div>
+        <div id="sched-from-h" data-sender-address style="${O_HELP};overflow-wrap:anywhere">Sent from <span style="color:var(--fg-70)">${esc(sender)} &lt;${esc(getInstanceConfig().mailFrom)}&gt;</span>. The address is Trov's and can't be changed.</div>
         ${p.fromError ? `<div role="alert" data-sender-error style="font-size:11.5px;line-height:1.5;color:var(--red);margin-top:4px">${esc(p.fromError)}</div>` : ""}
       </div>
     </div>

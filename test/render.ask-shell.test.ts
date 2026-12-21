@@ -22,10 +22,10 @@ import { askThreadsFixture, askRefFixtures, askStateFixture, askTranscript, askT
 import css from "../web/src/trov.css?raw";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 function askState(over: (s: AppState) => void = () => undefined): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.ask.vw = 1440;
   s.ask.state = { status: "ok", data: askStateFixture("pro", NOW) };
@@ -345,7 +345,7 @@ describe("the dev replay — the recipe's flags", () => {
   // facts; the index's (filled from the Overview's sample) does. The replay draws the index's view.
   it("gives a transcript's repo views the index's facts (the diagram's CI node is not 'Unknown')", async () => {
     vi.stubGlobal("fetch", async () => new Response(askTranscriptSse(askTranscript("answer", NOW)), { headers: { "content-type": "text/event-stream" } }));
-    setApiOrg("saplinglearn");
+    setApiOrg("mossgrove");
     try {
       const refs = askRefFixtures(NOW);
       const repo = Object.values(refs).find((v) => v.type === "repo")!;
@@ -374,7 +374,7 @@ describe("the dev replay — the recipe's flags", () => {
   it("holds a transcript that ends mid-answer until Stop aborts it", async () => {
     const sse = askTranscriptSse(askTranscript("streaming", NOW));
     vi.stubGlobal("fetch", async () => new Response(sse, { headers: { "content-type": "text/event-stream" } }));
-    setApiOrg("saplinglearn");
+    setApiOrg("mossgrove");
     try {
       const index = { scenarios: [], questions: {}, state: { pro: askStateFixture("pro", NOW), free: askStateFixture("free", NOW) }, settings: {}, threads: [], search: { q: "", hits: [] }, refs: {} } as unknown as AskReplayIndex;
       const api = createReplayApi(index, replayPlan("streaming"), 0);
