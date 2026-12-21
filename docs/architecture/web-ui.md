@@ -308,8 +308,11 @@ rules cross. What a section holds is ruled into the column too, never a floating
 section may open with a small code-face label in its own ruled row (`kicker`). Words sit on plain ground: no
 gradient, no dots, no art, no glow. A new section is a band with a heading (`.site-band-h`) and one ruled row.
 
-**One dark band.** The module picker's band carries `data-cnpy-theme="dark"`, so everything in it reads the dark
-theme's tokens in both themes; the Enterprise plan card does the same. Do not add a second dark band. Code that needs the page's theme reads the FIRST
+**Two dark bands** (the owner, 2026-12-21: the page must turn dark more than once): the module picker and Run it
+yourself, with light sections between them and before the plans. A dark band (`band(…, { dark: true })`) carries
+`data-cnpy-theme="dark"`, so everything in it reads the dark theme's tokens in both themes; the Enterprise plan card
+does the same. Someone's own instance has no Run it yourself, so there For agents is the second one. Never put two
+dark bands side by side. Code that needs the page's theme reads the FIRST
 `[data-cnpy-theme]` (the app root), so a nested one is only paint.
 
 **The banner** (`.site-banner`, defined WITH `.cnpy-orgs-banner` in `trov.css`) is no longer on the landing or in the

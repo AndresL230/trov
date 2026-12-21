@@ -2577,7 +2577,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 /* ── the page's frame ─────────────────────────────────────────────────────────
    Every section is a band (landing.ts `band`): a full-width ground around ONE hairline column, ruled off from the
    section above, with a small square where the rules cross. What a section holds is ruled into the column too
-   (cells, halves, the picker), never a floating card. The page's one dark band wears the dark theme's tokens. */
+   (cells, halves, the picker), never a floating card. A dark band wears the dark theme's tokens. */
 .site-band { padding:0 24px; background:var(--bg); color:var(--fg); }
 .site-band-in { position:relative; max-width:1200px; margin:0 auto; border:solid var(--border); border-width:0 1px; }
 .site-band:not(.site-hero) > .site-band-in { border-top-width:1px; }

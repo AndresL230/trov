@@ -18,7 +18,8 @@
 //     render the standalone /pricing page uses.
 //   • The frame (2026-12-21, the owner: voidzero.dev's direction, and no banner or background behind the hero):
 //     one hairline column down the page, sections divided by full-width hairlines with a small square where
-//     they cross, a plain centred hero, and ONE dark band (the module picker). No purple slab on this page.
+//     they cross, a plain centred hero, and TWO dark bands, never next to each other (the module
+//     picker, Run it yourself). No purple slab on this page.
 //   • The page is `data-morph="landing"` and the dialog a `data-overlay`, so opening
 //     or closing Sign in patches the page in place: nothing in it is rebuilt or replays.
 //   • The tour is explorable (2026-10): each mockup is a card that opens the feature
@@ -101,7 +102,7 @@ const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:60
 const LEDE = "margin:14px 0 0;max-width:560px;font-size:16px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
 /** One section of the page, in the frame (trov.css `.site-band`): a full-width ground around the hairline column,
  *  ruled off from the one above. `kicker` is the small code-face label in the section's own ruled row; `dark` is
- *  the page's one dark band, which reads the dark theme's tokens in both themes. `id` is its nav jump target. */
+ *  one of the page's two dark bands, which read the dark theme's tokens in both themes. `id` is its nav jump target. */
 function band(inner: string, o: { id?: string; kicker?: string; dark?: boolean } = {}): string {
   return `<section${o.id ? ` id="site-${o.id}"` : ""} class="site-sec site-band${o.dark ? " is-dark" : ""}"${o.dark ? ' data-cnpy-theme="dark"' : ""}>
     <div class="site-band-in">${o.kicker ? `<div class="site-band-k">${o.kicker}</div>` : ""}${inner}</div>
@@ -649,7 +650,7 @@ function tourItems(): TourItem[] {
   ];
 }
 
-// The module picker, on the page's one dark band: ten modules in a column (tabs.ts `tabBar`, `vertical`: a tablist
+// The module picker, on a dark band: ten modules in a column (tabs.ts `tabBar`, `vertical`: a tablist
 // with a roving tabindex, arrows and Home/End), the picked one's copy, and its teaser. EVERY panel is in the markup,
 // so a crawler and a reader with no script get all ten: the picked one is shown and the rest carry `hidden`; with
 // scripting off, trov.css shows them all, stacked under their own names, and drops the bar (a tab that cannot switch
@@ -801,7 +802,7 @@ function agents(): string {
         </div>
         <div style="margin-top:auto;padding-top:18px"><button data-act="siteGuide" class="site-btn site-btn-outline">How Trov works, in the Guide</button></div>
       </div>
-    </div>`, { id: "agents", kicker: "MCP" });
+    </div>`, { id: "agents", kicker: "MCP", dark: !offersSelfHosting() });
 }
 
 // ── 6 · run it yourself ──────────────────────────────────────────────────────
@@ -820,7 +821,7 @@ function selfHost(): string {
     <div ${rv("selfhost-links", "site-band-f")} style="${at(120)}">
       <a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Read the self-hosting guide</a>
       <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Repository on GitHub</a>
-    </div>`, { id: "selfhost", kicker: "AGPL-3.0" });
+    </div>`, { id: "selfhost", kicker: "AGPL-3.0", dark: true });
 }
 
 // ── sign-in dialog (opened from the landing) ─────────────────────────────────

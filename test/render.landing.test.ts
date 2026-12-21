@@ -91,12 +91,13 @@ describe("landing — the facts it states", () => {
       .toEqual(["how:How it works", "tour:Modules", "security:Security", "agents:For agents", "pricing:Pricing"]);
   });
 
-  it("is laid in one ruled frame: a hairline column down the page, each section ruled off, and ONE dark band", () => {
+  it("is laid in one ruled frame: a hairline column down the page, each section ruled off, and two dark bands, never side by side", () => {
     const html = out();
     const bands = [...html.matchAll(/class="(?:site-sec |site-hero )?site-band( is-dark)?[ "]/g)].map((m) => (m[1] ? "dark" : "bg"));
-    expect(bands).toEqual(["bg", "bg", "dark", "bg", "bg", "bg", "bg"]); // hero, problem, modules, people decide, agents, self-host, plans
-    // the dark band reads the dark theme's tokens whatever the page's theme is
+    expect(bands).toEqual(["bg", "bg", "dark", "bg", "bg", "dark", "bg"]); // hero, problem, modules, people decide, agents, self-host, plans
+    // a dark band reads the dark theme's tokens whatever the page's theme is
     expect(html).toContain('<section id="site-tour" class="site-sec site-band is-dark" data-cnpy-theme="dark">');
+    expect(html).toContain('<section id="site-selfhost" class="site-sec site-band is-dark" data-cnpy-theme="dark">');
     expect(html.match(/class="site-band-in"/g)).toHaveLength(7);
     expect(rules).toContain(".site-band-in { position:relative; max-width:1200px; margin:0 auto; border:solid var(--border); border-width:0 1px; }");
     expect(rules).toContain(".site-band:not(.site-hero) > .site-band-in { border-top-width:1px; }");
@@ -105,7 +106,7 @@ describe("landing — the facts it states", () => {
 
   it("Run it yourself: one plain block between For agents and the plans, in SELF_HOSTING.md's words, linking the guide and the repository", () => {
     const html = out();
-    const at = html.indexOf('<section id="site-selfhost" class="site-sec site-band"');
+    const at = html.indexOf('<section id="site-selfhost" class="site-sec site-band is-dark"');
     expect(at).toBeGreaterThan(html.indexOf('id="site-agents"'));
     expect(at).toBeLessThan(html.indexOf('id="site-pricing"'));
     const block = html.slice(at, html.indexOf('id="site-pricing"'));
