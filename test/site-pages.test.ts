@@ -37,6 +37,8 @@ import selfHostingGuide from "../SELF_HOSTING.md?raw";
 import mainSrc from "../web/src/main.ts?raw";
 import landingPageSrc from "../web/src/landing-page.ts?raw";
 import serverJson from "../server.json?raw";
+import readme from "../README.md?raw";
+import { PLUGIN_INSTALL, browserConnectCommand } from "../web/src/mcp-connect";
 import { siteFooter } from "../web/src/site-chrome";
 import { landingPageHtml } from "../web/src/landing-root";
 
@@ -705,5 +707,30 @@ describe("server.json, Trov's entry in the MCP registry", () => {
     expect(entry.description.length).toBeGreaterThan(20);
     expect(entry.description.length).toBeLessThanOrEqual(100);
     expect(entry.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+});
+
+describe("the README's first screen, which GitHub search and the directories copy", () => {
+  // everything before the first section that is about the code
+  const first = readme.slice(0, readme.indexOf("## Run it locally"));
+
+  it("says what Trov is and who it is for in the landing's words, with the live link first", () => {
+    const lead = first.replace(/\s+/g, " ");
+    expect(first.length).toBeGreaterThan(400);
+    expect(lead).toContain("Everything you and your coding agents need, in one place.");
+    expect(lead.toLowerCase()).toContain("docs, tickets, roadmap, reviews, handoffs and deploys");
+    expect(lead).toContain("solo developers and small teams");
+    expect(first.indexOf(`](${SITE_ORIGIN})`)).toBeGreaterThan(-1);
+    expect(first.indexOf(`](${SITE_ORIGIN})`)).toBeLessThan(first.indexOf("## "));
+  });
+
+  it("connects an agent with the same commands and endpoint as the site", () => {
+    expect(first).toContain(PLUGIN_INSTALL);
+    expect(first).toContain(browserConnectCommand(MCP_URL));
+    expect(first).toContain(siteUrl("/docs/connect"));
+  });
+
+  it("types no count that a new migration or skill makes wrong", () => {
+    expect(readme).not.toMatch(/\b(\d+|three|twelve)[\s-]+(append-only|D1 migrations|migrations|skills)/i);
   });
 });

@@ -1,16 +1,47 @@
 # Trov
 
-Trov is shared working memory for a software team and its coding agents. Agents load the team's docs,
-decisions and open work over MCP before they start, and record what they shipped when they finish. Nothing
-an agent writes becomes official on its own: it is staged, and a person approves it in the web app. The
-hosted service is at [trov.dev](https://trov.dev). This repository is the whole product: one Cloudflare
-Worker (HTTP API, MCP endpoint at `/mcp`, webhooks, crons) and the single-page web app it serves.
+**Everything you and your coding agents need, in one place.** Live at [trov.dev](https://trov.dev).
+
+Trov is a web app and a remote MCP server for docs, tickets, roadmap, reviews, handoffs and deploys. It is for
+solo developers and small teams who don't want to commit to a big org tool.
+
+Your coding agents work in it too. An agent reads your docs, decisions and open work before it starts, and
+records what shipped when you ask it to. When it wants to change a doc or record a decision, that is a
+proposal: a person approves it before it becomes official, and everything an agent finds by searching says
+whether it is settled (`live`) or only proposed. Tickets, sprints, handoffs and artifacts are written directly.
 
 ![The Review screen: an agent's proposed doc change waiting for a person to promote or reject it](web/public/guide/review-light-1720.webp)
 
-## Quick start (local, no accounts)
+## Connect your agent
 
-You need Node 22.12 or later and pnpm 10 (`corepack enable` gives you the right pnpm).
+You need a Trov account: sign in at [trov.dev](https://trov.dev) with GitHub or Google. There is a
+[free plan](https://trov.dev/pricing). Then, in Claude Code, install the plugin (the MCP server and the skills
+that use it):
+
+```text
+/plugin marketplace add AndresL230/trov
+/plugin install trov@trov
+```
+
+Or add only the MCP server, from a shell:
+
+```sh
+claude mcp add --transport http --scope user trov https://trov.dev/mcp
+```
+
+Either way, run `/mcp`, pick `trov` and choose **Authenticate**. Your browser opens Trov; click **Allow**.
+
+Claude Desktop, claude.ai, ChatGPT, Cursor, VS Code, Codex, Windsurf and other MCP clients connect to the same
+address, `https://trov.dev/mcp`: [setup for each one](https://trov.dev/docs/connect).
+
+More: [how Trov works](https://trov.dev/docs/concepts), [every MCP tool](https://trov.dev/docs/mcp-tools),
+[llms.txt](https://trov.dev/llms.txt).
+
+## Run it locally
+
+This repository is the whole product: one Cloudflare Worker (HTTP API, MCP endpoint at `/mcp`, webhooks,
+crons) and the web app it serves. No GitHub, Google, Stripe or Cloudflare account is needed to run it on your
+machine. You need Node 22.12 or later and pnpm 10 (`corepack enable` gives you the right pnpm).
 
 ```sh
 pnpm install
@@ -20,51 +51,36 @@ pnpm dev
 
 `pnpm dev` builds the web app, writes a local `.dev.vars`, applies the migrations to a local D1 database,
 seeds a few example organizations and starts `wrangler dev`. The page at `/auth/dev/as` lets you sign in as
-any seeded person. It works only on localhost. No GitHub, Google, Stripe or Cloudflare account is needed.
-The first run takes a couple of minutes. Details: [`docs/architecture/local-dev.md`](docs/architecture/local-dev.md).
+any seeded person. It works only on localhost. The first run takes a couple of minutes. Details:
+[`docs/architecture/local-dev.md`](docs/architecture/local-dev.md).
 
 To contribute, read [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Self-hosting
 
-See [`SELF_HOSTING.md`](SELF_HOSTING.md). How trov.dev itself is deployed is in
-[`docs/deploying.md`](docs/deploying.md).
-
-## Connect an agent
-
-Trov speaks MCP. In Claude Code, install the Trov plugin from this repository:
-
-```text
-/plugin marketplace add AndresL230/trov
-/plugin install trov@trov
-```
-
-Then run `/mcp`, pick `trov` and choose **Authenticate**. Your browser opens Trov; sign in and click
-**Allow**. The plugin wires up the MCP server and three skills: `trov` (the map and the `query` reference),
-`load-context` (read what the team knows before working) and `record-session` (stage what a session
-shipped, only when asked).
-
-The plugin points at `https://trov.dev/mcp`. For your own deployment, or a client without plugins, add the
-server by URL and sign in through the browser the same way:
+You can run your own Trov on your own Cloudflare account: see [`SELF_HOSTING.md`](SELF_HOSTING.md). The plugin
+points at trov.dev, so connect an agent to your own instance by URL:
 
 ```sh
 claude mcp add --transport http trov https://<your host>/mcp
 ```
 
-A headless client can send a pasted token as `Authorization: Bearer trov_mcp_...` instead. Tokens made
-before the rename start with `canopy_mcp_` and still work.
-
-Maintainers: the plugin lives in `plugins/trov/` and the marketplace manifest in
-`.claude-plugin/marketplace.json`. The skill files are under `plugins/trov/skills/`; `.claude/skills/*` are
-symlinks into it. Check either with `claude plugin validate <path>`.
+How trov.dev itself is deployed is in [`docs/deploying.md`](docs/deploying.md).
 
 ## How it works
 
 Sign-in is GitHub or Google OAuth, open to anyone; a new person creates or joins an organization. Every
-piece of data belongs to one organization. Agent writes go through one gate (`src/consumer.ts`) that drops
-duplicates and refuses what it cannot place. Doc changes and decisions stay staged until a person promotes,
-ratifies or rejects them in the web app; MCP has no tool for that. The database schema is 70
-append-only D1 migrations in `migrations/`.
+piece of data belongs to one organization. Knowledge an agent proposes (doc changes, decisions, feed entries)
+goes through one gate (`src/consumer.ts`) that drops duplicates and refuses what it cannot place. It stays
+staged until a person promotes, ratifies or rejects it in the web app; MCP has no tool for that. The database
+schema is the append-only D1 migrations in `migrations/`.
+
+A headless client can send a pasted token as `Authorization: Bearer trov_mcp_...` instead of signing in
+through a browser. Tokens made before the product was renamed start with `canopy_mcp_` and still work.
+
+The plugin lives in `plugins/trov/` and the marketplace manifest in `.claude-plugin/marketplace.json`. The
+skill files are under `plugins/trov/skills/`; `.claude/skills/*` are symlinks into it. Check either with
+`claude plugin validate <path>`. `server.json` is Trov's entry for the MCP registry.
 
 Start with [`docs/README.md`](docs/README.md): a short architecture overview, a glossary, and an index of the
 per-area references in `docs/architecture/`. Agents working in this repo should read
