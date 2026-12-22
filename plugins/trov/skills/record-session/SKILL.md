@@ -19,7 +19,8 @@ for them (a "session digest", authored by Trov). If you also wrote one, the feed
 so you do not, unless the person explicitly asks you for a `Shipped:` / `Status:` entry (say, their
 organization has Trov's AI turned off). Every entry you DO write **cites the session's commits**
 (`artifacts.commits`), so it links to the work it is about. The worker is the
-**gate**: it drops no-ops, stages only real deltas, classifies each doc change, and is replay-safe.
+**gate**: it drops no-ops, writes the feed entries at once, stages only real doc and ADR deltas for a
+person, classifies each doc change, and is replay-safe.
 You build the payload; you never bypass the gate and you never confirm (promote/ratify/complete).
 
 **Core principle: observe and reconcile, never recall.** Every artifact (commit, PR, issue) is
@@ -242,7 +243,8 @@ changelog line; it names internals and says nothing about who was hurt before.
 ## Hard rules (invariants)
 
 - Never set or spoof **author** — the authenticated principal owns it, server-side.
-- Never mark `'done'`, never **promote / ratify / complete**. You only stage/append; humans confirm.
+- Never mark `'done'`, never **promote / ratify / complete**. You only append to the feed and stage docs and
+  ADRs; a person confirms what was staged.
 - Never **invent vocab**. In-vocab, or the gate refuses it and you fix it. Nothing in between.
 - Never write **secrets or tokens** into a doc body or artifact.
 - **Artifacts are observed** from git/gh, never recalled. Docs/ADRs are **read back before written**.
