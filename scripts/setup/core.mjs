@@ -9,7 +9,8 @@
 //   2. asks for what it was not given: the instance name (the Worker; the D1 database and the R2 bucket are named
 //      after it), the public origin (blank: the workers.dev address the first deploy prints), the sign-in
 //      provider(s), the first admin (a GitHub login is looked up on GitHub's public API and stored as
-//      `github:<id>`, which cannot change hands), who may sign up. trov.dev's own names (RESERVED) are refused outright;
+//      `github:<id>`, which cannot change hands), who may sign up, and the two things this copy may tell trov.dev (SHARING:
+//      both no unless the operator says yes). trov.dev's own names (RESERVED) are refused outright;
 //   3. writes wrangler.self-host.toml from wrangler.example.toml (or edits the one already there, keeping the
 //      operator's own changes);
 //   4. looks before it touches anything: does the database exist, the bucket, the Worker, and (for a Worker that
@@ -62,6 +63,24 @@ export function reservedNameErrors({ name, dbName, bucket }) {
 
 const PROVIDERS = ["github", "google"];
 
+/**
+ * What a self-hosted copy may tell trov.dev (shared/instance-sharing-core.ts), each off unless its var is "true". The
+ * `sends` is printed above its question and says everything that is sent: change it with that file, SELF_HOSTING.md and
+ * the Privacy Policy.
+ */
+export const SHARING = Object.freeze([
+  Object.freeze({
+    key: "TROV_SHARE_INSTANCE", opt: "shareInstance", short: "that this copy exists, and its version, once a day",
+    question: "Tell trov.dev that this copy exists?",
+    sends: "If you say yes, once a day it sends trov.dev a random id made for this copy and the version it runs. Nothing else.",
+  }),
+  Object.freeze({
+    key: "TROV_SHARE_REPORTS", opt: "shareReports", short: "bug reports and feature requests",
+    question: "Send bug reports and feature requests to the makers of Trov too?",
+    sends: "If you say yes, each one sent in the app is also copied to trov.dev: its kind, subject and message, the version, this copy's random id, and your contact address (SUPPORT_NOTIFY_EMAIL, else MAIL_FROM) so they can reply to you. Never the name, email, organization, screen or browser of whoever wrote it. Questions are never copied.",
+  }),
+]);
+
 export const USAGE = `Usage: pnpm run setup [-- options]
        pnpm run self-host:upgrade   (the same as: pnpm run setup upgrade)
 
@@ -85,6 +104,9 @@ Options:
   --free-plan                You are on Workers Free: lower the cron's subrequest budget to ${FREE_PLAN_CRON_BUDGET}
   --source-repo <url>        Where your instance's source is, if you run a fork (AGPL-3.0)
   --legal-entity <name>      Who runs this instance, for the footer
+  --share-instance           Once a day, tell trov.dev this copy exists: a random id and the version (default: no)
+  --share-reports            Copy bug reports and feature requests sent in the app to trov.dev: kind, subject, message,
+                             version, the random id and your contact address, never who wrote it (default: no)
   --github-client-id <id>    GitHub OAuth client id (the secret is read from GITHUB_CLIENT_SECRET or asked)
   --google-client-id <id>    Google OAuth client id (the secret is read from GOOGLE_CLIENT_SECRET or asked)
   --skip-oauth               Do not ask for OAuth credentials now; print the commands to set them later
@@ -102,7 +124,7 @@ const VALUE_FLAGS = {
   "--source-repo": "sourceRepo", "--legal-entity": "legalEntity",
   "--github-client-id": "githubClientId", "--google-client-id": "googleClientId",
 };
-const BOOL_FLAGS = { "--free-plan": "freePlan", "--skip-oauth": "skipOauth", "--use-existing": "useExisting", "--yes": "yes", "-y": "yes", "--help": "help", "-h": "help" };
+const BOOL_FLAGS = { "--free-plan": "freePlan", "--skip-oauth": "skipOauth", "--use-existing": "useExisting", "--share-instance": "shareInstance", "--share-reports": "shareReports", "--yes": "yes", "-y": "yes", "--help": "help", "-h": "help" };
 const LOCATIONS = ["weur", "eeur", "apac", "oc", "wnam", "enam"];
 
 /** argv (without node and the script) → `{ command, opts, errors }`. `--flag value` and `--flag=value` both work. */
@@ -236,6 +258,42 @@ export function setTomlString(text, key, value) {
   return text.replace(re, (_m, head) => `${head}${tomlString(value)}`);
 }
 
+/** The `[vars]` table's body in `text`: `{ start, end }` offsets, or null when there is no such table. */
+function varsRange(text) {
+  const head = /^[ \t]*\[[ \t]*vars[ \t]*\][ \t]*(?:#.*)?$/m.exec(text);
+  if (!head) return null;
+  const start = head.index + head[0].length;
+  const next = /^[ \t]*\[/m.exec(text.slice(start));
+  return { start, end: next ? start + next.index : text.length };
+}
+const varLine = (key) => new RegExp(`^([ \\t]*(?:${key}|"${key}"|'${key}')[ \\t]*=[ \\t]*).*$`, "m");
+
+/** Does `[vars]` have a line for `key`, whatever its value? A commented-out line is not one. */
+export function hasVar(text, key) {
+  const r = varsRange(text);
+  return Boolean(r && varLine(key).test(text.slice(r.start, r.end)));
+}
+
+/** Is a `[vars]` switch on: `"true"`, however the operator wrote the line (quotes, a comment after it). */
+export function varIsTrue(text, key) {
+  const r = varsRange(text);
+  const line = r && varLine(key).exec(text.slice(r.start, r.end));
+  return Boolean(line && /^(?:"\s*true\s*"|'\s*true\s*'|true)\s*(?:#.*)?$/i.test(line[0].slice(line[1].length)));
+}
+
+/** `text` with `KEY = "value"` in `[vars]`: the line it has, rewritten, or a new one right under `[vars]`, for a config
+ *  written before the var existed. Never a second line for the same key, which would make the file unreadable. */
+export function setVar(text, key, value) {
+  const r = varsRange(text);
+  if (!r) throw new Error(`[vars] is not in the config file, so ${key} cannot be set`);
+  const body = text.slice(r.start, r.end);
+  const line = varLine(key);
+  const next = line.test(body)
+    ? body.replace(line, (_m, head) => `${head}${tomlString(value)}`)
+    : `${text.includes("\r\n") ? "\r\n" : "\n"}${key} = ${tomlString(value)}${body}`;
+  return text.slice(0, r.start) + next + text.slice(r.end);
+}
+
 /** Inserts or replaces a top-level `KEY = "…"` line right after `name = …` (account_id). */
 export function setTopLevelString(text, key, value) {
   if (keyLine(key).test(text)) return setTomlString(text, key, value);
@@ -278,6 +336,8 @@ export function renderToml(base, v) {
     TROV_CRON_SUBREQUEST_BUDGET: v.cronBudget,
   };
   for (const [key, value] of Object.entries(vars)) if (value !== undefined && value !== null) t = setTomlString(t, key, value);
+  // Added after the first configs were written, so an older one may lack the line (setVar adds it).
+  for (const { key, opt } of SHARING) if (v[opt] !== undefined) t = setVar(t, key, v[opt] ? "true" : "");
   if (v.sandbox !== undefined) t = setSandboxBinding(t, v.sandbox);
   return t;
 }
@@ -467,6 +527,15 @@ export async function runSetup(opts, deps) {
   const admins = await askAdmins(opts.admin, was("TROV_ADMINS") ?? "", { interactive, ask, log, fetchImpl: deps.fetch });
   if (!admins) log("No admin given: nobody will reach Platform until you set TROV_ADMINS in the config and deploy again.");
   const signupAllow = opts.signupAllow ?? (existing ? undefined : await askValid(ask, "Who may create an account? @example.com and/or github-org:<org>, comma-separated (blank: anyone who can reach it)", "", isSignupAllow, "entries like @example.com or github-org:acme", log, true));
+  // What this copy tells trov.dev: a flag says yes; otherwise asked once, when the config has no line for it yet, and no
+  // when nobody can answer. A line already there is kept as it is.
+  const sharing = {};
+  for (const { key, opt, question, sends } of SHARING) {
+    if (opts[opt]) { sharing[opt] = true; continue; }
+    if (existing && hasVar(existing, key)) continue;
+    if (interactive) { log(""); log(sends); }
+    sharing[opt] = interactive ? await confirm(question) : false;
+  }
   // The database and bucket follow the instance name; a config that already names this instance keeps its own.
   const same = existingName === name;
   const derived = instanceNames(name);
@@ -481,6 +550,7 @@ export async function runSetup(opts, deps) {
     admins, signupAllow,
     sourceRepo: opts.sourceRepo, legalEntity: opts.legalEntity,
     cronBudget: opts.freePlan ? FREE_PLAN_CRON_BUDGET : undefined,
+    ...sharing,
   };
   // A config for another instance name keeps its vars, never its database id: that id is the other instance's.
   let toml = renderToml(base, same ? values : { ...values, databaseId: PLACEHOLDER });
@@ -552,6 +622,8 @@ export async function runSetup(opts, deps) {
   log(`  database  ${dbName} (${foundDb ? `exists: ${foundDb.id}, apply migrations` : "new"})`);
   log(`  bucket    ${bucket} (${hasBucket ? "exists" : "new"})`);
   log(`  origin    ${origin || "the workers.dev address the first deploy prints"}`);
+  const shared = SHARING.filter(({ key }) => varIsTrue(toml, key)).map((s) => s.short);
+  log(`  sharing   ${shared.length ? `tells trov.dev ${shared.join("; and ")}` : "nothing is sent to trov.dev"}`);
   if (!interactive) log("Going ahead (--yes).");
   else if (!(await confirm("Go ahead?"))) throw new SetupError("Stopped. Nothing was created or deployed.");
 
