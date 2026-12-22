@@ -32,7 +32,7 @@ Discard has no arm step — the toast's Undo restores the item (`POST /needs-tri
 `test/render.unplaced.test.ts`, `test/triage-writeback.test.ts`.
 Storage is `0028_handoffs_prompts` (`handoffs` with an INTEGER id rendered `#12`, `context` JSON
 `{ repo, branch, task, done[], next[], files[] }`, an inline prompt that is both-or-neither, `expires_at` =
-created + 7 days; `prompts` / `prompt_versions`; standalone `prompts_fts` over slug/title/description/body/tags
+created + `HANDOFF_TTL_MS`, 7 days, `shared/handoffs.ts`; `prompts` / `prompt_versions`; standalone `prompts_fts` over slug/title/description/body/tags
 kept at the LATEST version by triggers on BOTH tables). DTOs + helpers: `shared/handoffs.ts`.
 
 - **A handoff is an addressed message, not knowledge** — `src/tools/handoffs.ts` writes it directly (no vocab,
@@ -256,7 +256,8 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   `git diff --name-only origin/<default>...HEAD` against open PRs and local branches / worktrees), asking,
   drafting (`kind: "code"`, the session from `$CLAUDE_CODE_SESSION_ID`), joining, notes, closing, and the chat
   case (its own short id, `kind: "chat"`, `link_inbox` at the start of each reply). `load-context` step 10 calls
-  `list_links` beside `list_handoffs` and never joins or requests. Public docs: Concepts › Agent links
+  `list_links` beside `list_handoffs` and never joins or requests. Public docs: Concepts › Agent links,
+  the guides `/docs/parallel-sessions` (links and holds) and `/docs/handoffs`
   (`web/src/docs-content.ts`, numbers from `shared/links.ts`) and a line in Connect's chat section; llms.txt's
   intro. `test/plugin.skills.test.ts` holds the hooks' shape and where they live.
 - Tests: `test/links.test.ts`, `test/links.migration.test.ts`, `test/mcp.links.test.ts` (the tools and

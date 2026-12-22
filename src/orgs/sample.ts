@@ -160,7 +160,7 @@ function fakeSha(name: string): string {
       h1 = Math.imul(h1 ^ ch.charCodeAt(0), 16777619) >>> 0;
       h2 = Math.imul(h2 + ch.charCodeAt(0), 2246822519) >>> 0;
     }
-    out += (h1 ^ h2).toString(16).padStart(8, "0");
+    out += ((h1 ^ h2) >>> 0).toString(16).padStart(8, "0"); // unsigned: XOR is signed, and "-1a2b…" is no sha
   }
   return out.slice(0, 40);
 }

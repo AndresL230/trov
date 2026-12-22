@@ -102,13 +102,19 @@ export async function orgSlugAvailable(p: PlatformContext, raw: string): Promise
   return (await first(p, `SELECT 1 AS x FROM orgs WHERE slug = ?`, slug)) ? { available: false, reason: "taken" } : { available: true };
 }
 
-export async function createOrg(p: PlatformContext, input: CreateOrgInput): Promise<OrgRow> {
+/** The slug and name a new org would get, or the refusal `createOrg` answers (a shape, a reserved or a taken slug). */
+export async function checkNewOrg(p: PlatformContext, input: { slug: unknown; name: unknown }): Promise<{ slug: string; name: string }> {
   const slug = typeof input.slug === "string" ? input.slug.trim() : "";
   const problem = orgSlugProblem(slug);
   if (problem === "invalid") throw new OrgError("invalid_slug", "a slug is 2–39 characters: lowercase letters, digits and hyphens, not starting with a hyphen");
   if (problem === "reserved") throw new OrgError("reserved_slug", `"${slug}" is reserved`);
   const name = cleanOrgName(input.name);
   if (await first(p, `SELECT 1 AS x FROM orgs WHERE slug = ?`, slug)) throw new OrgError("slug_taken");
+  return { slug, name };
+}
+
+export async function createOrg(p: PlatformContext, input: CreateOrgInput): Promise<OrgRow> {
+  const { slug, name } = await checkNewOrg(p, input);
 
   const id = newOrgId();
   const at = nowIso();

@@ -4,7 +4,7 @@
 
 import { trovMark } from "@shared/mark";
 import { LEGAL_EMAIL, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO, copyrightLine } from "@shared/legal-core";
-import { pagePath } from "@shared/site-pages";
+import { DOCS_HOME, pagePath } from "@shared/site-pages";
 import { contactAddress, getInstanceConfig } from "./instance";
 
 /** The Trov source repo (the site's "Read the code"). Not ./github's REPO_URL —
@@ -86,7 +86,8 @@ export function selfHostNavLink(): string {
 }
 
 /** The footer's links. Another deployment (instance.ts) lists its own address, Pricing only where trov.dev's plans are
- *  sold, and the Terms only where they apply; trov.dev's line is as it always was. */
+ *  sold, and the Terms only where they apply. Docs is on every deployment: it is the one link to the docs' first page
+ *  from the landing, the pricing page and the legal pages. */
 function footLinks(contact: string): string {
   const cfg = getInstanceConfig();
   // A self-hosted instance that named no address lists none (instance.ts `contactAddress`), never trov.dev's.
@@ -95,6 +96,7 @@ function footLinks(contact: string): string {
   return [
     contact,
     ...(mail === null ? [] : [`<a href="mailto:${mail}">${mail}</a>`]),
+    `<a href="${DOCS_HOME}">Docs</a>`,
     ...(cfg.selfHosted ? [] : [`<a href="/pricing">Pricing</a>`]),
     ...(cfg.legalPages ? [`<a href="${TERMS_PATH}">Terms</a>`, `<a href="${PRIVACY_PATH}">Privacy</a>`, `<a href="${REFUNDS_PATH}">Refunds</a>`] : []),
     `<a href="${SOURCE_PATH}">Source (AGPL-3.0)</a>`,

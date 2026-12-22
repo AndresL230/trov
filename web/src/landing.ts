@@ -234,7 +234,7 @@ const step = (title: string, body: string, name: ShotName, alt: string) => `<div
         <div class="site-step-shot">${shot(name, alt)}</div>
       </div>`;
 function how(): string {
-  return band(`${heading("how-head", "Agents propose. People decide.", "Your agent writes up what it did. Nothing becomes official until a person says so.")}
+  return band(`${heading("how-head", "Agents propose. People decide.", "Your agent writes up what it did. Its changes to docs and decisions wait until a person says so.")}
     <div ${rv("steps", "site-steps")}>
       ${step("Your agent proposes", "When you ask it to record a session, the doc changes it suggests land in Review with your name on them.", "howlist", "Trov's Review queue: changes waiting for a person")}
       ${step("You decide", "Read the change as a diff against the live page, then promote or reject it. No agent tool can do that step.", "howdetail", "A proposed change to a page in Trov, shown as a diff with Reject and Promote")}

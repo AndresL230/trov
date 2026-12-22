@@ -39,7 +39,7 @@ export const MCP_TOOL_GROUPS: readonly McpToolGroup[] = [
   },
   {
     key: "contribute", label: "Contribute",
-    blurb: "Knowledge an agent proposes. Each goes through the gate and is staged; a person promotes it in the web app.",
+    blurb: "What an agent learned. Each goes through the gate. Doc changes and decisions are staged until a person approves them in the web app; feed entries appear at once.",
     tools: ["append_feed", "propose_doc_update", "record_session"],
   },
   {

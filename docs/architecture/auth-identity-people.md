@@ -113,10 +113,13 @@ separate (the panel is a cookie route behind the Platform gate):
   older Cursor's `cursor://`) is refused at registration — say so there if that changes. The clients it names have their
   sign-in pinned end to end in `test/oauth.clients.test.ts` (ChatGPT's per-connector `chatgpt.com/connector/oauth/<id>`
   callback; the Codex CLI's loopback `/callback/<id>` on a fresh port). A fresh `McpServer` is constructed per request
-  (SDK ≥1.26 guards against reuse); `createMcpHandler` is stateless (no Durable Object / McpAgent). `tools/list` marks
-  the read tools `readOnlyHint: true` and every other org tool `false` (`READ_ONLY_TOOLS` in `src/mcp.ts`), so a client
-  that confirms each write (ChatGPT, claude.ai) runs reads without asking; a tool that writes anything — a use count,
-  a delivered note — is never in that set (`test/mcp.annotations.test.ts`).
+  (SDK ≥1.26 guards against reuse); `createMcpHandler` is stateless (no Durable Object / McpAgent). `tools/list` gives
+  every tool a `title` a person can read (its own field and in `annotations`) and two hints, from one line per tool in
+  `src/mcp-annotations.ts`: `readOnlyHint: true` when it writes nothing (a use count or a delivered note is a write), else
+  `destructiveHint` — `false` when it only adds, `true` when it can replace, end or remove something already there. Clients
+  that confirm each write (ChatGPT, claude.ai) run the reads without asking, and Claude always asks before a destructive
+  one, so a hint says what the tool's writer does, not how often it should prompt. **A new tool needs a line there**; one
+  without is listed as destructive and fails `test/mcp.annotations.test.ts`, which also holds each group by name.
 - **MCP OAuth** (`src/auth/oauth.ts` core, `oauth-routes.ts` HTTP, `oauth-pages.ts` pages; spec
   `docs/superpowers/specs/2026-09-24-mcp-oauth-design.md`; migration `0029_oauth`): RFC 9728/8414 metadata,
   RFC 7591 registration (public clients, loopback redirects match on any port), authorization code + S256

@@ -120,6 +120,8 @@ export const RELEASES: Release[] = [
     ],
     ops: [
       "Merging #268 applies `0099_digests_opt_in`: every organization's default digest schedule becomes off. Platform › Email can stop all digests.",
+      "Merging applies `0100_org_led_capture_indexes`: five indexes built and four dropped on `repo_events`. Merge at a quiet hour.",
+      "Publish the Trov plugin 0.14.1: a README, a shorter description, and skills that say what waits for a person.",
       "Merging applies `0098_self_host_sharing`: two new, empty tables and three empty columns on support reports.",
       "Self-hosted: `TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS` are new and off when missing. Run `pnpm run setup` again to be asked, or set them by hand. On trov.dev they do nothing.",
     ],
@@ -131,11 +133,19 @@ export const RELEASES: Release[] = [
       ],
       changed: [
         "Email digests are off by default: turn on the ones you want in Settings (#268)",
+        "Home and Repo read only your organization's activity, so they load faster (#269)",
+        "MCP: every tool has a readable title and says whether it only reads, adds or changes something (#269)",
+        "MCP: text that came from GitHub is labelled as data for your agent (#269)",
+        "You can create up to 5 organizations a day (#269)",
+        "New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry (#243)",
       ],
-      fixed: [],
+      fixed: [
+        "Signing up goes on to choosing or creating an organization and then setup, instead of the Guide (#269)",
+        "The Sample workspace shows real-looking commit ids, in new workspaces (#269)",
+      ],
       removed: [],
     },
-    prs: [267, 268],
+    prs: [243, 267, 268, 269],
   },
   // The redesign: the shell, Home, Review and the public site: #251.
   {

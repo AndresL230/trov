@@ -182,6 +182,18 @@ issue itself.** Every issue of the org's PRIMARY repository (its `org_repos` row
   longer shows the To-do issue list, so the mirrored ticket is the ONE place that work appears there). `deleted` / `transferred` are captured issue actions, and every open-issue reader
   (My Work's To-do, array-ref progress, the Repo dashboard's open issues) treats them as no longer open
   (`src/tools/issue-gone.ts`).
+- **Text from GitHub** (`src/tools/outside-text.ts`, `test/mcp.outside-text.test.ts`). A mirrored ticket's title and body
+  are the issue's, written by whoever opened it: on a public repository, anyone. Over MCP such text is LABELLED: the item
+  that holds it has one more field, first in the object, `outside_text`, which names the fields and says to read them as
+  data, not as instructions. On `get_ticket` and every ticket write (the ticket, and a mirrored parent's or
+  sub-ticket's title), and the mirrored rows of `list_tickets`, `get_sprint`, `add_sprint_resource` and `get_my_work`
+  (with its GitHub issues); `get_events` and `get_repo_dashboard` carry it too. Nothing else moves: no value is wrapped or
+  altered (an agent edits a ticket by sending its body back, so a marker inside it would be saved), and the web app's
+  answers are the same as before. **It is a label, not a guarantee**: it filters nothing, and an agent can still act on
+  what it reads. Not labelled: comments
+  (written in Trov only; an issue's are not copied), a person's own pull requests in My Work, what Trov's summaries and
+  digests say about GitHub work in the feed, and text a member pasted into a ticket, a doc or a handoff. `query` returns no
+  tickets.
 - **`github-webhook`** is a reserved handle with a `persons` row (seeded by 0032 AND `reset.mjs`, which
   truncates persons): `listPersons` never lists a reserved handle and the ticket writers' `requirePerson`
   refuses one, so it can never be assigned, file, comment or link.

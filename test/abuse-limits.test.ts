@@ -51,7 +51,7 @@ describe("the numbers", () => {
       checkout: { max: 10, window: "day" }, support: { max: 10, window: "day" },
       support_anon_ip: { max: 3, window: "day" }, support_anon_all: { max: 50, window: "day" },
       ai_filter: { max: 60, window: "hour" }, doc_import: { max: 20, window: "day" }, link_note: { max: 60, window: "hour" },
-      hold: { max: 240, window: "hour" },
+      hold: { max: 240, window: "hour" }, org_create: { max: 5, window: "day" },
       instance_ping_all: { max: 5000, window: "day" }, instance_ping: { max: 4, window: "day" },
       instance_report_all: { max: 200, window: "day" }, instance_report: { max: 20, window: "day" },
     });
@@ -302,5 +302,45 @@ describe("the From header: an org's display name, the platform's address — nev
     const d = deliveryFor(systemCtx(ORG_B), env as unknown as Env, { from: "x" });
     await d.send({ idempotencyKey: "k", userId: "u", to: "a@b.co", subject: "one\r\ntwo three", html: "", text: "" });
     expect(await first(env.DB, `SELECT subject FROM notification_outbox_bodies WHERE org_id = ?`, ORG_B)).toEqual({ subject: "one two three" });
+  });
+});
+
+describe("a daily limit on creating organizations", () => {
+  const create = (cookie: string, slug: string) => app.request("/api/orgs", json("POST", { slug, name: "Mine", plan: "free" }, cookie), env);
+  const sample = (cookie: string) => app.request("/api/orgs/sample", json("POST", {}, cookie), env);
+
+  it("a Free one and a Sample workspace share one daily allowance; past it both answer 429 and make nothing", async () => {
+    await seedPerson("maker");
+    const cookie = await cookieFor("maker");
+    expect((await create(cookie, "maker-one")).status).toBe(201);
+    expect((await sample(cookie)).status).toBe(201);
+    expect(await countOf("maker", "org_create")).toBe(2);
+    // Owning one already is refused as before, or answered with the one they own: neither spends a unit.
+    expect((await create(cookie, "maker-two")).status).toBe(403);
+    expect((await sample(cookie)).status).toBe(200);
+    expect(await countOf("maker", "org_create")).toBe(2);
+
+    // Nor does a request that makes nothing: a taken handle, a bad one, no name.
+    await seedPerson("typist");
+    const typist = await cookieFor("typist");
+    expect((await create(typist, "maker-one")).status).toBe(409);
+    expect((await create(typist, "Not A Handle")).status).toBe(400);
+    expect((await app.request("/api/orgs", json("POST", { slug: "typist-one", name: "", plan: "free" }, typist), env)).status).toBe(400);
+    expect(await countOf("typist", "org_create")).toBe(0);
+
+    await seedPerson("builder");
+    const atLimit = await cookieFor("builder");
+    await fill("builder", "org_create");
+    await expectLimited(await create(atLimit, "builder-one"));
+    await expectLimited(await sample(atLimit));
+    expect((await first<{ n: number }>(env.DB, `SELECT COUNT(*) AS n FROM memberships WHERE user_id = 'builder' AND role = 'owner'`))!.n).toBe(0);
+  });
+
+  it("is off on a self-hosted instance, where a person may create as many as they like", async () => {
+    await seedPerson("operator");
+    const cookie = await cookieFor("operator");
+    await fill("operator", "org_create");
+    const res = await app.request("/api/orgs", json("POST", { slug: "operator-one", name: "Mine", plan: "free" }, cookie), { ...env, TROV_SELF_HOSTED: "true" });
+    expect(res.status).toBe(201);
   });
 });

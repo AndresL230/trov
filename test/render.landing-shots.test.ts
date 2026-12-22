@@ -4,7 +4,7 @@
  * asks for is there. Retaken with a new size? Change `SHOTS` (web-ui.md › The pictures of the app).
  */
 import { describe, it, expect } from "vitest";
-import { SHOTS, WINDOWS, heroShot, shot, type ShotName } from "../web/src/landing-shots";
+import { SHOTS, WINDOWS, heroPreload, heroShot, shot, type ShotName } from "../web/src/landing-shots";
 import { landingView } from "../web/src/landing";
 import { TOUR_TABS } from "../web/src/site-feature-core";
 import { loadWebChunks } from "./helpers/web-chunks";
@@ -59,5 +59,23 @@ describe("landing — the pictures of the app", () => {
       expect(html).not.toContain("fetchpriority");
     }
     expect(heroShot("Home").match(/<source /g)).toHaveLength((WINDOWS.length - 1) * 2);
+  });
+
+  it("the head asks for the hero's shown picture and no other: the page's theme, at the width its own markup picks", () => {
+    // The script as a browser runs it, in a window `width` wide: what it puts in the head.
+    const asked = (width: number, dark: boolean): Record<string, string>[] => {
+      const js = heroPreload(`var d=${dark};`).replace(/^<script>|<\/script>$/g, "");
+      const links: Record<string, string>[] = [];
+      const matchMedia = (q: string) => ({ matches: q === "all" || width <= Number(/^\(max-width:(\d+)px\)$/.exec(q)?.[1]) });
+      new Function("matchMedia", "document", js)(matchMedia, { createElement: () => ({}), head: { appendChild: (l: Record<string, string>) => links.push(l) } });
+      return links;
+    };
+    for (const theme of THEMES) {
+      const picture = heroShot("Home").split("<picture ").find((x) => x.startsWith(`class="is-${theme}"`)) ?? "";
+      for (const width of [360, 640, 641, 999, 1000, 1247, 1248, 1920]) {
+        const own = [...picture.matchAll(/<source media="\(max-width:(\d+)px\)" srcset="([^"]+)"/g)].find((m) => width <= Number(m[1]))?.[2] ?? /<img src="([^"]+)"/.exec(picture)?.[1];
+        expect(asked(width, theme === "dark"), `${theme} ${width}`).toEqual([{ rel: "preload", as: "image", type: "image/webp", fetchPriority: "high", href: own }]);
+      }
+    }
   });
 });

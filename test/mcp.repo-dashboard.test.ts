@@ -166,7 +166,7 @@ describe("MCP get_repo_dashboard — the default call", () => {
     expect(v.range).toBe("7d");
     expect(Number.isNaN(Date.parse(v.generatedAt))).toBe(false);
     // `facts` and `layout` travel with the overview (and with no tab) — repo setups, Phase B.
-    expect(Object.keys(v).sort()).toEqual(["degraded", "facts", "generatedAt", "layout", "range", "repo", "sections", "tab"]);
+    expect(Object.keys(v).sort()).toEqual(["degraded", "facts", "generatedAt", "layout", "outside_text", "range", "repo", "sections", "tab"]);
     expect(Object.keys(v.sections).sort()).toEqual([...ALL_SECTIONS].sort());
 
     // usage: ONE range's environments (an array), not the three-range record.

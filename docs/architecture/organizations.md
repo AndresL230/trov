@@ -140,6 +140,11 @@ second ask returns the one they own, and an `org.create_sample` audit row in the
 (the pattern of the Free guard). **A failure never blocks sign-in**: it is logged (scrubbed) and onboarding finishes
 without one.
 
+**It does not end the first run.** A person whose only organization is their Sample workspace is still signing up
+(`isFirstRun`, `web/src/org-picker.ts`): the profile card goes on to the organization card, "Step 2 of 3", with the
+Sample workspace and *Create organization* on it. Someone who signed up from an MCP client's authorize link or a
+purchase goes there first instead (`signInReturnPath`).
+
 **Existing people** — anyone who signed up before it existed, or deleted theirs — get one from **Create sample
 workspace** in the switcher's menu or on the org picker [`POST /api/orgs/sample`: 201 made, 200 the one they own]. No
 backfill.

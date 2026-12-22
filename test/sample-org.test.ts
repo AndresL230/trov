@@ -96,6 +96,10 @@ describe("onboarding creates the Sample workspace", () => {
     expect(await all(env.DB, `SELECT name, value FROM org_counters WHERE org_id = ? ORDER BY name`, org)).toEqual([
       { name: "handoff", value: 1 }, { name: "link", value: 0 }, { name: "ticket", value: C.TICKETS.length },
     ]);
+    // Every made-up commit is a commit sha: 40 hex characters, so a screen shortens it like a real one.
+    const shas = await all<{ sha: string }>(env.DB, `SELECT sha FROM hosting_deploys WHERE org_id = ? AND sha IS NOT NULL UNION SELECT sha FROM repo_events WHERE org_id = ? AND sha IS NOT NULL`, org, org);
+    expect(shas.length).toBeGreaterThan(0);
+    for (const { sha } of shas) expect(sha).toMatch(/^[0-9a-f]{40}$/);
     // Inert: every digest kind off, no welcome mail, no GitHub App binding, no credential.
     expect(await all(env.DB, `SELECT DISTINCT enabled FROM notification_policy WHERE org_id = ?`, org)).toEqual([{ enabled: 0 }]);
     expect(rows.notification_policy).toBe(REGISTRY.length);

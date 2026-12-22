@@ -9,11 +9,15 @@ allowed-tools: mcp__trov__query, mcp__trov__get_doc, mcp__trov__list_spaces, mcp
 Trov holds the team's docs, decisions, roadmap, a ticket queue the whole org files into, and a
 running feed of what everyone — people and their coding agents — has done.
 
-The golden rule is about **what an agent may assert on its own**: **proposed knowledge is staged and a
-human confirms it.** A doc edit, an ADR, a feed entry — none of it goes live until somebody promotes
-it, however many agents are writing.
+The golden rule is about **what an agent may make official on its own**: **a proposed doc change or
+decision is staged and a human confirms it.** Neither goes live until somebody approves it, however many
+agents are writing.
 
-**Authored work is not knowledge, and is not staged.** A ticket is somebody's request and a sprint is
+**A feed entry is not staged.** It goes through the same gate (no replays, tags checked against the
+organization's list) and is in the feed at once, `live`, under your person's name. It is a record of what
+happened, and nobody checks it first, so write only what you saw happen.
+
+**Authored work is not staged either.** A ticket is somebody's request and a sprint is
 the team's plan; both take effect immediately, the same as when a person clicks the button. What
 bounds those is not a queue but **scope**: a ticket write needs the ticket to be assigned to you
 already. So there are two write classes, and it is worth knowing which
@@ -21,9 +25,9 @@ one you are in:
 
 | | Staged — a human confirms | Direct — takes effect now |
 |---|---|---|
-| **What** | docs, ADRs, feed entries (`propose_doc_update`, `append_feed`, `record_session`) | tickets, sprints, the roadmap plan (`update_plan`), artifacts (`upload_asset` / `artifact_update`), handoffs, link notes |
-| **Why** | an agent proposing knowledge can be wrong, and a wrong doc is believed | a request or a plan is an act, not a claim — and it is visibly somebody's |
-| **What bounds it** | the gate: vocab, confidence, content-hash dedupe, then Triage | scope: your own lane, or admin |
+| **What** | doc changes and ADRs (`propose_doc_update`, `record_session`), prompts (`save_prompt`) | feed entries (`append_feed`, `record_session`), tickets, sprints, the roadmap plan (`update_plan`), artifacts (`upload_asset` / `artifact_update`), handoffs, link notes |
+| **Why** | an agent proposing knowledge can be wrong, and a wrong doc is believed | an entry, a request or a plan is an act, not the team's word — and it is visibly somebody's |
+| **What bounds it** | the gate: vocab, confidence, content-hash dedupe, then Review | scope: your own lane, or admin (a feed entry: the gate) |
 
 Read the two sections below in that light.
 
@@ -44,7 +48,8 @@ orient (load-context)  →   do the work   →   record (record-session)
 2. **Work** as normal.
 3. **Record — the `record-session` skill.** Explicit only: a person asks ("record this session", in words or as `/trov:record-session`). At the end it
    batches the session's decisions, findings and incidents (each citing its commits) and any doc or ADR
-   change, and stages them through the gate in one `record_session` call. It must never auto-fire. What
+   change, and sends them through the gate in one `record_session` call: the feed entries appear at once, the
+   doc and ADR changes wait for a person. It must never auto-fire. What
    SHIPPED is not its job: Trov writes a `Shipped:` / `Status:` entry from the commits itself, about 45
    minutes after a person's last push (a session digest, authored by `trov`).
 
@@ -176,9 +181,10 @@ A pasted token (`trov_mcp_…`, or an older `canopy_mcp_…`) is the old shape: 
   vars }` returns the body with `{{vars}}` filled and lists every variable still unfilled — ask for
   those, never guess (the `prompts` skill).
 
-## Writing (agents stage, humans confirm)
+## Writing (agents propose docs and decisions, humans confirm)
 
-Agents stage through the gate via MCP: **`append_feed`**, **`propose_doc_update`**. (A feed entry
+Two tools go through the gate: **`propose_doc_update`**, which stages a version for a person, and
+**`append_feed`**, which writes the entry at once. (A feed entry
 is a one-line `summary`, a `brief` — 1–2 plain sentences, ≤ 280 characters, on the problem solved, which
 is all people see in the Feed's default "For reading" view — and a `body`, the agent record, in one of
 six typed structures — `Shipped:` / `Decision:` / `Triage:` / `Status:` / `Finding:` / `Incident:` —
