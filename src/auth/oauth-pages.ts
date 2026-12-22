@@ -266,8 +266,8 @@ export function consentPage(p: {
     + `<div class="label">It can</div>`
     + `<ul class="perms">`
     + `<li>${CHECK}<span>Read what you can read in the organization it is working in: docs, decisions, the roadmap, tickets and your work</span></li>`
-    + `<li>${CHECK}<span>Write as you through MCP: file and update tickets, stage docs and decisions</span></li>`
-    + `<li>${CHECK}<span>If you're an admin there, edit the plan and sprints</span></li>`
+    + `<li>${CHECK}<span>Write as you through MCP: file and update tickets, stage docs and decisions, and create, change and delete sprints</span></li>`
+    + `<li>${CHECK}<span>If you're an admin there, edit the roadmap plan</span></li>`
     + `</ul>`
     + `<form id="consent" method="post" action="/oauth/authorize">${inputs}<div class="row">`
     + `<button class="btn" type="submit" name="decision" value="deny" formnovalidate>Deny</button>`

@@ -212,7 +212,7 @@ credential) and `src/repo/ask-github.ts` (the transport — the credential). Tes
   line says so); the tool results themselves are never stored or resent (› Not persisted). `test/ask.github.test.ts` › in a shared conversation.
 - **What the person is told** is the tool result, relayed by the model; the step's line says "GitHub not linked" or
   "No access on GitHub". Org settings › AI's row, Settings › Trov's "What Trov can see", `AI_NEVER_SENT` and the
-  Privacy Policy (Terms 10's Ask passage, the Anthropic row, Privacy 4 — approved 2026-10-17, `PROVIDERS_UPDATED`)
+  Privacy Policy (Terms 10's Ask passage, the Anthropic row, Privacy 4 — approved 2026-10-17)
   each say lookups are off unless an admin turns them on and follow each person's own GitHub access.
 - **The tools** (`ASK_GITHUB_TOOLS`; definitions `GITHUB_DEFS`, last in the offered list so an org without GitHub keeps
   the same cache prefix): `github_read` (a file's text, or a folder's entries; `path`, `ref`), `github_search_code`
