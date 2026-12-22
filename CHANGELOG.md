@@ -21,7 +21,7 @@ Review now holds every verdict, and the sidebar and the public site are redrawn.
 
 - Help: one menu for the Guide, What's new, docs, reporting a bug and the theme ([#251](https://github.com/AndresL230/trov/pull/251))
 - Landing page: the app itself on the first screen, and a picker with a real picture of twelve parts of it ([#251](https://github.com/AndresL230/trov/pull/251))
-- Public pages: clearer titles for search, a Docs link in every footer, and an entry for the MCP registry ([#243](https://github.com/AndresL230/trov/pull/243))
+- New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry ([#243](https://github.com/AndresL230/trov/pull/243))
 
 **Changed**
 
