@@ -38,18 +38,14 @@ const NAMES: Record<TourKey, string> = { review: "Review", docs: "Library", feed
 
 describe("tour cards — every mockup opens its feature", () => {
   const html = page();
-  it("each of the nine has ONE labelled control, Explore; a teaser is the same action for a pointer only", () => {
-    // My Work and Artifacts are cards under the tour: their Explore is the only control, and the card is the box
-    // the dialog grows out of (`data-fx`).
-    const cards = new Set(["mywork", "artifacts"]);
+  it("each of the nine has ONE labelled control, Explore; its picture is the same action for a pointer only", () => {
     for (const key of TOUR_KEYS) {
       expect(html).toMatch(new RegExp(`<button type="button" data-act="openFeature" data-arg="${key}:btn" aria-haspopup="dialog" class="site-explore"[^>]*>Explore ${NAMES[key]}<svg`));
       expect(html).toContain(`data-fx="${key}"`);
-      if (cards.has(key)) { expect(html).not.toContain(`data-arg="${key}" class="cnpy-hit"`); continue; }
-      expect(html).toContain(`class="site-lift site-fxcard cnpy-hitbox" data-fx="${key}"`);
+      expect(html).toContain(`class="site-shotbox site-fxcard cnpy-hitbox" data-fx="${key}"`);
       expect(html).toContain(`<button type="button" data-act="openFeature" data-arg="${key}" class="cnpy-hit" tabindex="-1" aria-hidden="true"></button>`);
     }
-    expect(html.match(/data-act="openFeature"/g)?.length).toBe(TOUR_KEYS.length + TOUR_KEYS.length - cards.size);
+    expect(html.match(/data-act="openFeature"/g)?.length).toBe(TOUR_KEYS.length * 2);
   });
   it("no button holds another button, on the page or in the dialog", () => {
     for (const h of [html, open("tickets")]) expect(h).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/);
@@ -85,7 +81,7 @@ describe("the feature dialog", () => {
       expect(d).toContain(`data-morph-key="${key}"`);
       expect(d).toContain(`aria-label="How ${NAMES[key]} works"`);
       for (const f of TOUR_FACTS[key]) expect(d).toContain(f.replace(/'/g, "&#39;"));
-      // The dialog draws the screen itself (landing-mocks.ts), fuller than the row's teaser, and with no image.
+      // The dialog draws the screen itself (landing-mocks.ts), and with no image.
       expect(d).toContain(`<div class="site-fx-mock" aria-hidden="true">${featureMock(key)}</div>`);
       expect(whole).not.toContain(featureMock(key));
       expect(d).not.toMatch(/<img\b/);
@@ -177,7 +173,7 @@ describe("the dialog's mockups — each screen drawn from the real one (landing-
       expect(ticketsSrc, real).toContain(real);
       expect(text, real).toContain(real.toLowerCase());
     }
-    // The page's teaser uses the product's words too: no invented priorities or counts.
+    // Nor does the page itself invent a priority or a count.
     expect(page()).not.toMatch(/\bP[0-3]\b|\d+ comments/);
   });
 

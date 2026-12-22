@@ -12,6 +12,8 @@ declare module "*.sql?raw" {
 // Vite's eager raw glob, as test/data-layer.static.test.ts uses it to read the source text of src/.
 interface ImportMeta {
   glob(pattern: string, options: { query: "?raw"; import: "default"; eager: true }): Record<string, string>;
+  // …and an asset inlined as a data: URL (test/render.landing-shots.test.ts reads a WebP's header).
+  glob(pattern: string, options: { query: "?inline"; import: "default"; eager: true }): Record<string, string>;
   // …and the lazy glob, read for its KEYS only (test/site.test.ts lists web/public without loading a file).
   glob(pattern: string): Record<string, () => Promise<unknown>>;
 }

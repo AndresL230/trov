@@ -17,7 +17,7 @@ import trovCssRaw from "../web/src/trov.css?raw";
 import faqSrc from "../web/src/site-faq.ts?raw";
 import pricingPageSrc from "../web/src/pricing-page.ts?raw";
 import mainSrc from "../web/src/main.ts?raw";
-import { EVERY_PLAN, FREE_START_HREF, PRICING_TITLE, SELF_HOST_NOTE, TEAM_SIZES, earlyAccessHref, planTerms, pricingMarkdown, pricingQuestions, pricingSection, pricingView, roomOf, talkHref, waitlistHref } from "../web/src/pricing";
+import { EVERY_PLAN, EVERY_PLAN_TITLE, FREE_START_HREF, PRICING_TITLE, SELF_HOST_NOTE, TEAM_SIZES, earlyAccessHref, planTerms, pricingMarkdown, pricingQuestions, pricingSection, pricingView, talkHref, waitlistHref } from "../web/src/pricing";
 import { landingView } from "../web/src/landing";
 import { siteFooter, SELF_HOSTING_PATH, SITE_CONTACT } from "../web/src/site-chrome";
 import { LEGAL_CONTACT } from "../web/src/legal";
@@ -33,9 +33,9 @@ const priced = (over: Partial<Record<PlanId, Partial<PlanPricing>>> = {}): Recor
 const unpriced = () => priced({ team: { price: null } });
 /** One plan's card, cut out of a render. */
 const card = (html: string, id: PlanId) => html.slice(html.indexOf(`aria-labelledby="site-plan-${id}"`)).split("</article>")[0];
-/** A limit's row on a card: the value, what it counts, and how much room it is (`--w`, the bar under it). */
 const rules = trovCssRaw.replace(/\/\*[\s\S]*?\*\//g, "");
-const limitRow = (value: string, what: string) => new RegExp(`<li style="--w:\\d+"><b>${value}</b> ${what}</li>`);
+/** A limit's row on a card: what is counted, then the amount. */
+const limitRow = (value: string, what: string) => `<li><span>${what}</span><b>${value}</b></li>`;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("shared/pricing.ts", () => {
@@ -129,28 +129,29 @@ describe("pricing — the plans on offer come from shared/plans.ts", () => {
       expect(c).toContain(`>${PLANS[id].name}</h3>`);
       expect(c).toContain(`<p class="site-plan-for">${PLANS[id].description.replace(/'/g, "&#39;")}</p>`);
       for (const k of LISTED_LIMIT_KEYS) {
-        const v = formatLimit(k, PLANS[id].entitlements[k]);
+        const n = PLANS[id].entitlements[k], v = formatLimit(k, n), d = LIMITS[k];
         // a plan sold per seat (Pro) shows its seat cap as the most it can buy
-        expect(c).toContain(`<b>${id === "team" && k === "seats" ? `Up to ${v}` : v}</b>`);
+        expect(c).toContain(limitRow(id === "team" && k === "seats" ? `Up to ${v}` : v, `${d.label}${d.per === "person" ? " per person" : ""}${d.period && n !== null ? " per month" : ""}`));
       }
     }
     expect(html).not.toContain("site-plan-personal");
     expect(html.indexOf("site-plan-free")).toBeLessThan(html.indexOf("site-plan-team"));
     expect(html.indexOf("site-plan-team")).toBeLessThan(html.indexOf("site-plan-enterprise"));
-    expect(card(html, "free")).toContain("<b>3</b> seats</li>");
-    expect(card(html, "team")).toContain("<b>Up to 50</b> seats</li>");
-    expect(card(html, "team")).toContain("agent connections per person</li>");
+    expect(card(html, "free")).toContain(limitRow("3", "Seats"));
+    expect(card(html, "team")).toContain(limitRow("Up to 50", "Seats"));
+    expect(card(html, "team")).toContain(limitRow("10", "Agent connections per person"));
+    expect(card(html, "free")).toContain(limitRow("1", "Repositories")); // one name a row, whatever the amount
   });
 
   it("the monthly AI-summaries allowance reads as one: thousands separated, per month — and no period on an unlimited one", () => {
-    expect(card(html, "free")).toMatch(limitRow("300", "AI summaries per month"));
-    expect(card(html, "team")).toMatch(limitRow("3,000", "AI summaries per month"));
-    expect(card(html, "enterprise")).toMatch(limitRow("Unlimited", "AI summaries"));
+    expect(card(html, "free")).toContain(limitRow("300", "AI summaries per month"));
+    expect(card(html, "team")).toContain(limitRow("3,000", "AI summaries per month"));
+    expect(card(html, "enterprise")).toContain(limitRow("Unlimited", "AI summaries"));
     expect(html).not.toContain("3000");
     // A changed allowance follows, like every other number.
     const out = pricingSection({ plans: { ...PLANS, free: { ...PLANS.free, entitlements: { ...PLANS.free.entitlements, ai_summaries: 1 } }, team: { ...PLANS.team, entitlements: { ...PLANS.team.entitlements, ai_summaries: 1250000 } } } });
-    expect(card(out, "free")).toMatch(limitRow("1", "AI summary per month"));
-    expect(card(out, "team")).toMatch(limitRow("1,250,000", "AI summaries per month"));
+    expect(card(out, "free")).toContain(limitRow("1", "AI summaries per month"));
+    expect(card(out, "team")).toContain(limitRow("1,250,000", "AI summaries per month"));
   });
 
   it("follows a changed number, name or description — nothing is typed twice", () => {
@@ -162,9 +163,9 @@ describe("pricing — the plans on offer come from shared/plans.ts", () => {
     const c = card(out, "team");
     expect(c).toContain(">Crew</h3>");
     expect(c).toContain("A crew, paid per head.");
-    expect(c).toContain("<b>Up to 25</b> seats</li>");
-    expect(c).toContain("<b>1</b> repository</li>");
-    expect(c).toContain("<b>3 GB</b> artifact storage</li>");
+    expect(c).toContain(limitRow("Up to 25", "Seats"));
+    expect(c).toContain(limitRow("1", "Repositories"));
+    expect(c).toContain(limitRow("3 GB", "Artifact storage"));
     expect(c).toContain(">Choose Crew</a>");
     expect(out).not.toContain("Choose Pro");
     expect(out).toContain("How does Crew pricing work?");
@@ -201,22 +202,24 @@ describe("pricing — what ships: Free, Pro per seat, Enterprise by conversation
     const pro = card(html, "team");
     expect(pro).toContain(">Pro</h3>");
     expect(pro).not.toContain("site-plan-badge");
-    // Beside Choose Pro, before anything is paid: the per-seat math, tax, renewal, the Terms and the refund policy.
+    // On the page with Choose Pro, before anything is paid: the per-seat math, tax, renewal, the Terms and the refund policy.
     // The per-seat math is the Team size picker's line (3 is picked first: the example every other purchase gives).
     expect(pro).toContain('<span class="site-fit is-n3">3 seats × $10 = $30 per month</span>');
-    expect(pro).toContain("<p>Plus applicable tax, calculated at checkout. Renews monthly until you cancel; cancel any time from Billing.</p>");
-    expect(planTerms(PLANS.team, PRICING.team)).toContain("<p>For example, 3 seats × $10 = $30 per month. Plus applicable tax"); // without a picker
-    expect(pro).toContain('<p><a href="/terms">Terms</a> · <a href="/refunds">Refund policy</a></p>');
-    expect(pro.indexOf(">Choose Pro</a>")).toBeLessThan(pro.indexOf("data-plan-terms"));
-    expect(card(html, "free")).not.toContain("data-plan-terms");
-    expect(card(html, "enterprise")).not.toContain("data-plan-terms");
+    // The rest is one line right under the plans that names the plan, and the button is described by it.
+    const terms = 'Pro: plus applicable tax, calculated at checkout. Renews monthly until you cancel; cancel any time from Billing. <a href="/terms">Terms</a> · <a href="/refunds">Refund policy</a></p>';
+    expect(html).toContain(`<p id="site-terms-team" class="site-plan-terms" data-plan-terms>${terms}`);
+    expect(pro).toContain('aria-describedby="site-terms-team">Choose Pro</a>');
+    expect(html.match(/data-plan-terms/g)).toHaveLength(1); // no other plan is bought here
+    expect(html.indexOf(">Choose Pro</a>")).toBeLessThan(html.indexOf("data-plan-terms"));
+    expect(html.indexOf("data-plan-terms")).toBeLessThan(html.indexOf("<details"));
+    expect(planTerms(PLANS.team, PRICING.team)).toContain("Pro: for example, 3 seats × $10 = $30 per month. Plus applicable tax, calculated at checkout. Renews"); // without a picker
+    expect(planTerms(PLANS.free, PRICING.free) + planTerms(PLANS.enterprise, PRICING.enterprise)).toBe("");
     expect(pro).toContain('<p class="site-plan-price"><span class="site-plan-amt">$10</span> <span class="site-plan-per">per seat / month</span></p>');
     expect(pro).toContain('<a href="/billing/start?plan=team" class="site-btn site-btn-accent site-plan-cta"');
     expect(pro).toContain(">Choose Pro</a>");
-    expect(pro).toMatch(limitRow("Up to 50", "seats"));
-    expect(html).toMatch(/class="site-st site-plan is-accent"[^>]*aria-labelledby="site-plan-team"/);
-    expect(html.match(/site-btn-accent/g)).toHaveLength(1);
-    expect(html.match(/site-plan is-accent/g)).toHaveLength(1);
+    expect(pro).toContain(limitRow("Up to 50", "Seats"));
+    expect(html.match(/site-btn-accent/g)).toHaveLength(1); // the one thing that tells the plans apart
+    expect(html).not.toContain("is-accent");
     // Only the plan sold per seat reads "Up to": Free's and Enterprise's seats are the plan's own.
     expect(card(html, "free")).not.toContain("Up to");
     expect(card(html, "enterprise")).not.toContain("Up to");
@@ -255,7 +258,7 @@ describe("pricing — no paid price announced (a test double: Pro without a numb
     expect(card(html, "team")).toContain("Pricing to be announced");
     expect(card(html, "free")).not.toContain("Pricing to be announced");
     // not sold, so not "Up to": the plan's seats read as they are
-    expect(card(html, "team")).toContain("<b>50</b> seats</li>");
+    expect(card(html, "team")).toContain(limitRow("50", "Seats"));
   });
 
   it("the unpriced self-serve card offers the waitlist, by e-mail with the plan in the subject; Free offers a start", () => {
@@ -300,8 +303,7 @@ describe("pricing — prices announced", () => {
   it("has ONE accent action: the plan on sale (no plan wears a badge)", () => {
     const html = pricingSection({ pricing: priced() });
     expect(html.match(/site-btn-accent/g)).toHaveLength(1);
-    expect(html.match(/site-plan is-accent/g)).toHaveLength(1);
-    expect(html).toMatch(/class="site-st site-plan is-accent"[^>]*aria-labelledby="site-plan-team"/);
+    expect(card(html, "team")).toContain("site-btn-accent");
     expect(card(html, "team")).not.toContain("site-plan-badge");
   });
 
@@ -357,7 +359,7 @@ describe("pricing — the limits are said once, on the cards", () => {
     expect(html).not.toContain("<table");
     expect(html).not.toContain("Limits, side by side");
     expect(html).not.toContain("site-cmp");
-    for (const id of OFFERED_PLAN_IDS) expect((card(html, id).match(/<li style="--w:\d+"><b>/g) ?? []).length).toBe(LISTED_LIMIT_KEYS.length);
+    for (const id of OFFERED_PLAN_IDS) expect((card(html, id).match(/<li><span>[^<]+<\/span><b>[^<]+<\/b><\/li>/g) ?? []).length).toBe(LISTED_LIMIT_KEYS.length);
     expect(card(html, "free")).toContain("<b>250 MB</b>");
     expect(card(html, "team")).toContain("<b>5 GB</b>");
     expect(card(html, "enterprise")).toContain("<b>Unlimited</b>");
@@ -384,7 +386,12 @@ describe("pricing — the limits are said once, on the cards", () => {
     for (const page of SITE_PAGES) expect(sitePageHtml(page), page.path).not.toMatch(unlisted);
   });
 
-  it("lists what every plan includes, and says the by-conversation plan's limits can be set", () => {
+  it("lists what every plan includes behind a native disclosure, and says the by-conversation plan's limits can be set", () => {
+    // It opens with no script, starts shut, and a repaint leaves it as the visitor has it (`data-keep`: morph.ts).
+    expect(html).toContain(`<details class="site-every" data-keep><summary>${EVERY_PLAN_TITLE}</summary>`);
+    const inside = html.slice(html.indexOf('<details class="site-every"')).split("</details>")[0];
+    expect(inside).toContain("Enterprise limits are where an organization starts: each one can be set for the organization.");
+    expect(inside.match(/<li>/g)).toHaveLength(EVERY_PLAN.length);
     for (const line of EVERY_PLAN) expect(html).toContain(`<span>${line}</span>`);
     expect(html).toContain("Enterprise limits are where an organization starts");
   });
@@ -486,7 +493,7 @@ describe("pricing — questions say only what is true today", () => {
       expect(all).not.toMatch(claim);
     }
     // Tax, renewal, cancelling and refunds are the owner's policy now (2026-10-12): said, and only with the policy one link away.
-    expect(all).toMatch(/Plus applicable tax, calculated at checkout\. Renews monthly until you cancel; cancel any time from Billing\./);
+    expect(all).toMatch(/plus applicable tax, calculated at checkout\. Renews monthly until you cancel; cancel any time from Billing\./);
     expect(all).toMatch(/no refunds for partial periods/);
     expect(all).not.toMatch(/full refund|refund(s|ed)? (on|upon) request/i);
     for (const word of [/seamless/i, /powerful/i, /unlock/i, /lorem/i, /\$X\b/]) expect(all).not.toMatch(word);
@@ -527,15 +534,11 @@ describe("pricing — pick a team size, see what each plan means for it", () => 
     expect(none).not.toContain("site-fit ");
   });
 
-  it("every limit has a bar for its room, measured against the other plans; unlimited is the whole bar", () => {
-    const defs = OFFERED_PLAN_IDS.map((id) => PLANS[id]);
-    expect(roomOf("seats", null, defs)).toBe(100);
-    expect(roomOf("sandboxes", 0, defs)).toBe(0);
-    for (const k of LISTED_LIMIT_KEYS) {
-      const [free, pro, ent] = defs.map((d) => roomOf(k, d.entitlements[k], defs));
-      expect(free, k).toBeLessThanOrEqual(pro);
-      expect(pro, k).toBeLessThanOrEqual(ent);
-    }
+  it("every plan is on one ground, told apart by its button: no tint, no colored edge, no bar", () => {
+    const own = rules.split("\n").filter((l) => /\.site-plan[\s.{+-]/.test(l) && !l.includes(".site-plan-cta"));
+    expect(own.length).toBeGreaterThan(10);
+    expect(own.join("\n")).not.toMatch(/accent|background|box-shadow|::before|::after/);
+    expect(html).not.toContain("--w:");
     // the rows are shared by the three plans, so a limit reads across them
     expect(html.match(/--rows:15;--lim:10"/g)).toHaveLength(3);
     expect(rules).toMatch(/\.site-plan \{ display:grid; grid-template-rows:subgrid; grid-row:span var\(--rows\);/);
@@ -545,7 +548,7 @@ describe("pricing — pick a team size, see what each plan means for it", () => 
 
 describe("pricing — self-hosting is one quiet line under the plans, never a plan", () => {
   const page = pricingView(false);
-  const note = /<p class="site-plans-foot" data-selfhost-note>([\s\S]*?)<\/p>/;
+  const note = /<p class="site-plan-note" data-selfhost-note>([\s\S]*?)<\/p>/;
 
   it("says it is free under AGPL-3.0, on your own Cloudflare account, and yours to operate, and links the guide", () => {
     const line = note.exec(page)![1];
@@ -553,9 +556,10 @@ describe("pricing — self-hosting is one quiet line under the plans, never a pl
     expect(SELF_HOST_NOTE).toBe("Or run Trov yourself. Self-hosting is free under AGPL-3.0: it runs on your own Cloudflare account with no plan limits, and you operate it.");
     expect(line).toMatch(/<a href="\/docs\/self-hosting"[^>]*>self-hosting guide<\/a>/);
     expect(line).not.toMatch(/\$|support/i);
-    // under the plans and their own foot line, above "In every plan"
+    // the last line under the plans
     expect(page.indexOf("Enterprise limits are where an organization starts")).toBeLessThan(page.indexOf("data-selfhost-note"));
-    expect(page.indexOf("data-selfhost-note")).toBeLessThan(page.indexOf("In every plan"));
+    expect(page.indexOf(EVERY_PLAN_TITLE)).toBeLessThan(page.indexOf("data-selfhost-note"));
+    expect(page.indexOf("data-selfhost-note")).toBeLessThan(page.indexOf('id="site-questions"'));
     expect(pricingSection()).toMatch(note);
   });
 
@@ -603,7 +607,7 @@ describe("pricing — where it lives", () => {
 
   it("/pricing is the same render under an h1, with the way home and the shared footer", () => {
     const page = pricingView(false);
-    expect(page).toContain(`<h1 class="site-price-title is-page">${PRICING_TITLE}</h1>`);
+    expect(page).toContain(`<h1 class="site-price-title">${PRICING_TITLE}</h1>`);
     expect(page.match(/<h1/g)).toHaveLength(1);
     expect(page).toContain(">Free</h2>");
     expect(page).toContain(">Pro</h2>");
@@ -617,7 +621,7 @@ describe("pricing — where it lives", () => {
     expect(pricingView(true)).not.toBe(page);
     // rendered settled: nothing waits for a scroll observer the page does not run
     expect(page).not.toContain("data-rv");
-    expect(page.match(/class="site-rv is-done/g)!.length).toBeGreaterThan(3);
+    expect(page.match(/class="site-rv is-done/g)!).toHaveLength(3); // the head, the plans, the questions
     // same cards as the landing's section
     expect(card(page, "team").replace(/h2/g, "h3")).toBe(card(pricingSection(), "team"));
     expect(card(page, "free").replace(/h2/g, "h3")).toBe(card(pricingSection(), "free"));

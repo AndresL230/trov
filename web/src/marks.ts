@@ -218,8 +218,8 @@ export function linkMark(state: LinkState, size = 13): string {
 // ── an artifact ──────────────────────────────────────────────────────────────
 
 /** An artifact's status, as a mark: a draft is not out yet (open ring), published is out (dot),
- *  ratified is settled by a person (check). The ONE table: the ticket's Artifacts block and the
- *  site's teaser read it (the viewer's own control is the Draft / Published / Ratified switch). */
+ *  ratified is settled by a person (check). The ONE table: the ticket's Artifacts block
+ *  reads it (the viewer's own control is the Draft / Published / Ratified switch). */
 export const ARTIFACT_MARK: Record<ArtifactStatus, { word: string; tone: string; shape: MarkShape; hint: string }> = {
   draft: { word: "Draft", tone: "var(--fg-55)", shape: "ring", hint: "Not published yet." },
   published: { word: "Published", tone: "var(--blue)", shape: "dot", hint: "Out for everyone who can see it. Not ratified yet." },

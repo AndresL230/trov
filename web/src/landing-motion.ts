@@ -4,9 +4,10 @@
 // trov.css runs the rest — and records its key in the caller's `seen` set,
 // which landing.ts reads so a rerender renders it settled instead of replaying.
 // Reduced motion: everything settles immediately, nothing is observed.
-// A section's line drawing (landing-art.ts) is one of these reveals: it draws once and rests.
+// The lines behind the hero (landing-lines.ts) are drawn from here too: after every render, and still.
 
 import { mountPricing } from "./pricing-dom";
+import { mountHeroLines, unmountHeroLines } from "./landing-lines";
 
 let observer: IntersectionObserver | null = null;
 
@@ -30,7 +31,8 @@ export const revealClass = (inFlight: boolean): "is-play" | "is-done" => (inFlig
 
 /** Run after every landing render (the innerHTML swap made fresh elements). */
 export function mountLandingMotion(root: ParentNode, seen: Set<string>): void {
-  unmountLandingMotion();
+  stopWatching();
+  mountHeroLines(root);
   mountPricing(root); // the pricing section's Monthly / Yearly choice survives the rerender
   const pending = [...root.querySelectorAll<HTMLElement>("[data-rv]:not(.is-done)")];
   if (!pending.length) return;
@@ -52,7 +54,11 @@ export function mountLandingMotion(root: ParentNode, seen: Set<string>): void {
 }
 
 /** Leaving the landing (signed in, or another auth step): stop observing. */
-export function unmountLandingMotion(): void {
+function stopWatching(): void {
   observer?.disconnect();
   observer = null;
+}
+export function unmountLandingMotion(): void {
+  stopWatching();
+  unmountHeroLines();
 }

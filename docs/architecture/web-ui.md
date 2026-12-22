@@ -298,57 +298,75 @@ Org settings 62, Repo 43, Platform 30, the landing 26, Artifacts 20, What's new 
 - **Tests** that draw a lazy screen through `render()` hand the chunks in first (`test/helpers/web-chunks.ts`
   `loadWebChunks()`); the build does the same for the landing (`site-prerender.ts`).
 
-## The signed-out site — one ruled frame (`web/src/landing.ts`, `web/src/landing-art.ts`)
+## The signed-out site — one ruled frame (`web/src/landing.ts`, `web/src/landing-lines.ts`, `web/src/landing-shots.ts`)
 
-**The direction (2026-12-21, the owner: voidzero.dev's; no banner or background behind the hero; less to read, more
-drawn).** The page is ONE hairline column, 1200px wide, from the bar to the footer. Every section is a **band**
-(`band()` in `site-chrome.ts`, `.site-band`): a full-width ground around that column (`.site-band-in`), ruled off
-from the one above, with a small square where the rules cross. What a section holds is ruled into the column too,
-never a floating card: a row of cells (`.site-cells`), two halves (`.site-split`), the picker, the plans' three
-columns. A section may open with a small code-face label in its own ruled row (`kicker`). Words sit on plain ground:
-no gradient, no dots, no glow.
+**The direction (2026-12, the owner: no banner, the app itself on show, less to read, one screen a section).** The page
+is ONE hairline column, 1200px wide, from the bar to the footer. Every section is a **band** (`band()` in
+`site-chrome.ts`, `.site-band`): a full-width ground around that column (`.site-band-in`), ruled off from the one above,
+with a small square where the rules cross. What a section holds is ruled into the column too, never a floating card: a
+row of cells (`.site-cells`), the picker, two steps (`.site-steps`), the two ways (`.site-ways`), the plans' three
+columns. Every section but the hero and the Questions opens with a small code-face label in its own ruled row
+(`kicker`). Words sit on plain ground: no gradient, no dots, no glow.
 
-**A section is a heading, a sentence and a drawing.** The first version of this page carried the old sections into
-the new frame and was still read, not seen. Each section now has ONE line drawing (`landing-art.ts`), in the frame's
-own hairlines and squares, and as few words as it can stand on; a test holds a word count per section. A drawing
-is `aria-hidden`, says only what is true, and has its meaning in text beside it (visible, or `.cnpy-sr`). Its lines
-draw once with the section's reveal (`.site-draw`: a path's dash; `.site-fan`: a clip) and rest whole, which is what
-reduced motion, no script and the prerendered page show. Colours are tokens, so a drawing follows its band's theme.
+**Two light tones take turns**: the page's own ground, and the app's sidebar gray (`--bg-sunken`; `band(…, { alt: true })`,
+`.is-alt`): Modules, For agents, the plans and the footer. Never put two of a tone side by side. In the dark theme they
+are that theme's two tones; no part of the site carries a theme of its own.
 
-| Section | Drawing | Words |
+**Nothing is told apart by a coloured edge or a tint** (the owner, 2026-12-22): not the plan on sale, not one of the two
+ways, not the picked module (over 900px). What marks a thing is a solid button, type weight, plain ground, or Trov's mark.
+
+| Section | Shows | Words |
 |---|---|---|
-| Hero | `heroArt`: ten things a team keeps, on lines that run into the mark | the headline, one sentence, two buttons |
-| Modules (dark) | the picker's teasers (the real screens, small) | see below |
-| How it works | `gateArt`: the team's record, a session's branch off it, and the person's card it must pass to rejoin; a rejected change goes nowhere and is kept | a heading, a sentence, four security points of a line each. Under 1100px the drawing is its five steps on a rail (`gateSteps`, the same text a screen reader gets) |
-| For agents (dark) | `toolGrid`: a square for every tool the server registers, by group (hollow for an admin's), from `shared/mcp-tools.generated.ts` | a heading with the count, a sentence, the install commands (`mcp-connect.ts`, never retyped), two links to the docs, the clients as a ruled strip |
-| Run it yourself | `selfHostArt`: a Worker and its three parts inside your Cloudflare account | a heading, two sentences of `SELF_HOSTING.md`'s, two buttons |
-| Plans | three ruled columns on shared rows, a room bar under every limit, a Team size picker (`plans.md` › The pricing page) | a headline, a sentence, every limit, "In every plan" as a ruled strip |
-| Questions (dark) + footer (dark) | none | six questions (`landingQuestions`, the page's FAQPage); `/pricing` keeps its own list |
+| Hero | the app's whole Home at the column's width; it starts on the first screen and runs past it, with lines that narrow into it behind | the headline, one sentence, two buttons |
+| Modules (gray) | the picker: a piece of the picked module's real screen | see below |
+| How it works | two pieces of Review: the queue, and a change with Reject and Promote | a heading, a sentence, a sentence a step (no step numbers), four security points of a line each |
+| For agents (gray) | `toolGrid` (`landing-art.ts`): a square for every tool the server registers, by group (hollow for an admin's), from `shared/mcp-tools.generated.ts` | a heading with the count, a sentence, the install commands (`mcp-connect.ts`, never retyped), two links to the docs, the clients as a ruled strip |
+| Two ways to get Trov | the same seven rows for both, on shared lines (subgrid); Trov's mark as an outline (`trovMarkOutline`) for the copy you run, solid for the one we run | two headings, a sentence each |
+| Plans (gray) | three ruled columns on one ground and shared rows, a Team size picker; Pro told apart by the one solid button (`plans.md` › The pricing page) | a headline, a sentence, every limit, the terms, "What every plan includes" as a disclosure |
+| Questions + footer (gray) | none | six questions (`landingQuestions`, the page's FAQPage); `/pricing` keeps its own list |
 
-**Dark bands take turns with light ones**: Modules, For agents, and Questions with the footer, which close the page.
-A dark band (`band(…, { dark: true })`) and the footer carry `data-cnpy-theme="dark"`, so they read the dark theme's
-tokens in both themes. Never put two side by side. Code that needs the page's theme reads the FIRST
-`[data-cnpy-theme]` (the app root), so a nested one is only paint.
+**One screen a section.** `--scr` (on `.cnpy-site`) is the height left under the 61px bar, and `--gap` the vertical
+rhythm, which tightens on a short window. From 901px a section is at least `--scr` tall and its middle takes the slack
+(`flex:1`), so nothing is stretched by hand. A short laptop window gives things up in order: at 860px tall the label
+strips go (the headings say it), at 790px the headings and the foot cells tighten. Down to 1440 × 740 every section fits
+exactly; below that a section is taller than the window, never cut. Under 1200px wide the halves stack before a picture
+shrinks. The sizes read `--vh` / `--vw`, not raw units (Big screens, below).
+
+**The lines behind the hero** (`landing-lines.ts`, mounted by `landing-motion.ts` after every render). Bands of small ticks
+that come in from both edges of the page and narrow into the app; a band is a day of work on Trov and its thickness is
+that day's commits. It is a canvas drawn at the hero's real size and pixel density, in the host's own colour (the
+accent), and drawn again when the hero changes size or the theme changes, so it is never stretched, cut off or stale.
+`linesLayout` (pure, tested) says where it goes: from just under the app's top edge down, or, when there is less than
+`SIDE_MIN` beside the app, in the strip under it. It is decoration: `aria-hidden`, still, absent with no script. The host
+is `data-keep`, so a rerender leaves the canvas alone. Only the hero has it.
+
+**The pictures of the app** (`landing-shots.ts`, files in `web/public/site`). Every picture on the page is the real app,
+never a drawing: the hero's `win-<w>x<h>-<theme>.webp` is the whole Home window at four widths, and a module's
+`<name>-<d|p>-<theme>.webp` is one whole piece of its screen, laid out at the panel's own width (`d`) or a phone's (`p`),
+with nothing cut through a row. Both themes are in the markup and CSS shows the page's; every one is lazy but the light
+hero, which is what the prerendered page paints first. `SHOTS` and `WINDOWS` hold the size each is shown at, half the
+file's pixels, so nothing moves as they load. To retake them when a screen changes: run the seeded app
+(`local-dev.md`), capture at a device scale of 2 in light and dark at those widths, with Home calm ("N things need you"
+closed), save as WebP under the same names, and correct `SHOTS`. `test/render.landing-shots.test.ts` holds the sizes to
+the files and fails on a picture that is missing or no longer used.
 
 **The bar is the frame's top row** (`.site-nav`, one markup shape on every public page: `.site-nav-home`, the links,
-`.site-nav-r`, `.site-nav-cta`; no inline layout). Solid ground and a full-width rule, 60px. On a page with bands
+`.site-nav-r`, `.site-nav-cta`; no inline layout). Solid ground and a full-width rule, 61px with it. On a page with bands
 (`.cnpy-site:has(.site-band)`: the landing and `/pricing`) the column's side lines and corner squares carry on up
 through it, the mark sits in its own ruled cell, and the accent button fills the corner. The legal, docs and 404
 pages have the rule alone. It no longer blurs what scrolls under it or changes when the page scrolls
 (`landing-motion.ts` has no nav state).
 
-**The footer** (`siteFooter`, every public page) is dark in both themes, in the frame's column. Under a dark band it
-closes the page with no gap; on a page with no bands it stands 120px clear of the text.
+**The footer** (`siteFooter`, every public page) is on the second tone, in the frame's column. Under a band it closes the
+page with no gap; on a page with no bands it stands 120px clear of the text.
 
 **The banner** (`.site-banner`, defined WITH `.cnpy-orgs-banner` in `trov.css`) is not on the landing or in the plans.
 It stays on the first run, the app's What's new and Guide, the legal pages and the 404, with its white buttons
 (`.site-btn-onb`, `.site-btn-onb-line`). Those pages (and the docs) open with `.site-hero` too: the landing's own
 rules sit on `.site-band` / `.site-hero-in`, so changing the hero never moves them.
 
-**The page, in order.** Hero · Modules · How it works · For agents · Run it yourself · Plans · Questions · footer.
-The bar's four jumps follow it: Modules (`tour`), How it works, For agents, Pricing. Retired with this pass: the
-three-panel loop under the hero, the problem's three cards, the "Only people decide" section and its seven checks
-(the drawing and four cells say it), the tool names as text, the connect steps.
+**The page, in order.** Hero · Modules · How it works · For agents · Two ways to get Trov · Plans · Questions · footer.
+The bar's four jumps follow it: Modules (`tour`), How it works, For agents, Pricing.
 
 The sign-in dialog (`.site-signin-card`) is a plain card: the mark, the title, the two providers as a narrow
 centred pair with an "or" rule between them, a foot. Its edge is a ring in the shadow, not a border.
@@ -366,35 +384,36 @@ centred pair with an "or" rule between them, a foot. Its edge is a ring in the s
   the element enters. While a nav jump is carrying the page (`noteJump()`), what comes into view is settled with no
   motion. **The hero's copy is the one exception**: the page's first words are never hidden; it is rendered settled
   and rises by `translate` alone, in CSS from the first paint. With scripting off, `@media (scripting: none)` shows
-  every reveal and every drawing settled.
+  every reveal settled.
 - **Nav jumps** (`siteJump`) are one `scrollIntoView` per click, instant under reduced motion; a band's top rule
-  meets the bar's lower edge (`scroll-margin-top:60px`). Nothing else moves the scroll position.
+  meets the bar's lower edge (`scroll-margin-top:61px`). Nothing else moves the scroll position.
 - **Copy that is fact:** anyone can sign up with GitHub or Google (the dialog says it); the help page is the
-  **Guide**; prices are never restated outside `shared/pricing.ts`.
-- **Run it yourself** (`selfHost`, `#site-selfhost`): every sentence is `SELF_HOSTING.md`'s (the test reads the
-  file), and it states no price and nothing about support. The landing turns the plans' own self-hosting line off
-  (`pricingSection({ selfHost: false })`). The bar's **Self-host** link (`selfHostNavLink`) and the footer's
-  **Self-hosting** go to the same page. Someone's own instance shows none of them (`offersSelfHosting`).
-- Tests: `test/render.landing.test.ts`, `test/render.site-feature.test.ts`, `test/render.site-mobile.test.ts`.
+  **Guide**; prices are never typed outside `shared/pricing.ts`.
+- **Two ways to get Trov** (`twoWays`, `#site-selfhost`; its rows are `waysRows`): what running it takes is
+  `SELF_HOSTING.md`'s (the test reads the file), and what the hosted one costs and holds is computed from `PLANS` and
+  `PRICING`. The landing turns the plans' own self-hosting line off (`pricingSection({ selfHost: false })`). The bar's
+  **Self-host** link (`selfHostNavLink`) and the footer's **Self-hosting** go to the guide. Someone's own instance shows
+  none of them (`offersSelfHosting`).
+- Tests: `test/render.landing.test.ts`, `test/render.landing-shots.test.ts`, `test/render.site-feature.test.ts`, `test/render.site-mobile.test.ts`.
 
 ### The module picker (`tour` in `landing.ts`, `TOUR_TABS` in `site-feature-core.ts`)
 
-Ten modules, one screen each: Review, Ask Trov, Tickets, Roadmap, Library, Feed, Repo, Handoffs, Links, Sandboxes.
-Three ruled columns: the modules, the picked one's copy, its teaser. The bar is the app's own `tabBar()` with
-`vertical` (tabs.ts: `data-vertical` on the tablist, where ↑/↓ move as ←/→ do; Home/End too), drawn as a column by
-`.site-tour-bar` with a 2px accent edge on the picked one in place of the sliding underline; under 900px it is a row
-that scrolls sideways, and a panel is its copy, then its teaser. A tab is the `siteTour` act and `state.siteTour`.
-**Every panel is in the markup**: the picked one is the tabpanel and the rest carry `hidden`, so a crawler, the
-prerender and a screen reader's browse mode get all ten; with scripting off the bar is not drawn and every panel
-shows, stacked. Seven of the ten open a dialog (Explore, or a click on the teaser). Ask Trov, Repo and Sandboxes
-(`PlainKey`) have none: a paragraph and a teaser, so nothing on them looks clickable. Under the picker, My Work and
-Artifacts are two cells with their own Explore (the cell is the box the dialog grows from: site-feature.ts grows
-from any `[data-fx]`), then one row of six cells, a few words each.
+Twelve modules, one screen each: Review, Ask Trov, Tickets, Roadmap, Library, Feed, Repo, Handoffs, Links, Sandboxes,
+My Work, Artifacts. Three ruled columns: the modules, the picked one's copy, a picture of its screen. The bar is the
+app's own `tabBar()` with `vertical` (tabs.ts: `data-vertical` on the tablist, where ↑/↓ move as ←/→ do; Home/End too),
+drawn as a column by `.site-tour-bar`; the picked one is on the page's ground in a heavier weight, with no edge. Under
+900px it is a row that scrolls sideways with the usual underline, and a panel is its copy, then its picture. A tab is the
+`siteTour` act and `state.siteTour`. **Every panel is in the markup**: the picked one is the tabpanel and the rest carry
+`hidden`, so a crawler, the prerender and a screen reader's browse mode get all twelve; with scripting off the bar is not
+drawn and every panel shows, stacked, under its own name (`.site-tour-n`, hidden otherwise). Nine of the twelve open a
+dialog (Explore, or a click on the picture; site-feature.ts grows it from the `[data-fx]` box). Ask Trov, Repo and
+Sandboxes (`PlainKey`) have none, so nothing on them looks clickable. Under the picker, one row of six cells, a few
+words each.
 
 ### The tour, explorable (`featureDialog` in `landing.ts`, `web/src/site-feature.ts`)
 
 Each tour feature opens in a large dialog: name and promise, the screen itself drawn at the
-dialog's size (`featureMock` in `web/src/landing-mocks.ts`; the tab keeps its small teaser), three or four
+dialog's size (`featureMock` in `web/src/landing-mocks.ts`; the tab has the picture), three or four
 statements from Help › Guide
 (`TOUR_FACTS` — change them with the Guide; a test pins a phrase of each to `guideView`), and Previous / Next
 through all nine (Review first, wrapping), with the position as text and dots.
@@ -414,7 +433,7 @@ through all nine (Review first, wrapping), with the position as text and dots.
   in every mode. `data-moving` (set and dropped by `site-feature.ts`) is the only place `will-change` is used.
 - **Keys and focus.** Esc and the backdrop close; ← / → step; Tab cycles Close → Previous → Next; focus goes
   to Close on open and back to the row's Explore button on close. A row has ONE labelled control (Explore);
-  the mockup is the same action for a pointer (`cnpy-hit`, `tabindex="-1"`, `aria-hidden`), so there is no
+  the picture is the same action for a pointer (`cnpy-hit`, `tabindex="-1"`, `aria-hidden`), so there is no
   button inside a button and no duplicate tab stop. The window's scroll is locked while it is open, with the
   scrollbar's width handed back as padding so the page does not shift.
 - **Phone:** the app's modal sheet at full height; Previous / Next are 44px, at the bottom edge.
@@ -429,8 +448,8 @@ through all nine (Review first, wrapping), with the position as text and dots.
   stage's size, the same for all nine, so a step never changes the frame); stacked under 860px it is as
   tall as its content; under 640px the secondary panes (`.fxm-wide`) are dropped, not shrunk. Sample data
   is one fictional team across the page (Maya Chen, Leo Park, Sam Ortiz; tickets #205–#230; PR #142;
-  ADR-0012; `acme/api`). The hero's proposal (`PROPOSAL`) is the one Leo's agent staged and Maya promoted; the
-  tour's (`WAITING`, Deploy process) is still waiting, and is the change the Library page's banner points at. When a real screen changes, change its mock and the page's teaser with it.
+  ADR-0012; `acme/api`). The proposal in Review (`WAITING`, Deploy process) is still waiting, and is the change the
+  Library page's banner points at. When a real screen changes, change its mock and retake its picture with it.
 
 ## The public pages, for crawlers (`shared/site-pages.ts`, `web/site-build.ts`, `src/site.ts`)
 
@@ -1333,7 +1352,7 @@ goes in that block; a template gets a class hook, never a second copy of its mar
   `state.siteMenu`, so opening it, toggling the theme in it and closing it patch the page (`data-morph`) and
   no reveal replays. `web/src/site-menu.ts` owns the scroll lock, focus (first link on open, the button on
   close), Esc, the Tab trap and the exit (`data-closing`, `MENU_EXIT_MS` = `--fx-fast`). A section link closes
-  it first, unlocking the scroll at once, then scrolls ONCE; a band's top rule lands on the 60px bar's lower
+  it first, unlocking the scroll at once, then scrolls ONCE; a band's top rule lands on the bar's lower
   edge. A tablet gets a card under the
   button, a phone the sheet below.
 - **The sheet pattern.** The app's rule already turns every modal into a sheet under 640px (a full-screen
@@ -1347,13 +1366,12 @@ goes in that block; a template gets a class hook, never a second copy of its mar
   only. A touch's action is settled between the element and its nearest scroll container, so `pan-y` on the
   panel alone does nothing.
 - **The mockup rule.** A mockup on a phone is never a shrunken desktop window. It shows the screen's most
-  telling pane in one column (`site-hide-sm` under 900px, `site-hide-ph` and `.fxm-wide` under 640px drop the
-  rest), and **no text in it renders under 11px**. Since the type scale (2026-12-21) a mockup's words are
+  telling pane in one column (`.fxm-wide` is dropped under 640px), a picture of the app has a version laid out for a
+  phone, and **no text in it renders under 11px**. Since the type scale (2026-12-21) a mockup's words are
   authored at 11px or more like the app's; the only smaller inline sizes left are its avatars' initials (7.5px,
   8px, 10px), and one rule in the block keys on those (`[style*="font-size:8px"]`, the corners block's idiom)
   inside every mockup scope and raises them with their avatars. A new size under 11px needs its key there, and
-  the test names the size that is missing. The hero's loop stacks its three steps; every word in it is 11px or
-  more as authored.
+  the test names the size that is missing.
 - **Touch.** Hover lifts are off under `(hover:none)` and a press answers instead. A hover-only `title` is
   never the only label: in the menu the theme and GitHub rows are labelled.
 - **Checking it.** Phone widths are measured in a real phone-sized viewport (Playwright with `isMobile`, or an
@@ -1395,7 +1413,7 @@ Polaris Badge, the 2026 Atlassian lozenge, Linear). There is no `statusBadge` an
    shared with) — private, the normal state, has none (`ask.md` › Sharing a conversation). "Can continue" on a
    Shared with you row is a fact, so plain text.
 4. **One soft label** — a fill, no border, sentence case, 12px / 500 — only where the state is the page's
-   headline (the recommended plan on pricing, `.site-plan-badge`; "Recommended" on the MCP consent page).
+   headline ("Recommended" on the MCP consent page).
 
 A **fact is plain text**, never a chip: a role (`roleWord` in `org-ui.ts`), "(you)" after your own name
 (`YOU`), Admin on a person card, a plan's name, Primary, Private, a support report's kind, a category, a
@@ -1506,10 +1524,10 @@ radius has its line in the corners block, keyed `[data-cnpy-theme].cnpy-mtip`). 
 motion. A glyph's accessible name stays `aria-label` — never a native `<title>`, whose unstyled box would
 show beside the bubble.
 
-**The signed-out site and its tour mocks draw their states with the same helpers** — `landing-mocks.ts` has
+**The tour's dialog draws its states with the same helpers** — `landing-mocks.ts` has
 no pill of its own — so the site cannot drift from the app. The digests (`EMAIL_CARD.mark`) use a small square
 and the word, since mail clients render SVG unreliably; `EMAIL_CARD` has no chip. Tests:
-`test/render.marks.test.ts` (no pill in a mark, on the page or in any mock; the site imports `marks.ts`;
+`test/render.marks.test.ts` (no pill in a mark, on the page or in any mock; the mocks import `marks.ts`;
 every mark explains itself; `placeTip`), and each screen's own tests pin its marks.
 
 ## The AI kit — what Trov wrote, and how it says so (`web/src/ai-ui.ts`)
@@ -1830,9 +1848,7 @@ regress silently:
   `TROV_MARK_COLORS.dark`) is the same hue (235°) and saturation lifted the least that passes: `#8d94d8` — 6.1:1 on
   `--bg`, 5.8:1 on `--surface`, 4.5:1 on its own 11% `--accent-soft` over `--bg-overlay` (the tightest pair) — with `--accent-fg`
   `#11132e` (6.4:1) as the ink on it. It was the olive `#9aab65` / `#131a07`; the dark banner went back to the
-  brand purple with it. The semantic `--green` and the `--p-moss` handle colour are unchanged. The landing's
-  terminal mocks (`--term`, dark in both themes) draw their "⏺ trov · load-context" line in `--term-accent`, the
-  same `#8d94d8` in BOTH themes (it was a hard-coded olive; `render.contrast` holds it at 4.5:1 on `--term`).
+  brand purple with it. The semantic `--green` and the `--p-moss` handle colour are unchanged.
 - **New tokens, split where a value served two jobs:** `--border-input` (fields) beside `--border-strong`
   (cards, dividers, the empty layouts' hollow shapes — still quiet); `--red-fg` (text on a filled red button:
   white on light, the dark ink on dark, as `--accent-fg`); `--p-ink` (avatar initials); `--focus` (= `--accent`).
@@ -1904,7 +1920,7 @@ dialog, light and dark, which a view transition morphs: their `::view-transition
 outside any `[data-cnpy-theme]`, so it cannot read a theme token and the card keeps the same literal (now in
 the warm ink). A ring or hairline drawn with `box-shadow` (`0 0 0 1px …`, `inset 0 -1px 0 …`) is a border,
 not elevation: its geometry is its own and its colour is a token (the one exception: in dark the site's
-bannered cards, `.site-split`, `.site-signin-card` and `.site-menu-sheet`, keep a near-black ring, since a pale
+bannered cards, `.site-signin-card` and `.site-menu-sheet`, keep a near-black ring, since a pale
 one frames the purple banner). A new floating thing picks one of the four; do not write a fifth.
 
 ## Layers — named z-index (`:root` in `trov.css`)

@@ -78,7 +78,7 @@ describe("the type scale — every px font size is one of ten values", () => {
     for (const [file, src] of Object.entries(sources)) {
       code(src).split("\n").forEach((line, i) => {
         // Initials are sized from their avatar: the mocks' `initials(text, size, font = "10px")`.
-        if (file.endsWith("landing-mocks.ts") && line.includes("export function initials(")) return;
+        if (file.endsWith("landing-mocks.ts") && line.includes("function initials(")) return;
         for (const m of line.matchAll(HELD)) for (const s of m[0].matchAll(/["'`]([\d.]+)px["'`]/g)) {
           if (!FONT_SIZES.includes(Number(s[1]))) off.push(`${file.replace("../web/src/", "")}:${i + 1} ${s[0]}`);
         }

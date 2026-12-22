@@ -6,10 +6,9 @@
 export const TOUR_KEYS = ["review", "docs", "feed", "tickets", "roadmap", "handoffs", "links", "mywork", "artifacts"] as const;
 export type TourKey = (typeof TOUR_KEYS)[number];
 
-/** Modules the picker shows that have no dialog of their own: a sentence and a teaser on the page. */
+/** Modules the picker shows that have no dialog of their own: a sentence and a picture on the page. */
 export type PlainKey = "repo" | "ask" | "sandboxes";
-/** The module picker's entries on the page, in the sidebar's order: ONE screen each. My Work and Artifacts are cards
- *  under it; the dialog steps through the nine of `TOUR_KEYS`. */
+/** The module picker's entries on the page: ONE screen each. The dialog steps through the nine of `TOUR_KEYS`. */
 export const TOUR_TABS = [
   { key: "review", label: "Review", feature: "review" },
   { key: "ask", label: "Ask Trov", feature: "ask" },
@@ -21,6 +20,8 @@ export const TOUR_TABS = [
   { key: "handoffs", label: "Handoffs", feature: "handoffs" },
   { key: "links", label: "Links", feature: "links" },
   { key: "sandboxes", label: "Sandboxes", feature: "sandboxes" },
+  { key: "mywork", label: "My Work", feature: "mywork" },
+  { key: "artifacts", label: "Artifacts", feature: "artifacts" },
 ] as const satisfies readonly { key: string; label: string; feature: TourKey | PlainKey }[];
 export type TourTab = (typeof TOUR_TABS)[number]["key"];
 /** The tab a name picks: itself when it is one, else the first. */

@@ -109,10 +109,10 @@ export const RELEASES: Release[] = [
     version: "0.22",
     date: "2026-12-22",
     title: "One place to decide, and a calmer Trov",
-    headline: "Review now holds every verdict, Home shows what needs you, and the sidebar and the public site are redrawn.",
+    headline: "Review now holds every verdict, and the sidebar and the public site are redrawn.",
     highlights: [
       "Review is one queue for doc changes, decisions, prompts and artifacts, and the buttons stay in view while you read a long change.",
-      "Home lists what needs you, each with one button, and links to where the rest lives.",
+      "Home's count of what needs you now includes prompts to publish and artifacts to ratify, so nothing waits unseen.",
       "The sidebar is grouped into Plan, Knowledge and Operate. Guide, What's new, the theme and reporting a bug are in one Help menu at its foot.",
       "Quick search also opens Ask Trov, Projects, Relay, Holds and Sandboxes.",
     ],
@@ -123,15 +123,15 @@ export const RELEASES: Release[] = [
     patches: {
       added: [
         "Help: one menu for the Guide, What's new, docs, reporting a bug and the theme (#251)",
-        "Landing page: a picker for ten parts of Trov, and a drawing in place of most of the text (#251)",
+        "Landing page: the app itself on the first screen, and a picker with a real picture of twelve parts of it (#251)",
       ],
       changed: [
         "Review: doc changes, decisions, prompts and artifacts wait in one queue, with the verdict buttons pinned (#251)",
-        "Home: what needs you is a short list with one button each (#251)",
+        "Home: what needs you now counts prompts and artifacts waiting too (#251)",
         "Sidebar: Monitor is now Operate, and the rows are regrouped (#251)",
-        "Landing page: a new headline, a shorter page, and the banner gone (#251)",
-        "Public pages: one top bar and a dark footer on every page, and Questions in their own section (#251)",
-        "Pricing: pick a team size to see what each plan costs, with a bar for the room every limit gives (#251)",
+        "Landing page: a new headline, a shorter page, and running Trov yourself beside letting us run it (#251)",
+        "Public pages: one top bar and one footer on every page, and Questions in their own section (#251)",
+        "Pricing: every plan and limit on one screen, and a team size to see what each costs (#251)",
       ],
       fixed: [],
       removed: [],

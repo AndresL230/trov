@@ -236,10 +236,8 @@ Home is its own screen, first in the sidebar, beside My Work (which stays as it 
 where the app opens: signing in, an empty or unknown hash (`hash.ts` falls back to it), leaving the guided setup
 ("Open Trov" / "Skip setup" → `goHome`, Home standing behind the card while the setup runs) and leaving Platform. Markup in
 `web/src/home.ts` (pure), props in `web/src/home-view.ts` (`homeProps`), state `state.home` (`HomeUi`). ONE order,
-never reordered: the headline and the status line → Needs you → the search-or-ask bar → Repositories · Roadmap →
-Activity → Latest beside Team. Home is the TEAM's page plus what needs the viewer; it repeats nothing of My Work (the
-For you column is gone, 2026-12-21: the viewer's tickets are My Work's, and only the late or unstarted ones are in
-Needs you). One centred column, `--frame-home`; titles, row icons, the cards and the bar's own box
+never reordered: the headline and the status line → the search-or-ask bar → Repositories · Roadmap · For you →
+Activity → Latest beside Team. One centred column, `--frame-home`; titles, row icons, the cards and the bar's own box
 share one left and right edge (a row's hover bleeds 10px past it; the bar's ring sits outside it). In a Sample workspace
 (`organizations.md` › 1e) one line comes first, above the headline: a "Sample data" mark and "Delete this workspace
 anytime in Org settings." (`sampleNote`; `HomeProps.sample`, from `MyOrg.sample` / `OrgMeResponse.sample`).
@@ -257,36 +255,21 @@ anytime in Org settings." (`sampleNote`; `HomeProps.sample`, from `MyOrg.sample`
   oldest. **Never guess**: promotions were not timed before 0077_home, so a day before the org's
   `promotions_timed_at` (NULL = since the org's creation) is `docs: null`, and a window holding one is "—"
   (`homeSum`); "No pushes yet" is said only of the primary, whose pushes are captured.
-- **Everything else is a read the app already has**: My Work's DTO (the viewer's late or unstarted tickets), Review's
-  three reads (doc changes, drafted decisions, `GET /proposals/requests`) and Unplaced (`triageCounts`), the handoffs (`handoffsForMe`), the sprints (`sprintDueState`), the Repo dashboard's facts (a failed
+- **Everything else is a read the app already has**: My Work's DTO (For you), Review's three reads (doc
+  changes, drafted decisions, `GET /proposals/requests`) and Unplaced (`triageCounts`), the handoffs (`handoffsForMe`), the sprints (`sprintDueState`), the Repo dashboard's facts (a failed
   or down production app, a red environment, a host whose connection is `error` / `revoked`), `GET /github` (every
   member may read it: suspended or uninstalled), the newest Feed entries (`GET /feed?limit=5`) and Ask's on/off
   (`loadRelayAsk`).
-- **Needs you** (`needsView`, `needRows` / `pickNeeds`), a LIST in the page under the status line (it was the status
-  line's popover until 2026-12-21; the wireframe's "inline, not behind a popover"). Each row is its kind's icon (or,
-  for something failing or late, a status mark), a title, ONE line of meta (what and where, who or whose agent
-  proposed it, how long ago) and ONE button that goes to the right place: Review ON the item for a doc change, a
-  decision, a prompt or an artifact (`openReviewItem`, `prompt:`/`art:` ids included — Review then opens the page
-  where a prompt is published or an artifact ratified), the handoff (`openHandoff`; claiming is the handoff page's),
-  the ticket (`openTicket`), Repo, the sprint, Triage, Unplaced, or Fix for an admin. Order: failing first (a failed /
-  down app, a red environment, and for an ADMIN a broken connection) — never behind "N more" — then what waits on the
-  viewer: Review's items one by one (a group of pages, an import's or one agent's, is ONE row as in Review; the kinds
-  take turns so five rows show a doc change, a decision, a prompt and an artifact before a second of any; Unplaced
-  one row for all of it), the handoffs left for them, their tickets whose sprint is overdue or that are assigned and
-  not started; then an overdue sprint, then Triage with no assignee. Five rows at most (each kind a share: three from
-  Review, two handoffs, two tickets, spare places to what is next), then one link per place the rest live ("23 more in
-  Review", "2 more in Relay", "1 more in My Work"). A MEMBER gets a connection as a calm row ("Repo updates are
-  paused"), no action, no red. The status line is one quiet line: the first failing title and how many things need
-  the viewer (every ITEM, so a group's pages and Unplaced count what they hold: the rows plus the "N more"), or "All
-  clear · nothing needs you", in which case no list is drawn. The headline is picked from the same facts (on fire, all
-  quiet, a new org, or a greeting), moving per visit. All three are a skeleton until every read they are built on has
-  landed (`homeHeadLanded`, pure; the list's skeleton draws as many rows as the counts already known say wait, none
-  when they say nothing does), then hold — the latch (`home.headReady`) is set by `refreshHome` before the reads go
-  out again, or after `HOME_HEAD_WAIT_MS` (5 s) so a read that never comes back never keeps them a skeleton; the props
-  builder never writes it. (`HomeUi.attnOpen` and main.ts's `homeAttn` acts and Escape layer are left, unused, for
-  a later cleanup of the shell's shared lines.)
-- **Two lists, Repositories and Roadmap**, side by side from a laptop's width (`.hm-cols`, 320px minimum each), one
-  under the other on a phone.
+- **Needs attention** (the status line's popover, closed until the line is pressed; the owner kept it over a list in the
+  page, 2026-12-22): failing first (a failed / down app, a red environment, and for an
+  ADMIN a broken connection with Fix), then what waits on the viewer (Review, its four kinds counted together, + Unplaced
+  as one row, handoffs left for them), then an overdue sprint, then Triage with no assignee. Five rows, then "N more" — a failing row never falls
+  behind it. A MEMBER gets a connection as a calm row ("Repo updates are paused"), no action, no red. The status line
+  repeats the first row's mark and counts the rows with an action; nothing waiting is "All clear · nothing needs
+  you". The headline is picked from the same facts (on fire, all quiet, a new org, or a greeting), moving per visit.
+  Both are a skeleton until every read they are built on has landed (`homeHeadLanded`, pure), then hold — the latch
+  (`home.headReady`) is set by `refreshHome` before the reads go out again, or after `HOME_HEAD_WAIT_MS` (5 s) so a
+  read that never comes back never keeps them a skeleton; the props builder never writes it.
 - **Fresh**: every visit reads all of it again (`refreshHome`), and so does every minute while Home is on screen and
   the tab is visible — not while the bar is in use (its dropdown would move under the keyboard). Each loader keeps what
   is on screen while it reads.

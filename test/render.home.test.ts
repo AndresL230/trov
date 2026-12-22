@@ -1,10 +1,8 @@
 /**
  * Home render tests — the design `Trov Overview v2` (web/src/home.ts), composed by home-view.ts from the reads the
- * app already has plus `GET /home`. The page's order never changes; Needs you is a LIST in the page (never a popover):
- * what is failing first, then Review's items one by one, the handoffs left for the viewer and their late or unstarted
- * tickets, each with one button, five rows and then where the rest live; a member's calm rows carry no action; Home
- * repeats nothing of My Work (no For you column); a figure the server could not count is "—"; the inline answer shows
- * Ask's own byline, sources and Wrong?.
+ * app already has plus `GET /home`. The page's order never changes; Needs attention puts what is failing first and a
+ * member's calm rows carry no action; a figure the server could not count is "—"; the inline answer shows Ask's own
+ * byline, sources and Wrong?.
  */
 import { describe, it, expect, vi } from "vitest";
 
@@ -40,8 +38,7 @@ function state(o: Partial<AppState> = {}, role: "owner" | "member" = "owner"): A
     me: { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null } as AppState["me"],
     myOrgs: { status: "ok", data: { orgs: [{ slug: "mossgrove", name: "Mossgrove", role }] } } as unknown as AppState["myOrgs"],
     badges: { proposals: 0, decisions: 0, unplaced: 0 },
-    // Every read the head waits on has landed (homeHeadReady): Review's three lists among them.
-    proposals: { status: "ok", data: [] }, draftAdrs: { status: "ok", data: [] }, reviewRequests: { status: "ok", data: { prompts: [], artifacts: [] } },
+    // Every read the head waits on has landed (homeHeadReady).
     orgMe: { status: "ok", data: null }, mywork: { status: "ok", data: null }, sprints: { status: "ok", data: [] },
     handoffs: { status: "ok", data: [] }, repo: { status: "ok", data: null },
     home: { ...initialHomeUi(), data: { status: "ok", data: home() }, feed: { status: "ok", data: [] }, github: { status: "ok", data: null } },
@@ -50,123 +47,37 @@ function state(o: Partial<AppState> = {}, role: "owner" | "member" = "owner"): A
 }
 const page = (s: AppState) => homePage(homeProps(s, false, ""));
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ");
-const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
-/** The Needs you rows: each one's title, its meta line and its one button (act, arg, label). */
-function needs(html: string): { title: string; meta: string; btn: string | null }[] {
-  return [...html.matchAll(/<li class="hm-need">([\s\S]*?)<\/li>/g)].map((m) => ({
-    title: /class="hm-need-title">([^<]*)</.exec(m[1])?.[1] ?? "",
-    meta: /class="hm-need-meta">([^<]*)</.exec(m[1])?.[1] ?? "",
-    btn: /<button type="button" class="hm-btn" data-act="([^"]+)"(?: data-arg="([^"]*)")?>([^<]+)</.exec(m[1])?.slice(1).filter((x) => x !== undefined).join(" ") ?? null,
-  }));
-}
-const proposal = (slug: string, o: Record<string, unknown> = {}) => ({ slug, version: 2, title: `Doc ${slug}`, section: "architecture", space: "technical", summary: null, author: "kai", confidence: null, status: "staged", change_kind: "edit", low_confidence: 0, base_version: 1, current_version: 1, created_at: ago(2), stagedBody: "b", promotedBody: "a", parent_slug: null, import_id: null, import_path: null, import_file_name: null, import_by: null, import_at: null, ...o }) as never;
-const adr = (id: number, title: string) => ({ id, title, context: "c", decision: "d", rationale: "r", status: "draft", confidence: "high", created_at: ago(30), created_by: "sanneo" }) as never;
 
 describe("Home — the page", () => {
   it("is its own screen, lighting Home in the sidebar", () => {
     expect(navKeyOf("home")).toBe("home");
   });
 
-  it("draws the design's order: head, Needs you, bar, Repositories · Roadmap, Activity, Latest beside Team", () => {
-    const html = page(state({ proposals: { status: "ok", data: [proposal("gate")] } }));
-    expect(html.indexOf('class="hm-needs')).toBeGreaterThan(html.indexOf('class="hm-h'));
-    expect(html.indexOf('data-field="homeQ"')).toBeGreaterThan(html.indexOf('class="hm-needs'));
+  it("draws the design's order: head, bar, Repositories · Roadmap · For you, Activity, Latest beside Team", () => {
+    const html = page(state());
+    expect(html.indexOf('data-field="homeQ"')).toBeGreaterThan(html.indexOf('class="hm-h'));
     expect(html.indexOf('data-field="homeQ"')).toBeLessThan(html.indexOf("Repositories"));
     const t = text(html);
-    const order = ["Repositories", "Roadmap", "Activity", "Tickets done", "Handoffs claimed", "Docs promoted", "Sessions recorded", "Latest", "Team"];
+    const order = ["Repositories", "Roadmap", "For you", "Activity", "Tickets done", "Handoffs claimed", "Docs promoted", "Sessions recorded", "Latest", "Team"];
     let at = -1;
     for (const w of order) { const i = t.indexOf(w, at + 1); expect(i, w).toBeGreaterThan(at); at = i; }
   });
 
-  it("repeats nothing of My Work: two lists (Repositories, Roadmap), no For you column", () => {
-    const mywork = { status: "ok" as const, data: { person: "melina", previousActivity: [], todo: [], tickets: [{ id: 7, title: "Roster import", status: "in_progress", sprint: null }], ticketsTotal: 1, degraded: false } as never };
-    const html = page(state({ mywork }));
-    expect([...html.matchAll(/<section class="hm-col[^"]*"[^>]* aria-label="([^"]+)"/g)].map((m) => m[1])).toEqual(["Repositories", "Roadmap"]);
-    expect(text(html)).not.toContain("For you");
-    // A ticket of theirs that is on time and started is My Work's, not Home's.
-    expect(text(html)).not.toContain("Roster import");
-  });
-
-  it("with nothing waiting, the status line is the all-clear, one quiet line, and no list is drawn", () => {
+  it("with nothing waiting, the status line is the all-clear and has nothing to open", () => {
     const html = page(state({ orgMe: { status: "ok", data: { repos: { primary: "acme/app", all: ["acme/app"] } } as never } }));
     expect(text(html)).toContain("All clear · nothing needs you");
-    expect(html).toMatch(/<p class="hm-status">/);
-    expect(html).not.toContain("hm-needs");
-    // Never a popover: the status line is text, not a control.
-    expect(html).not.toMatch(/<button[^>]*class="hm-status"/);
-    expect(html).not.toContain("homeAttn");
-    expect(html).not.toContain('role="dialog"');
+    expect(html).toMatch(/class="hm-status" disabled/);
   });
 
   it("puts a failing deploy first: the status names it and counts what needs the viewer", () => {
     const facts = { repo: "acme/app", attention: [{ kind: "failed", app: "api", env: "production", refs: {} }], ci: [], parts: [], allApps: [], envs: [] };
-    const s = state({ repo: { status: "ok", data: { facts } as unknown as RepoDashboard }, proposals: { status: "ok", data: [proposal("gate"), proposal("deploys", { author: "leo" })] }, draftAdrs: { status: "ok", data: [adr(9, "Offline sync")] } });
+    const s = state({ repo: { status: "ok", data: { facts } as unknown as RepoDashboard }, badges: { proposals: 2, decisions: 1, unplaced: 0 } });
+    s.home.attnOpen = true;
     const html = page(s);
-    expect(text(html)).toContain("Deploy of api in production failed · 4 need you");
-    const rows = needs(html);
-    expect(rows[0]).toMatchObject({ title: "Deploy of api in production failed", btn: "goRepo Open Repo" });
-    // …then Review's items, one row each, each opening Review ON that item.
-    expect(rows.slice(1).map((r) => r.title)).toEqual(["Doc gate", "Offline sync", "Doc deploys"]);
-    expect(rows[1]).toMatchObject({ meta: "Doc change in Technical / Architecture · proposed by @kai · 2h ago", btn: "openReviewItem doc:gate@2 Review" });
-    expect(rows[2]).toMatchObject({ meta: "Decision ADR-009 · drafted by @sanneo · 1d ago", btn: "openReviewItem adr:9 Review" });
-    // A failing row draws its mark; an item draws its kind's icon.
-    const cells = [...html.matchAll(/<span class="hm-need-ic">([\s\S]*?)<\/span>\s*<div class="hm-need-t">/g)].map((m) => m[1]);
-    expect(cells[0]).not.toContain('class="hm-ic"');
-    expect(cells[0]).toContain("var(--red)");
-    expect(cells[1]).toContain('class="hm-ic"');
-  });
-
-  it("a row per kind, each with ONE button to the right place: Review, the handoff, the ticket", () => {
-    const s = state({
-      draftAdrs: { status: "ok", data: [adr(3, "Queue on Durable Objects")] },
-      reviewRequests: { status: "ok", data: {
-        prompts: [{ slug: "pr-summary", title: "PR summary prompt", version: 4, author: "sam", summary: "", created_at: ago(72), excerpt: "x" }],
-        artifacts: [{ slug: "pipeline", title: "Digest pipeline", kind: "svg", area: "api", version: 2, author: "leo", summary: "", at: ago(5) }],
-      } },
-      handoffs: { status: "ok", data: [{ id: 18, sender: "jo", recipient: "melina", status: "pending", body: "# Finish webhook retries\nmore", created_at: ago(5), expires_at: "2099-01-01T00:00:00Z" }] as never },
-      mywork: { status: "ok", data: { person: "melina", previousActivity: [], todo: [], degraded: false, ticketsTotal: 2, tickets: [
-        { id: 12, title: "Session expiry banner", status: "submitted", sprint: null },
-        { id: 13, title: "Already moving", status: "in_progress", sprint: null },
-      ] } as never },
-    });
-    const html = page(s);
-    const rows = needs(html);
-    expect(rows.map((r) => [r.title, r.btn])).toEqual([
-      ["Queue on Durable Objects", "openReviewItem adr:3 Review"],
-      ["PR summary prompt", "openReviewItem prompt:pr-summary@4 Review"],
-      ["Digest pipeline", "openReviewItem art:pipeline@2 Review"],
-      ["Finish webhook retries", "openHandoff 18 Open handoff"],
-      ["Session expiry banner", "openTicket 12 Open ticket"],
-    ]);
-    expect(rows[1].meta).toBe("Prompt, version 4 · staged by @sam · 3d ago");
-    expect(rows[2].meta).toBe("Artifact in API, version 2 · published by @leo · 5h ago");
-    expect(rows[3].meta).toBe("Handoff for you · from @jo · 5h ago");
-    expect(rows[4].meta).toBe("Ticket #12 · Backlog · assigned to you, not started");
-    // One button a row, never a second.
-    for (const m of html.matchAll(/<li class="hm-need">([\s\S]*?)<\/li>/g)) expect(m[1].match(/<button/g)).toHaveLength(1);
-    expect(text(html)).toContain("5 things need you");
-    expect(html).not.toContain("hm-needs-more");
-  });
-
-  it("five rows, then where the rest live; the kinds take turns and a group of pages is one row", () => {
-    const pages = [1, 2, 3].map((i) => proposal(`h${i}`, { import_id: 7, import_file_name: "handbook.zip", import_by: "ana", import_at: ago(3) }));
-    const s = state({
-      proposals: { status: "ok", data: [proposal("solo"), ...pages] },
-      draftAdrs: { status: "ok", data: [adr(1, "ADR one"), adr(2, "ADR two"), adr(3, "ADR three")] },
-      handoffs: { status: "ok", data: [1, 2, 3].map((id) => ({ id, sender: "jo", recipient: "melina", status: "pending", body: `Handoff ${id}`, created_at: ago(id), expires_at: "2099-01-01T00:00:00Z" })) as never },
-      badges: { proposals: 4, decisions: 3, unplaced: 2 },
-    });
-    const html = page(s);
-    const rows = needs(html);
-    expect(rows).toHaveLength(5);
-    // Three from Review (a doc change, a decision, the import as ONE row), then two handoffs.
-    expect(rows.map((r) => r.title)).toEqual(["Doc solo", "ADR one", "Import from handbook.zip", "Handoff 1", "Handoff 2"]);
-    expect(rows[2]).toMatchObject({ meta: "3 pages for Technical · imported by @ana · 3h ago", btn: "goReview Review" });
-    // The rest: two decisions and Unplaced's two in Review, one handoff in Relay — each a link there.
-    const more = [...html.matchAll(/<button type="button" class="hm-needs-a" data-act="([^"]+)"[^>]*>([^<]+)</g)].map((m) => `${m[1]}: ${m[2]}`);
-    expect(more).toEqual(["goReview: 4 more in Review", "goHandoffs: 1 more in Relay"]);
-    // The count is every item: the five rows (the import holds three pages) and the five more.
-    expect(text(html)).toContain("12 things need you");
+    expect(text(html)).toContain("Deploy of api in production failed · 2 need you");
+    const rows = [...html.matchAll(/class="hm-attn-title">([^<]+)</g)].map((m) => m[1]);
+    expect(rows[0]).toBe("Deploy of api in production failed");
+    expect(rows[1]).toBe("3 waiting in Review");
   });
 
   it("the headline and status line wait for every read they are built on, then hold through a refresh", () => {
@@ -175,8 +86,6 @@ describe("Home — the page", () => {
     expect(before).toMatch(/class="hm-h hm-h-pending/);
     expect(before).toContain("hm-status-pending");
     expect(text(before)).not.toContain("need");
-    // The counts already known say nothing waits, so no row shapes are drawn for the list.
-    expect(before).not.toContain("hm-needs");
     s.handoffs = { status: "ok", data: [] };
     const after = page(s);
     expect(after).not.toContain("hm-h-pending");
@@ -188,38 +97,39 @@ describe("Home — the page", () => {
     expect(text(page(s))).toContain("All clear · nothing needs you");
   });
 
-  it("while its reads are out the list is its rows' shapes: as many as the counts already known say wait", () => {
-    const s = state({ proposals: { status: "loading", data: [] }, badges: { proposals: 2, decisions: 0, unplaced: 0, handoffs: 1 } });
-    const html = page(s);
-    expect(html).toMatch(/<section class="hm-needs[^"]*"[^>]* aria-busy="true"/);
-    expect(html.match(/class="hm-need hm-need-sk"/g)).toHaveLength(3);
-    expect(html).not.toMatch(/<li class="hm-need">/);
-    // Nothing known yet (the badges read is out too): three shapes.
-    const cold = state({ proposals: { status: "loading", data: [] }, badges: {} });
-    expect(page(cold).match(/class="hm-need hm-need-sk"/g)).toHaveLength(3);
+  it("counts Unplaced in Review's row", () => {
+    const s = state({ badges: { proposals: 1, decisions: 0, unplaced: 4 } });
+    s.home.attnOpen = true;
+    const t = text(page(s));
+    expect(t).toContain("5 waiting in Review");
+    expect(t).toContain("1 to review · 4 unplaced");
   });
 
-  it("Unplaced is one row for the whole of it, opening Review's other view", () => {
-    const s = state({ proposals: { status: "ok", data: [proposal("gate")] }, badges: { proposals: 1, decisions: 0, unplaced: 4 } });
-    const rows = needs(page(s));
-    expect(rows.map((r) => r.title)).toEqual(["Doc gate", "4 unplaced items"]);
-    expect(rows[1].btn).toBe("goUnplaced Open Unplaced");
-    expect(text(page(s))).toContain("5 things need you");
+  it("counts the prompts and artifacts waiting in Review too, in its one row", () => {
+    const s = state({ badges: { proposals: 1, decisions: 1, unplaced: 0, prompts: 2, artifacts: 3 } });
+    expect(text(page(s))).toContain("1 thing needs you");
+    s.home.attnOpen = true;
+    expect(text(page(s))).toContain("7 waiting in Review");
+  });
+
+  it("what needs you is closed until the status line is pressed", () => {
+    const s = state({ badges: { proposals: 1, decisions: 0, unplaced: 0 } });
+    const html = page(s);
+    expect(html).toMatch(/class="hm-status" data-act="homeAttn" aria-expanded="false"/);
+    expect(html).not.toContain("hm-attn-row");
   });
 
   it("a suspended GitHub App: an admin gets Fix first; a member a calm row with no action and no red", () => {
     const gh = { status: "ok" as const, data: { configured: true, installation: { suspended_at: new Date().toISOString() }, lost: null, mismatch: null } as never };
-    const admin = state({}, "owner"); admin.home.github = gh;
+    const admin = state({}, "owner"); admin.home.github = gh; admin.home.attnOpen = true;
     const a = page(admin);
     expect(text(a)).toContain("GitHub is suspended");
     expect(a).toMatch(/data-act="orgGo" data-arg="integrations">Fix</);
-    const member = state({}, "member"); member.home.github = gh;
+    const member = state({}, "member"); member.home.github = gh; member.home.attnOpen = true;
     const m = page(member);
     expect(text(m)).toContain("Repo updates are paused");
     expect(text(m)).not.toContain("GitHub is suspended");
     expect(m).not.toMatch(/>Fix</);
-    // The calm row is in the list with nothing to press.
-    expect(needs(m)).toEqual([{ title: "Repo updates are paused", meta: "An admin is fixing the GitHub connection. Nothing is lost.", btn: null }]);
   });
 
   it("an unknown figure is \"—\" (Docs promoted before promotions were timed), never 0", () => {

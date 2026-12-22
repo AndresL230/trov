@@ -2165,11 +2165,10 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 /* ── landing (signed-out screen, web/src/landing.ts) ──────────────────────────
    Ported from Canopy Site.dc.html. The page rides the app's three themes; these
    are the tokens the site needs that the app themes don't carry, plus the
-   dc-runtime `style-hover` pseudo-props as real rules. The terminal mocks (--term) are dark in BOTH themes,
-   so their Trov line (--term-accent) is the dark accent's lifted purple in both (it was a hard-coded olive). */
+   dc-runtime `style-hover` pseudo-props as real rules. */
 .cnpy-site { font-size:16px; line-height:normal; text-rendering:optimizeLegibility; }
-[data-cnpy-theme="light"] { --lift-shadow:0 32px 64px -24px rgba(28,26,22,0.18), 0 4px 12px -4px rgba(28,26,22,0.08); --term:#1c1a16; --term-fg:#ede9e2; --term-accent:#8d94d8; }
-[data-cnpy-theme="dark"] { --lift-shadow:0 16px 40px -16px rgba(0,0,0,0.5); --term:#131210; --term-fg:#ede9e2; --term-accent:#8d94d8; }
+[data-cnpy-theme="light"] { --lift-shadow:0 32px 64px -24px rgba(28,26,22,0.18), 0 4px 12px -4px rgba(28,26,22,0.08); }
+[data-cnpy-theme="dark"] { --lift-shadow:0 16px 40px -16px rgba(0,0,0,0.5); }
 /* :where keeps this at element specificity so the button-like links below win. */
 :where(.cnpy-site) a { color:var(--accent); text-decoration:none; }
 :where(.cnpy-site) a:hover { text-decoration:underline; text-underline-offset:3px; }
@@ -2277,7 +2276,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 /* phone: the nav's logo, icons and Sign in / Back to the app fit a 360px screen. */
 
 /* ── pricing (web/src/pricing.ts: the landing's last section, and /pricing) ───
-   Three plan cards, the limits side by side, what every plan has, and questions.
+   Three plans on one ground and one grid, the one on sale told apart by its solid button; what every plan has is a
+   disclosure. On a laptop the whole section is one screen: the rows (`--row`) take the window's spare height.
    Radii are inline in the template, like the rest of the site (the corners layer
    keys on them). The Monthly / Yearly switch is two native radios: `:has(:checked)`
    shows one of each `.is-month` / `.is-year` pair, so it needs no script. */
@@ -2288,14 +2288,12 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
    without becoming a tab stop). */
 .site-skip { position:fixed; top:10px; left:10px; z-index:var(--z-skip); padding:8px 14px; background:var(--accent); color:var(--accent-fg) !important; font-size:14px; font-weight:600; line-height:1.3; text-decoration:none !important; transform:translateY(calc(-100% - 24px)); }
 .site-skip:focus, .site-skip:focus-visible { transform:none; outline:2px solid var(--focus); outline-offset:2px; }
-.site-pricing { max-width:1120px; margin:0 auto; padding:150px 24px 0; }
-.site-pricing a:focus-visible, .site-pricing button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
-.site-price-top { display:flex; align-items:flex-end; flex-wrap:wrap; gap:24px 40px; }
-.site-price-intro { flex:1 1 420px; min-width:0; }
-.site-price-eyebrow { margin-bottom:12px; font-family:var(--label); font-size:13px; font-weight:500; color:var(--accent); }
-.site-price-title { margin:0; font-size:clamp(28px, 3.4 * var(--vw), 38px); font-weight:600; letter-spacing:-0.025em; text-wrap:balance; }
-.site-price-title.is-page { font-size:clamp(32px, 4 * var(--vw), 44px); line-height:1.1; }
-.site-price-lede { margin:14px 0 0; max-width:560px; font-size:16px; line-height:1.6; color:var(--fg-70); text-wrap:pretty; }
+.site-pricing { --row:clamp(25px - var(--note, 0px), 25px - var(--note, 0px) + (100 * var(--vh) - 740px) * .088, 46px); --step:clamp(10px, 2 * var(--vh), 24px); --pad:48px; box-sizing:border-box; padding:calc(var(--step) * 1.9) var(--pad) 0; }
+.site-pricing a:focus-visible, .site-pricing button:focus-visible, .site-every > summary:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.site-price-top { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px 48px; }
+.site-price-intro { flex:1 1 560px; min-width:0; }
+.site-price-title { margin:0; font-size:clamp(28px, 4.3 * var(--vh), 33px); font-weight:600; line-height:1.2; letter-spacing:-0.025em; text-wrap:balance; }
+.site-price-lede { margin:6px 0 0; max-width:560px; font-size:14px; line-height:1.5; color:var(--fg-70); text-wrap:pretty; }
 .site-btn-accent { background:var(--accent); color:var(--accent-fg); }
 .site-btn-accent:hover { filter:brightness(1.06); color:var(--accent-fg); }
 .site-interval { display:inline-flex; flex:none; gap:2px; padding:3px; border:1px solid var(--border); }
@@ -2307,11 +2305,10 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-pricing:not(:has(input[name="site-interval"][value="year"]:checked)) .is-year { display:none; }
 .site-pricing:has(input[name="site-interval"][value="year"]:checked) .is-month { display:none; }
 /* Team size (pricing.ts `TEAM_SIZES`): the same radios, and each plan's line for the size picked. A rule a size. */
-.site-band-plans .site-price-intro { flex:1 1 100%; }
-.site-teamsize { flex:none; display:flex; flex-direction:column; gap:8px; }
+.site-teamsize { flex:none; display:flex; align-items:center; gap:12px; }
 .site-teamsize-l { font-family:var(--code); font-size:12px; color:var(--fg-55); }
 .site-teamsize .site-interval label { min-width:20px; text-align:center; font-variant-numeric:tabular-nums; }
-.site-plan-fit { margin:12px 0 0; min-height:22px; font-size:14px; line-height:22px; color:var(--fg); font-variant-numeric:tabular-nums; }
+.site-plan-fit { margin:2px 0 0; min-height:22px; font-size:14px; line-height:22px; color:var(--fg-70); font-variant-numeric:tabular-nums; }
 .site-fit.is-over { color:var(--fg-55); }
 .site-pricing:not(:has(input[name="site-seats"][value="1"]:checked)) .site-fit.is-n1 { display:none; }
 .site-pricing:not(:has(input[name="site-seats"][value="3"]:checked)) .site-fit.is-n3 { display:none; }
@@ -2319,63 +2316,54 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-pricing:not(:has(input[name="site-seats"][value="10"]:checked)) .site-fit.is-n10 { display:none; }
 .site-pricing:not(:has(input[name="site-seats"][value="25"]:checked)) .site-fit.is-n25 { display:none; }
 .site-pricing:not(:has(input[name="site-seats"][value="50"]:checked)) .site-fit.is-n50 { display:none; }
-.site-plans { margin:48px -48px 0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); border:solid var(--border); border-width:1px 0; }
-/* The plans are columns of the frame (`.site-band-plans`), ruled apart; the one on sale is marked in the accent. */
-.site-plan { --px:48px; position:relative; display:flex; flex-direction:column; min-width:0; padding:32px var(--px) 0; }
+/* The plans are columns of the frame (`.site-band-plans`), ruled apart, all on the band's one ground. */
+.site-plans { margin:calc(var(--step) * 1.6) calc(-1 * var(--pad)) 0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); border:solid var(--border); border-width:1px 0; }
+.site-plan { --px:48px; display:flex; flex-direction:column; min-width:0; padding:calc(var(--step) * 1.5) var(--px) 0; }
 .site-plan + .site-plan { border-left:1px solid var(--border); }
-.site-plan.is-accent { background:var(--accent-soft); box-shadow:inset 0 2px 0 var(--accent); }
-.site-plan.is-accent .site-plan-badge { background:var(--bg); color:var(--accent); }
-.site-plan-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; min-height:24px; }
-.site-plan-name { margin:0; font-family:var(--label); font-size:13px; font-weight:500; color:var(--accent); }
-/* One soft label in sentence case (the tag audit): a fill, no border, no capitals. */
-.site-plan-badge { margin-left:auto; padding:3px 8px; font-size:12px; font-weight:500; color:var(--fg-70); background:var(--hover); white-space:nowrap; }
-.site-plan-for { margin:12px 0 0; font-size:20px; line-height:1.3; font-weight:600; letter-spacing:-0.015em; text-wrap:balance; }
-.site-plan-pricebox { margin-top:22px; display:flex; align-items:flex-end; }
+.site-plan-head { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 10px; }
+.site-plan-name { margin:0; font-size:20px; line-height:24px; font-weight:600; letter-spacing:-0.01em; }
+.site-plan-badge { font-size:12px; color:var(--fg-55); }
+.site-plan-for { margin:2px 0 0; font-size:14px; line-height:20px; color:var(--fg-70); }
+.site-plan-pricebox { margin-top:var(--step); display:flex; align-items:flex-end; }
 .site-plan-price { margin:0; display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; }
-.site-plan-amt { font-size:32px; line-height:1; font-weight:600; letter-spacing:-0.025em; font-variant-numeric:tabular-nums; }
+.site-plan-amt, .site-plan-tba { font-size:32px; line-height:40px; font-weight:600; letter-spacing:-0.025em; font-variant-numeric:tabular-nums; }
+.site-plan-tba.is-soon { font-size:20px; }
 .site-plan-per { font-size:14px; color:var(--fg-55); }
-.site-plan-tba { font-size:14px; color:var(--fg-55); }
-/* The button, and under it (a purchase only) its terms: one subgrid row, so the cards stay aligned. Top-aligned,
-   so a card without terms keeps its button at its own height. */
-.site-plan-ctabox { margin-top:18px; display:flex; flex-wrap:wrap; align-items:flex-start; align-content:flex-start; }
-/* What a buyer is told beside "Choose Pro" (pricing.ts `planTerms`): the seat math, tax, renewal, the Terms
-   and the refund policy. Quiet, but never a hover or a click away. */
-.site-plan-terms { flex:1 0 100%; margin-top:10px; font-size:12px; line-height:1.5; color:var(--fg-55); }
-.site-plan-terms p { margin:0; }
-.site-plan-terms p + p { margin-top:4px; }
-.site-plan-terms a { color:var(--fg-70); text-decoration:underline; text-underline-offset:2px; text-decoration-color:var(--border-strong); }
-.site-plan-cta { flex:1; }
-/* every limit, a row each, on rows the three plans share; the bar under it is how much room the plan gives
-   (`--w`, 0 to 100: pricing.ts `roomOf`) */
-.site-plan-limits { list-style:none; margin:28px calc(-1 * var(--px)) 0; padding:0; border-top:1px solid var(--border); font-size:14px; line-height:1.45; color:var(--fg-70); }
-.site-plan-limits b { color:var(--fg); font-weight:600; }
-.site-plan-limits li { position:relative; padding:12px var(--px) 18px; border-bottom:1px solid var(--border); }
+.site-plan-ctabox { margin-top:var(--step); padding-bottom:calc(var(--step) * 1.5); display:flex; align-items:flex-start; }
+.site-plan-cta { flex:1; box-sizing:border-box; min-height:40px; }
+/* every limit, a row each: what is counted, and how much of it, on rows the three plans share */
+.site-plan-limits { list-style:none; margin:0 calc(-1 * var(--px)); padding:0; border-top:1px solid var(--border); font-size:14px; line-height:1.3; color:var(--fg-70); }
+.site-plan-limits li { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:var(--row); padding:0 var(--px); border-bottom:1px solid var(--border); }
 .site-plan-limits li:last-child { border-bottom:0; }
-.site-plan-limits li::before, .site-plan-limits li::after { content:""; position:absolute; left:var(--px); bottom:8px; height:2px; }
-.site-plan-limits li::before { right:var(--px); background:var(--border); }
-.site-plan-limits li::after { width:calc((100% - 2 * var(--px)) * var(--w) / 100); background:var(--fg-40); }
-.site-plan.is-accent .site-plan-limits li::after { background:var(--accent); }
+.site-plan-limits b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
 @supports (grid-template-rows:subgrid) { @media (min-width:961px) {
   /* one row track per card part AND per limit, shared by the three plans (`--rows`, `--lim`: pricing.ts): prices,
      buttons and each limit line up across them */
   .site-plan { display:grid; grid-template-rows:subgrid; grid-row:span var(--rows); row-gap:0; }
   .site-plan-limits { display:grid; grid-template-rows:subgrid; grid-row:span var(--lim); }
 } }
+/* Under the plans: what a buyer is told before paying (pricing.ts `planTerms`: tax, renewal, the Terms and the refund
+   policy; quiet, but never a hover or a click away), and on the same line what every plan includes, which opens under
+   both. The self-hosting line (/pricing) is last. */
+.site-plans-foot { position:relative; padding:12px 0 14px; font-size:13px; line-height:20px; color:var(--fg-70); }
+.site-plans-foot p { margin:0; text-wrap:pretty; }
+.site-plans-foot a, .site-every > summary { color:var(--fg); text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--border-strong); }
+.site-plans-foot a:hover, .site-every > summary:hover { text-decoration-color:currentColor; }
+.site-every > summary { width:max-content; list-style:none; cursor:pointer; }
+.site-every > summary::-webkit-details-marker { display:none; }
+.site-plan-terms:has(+ .site-every) { padding-right:230px; }
+.site-plan-terms + .site-every > summary { position:absolute; top:12px; right:0; }
+.site-every-in { margin:14px calc(-1 * var(--pad)) 0; padding:20px var(--pad) 14px; border-top:1px solid var(--border); }
+.site-pricing:has(.site-plan-note) { --note:2.4px; } /* its line comes out of the ten rows */
+.site-plans-foot .site-plan-note { margin-top:4px; color:var(--fg-55); }
 .site-price-note { margin-top:16px; display:flex; align-items:center; flex-wrap:wrap; gap:14px 28px; padding:18px 20px 18px 28px; border:1px solid var(--border); background:color-mix(in srgb, var(--accent) 5%, transparent); }
 .site-price-note p { flex:1 1 320px; margin:0; font-size:14px; line-height:1.55; color:var(--fg-70); text-wrap:pretty; }
 .site-price-note b { color:var(--fg); font-weight:600; }
 .site-price-block { margin-top:88px; }
-.site-band-plans .site-every { margin:32px -48px 0; border-top:1px solid var(--border); }
-.site-band-plans .site-every .site-price-h { margin:0; padding:20px 48px; border-bottom:1px solid var(--border); font-family:var(--code); font-size:12px; font-weight:400; letter-spacing:0; color:var(--fg-55); }
-.site-band-plans .site-price-all { max-width:none; margin:0; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0; overflow:hidden; }
-.site-band-plans .site-price-all li { margin:-1px 0 0 -1px; padding:24px 24px 28px 48px; border:solid var(--border); border-width:1px 0 0 1px; }
-.site-band-plans .site-price-all li:nth-child(4n + 2), .site-band-plans .site-price-all li:nth-child(4n + 3), .site-band-plans .site-price-all li:nth-child(4n) { padding-left:24px; }
-@media (max-width:1099px) { .site-band-plans .site-price-all { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-@media (max-width:900px) { .site-band-plans .site-every { margin-left:-24px; margin-right:-24px; } .site-band-plans .site-every .site-price-h, .site-band-plans .site-price-all li { padding-left:24px !important; } }
 .site-price-h { margin:0; font-size:24px; font-weight:600; letter-spacing:-0.015em; }
-.site-plans-foot { margin:14px 0 0; font-size:13px; line-height:1.55; color:var(--fg-55); }
-.site-price-all { list-style:none; margin:14px 0 0; padding:0; max-width:900px; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:0 40px; }
-.site-price-all li { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px; line-height:1.55; color:var(--fg-70); }
+.site-price-all { list-style:none; margin:0 0 16px; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px 32px; }
+.site-price-all li { display:flex; align-items:flex-start; gap:12px; font-size:14px; line-height:1.5; }
+.site-price-all svg { color:var(--fg-55); }
 /* Questions: the heading on the left, the accordion on the right (`.site-faq-wrap`), together the full
    width of the page's other blocks. Each question is a native <details>; site-faq.ts animates the
    answer's box (`.site-faq-a`) open and shut — CSS alone cannot animate a <details> in most browsers —
@@ -2400,9 +2388,20 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-faq p { margin:0; padding:0 48px 20px 0; max-width:76ch; font-size:14px; line-height:1.65; color:var(--fg-70); text-wrap:pretty; }
 @media (prefers-reduced-motion: reduce) { .site-faq-chev, .site-faq h3, .site-faq h4 { transition:none; } }
 @media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } .site-plan + .site-plan { border-left:0; border-top:1px solid var(--border); } }
-@media (max-width:900px) { .site-plans { margin-left:-24px; margin-right:-24px; } .site-plan { --px:24px; } }
+@media (max-width:960px) { .site-plan-fit:empty { display:none; } }
+@media (max-width:900px) { .site-pricing { --pad:24px; --row:34px; --step:16px; padding-top:48px; } .site-plan { --px:24px; } .site-price-title { font-size:clamp(26px, 3.4 * var(--vw), 30px); } .site-plan-terms:has(+ .site-every) { padding-right:0; } .site-plan-terms + .site-every > summary { position:static; margin-top:10px; } .site-plans-foot { padding-bottom:28px; } .site-plans-foot .site-plan-note { margin-top:10px; } }
+/* one screen on a laptop: the band is as tall as what is left under the bar, and the plans keep to their own height */
+@media (min-width:901px) and (max-width:1199px) { .site-pricing { --row:24px; --step:12px; padding-top:20px; } .site-price-title { font-size:clamp(24px, 3.5 * var(--vh), 27px); } .site-plan { --px:28px; } }
+@media (max-width:1199px) { .site-price-all { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (min-width:901px) { .site-band-plans > .site-band-in { min-height:min(var(--scr, calc(100 * var(--vh) - 61px)), 960px); box-sizing:border-box; } }
+/* the label strip shows and hides with the other sections' (short windows drop it); where it shows, the rows give it their height */
+.site-band-plans .site-band-k { padding-top:14px; padding-bottom:14px; }
+@media (min-width:1200px) and (min-height:861px) { .site-pricing { --row:clamp(25px - var(--note, 0px), 20.4px - var(--note, 0px) + (100 * var(--vh) - 740px) * .088, 46px); } .site-band-plans > .site-band-in { min-height:min(var(--scr, calc(100 * var(--vh) - 61px)), 1010px); } }
+/* the strip sits above the section the nav jumps to, so the jump stops short of it */
+.cnpy-site #site-pricing { scroll-margin-top:104px; }
+@media (min-width:901px) and (max-height:860px) { .site-band-plans .site-band-k { display:none; } .cnpy-site #site-pricing { scroll-margin-top:61px; } }
 /* tablet: one plan a row, its limits in two columns */
-@media (min-width:600px) and (max-width:960px) { .site-plan-limits { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); } .site-plan-limits li:nth-last-child(2) { border-bottom:0; } }
+@media (min-width:600px) and (max-width:960px) { .site-plan-limits { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); } .site-plan-limits li:nth-child(odd) { border-right:1px solid var(--border); } .site-plan-limits li:nth-last-child(2) { border-bottom:0; } }
 
 /* ── landing motion ───────────────────────────────────────────────────────────
    The choreography for landing.ts. An element with `data-rv` renders hidden;
@@ -2419,12 +2418,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
    there by the time it is read. landing-motion.ts plays each once, a little before it enters, and settles
    it with no motion at all while a nav jump is carrying the page past it. */
 .site-rv { opacity:0; --from:0 10px; translate:var(--from); }
-.site-rv.rv-l { --from:-12px 0; }
-.site-rv.rv-r { --from:12px 0; }
-.site-rv.rv-lift { --from:0 14px; scale:.99; }
 .site-rv.rv-static { opacity:1; translate:none; }
 .site-st { opacity:0; --from:0 6px; translate:var(--from); }
-.site-st.st-l { --from:-6px 0; }
 .site-st.st-word { display:inline-block; --from:0 .3em; }
 .site-st.st-pop { --from:0 3px; scale:.96; }
 .site-rv.is-play, .site-rv.is-done, .is-play .site-st, .is-done .site-st { opacity:1; translate:none; scale:none; }
@@ -2436,51 +2431,9 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
   transition: opacity var(--fx-slow) var(--fx-ease) var(--d, 0ms), translate var(--fx-slow) var(--fx-ease) var(--d, 0ms), scale var(--fx-slow) var(--fx-ease) var(--d, 0ms),
               transform var(--fx-slow) var(--fx-ease);
 }
-/* a nav jump lands with the heading a line under the sticky nav (a band carries 96px of top padding) */
-.cnpy-site section[id^="site-"] { scroll-margin-top:60px; }
+/* a nav jump lands with the heading a line under the sticky nav  */
+.cnpy-site section[id^="site-"] { scroll-margin-top:61px; }
 
-/* hover: cards and mockups rise a little (transform, so it composes with the reveal's translate) */
-.site-card, .site-lift { transition:transform var(--fx-slow) var(--fx-ease), box-shadow var(--fx-slow) var(--fx-ease); }
-.site-card:hover { transform:translateY(-3px); box-shadow:var(--lift-shadow); }
-.site-lift:hover { transform:translateY(-4px); }
-
-/* text that types itself in: one clip step per character (even steps — exact only in the monospace terminal lines) */
-.site-type { display:inline-block; clip-path:inset(0 100% 0 0); }
-.is-play .site-type, .is-done .site-type { clip-path:inset(0); }
-.is-play .site-type { transition:clip-path var(--t, .8s) steps(var(--n, 20), end) var(--d, 0ms); }
-.site-caret { display:inline-block; opacity:0; }
-.is-play .site-caret, .is-done .site-caret { opacity:1; }
-.is-play .site-caret { transition:opacity .15s linear var(--d, 0ms); }
-.site-caret::after { content:""; display:inline-block; width:.5em; height:1.05em; margin-left:3px; vertical-align:-.2em; background:currentColor; animation:site-blink 1.1s steps(1) infinite; }
-@keyframes site-blink { 50% { opacity:0; } }
-
-/* checks draw on; progress bars fill from the left */
-.site-check path { stroke-dasharray:24; stroke-dashoffset:24; }
-.is-play .site-check path, .is-done .site-check path { stroke-dashoffset:0; }
-.is-play .site-check path { transition:stroke-dashoffset var(--fx-slow) var(--fx-ease) var(--d, 0ms); }
-.site-bar { transform-origin:left center; scale:0 1; }
-.is-play .site-bar, .is-done .site-bar { scale:none; }
-.is-play .site-bar { transition:scale .5s var(--fx-ease) var(--d, 0ms); }
-
-/* a state that changes as its section plays (a handoff claimed, an artifact ratified): the old word leaves
-   upward as the new one arrives; and a button that draws the eye with two pulses (the authority card's Promote) */
-.site-swap { display:inline-grid; }
-.site-swap > * { grid-area:1 / 1; text-align:center; }
-.site-swap > :last-child { opacity:0; translate:0 6px; }
-.is-play .site-swap > :first-child, .is-done .site-swap > :first-child { opacity:0; translate:0 -6px; }
-.is-play .site-swap > :last-child, .is-done .site-swap > :last-child { opacity:1; translate:none; }
-.is-play .site-swap > * { transition:opacity var(--fx-base) var(--fx-ease) var(--d, 0ms), translate var(--fx-base) var(--fx-ease) var(--d, 0ms); }
-.is-play .site-ring { animation:site-ring 1.1s var(--ease-out) var(--ring, 0ms) var(--rings, 2); }
-@keyframes site-ring { from { box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } to { box-shadow:0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); } }
-/* the hero's loop adds three small steps to the helpers above: a swap whose two sides start at the left edge,
-   a button that is pressed once (`--press`, ms after the reveal), and a control that steps back once its
-   moment has passed (the proposal's Reject, after Promote) */
-.site-swap.is-start > * { text-align:left; }
-.site-press { display:inline-flex; }
-.is-play .site-press { animation:site-press var(--fx-slow) var(--fx-ease) var(--press, 0ms) 1; }
-@keyframes site-press { 45% { scale:.94; } }
-.is-play .site-dim, .is-done .site-dim { opacity:.45; }
-.is-play .site-dim { transition:opacity var(--fx-base) var(--fx-ease) var(--d, 0ms); }
 
 /* ── the banner ───────────────────────────────────────────────────────────────
    The brand's purple slab (`.site-banner`, defined with `.cnpy-orgs-banner`): the first run, the legal pages
@@ -2502,7 +2455,6 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-btn-onb-line { border:1px solid rgba(255,255,255,.4); color:#fff; }
 .site-btn-onb-line:hover { color:#fff; background:rgba(255,255,255,.12); }
 
-/* hero: plain ground, centred words and two buttons; short, so the product starts on the first screen. */
 /* the docs, legal and 404 pages' opening block: their banner, inset (the landing's hero is a band) */
 .site-hero:not(.site-band) { max-width:1240px; margin:0 auto; padding:14px 24px 0; }
 .site-hero-in { padding:clamp(56px, 5.6 * var(--vw), 80px) 24px 40px; display:flex; flex-direction:column; align-items:center; text-align:center; }
@@ -2511,95 +2463,82 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-hero-cta { margin-top:32px; display:flex; gap:12px; flex-wrap:wrap; }
 .site-hero-in > .site-hero-cta { justify-content:center; }
 
-/* ── the line drawings (landing-art.ts) ──────────────────────────────────────
-   Hairlines and small squares, in the frame's own tokens. `.site-draw` (a path) and `.site-fan` (rows gathered into
-   one line) draw once with their reveal; both rest whole, which is what reduced motion and no script show. */
-.site-draw { stroke-dasharray:1; stroke-dashoffset:1; }
-.is-play .site-draw, .is-done .site-draw { stroke-dashoffset:0; }
-.is-play .site-draw { transition:stroke-dashoffset .7s var(--fx-ease) var(--d, 0ms); }
-.site-fan { display:block; width:100%; clip-path:inset(0 100% 0 0); overflow:visible; }
-.is-play .site-fan, .is-done .site-fan { clip-path:none; }
-.is-play .site-fan { clip-path:inset(0); transition:clip-path .4s var(--fx-ease) var(--d, 0ms); }
-.site-fan path { fill:none; stroke:var(--border-strong); stroke-width:1; shape-rendering:crispEdges; }
-.site-rows { list-style:none; margin:0; padding:0; font-family:var(--code); font-size:13px; color:var(--fg-70); }
-.site-rows > li { display:flex; align-items:center; gap:12px; height:40px; white-space:nowrap; }
-.site-rows > li::before, .site-rows > li::after { content:""; height:1px; background:var(--border-strong); }
-.site-rows.is-l > li::before, .site-rows.is-r > li::after { flex:0 1 36px; }
-.site-rows.is-l > li::after, .site-rows.is-r > li::before { flex:1 0 12px; }
+/* ── the landing's hero ───────────────────────────────────────────────────────
+   The words, then the app's whole Home at the width of the page's column: it starts on the first screen and runs past
+   it. Behind it, lines that narrow into it (landing-lines.ts: a canvas, in this element's own colour). */
+#site-top { position:relative; overflow:hidden; padding:0; }
+#site-top > .site-band-in { border-color:transparent; }
+#site-top .site-hero-in { position:relative; padding:clamp(32px, 5 * var(--vh), 44px) 48px; }
+#site-top .site-hero-h { max-width:820px; font-size:clamp(42px, 6 * var(--vh), 56px); }
+#site-top .site-hero-lede { margin-top:16px; }
+#site-top .site-hero-cta { margin-top:clamp(20px, 3 * var(--vh), 32px); }
+#site-top .site-btn-outline { background:var(--bg); }
+.site-hero-lines { position:absolute; inset:0; overflow:hidden; pointer-events:none; color:var(--accent); }
+.site-hero-lines > canvas { display:block; }
+.site-hero-app { position:relative; padding-bottom:104px; }
+.site-hero-app .site-shot img { width:100%; max-width:min(1200px, calc(100 * var(--vw) - 360px)); box-shadow:var(--lift-shadow); }
+@media (max-width:1247px) { .site-hero-app { padding-bottom:210px; } .site-hero-app .site-shot img { max-width:min(920px, calc(100 * var(--vw) - 48px)); } }
+@media (max-width:999px) { .site-hero-app .site-shot img { max-width:min(700px, calc(100 * var(--vw) - 48px)); } }
 
-/* the hero's: ten lines from the frame's edges into the mark */
-.site-hub { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.2fr); align-items:center; padding-bottom:56px; }
-.site-hub-mark { display:grid; place-items:center; width:88px; height:88px; border:1px solid var(--border-strong); color:var(--accent); }
-.site-hub-mark svg { display:block; }
+/* a picture of the app (landing-shots.ts): one per theme, and the page's theme picks */
+.site-shot { min-width:0; }
+.site-shot picture { display:block; }
+[data-cnpy-theme="light"] .site-shot .is-dark, [data-cnpy-theme="dark"] .site-shot .is-light { display:none; }
+.site-shot img { display:block; max-width:100%; height:auto; margin:0 auto; border:1px solid var(--border-strong); border-radius:24px; box-shadow:var(--lift-shadow); }
 
-/* How it works: the record, a session's branch, and the person it has to pass */
-.site-gate-in { border-top:1px solid var(--border); }
-.site-gate { display:block; width:100%; height:auto; font-size:14px; }
-.site-gate text { fill:var(--fg-70); }
-.site-gate .is-strong { fill:var(--fg); font-weight:600; }
-.site-gate .is-sub { fill:var(--fg-55); font-size:13px; }
-.site-gate .is-code { fill:var(--fg); font-family:var(--code); font-size:13px; }
-.site-gate .is-lane { fill:var(--fg-55); font-family:var(--code); font-size:13px; }
-.site-gate .is-on { fill:var(--accent-fg); font-weight:600; }
-.site-gate path { fill:none; stroke:var(--fg-40); stroke-width:1.5; }
-.site-gate path.is-agent { stroke:var(--accent); }
-.site-gate path.is-new { stroke:var(--accent); stroke-width:2.5; }
-.site-gate path.is-off { stroke:var(--fg-40); stroke-dasharray:4 5; }
-.site-gate rect.is-main { fill:var(--fg); }
-.site-gate rect.is-agent, .site-gate rect.is-hollow { fill:var(--bg); stroke:var(--accent); stroke-width:1.5; }
-.site-gate rect.is-hollow { stroke:var(--fg-40); }
-.site-gate rect.is-live, .site-gate rect.is-go { fill:var(--accent); }
-.site-gate rect.is-card { fill:var(--bg-raised); stroke:var(--border-strong); }
-.site-gate rect.is-btn { fill:none; stroke:var(--border-strong); }
-.site-gate-steps { list-style:none; margin:0; padding:40px 48px; }
-.site-gate-steps > li { position:relative; padding:0 0 28px 32px; font-size:14px; line-height:1.5; }
-.site-gate-steps > li:last-child { padding-bottom:0; }
-.site-gate-steps > li::before { content:""; position:absolute; left:0; top:5px; box-sizing:border-box; width:11px; height:11px; border:1.5px solid var(--accent); background:var(--bg); }
-.site-gate-steps > li:not(:last-child)::after { content:""; position:absolute; left:5px; top:16px; bottom:-5px; width:1px; background:var(--accent); }
-.site-gate-steps > li.is-gate::before, .site-gate-steps > li.is-live::before { background:var(--accent); }
-.site-gate-steps b { display:block; font-size:16px; font-weight:500; color:var(--fg); }
-.site-gate-steps span { color:var(--fg-70); }
-@media (min-width:1100px) { .site-gate-steps { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); } }
-@media (max-width:1099px) { .site-gate { display:none; } }
+/* How it works: what the agent proposes, and the decision */
+.site-steps { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); border-top:1px solid var(--border); }
+.site-step { min-width:0; display:flex; flex-direction:column; }
+.site-step + .site-step { border-left:1px solid var(--border); }
+.site-step-t { padding:calc(var(--gap) * .7) 48px 0; }
+.site-step-t h3 { margin:0; font-size:20px; line-height:1.3; font-weight:500; letter-spacing:-0.015em; }
+.site-step-t p { margin:8px 0 0; max-width:48ch; font-size:14px; line-height:1.6; color:var(--fg-70); text-wrap:pretty; }
+.site-step-shot { flex:1; display:grid; align-items:center; padding:18px 48px calc(var(--gap) * .55); }
 
 /* For agents: a square for every tool the server registers */
-.site-tools { list-style:none; margin:0; padding:0; }
+.site-tools { list-style:none; margin:0; padding:0; display:grid; grid-auto-rows:minmax(44px, 1fr); }
 .site-tools > li { display:grid; grid-template-columns:172px minmax(0, 1fr) auto; align-items:center; gap:16px; min-height:44px; padding:0 32px; border-bottom:1px solid var(--border); font-size:14px; color:var(--fg-70); }
 .site-tools > li:last-child { border-bottom:0; }
 .site-tools-sq { display:flex; flex-wrap:wrap; gap:4px; }
 .site-tools-sq > i { box-sizing:border-box; width:16px; height:16px; background:var(--accent); }
+@media (min-width:1200px) { .site-tools-sq > i { width:20px; height:20px; } }
 .site-tools > li.is-admin i { background:none; border:1.5px solid var(--accent); }
 .site-tools-n { font-family:var(--code); font-size:13px; font-variant-numeric:tabular-nums; color:var(--fg-55); }
 
-/* Run it yourself: one Cloudflare account and what is in it */
-.site-own { display:grid; grid-template-columns:auto minmax(24px, 48px) minmax(0, 1fr); align-items:center; }
-.site-own > .site-rows > li::before { display:none; }
-.site-own-box { position:relative; display:grid; grid-template-columns:auto minmax(24px, 1fr) auto; align-items:center; padding:48px 24px 32px 0; border:1px dashed var(--border-strong); }
-.site-own-l { position:absolute; top:16px; left:20px; font-family:var(--code); font-size:12px; color:var(--fg-55); }
-.site-own-w { display:flex; flex-direction:column; align-items:center; gap:8px; margin-left:24px; padding:16px 20px; border:1px solid var(--accent); color:var(--accent); font-size:14px; font-weight:600; }
-.site-own-w > span { color:var(--fg); }
-.site-own-box .site-rows > li::after { display:none; }
-.site-own-box .site-rows > li > span { flex:1; padding:6px 10px; border:1px solid var(--border-strong); color:var(--fg); }
-.site-own-box .site-rows > li { gap:0; }
+/* Two ways to get Trov: the same rows for both, so they read across (subgrid) */
+.site-nb { white-space:nowrap; }
+.site-ways { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:auto repeat(7, auto) auto; }
+.site-way { display:grid; grid-row:1 / -1; grid-template-rows:subgrid; min-width:0; }
+.site-way + .site-way { border-left:1px solid var(--border); }
+.site-way-h { display:flex; justify-content:space-between; align-items:flex-start; gap:32px; padding:var(--gap) 48px calc(var(--gap) * .7); }
+.site-way-h > svg { width:clamp(64px, 11 * var(--vh), 92px); height:auto; }
+.site-way-h h2 { line-height:1.15; }
+.site-way-h p { margin:12px 0 0; max-width:46ch; font-size:16px; line-height:1.55; color:var(--fg-70); text-wrap:pretty; }
+.site-way-r { display:grid; grid-template-columns:150px minmax(0, 1fr); gap:20px; align-items:center; padding:8px 48px; border-top:1px solid var(--border); font-size:14px; line-height:20px; }
+.site-way-r > span:first-child { font-size:13px; color:var(--fg-55); }
+.site-way-r code { font-family:var(--code); font-size:13px; }
+.site-way-f { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:20px 48px 24px; border-top:1px solid var(--border); }
 
 /* ── the page's frame ─────────────────────────────────────────────────────────
    Every section is a band (landing.ts `band`): a full-width ground around ONE hairline column, ruled off from the
    section above, with a small square where the rules cross. What a section holds is ruled into the column too
-   (cells, halves, the picker), never a floating card. A dark band wears the dark theme's tokens. */
+   (cells, halves, the picker), never a floating card. Two light tones take turns: the page's own, and the app's sidebar
+   gray (`is-alt`). On a laptop a section fills one screen: `--scr` is what is left under the bar, its middle takes up
+   the slack, and `--gap` is the vertical rhythm, which tightens on a short window. */
+.cnpy-site { --scr:calc(100 * var(--vh) - 61px); --gap:clamp(24px, 5.4 * var(--vh), 72px); }
 .site-band { padding:0 24px; background:var(--bg); color:var(--fg); }
 .site-band-in { position:relative; max-width:1200px; margin:0 auto; border:solid var(--border); border-width:0 1px; }
 .site-band:not(.site-hero) > .site-band-in { border-top-width:1px; }
 .site-band:not(.site-hero) > .site-band-in::before, .site-band:not(.site-hero) > .site-band-in::after { content:""; position:absolute; z-index:1; top:-4px; width:7px; height:7px; background:var(--border-strong); }
 .site-band > .site-band-in::before { left:-4px; }
 .site-band > .site-band-in::after { right:-4px; }
-.site-band.is-dark { background:var(--bg-sunken); }
-.site-band-k { padding:20px 48px; border-bottom:1px solid var(--border); font-family:var(--code); font-size:12px; color:var(--fg-55); }
+.site-band.is-alt { background:var(--bg-sunken); }
+.site-band-k { padding:14px 48px; border-bottom:1px solid var(--border); font-family:var(--code); font-size:12px; color:var(--fg-55); }
 .site-band-h { padding:72px 48px 48px; }
-.site-band-plans .site-pricing { max-width:none; padding:72px 48px 0; }
 .site-band-faq > .site-band-in { padding:72px 48px 88px; }
 
-/* the footer: dark in both themes, in the frame's column; it closes the page right under a dark band, and stands
-   clear of the text on a page that has none */
+/* the footer: the second tone, in the frame's column; it closes the page right under the last band, and stands clear of
+   the text on a page that has none */
 .site-foot { margin-top:120px; padding:0 24px; background:var(--bg-sunken); color:var(--fg); }
 .site-foot-in { box-sizing:border-box; max-width:1200px; margin:0 auto; padding:40px 48px 56px; display:flex; flex-wrap:wrap; align-items:flex-start; gap:24px; }
 .cnpy-site:has(.site-band) .site-foot { margin-top:0; }
@@ -2607,12 +2546,11 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 
 /* a ruled row of cells: each draws its own left and top rule, tucked under its neighbour's */
 .site-cells { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); overflow:hidden; }
-.site-cells.is-two { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .site-cells.is-four { grid-template-columns:repeat(4, minmax(0, 1fr)); border-top:1px solid var(--border); }
-.site-cells.is-four .site-cell { padding:28px 32px 32px; }
+.site-cells.is-four .site-cell { padding:16px 32px 18px; }
 .site-cells.is-four h3 { font-size:14px; line-height:1.5; font-weight:400; letter-spacing:0; color:var(--fg-70); text-wrap:pretty; }
-.site-cells.is-six { grid-template-columns:repeat(6, minmax(0, 1fr)); }
-.site-cells.is-six .site-cell { padding:24px 20px 28px; }
+.site-cells.is-six { grid-template-columns:repeat(6, minmax(0, 1fr)); border-top:1px solid var(--border); }
+.site-cells.is-six .site-cell { padding:16px 20px 18px; }
 .site-cells.is-six h3 { font-size:14px; }
 .site-cells.is-six p { margin-top:4px; font-size:13px; line-height:1.5; color:var(--fg-55); }
 @media (max-width:1099px) { .site-cells.is-four { grid-template-columns:repeat(2, minmax(0, 1fr)); } .site-cells.is-six { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
@@ -2621,14 +2559,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-cell p { margin:8px 0 0; font-size:14px; line-height:1.6; color:var(--fg-70); text-wrap:pretty; }
 .site-band-h + .site-cells { border-top:1px solid var(--border); }
 
-/* two halves: the claim, and its drawing */
-.site-split { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
-.site-split-claim { padding:72px 48px; }
-.site-split-cta { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
-.site-split-art { min-width:0; display:grid; align-items:center; padding:40px; border-left:1px solid var(--border); }
-
 /* ── the module picker (landing.ts `tour`) ────────────────────────────────────
-   Three ruled columns: the modules (tabs.ts, drawn as a column), the picked one's copy, its teaser. ALL ten panels
+   Three ruled columns: the modules (tabs.ts, drawn as a column), the picked one's copy, a piece of its screen. ALL the panels
    are in the page; the picked one shows and the rest carry `hidden`. The row keeps a floor, so the page does not
    jump as modules change. With scripting off (the block at the end of the site's motion rules) every panel shows,
    stacked under its own name, and the bar is not drawn. */
@@ -2636,54 +2568,89 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-tour-bar { border-right:1px solid var(--border); padding:28px 0; }
 .site-tour-bar .cnpy-tabs { flex-direction:column; gap:0; overflow:visible; box-shadow:none; }
 .site-tour-bar .cnpy-tab { height:40px; padding:0 24px 0 48px; justify-content:flex-start; }
-.site-tour-bar .cnpy-tab.is-on { box-shadow:inset 2px 0 0 var(--accent) !important; }
+.site-tour-bar .cnpy-tab.is-on { box-shadow:none !important; background:var(--bg); font-weight:600; }
 .site-tour-bar .cnpy-tabs-ind { display:none; }
 .site-tour-panel { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.5fr); min-height:480px; }
 .site-tour-panel[hidden] { display:none; }
 .site-tour-copy { min-width:0; padding:36px 40px 40px; }
-.site-tour-n { font-family:var(--code); font-size:12px; color:var(--fg-55); }
-.site-tour-h { margin:20px 0 0; font-size:24px; line-height:1.2; font-weight:500; letter-spacing:-0.02em; text-wrap:balance; }
+.site-tour-n { display:none; font-family:var(--code); font-size:12px; color:var(--fg-55); } /* no script: the panels stack, each under its name */
+.site-tour-h { margin:0; font-size:24px; line-height:1.2; font-weight:500; letter-spacing:-0.02em; text-wrap:balance; }
 .site-tour-body { margin:16px 0 0; font-size:14px; line-height:1.65; color:var(--fg-70); text-wrap:pretty; }
-.site-stage { min-width:0; display:grid; align-items:center; padding:40px; border-left:1px solid var(--border); overflow:hidden; }
+.site-stage { min-width:0; display:grid; align-items:center; padding:24px; border-left:1px solid var(--border); }
 .site-stage > * { min-width:0; }
 
-/* the smaller features, under the picker */
-.site-extras > .site-cells { border-top:1px solid var(--border); }
-.site-more { display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px 20px; }
-.site-more-in { flex:1 1 280px; min-width:0; }
-.site-more > .site-explore { flex:none; margin:0 -10px -8px; }
+.site-shotbox { width:fit-content; max-width:100%; margin:0 auto; }
+
+/* one screen each (a laptop and up): the heading and its sentence share a row, and the picture gets the height */
+@media (min-width:901px) {
+  #site-tour > .site-band-in, #site-how > .site-band-in, #site-agents > .site-band-in, #site-selfhost > .site-band-in { box-sizing:border-box; display:flex; flex-direction:column; min-height:var(--scr); }
+  #site-tour .site-band-h, #site-how .site-band-h { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 420px); gap:24px 48px; align-items:end; padding:var(--gap) 48px calc(var(--gap) * .8); }
+  #site-tour .site-lede, #site-how .site-lede { margin:0 !important; }
+  .site-tour, .site-steps, .site-agents-row, .site-ways { flex:1; }
+  .site-tour-bar { display:grid; padding:16px 0; }
+  .site-tour-bar .cnpy-tabs { height:100%; }
+  .site-tour-bar .cnpy-tab { flex:1 1 0; height:auto; min-height:34px; max-height:52px; }
+  .site-tour-panel { min-height:0; grid-template-columns:minmax(0, 1fr) 684px; }
+  .site-tour-copy { align-self:center; padding:32px; }
+  .site-ways { grid-template-rows:auto repeat(7, minmax(min-content, 1fr)) auto; }
+  .site-band-faq > .site-band-in { box-sizing:border-box; min-height:calc(var(--scr) - 158px); padding:var(--gap) 48px; } /* the footer shares it */
+}
+/* narrower: the halves stack before the pictures shrink */
+@media (min-width:901px) and (max-width:1199px) {
+  .site-tour-panel { grid-template-columns:minmax(0, 1fr); grid-template-rows:auto 1fr; }
+  .site-stage { border-left:0; border-top:1px solid var(--border); }
+  .site-steps, .site-agents-row { grid-template-columns:minmax(0, 1fr); }
+  .site-step + .site-step, .site-agents-tools { border-left:0; border-top:1px solid var(--border); }
+  .site-way-h, .site-way-r, .site-way-f { padding-left:24px; padding-right:24px; }
+  .site-way-r { grid-template-columns:100px minmax(0, 1fr); gap:16px; }
+}
+/* a short laptop window: the label strips go first (the headings say it), then the headings tighten */
+@media (min-width:901px) and (max-height:860px) {
+  #site-tour .site-band-k, #site-how .site-band-k, #site-agents .site-band-k, #site-selfhost .site-band-k { display:none; }
+  .site-step-shot { padding-top:14px; padding-bottom:16px; }
+}
+@media (min-width:1200px) and (max-height:790px) {
+  #site-tour .site-band-h, #site-how .site-band-h { padding-top:20px; padding-bottom:16px; }
+  #site-tour .site-cells .site-cell, #site-how .site-cells .site-cell { padding-top:10px; padding-bottom:10px; }
+  .site-step-t { padding-top:18px; }
+  .site-way-h { padding-top:28px; padding-bottom:22px; }
+  .site-way-f { padding-top:14px; padding-bottom:16px; }
+}
 
 @media (max-width:900px) {
   .site-tour { grid-template-columns:minmax(0, 1fr); }
   .site-tour-bar { border-right:0; border-bottom:1px solid var(--border); padding:0; }
   .site-tour-bar .cnpy-tabs { flex-direction:row; gap:24px; padding:0 24px; overflow-x:auto; overflow-y:hidden; }
   .site-tour-bar .cnpy-tab { height:48px; padding:0; }
-  .site-tour-bar .cnpy-tab.is-on { box-shadow:inset 0 -2px 0 var(--accent) !important; }
+  .site-tour-bar .cnpy-tab.is-on { box-shadow:inset 0 -2px 0 var(--accent) !important; background:none; font-weight:500; }
   .site-tour-panel { grid-template-columns:minmax(0, 1fr); min-height:0; }
   .site-tour-copy { padding:28px 24px; }
   .site-stage { border-left:0; border-top:1px solid var(--border); padding:28px 24px; }
-  .site-cells:not(.is-four, .is-six), .site-split { grid-template-columns:minmax(0, 1fr); }
-  .site-split-art { border-left:0; border-top:1px solid var(--border); padding:32px 24px; }
-  .site-band-k, .site-cell, .site-split-claim, .site-gate-steps { padding-left:24px; padding-right:24px; }
+  .site-cells:not(.is-four, .is-six), .site-steps { grid-template-columns:minmax(0, 1fr); }
+  .site-step + .site-step { border-left:0; border-top:1px solid var(--border); }
+  .site-step-t { padding:28px 24px 0; }
+  .site-step-shot { padding:24px; }
+  .site-ways, .site-way { display:block; }
+  .site-way + .site-way { border-left:0; border-top:1px solid var(--border); }
+  .site-way-h, .site-way-r, .site-way-f { padding-left:24px; padding-right:24px; }
+  .site-way-r { padding-top:12px; padding-bottom:12px; }
+  #site-top .site-hero-in { padding:36px 24px 32px; }
+  .site-band-k, .site-cell { padding-left:24px; padding-right:24px; }
   .site-band-h { padding:64px 24px 48px; }
-  .site-split-claim { padding-top:64px; padding-bottom:48px; }
-  .site-band-plans .site-pricing { padding:64px 24px 0; }
   .site-band-faq > .site-band-in { padding:64px 24px 72px; }
 }
 
-.site-stage > * { background:var(--bg); }
-
 /* For agents: what to do, and the tools beside it; the clients close the band as a ruled strip. */
 .site-agents-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); align-items:stretch; }
-.site-agents-do { padding:72px 48px 48px; }
+.site-agents-do { display:flex; flex-direction:column; justify-content:center; padding:var(--gap) 48px; }
 .site-agents-cmd { margin-top:28px; }
-.site-agents-tools { border-left:1px solid var(--border); padding:16px 0; align-self:center; }
+.site-agents-tools { min-width:0; display:grid; border-left:1px solid var(--border); }
 .site-agents-more { display:flex; flex-wrap:wrap; gap:8px 24px; margin:20px 0 0; font-size:14px; }
 .site-agents-more a { color:var(--fg-70); text-decoration:underline; text-decoration-color:var(--border-strong); text-underline-offset:3px; }
 .site-agents-more a:hover { color:var(--fg); }
 .site-clients { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); overflow:hidden; border-top:1px solid var(--border); }
 .site-clients > li { margin:-1px 0 0 -1px; padding:20px 12px; border:solid var(--border); border-width:1px 0 0 1px; text-align:center; font-family:var(--code); font-size:13px; color:var(--fg-70); }
-@media (max-width:900px) { .site-agents-row { grid-template-columns:minmax(0, 1fr); } .site-agents-do { padding:64px 24px 40px; } .site-agents-tools { border-left:0; border-top:1px solid var(--border); padding:0; } .site-clients { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width:900px) { .site-agents-row { grid-template-columns:minmax(0, 1fr); } .site-agents-do { padding:64px 24px 40px; } .site-agents-tools { border-left:0; border-top:1px solid var(--border); } .site-clients { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 
 /* ── the tour, explorable ─────────────────────────────────────────────────────
    A tour mockup is a card that opens its feature in a large dialog (landing.ts `featureDialog`,
@@ -2694,7 +2661,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 :root { --fx-ease:cubic-bezier(0.4, 0, 0.2, 1); --fx-fast:.18s; --fx-base:.24s; --fx-slow:.3s; }
 .site-fxcard { cursor:pointer; transition:transform var(--fx-slow) var(--fx-ease); }
 /* the accent edge on hover fades in as its own layer (opacity), not as an animated border colour */
-.site-fxcard::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; border:1px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius:12px; opacity:0; transition:opacity var(--fx-base) var(--fx-ease); }
+.site-fxcard::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; border:1px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius:24px; opacity:0; transition:opacity var(--fx-base) var(--fx-ease); }
 .site-fxcard:hover::after { opacity:1; }
 .site-explore { display:inline-flex; align-items:center; gap:8px; margin:16px 0 0 -10px; padding:8px 10px; font-size:14px; font-weight:600; color:var(--accent); }
 .site-explore:hover { background:var(--accent-soft); }
@@ -5127,8 +5094,6 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 
 /* a finger has no hover: nothing stays lifted after a tap, and a press answers instead */
 @media (hover:none) {
-  .site-card:hover { transform:none; box-shadow:none; }
-  .site-lift:hover { transform:none; }
   .site-fxcard:hover::after { opacity:0; }
   .site-fxcard:active { transform:scale(.985); }
   .site-fxcard:active::after { opacity:1; }
@@ -5138,7 +5103,6 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 }
 
 @media (max-width:640px) {
-  .site-hide-ph { display:none !important; }
 
   /* the menu is a sheet here (the app's rule for every modal pins it to the bottom edge): it rises and sinks */
   .site-menu-sheet { animation:site-sheet-up var(--fx-slow) var(--fx-ease) both; }
@@ -5148,14 +5112,10 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-band, .site-nav { padding:0 12px; }
   .site-nav-home { padding:0 16px; }
   .site-band-h { padding:56px 20px 36px; }
-  .site-band-k, .site-cell, .site-split-claim, .site-gate-steps { padding-left:20px; padding-right:20px; }
-  .site-pricing { padding:84px 20px 0; }
-  .site-band-plans .site-pricing { padding:56px 20px 0; }
-  .site-band-plans .site-every { margin-left:-20px; margin-right:-20px; }
-  .site-band-plans .site-every .site-price-h, .site-band-plans .site-price-all li { padding-left:20px !important; padding-right:20px; }
-  .site-band-plans .site-price-all { grid-template-columns:minmax(0, 1fr); }
+  .site-band-k, .site-cell, .site-step-t, .site-way-h, .site-way-r, .site-way-f { padding-left:20px; padding-right:20px; }
+  .site-pricing { --pad:20px; padding-top:40px; }
   .site-band-faq > .site-band-in { padding:56px 20px 64px; }
-  .site-lede, .site-price-lede { font-size:16px !important; line-height:1.6 !important; }
+  .site-lede { font-size:16px !important; line-height:1.6 !important; }
   :where(.cnpy-site) .site-btn { box-sizing:border-box; min-height:44px; }
   .site-agents-do { padding:56px 20px 36px; }
   .site-clients { grid-template-columns:repeat(2, minmax(0, 1fr)); }
@@ -5169,26 +5129,25 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-hero-cta { margin-top:26px; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; }
   .site-hero-cta > .site-btn { justify-content:center; box-sizing:border-box; min-height:50px; padding:0 14px; font-size:16px; }
   /* the drawings */
-  .site-rows { font-size:12px; }
-  .site-rows > li { gap:8px; }
-  .site-rows.is-l > li::before, .site-rows.is-r > li::after { flex-basis:12px; }
-  .site-hub { padding-bottom:40px; }
-  .site-hub-mark { width:64px; height:64px; }
+  #site-top .site-hero-in { padding:28px 20px; }
+  #site-top .site-hero-h { font-size:32px; }
+  .site-hero-app { padding-bottom:170px; }
+  .site-hero-app .site-shot img { max-width:min(100%, 420px); }
+  .site-step-t { padding-top:24px; }
+  .site-step-shot { padding:16px 12px 20px; }
+  .site-way-h { gap:20px; padding-top:44px; padding-bottom:28px; }
+  .site-way-h > svg { width:56px; }
+  .site-way-r { grid-template-columns:104px minmax(0, 1fr); gap:14px; align-items:start; }
   .site-tools > li { grid-template-columns:minmax(0, 1fr) auto; gap:8px 12px; padding:14px 20px; }
   .site-tools-sq { grid-row:2; grid-column:1 / -1; }
-  .site-split-art { padding:28px 16px; }
-  .site-own { grid-template-columns:minmax(0, 1fr); }
-  .site-own > .site-rows, .site-own > .site-fan { display:none; }
-  .site-own-box { grid-template-columns:auto minmax(12px, 1fr) auto; padding:44px 12px 20px 0; }
-  .site-own-w { margin-left:12px; padding:12px; }
   .site-cells.is-four, .site-cells.is-six { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .site-cells.is-four .site-cell, .site-cells.is-six .site-cell { padding:20px; }
 
   /* the type floor: nothing a mockup SAYS renders under 11px (its sizes are inline, hence the value keys —
      the corners block's own idiom), and the avatars that hold initials grow with them */
-  :is(.site-stage, .site-contact-card, .site-fx-mock) :is([style*="font-size:7.5px"], [style*="font-size:8px"], [style*="font-size:10px"]) { font-size:11px !important; }
-  :is(.site-stage, .site-fx-mock) [style*="width:18px;height:18px"] { width:22px !important; height:22px !important; }
-  :is(.site-stage, .site-fx-mock) [style*="width:20px;height:20px"] { width:24px !important; height:24px !important; }
+  :is(.site-contact-card, .site-fx-mock) :is([style*="font-size:7.5px"], [style*="font-size:8px"], [style*="font-size:10px"]) { font-size:11px !important; }
+  .site-fx-mock [style*="width:18px;height:18px"] { width:22px !important; height:22px !important; }
+  .site-fx-mock [style*="width:20px;height:20px"] { width:24px !important; height:24px !important; }
   .fxm-art-eyebrow, .fxm-art-code, .fxm-art-num span { font-size:11px; }
 
   /* the picker: a panel is its copy, then its teaser; the row of modules scrolls */
@@ -5196,10 +5155,8 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-tour-copy { padding:24px 20px; }
   .site-tour-h { font-size:20px; }
   .site-tour-body { font-size:16px; }
-  .site-stage { padding:20px 16px 24px; }
-  .site-more > .site-explore { margin:8px 0 0; }
+  .site-stage { padding:16px 12px 20px; }
   .site-explore { margin:16px 0 0; min-height:44px; padding:0 16px; font-size:14px; border:1px solid color-mix(in srgb, var(--accent) 38%, transparent); }
-  .site-tk-board { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) !important; }
 
   /* an install command keeps to its own line (it scrolls inside its box if a screen is narrower than it),
      and Copy is a labelled, thumb-sized button under it instead of a 26px icon in the corner
@@ -5261,16 +5218,14 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 
   /* pricing: three cards in a readable stack, each keeping its character; one column of questions */
   .site-price-top { gap:20px; }
+  .site-price-intro { flex-basis:100%; }
   .site-interval { display:flex; width:100%; box-sizing:border-box; }
   .site-interval label { flex:1 1 0; padding:12px 14px; font-size:14px; text-align:center; }
-  .site-plans { margin:28px -20px 0; }
-  .site-plan { --px:20px; padding-top:24px; }
-  .site-teamsize { width:100%; }
+  .site-plan { --px:20px; }
+  .site-teamsize { width:100%; flex-wrap:wrap; }
   .site-plan-cta { box-sizing:border-box; min-height:48px; font-size:16px; }
-  .site-plan-limits { margin-top:24px; font-size:14px; }
-  .site-plans-foot { font-size:13px; }
   .site-price-block { margin-top:64px; }
-  .site-price-all li { font-size:16px; }
+  .site-price-all { grid-template-columns:minmax(0, 1fr); }
   .site-faq-wrap { gap:8px; }
   .site-faq-side p { max-width:none; font-size:14px; }
   .site-faq-side a { display:inline-block; margin:-12px -2px; padding:12px 2px; }
@@ -5425,7 +5380,8 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 [data-cnpy-theme] .cnpy-brandband .cnpy-tab,
 [data-cnpy-theme] .cnpy-brandband .cnpy-tabs-ind { border-radius:calc(8px * var(--corner-scale)) !important; }
 @media (max-width:900px) { [data-cnpy-theme] .site-legal-side { border-radius:calc(12px * var(--corner-scale)) !important; } }
-[data-cnpy-theme] .site-fxcard::after { border-radius:calc(12px * var(--corner-scale)) !important; }
+[data-cnpy-theme] .site-shot img,
+[data-cnpy-theme] .site-fxcard::after { border-radius:calc(24px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .cnpy-search,
 [data-cnpy-theme] .cnpy-sfbar,
 [data-cnpy-theme] .cnpy-navrow,
@@ -5510,18 +5466,11 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
    play them: everything shows at once, settled — the words a reader or a crawler came for. */
 @media (scripting: none) {
   .site-rv, .site-st { opacity:1 !important; translate:none !important; scale:none !important; }
-  .site-type { clip-path:none !important; }
-  .site-caret { opacity:1 !important; }
-  .site-check path, .site-draw { stroke-dashoffset:0 !important; }
-  .site-fan { clip-path:none !important; }
-  .site-bar { scale:none !important; }
-  .site-swap > :first-child { opacity:0 !important; }
-  .site-swap > :last-child { opacity:1 !important; translate:none !important; }
-  .site-dim { opacity:.45 !important; }
   /* the tour: every panel shows, one under the other, each under its own name; a tab that cannot switch is not drawn */
   .site-tour { display:block; }
   .site-tour-bar { display:none; }
   .site-tour-panel[hidden] { display:grid; }
+  .site-tour-n { display:block; margin-bottom:12px; }
   .site-tour-panel + .site-tour-panel { border-top:1px solid var(--border); }
   .site-tour-panel { min-height:0; }
 }
@@ -5855,30 +5804,6 @@ a.hm-src:hover, button.hm-src:hover { border-color:var(--border-strong); color:v
 [data-cnpy-theme] .hm-ans-ic { border-radius:calc(7px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .hm-src, [data-cnpy-theme] .hm-ans-wrong { border-radius:calc(6px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .hm-dots span { border-radius:calc(1px * var(--corner-scale)) !important; }
-/* Needs you (home.ts `needsView`): what waits on the viewer, as a list IN the page under the status line (it was
-   the status line's popover). One card, a hairline between rows; a row is its kind's icon (or a failing mark), a
-   title over ONE line of meta, and one button. The card's width is the page's own, so on a big screen the titles
-   get the room and the button stays at the right edge. */
-p.hm-status { margin:0; padding:0; }
-.hm-needs { margin-top:22px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; text-align:left; }
-.hm-needs-l { list-style:none; margin:0; padding:0; }
-.hm-need { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:12px; align-items:center; min-height:56px; box-sizing:border-box; padding:8px 12px 8px 14px; }
-.hm-need + .hm-need { border-top:1px solid var(--border); }
-.hm-need-ic { display:grid; place-items:center; width:16px; height:16px; color:var(--fg-55); }
-.hm-need-t { min-width:0; }
-.hm-need-title { font-size:13px; font-weight:500; line-height:20px; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hm-need-meta { font-size:12px; line-height:18px; color:var(--fg-55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hm-need .hm-btn { background:var(--surface); }
-.hm-need .hm-btn:hover { background:var(--hover); }
-.hm-needs-more { display:flex; flex-wrap:wrap; gap:4px 16px; padding:8px 14px; border-top:1px solid var(--border); background:var(--bg); }
-.hm-needs-a { padding:0; font-size:12px; font-weight:500; color:var(--fg-55); transition:color .12s ease; }
-.hm-needs-a:hover { color:var(--fg); text-decoration:underline; }
-/* Two lists now (Repositories, Roadmap): two columns at a laptop's width and up, one under each other on a phone. */
-.hm-page .hm-cols { grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap:18px 40px; }
-[data-phone="1"] .hm-need { grid-template-columns:16px minmax(0,1fr); }
-[data-phone="1"] .hm-need .hm-btn { grid-column:2; justify-self:start; }
-[data-phone="1"] .hm-need-title, [data-phone="1"] .hm-need-meta { white-space:normal; }
-[data-cnpy-theme] .hm-needs { border-radius:calc(10px * var(--corner-scale)) !important; }
 
 /* ── tags (web/src/tags.ts, marks.ts `tagMark` / `tagWords`) ───────────────────
    A tag is a small SQUARE and a word, or — in a list — the word alone. No rule here draws a box

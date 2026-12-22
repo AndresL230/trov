@@ -165,10 +165,11 @@ describe("the hero on a phone", () => {
   const html = page();
   const phone = media("(max-width:640px)");
 
-  it("the drawing keeps its lines: smaller labels and a smaller mark, never a second copy", () => {
-    expect(html.match(/class="site-hub"/g)).toHaveLength(1);
-    expect(phone).toContain(".site-rows { font-size:12px; }");
-    expect(phone).toContain(".site-hub-mark { width:64px; height:64px; }");
+  it("the app is the phone's own Home, not a shrunken window, and the lines stand in the strip under it", () => {
+    const hero = html.slice(html.indexOf('id="site-top"'), html.indexOf("</header>"));
+    expect(hero.match(/<source media="\(max-width:640px\)" srcset="\/site\/win-344x600-(?:light|dark)\.webp"/g)).toHaveLength(2);
+    expect(phone).toContain(".site-hero-app .site-shot img { max-width:min(100%, 420px); }");
+    expect(phone).toContain(".site-hero-app { padding-bottom:170px; }");
   });
 
   it("the rules: a stacked headline block with 50px buttons", () => {
@@ -184,7 +185,7 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
   it("no type a mockup shows renders under 11px: every smaller inline size in use has a key in the floor rule", () => {
     const floor = phone.match(/:is\(([^)]*)\) :is\(([^{]*)\) \{ font-size:11px !important; \}/);
     expect(floor).not.toBeNull();
-    for (const scope of [".site-stage", ".site-fx-mock"]) expect(floor![1]).toContain(scope);
+    expect(floor![1]).toContain(".site-fx-mock");
     const used = new Set<string>();
     const sources = [page(), ...(["review", "docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "artifacts"] as const).map(featureMock)];
     for (const src of sources) for (const m of src.matchAll(/font-size:([\d.]+)px/g)) if (Number(m[1]) < 11) used.add(m[1]);
@@ -193,11 +194,8 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
     for (const size of used) expect(floor![2], `a mockup uses ${size}px and the floor has no key for it`).toContain(`[style*="font-size:${size}px"]`);
   });
 
-  it("the tour's teasers and the dialog's screens drop a pane instead of shrinking it", () => {
-    const html = page();
-    expect(html).toContain('class="site-hide-ph"'); // the board's Testing column
-    expect(phone).toContain(".site-hide-ph { display:none !important; }");
-    expect(phone).toContain(".site-tk-board { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) !important; }");
+  it("the modules show a picture laid out for a phone, and the dialog's screens drop a pane instead of shrinking it", () => {
+    expect(page().match(/<source media="\(max-width:719px\)" srcset="\/site\/tickets-p-(?:light|dark)\.webp"/g)).toHaveLength(2);
     expect(rules).toContain(".fxm-wide { display:none !important; }");
     expect(featureMock("handoffs")).toContain('class="fxm-hrow"');
     expect(featureMock("docs")).toContain('class="fxm-staged"');
@@ -205,8 +203,8 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
     expect(phone).toContain(".fxm-hrow > :first-child { grid-column:1 / -1; }");
   });
 
-  it("the picker is one frame of ten modules; under 900px its column is a row that scrolls, a panel is copy then teaser, and Explore is a 44px bordered button", () => {
-    expect(page().match(/class="site-tour-panel/g)).toHaveLength(10);
+  it("the picker is one frame of twelve modules; under 900px its column is a row that scrolls, a panel is copy then picture, and Explore is a 44px bordered button", () => {
+    expect(page().match(/class="site-tour-panel/g)).toHaveLength(12);
     expect(rules).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-tour-bar \.cnpy-tabs \{ flex-direction:row;[^}]*overflow-x:auto;/);
     expect(rules).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-tour-panel \{ grid-template-columns:minmax\(0, 1fr\);/);
     expect(phone).toContain(".site-tour-bar .cnpy-tabs { gap:20px; padding:0 20px; }");
@@ -266,7 +264,8 @@ describe("pricing, the plugin card and the footer on a phone", () => {
   it("pricing: finger-sized interval switch and plan buttons, roomier limits, questions in one column", () => {
     expect(phone).toMatch(/\.site-interval label \{ flex:1 1 0; padding:12px 14px;/);
     expect(phone).toMatch(/\.site-plan-cta \{[^}]*min-height:48px;/);
-    expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14px; \}/);
+    expect(rules).toMatch(/\.site-plan-limits \{[^}]*font-size:14px;/);
+    expect(rules).toMatch(/@media \(max-width:900px\) \{ \.site-pricing \{ [^}]*--row:34px;/);
     expect(phone).toMatch(/\.site-faq summary \{ min-height:56px;/);
     expect(rules).toContain("@media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } .site-plan + .site-plan { border-left:0; border-top:1px solid var(--border); } }");
     expect(rules).toContain("@media (max-width:860px) { .site-faq-wrap { grid-template-columns:minmax(0, 1fr); } .site-faq-side { position:static; } }");
@@ -282,7 +281,6 @@ describe("pricing, the plugin card and the footer on a phone", () => {
 
   it("a finger has no hover: nothing stays lifted after a tap, and a press answers", () => {
     const touch = media("(hover:none)");
-    expect(touch).toContain(".site-card:hover { transform:none; box-shadow:none; }");
     expect(touch).toContain(".site-fxcard:active::after { opacity:1; }");
   });
 

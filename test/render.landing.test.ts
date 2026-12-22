@@ -3,8 +3,12 @@
  * frame it is laid in (no banner behind the hero or anywhere on it).
  */
 import { describe, it, expect } from "vitest";
-import { landingView } from "../web/src/landing";
-import { GATE_STEPS } from "../web/src/landing-art";
+import { landingView, waysRows } from "../web/src/landing";
+import { WINDOWS } from "../web/src/landing-shots";
+import { SIDE_MIN, linesLayout } from "../web/src/landing-lines";
+import { PLANS } from "../shared/plans";
+import { PRICING, formatPrice } from "../shared/pricing";
+import { TROV_MARK_PATH } from "../shared/mark";
 import { PLUGIN_INSTALL } from "../web/src/mcp-connect";
 import { MCP_TOOL_NAMES } from "../shared/mcp-tools.generated";
 import { TOUR_TABS } from "../web/src/site-feature-core";
@@ -39,36 +43,38 @@ describe("landing — the facts it states", () => {
     for (const html of [out(), out(false, true)]) {
       expect(html).not.toContain("Get Started"); // the help page's old name
     }
-    // Signed out, "Get started" is exactly the two buttons that open the dialog's plan choice (nav, hero);
-    // reopened from the app there is none, and the hero opens the Guide.
-    expect(out().match(/Get started/g)).toHaveLength(2);
-    expect(out().match(/data-act="openSignIn" data-arg="signup"[^>]*>Get started</g)).toHaveLength(2);
+    // Signed out, "Get started" is exactly the three buttons that open the dialog's plan choice (nav, hero, "Let us
+    // run it"); reopened from the app there is none, and the hero opens the Guide.
+    expect(out().match(/Get started/g)).toHaveLength(3);
+    expect(out().match(/data-act="openSignIn" data-arg="signup"[^>]*>Get started</g)).toHaveLength(3);
     expect(out(false, true)).not.toContain("Get started");
     expect(out()).toContain('<button data-act="openSignIn" data-arg="signup" class="site-btn site-btn-accent">Get started</button>');
     expect(out(false, true)).toContain('<button data-act="siteGuide" class="site-btn site-btn-accent">Open the Guide</button>');
   });
 
-  it("links the pricing page as a path, and restates no price outside the pricing section", () => {
+  it("links the pricing page as a path; the one price before the plans is \"Let us run it\"'s, computed from them", () => {
     const html = out();
     expect(html).toContain('<a href="/pricing">Pricing</a>');
-    expect(html.slice(0, html.indexOf('id="site-pricing"'))).not.toMatch(/\$\d/);
+    const before = html.slice(0, html.indexOf('id="site-pricing"'));
+    expect(before.match(/\$\d+/g)).toEqual([formatPrice(PRICING.team.price as number)]);
+    expect(before.slice(0, before.indexOf('id="site-selfhost"'))).not.toMatch(/\$\d/);
   });
 
   it("says each thing once, in few words", () => {
     const html = out(true);
-    // Who may confirm: the heading of How it works and one step of its drawing.
+    // Who may confirm: the heading of How it works and its second step.
     expect(html.match(/Agents propose\. People decide\./g)).toHaveLength(1);
-    expect(html.match(/A person promotes or rejects/g)).toHaveLength(1);
+    expect(html.match(/No agent tool can do that step/g)).toHaveLength(1);
     // Whose data it is: the Questions answer it.
     expect(html.match(/only its members and the agents they connect can read its content/g)?.length).toBe(1);
     // The install commands: once, in For agents.
     expect(html.match(/\/plugin marketplace add/g)?.length).toBe(1);
-    // The words between the hero and the plans (the owner, 2026-12-21: too wordy). Mockups aside, a section is a
-    // heading, a sentence and a drawing.
+    // The words between the hero and the plans (the owner, 2026-12-21: too wordy). A section is a heading, a
+    // sentence and a picture.
     const text = (from: string, to: string) => html.slice(html.indexOf(`id="${from}"`), html.indexOf(`id="${to}"`)).replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
     expect(text("site-how", "site-agents")).toBeLessThan(140);
     expect(text("site-agents", "site-selfhost")).toBeLessThan(140);
-    expect(text("site-selfhost", "site-pricing")).toBeLessThan(90);
+    expect(text("site-selfhost", "site-pricing")).toBeLessThan(170); // seven short rows, for each of the two
   });
 
   it("keeps every section and its jump target, in the page's order", () => {
@@ -76,20 +82,24 @@ describe("landing — the facts it states", () => {
     const ids = ["site-top", "site-tour", "site-how", "site-agents", "site-selfhost", "site-pricing", "site-questions"];
     let at = -1;
     for (const id of ids) { const next = html.indexOf(`id="${id}"`); expect(next, id).toBeGreaterThan(at); at = next; }
-    for (const h of ["Everything, already connected.", "Agents propose. People decide.", "tools, one connection.", "Run it yourself", "Questions"]) expect(html).toContain(h);
-    expect(html.match(/<h2\b/g)).toHaveLength(6); // the modules, how it works, for agents, run it yourself, the plans, questions
+    for (const h of ["Everything, already connected.", "Agents propose. People decide.", "tools, one connection.", "Run it yourself", "Let us run it", "Questions"]) expect(html).toContain(h);
+    expect(html.match(/<h2\b/g)).toHaveLength(7); // the modules, how it works, for agents, the two ways, the plans, questions
     // The bar's four jumps follow the page.
     expect([...html.slice(0, html.indexOf("</nav>")).matchAll(/data-act="siteJump" data-arg="(\w+)" class="site-navlink">([^<]+)</g)].map((m) => `${m[1]}:${m[2]}`))
       .toEqual(["tour:Modules", "how:How it works", "agents:For agents", "pricing:Pricing"]);
   });
 
-  it("is laid in one ruled frame: a hairline column from the bar to the footer, dark and light bands in turn", () => {
+  it("is laid in one ruled frame: a hairline column from the bar to the footer, two light tones in turn", () => {
     const html = out();
-    const bands = [...html.matchAll(/class="(?:site-sec |site-hero )?site-band( is-dark)?[ "]/g)].map((m) => (m[1] ? "dark" : "bg"));
-    expect(bands).toEqual(["bg", "dark", "bg", "dark", "bg", "bg", "dark"]); // hero, modules, how, agents, self-host, plans, questions
-    // a dark band reads the dark theme's tokens whatever the page's theme is; the footer under the last one too
-    for (const id of ["tour", "agents", "questions"]) expect(html).toMatch(new RegExp(`<section id="site-${id}" class="site-sec site-band is-dark[^"]*" data-cnpy-theme="dark">`));
-    expect(html).toContain('<footer class="site-foot" data-cnpy-theme="dark">');
+    const bands = [...html.matchAll(/class="(?:site-sec |site-hero )?site-band((?: [\w-]+)*)"/g)].map((m) => (/ is-alt\b/.test(m[1]) ? "alt" : "bg"));
+    expect(bands).toEqual(["bg", "alt", "bg", "alt", "bg", "alt", "bg"]); // hero, modules, how, agents, two ways, plans, questions
+    for (const id of ["tour", "agents"]) expect(html).toMatch(new RegExp(`<section id="site-${id}" class="site-sec site-band is-alt">`));
+    // the second tone is the app's sidebar gray, and the footer closes the page on it; nothing on the page is dark by itself
+    expect(rules).toContain(".site-band.is-alt { background:var(--bg-sunken); }");
+    expect(rules).toMatch(/\n\.site-foot \{[^}]*background:var\(--bg-sunken\);/);
+    expect(html).toContain('<footer class="site-foot">');
+    expect(html).not.toContain("data-cnpy-theme");
+    expect(rules).not.toMatch(/\.site-band[^{]*\.is-dark/);
     expect(html.match(/class="site-band-in"/g)).toHaveLength(7);
     expect(rules).toContain(".site-band-in { position:relative; max-width:1200px; margin:0 auto; border:solid var(--border); border-width:0 1px; }");
     expect(rules).toContain(".site-band:not(.site-hero) > .site-band-in { border-top-width:1px; }");
@@ -100,31 +110,71 @@ describe("landing — the facts it states", () => {
     expect(html.slice(html.indexOf("<nav"), html.indexOf("</nav>"))).not.toMatch(/style="[^"]*(?:max-width|backdrop-filter)/);
   });
 
-  it("Run it yourself: one block between For agents and the plans, in SELF_HOSTING.md's words, with its drawing and the two links", () => {
-    const html = out();
-    const at = html.indexOf('<section id="site-selfhost" class="site-sec site-band"');
+  it("every section opens with its label strip, in the frame", () => {
+    expect([...out().matchAll(/<div class="site-band-k">([^<]+)<\/div>/g)].map((m) => m[1]))
+      .toEqual(["Modules", "How it works", "For agents", "Two ways to get Trov", "Plans and pricing"]);
+  });
+
+  it("fills one screen a section on a laptop: the height under the bar, shared by the sections' middles", () => {
+    expect(rules).toContain(".cnpy-site { --scr:calc(100 * var(--vh) - 61px); --gap:clamp(24px, 5.4 * var(--vh), 72px); }");
+    expect(rules).toMatch(/@media \(min-width:901px\) \{\s*#site-tour > \.site-band-in, #site-how > \.site-band-in, #site-agents > \.site-band-in, #site-selfhost > \.site-band-in \{[^}]*min-height:var\(--scr\); \}/);
+    expect(rules).toContain(".site-tour, .site-steps, .site-agents-row, .site-ways { flex:1; }");
+  });
+});
+
+describe("landing — two ways to get Trov", () => {
+  const html = out();
+  const at = html.indexOf('<section id="site-selfhost" class="site-sec site-band">');
+  const block = html.slice(at, html.indexOf('id="site-pricing"'));
+  const said = (t: string): boolean => selfHostingGuide.replace(/\s+/g, " ").includes(t);
+
+  it("one block between For agents and the plans: the same seven rows for both, so they read across", () => {
     expect(at).toBeGreaterThan(html.indexOf('id="site-agents"'));
     expect(at).toBeLessThan(html.indexOf('id="site-pricing"'));
-    const block = html.slice(at, html.indexOf('id="site-pricing"'));
-    const said = (t: string): boolean => selfHostingGuide.replace(/\s+/g, " ").includes(t);
-    expect(block).toContain(">Run it yourself</h2>");
-    for (const fact of ["On your instance there are no plan limits and nothing to buy", "setup takes about 15 minutes", "One Worker, a D1 database, an R2 bucket and three cron triggers"]) {
-      expect(block, fact).toContain(fact);
-      expect(said(fact.replace(/^One Worker/, "one Worker")), fact).toBe(true);
-    }
-    // the drawing: a Worker, its three parts, inside the operator's own account
-    for (const t of ["Your Cloudflare account", ">Worker<", "D1 database", "R2 bucket", "3 cron triggers"]) expect(block).toContain(t);
-    expect(block).toContain('<div class="site-own" aria-hidden="true">');
-    expect(block).toContain('<a href="/docs/self-hosting" class="site-btn site-btn-outline">Read the self-hosting guide</a>');
-    expect(block).toMatch(/<a href="https:\/\/github\.com\/AndresL230\/trov" target="_blank" rel="noopener" class="site-btn site-btn-outline">[\s\S]*?Repository on GitHub<\/a>/);
-    // no banner, no state pill, no price, no promise of support, and no control inside another
-    expect(block).not.toMatch(/site-banner|site-plan-badge|text-transform|\$\d|support/i);
+    expect(block).toMatch(/>Run it yourself<\/h2>[\s\S]*>Let us run it<\/h2>/);
+    expect(waysRows()).toHaveLength(7);
+    expect(block.match(/class="site-way-r"/g)).toHaveLength(14);
+    expect(rules).toContain(".site-ways { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:auto repeat(7, auto) auto; }");
+    for (const [label, self, host] of waysRows()) for (const v of [self, host]) expect(block, label).toContain(`<div class="site-way-r"><span>${label}</span><span>${v}</span></div>`);
+  });
+
+  it("what running it takes is SELF_HOSTING.md's", () => {
+    const own = waysRows().map((r) => r[1]).join(" ");
+    for (const [here, guide] of [
+      ["About 15 minutes, with one setup command", "setup takes about 15 minutes"], ["one setup command", "pnpm run setup"],
+      ["Enterprise limits for every organization", "Every organization has Enterprise limits"],
+      ["add your own Anthropic key", "`ANTHROPIC_API_KEY`"], ["Resend", "Saving a Resend key turns sending on"], ["Daytona", "[Daytona](https://daytona.io) key"],
+      ["<code>claude mcp add</code>", "Agents connect with `claude mcp add`"],
+    ]) { expect(own, here).toContain(here); expect(said(guide), guide).toBe(true); }
+    expect(said("trov.dev is the hosted version of this same code")).toBe(true);
+    expect(block).toContain('The same code, free under <span class="site-nb">AGPL-3.0</span>.');
+    expect(block).toContain('<a href="/docs/self-hosting" class="site-btn site-btn-outline">Self-hosting guide</a>');
+    expect(block).toMatch(/<a href="https:\/\/github\.com\/AndresL230\/trov" target="_blank" rel="noopener" class="site-btn site-btn-outline">[\s\S]*?GitHub<\/a>/);
+  });
+
+  it("what the hosted one costs and holds is the plans' own", () => {
+    const host = new Map(waysRows().map((r) => [r[0], r[2]]));
+    expect(host.get("Cost")).toBe(`Free for up to ${PLANS.free.entitlements.seats} people, or ${formatPrice(PRICING.team.price as number)} per seat a month.`);
+    // "sandboxes on Pro and up": Free has none, and every plan above it has some
+    expect(host.get("Email and sandboxes")).toBe(`Email in every plan, sandboxes on ${PLANS.team.name} and up.`);
+    expect(PLANS.free.entitlements.sandboxes).toBe(0);
+    for (const id of ["team", "enterprise"] as const) expect(PLANS[id].entitlements.sandboxes, id).not.toBe(0);
+  });
+
+  it("the two are told apart by Trov's mark, an outline and a solid one, never a tint, an edge or a pill", () => {
+    expect(block.match(new RegExp(`d="${TROV_MARK_PATH}"`, "g"))).toHaveLength(3); // the outline's shape and its clip, the solid one
+    expect(block.match(/id="trov-mark-out"/g)).toHaveLength(1);
+    expect(block.indexOf("trov-mark-out")).toBeLessThan(block.indexOf(">Let us run it<"));
+    for (const m of rules.matchAll(/\.site-way[\w-]*(?: \+ \.site-way)? \{([^}]*)\}/g)) expect(m[1], m[0]).not.toMatch(/background|box-shadow|--accent/);
+    expect(block).not.toMatch(/site-banner|site-plan-badge|text-transform/i);
+    expect(block.match(/site-btn-accent/g)).toHaveLength(1); // the one solid button
     expect(block).not.toMatch(/<(button|a)\b[^>]*>(?:(?!<\/\1>)[\s\S])*<(button|a)\b/);
     // said once on the page: the plans' own self-hosting line is off here
-    expect(html.match(/three cron triggers/g)).toHaveLength(1);
     expect(html).not.toContain("data-selfhost-note");
     // the bar's link goes to the docs page, after the sections
     expect(html).toContain('<button data-act="siteJump" data-arg="pricing" class="site-navlink">Pricing</button>\n        <a href="/docs/self-hosting" class="site-navlink site-hide-sm" style="text-decoration:none">Self-host</a>');
+    // reopened from inside the app it leads back there
+    expect(out(false, true)).toMatch(/class="site-way-f"><button type="button" data-act="siteBack" class="site-btn site-btn-accent">Back to the app<\/button>/);
   });
 });
 
@@ -133,7 +183,7 @@ describe("landing — no banner on the page", () => {
     const html = out(true);
     expect(html).not.toMatch(/site-banner/);
     expect(html).not.toContain("is-top");
-    expect(rules).not.toMatch(/\.site-(?:hero|split)[^{]*\{[^}]*(?:gradient|url\()/);
+    expect(rules).not.toMatch(/\.site-(?:hero|way)[^{]*\{[^}]*(?:gradient|url\()/);
     expect(html).not.toContain("site-signin-banner");
     expect(html).toMatch(/<div class="site-signin-head">[\s\S]*?<h2 id="signin-title"[^>]*>Sign in to Trov<\/h2>/);
     // ONE dialog for both, but it says what the visitor came to do: the nav's Sign in, or a Start-for-free button.
@@ -199,9 +249,18 @@ describe("landing — no banner on the page", () => {
     expect(rules).not.toMatch(/\n\.site-hero-cta \{[^}]*justify-content/);
   });
 
-  it("every module has its teaser, on plain ground", () => {
-    expect(out().match(/class="site-stage"/g)?.length).toBe(TOUR_TABS.length);
+  it("every module has a picture of its screen, on plain ground, and only the picked one is marked by its ground and weight", () => {
+    const html = out();
+    expect(TOUR_TABS).toHaveLength(12);
+    expect(html.match(/class="site-stage"/g)?.length).toBe(TOUR_TABS.length);
+    for (const t of TOUR_TABS) {
+      const from = html.indexOf(`data-tour="${t.key}"`);
+      expect(html.slice(from, html.indexOf('class="site-tour-panel"', from + 1) === -1 ? undefined : html.indexOf('class="site-tour-panel"', from + 1)), t.key).toContain(`src="/site/${t.key}-d-light.webp"`);
+    }
     expect(rules).not.toContain(".site-stage::before");
+    // over 900px: no accent edge on the picked tab
+    expect(rules).toContain(".site-tour-bar .cnpy-tab.is-on { box-shadow:none !important; background:var(--bg); font-weight:600; }");
+    expect(rules).not.toMatch(/inset 2px 0 0 var\(--accent\) !important; \}\s*\.site-tour/);
   });
 
   it("paints with no blur: nothing in the site's banner rules filters the page", () => {
@@ -209,20 +268,6 @@ describe("landing — no banner on the page", () => {
     const block = rules.slice(from, rules.indexOf(".site-nav {", from));
     expect(from).toBeGreaterThan(0);
     expect(block).not.toMatch(/filter\s*:\s*blur|backdrop-filter/);
-  });
-});
-
-describe("landing — the terminal mocks are Trov's purple, not the old olive (D09)", () => {
-  it("every \"⏺ trov · load-context\" line uses --term-accent, in light and dark; no #9aab65 is left", () => {
-    for (const dark of [false, true]) {
-      const html = landingView({ dark, signInOpen: false, signedIn: false, seen: new Set() });
-      expect(html.toLowerCase()).not.toContain("#9aab65");
-      const lines = [...html.matchAll(/<div[^>]*style="color:([^;"]+)[^"]*"[^>]*>⏺ trov · load-context<\/div>/g)].map((m) => m[1]);
-      expect(lines.length).toBeGreaterThan(0);
-      for (const tone of lines) expect(tone).toBe("var(--term-accent)");
-    }
-    expect(rules).toMatch(/\[data-cnpy-theme="light"\] \{[^}]*--term-accent:#8d94d8;/);
-    expect(rules).toMatch(/\[data-cnpy-theme="dark"\] \{[^}]*--term-accent:#8d94d8;/);
   });
 });
 
@@ -239,9 +284,9 @@ describe("landing — a rerender replays nothing", () => {
   });
 
   it("a reveal that already played renders settled", () => {
-    const html = out(false, false, ["gate", "selfhost"]);
-    expect(html).toMatch(/data-rv="gate" class="site-rv rv-static site-gate-in is-done"/);
-    expect(html).toMatch(/data-rv="selfhost" class="site-rv rv-static site-split is-done"/);
+    const html = out(false, false, ["steps", "ways"]);
+    expect(html).toMatch(/data-rv="steps" class="site-rv site-steps is-done"/);
+    expect(html).toMatch(/data-rv="ways" class="site-rv rv-static site-ways is-done"/);
     expect(html).toMatch(/data-rv="tour" class="site-rv site-tour"/);
   });
 
@@ -263,8 +308,6 @@ describe("landing — a rerender replays nothing", () => {
 describe("landing — moving through the page", () => {
   it("a reveal is short and small, on the site's one clock", () => {
     expect(rules).toContain(".site-rv { opacity:0; --from:0 10px; translate:var(--from); }");
-    expect(rules).toContain(".site-rv.rv-l { --from:-12px 0; }");
-    expect(rules).toContain(".site-rv.rv-lift { --from:0 14px; scale:.99; }");
     expect(rules).toContain(".site-st { opacity:0; --from:0 6px; translate:var(--from); }");
     expect(rules).toMatch(/\.site-rv\.is-play, \.is-play \.site-st \{\s*transition: opacity var\(--fx-slow\) var\(--fx-ease\) var\(--d, 0ms\), translate var\(--fx-slow\) var\(--fx-ease\) var\(--d, 0ms\), scale var\(--fx-slow\) var\(--fx-ease\) var\(--d, 0ms\),/);
     // No reveal travels further than 14px.
@@ -281,7 +324,7 @@ describe("landing — moving through the page", () => {
     expect(jumping(2200)).toBe(false);
   });
   it("a nav jump is ONE scroll that lands its heading under the sticky nav, instant under reduced motion", () => {
-    expect(rules).toContain('.cnpy-site section[id^="site-"] { scroll-margin-top:60px; }');
+    expect(rules).toContain('.cnpy-site section[id^="site-"] { scroll-margin-top:61px; }');
     // The plans land on their own section inside the band.
     expect(rules).not.toContain("section.site-pricing { scroll-margin-top"); // the plans land like every other section
     const jump = landingActionsSrc.slice(landingActionsSrc.indexOf('case "siteJump"'), landingActionsSrc.indexOf('case "siteBack"'));
@@ -313,7 +356,7 @@ describe("landing — buying Pro as someone new carries through signing up", () 
   });
 });
 
-describe("landing — the hero is short: words, two buttons, one drawing", () => {
+describe("landing — the hero is the words, two buttons and the app", () => {
   const html = out();
   const hero = html.slice(html.indexOf('id="site-top"'), html.indexOf("</header>"));
 
@@ -322,53 +365,72 @@ describe("landing — the hero is short: words, two buttons, one drawing", () =>
     expect(hero.slice(hero.indexOf("<h1"), hero.indexOf("</h1>")).replace(/<[^>]+>/g, "")).toBe("Everything you and your coding agents need, in one place.");
     expect(hero).toContain('<a href="/docs/self-hosting" class="site-btn site-btn-outline">Run it yourself</a>');
     expect(hero.match(/class="site-btn /g)).toHaveLength(2);
-    // nothing else is said: no third line, no mockup, no banner
+    // nothing else is said: no third line, no banner, no list
     expect(hero.match(/<p\b/g)).toHaveLength(1);
-    expect(hero).not.toMatch(/banner|site-lift|site-stage|<pre|<ol/);
+    expect(hero).not.toMatch(/banner|site-stage|<pre|<ol/);
   });
 
-  it("its drawing is ten things on lines that run into the mark, hidden from a screen reader, which has the lede", () => {
-    expect(hero).toContain('<div class="site-hub" aria-hidden="true">');
-    for (const t of ["Docs", "Decisions", "Tickets", "Roadmap", "Feed", "Reviews", "Handoffs", "Prompts", "Artifacts", "Deploys"]) expect(hero).toContain(`<span>${t}</span>`);
-    expect(hero.match(/class="site-fan is-(?:in|out)"/g)).toHaveLength(2);
-    expect(hero).toContain('class="site-hub-mark site-st st-pop"');
-    expect(hero).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*class="site-hub/);
+  it("the app's whole Home, one picture a theme, at four widths; only the light one is not lazy", () => {
+    expect(hero.match(/<picture class="is-(light|dark)">/g)).toEqual(['<picture class="is-light">', '<picture class="is-dark">']);
+    for (const theme of ["light", "dark"]) for (const [max, w, h] of WINDOWS) {
+      expect(hero).toContain(max === null ? `<img src="/site/win-${w}x${h}-${theme}.webp" width="${w}" height="${h}"` : `<source media="(max-width:${max}px)" srcset="/site/win-${w}x${h}-${theme}.webp" width="${w}" height="${h}">`);
+    }
+    expect(html.match(/fetchpriority="high"/g)).toHaveLength(1);
+    expect(hero).toMatch(/-light\.webp"[^>]* fetchpriority="high"/);
+    // every other picture on the page is lazy: a hidden panel's, and the theme that is not on
+    expect(html.match(/<img /g)?.length).toBe((html.match(/loading="lazy"/g)?.length ?? 0) + 1);
+    expect(rules).toContain('[data-cnpy-theme="light"] .site-shot .is-dark, [data-cnpy-theme="dark"] .site-shot .is-light { display:none; }');
   });
 
-  it("the drawings rest whole: reduced motion and no script show every line", () => {
-    expect(rules).toContain(".is-play .site-draw, .is-done .site-draw { stroke-dashoffset:0; }");
-    expect(rules).toContain(".is-play .site-fan, .is-done .site-fan { clip-path:none; }");
-    const noScript = rules.slice(rules.indexOf("@media (scripting: none)"));
-    expect(noScript).toContain(".site-check path, .site-draw { stroke-dashoffset:0 !important; }");
-    expect(noScript).toContain(".site-fan { clip-path:none !important; }");
-    // tokens only: a drawing follows its band's theme
-    for (const m of rules.matchAll(/\n\.site-(?:gate|fan|rows|hub|tools|own)[^{]*\{([^}]*)\}/g)) expect(m[1], m[0]).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+  it("the lines behind it are the script's: an empty, hidden host that a rerender leaves alone, first in the hero", () => {
+    expect(hero).toMatch(/class="site-hero site-band">\s*<div class="site-hero-lines" aria-hidden="true" data-keep><\/div>/);
+    expect(motionSrc).toContain("mountHeroLines(root);");
+    expect(motionSrc).toContain("unmountHeroLines();");
+    expect(rules).toMatch(/\.site-hero-lines \{[^}]*pointer-events:none; color:var\(--accent\); \}/); // its ink follows the theme
+  });
+
+  it("they start just under the app's top edge and narrow into it; with no room beside it they stand under it", () => {
+    const wide = linesLayout({ w: 1728, h: 1127, app: { left: 264, top: 320, bottom: 1023 } });
+    expect(wide).toMatchObject({ strip: false, top: 328 });
+    expect(wide.reach).toBeGreaterThan(264); // still narrowing as it goes behind the app
+    expect(wide.reach).toBeLessThan(1728 / 2);
+    expect(wide.mid).toBeGreaterThan(328);
+    expect(wide.mid).toBeLessThan(1127);
+    const phone = linesLayout({ w: 390, h: 1213, app: { left: 23, top: 443, bottom: 1043 } });
+    expect(phone).toMatchObject({ strip: true, top: 1053, reach: 195 });
+    expect(phone.narrow).toBeLessThan(wide.narrow);
+    // the switch is one width, and the ticks never close up into a solid
+    const at = (left: number) => linesLayout({ w: 1200, h: 1200, app: { left, top: 300, bottom: 900 } });
+    expect([at(SIDE_MIN - 1).strip, at(SIDE_MIN).strip]).toEqual([true, false]);
+    for (const left of [0, 40, 110, 264, 900]) expect(at(left).gap).toBeGreaterThan(3);
   });
 });
 
-describe("landing — How it works is one drawing", () => {
+describe("landing — How it works is the proposal and the decision", () => {
   const html = out();
   const how = html.slice(html.indexOf('id="site-how"'), html.indexOf('id="site-agents"'));
 
-  it("draws the record, a session's branch and the person it must pass, with the product's own words", () => {
-    expect(how).toContain('<svg class="site-gate" viewBox="0 0 1200 400" aria-hidden="true">');
-    for (const t of ["Your team's record", "An agent's session", "load-context", "record-session", "A person decides", ">Reject<", ">Promote<", "version 2", "version 3, live", "kept, not live"]) expect(how, t).toContain(t);
-    for (const skill of ["load-context", "record-session"]) expect(html).toContain(skill); // the plugin's own skills
-    // the session's line reaches the record only through the person's card
-    expect(how.match(/class="site-draw is-agent"/g)).toHaveLength(2);
-    expect(how.match(/class="site-draw is-new"/g)).toHaveLength(1);
-  });
-
-  it("says the same five steps in words: a screen reader's text, and the drawing itself under 1100px", () => {
-    expect(GATE_STEPS.map((s) => s.t)).toEqual(["Your agent loads what is settled", "It works as it does now", "It records the session when you ask", "A person promotes or rejects", "The new version is live"]);
-    for (const s of GATE_STEPS) expect(how).toContain(`<b>${s.t}</b><span>${s.d}</span>`);
-    expect(rules).toMatch(/@media \(min-width:1100px\) \{ \.site-gate-steps \{ position:absolute; width:1px; height:1px;/);
-    expect(rules).toContain("@media (max-width:1099px) { .site-gate { display:none; } }");
+  it("two steps, each with a piece of the real Review, in order and without numbers", () => {
+    expect([...how.matchAll(/<div class="site-step-t"><h3>([^<]+)<\/h3>/g)].map((m) => m[1])).toEqual(["Your agent proposes", "You decide"]);
+    expect(how.match(/class="site-step-shot"/g)).toHaveLength(2);
+    expect(how.indexOf("/site/howlist-d-light.webp")).toBeGreaterThan(0);
+    expect(how.indexOf("/site/howdetail-d-light.webp")).toBeGreaterThan(how.indexOf("/site/howlist-d-light.webp"));
+    expect(how.replace(/<[^>]+>/g, " ")).not.toMatch(/\b0?[12]\b/);
+    expect(how).toContain("When you ask it to record a session"); // never on its own
   });
 
   it("four security points under it, a line each", () => {
     expect(how.match(/class="site-st site-cell"/g)).toHaveLength(4);
     for (const t of ["Only token hashes are stored.", "can't claim another author.", "tickets assigned to their person.", "run in a sandbox"]) expect(how).toContain(t);
+  });
+});
+
+describe("landing — no slop: nothing is told apart by a coloured edge or a tint", () => {
+  it("the plans' own rules are render.pricing.test.ts's; here, the modules, the steps and the cells", () => {
+    for (const m of rules.matchAll(/\n\s*\.site-(?:step|cell|tour-panel|stage|shot|tools)[^{]*\{([^}]*)\}/g)) {
+      if (/site-tools-sq > i|is-admin/.test(m[0])) continue; // the tools' squares ARE the accent
+      expect(m[1], m[0]).not.toMatch(/--accent|gradient/);
+    }
   });
 });
 

@@ -1,7 +1,6 @@
 // ── The tour's dialog mockups: each screen, drawn at the dialog's size ───────
-// The landing page's tour rows carry a small teaser mockup (landing.ts). When a row is opened
-// (`featureDialog`), the dialog has room for the screen itself, so each of the nine gets a fuller
-// drawing here, built from what the REAL screen shows — its header controls, its section titles,
+// On the page a module shows a picture of the app (landing-shots.ts). Opened (`featureDialog`), the dialog has
+// room for the screen itself, inert and at its own size, so each of the nine is drawn here, built from what the REAL screen shows — its header controls, its section titles,
 // its chips and their wording. Where the product exports the words, they are imported (a rename
 // then changes the mock, and the test that pins them); the rest is copied from the renderer named
 // beside each mock, and must be changed with it:
@@ -45,22 +44,22 @@ import { ARTIFACT_STATUSES } from "@shared/artifacts-core";
 export const MOCK_KEYS = ["review", "docs", "feed", "tickets", "roadmap", "handoffs", "links", "mywork", "artifacts"] as const;
 export type MockKey = (typeof MOCK_KEYS)[number];
 
-// ── shared pieces (the page's small mockups use these too) ───────────────────
+// ── shared pieces ───────────────────
 const LBL = "font-family:var(--label);font-weight:500";
 /** A person's initials tile. The page's people: MC (Maya Chen), LP (Leo Park), SO (Sam Ortiz). */
 const PERSON_COLOR: Record<string, string> = { MC: "accent", LP: "blue", SO: "amber" };
-export function initials(text: string, size = 26, font = "10px"): string {
+function initials(text: string, size = 26, font = "10px"): string {
   const c = PERSON_COLOR[text] ?? "accent";
   return `<span style="width:${size}px;height:${size}px;border-radius:50%;background:color-mix(in srgb, var(--${c}) 16%, transparent);color:var(--${c});font-size:${font};font-weight:600;display:grid;place-items:center;flex:none">${text}</span>`;
 }
 /** "An agent wrote this" as the Feed draws it (`agentMark`, marks.ts): the glyph and the word, no box. */
-export const AGENT_TAG = agentMark(11);
+const AGENT_TAG = agentMark(11);
 const GH = `<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" style="flex:none;color:var(--fg-40)"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.19 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>`;
 const ARROW = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>`;
 /** The page tree's disclosure chevron as docs-pane.ts draws it: a stroked chevron pointing right, turned 90° when the
  *  page's children are open, muted (`--fg-40`) unless its row is the open page, which takes the accent. Static: a mock
  *  never moves. */
-export const treeChev = (open: boolean, on = false) =>
+const treeChev = (open: boolean, on = false) =>
   `<span style="flex:none;display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;color:var(--${on ? "accent" : "fg-40"})${open ? ";transform:rotate(90deg)" : ""}"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>`;
 const DOT = (c: string, size = 7) => `<span style="width:${size}px;height:${size}px;border-radius:2px;background:var(--${c});flex:none"></span>`;
 const SEP = `<span style="color:var(--fg-40)">·</span>`;
@@ -83,26 +82,13 @@ const SURF = "border:1px solid var(--border);background:var(--surface);border-ra
 // ── Review: the queue beside the selected proposal's diff ────────────────────
 /** One line of a proposal's diff as Review draws it (review.ts `diffLineStyle` / `diffPrefix`): removed in red, added
  *  in green, each behind a 2px rule, in the code face; `h` is a heading of the page, for context. */
-export type DiffKind = "ctx" | "add" | "del" | "h";
+type DiffKind = "ctx" | "add" | "del" | "h";
 /** `size` null: the line takes its container's size (the hero's diff, which steps down on a narrower window). */
-export function diffLine(t: DiffKind, text: string, size: number | null = 12): string {
+function diffLine(t: DiffKind, text: string, size: number | null = 12): string {
   const tone = t === "del" ? "red" : t === "add" ? "green" : "";
   const sign = t === "del" ? "−" : t === "add" ? "+" : "";
   return `<div style="display:flex;font-family:var(--code);${size === null ? "" : `font-size:${size}px;`}line-height:1.7;padding:2px 12px 2px 10px;border-left:2px solid ${tone ? `var(--${tone})` : "transparent"};${tone ? `background:color-mix(in srgb, var(--${tone}) 7%, transparent);` : ""}color:var(--${t === "h" ? "fg" : t === "add" ? "fg-70" : "fg-55"})${t === "h" ? ";font-weight:600" : ""}"><span style="width:16px;flex:none;color:var(--${tone || "fg-40"})">${sign}</span><span style="min-width:0;overflow-wrap:anywhere">${text}</span></div>`;
 }
-/** The hero's proposal: a change to the API's rate-limiting page, staged by Leo's agent and promoted by Maya. */
-export const PROPOSAL = {
-  title: "Rate limiting on the public API",
-  summary: "Adds the per-organization budget and the Retry-After header.",
-  where: "Engineering / API",
-  diff: [
-    ["h", "## Limits"],
-    ["del", "Requests are limited per token."],
-    ["add", "Each organization has a budget."],
-    ["add", "A 429 carries Retry-After."],
-    ["ctx", "The budget resets every minute."],
-  ] as readonly (readonly [DiffKind, string])[],
-} as const;
 /** The proposal still waiting in the queue (the tour's Review, and the Library page's banner): Deploy process. */
 export const WAITING = {
   title: "Deploy process",
@@ -117,10 +103,10 @@ export const WAITING = {
   ] as readonly (readonly [DiffKind, string])[],
 } as const;
 /** A queue card's meta row (review.ts `reviewMetaRow`): the author's avatar, kind, where, time. */
-export const reviewMeta = (who: string, kind: string, where: string, when: string, size = 12) =>
+const reviewMeta = (who: string, kind: string, where: string, when: string, size = 12) =>
   `<span style="display:flex;align-items:center;gap:6px;min-width:0;font-size:${size}px;color:var(--fg-55);white-space:nowrap">${initials(who, 18, "7.5px")}<span>${kind}</span>${SEP}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${where}</span>${SEP}<span style="color:var(--fg-40)">${when}</span></span>`;
 /** The two verdict buttons of a proposal (review.ts `reviewDetail`), drawn still. */
-export const verdictButtons = (accept = "Promote", h = 30) =>
+const verdictButtons = (accept = "Promote", h = 30) =>
   `<span style="display:inline-flex;align-items:center;height:${h}px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;font-weight:500;color:var(--fg-70)">Reject</span><span style="display:inline-flex;align-items:center;height:${h}px;padding:0 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600">${accept}</span>`;
 
 function reviewMock(): string {
@@ -162,35 +148,34 @@ function reviewMock(): string {
  *  the PAGES pane (docs-pane.ts: no head row of its own, the page count, a row per page with its guide lines, chevron and
  *  the status shape of a page that is not live), the article (doc-page.ts: the banner, the title, the state line with
  *  History and Archive page, the body) and the rail (Owner, Last edited by, Version, Tags, Linked from, On this page).
- *  The pane and the rail are the secondary panes a phone drops. The page's teaser on the landing (landing.ts) is drawn
- *  from the same parts. */
-export const DOC_CRUMB = (size = 13) => `<span style="color:var(--fg-55)">Library</span><span style="color:var(--fg-40);margin:0 8px">›</span><span style="color:var(--fg-55)">Engineering</span><span style="color:var(--fg-40);margin:0 8px">›</span><span style="color:var(--fg);font-size:${size}px">Deploy process</span>`;
+ *  The pane and the rail are the secondary panes a phone drops. */
+const DOC_CRUMB = (size = 13) => `<span style="color:var(--fg-55)">Library</span><span style="color:var(--fg-40);margin:0 8px">›</span><span style="color:var(--fg-55)">Engineering</span><span style="color:var(--fg-40);margin:0 8px">›</span><span style="color:var(--fg);font-size:${size}px">Deploy process</span>`;
 /** The doc page's two buttons (`cnpy-dpg-btn`): History's clock and Archive page's box. */
 const CLOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>`;
 const ARCHIVE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5h17v4h-17z"></path><path d="M5 9v10h14V9"></path><path d="M10 13h4"></path></svg>`;
 const CHEV_R = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>`;
-export const docBtn = (icon: string, label: string) =>
+const docBtn = (icon: string, label: string) =>
   `<span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap">${icon}${label}</span>`;
-export const DOC_BUTTONS = { history: docBtn(CLOCK, "History"), archive: docBtn(ARCHIVE, "Archive page") };
+const DOC_BUTTONS = { history: docBtn(CLOCK, "History"), archive: docBtn(ARCHIVE, "Archive page") };
 /** The banner of a page with a change waiting in Review (doc-page.ts `banner`). */
-export const docBanner = (size = 13) => `<div class="fxm-staged" style="${SURF};display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:10px 12px">
+const docBanner = (size = 13) => `<div class="fxm-staged" style="${SURF};display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:10px 12px">
     ${markShape("ring", "var(--amber)", 10)}
     <span style="flex:1 1 220px;min-width:0;font-size:${size}px;line-height:1.45;color:var(--fg-70)">You're reading the <b style="font-weight:600;color:var(--fg)">live</b> version. A change to this page is waiting for review.</span>
     <span style="margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:${size}px;font-weight:500;color:var(--accent);white-space:nowrap">Open in Review${CHEV_R}</span>
   </div>`;
 /** The state line: the page's mark ("Change pending review", marks.ts `authorityMark`) and who updated it. */
-export const docState = (size = 13) => `<span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:${size}px;color:var(--fg-55)">${authorityMark("staged_pending", size)}<span style="white-space:nowrap"><span style="color:var(--fg-40);margin-right:8px">·</span>Updated 2 days ago by Leo</span></span>`;
+const docState = (size = 13) => `<span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:${size}px;color:var(--fg-55)">${authorityMark("staged_pending", size)}<span style="white-space:nowrap"><span style="color:var(--fg-40);margin-right:8px">·</span>Updated 2 days ago by Leo</span></span>`;
 /** A page row of the PAGES pane: indented 14px a level, a guide line per level above it, the chevron when it has
  *  pages under it, the status shape of a page that is not live; the open page in the accent on its tint. */
-export const paneRow = (t: string, depth: number, o: { on?: boolean; open?: boolean; kids?: boolean; pending?: boolean } = {}, size = 12) => {
+const paneRow = (t: string, depth: number, o: { on?: boolean; open?: boolean; kids?: boolean; pending?: boolean } = {}, size = 12) => {
   const pad = 6 + depth * 14;
   const guides = Array.from({ length: depth }, (_, l) => `<span style="position:absolute;top:0;bottom:0;left:${6 + l * 14 + 8}px;width:1px;background:var(--border)"></span>`).join("");
   return `<div style="position:relative;display:flex;align-items:center;gap:4px;height:26px;padding:0 6px 0 ${pad}px;font-size:${size}px;white-space:nowrap;${o.on ? "color:var(--accent);font-weight:500;background:var(--accent-soft);border-radius:5px" : depth === 0 ? "color:var(--fg-70);font-weight:500" : "color:var(--fg-55)"}">${guides}${o.kids ? treeChev(!!o.open, !!o.on) : `<span style="width:12px;flex:none"></span>`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${t}</span>${o.pending ? markShape("ring", "var(--amber)", 8) : ""}</div>`;
 };
 /** The pane's head: "PAGES" and the space's page count (docs-pane.ts; the space's name is the sidebar's and the trail's). */
-export const paneHead = (n: number) => `<div style="display:flex;justify-content:space-between;padding:2px 6px 6px">${cap("Pages", "11px")}<span style="font-size:11px;color:var(--fg-40)">${n}</span></div>`;
-/** The Engineering space's tree, open at Deploy process: one row each (the teaser reveals them in turn). */
-export const paneRows = (size = 12): string[] => [
+const paneHead = (n: number) => `<div style="display:flex;justify-content:space-between;padding:2px 6px 6px">${cap("Pages", "11px")}<span style="font-size:11px;color:var(--fg-40)">${n}</span></div>`;
+/** The Engineering space's tree, open at Deploy process: one row each. */
+const paneRows = (size = 12): string[] => [
   paneRow("Getting started", 0, { kids: true }, size),
   paneRow("Deploy process", 0, { on: true, pending: true }, size),
   paneRow("Architecture", 0, { kids: true, open: true }, size),
@@ -493,7 +478,7 @@ function artifactsMock(): string {
 type ClientKind = "code" | "chat" | "ask";
 /** A client's small line icon (links.ts `clientIcon`: a terminal, a speech bubble, Ask's spark; a dashed ring for a
  *  side with no session yet). */
-export function linkClientIcon(kind: ClientKind | null, size = 16): string {
+function linkClientIcon(kind: ClientKind | null, size = 16): string {
   const p = kind === "code" ? '<path d="M3 4.5l3 3-3 3M7.5 11h5"/>'
     : kind === "chat" ? '<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/>'
     : kind === "ask" ? '<path d="M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5l-1.3-3.7L3 7.5l3.7-1.3z"/>'
@@ -518,7 +503,7 @@ function dotsAlong(a: [number, number], c1: [number, number], c2: [number, numbe
   return out;
 }
 /** The arc diagram, still. Every word is SVG text, so it scales with the drawing and a phone keeps it whole. */
-export function linksDiagram(): string {
+function linksDiagram(): string {
   const B = LH.base;
   const arcTop = B - 2 * (34 + 0.24 * (LH.chat - LH.code)); // link-line.ts `arcHeight(span)`, as the cubic's handles
   const station = (x: number, kind: ClientKind, word: string, sub: string) => `
@@ -545,12 +530,12 @@ export function linksDiagram(): string {
 }
 /** One live link card (links.ts `linkCard`): the two sides on a slim strip, #n with the topic, its mark and when, the
  *  reason, the newest note with "N new" (or the placeholder), and the steps — drawn, never buttons. */
-export interface LinkCardMock {
+interface LinkCardMock {
   id: number; left: string; right: string; title: string; mark: string; when: string; why: string;
   note: { who: string; text: string; when: string; fresh: number } | null; placeholder?: string;
   steps: { label: string; accent?: boolean }[]; asking?: boolean; open: boolean;
 }
-export function linkCardMock(c: LinkCardMock): string {
+function linkCardMock(c: LinkCardMock): string {
   const dots = `<svg width="26" height="6" viewBox="0 0 26 6" aria-hidden="true" style="flex:none;color:var(--accent);opacity:${c.open ? 0.9 : 0.35}">${[3, 9, 15, 21].map((x) => `<circle cx="${x + 1}" cy="3" r="1.3" fill="currentColor"></circle>`).join("")}</svg>`;
   const note = c.note
     ? `<span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:var(--fg-55);font-weight:500">${c.note.who}</span> <span style="color:var(--fg-70)">${c.note.text}</span></span><span style="flex:none;color:var(--fg-40);font-family:var(--label);font-size:11px">${c.note.when}</span>${c.note.fresh > 0 ? `<span style="flex:none;color:var(--accent);font-weight:600;font-size:11px">${c.note.fresh} new</span>` : ""}`
@@ -571,7 +556,7 @@ const lside = (kind: ClientKind | null, word: string, branch = "") =>
 const lperson = (who: string, first: string, client: string) =>
   `${initials(who, 16, "7px")}<span class="cnpy-lcard-txt">${first}<span style="color:var(--fg-40)">, ${client}</span></span>`;
 /** The page's two live links: Maya's own sessions, open, with notes waiting; Leo's request, waiting for her. */
-export const LINK_CARDS: readonly LinkCardMock[] = [
+const LINK_CARDS: readonly LinkCardMock[] = [
   {
     id: 12, open: true, left: lside("code", "Claude Code", "feat/retry-after"), right: lside("chat", "Web chat"),
     title: "Between your sessions", mark: "", when: "4m ago", why: "Both are changing the 429 response",
