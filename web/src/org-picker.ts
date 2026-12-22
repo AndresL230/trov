@@ -63,6 +63,10 @@ export interface OrgsUi {
 }
 export const initialOrgsUi = (): OrgsUi => ({ menu: false, create: null, inviteBusy: null, inviteError: null, lost: null, sampleBusy: false, sampleError: null });
 
+/** Is this a FIRST run: a person who has just signed up and is in no organization of their own yet? Their Sample
+ *  workspace (0087_sample_orgs), which every new person gets at sign-up, does not count: it is there before step 2. */
+export const isFirstRun = (me: { orgs: readonly Pick<MyOrg, "sample">[]; superadmin?: boolean }): boolean =>
+  me.superadmin !== true && !me.orgs.some((o) => o.sample !== true);
 /** Does this person own a Sample workspace (0087_sample_orgs)? Then "Create sample workspace" is not offered. */
 export const ownsSample = (orgs: readonly MyOrg[]): boolean => orgs.some((o) => o.sample === true && o.role === "owner");
 
@@ -376,7 +380,7 @@ export function orgPickerView(p: OrgPickerProps): string {
       <div${surface("overflow:hidden", { cls: "cnpy-orgs-card" })}>
         <header class="cnpy-orgs-banner">
           <span class="cnpy-orgs-art" aria-hidden="true">${trovMark(230, "currentColor")}</span>
-          <div style="position:relative;display:flex;align-items:center;gap:8px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>${orgs.length === 0 ? `<span class="cnpy-onb-step" data-flow-step="2">Step 2 of 3</span>` : ""}</div>
+          <div style="position:relative;display:flex;align-items:center;gap:8px">${trovMark(20, "currentColor")}<span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>${isFirstRun({ orgs: everyOrg, superadmin: p.superadmin }) ? `<span class="cnpy-onb-step" data-flow-step="2">Step 2 of 3</span>` : ""}</div>
           <h1 style="position:relative;margin:22px 0 0;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;overflow-wrap:anywhere">${esc(title)}</h1>
           <p class="cnpy-orgs-lede" style="position:relative;margin:8px 0 0;font-size:14px;line-height:1.55;max-width:500px">${esc(lead)}</p>
         </header>
