@@ -5120,6 +5120,8 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-band-h { padding:56px 20px 36px; }
   .site-band-k, .site-cell, .site-step-t, .site-way-h, .site-way-r, .site-way-f { padding-left:20px; padding-right:20px; }
   .site-pricing { --pad:20px; padding-top:40px; }
+  .site-every > summary { margin:-12px 0; padding:12px 0; } /* a 44px target, the words where they were */
+  .site-plan-terms + .site-every > summary { margin-top:-2px; }
   .site-band-faq > .site-band-in { padding:56px 20px 64px; }
   .site-lede { font-size:16px !important; line-height:1.6 !important; }
   :where(.cnpy-site) .site-btn { box-sizing:border-box; min-height:44px; }
