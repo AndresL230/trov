@@ -57,8 +57,8 @@ pnpm run seed --server http://localhost:8787   # see Ask chips below
 ```
 
 **With or without `--reset`, on any local D1.** A scenario writes everything it depends on (its org, its people, the
-global rows it names), so the plain `pnpm run seed` loads on a freshly migrated D1 too — one that holds the seed org's
-row alone (`test/seed-scenarios.test.ts` › "a freshly migrated D1"). Acme (`org_b`, the test seed's empty
+global rows it names), so the plain `pnpm run seed` loads on a freshly migrated D1 too — one that holds no
+organization at all (`test/seed-scenarios.test.ts` › "a freshly migrated D1"). Acme (`org_b`, the test seed's empty
 neighbour) and its Platform demo rows (an owner, a little usage, the admin trail; `platform-dev.mjs`) are the reset's:
 only `--reset` writes them. `pnpm run dev` passes `--reset` when the local D1 has no members yet.
 

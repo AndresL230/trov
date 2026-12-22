@@ -223,7 +223,7 @@ describe("update_plan / write_plan — the same rule, before the first write", (
 describe("a legacy non-ISO due stored before the rule", () => {
   it("still reads back as stored, through the list and the roadmap route", async () => {
     await seedPerson("anya");
-    await run(env.DB, `INSERT INTO sprints (title, target_date, status, created_at, created_by) VALUES ('Legacy', 'Oct 17', 'upcoming', '2026-09-01T00:00:00Z', 'anya')`);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', 'Legacy', 'Oct 17', 'upcoming', '2026-09-01T00:00:00Z', 'anya')`);
     const [sp] = await list_sprints(systemCtx());
     expect(sp).toMatchObject({ label: "Legacy", due: "Oct 17", start: null });
     const res = await app.request("/api/o/mossgrove/roadmap", { headers: { cookie: await cookieFor("anya") } }, env);
@@ -261,7 +261,7 @@ describe("0035 PART B backfill — start_date from the dates label, conservative
       ["Jan 5 – Dec 30", "2025-12-30", "2025-01-05"],
     ];
     for (const [dates, due] of rows) {
-      await run(env.DB, `INSERT INTO sprints (title, dates, target_date, status, created_at, created_by) VALUES (?, ?, ?, 'upcoming', '2026-09-01T00:00:00Z', 'anya')`, `S ${dates}`, dates, due);
+      await run(env.DB, `INSERT INTO sprints (org_id, title, dates, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', ?, ?, ?, 'upcoming', '2026-09-01T00:00:00Z', 'anya')`, `S ${dates}`, dates, due);
     }
     await runBackfill();
     const got = await all<{ dates: string | null; target_date: string; start_date: string | null }>(env.DB, `SELECT dates, target_date, start_date FROM sprints ORDER BY id`);
@@ -269,7 +269,7 @@ describe("0035 PART B backfill — start_date from the dates label, conservative
   });
 
   it("never overwrites a start that is already set, and never touches target_date", async () => {
-    await run(env.DB, `INSERT INTO sprints (title, dates, start_date, target_date, status, created_at, created_by) VALUES ('Set', 'Sep 8 – 19', '2026-09-10', '2026-09-19', 'upcoming', '2026-09-01T00:00:00Z', 'anya')`);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, dates, start_date, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', 'Set', 'Sep 8 – 19', '2026-09-10', '2026-09-19', 'upcoming', '2026-09-01T00:00:00Z', 'anya')`);
     await runBackfill();
     const row = await first<SprintRow>(env.DB, `SELECT * FROM sprints`);
     expect(row).toMatchObject({ start_date: "2026-09-10", target_date: "2026-09-19", dates: "Sep 8 – 19" });

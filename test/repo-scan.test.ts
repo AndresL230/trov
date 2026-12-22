@@ -80,8 +80,8 @@ let seq = 0;
 /** One captured GitHub row for Mossgrove (what the webhook capture writes). */
 async function capture(kind: "deploy" | "check" | "run", name: string | null, raw: Record<string, unknown>, o: { number?: number; actor?: string; sha?: string; at?: string; url?: string } = {}): Promise<void> {
   const n = o.number ?? ++seq + 1000;
-  await run(env.DB, `INSERT INTO repo_events (org_id, semantic_key, kind, ref, sha, number, name, actor_login, url, raw, provenance, occurred_at, recorded_at)
-    VALUES (?, ?, ?, 'main', ?, ?, ?, ?, ?, ?, 'webhook', ?, ?)`,
+  await run(env.DB, `INSERT INTO repo_events (repo, org_id, semantic_key, kind, ref, sha, number, name, actor_login, url, raw, provenance, occurred_at, recorded_at)
+    VALUES ('', ?, ?, ?, 'main', ?, ?, ?, ?, ?, ?, 'webhook', ?, ?)`,
   ORG_A, `t:${kind}:${n}:${++seq}`, kind, o.sha ?? `sha${seq}`, n, name, o.actor ?? null, o.url ?? null, JSON.stringify(raw), o.at ?? "2026-10-14T10:00:00Z", "2026-10-14T10:00:00Z");
 }
 /** The storefront's deploy names, as Vercel / Render / Fly report them. */

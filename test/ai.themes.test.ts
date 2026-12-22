@@ -51,11 +51,11 @@ async function addPr(n: number, days: number, o: { orgId?: string; card?: boolea
   const at = ago(days);
   const key = `gh:pr:${n}:merged`;
   const title = o.title ?? `PR ${n}`;
-  await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-    VALUES (?, ?, 'pr_merged', ?, 'AnyaL512', ?, 'webhook', ?, ?, 'github-webhook')`,
+  await run(env.DB, `INSERT INTO events (repo, org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+    VALUES ('', ?, ?, 'pr_merged', ?, 'AnyaL512', ?, 'webhook', ?, ?, 'github-webhook')`,
   orgId, key, n, JSON.stringify({ pr: { number: n, title, html_url: `https://github.com/${REPO}/pull/${n}`, base: { ref: "main" } } }), at, at);
   if (o.card !== false) {
-    await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what, why, impact) VALUES (?, ?, ?, 'claude-haiku-5-5', ?, ?, ?, 'because', 'impact')`,
+    await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at, title, what, why, impact) VALUES ('', ?, ?, ?, 'claude-haiku-5-5', ?, ?, ?, 'because', 'impact')`,
       orgId, key, n, at, `Card ${n}`, `What PR ${n} changed`);
   }
 }

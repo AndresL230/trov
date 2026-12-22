@@ -148,7 +148,7 @@ describe("GET /docs?fields=meta — the body-less doc list (My Work's Docs you o
     const cookie = await cookieFor("AnyaL512");
     const now = new Date().toISOString();
     await env.DB.prepare(
-      `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by, space) VALUES (?, 'reference', 'Gate', 'SECRET BODY', 2, ?, 'AnyaL512', 'technical')`
+      `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by, space) VALUES ('org_saplinglearn', ?, 'reference', 'Gate', 'SECRET BODY', 2, ?, 'AnyaL512', 'technical')`
     ).bind("gate", now).run();
 
     const meta = (await (await app.request("/api/o/mossgrove/docs?fields=meta", { headers: { cookie } }, env)).json()) as { docs: Record<string, unknown>[] };

@@ -35,10 +35,10 @@ describe("FTS5 migration 0008 — tables, triggers, harness isolation", () => {
 
   it("AFTER INSERT triggers mirror base rows into the *_fts index", async () => {
     const now = nowIso();
-    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('iso-doc', 'reference', 'Iso Doc', 'searchable doc body', 1, ?, 'tester')`, now);
-    await run(env.DB, `INSERT INTO feed (author, summary, body, artifacts, created_at) VALUES ('tester', 'iso feed', 'searchable feed body', NULL, ?)`, now);
-    await run(env.DB, `INSERT INTO adrs (title, context, decision, rationale, status, confidence, created_at, created_by) VALUES ('Iso ADR', 'ctx', 'dec', 'why', 'draft', 'high', ?, 'tester')`, now);
-    await run(env.DB, `INSERT INTO sprints (title, description, target_date, status, created_at, created_by) VALUES ('Iso Sprint', 'd', '2026-08-01', 'upcoming', ?, 'tester')`, now);
+    await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'iso-doc', 'reference', 'Iso Doc', 'searchable doc body', 1, ?, 'tester')`, now);
+    await run(env.DB, `INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES ('org_saplinglearn', 'tester', 'iso feed', 'searchable feed body', NULL, ?)`, now);
+    await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, rationale, status, confidence, created_at, created_by) VALUES ('org_saplinglearn', 'Iso ADR', 'ctx', 'dec', 'why', 'draft', 'high', ?, 'tester')`, now);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, description, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', 'Iso Sprint', 'd', '2026-08-01', 'upcoming', ?, 'tester')`, now);
     await run(env.DB, `UPDATE plan SET narrative = 'iso narrative' WHERE org_id = 'org_saplinglearn'`);
 
     expect(await ftsCounts()).toEqual({ docs: 1, feed: 1, adrs: 1, roadmap: 2 });
@@ -46,10 +46,10 @@ describe("FTS5 migration 0008 — tables, triggers, harness isolation", () => {
 
   it("the harness truncation statement cascades into *_fts (delete-triggers, no leaked rows)", async () => {
     const now = nowIso();
-    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('iso-doc-2', 'reference', 'Iso Doc 2', 'body', 1, ?, 'tester')`, now);
-    await run(env.DB, `INSERT INTO feed (author, summary, body, artifacts, created_at) VALUES ('tester', 'iso feed 2', 'body', NULL, ?)`, now);
-    await run(env.DB, `INSERT INTO adrs (title, context, decision, rationale, status, confidence, created_at, created_by) VALUES ('Iso ADR 2', 'c', 'd', 'r', 'draft', 'high', ?, 'tester')`, now);
-    await run(env.DB, `INSERT INTO sprints (title, description, target_date, status, created_at, created_by) VALUES ('Iso Sprint 2', 'd', '2026-08-01', 'upcoming', ?, 'tester')`, now);
+    await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'iso-doc-2', 'reference', 'Iso Doc 2', 'body', 1, ?, 'tester')`, now);
+    await run(env.DB, `INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES ('org_saplinglearn', 'tester', 'iso feed 2', 'body', NULL, ?)`, now);
+    await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, rationale, status, confidence, created_at, created_by) VALUES ('org_saplinglearn', 'Iso ADR 2', 'c', 'd', 'r', 'draft', 'high', ?, 'tester')`, now);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, description, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', 'Iso Sprint 2', 'd', '2026-08-01', 'upcoming', ?, 'tester')`, now);
     await run(env.DB, `UPDATE plan SET narrative = 'iso narrative 2' WHERE org_id = 'org_saplinglearn'`);
     expect(await ftsCounts()).toEqual({ docs: 1, feed: 1, adrs: 1, roadmap: 2 });
 
@@ -63,7 +63,7 @@ describe("FTS5 migration 0008 — tables, triggers, harness isolation", () => {
   it("AFTER UPDATE OF body re-indexes a doc (promote path makes a doc newly searchable)", async () => {
     const now = nowIso();
     // A freshly-proposed doc is created with an empty live body (current_version 0).
-    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('promote-me', 'reference', 'Promote Me', '', 0, ?, 'tester')`, now);
+    await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'promote-me', 'reference', 'Promote Me', '', 0, ?, 'tester')`, now);
     let hit = await all<{ slug: string }>(env.DB, `SELECT slug FROM docs_fts WHERE docs_fts MATCH 'zebraword'`);
     expect(hit.length).toBe(0);
 

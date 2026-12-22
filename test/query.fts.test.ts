@@ -130,9 +130,9 @@ describe("query() — FTS5 engine (triggers, ranking, bundle, authority, browse)
     const t1 = "2026-01-01T00:00:00.000Z";
     const t2 = "2026-02-01T00:00:00.000Z";
     const t3 = "2026-03-01T00:00:00.000Z";
-    await run(env.DB, `INSERT INTO feed (author, summary, body, artifacts, created_at) VALUES (?, 'oldest', 'b', NULL, ?)`, AUTHOR, t1);
-    await run(env.DB, `INSERT INTO feed (author, summary, body, artifacts, created_at) VALUES (?, 'middle', 'b', NULL, ?)`, AUTHOR, t2);
-    await run(env.DB, `INSERT INTO feed (author, summary, body, artifacts, created_at) VALUES (?, 'newest', 'b', NULL, ?)`, AUTHOR, t3);
+    await run(env.DB, `INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES ('org_saplinglearn', ?, 'oldest', 'b', NULL, ?)`, AUTHOR, t1);
+    await run(env.DB, `INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES ('org_saplinglearn', ?, 'middle', 'b', NULL, ?)`, AUTHOR, t2);
+    await run(env.DB, `INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES ('org_saplinglearn', ?, 'newest', 'b', NULL, ?)`, AUTHOR, t3);
 
     const r = await query(systemCtx(), { q: "", types: ["feed"] });
     expect(r.primary.map((p) => p.title)).toEqual(["newest", "middle", "oldest"]);

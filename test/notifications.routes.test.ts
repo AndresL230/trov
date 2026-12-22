@@ -40,7 +40,7 @@ describe("GET/PUT /api/o/:slug/notifications/prefs", () => {
     await run(env.DB, `UPDATE notification_policy SET enabled = 0 WHERE kind = 'review_queue'`);
     await run(env.DB, `UPDATE notification_policy SET default_cadence = 'daily' WHERE kind = 'roadmap_plan'`);
     const cookie = await cookieFor("u1");
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u1', 'my_work', 'weekly', 'x')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u1', 'my_work', 'weekly', 'x')`);
 
     const res = await app.request("/api/o/mossgrove/notifications/prefs", { headers: { cookie } }, env);
     expect(res.status).toBe(200);
@@ -86,7 +86,7 @@ describe("GET/PUT /api/o/:slug/notifications/prefs", () => {
 
   it("PUT updates the address (empty clears it) and the unsubscribe flag, leaving prefs intact", async () => {
     const cookie = await cookieFor("u1");
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u1', 'my_work', 'weekly', 'x')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u1', 'my_work', 'weekly', 'x')`);
     let res = await app.request("/api/o/mossgrove/notifications/prefs", json("PUT", { email: "new@example.com", unsubscribed: true }, cookie), env);
     expect(res.status).toBe(200);
     let u = (await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'u1'`))!;
@@ -182,7 +182,7 @@ describe("admin routes: policy, settings, outbox, user email", () => {
   it("GET outbox returns recent rows newest first, capped by limit", async () => {
     const cookie = await cookieFor("admin-user");
     for (const [k, at] of [["a:daily:2026-09-09", "2026-09-09T12:00:00Z"], ["b:daily:2026-09-10", "2026-09-10T12:00:00Z"], ["c:daily:2026-09-11", "2026-09-11T12:00:00Z"]]) {
-      await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES (?, ?, 'daily', ?, '[]', 'skipped', ?)`, k, k.split(":")[0], k.split(":")[2], at);
+      await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', ?, ?, 'daily', ?, '[]', 'skipped', ?)`, k, k.split(":")[0], k.split(":")[2], at);
     }
     const res = await app.request("/api/o/mossgrove/notifications/outbox?limit=2", { headers: { cookie } }, env);
     const v = (await res.json()) as { rows: { user_id: string }[] };
@@ -215,7 +215,7 @@ describe("signed one-click unsubscribe (/u/:token) — no cookie", () => {
 
   it("POST with a valid token sets email_unsubscribed = 1 and nothing else", async () => {
     await seedPerson("u1", { name: "U", email: "me@example.com" });
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u1', 'my_work', 'weekly', 'x')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u1', 'my_work', 'weekly', 'x')`);
     const token = await unsubscribeToken("u1", "test-cookie-secret");
     const res = await worker.fetch(new Request(`https://trov.example/u/${token}`, { method: "POST", body: "List-Unsubscribe=One-Click", headers: { "content-type": "application/x-www-form-urlencoded" } }), wenv, ctx);
     expect(res.status).toBe(200);

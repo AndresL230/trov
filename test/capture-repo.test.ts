@@ -1,7 +1,8 @@
 // THE CAPTURED ROW'S REPOSITORY (src/repo/config.ts `captureRepo`): every event, PR / issue summary and repo event
-// is filed under the delivery's repo, else the org's primary, never left to the `repo` column DEFAULT of
-// migrations/0042 ('SaplingLearn/sapling'). The weekly digest, the session digests and the repo state all filter on
-// the org's primary repo, so an org whose repo is anything else saw no PRs before this was fixed.
+// is filed under the delivery's repo, else the org's primary — never under another org's repository (0042 gave the
+// `repo` column the first org's as its DEFAULT; 0097_no_tenant_defaults dropped it). The weekly digest, the session
+// digests and the repo state all filter on the org's primary repo, so an org whose repo was anything else saw no PRs
+// before this was fixed. An org with no repository at all files the row under ''.
 import { describe, it, expect } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../src/env";
@@ -17,12 +18,12 @@ import type { DirtyScope } from "../src/data/ai-dirty";
 import { batch } from "../src/data/sql";
 import { secretPutStmts } from "../src/data/secrets";
 import { all } from "./helpers/db";
-import { ORG_A, ORG_B, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
+import { ORG_A, ORG_A_REPO, ORG_B, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 
 const e = env as unknown as Env;
 const ACME = "acme/widgets";
-const SAPLING = "SaplingLearn/sapling"; // the column default, and Sapling's own repo on trov.dev
+const OTHER = ORG_A_REPO; // another org's repository
 const SECRET = "acme-hook-secret";
 const AUTHOR = "WendyQ";
 
@@ -105,26 +106,39 @@ describe("an org whose repository is acme/widgets", () => {
     expect((await buildWeekInput(ctx, "2026-W51", new Date(), new Date())).items.map((i) => i.ref)).toEqual(["pr:7"]);
   });
 
-  it("nothing of acme's lands under the column default, and Sapling's reads stay empty of it", async () => {
+  it("nothing of acme's lands under another org's repository, and that org's reads stay empty of it", async () => {
     await addOrgRepo(ACME, ORG_B);
-    await addOrgRepo(SAPLING, ORG_A);
+    await addOrgRepo(OTHER, ORG_A);
     await captureDelivery(systemCtx(ORG_B), e, { repo: ACME, githubToken: async () => null }, "pull_request", JSON.stringify(mergedPr(9, ACME)), { summarizer: null });
-    expect(await all(env.DB, `SELECT org_id FROM events WHERE repo = ?`, SAPLING)).toEqual([]);
+    expect(await all(env.DB, `SELECT org_id FROM events WHERE repo = ?`, OTHER)).toEqual([]);
     expect((await buildWeekInput(systemCtx(ORG_A), "2026-W51", new Date(), new Date())).items).toEqual([]);
   });
 });
 
-describe("Sapling, whose repository IS the column default: unchanged", () => {
-  it("its delivery is filed under SaplingLearn/sapling and its reads see it, as before", async () => {
-    await addOrgRepo(SAPLING, ORG_A);
+describe("an org capturing its own primary repository", () => {
+  it("its delivery is filed under its repository and its reads see it", async () => {
+    await addOrgRepo(OTHER, ORG_A);
     const ctx = systemCtx(ORG_A, "github-webhook");
-    await captureDelivery(ctx, e, { repo: SAPLING, githubToken: async () => null }, "pull_request", JSON.stringify(mergedPr(185, SAPLING)), { summarizer });
+    await captureDelivery(ctx, e, { repo: OTHER, githubToken: async () => null }, "pull_request", JSON.stringify(mergedPr(185, OTHER)), { summarizer });
     await ingestEvent(systemCtx(ORG_A), platformCtx(), prEvent(186), "github-webhook"); // no repo given: the primary
     const rows = await repos(ORG_A);
-    expect(rows.events).toEqual([{ repo: SAPLING }, { repo: SAPLING }]);
-    expect(rows.summaries).toEqual([{ repo: SAPLING }]);
-    expect(rows.repoEvents).toEqual([{ repo: SAPLING, kind: "pr" }]);
+    expect(rows.events).toEqual([{ repo: OTHER }, { repo: OTHER }]);
+    expect(rows.summaries).toEqual([{ repo: OTHER }]);
+    expect(rows.repoEvents).toEqual([{ repo: OTHER, kind: "pr" }]);
     expect((await buildWeekInput(systemCtx(ORG_A), "2026-W51", new Date(), new Date())).items.map((i) => i.ref).sort()).toEqual(["pr:185", "pr:186"]);
-    expect((await stateInput(systemCtx(ORG_A), scope("repo", SAPLING)))!.merged.map((m) => m.ref).sort()).toEqual(["pr:185", "pr:186"]);
+    expect((await stateInput(systemCtx(ORG_A), scope("repo", OTHER)))!.merged.map((m) => m.ref).sort()).toEqual(["pr:185", "pr:186"]);
+  });
+});
+
+describe("an org with no repository at all", () => {
+  it("files what it captures under '', never under another org's repository (the column has no default)", async () => {
+    await addOrgRepo(OTHER, ORG_A);
+    const ctx = systemCtx(ORG_B);
+    await ingestEvent(ctx, platformCtx(), prEvent(41), "github-webhook");
+    await storePrSummary(ctx, null, { semantic_key: "gh:pr:41:merged", pr_number: 41, title: "PR 41", body: "b" });
+    await storeIssueSummary(ctx, null, { issue_number: 5, title: "Issue", body: "b" });
+    await ingestRepoEvent(ctx, { semantic_key: "gh:pr:41:state:merged", kind: "pr", number: 41, state: "merged", actor_login: AUTHOR, raw: "{}", provenance: "backfill", occurred_at: mergedAt() });
+    const rows = await repos(ORG_B);
+    expect([rows.events, rows.summaries, rows.issues, rows.repoEvents.map((r) => ({ repo: r.repo }))]).toEqual([[{ repo: "" }], [{ repo: "" }], [{ repo: "" }], [{ repo: "" }]]);
   });
 });

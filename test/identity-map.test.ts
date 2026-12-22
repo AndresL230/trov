@@ -53,7 +53,7 @@ describe("map_identity — the org attribution map's human write path", () => {
       `INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('github', 'mystery-dev', 'mystery-dev', 'casey', '2026-01-01T00:00:00Z', 'seed')`
     ).run();
     await env.DB.prepare(
-      `INSERT INTO identity_tasks (login, first_seen, status) VALUES ('mystery-dev', '2026-01-01T00:00:00Z', 'pending')`
+      `INSERT INTO identity_tasks (org_id, login, first_seen, status) VALUES ('org_saplinglearn', 'mystery-dev', '2026-01-01T00:00:00Z', 'pending')`
     ).run();
     await seedPerson("other");
     await expect(map_identity(systemCtx(), platformCtx(), "mystery-dev", "other", "anya")).rejects.toThrow("login already linked to casey");

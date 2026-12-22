@@ -30,7 +30,7 @@ describe("GET /api/notifications/preview", () => {
   it("renders the daily digest for the caller as text/html with real data, ignoring prefs, writing no outbox row", async () => {
     const cookie = await cookieFor("admin-user");
     await pending();
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('admin-user', 'review_queue', 'off', 'x')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'admin-user', 'review_queue', 'off', 'x')`);
     const res = await app.request("/api/o/mossgrove/notifications/preview?cadence=daily", { headers: { cookie } }, env);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");

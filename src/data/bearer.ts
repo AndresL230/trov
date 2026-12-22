@@ -44,9 +44,9 @@ export type BearerConnectionResult = { ok: true; conn: BearerConnection } | { ok
 /** The credential a bearer header carries. Dispatches on the token prefix — an OAuth access token
  *  (`trov_oat_`, legacy `canopy_oat_`, obtained through /oauth/*) or a pasted `trov_mcp_` / legacy
  *  `canopy_mcp_` token. `orgId` is the org on a token's row, a manual grant's current organization,
- *  or '' for a grant that follows the repository. */
+ *  or null for a grant that follows the repository (it belongs to no organization). */
 async function bearerCredential(env: Env, request: Request, nowMs: number):
-  Promise<{ handle: string; orgId: string; mode: ConnectionMode; grantId: number | null } | null> {
+  Promise<{ handle: string; orgId: string | null; mode: ConnectionMode; grantId: number | null } | null> {
   const match = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") ?? "");
   if (!match) return null;
   const raw = match[1].trim();
@@ -57,8 +57,8 @@ async function bearerCredential(env: Env, request: Request, nowMs: number):
 }
 
 /** The (person, org) on a bearer's row — before any membership check. For a grant that follows the
- *  repository `orgId` is ''. */
-export async function resolveBearerCredential(env: Env, request: Request, nowMs: number = Date.now()): Promise<{ handle: string; orgId: string } | null> {
+ *  repository `orgId` is null. */
+export async function resolveBearerCredential(env: Env, request: Request, nowMs: number = Date.now()): Promise<{ handle: string; orgId: string | null } | null> {
   const cred = await bearerCredential(env, request, nowMs);
   return cred ? { handle: cred.handle, orgId: cred.orgId } : null;
 }

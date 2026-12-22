@@ -70,9 +70,9 @@ describe("deleting a thread deletes its attachments, except what a ticket or a d
     await addLink(ctx, linked.slug, { target_type: "ticket", target_ref: String(n) }, ME);
     await add_ticket_comment(ctx, n, `the screenshot: /api/o/mossgrove/raw/a/${inComment.slug}@v1`, ME);
     // A doc names in-doc.png, and a slug that merely STARTS with plain.png's does not keep plain.png.
-    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('runbook', 'reference', 'Runbook', ?, 1, '2026-10-15', 'AnyaL512')`,
+    await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'runbook', 'reference', 'Runbook', ?, 1, '2026-10-15', 'AnyaL512')`,
       `See [the error](/mossgrove/#artifacts/${inDoc.slug}) and [another](#artifacts/${plain.slug}-2).`);
-    await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('runbook', 2, ?, 'staged', '2026-10-15', 'AnyaL512')`,
+    await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES ('org_saplinglearn', 'runbook', 2, ?, 'staged', '2026-10-15', 'AnyaL512')`,
       `Proposed: [[artifact:${staged.slug}]] shows it.`);
     await patchPage(ctx, published.slug, { visibility: "org" }, ME);
     await createPage(await tenantCtx("AnyaL512"), { title: "Same bytes", kind: "image", area: "ui", repo: "", visibility: "org", bytes: png(60), filename: "same.png", content_type: "image/png" }, "AnyaL512", env.ARTIFACTS_BUCKET);

@@ -305,7 +305,7 @@ describe("getRepoDashboard — active users from active_users_* gauges", () => {
   // value stays the latest reading.
   it("thins the 7d and 30d trends to the LAST reading of each block; 24h stays hourly", async () => {
     const every = (range: string, hours: number) => env.DB.batch(Array.from({ length: hours }, (_, h) =>
-      env.DB.prepare(`INSERT INTO repo_metrics (metric, env, part, value, at) VALUES (?, 'staging', '', ?, ?)`).bind(`active_users_${range}`, h, hoursBack(h))));
+      env.DB.prepare(`INSERT INTO repo_metrics (org_id, metric, env, part, value, at) VALUES ('org_saplinglearn', ?, 'staging', '', ?, ?)`).bind(`active_users_${range}`, h, hoursBack(h))));
     await every("24h", 24);   // value = hours back, so each pick names the reading it is
     await every("7d", 168);
     await every("30d", 720);

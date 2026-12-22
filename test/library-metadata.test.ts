@@ -72,10 +72,10 @@ describe("docs.owner", () => {
   });
 
   it("backfill: the earliest version's author; no versions → updated_by", async () => {
-    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('old-doc', 'reference', 'Old', 'b', 2, '2026-01-02', 'promoter')`);
-    await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('old-doc', 2, 'b2', 'promoted', '2026-01-02', 'second')`);
-    await run(env.DB, `INSERT INTO doc_versions (slug, version, body, status, created_at, created_by) VALUES ('old-doc', 1, 'b1', 'promoted', '2026-01-01', 'first')`);
-    await run(env.DB, `INSERT INTO docs (slug, section, title, body, current_version, updated_at, updated_by) VALUES ('bare-doc', 'reference', 'Bare', 'b', 0, '2026-01-01', 'lonely')`);
+    await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'old-doc', 'reference', 'Old', 'b', 2, '2026-01-02', 'promoter')`);
+    await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES ('org_saplinglearn', 'old-doc', 2, 'b2', 'promoted', '2026-01-02', 'second')`);
+    await run(env.DB, `INSERT INTO doc_versions (org_id, slug, version, body, status, created_at, created_by) VALUES ('org_saplinglearn', 'old-doc', 1, 'b1', 'promoted', '2026-01-01', 'first')`);
+    await run(env.DB, `INSERT INTO docs (org_id, slug, section, title, body, current_version, updated_at, updated_by) VALUES ('org_saplinglearn', 'bare-doc', 'reference', 'Bare', 'b', 0, '2026-01-01', 'lonely')`);
     await propose_doc_update(systemCtx(), docProposal("kept-doc", "b"), "melina");
     await runBackfill();
     const owners = await all<{ slug: string; owner: string }>(env.DB, `SELECT slug, owner FROM docs ORDER BY slug`);

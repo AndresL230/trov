@@ -42,11 +42,11 @@ const streamOf = (b: Uint8Array): ReadableStream<Uint8Array> => new Response(b).
 
 async function seedTicket(title = "Fix login", status = "in_progress"): Promise<number> {
   const now = nowIso();
-  const r = await run(DB(), `INSERT INTO tickets (title, requester, status, created_at, updated_at) VALUES (?, 'melina', ?, ?, ?)`, title, status, now, now);
+  const r = await run(DB(), `INSERT INTO tickets (org_id, title, requester, status, created_at, updated_at) VALUES ('org_saplinglearn', ?, 'melina', ?, ?, ?)`, title, status, now, now);
   return r.meta.last_row_id as number;
 }
 async function seedSprint(title = "Sprint 7", status = "in_progress", dates: string | null = "Sep 16 – Sep 30"): Promise<number> {
-  const r = await run(DB(), `INSERT INTO sprints (title, target_date, status, dates, created_at, created_by) VALUES (?, '2026-09-30', ?, ?, ?, 'AnyaL512')`, title, status, dates, nowIso());
+  const r = await run(DB(), `INSERT INTO sprints (org_id, title, target_date, status, dates, created_at, created_by) VALUES ('org_saplinglearn', ?, '2026-09-30', ?, ?, ?, 'AnyaL512')`, title, status, dates, nowIso());
   return r.meta.last_row_id as number;
 }
 
@@ -136,8 +136,8 @@ describe("createPage (text)", () => {
 
   it("the migration's CHECKs hold: content XOR r2_key, text ≤ the cap (0034), ratified ⇔ ratified_*", async () => {
     const a = await mkText();
-    await expect(run(DB(), `INSERT INTO artifact_versions (page_id, version_no, content, r2_key, size_bytes, content_type, sha256, created_by, created_at) VALUES (?, 9, 'x', 'k', 1, 't', ?, 'a', 't')`, a.id, "0".repeat(64))).rejects.toThrow();
-    await expect(run(DB(), `INSERT INTO artifact_versions (page_id, version_no, content, size_bytes, content_type, sha256, created_by, created_at) VALUES (?, 9, 'x', ?, 't', ?, 'a', 't')`, a.id, ARTIFACT_TEXT_CAP + 1, "0".repeat(64))).rejects.toThrow();
+    await expect(run(DB(), `INSERT INTO artifact_versions (org_id, page_id, version_no, content, r2_key, size_bytes, content_type, sha256, created_by, created_at) VALUES ('org_saplinglearn', ?, 9, 'x', 'k', 1, 't', ?, 'a', 't')`, a.id, "0".repeat(64))).rejects.toThrow();
+    await expect(run(DB(), `INSERT INTO artifact_versions (org_id, page_id, version_no, content, size_bytes, content_type, sha256, created_by, created_at) VALUES ('org_saplinglearn', ?, 9, 'x', ?, 't', ?, 'a', 't')`, a.id, ARTIFACT_TEXT_CAP + 1, "0".repeat(64))).rejects.toThrow();
     await expect(run(DB(), `UPDATE artifact_pages SET status = 'ratified' WHERE id = ?`, a.id)).rejects.toThrow();
     await expect(run(DB(), `UPDATE artifact_pages SET ratified_by = 'x' WHERE id = ?`, a.id)).rejects.toThrow();
   });
