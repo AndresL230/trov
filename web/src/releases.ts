@@ -123,13 +123,14 @@ export const RELEASES: Release[] = [
     patches: {
       added: [
         "Help: one menu for the Guide, What's new, docs, reporting a bug and the theme (#251)",
-        "Landing page: a picker that shows ten parts of Trov, with Ask Trov, Repo and Sandboxes among them (#251)",
+        "Landing page: a picker for ten parts of Trov, and a drawing in place of most of the text (#251)",
       ],
       changed: [
         "Review: doc changes, decisions, prompts and artifacts wait in one queue, with the verdict buttons pinned (#251)",
         "Home: what needs you is a short list with one button each (#251)",
         "Sidebar: Monitor is now Operate, and the rows are regrouped (#251)",
-        "Landing page: a new headline and layout, with the banner gone (#251)",
+        "Landing page: a new headline, a shorter page, and the banner gone (#251)",
+        "Public pages: one top bar and a dark footer on every page, and Questions in their own section (#251)",
       ],
       fixed: [],
       removed: [],

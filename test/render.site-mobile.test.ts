@@ -71,7 +71,7 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(menu).toContain('<div data-act="closeSiteMenu" class="site-menu-back"></div>');
     expect(menu).toMatch(/<button type="button" data-act="closeSiteMenu" aria-label="Close menu" class="site-menu-x"/);
     expect([...menu.matchAll(/<button type="button" data-act="siteJump" data-arg="(\w+)" class="site-menu-link"[^>]*><span>([^<]+)<\/span>/g)].map((m) => `${m[1]}:${m[2]}`))
-      .toEqual(["how:How it works", "tour:Modules", "security:Security", "agents:For agents", "pricing:Pricing"]);
+      .toEqual(["tour:Modules", "how:How it works", "agents:For agents", "pricing:Pricing"]);
     // Self-host follows them, as in the bar: a link to its docs page, in the sections' own row.
     expect(menu).toMatch(/Pricing<\/span><svg[^>]*>.*?<\/svg><\/button><a href="\/docs\/self-hosting" class="site-menu-link" style="border-radius:10px;text-decoration:none"><span>Self-host<\/span>/);
     expect(menu).toMatch(/data-act="cycleTheme" data-field="menuTheme" class="site-menu-tool"[^>]*><span>Theme<\/span><span class="site-menu-val">Light</);
@@ -165,13 +165,10 @@ describe("the hero on a phone", () => {
   const html = page();
   const phone = media("(max-width:640px)");
 
-  it("the loop's three steps stack one under another in a window as tall as what it holds", () => {
-    expect(html.match(/<li class="site-loop-step">/g)).toHaveLength(3);
-    // stacked from 900px down; the panels keep their words at 11px and up
-    const tablet = rules.slice(rules.indexOf(".site-loop { padding"));
-    expect(tablet).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-loop-step \{ display:block; grid-row:auto; \}/);
-    expect(phone).toContain(".site-loop-step { padding:20px 16px 24px; }");
-    expect(phone).toContain(".site-loop-btn { height:36px; }");
+  it("the drawing keeps its lines: smaller labels and a smaller mark, never a second copy", () => {
+    expect(html.match(/class="site-hub"/g)).toHaveLength(1);
+    expect(phone).toContain(".site-rows { font-size:12px; }");
+    expect(phone).toContain(".site-hub-mark { width:64px; height:64px; }");
   });
 
   it("the rules: a stacked headline block with 50px buttons", () => {
@@ -187,7 +184,7 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
   it("no type a mockup shows renders under 11px: every smaller inline size in use has a key in the floor rule", () => {
     const floor = phone.match(/:is\(([^)]*)\) :is\(([^{]*)\) \{ font-size:11px !important; \}/);
     expect(floor).not.toBeNull();
-    for (const scope of [".site-hero-mock", ".site-stage", ".site-fx-mock"]) expect(floor![1]).toContain(scope);
+    for (const scope of [".site-stage", ".site-fx-mock"]) expect(floor![1]).toContain(scope);
     const used = new Set<string>();
     const sources = [page(), ...(["review", "docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "artifacts"] as const).map(featureMock)];
     for (const src of sources) for (const m of src.matchAll(/font-size:([\d.]+)px/g)) if (Number(m[1]) < 11) used.add(m[1]);
@@ -271,7 +268,7 @@ describe("pricing, the plugin card and the footer on a phone", () => {
     expect(phone).toMatch(/\.site-plan-cta \{[^}]*min-height:48px;/);
     expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14px; \}/);
     expect(phone).toMatch(/\.site-faq summary \{ min-height:56px;/);
-    expect(rules).toContain("@media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } }");
+    expect(rules).toContain("@media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } .site-plan + .site-plan { border-left:0; border-top:1px solid var(--border); } }");
     expect(rules).toContain("@media (max-width:860px) { .site-faq-wrap { grid-template-columns:minmax(0, 1fr); } .site-faq-side { position:static; } }");
     expect(pricingView(false)).toContain('class="site-faq" data-keep'); // the same accordion (site-faq.ts)
   });
@@ -286,7 +283,6 @@ describe("pricing, the plugin card and the footer on a phone", () => {
   it("a finger has no hover: nothing stays lifted after a tap, and a press answers", () => {
     const touch = media("(hover:none)");
     expect(touch).toContain(".site-card:hover { transform:none; box-shadow:none; }");
-    expect(touch).toContain(".site-plan:hover { translate:none; }");
     expect(touch).toContain(".site-fxcard:active::after { opacity:1; }");
   });
 

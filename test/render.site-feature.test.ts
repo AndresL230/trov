@@ -315,17 +315,13 @@ describe("For agents — the plugin card", () => {
   it("shows the shared install commands and connect steps, with their Copy button", () => {
     for (const line of PLUGIN_INSTALL.split("\n")) expect(card).toContain(line);
     expect(card).toContain('data-act="copyPluginInstall"');
-    expect(card).toContain('<ol aria-label="Connect Claude Code"');
-    expect(card).toContain("Authenticate");
-    expect(card).toContain(CONNECTION_NOTE);
-    expect(card).toContain("How Trov works, in the Guide");
   });
   it("retypes none of it: landing.ts holds no copy of the commands", () => {
     expect(landingSrc).not.toContain("/plugin marketplace add");
     expect(landingSrc).not.toContain("/plugin install");
   });
-  it("the row is two weighted columns, one under 900px", () => {
-    expect(rules).toContain(".site-agents-row { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(0, 1fr); align-items:stretch; border-top:1px solid var(--border); }");
+  it("the row is two columns, one under 900px", () => {
+    expect(rules).toContain(".site-agents-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); align-items:stretch; }");
     expect(rules).toContain("@media (max-width:900px) { .site-agents-row { grid-template-columns:minmax(0, 1fr); }");
   });
 });

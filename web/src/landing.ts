@@ -18,8 +18,8 @@
 //     render the standalone /pricing page uses.
 //   • The frame (2026-12-21, the owner: voidzero.dev's direction, and no banner or background behind the hero):
 //     one hairline column down the page, sections divided by full-width hairlines with a small square where
-//     they cross, a plain centred hero, and TWO dark bands, never next to each other (the module
-//     picker, Run it yourself). No purple slab on this page.
+//     they cross, a plain centred hero, and dark bands that take turns with light ones: the module
+//     picker, For agents, and Questions with the footer. The bar is the frame's top row. No purple slab here.
 //   • The page is `data-morph="landing"` and the dialog a `data-overlay`, so opening
 //     or closing Sign in patches the page in place: nothing in it is rebuilt or replays.
 //   • The tour is explorable (2026-10): each mockup is a card that opens the feature
@@ -33,41 +33,39 @@
 //   • Motion (not in the canvas): the mockups act out the product. Elements carry
 //     `data-rv` and render hidden; landing-motion.ts plays them as they scroll in
 //     and the CSS in trov.css runs the choreography, each step timed by `--d`.
-//   • The page (2026-12): the hero over the loop shown happening, once (`heroLoop`); the problem; the module picker
-//     (`tour`: a column of ten modules, every panel in the markup) over the smaller features; "Only people
-//     decide" with the security points as its proof; For agents; Run it yourself; the plans.
+//   • The page (2026-12): a short hero over one line drawing; the module picker (`tour`: a column of ten modules,
+//     every panel in the markup) over the smaller features; How it works (the loop and the rule in one drawing);
+//     For agents; Run it yourself; the plans; Questions and the footer. One drawing a section (landing-art.ts),
+//     and as few words as it can stand on.
 
 import { esc } from "./ui";
 import { trovMark } from "@shared/mark";
-import { SELF_HOSTING_PATH, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark as mark, skipLink } from "./site-chrome";
-import { pricingSection } from "./pricing";
+import { SELF_HOSTING_PATH, TROV_REPO, band, offersSelfHosting, selfHostNavLink, siteFooter, siteMark as mark, skipLink } from "./site-chrome";
+import { pricingSection, questionsSection } from "./pricing";
 import { segmented } from "./segmented";
 import { tabBar } from "./tabs";
 import { PLANS, seatsPhrase } from "@shared/plans";
 import { CHECKOUT_TAX, PRICING, RENEWAL_TERMS, canPurchasePlan, formatPrice, purchaseHref } from "@shared/pricing";
 import { REFUNDS_PATH, consentHtml } from "@shared/legal-core";
-import { CONNECTION_NOTE, connectSteps } from "./mcp-connect";
+import { PLUGIN_INSTALL, browserConnectCommand, connectsByHand, copyBox, mcpCode } from "./mcp-connect";
+import { gateArt, gateSteps, heroArt, selfHostArt, toolGrid } from "./landing-art";
 import { MCP_TOOL_NAMES } from "@shared/mcp-tools.generated";
-import { MCP_TOOL_GROUPS, mcpToolCountPhrase } from "@shared/mcp-tools-core";
-import { productQuestions } from "./site-questions";
+import { landingQuestions } from "./site-questions";
 import { TOUR_TABS, tourTab, type FeatureState, type PlainKey, type TourTab } from "./site-feature-core";
 import { pagePath } from "@shared/site-pages";
-import { AGENT_TAG, DOC_BUTTONS, DOC_CRUMB, LINK_CARDS, PROPOSAL, WAITING, diffLine, docBanner, docState, featureMock, initials, linkCardMock, linksDiagram, paneHead, paneRows, reviewMeta, verdictButtons } from "./landing-mocks";
+import { AGENT_TAG, DOC_BUTTONS, DOC_CRUMB, LINK_CARDS, WAITING, diffLine, docBanner, docState, featureMock, initials, linkCardMock, linksDiagram, paneHead, paneRows, reviewMeta, verdictButtons } from "./landing-mocks";
 import { LINK_LIVE_MAX } from "@shared/links";
 import { glyphMark, handoffMark, stateMark } from "./marks";
 import { signInProviders } from "./instance";
 
 
 // Who says what, ONCE (the 2026-10 redundancy pass — keep it that way):
-//   • open sign-up, no invitation ........ the line under the hero's buttons
-//   • the loop ........................... the hero's three steps (`heroLoop`), nowhere else
-//   • only people decide ................. the authority section (the rule) with every person-only verdict
-//                                          listed beside it as its proof; a tour panel does not restate it
-//   • whose data it is, where the source is  the pricing Questions (pricing.ts), not Security
+//   • the loop, and who may confirm ...... How it works: one drawing, its five steps in words, four security points
+//   • whose data it is, where the source is  the Questions (pricing.ts)
 //   • running Trov yourself .............. the "Run it yourself" block (`selfHost`), just above the plans; so the
 //                                          plans' own self-hosting line is off here, and the Questions' answer
 //                                          keeps one sentence and a link to the guide
-//   • the install commands and the three connect steps  the plugin card (mcp-connect.ts)
+//   • the install commands ............... For agents (mcp-connect.ts); the steps after them, the docs
 //   • a feature's detail ................. its dialog (TOUR_FACTS); its tab keeps one paragraph
 //
 // Reveal keys already played, for THIS render (set by landingView). A played
@@ -81,11 +79,6 @@ function rv(key: string, extra = ""): string {
 }
 /** When a motion step starts, in ms after its section is revealed (an inline-style fragment). */
 const at = (ms: number) => `--d:${Math.round(ms)}ms;`;
-/** Text that types itself in, one clip step per character. Returns [html, end ms]. */
-function typed(text: string, start: number, msPerChar = 30): [string, number] {
-  const t = text.length * msPerChar;
-  return [`<span class="site-type" style="${at(start)}--n:${text.length};--t:${t}ms">${esc(text)}</span>`, start + t];
-}
 
 
 const GH_MARK = (size: number) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.19 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>`;
@@ -93,21 +86,11 @@ const GH_MARK = (size: number) => `<svg width="${size}" height="${size}" viewBox
 const SUN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>`;
 const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>`;
 /** The accent check, drawn on (stroke) when its section plays. */
-const check = (size: number, start: number, extra = "", tone = "var(--accent)") => `<svg class="site-check" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${tone}" stroke-width="2.4" style="flex:none;${at(start)}${extra}"><path d="M20 6 9 17l-5-5"></path></svg>`;
 
 // ── shared pieces of the canvas's repeated markup ────────────────────────────
 const MONO_EYEBROW = "font-family:var(--label);font-size:13px;font-weight:500;color:var(--accent)";
-const GROUP_LABEL = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)";
 const H2 = "margin:0;font-size:clamp(28px, 3.4 * var(--vw), 38px);font-weight:600;letter-spacing:-0.025em";
 const LEDE = "margin:14px 0 0;max-width:560px;font-size:16px;line-height:1.6;color:var(--fg-70);text-wrap:pretty";
-/** One section of the page, in the frame (trov.css `.site-band`): a full-width ground around the hairline column,
- *  ruled off from the one above. `kicker` is the small code-face label in the section's own ruled row; `dark` is
- *  one of the page's two dark bands, which read the dark theme's tokens in both themes. `id` is its nav jump target. */
-function band(inner: string, o: { id?: string; kicker?: string; dark?: boolean } = {}): string {
-  return `<section${o.id ? ` id="site-${o.id}"` : ""} class="site-sec site-band${o.dark ? " is-dark" : ""}"${o.dark ? ' data-cnpy-theme="dark"' : ""}>
-    <div class="site-band-in">${o.kicker ? `<div class="site-band-k">${o.kicker}</div>` : ""}${inner}</div>
-  </section>`;
-}
 const MOCK = "border:1px solid var(--border);border-radius:12px;box-shadow:var(--lift-shadow);overflow:hidden";
 
 function segTab(text: string, on: boolean, divider = false): string {
@@ -142,8 +125,8 @@ function tourItem(it: TourItem): string {
 }
 
 // ── nav ──────────────────────────────────────────────────────────────────────
-// The bar's jumps, in the page's order: the hero's loop, the modules, the authority section, For agents, the plans.
-const SECTIONS: readonly (readonly [string, string])[] = [["how", "How it works"], ["tour", "Modules"], ["security", "Security"], ["agents", "For agents"], ["pricing", "Pricing"]];
+// The bar's jumps, in the page's order: the modules, How it works, For agents, the plans.
+const SECTIONS: readonly (readonly [string, string])[] = [["tour", "Modules"], ["how", "How it works"], ["agents", "For agents"], ["pricing", "Pricing"]];
 const MENU = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>`;
 const CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>`;
 const GO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>`;
@@ -153,26 +136,26 @@ const GO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="
 // always emitted (the nav's structure never changes); trov.css shows it under 900px only.
 function nav(dark: boolean, signedIn: boolean, menuOpen = false): string {
   const link = ([arg, label]: readonly [string, string]) => `<button data-act="siteJump" data-arg="${arg}" class="site-navlink">${label}</button>`;
-  return `<nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
-    <div class="site-navin" style="max-width:1200px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
-      <button data-act="siteJump" data-arg="top" class="site-nav-home" style="display:flex;align-items:center;gap:8px;padding:0;color:var(--fg)">
+  return `<nav class="site-nav" aria-label="Site">
+    <div class="site-navin">
+      <button data-act="siteJump" data-arg="top" class="site-nav-home">
         ${mark(20)}
-        <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
+        <span>Trov</span>
       </button>
-      <div class="site-hide-sm" style="display:flex;gap:4px;margin-left:8px">
+      <div class="site-nav-links site-hide-sm">
         ${SECTIONS.map(link).join("")}
         ${selfHostNavLink()}
       </div>
-      <div class="site-nav-r" style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <div class="site-nav-r">
         <a href="${TROV_REPO}" target="_blank" rel="noopener" title="GitHub" aria-label="Trov's source on GitHub" class="site-iconbtn site-nav-x">${GH_MARK(17)}</a>
-        <button data-act="cycleTheme" title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn site-nav-x" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
+        <button data-act="cycleTheme" title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn site-nav-x">${dark ? MOON : SUN}</button>
         ${signedIn
-          ? `<button data-act="siteBack" class="cnpy-accentbtn site-nav-cta" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Back to the app</button>`
+          ? `<button data-act="siteBack" class="cnpy-accentbtn site-nav-cta">Back to the app</button>`
           // Two ways in, said apart: a quiet Sign in for someone with an account, and the page's one accent
           // button for someone without (Get started, the hero's label), which opens the dialog on its plan choice.
-          : `<button data-act="openSignIn" data-field="navSignIn" class="site-nav-signin site-nav-x" style="border-radius:8px">Sign in</button>
-        <button data-act="openSignIn" data-arg="signup" data-field="navStart" class="cnpy-accentbtn site-nav-cta" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap">Get started</button>`}
-        <button type="button" data-act="openSiteMenu" data-field="siteMenuBtn" aria-haspopup="dialog" aria-expanded="${menuOpen}" aria-controls="site-menu" aria-label="Menu" class="site-iconbtn site-menubtn" style="border:1px solid var(--border)">${MENU}</button>
+          : `<button data-act="openSignIn" data-field="navSignIn" class="site-nav-signin site-nav-x">Sign in</button>
+        <button data-act="openSignIn" data-arg="signup" data-field="navStart" class="cnpy-accentbtn site-nav-cta">Get started</button>`}
+        <button type="button" data-act="openSiteMenu" data-field="siteMenuBtn" aria-haspopup="dialog" aria-expanded="${menuOpen}" aria-controls="site-menu" aria-label="Menu" class="site-iconbtn site-menubtn">${MENU}</button>
       </div>
     </div>
   </nav>`;
@@ -212,128 +195,10 @@ function menuSheet(dark: boolean, signedIn: boolean): string {
   </div>`;
 }
 
-// ── 1 · hero: the loop, shown happening ──────────────────────────────────────
-// The signature moment: the headline rises in word by word, and under it ONE composition shows what only Trov
-// does, as three linked steps ruled into the page's frame:
-//   01  an agent's session: it loads context, builds on it, records the session and says what it staged
-//   02  Review: that change arrives as a proposal (its diff, whose agent wrote it), and a person presses Promote
-//   03  the team's memory: the Library page at its new version, and the Feed entry for what shipped
-// It plays ONCE, in that order, when the window is revealed (each part's `--d`, in ms after the reveal, on the
-// page's own motion helpers: `site-st`, `site-type`, `site-check`, `site-swap`, `site-bar`, `site-ring`), and
-// rests on its last frame: every line said, the proposal promoted, the page at Version 3. That last frame is
-// each element's settled style, so reduced motion, no script and the prerendered page all show it whole.
-// The Feed entry lands when the session is recorded (a feed entry is posted, not staged); only the doc waits
-// for the person. Nothing in the window changes size as it plays: a part that arrives was holding its place.
-// The step labels are the retired "Orient, work, record" section's own copy; the panels are pictures
-// (`aria-hidden`, `inert`), and the labels and captions are the text a reader or a crawler gets.
-// The COPY is never hidden: it is the page's first words, prerendered (site-prerender.ts), so it is
-// rendered settled (`is-done`, no `data-rv` — nothing waits on the script) and its rise is CSS alone,
-// transform only (trov.css `.site-hero-in .site-st`), from the first paint. The window is the script's.
-
-/** The loop's three steps: a label and one sentence each (the sentences are the old loop section's and the Guide's). */
-export const LOOP_STEPS = [
-  { n: "01", label: "Orient, work, record", caption: "On request, the agent reads what actually shipped from git and GitHub and sends one batch of updates." },
-  { n: "02", label: "Review", caption: "The live doc stays untouched until a person promotes it." },
-  { n: "03", label: "Library and Feed", caption: "Promote makes it live, and History keeps every earlier version." },
-] as const;
-
-function heroLoop(): string {
-  // The clock, in ms after the window is revealed. One story, each beat after the one before it.
-  const T0 = 600;
-  const TYPE = 18; // ms a typed character
-  const CMD = "> add per-org limits to /search", REC = "> record this session";
-  const cmdEnd = T0 + CMD.length * TYPE;
-  const tLoad = cmdEnd + 160, tRead = tLoad + 200, tBuild = tRead + 220;
-  const tRec = tBuild + 420, recEnd = tRec + REC.length * TYPE;
-  const tSkill = recEnd + 160, tFeed = tSkill + 220, tDocs = tFeed + 170, tStaged = tDocs + 220;
-  const tArrive = tStaged + 380;        // the proposal reaches Review
-  const tRing = tArrive + 800;          // Promote draws the eye…
-  const tPress = tRing + 800;           // …and is pressed
-  const tVerdict = tPress + 200;        // Promoted
-  const tLive = tVerdict + 320;         // the Library page is at its new version
-
-  const SOFT = "rgba(237,233,226,0.6)", TEXT = "rgba(237,233,226,0.85)";
-  const tdot = `<span style="width:8px;height:8px;border-radius:50%;background:rgba(237,233,226,0.25)"></span>`;
-  const tline = (text: string, tone: string, start: number) => `<div class="site-st" style="color:${tone};${at(start)}">${text}</div>`;
-  const tcheck = (text: string, start: number) => `<div style="display:flex;align-items:center;gap:8px;color:${TEXT}">${check(12, start, "", "var(--term-accent)")}<span class="site-st st-l" style="${at(start + 80)}">${text}</span></div>`;
-  const session = `<div class="site-loop-term" style="border-radius:10px">
-      <div class="site-loop-term-h">${tdot}${tdot}${tdot}<span>claude</span></div>
-      <div class="site-loop-term-b">
-        <div style="color:${SOFT}">${typed(CMD, T0, TYPE)[0]}</div>
-        ${tline("⏺ trov · load-context", "var(--term-accent)", tLoad)}
-        ${tline("Read: Rate limiting on the public API", TEXT, tRead)}
-        ${tline("Building a bucket per org (ADR-0012).", TEXT, tBuild)}
-        <div style="margin-top:10px;color:${SOFT}">${typed(REC, tRec, TYPE)[0]}</div>
-        ${tline("⏺ trov · record-session", "var(--term-accent)", tSkill)}
-        ${tcheck("2 feed entries posted", tFeed)}
-        ${tcheck("3 docs: 1 staged, 2 unchanged", tDocs)}
-        ${tline(`Staged for Review: ${PROPOSAL.title}`, TEXT, tStaged)}
-      </div>
-    </div>`;
-
-  // 02 · Review: the queue is empty, then the proposal is in it; Promote is pressed and the card wears its verdict
-  // (review.ts: "Nothing to review", the diff's lines, "‹Name›'s agent", Reject / Promote, VERDICT_LABEL).
-  const diff = PROPOSAL.diff.map(([t, text], i) => `<div class="site-st" style="${at(tArrive + 220 + i * 80)}">${diffLine(t, text, null)}</div>`).join("");
-  const review = `<div class="site-swap site-loop-swap" style="${at(tArrive)}">
-      <div class="site-loop-empty" style="border-radius:10px"><span>Nothing to review</span></div>
-      <div class="site-loop-card" style="border-radius:10px">
-        <div class="site-loop-top"><span class="site-loop-kicker">Proposal · ${PROPOSAL.where}</span><span class="site-swap site-loop-verdict" style="${at(tVerdict)}"><span></span>${glyphMark("done", "var(--green)", "Promoted", 12)}</span></div>
-        <div class="site-loop-title">${PROPOSAL.title}</div>
-        <div class="site-loop-by">${initials("LP", 18, "7.5px")}<span>Leo's agent</span><span style="color:var(--fg-40)">· 2m ago</span></div>
-        <div class="site-loop-diff" style="border-radius:8px">${diff}</div>
-        <div class="site-loop-btns">
-          <span class="site-loop-btn site-dim" style="border-radius:8px;${at(tVerdict)}">Reject</span>
-          <span class="site-press" style="--press:${tPress}ms"><span class="site-loop-btn is-accent site-ring" style="border-radius:8px;--ring:${tRing}ms;--rings:1">Promote</span></span>
-        </div>
-      </div>
-    </div>`;
-
-  // 03 · the team's memory: the Library page (doc-page.ts: the trail, the title, the version and who updated it,
-  // the body) goes from Version 2 to Version 3 as it is promoted; the Feed entry (render.ts `feedView`) is the one
-  // the session posted.
-  const swap = (from: string, to: string, start: number, cls = "") => `<span class="site-swap is-start${cls ? ` ${cls}` : ""}" style="${at(start)}"><span>${from}</span><span>${to}</span></span>`;
-  const ref = (kind: string, id: string) => `<span style="border:1px solid var(--border);border-radius:5px;padding:2px 8px"><span style="color:var(--fg-40)">${kind}</span> <span style="color:var(--fg-70)">${id}</span></span>`;
-  const memory = `<div class="site-loop-mem">
-      <div class="site-loop-card" style="border-radius:10px">
-        <div class="site-loop-kicker">Library › Engineering</div>
-        <div class="site-loop-title">${PROPOSAL.title}</div>
-        <div class="site-loop-meta">${swap("Version 2", "Version 3", tLive)}<span style="color:var(--fg-40)">·</span>${swap("Updated Oct 2 by Sam", "Updated just now by Leo", tLive + 60)}</div>
-        <div class="site-loop-doc">
-          <div class="site-loop-doc-h">Limits</div>
-          ${swap(`${PROPOSAL.diff[1][1]} ${PROPOSAL.diff[4][1]}`, `${PROPOSAL.diff[2][1]} ${PROPOSAL.diff[3][1]} ${PROPOSAL.diff[4][1]}`, tLive + 120, "site-loop-doc-p")}
-        </div>
-      </div>
-      <div class="site-loop-card site-st" style="border-radius:10px;${at(tFeed + 120)}">
-        <div class="site-loop-feed">
-          ${initials("LP", 22, "8px")}
-          <div style="min-width:0">
-            <div class="site-loop-feed-t">Rate limiting shipped on the public API</div>
-            <div class="site-loop-feed-b">Each organization now has its own request budget.</div>
-            <div class="site-loop-meta" style="margin-top:6px"><span style="color:var(--blue)">@leo</span>${AGENT_TAG}<span style="color:var(--fg-40)">· just now</span></div>
-            <div class="site-loop-refs">${ref("PR", "#142")}${ref("commit", "3f2a9c1")}</div>
-          </div>
-        </div>
-      </div>
-    </div>`;
-
-  // A step: its number and label, the track that runs on to the next step (it fills as the work is handed over),
-  // one sentence, and its panel.
-  const CHEV = `<svg class="site-loop-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>`;
-  const panels = [session, review, memory];
-  const handover = [tStaged + 60, tVerdict, 0];
-  const step = (st: (typeof LOOP_STEPS)[number], i: number) => `<li class="site-loop-step">
-      <div class="site-loop-head"><span class="site-loop-n">${st.n}</span><span class="site-loop-l">${st.label}</span>${i < LOOP_STEPS.length - 1 ? `<span class="site-loop-track" aria-hidden="true"><span class="site-bar" style="${at(handover[i])}"></span></span>${CHEV}` : ""}</div>
-      <p class="site-loop-cap">${st.caption}</p>
-      <div class="site-loop-panel" aria-hidden="true" inert>${panels[i]}</div>
-    </li>`;
-  return `<ol class="site-loop-steps" aria-label="How Trov works">${LOOP_STEPS.map(step).join("")}</ol>`;
-}
-
+// ── 1 · hero: the words, two buttons, and one line drawing ───────────────────
 function hero(signedIn: boolean): string {
   const HEADLINE = "Everything you and your coding agents need, in one place.";
   const words = HEADLINE.split(" ").map((w, i) => `<span class="site-st st-word" style="${at(80 + i * 55)}">${w}</span>`).join(" ");
-  // The window reveals with the copy (in ms after page load); its sequence starts as it lands.
-  const MOCK_IN = 300;
 
   // Signed out, the first button opens Sign in (which is also sign-up: either provider creates the
   // account, no invitation needed). Reopened from inside the app, it goes to the Guide instead.
@@ -354,50 +219,33 @@ function hero(signedIn: boolean): string {
           ${primary}
           ${second}
         </div>
-        <p class="site-st site-hero-note" style="${at(740)}">Sign up with GitHub or Google. No invitation needed.${offersSelfHosting() ? ` Or <a href="${TROV_REPO}" target="_blank" rel="noopener">read the code</a>.` : ""}</p>
-        <p class="site-st site-hero-k"><span aria-hidden="true"></span>agents propose <i>/</i> <b>people decide</b></p>
       </div>
-      <div id="site-how" class="site-hero-stage"><div ${rv("hero-loop", "site-hero-mock site-loop")} style="${at(MOCK_IN)}">
-        ${heroLoop()}
-      </div></div>
+      <div ${rv("hero-art", "rv-static")}>${heroArt()}</div>
     </div>
   </header>`;
 }
 
-// ── 2 · problem ──────────────────────────────────────────────────────────────
-/** One cell of a ruled row (`.site-cells`): a title and a sentence or two. */
-const cell = (i: number, title: string, body: string) => `<div class="site-st site-cell" style="${at(i * 90)}">
-      <h3>${title}</h3>
-      <p>${body}</p>
+/** One cell of a ruled row (`.site-cells`): a title and, where it needs one, a few words. */
+const cell = (i: number, title: string, body = "") => `<div class="site-st site-cell" style="${at(i * 70)}">
+      <h3>${title}</h3>${body ? `
+      <p>${body}</p>` : ""}
     </div>`;
-function problem(): string {
-  return band(`<div ${rv("problem", "rv-static site-cells")}>
-      ${cell(0, "Agents start every session cold.", "They re-derive conventions and guess at decisions the team already made.")}
-      ${cell(1, "Wikis rot.", "Writing back is a chore nobody does after the work ships.")}
-      ${cell(2, "Unchecked agent docs spread mistakes.", "One confident error gets read as fact by every agent after it.")}
-    </div>`);
-}
 
-// ── 3 · only people decide: the rule, and the security points that prove it ──
-// Two ruled halves: the claim, and beside it every person-only verdict and the rest of what used to be the Security
-// section, as the proof under the claim. ONE section; the bar's Security jump lands here.
-function decide(): string {
-  const row = (i: number, text: string) => `<li>${check(15, 200 + i * 110, "margin-top:3px;")}<span class="site-st st-l" style="${at(260 + i * 110)}">${text}</span></li>`;
-  return band(`<div ${rv("authority", "site-split")}>
-      <div class="site-split-claim">
-        <h2 style="${H2}">Only people decide.</h2>
-        <p class="site-lede" style="${LEDE}">No agent tool can approve, promote, or reject anything. Those actions only exist in the signed-in web app. Rejecting a proposal doesn't erase it, and every earlier version stays in the history.</p>
-      </div>
-      <ul class="site-split-body site-proof">
-        ${row(0, "Agents connect by browser sign-in; only hashes of their tokens are stored.")}
-        ${row(1, "Agents write as their person and can't claim another author.")}
-        ${row(2, "Agents can only change tickets assigned to their person.")}
-        ${row(3, "Only a person closes a ticket or completes a sprint. A ticket mirrored from a GitHub issue follows that issue.")}
-        ${row(4, "Only a person can ratify a decision or an artifact, or publish a prompt.")}
-        ${row(5, "Artifact pages run in a sandbox, cut off from your session.")}
-        ${row(6, "GitHub webhooks are signature-verified.")}
-      </ul>
-    </div>`, { id: "security", kicker: "Security, in plain terms" });
+// ── how it works: the loop and the rule in one drawing ───────────────────────
+// The old loop's three mockups, the problem's three cards and the authority section said this in some 300 words (the
+// owner, 2026-12-21: too wordy, not graphic). The four cells are the security points the drawing cannot show.
+function how(): string {
+  return band(`${heading("how-head", "Agents propose. People decide.", "Your agent writes up what it did. Nothing becomes official until a person says so.")}
+    <div ${rv("gate", "rv-static site-gate-in")}>
+      ${gateArt()}
+      ${gateSteps()}
+    </div>
+    <div ${rv("security", "rv-static site-cells is-four")}>
+      ${cell(0, "Agents sign in through your browser. Only token hashes are stored.")}
+      ${cell(1, "They write as their person and can't claim another author.")}
+      ${cell(2, "They can only change tickets assigned to their person.")}
+      ${cell(3, "Artifact pages run in a sandbox, cut off from your session.")}
+    </div>`, { id: "how", kicker: "How it works" });
 }
 
 // ── 5 · product tour ─────────────────────────────────────────────────────────
@@ -733,95 +581,56 @@ function extras(): string {
   };
   return `<div ${rv("extras", "rv-static site-extras")}>
       <div class="site-cells is-two">${more("mywork", 0)}${more("artifacts", 1)}</div>
-      <div class="site-cells">
-      ${cell(2, "Trov writes the short version", "With your organization's AI on: your brief on My Work, where each repository stands, and what each session shipped, with sources.")}
-      ${cell(3, "Search everything", "One box jumps to any ticket, doc, sprint, artifact, prompt, or person. Agents also see pending proposals, labeled.")}
-      ${cell(4, "Decisions", "Architecture decision records. Agents draft them, and read them before they work in that area.")}
-      ${cell(5, "Prompt Library", "Reusable prompts with variables, and a new version on every save.")}
-      ${cell(6, "Any host", "Cloudflare, Railway, Vercel, Netlify, Render, or Fly.io: connect each once, and see every part's deploys and usage.")}
-      ${cell(7, "Email digests", "Daily or weekly, per section, so nobody has to poll the feed.")}
+      <div class="site-cells is-six">
+      ${cell(2, "Summaries", "What shipped, with sources. Your organization's AI switch turns them on.")}
+      ${cell(3, "Search", "One box for everything.")}
+      ${cell(4, "Decisions", "Agents read them before they work.")}
+      ${cell(5, "Prompt Library", "Variables, and a version on every save.")}
+      ${cell(6, "Any host", "Cloudflare, Vercel, Fly.io and more.")}
+      ${cell(7, "Email digests", "Daily or weekly.")}
       </div>
     </div>`;
 }
 
 // ── 5 · for agents ───────────────────────────────────────────────────────────
+// The tools as a drawing (landing-art.ts `toolGrid`), and beside it the one thing to do: the SAME install commands
+// Settings shows (mcp-connect.ts, with their Copy button). The steps after it, the other clients' setup and the
+// tools' reference are the docs' pages, linked.
+const CLIENTS = ["Claude Code", "Claude Desktop", "ChatGPT", "Cursor", "VS Code", "Codex"]; // site-questions.ts, the clients answer
 function agents(): string {
-  // The tool chips cascade in, group after group, as one continuous stagger.
-  let n = 0;
-  const chips = (names: string[], admin = false) => {
-    // Tool names are identifiers, so they are set in the code face — a list of names, not chips.
-    const st = `font-family:var(--code);font-size:12px;color:var(--${admin ? "fg-55" : "fg-70"})`;
-    return `<div style="margin-top:8px;display:flex;gap:4px 14px;flex-wrap:wrap">${names.map((name) => `<span class="site-st st-pop" style="${st};${at(300 + n++ * 28)}">${name}</span>`).join("")}</div>`;
-  };
-  const group = (label: string, names: string[], admin = false) => `<div>
-      <div style="${GROUP_LABEL}">${label}</div>
-      ${chips(names, admin)}
-    </div>`;
-  // The tools are the SERVER'S (shared/mcp-tools.generated.ts, written by the build from src/mcp.ts), in the
-  // site's groups (shared/mcp-tools-core.ts): a chip, the count beside the title and the reference page
-  // (/docs/mcp-tools) can never name a tool the server does not register, or miss one it does.
-  // The two smallest groups (the connection's own tools, and the admin's) share one row, so the card stays
-  // as tall as the plugin card beside it (web-ui.md › For agents: measured, never padded).
-  const registered = new Map(MCP_TOOL_NAMES.map((t) => [t.name, t]));
-  const groupOf = (g: (typeof MCP_TOOL_GROUPS)[number]): string => {
-    const names = g.tools.filter((n) => registered.has(n));
-    return names.length ? group(g.label, names, names.every((n) => registered.get(n)?.admin)) : "";
-  };
-  const paired = new Set(["connection", "admin"]);
-  const tools = MCP_TOOL_GROUPS.filter((g) => !paired.has(g.key)).map(groupOf).join("")
-    + `<div class="site-agents-pair" style="display:flex;flex-wrap:wrap;gap:16px 36px">${MCP_TOOL_GROUPS.filter((g) => paired.has(g.key)).map(groupOf).join("")}</div>`;
-  n = 0;
-  const SKILLS = ["trov", "load-context", "record-session", "my-work", "tickets", "handoff", "link", "prompts", "artifacts", "read-plan", "update-plan"];
-  const skills = chips(SKILLS);
-
-  // The plugin card holds what is true about it and no more: the skills, then the SAME three steps and
-  // commands Settings and the guided setup show (mcp-connect.ts — one copy, with its Copy button).
-  // The row's columns are weighted (trov.css `.site-agents-row`) so the two cards are naturally the
-  // same height at desktop width.
-  return band(`${heading("agents-head", "For agents", "An MCP server agents connect to directly, and a Claude Code plugin that wires it up with the skills that drive the loop.")}
-    <div class="site-agents-row">
-      <div ${rv("agents-mcp", "site-agent-card")}>
-        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-          <span style="font-size:16px;font-weight:600">MCP server</span>
-          <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${mcpToolCountPhrase(MCP_TOOL_NAMES)}</span>
-          <a href="${pagePath("docs-mcp-tools")}" class="site-agents-ref" style="margin-left:auto;font-size:13px;color:var(--fg-55)">Reference</a>
-        </div>
-        <div style="margin-top:20px;display:flex;flex-direction:column;gap:16px">${tools}
-        </div>
+  const count = MCP_TOOL_NAMES.filter((t) => !t.admin).length; // what a member's agent is given; an admin's has one more
+  const install = connectsByHand()
+    ? copyBox(browserConnectCommand(), "copyBrowserConnect", "Copy the command")
+    : copyBox(PLUGIN_INSTALL, "copyPluginInstall", "Copy the install commands");
+  return band(`<div class="site-agents-row">
+      <div ${rv("agents-plugin", "site-agents-do")}>
+        <h2 style="${H2}">${count} tools, one connection.</h2>
+        <p class="site-lede" style="${LEDE}">Install the Claude Code plugin, run ${mcpCode("/mcp")}, and sign in once.</p>
+        <div class="site-agents-cmd">${install}</div>
+        <p class="site-agents-more"><a href="${pagePath("docs-connect")}">Connect another client</a><a href="${pagePath("docs-mcp-tools")}">See every tool</a></p>
       </div>
-      <div ${rv("agents-plugin", "site-agent-card")} style="display:flex;flex-direction:column;${at(120)}">
-        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-          <span style="font-size:16px;font-weight:600">Claude Code plugin</span>
-          <span style="font-family:var(--label);font-size:11px;color:var(--fg-55)">${SKILLS.length} skills</span>
-        </div>
-        <div style="margin-top:12px">${skills}</div>
-        <div style="margin-top:22px;padding-top:20px;border-top:1px solid var(--border)">
-          <div style="${GROUP_LABEL};margin-bottom:12px">Connect in three steps</div>
-          ${connectSteps("", "the connection shows up in Settings, under MCP access")}
-          <p class="site-agents-more" style="margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--fg-55);text-wrap:pretty">${CONNECTION_NOTE} <a href="${pagePath("docs-connect")}">Other clients, step by step</a>.</p>
-        </div>
-        <div style="margin-top:auto;padding-top:18px"><button data-act="siteGuide" class="site-btn site-btn-outline">How Trov works, in the Guide</button></div>
-      </div>
-    </div>`, { id: "agents", kicker: "MCP", dark: !offersSelfHosting() });
+      <div ${rv("agents-mcp", "rv-static site-agents-tools")}>${toolGrid()}</div>
+    </div>
+    <ul class="site-clients" aria-label="Works with">${CLIENTS.map((c) => `<li>${c}</li>`).join("")}</ul>`, { id: "agents", kicker: "For agents", dark: true });
 }
 
 // ── 6 · run it yourself ──────────────────────────────────────────────────────
-// Trov is open source and self-hosting shipped (SELF_HOSTING.md, the ONLY source of every fact here): what it
-// runs on, that it is free, what the operator takes on, and the two ways to read more. A plain section, in the
-// problem cards' own shape (no banner, no mockup: web-ui.md › The signed-out site). Someone's own instance
+// What a deployment is, drawn, and the way to the guide. Every fact is SELF_HOSTING.md's. Someone's own instance
 // (instance.ts) does not advertise itself, so it draws nothing here.
 function selfHost(): string {
   if (!offersSelfHosting()) return "";
-  return band(`${heading("selfhost-head", "Run it yourself", "Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of the same code. With a Cloudflare account ready, setup takes about 15 minutes.")}
-    <div ${rv("selfhost", "rv-static site-cells")}>
-      ${cell(0, "Your own Cloudflare account", "One Worker, a D1 database, an R2 bucket and three cron triggers. There is no server to look after.")}
-      ${cell(1, "Free under AGPL-3.0", "On your instance there are no plan limits and nothing to buy. Cloudflare's Workers Paid plan is recommended.")}
-      ${cell(2, "You run it", "The keys, backups and upgrades are yours to manage. Mail, AI, sandboxes and the GitHub App are off until you configure them.")}
-    </div>
-    <div ${rv("selfhost-links", "site-band-f")} style="${at(120)}">
-      <a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Read the self-hosting guide</a>
-      <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Repository on GitHub</a>
-    </div>`, { id: "selfhost", kicker: "AGPL-3.0", dark: true });
+  return band(`<div ${rv("selfhost", "rv-static site-split")}>
+      <div class="site-split-claim">
+        <h2 style="${H2}">Run it yourself</h2>
+        <p class="site-lede" style="${LEDE}">The same code as trov.dev, free under AGPL-3.0. On your instance there are no plan limits and nothing to buy, and setup takes about 15 minutes.</p>
+        <div class="site-split-cta">
+          <a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Read the self-hosting guide</a>
+          <a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Repository on GitHub</a>
+        </div>
+        <p class="cnpy-sr">One Worker, a D1 database, an R2 bucket and three cron triggers, in your own Cloudflare account.</p>
+      </div>
+      <div class="site-split-art">${selfHostArt()}</div>
+    </div>`, { id: "selfhost", kicker: "Open source" });
 }
 
 // ── sign-in dialog (opened from the landing) ─────────────────────────────────
@@ -933,12 +742,12 @@ export function landingView(p: LandingProps): string {
     ${nav(p.dark, p.signedIn ?? false, p.menuOpen ?? false)}
     <main id="site-main" tabindex="-1">
     ${hero(p.signedIn ?? false)}
-    ${problem()}
     ${tour(tourTab(p.tour))}
-    ${decide()}
+    ${how()}
     ${agents()}
     ${selfHost()}
-    <div class="site-band site-band-plans"><div class="site-band-in">${pricingSection({ signedIn: p.signedIn ?? false, rv, lead: productQuestions(), selfHost: false })}</div></div>
+    <div class="site-band site-band-plans"><div class="site-band-in">${pricingSection({ signedIn: p.signedIn ?? false, rv, selfHost: false, faq: false, brief: true })}</div></div>
+    ${questionsSection({ rv, list: landingQuestions() })}
     </main>
     ${siteFooter("dialog")}
   </div>

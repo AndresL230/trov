@@ -148,7 +148,7 @@ describe("head tags", () => {
 describe("the built documents", () => {
   it("each public page carries its words, its head and the script that boots it — and one canonical", () => {
     const words: Record<string, string[]> = {
-      "/": ['<h1 class="site-hero-h"><span class="site-st st-word" style="--d:80ms;">Everything</span>', "for solo developers and small teams", "Only people decide.", "Orient, work, record", "One product, three sizes.",
+      "/": ['<h1 class="site-hero-h"><span class="site-st st-word" style="--d:80ms;">Everything</span>', "for solo developers and small teams", "Agents propose. People decide.", "A person promotes or rejects", "One product, three sizes.",
         // the picker's ten panels are all in the document (a crawler and a reader with no script get every one)
         'data-tour="review"', 'data-tour="library"', 'data-tour="feed"', 'data-tour="tickets"', 'data-tour="roadmap"', 'data-tour="repo"', 'data-tour="handoffs"', 'data-tour="links"', 'data-tour="ask"', 'data-tour="sandboxes"', "One queue for everything awaiting a decision", "Sessions that keep each other posted"],
       "/pricing": ["One product, three sizes.", ">Choose Pro</a>", "What counts as a seat?"],
@@ -443,11 +443,11 @@ describe("the MCP tools reference is the server's own list", () => {
     expect(MCP_TOOL_NAMES).toEqual(MCP_TOOLS.map((t) => ({ name: t.name, admin: t.admin })));
     expect(mcpToolCountPhrase(MCP_TOOL_NAMES)).toBe("55 tools, plus 1 admin-only");
     const landing = landingView({ dark: false, signInOpen: false, seen: new Set() });
-    expect(landing).toContain(`>${mcpToolCountPhrase(MCP_TOOL_NAMES)}</span>`);
+    expect(landing).toContain(`>${MCP_TOOL_NAMES.filter((t) => !t.admin).length} tools, one connection.</h2>`);
     expect(landing).not.toContain("39 tools");
-    for (const t of MCP_TOOL_NAMES) expect(landing, t.name).toMatch(new RegExp(`class="site-st st-pop" style="[^"]*">${t.name}</span>`));
-    expect(landing).toContain('<a href="/docs/mcp-tools" class="site-agents-ref"');
-    expect(landing).toContain('<a href="/docs/connect">Other clients, step by step</a>');
+    for (const t of MCP_TOOL_NAMES) expect(landing, t.name).toContain(`<i class="site-st st-pop" title="${t.name}"`);
+    expect(landing).toContain('<a href="/docs/mcp-tools">See every tool</a>');
+    expect(landing).toContain('<a href="/docs/connect">Connect another client</a>');
   });
 });
 

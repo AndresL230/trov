@@ -103,6 +103,16 @@ function footLinks(contact: string): string {
   ].join(" · ");
 }
 
+/** One section of the page, in the frame (trov.css `.site-band`): a full-width ground around the hairline column,
+ *  ruled off from the one above. `kicker` is the small code-face label in the section's own ruled row; `dark` is
+ *  one of the page's dark bands, which read the dark theme's tokens in both themes. `id` is its nav jump target, `cls` a
+ *  hook for a section laid out its own way. */
+export function band(inner: string, o: { id?: string; kicker?: string; dark?: boolean; cls?: string } = {}): string {
+  return `<section${o.id ? ` id="site-${o.id}"` : ""} class="site-sec site-band${o.dark ? " is-dark" : ""}${o.cls ? ` ${o.cls}` : ""}"${o.dark ? ' data-cnpy-theme="dark"' : ""}>
+    <div class="site-band-in">${o.kicker ? `<div class="site-band-k">${o.kicker}</div>` : ""}${inner}</div>
+  </section>`;
+}
+
 /** Who runs it: TrovLabs' line where its terms apply, the deployment's own `legalEntity` elsewhere, or nothing. */
 function footBiz(): string {
   const cfg = getInstanceConfig();
@@ -116,9 +126,10 @@ export function siteFooter(contact: "dialog" | "link" = "link"): string {
     : `<a href="${CONTACT_HREF}">Contact</a>`;
   // A phone stacks the links as a tappable list, two to a row (trov.css `.site-foot*`): the line's
   // separators are bare text, which the list drops (`font-size:0` on the line, restored on each link).
+  // It is dark in both themes, as the Questions above it are on the landing and /pricing.
   // The business details — who runs Trov, and where — are the last line; the address to write to is a link.
-  return `<footer class="site-foot" style="margin-top:150px;border-top:1px solid var(--border)">
-    <div class="site-foot-in" style="max-width:1120px;margin:0 auto;padding:44px 24px 56px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
+  return `<footer class="site-foot" data-cnpy-theme="dark">
+    <div class="site-foot-in">
       <div style="display:flex;align-items:center;gap:8px">
         ${siteMark(18)}
         <span style="font-size:14px;font-weight:600">Trov</span>

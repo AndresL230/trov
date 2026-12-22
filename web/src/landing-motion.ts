@@ -4,7 +4,7 @@
 // trov.css runs the rest — and records its key in the caller's `seen` set,
 // which landing.ts reads so a rerender renders it settled instead of replaying.
 // Reduced motion: everything settles immediately, nothing is observed.
-// The hero's loop (landing.ts `heroLoop`) is one of these reveals: it plays once, on the same helpers, and rests.
+// A section's line drawing (landing-art.ts) is one of these reveals: it draws once and rests.
 
 import { mountPricing } from "./pricing-dom";
 
@@ -31,7 +31,6 @@ export const revealClass = (inFlight: boolean): "is-play" | "is-done" => (inFlig
 /** Run after every landing render (the innerHTML swap made fresh elements). */
 export function mountLandingMotion(root: ParentNode, seen: Set<string>): void {
   unmountLandingMotion();
-  syncNav(true);
   mountPricing(root); // the pricing section's Monthly / Yearly choice survives the rerender
   const pending = [...root.querySelectorAll<HTMLElement>("[data-rv]:not(.is-done)")];
   if (!pending.length) return;
@@ -57,20 +56,3 @@ export function unmountLandingMotion(): void {
   observer?.disconnect();
   observer = null;
 }
-
-// The nav gains its hairline + shadow once the page scrolls under it. One
-// passive, rAF-throttled listener for the page's lifetime; a no-op off the landing.
-// `instant` is for a fresh render: the new nav must arrive in its state, not fade to it.
-function syncNav(instant = false): void {
-  const nav = document.querySelector<HTMLElement>(".site-nav");
-  if (!nav) return;
-  if (instant) nav.style.transition = "none";
-  nav.toggleAttribute("data-scrolled", window.scrollY > 4);
-  if (instant) { void nav.offsetHeight; nav.style.transition = ""; }
-}
-let navQueued = false;
-if (typeof window !== "undefined") window.addEventListener("scroll", () => {
-  if (navQueued) return;
-  navQueued = true;
-  requestAnimationFrame(() => { navQueued = false; syncNav(); });
-}, { passive: true });

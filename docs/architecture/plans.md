@@ -485,8 +485,11 @@ The public face of the plans is ONE pure render, `pricingSection` (`web/src/pric
 landing page's last section (nav link "Pricing") and as the static page `/pricing` (a page of
 `shared/site-pages.ts`, prerendered at build and booted by `web/src/pricing-page.ts`; served by the assets binding
 like `/terms`, linked from the footer — `web-ui.md` › The public pages, for crawlers). It restates nothing: names, descriptions and limits come from `PLANS`, prices from `PRICING` in
-`shared/pricing.ts`. It shows the OFFERED plans only — Free, Pro, Enterprise. Tests:
-`test/render.pricing.test.ts`.
+`shared/pricing.ts`. It shows the OFFERED plans only — Free, Pro, Enterprise. The plans are three ruled columns
+of the page's frame (`web-ui.md` › The signed-out site), the one on sale marked in the accent. The landing passes
+`brief` (four limits a plan and a link to `/pricing`, no "In every plan") and both pages pass `faq: false` and put
+the Questions in their own dark band (`questionsSection`): the landing's six (`landingQuestions`), `/pricing`'s
+full list. Tests: `test/render.pricing.test.ts`.
 
 - **What ships:** Free `price: 0` (the card says "Free"; its button "Start for free" opens `/`, where a
   signed-in person creates one — "Open Trov" when signed in); Pro `price: 10, per: "per seat / month"` (the

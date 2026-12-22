@@ -160,7 +160,7 @@ describe("the signed-out site uses the app's marks — no pill anywhere", () => 
     const html = page();
     expect(html).toContain(authorityMark("staged_pending", 12)); // the Library teaser's state line
     expect(html).toContain(handoffMark("claimed", 11));
-    expect(html).toContain(glyphMark("done", "var(--green)", "Promoted", 12)); // the hero's verdict, Review's own word
+    expect(html).toContain(glyphMark("done", "var(--green)", "Serving", 12)); // the Repo teaser's parts
     expect(featureMock("tickets")).toContain(ticketStatusMark("in_progress", 11));
     // Every status the default view shows (declined is hidden there, as in the app — the owner's ruling).
     for (const s of TICKET_STATUSES.filter((x) => x !== "declined")) expect(featureMock("tickets")).toContain(`${TICKET_STATUS_LABEL[s]}`);

@@ -298,98 +298,84 @@ Org settings 62, Repo 43, Platform 30, the landing 26, Artifacts 20, What's new 
 - **Tests** that draw a lazy screen through `render()` hand the chunks in first (`test/helpers/web-chunks.ts`
   `loadWebChunks()`); the build does the same for the landing (`site-prerender.ts`).
 
-## The signed-out site — one ruled frame (`web/src/landing.ts`)
+## The signed-out site — one ruled frame (`web/src/landing.ts`, `web/src/landing-art.ts`)
 
-**The direction (2026-12-21, the owner: voidzero.dev's, and no banner or background behind the hero).** The page is
-ONE hairline column, 1200px wide, down the whole page. Every section is a **band** (`band()`, `.site-band`): a
-full-width ground around that column (`.site-band-in`), ruled off from the one above, with a small square where the
-rules cross. What a section holds is ruled into the column too, never a floating card: a row of cells
-(`.site-cells` / `.site-cell`, each drawing its own left and top rule), two halves (`.site-split`), the picker. A
-section may open with a small code-face label in its own ruled row (`kicker`). Words sit on plain ground: no
-gradient, no dots, no art, no glow. A new section is a band with a heading (`.site-band-h`) and one ruled row.
+**The direction (2026-12-21, the owner: voidzero.dev's; no banner or background behind the hero; less to read, more
+drawn).** The page is ONE hairline column, 1200px wide, from the bar to the footer. Every section is a **band**
+(`band()` in `site-chrome.ts`, `.site-band`): a full-width ground around that column (`.site-band-in`), ruled off
+from the one above, with a small square where the rules cross. What a section holds is ruled into the column too,
+never a floating card: a row of cells (`.site-cells`), two halves (`.site-split`), the picker, the plans' three
+columns. A section may open with a small code-face label in its own ruled row (`kicker`). Words sit on plain ground:
+no gradient, no dots, no glow.
 
-**Two dark bands** (the owner, 2026-12-21: the page must turn dark more than once): the module picker and Run it
-yourself, with light sections between them and before the plans. A dark band (`band(…, { dark: true })`) carries
-`data-cnpy-theme="dark"`, so everything in it reads the dark theme's tokens in both themes; the Enterprise plan card
-does the same. Someone's own instance has no Run it yourself, so there For agents is the second one. Never put two
-dark bands side by side. Code that needs the page's theme reads the FIRST
+**A section is a heading, a sentence and a drawing.** The first version of this page carried the old sections into
+the new frame and was still read, not seen. Each section now has ONE line drawing (`landing-art.ts`), in the frame's
+own hairlines and squares, and as few words as it can stand on; a test holds a word count per section. A drawing
+is `aria-hidden`, says only what is true, and has its meaning in text beside it (visible, or `.cnpy-sr`). Its lines
+draw once with the section's reveal (`.site-draw`: a path's dash; `.site-fan`: a clip) and rest whole, which is what
+reduced motion, no script and the prerendered page show. Colours are tokens, so a drawing follows its band's theme.
+
+| Section | Drawing | Words |
+|---|---|---|
+| Hero | `heroArt`: ten things a team keeps, on lines that run into the mark | the headline, one sentence, two buttons |
+| Modules (dark) | the picker's teasers (the real screens, small) | see below |
+| How it works | `gateArt`: the team's record, a session's branch off it, and the person's card it must pass to rejoin; a rejected change goes nowhere and is kept | a heading, a sentence, four security points of a line each. Under 1100px the drawing is its five steps on a rail (`gateSteps`, the same text a screen reader gets) |
+| For agents (dark) | `toolGrid`: a square for every tool the server registers, by group (hollow for an admin's), from `shared/mcp-tools.generated.ts` | a heading with the count, a sentence, the install commands (`mcp-connect.ts`, never retyped), two links to the docs, the clients as a ruled strip |
+| Run it yourself | `selfHostArt`: a Worker and its three parts inside your Cloudflare account | a heading, two sentences of `SELF_HOSTING.md`'s, two buttons |
+| Plans | three ruled columns, the one on sale in the accent | four limits a plan (`brief`), "Compare every limit" → `/pricing` |
+| Questions (dark) + footer (dark) | none | six questions (`landingQuestions`, the page's FAQPage); `/pricing` keeps its own list |
+
+**Dark bands take turns with light ones**: Modules, For agents, and Questions with the footer, which close the page.
+A dark band (`band(…, { dark: true })`) and the footer carry `data-cnpy-theme="dark"`, so they read the dark theme's
+tokens in both themes. Never put two side by side. Code that needs the page's theme reads the FIRST
 `[data-cnpy-theme]` (the app root), so a nested one is only paint.
 
-**The banner** (`.site-banner`, defined WITH `.cnpy-orgs-banner` in `trov.css`) is no longer on the landing or in the
-plans. It stays on the first run, the app's What's new and Guide, the legal pages and the 404, with its white
-buttons (`.site-btn-onb`, `.site-btn-onb-line`); on dark it sits one step deeper. Those pages (and the docs) open with
-`.site-hero` too: the landing's own rules sit on `.site-band` / `.site-hero-in`, so changing the hero never moves them.
+**The bar is the frame's top row** (`.site-nav`, one markup shape on every public page: `.site-nav-home`, the links,
+`.site-nav-r`, `.site-nav-cta`; no inline layout). Solid ground and a full-width rule, 60px. On a page with bands
+(`.cnpy-site:has(.site-band)`: the landing and `/pricing`) the column's side lines and corner squares carry on up
+through it, the mark sits in its own ruled cell, and the accent button fills the corner. The legal, docs and 404
+pages have the rule alone. It no longer blurs what scrolls under it or changes when the page scrolls
+(`landing-motion.ts` has no nav state).
 
-**The page, in order.** Hero ("Everything you and your coding agents need, in one place.", for solo developers and small teams) with the
-loop · the problem's three cells · the modules (the picker, then the smaller features) · "Only people decide" (with
-the security points as its proof) · For agents · Run it yourself · the plans, In every plan and Questions · footer.
-The bar's five jumps follow it: How it works (the loop, `#site-how`), Modules (`tour`), Security, For agents, Pricing.
+**The footer** (`siteFooter`, every public page) is dark in both themes, in the frame's column. Under a dark band it
+closes the page with no gap; on a page with no bands it stands 120px clear of the text.
 
-**The hero's loop** (`heroLoop`, trov.css "the hero's loop"). Three ruled columns under the hero's words, three numbered steps, left to right
-(stacked under 900px), each a label, a track to the next step, one sentence and its panel; the three share their
-rows (subgrid) so labels, sentences and panels line up:
+**The banner** (`.site-banner`, defined WITH `.cnpy-orgs-banner` in `trov.css`) is not on the landing or in the plans.
+It stays on the first run, the app's What's new and Guide, the legal pages and the 404, with its white buttons
+(`.site-btn-onb`, `.site-btn-onb-line`). Those pages (and the docs) open with `.site-hero` too: the landing's own
+rules sit on `.site-band` / `.site-hero-in`, so changing the hero never moves them.
 
-| Step | Panel |
-|---|---|
-| 01 Orient, work, record | the site's terminal (`--term`): the request, `trov · load-context`, what it read and built on, `record this session`, `trov · record-session`, its checks, "Staged for Review: ‹the doc›" |
-| 02 Review | "Nothing to review", then the proposal as Review draws it: where it goes, its title, "‹Name›'s agent", the diff's lines (`diffLine`, review.ts's colours), Reject and Promote; Promote is pressed and the card says Promoted (`glyphMark`), Reject steps back |
-| 03 Library and Feed | the Library page going from Version 2 to Version 3 ("Updated just now by Leo", the new text), and the Feed entry the session posted (it lands when the session is recorded: only the doc waits for a person) |
-
-The step labels are the retired loop section's; the sentences are its own and the Guide's. It plays ONCE, on
-the page's reveal helpers (`site-st`, `site-type`, `site-check`, `site-swap`, `site-bar`, `site-ring` with
-`--rings:1`, `site-press`, `site-dim`), each part's `--d` a beat after the one before (all over in under 7s), and
-rests on its last frame. That frame is every element's settled style, so reduced motion, no script (`@media
-(scripting: none)` settles the swaps and Reject too) and the prerendered page all show it whole. Nothing in the
-window changes size as it plays: a part that arrives holds its place (`site-swap` stacks both faces in one grid
-cell). The panels are `aria-hidden` and `inert`; the labels and sentences are the text. Between 901 and 1200px
-the window takes the page's width and its code steps down to 11px, so a line of the session or the diff stays one
-line. The hero's second button is **Run it yourself** (`/docs/self-hosting`); the code is "read the code" at the
-end of the sign-up line and the GitHub mark in the bar. Someone's own instance shows "Read the code" instead.
+**The page, in order.** Hero · Modules · How it works · For agents · Run it yourself · Plans · Questions · footer.
+The bar's four jumps follow it: Modules (`tour`), How it works, For agents, Pricing. Retired with this pass: the
+three-panel loop under the hero, the problem's three cards, the "Only people decide" section and its seven checks
+(the drawing and four cells say it), the tool names as text, the connect steps, "In every plan" on the landing.
 
 The sign-in dialog (`.site-signin-card`) is a plain card: the mark, the title, the two providers as a narrow
 centred pair with an "or" rule between them, a foot. Its edge is a ring in the shadow, not a border.
 
-- **No blur.** Everything above is static paint (gradients, masks, shadows): no `filter` and no
-  `backdrop-filter` beyond the nav's own, so nothing repaints while the page scrolls. The
-  dialog's scrim is a plain radial gradient.
+- **No blur.** Everything above is static paint: no `filter` and no `backdrop-filter`, so nothing repaints while
+  the page scrolls. The dialog's scrim is a plain radial gradient.
 - **A rerender replays nothing.** The page is `data-morph="landing"` and the dialog a root-level
-  `data-overlay="signin"`: opening or closing Sign in patches the page in place. Check with
-  `document.querySelector(".cnpy-site").getAnimations({ subtree: true })` before and after: no new entry.
-  Keep the page's structure the same in every state (signed in or out changes attributes and text only).
+  `data-overlay="signin"`: opening or closing Sign in patches the page in place. Keep the page's structure the
+  same in every state (signed in or out changes attributes and text only).
 - **Reduced motion:** the page is covered by `.cnpy-site *`; the two dialogs sit outside it, so each has its
   own rule (`.site-signin-*`, `.site-fx *`).
-- **Motion** has ONE clock, on `:root`: `--fx-ease` (`cubic-bezier(0.4, 0, 0.2, 1)`, eases at both ends),
-  `--fx-fast` .18s (leaving), `--fx-base` .24s (content, a step), `--fx-slow` .3s (a reveal, the card growing
-  into its dialog, the backdrop). Anything new on the site reads these; do not write a literal duration or a
-  second curve.
-- **Reveals** (`rv()` / `data-rv`, `landing-motion.ts`) are short and small: 6 to 14px over `--fx-slow`, played
-  once (the observer unobserves), 6% of the viewport before the element enters. While a nav jump is carrying
-  the page (`noteJump()` until just after `scrollend`), what comes into view is settled with no motion
-  (`revealClass`), so a jump never ends on a section that is still sliding. **The hero's copy is the one
-  exception**: the page's first words are never hidden — it is rendered settled (`is-done`, no `data-rv`) and
-  rises by `translate` alone, in CSS from the first paint (`.site-hero-in .site-st`, `site-rise`), so it waits
-  on no script. With scripting off, `@media (scripting: none)` shows every other reveal settled.
-- **Nav jumps** (`siteJump`) are one `scrollIntoView` per click, instant under reduced motion; where one lands
-  is the target's `scroll-margin-top`: a band's top rule, and the loop's, meet the sticky nav's lower edge (60px); the
-  plans' section, inside its band, brings its own padding (0, 24px on a phone). Nothing else moves the scroll position: both dialogs take and return focus with `preventScroll`.
-- **Copy that is fact:** anyone can sign up with GitHub or Google, no invitation; the help page is the
-  **Guide**; prices are never restated outside `shared/pricing.ts` (link `/pricing`).
-- **Each thing is said once** (the table at the top of `landing.ts`): open sign-up under the hero's buttons;
-  the loop in the hero; the propose / decide rule in the authority section, with every person-only verdict beside it; whose
-  data it is and where the source is in the pricing Questions; running Trov yourself in its own block (below); the install commands and connect steps in the
-  plugin card (from `mcp-connect.ts`, never retyped); a feature's detail in its dialog. A new sentence that
-  repeats one of these is a link or nothing.
-- **Run it yourself** (`selfHost` in `landing.ts`, `#site-selfhost`, between For agents and the plans): the block that
-  says what self-hosting is (the hero's second button and the bar's Self-host link go to the guide). A heading and lede, three
-  cells, two outline buttons: what it runs on, that it is free under AGPL-3.0, what the operator takes
-  on, then the guide (`/docs/self-hosting`) and the repository. Every sentence is `SELF_HOSTING.md`'s (the test
-  reads the file), and it states no price and nothing about support. Because it sits just above the plans, the
-  landing turns the plans' own self-hosting line off (`pricingSection({ selfHost: false })`, `plans.md` › The
-  pricing page); the Questions keep one sentence and the link. The bar's **Self-host** link (`selfHostNavLink`,
-  `site-chrome.ts`, after the five section jumps and on the pricing, legal, docs and 404 navs) and the footer's
-  **Self-hosting** go to the same page (`SELF_HOSTING_PATH`). Someone's own instance shows none of them
-  (`offersSelfHosting`): it keeps the docs page among its docs and does not advertise itself.
-- Tests: `test/render.landing.test.ts`, `test/render.site-feature.test.ts`.
+- **Motion** has ONE clock, on `:root`: `--fx-ease`, `--fx-fast` .18s, `--fx-base` .24s, `--fx-slow` .3s. Anything
+  new on the site reads these.
+- **Reveals** (`rv()` / `data-rv`, `landing-motion.ts`) are short and small, played once, 6% of the viewport before
+  the element enters. While a nav jump is carrying the page (`noteJump()`), what comes into view is settled with no
+  motion. **The hero's copy is the one exception**: the page's first words are never hidden; it is rendered settled
+  and rises by `translate` alone, in CSS from the first paint. With scripting off, `@media (scripting: none)` shows
+  every reveal and every drawing settled.
+- **Nav jumps** (`siteJump`) are one `scrollIntoView` per click, instant under reduced motion; a band's top rule
+  meets the bar's lower edge (`scroll-margin-top:60px`). Nothing else moves the scroll position.
+- **Copy that is fact:** anyone can sign up with GitHub or Google (the dialog says it); the help page is the
+  **Guide**; prices are never restated outside `shared/pricing.ts`.
+- **Run it yourself** (`selfHost`, `#site-selfhost`): every sentence is `SELF_HOSTING.md`'s (the test reads the
+  file), and it states no price and nothing about support. The landing turns the plans' own self-hosting line off
+  (`pricingSection({ selfHost: false })`). The bar's **Self-host** link (`selfHostNavLink`) and the footer's
+  **Self-hosting** go to the same page. Someone's own instance shows none of them (`offersSelfHosting`).
+- Tests: `test/render.landing.test.ts`, `test/render.site-feature.test.ts`, `test/render.site-mobile.test.ts`.
 
 ### The module picker (`tour` in `landing.ts`, `TOUR_TABS` in `site-feature-core.ts`)
 
@@ -403,7 +389,7 @@ prerender and a screen reader's browse mode get all ten; with scripting off the 
 shows, stacked. Seven of the ten open a dialog (Explore, or a click on the teaser). Ask Trov, Repo and Sandboxes
 (`PlainKey`) have none: a paragraph and a teaser, so nothing on them looks clickable. Under the picker, My Work and
 Artifacts are two cells with their own Explore (the cell is the box the dialog grows from: site-feature.ts grows
-from any `[data-fx]`), then six cells of a sentence each.
+from any `[data-fx]`), then one row of six cells, a few words each.
 
 ### The tour, explorable (`featureDialog` in `landing.ts`, `web/src/site-feature.ts`)
 
@@ -445,18 +431,6 @@ through all nine (Review first, wrapping), with the position as text and dots.
   is one fictional team across the page (Maya Chen, Leo Park, Sam Ortiz; tickets #205–#230; PR #142;
   ADR-0012; `acme/api`). The hero's proposal (`PROPOSAL`) is the one Leo's agent staged and Maya promoted; the
   tour's (`WAITING`, Deploy process) is still waiting, and is the change the Library page's banner points at. When a real screen changes, change its mock and the page's teaser with it.
-
-### For agents
-
-Two cards whose content is naturally the same height at desktop width (`.site-agents-row`, 1.65fr / 1fr,
-measured at 1440 and 1100); one column under 900px. The MCP card's count and chips are the server's own tool list
-(`shared/mcp-tools.generated.ts`, in `MCP_TOOL_GROUPS` order) with a link to the reference; its two smallest groups
-(Connection, Admin) share one row, which keeps it the plugin card's height (605 / 600px at both widths, 2026-10-12,
-with 43 + 1 tools). The plugin card holds the skills, then `connectSteps()` and `CONNECTION_NOTE` from `mcp-connect.ts`,
-whose line ends with a link to the other clients' setup (/docs/connect). (Settings › MCP access changes a connection in a dialog —
-`grantScopeDialog` in `render.ts`, a root `data-overlay` in the `.cnpy-cmodal` shell, never a panel under the
-row: `auth-identity-people.md`.) If a card's content shrinks, re-weight the columns or let the card be
-smaller: never pad one out.
 
 ## The public pages, for crawlers (`shared/site-pages.ts`, `web/site-build.ts`, `src/site.ts`)
 
