@@ -104,7 +104,7 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
-  // Self-hosted copies: what they may tell trov.dev, and feature requests: #268.
+  // Self-hosted copies: what they may tell trov.dev, and feature requests: #267.
   {
     version: "0.23",
     date: "2026-12-22",
@@ -121,15 +121,15 @@ export const RELEASES: Release[] = [
     ],
     patches: {
       added: [
-        "Self-hosting: choose whether your copy tells us it exists, and whether bug reports and feature requests reach us too (#268)",
-        "Help: Request a feature, beside Report a bug and in quick search (#268)",
-        "Self-hosting: the bug and feature form links to Trov's issues on GitHub (#268)",
+        "Self-hosting: choose whether your copy tells us it exists, and whether bug reports and feature requests reach us too (#267)",
+        "Help: Request a feature, beside Report a bug and in quick search (#267)",
+        "Self-hosting: the bug and feature form links to Trov's issues on GitHub (#267)",
       ],
       changed: [],
       fixed: [],
       removed: [],
     },
-    prs: [268],
+    prs: [267],
   },
   // The redesign: the shell, Home, Review and the public site: #251.
   {
