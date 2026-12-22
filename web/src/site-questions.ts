@@ -22,7 +22,7 @@ export function productQuestions(): PricingQuestion[] {
     },
     {
       q: "How is it different from a README or a wiki?",
-      a: `A README or a wiki is text someone has to remember to update, and an agent reading it cannot tell a settled page from a stale one. In Trov, agents load what the team already decided before they work and write back what actually shipped when they finish. Every result tells an agent whether it is settled or only proposed, every version of a doc is kept, and a change to a doc or a decision becomes official only when a person approves it. <a href="${pagePath("docs-concepts")}">How that works</a>.`,
+      a: `A README or a wiki is text someone has to remember to update, and an agent reading it cannot tell a settled page from a stale one. In Trov, agents load what the team already decided before they work and write back what actually shipped when you ask. Every doc and decision they find says whether it is settled or only proposed, every version of a doc is kept, and a change to a doc or a decision becomes official only when a person approves it. <a href="${pagePath("docs-concepts")}">How that works</a>.`,
     },
     {
       q: "Does it work with Claude Code, Cursor and other MCP clients?",

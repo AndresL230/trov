@@ -7,8 +7,8 @@ solo developers and small teams who don't want to commit to a big org tool.
 
 Your coding agents work in it too. An agent reads your docs, decisions and open work before it starts, and
 records what shipped when you ask it to. When it wants to change a doc or record a decision, that is a
-proposal: a person approves it before it becomes official, and everything an agent finds by searching says
-whether it is settled (`live`) or only proposed. Tickets, sprints, handoffs and artifacts are written directly.
+proposal: a person approves it before it becomes official, and every doc and decision an agent finds says whether
+it is settled (`live`) or only proposed. Tickets, sprints, handoffs, artifacts and feed entries are written directly.
 
 ![Trov's Home screen: what is waiting for review, the roadmap, your tickets and recent activity](web/public/site/win-1200x704-light.webp)
 

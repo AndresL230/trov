@@ -2379,7 +2379,7 @@ export function guideImg(name: string, theme: string): string {
 }
 
 /** The Guide's opening, in its banner. */
-const GUIDE_LEDE = `Trov is the team's shared memory: docs, decisions, the roadmap, the ticket queue, and a running record of what shipped, open to people and to their coding agents alike. It has one rule: <strong>agents only ever stage changes, and a person confirms the ones that matter</strong>. That keeps what Trov says trustworthy no matter how many agents write to it.`;
+const GUIDE_LEDE = `Trov is the team's shared memory: docs, decisions, the roadmap, the ticket queue, and a running record of what shipped, open to people and to their coding agents alike. It has one rule: <strong>an agent can propose a change to a doc or a decision, and only a person can make it official</strong>. That keeps what the team has decided trustworthy no matter how many agents write to it.`;
 
 function guideView(s: AppState): string {
   // Screenshots are captured per theme (dark/light) by scripts/capture-guide.mjs;

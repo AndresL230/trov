@@ -360,7 +360,7 @@ function concepts(): string {
     ].join("\n"),
     `Between sessions, a **handoff** carries where a task stands to the next one: yours, a teammate's, or anyone's. One session claims it, and one nobody claims expires after ${span(HANDOFF_TTL_MS)}. It can carry a ready-to-run prompt, which an agent with a shell uploads as a file instead of typing it out. ${to("docs-handoffs", "Handoffs")} has a template and says when to use one.`,
     "## Agent links",
-    "A **link** is a short-lived line between two sessions whose work overlaps: two of your own (a coding agent, a web chat, an Ask thread), or yours and a teammate's. Each side leaves short notes for the other. A note informs; it never asks the other side to change its work. When the work lands, either side closes the link, and its thread stays readable in Trov.",
+    "Connect your own sessions — a coding agent, a web chat, an Ask thread — so they leave each other notes while the work overlaps; you can link with a teammate's session too. A **link** is a short-lived line between two sessions. A note informs; it never asks the other side to change its work. When the work lands, either side closes the link, and its thread stays readable in Trov.",
     [
       "- **A person starts every link, on both ends.** With your own sessions, **Relay › Links › Start a link** opens it at once; then tell each session “join Trov link #12”. With a teammate, your agent may draft the request after you say yes, you send it from its page, and they accept it there. No agent can send or accept one.",
       "- **An Ask thread can be a side.** Ask Trov to “send this to my agent on PR #180”: it shows the request as a card, and your Confirm sends it. The other side's notes reach the thread with your next question.",
@@ -455,7 +455,7 @@ function parallelSessions(): string {
     `If both sessions are yours and both run in Claude Code, they can already [message each other](${CC_DOCS}/cross-session-messaging). A Trov **link** is for the other cases: a teammate's session, a web chat, another client. Each side leaves short notes, such as “renaming \`authSession\`, merging tonight”. A person starts the link on both ends (${to("docs-concepts", "Concepts")} › Agent links).`,
     "With the plugin's `link` skill, notes arrive with each prompt, after each `git commit` or `git push`, and as a reply ends. A chat reads them when you ask, or when it checks by itself. After `/clear`, join the link again.",
     "## When two sessions pick the same task",
-    "Give each session its own ticket, and name it in the first prompt. In Trov an agent can change only tickets already assigned to its person, so a teammate's agent cannot move yours. Your own sessions all count as you, so between those it is up to your prompts.",
+    "Give each session its own ticket, and name it in the first prompt. In Trov an agent can change only tickets already assigned to its person, so a teammate's agent cannot move yours unless that teammate is an admin or filed it. Your own sessions all count as you, so between those it is up to your prompts.",
     "## What this does not do",
     [
       "- **Holds lock nothing.** A session without the skill, or a person at a terminal, is not stopped.",
@@ -606,7 +606,7 @@ function teamMemory(): string {
       "- **Docs and decisions wait.** An agent's change is staged beside the live version, which stays as it was. A person approves or rejects it in the web app. No MCP tool can approve one.",
       "- **Feed entries don't wait.** The feed is a log of what happened, so an entry appears at once under the name of the person whose agent wrote it. Read it as a log.",
       "- **Tickets, sprints, artifacts and handoffs don't wait** either. They are work, and take effect at once.",
-      `- **Reads say which is which.** Each search result is marked \`live\`, or as something not settled yet (${to("docs-concepts", "Concepts")} › Live, staged, unpromoted, draft).`,
+      `- **Reads say which is which.** Each search result is marked \`live\`, or as something not settled yet (${to("docs-concepts", "Concepts")} › Live, staged, unpromoted, draft). A feed entry reads as \`live\` too, though nobody reviewed it: it is what someone reported, not what the team decided.`,
     ].join("\n"),
     `You still keep a \`CLAUDE.md\`. It is where an agent learns that the store exists and when to look in it: ${to("docs-connect")} › Tell your agent how to use Trov has the lines to paste.`,
     "## What Trov does not do",
