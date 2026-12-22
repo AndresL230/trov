@@ -16,6 +16,18 @@ Digests are assembled from D1 and sent via Resend; the pipeline never writes to 
   per kind for a new org, and the digest cron tops each org up with any kind it has no row for
   (`ensureNotificationPolicySeeded` in `policy.ts`, called by `runOrgNotifications`: INSERT OR IGNORE, never
   overwrites, memoized per org for the isolate's lifetime). There is no seed at Worker start-up any more.
+- **Off by default** (0099_digests_opt_in, owner ruling 2026-12-22): every kind's `defaultCadence` is `off`, and the
+  migration set every org's stored default to `off`. Someone gets a digest only by picking a cadence in Settings, or
+  because an admin set the org's default after that (a person's own pref still wins). `runDigest` claims no outbox row
+  for a person whose run carries no kind, and the pre-warm marks only people whose digest will carry something
+  (`digestRecipients(ctx, p, cadence, kind?)`), so an org nobody opted in costs no model call.
+- **The operator's switch** (Platform › Email, `GET` / `PUT /api/platform/email`; `src/platform/email.ts`,
+  `platform_settings.email_digests`): `off` stops every digest, its retry, the pre-warm and the test send (409), for
+  every org, and is audited (`platform.digests.off` / `.on`). Prefs and policies are kept; Settings and Org settings say
+  digests are stopped (`stopped`). No row = on. One-off mail never asks it.
+- **The note** (`persons.digests_notice`): people who could have been getting digests when 0099 ran are told once, in a
+  dialog, that they are off by default (`digests_notice` on `GET /auth/me`; `POST /auth/me/digests-notice/dismiss`). It
+  waits while the operator's switch is off. A new person never gets it.
 - **Cadences are `daily` / `weekly` / `off` — there is NO immediate tier.** Resolution (`resolve.ts`): user pref
   → policy `default_cadence` → registry default; `policy.enabled = 0` short-circuits to `off` before the user
   layer. A pref must be in the kind's `allowedCadences` (validated at write time).
@@ -113,12 +125,11 @@ Digests are assembled from D1 and sent via Resend; the pipeline never writes to 
   one-off email, not a mailing list").
 - **Welcome email** (`src/notifications/welcome.ts`): a NOTIFICATION, not transactional mail — it carries the
   person's unsubscribe link (footer + headers), and `welcomeFirstJoin` sends none to a person whose
-  `email_unsubscribed = 1`. It is where a new member learns digests are ON, so it says so, as the joined org
+  `email_unsubscribed = 1`. It says whether digests are on for them: off until they turn them on, or as the joined org
   has them (`welcomeDigests`: every registry kind resolved through the org's policy with no prefs — a new
   member has none — plus its send hour and timezone; `digestSentence`): "Email digests are on: Trov emails you
   one each weekday at 08:00 (America/New_York) when there is something for you, and a weekly one on
-  Mondays", or "off in <org> for now" when the policy turns every kind off. (It used to say digests were
-  off until you picked a cadence; they never were.) Sent on a person's
+  Mondays", or, as by default since 0099, that they are off until turned on. Sent on a person's
   FIRST membership of any organization, not at sign-up (onboarding creates a person, never a membership).
   `welcomeFirstJoin` (`src/orgs/mail.ts`) is called by every path that writes a membership — creating an org
   (`POST /api/orgs`), accepting an invite (`/api/invites`), the superadmin naming an existing person owner, and

@@ -55,13 +55,17 @@ export async function storeBrief(ctx: TenantContext, handle: string, b: {
 
 /** Who a brief may be written for: a MEMBER (else nothing), when they last opened My Work here, and whether the
  *  digest e-mail goes to them — the rule of src/notifications/run.ts `digestRecipients` (a member with an address on
- *  file who has not unsubscribed), asked for one person. */
+ *  file who has not unsubscribed, and whose digest carries the brief: opt-in since 0099), asked for one person. */
 export interface BriefAudience { openedAt: string | null; digest: boolean }
 
 export async function briefAudience(ctx: TenantContext, handle: string): Promise<BriefAudience | null> {
   const row = await first<{ opened: string | null; digest: number }>(ctx,
     `SELECT m.mywork_opened_at AS opened,
-            (p.email IS NOT NULL AND p.email != '' AND p.email_unsubscribed = 0) AS digest
+            (p.email IS NOT NULL AND p.email != '' AND p.email_unsubscribed = 0
+              AND NOT EXISTS (SELECT 1 FROM platform_settings s WHERE s.key = 'email_digests' AND s.value = 'off')
+              AND EXISTS (SELECT 1 FROM notification_policy np
+                    LEFT JOIN notification_prefs pr ON pr.org_id = np.org_id AND pr.kind = np.kind AND pr.user_id = m.user_id COLLATE NOCASE
+                   WHERE np.org_id = m.org_id AND np.enabled = 1 AND np.kind = 'my_work' AND COALESCE(pr.cadence, np.default_cadence) != 'off')) AS digest
        FROM memberships m JOIN persons p ON p.handle = m.user_id
       WHERE m.org_id = ? AND m.user_id = ? COLLATE NOCASE`, ctx.orgId, handle);
   return row ? { openedAt: row.opened, digest: Number(row.digest) === 1 } : null;

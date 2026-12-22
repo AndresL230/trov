@@ -2,6 +2,7 @@
 // DEBOUNCE (shared/ai-core.ts): the one table from a write to the scopes it made stale — pure, then against real
 // D1 rows — what a mark keeps and resets, the switch, the derived scopes, and every write path that calls it
 // (one line after its write; a mark that fails never fails the write).
+import { digestsOn } from "./helpers/digests-on";
 import { describe, it, expect } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../src/env";
@@ -286,6 +287,8 @@ describe("the write paths mark (one line, after the write)", () => {
   it("the digest pre-warm: one tick before an org's send hour, its recipients' briefs are marked URGENT", async () => {
     // Mossgrove sends at 08:00 America/New_York (the seed): 11:50 UTC on a Wednesday is one tick before.
     await run(env.DB, `UPDATE persons SET email = handle || '@example.test'`);
+    expect(await prewarmDigests(e, new Date("2026-10-14T11:50:00.000Z"))).toBe(0); // digests are opt-in (0099)
+    await digestsOn();
     expect(await prewarmDigests(e, new Date("2026-10-14T10:50:00.000Z"))).toBe(0);
     expect(await prewarmDigests(e, new Date("2026-10-14T11:50:00.000Z"))).toBe(6);
     const r = await rows();

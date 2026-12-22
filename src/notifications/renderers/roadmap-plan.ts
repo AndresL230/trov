@@ -49,7 +49,7 @@ export const roadmapPlanKind: NotificationKind<TenantContext> = {
   id: "roadmap_plan",
   label: "Sprint",
   description: "One line: the sprint in progress, when it is due and how much is done. It is in every daily digest; Weekly adds it to the weekly one.",
-  defaultCadence: "weekly",
+  defaultCadence: "off",
   allowedCadences: ["daily", "weekly", "off"],
   render,
 };

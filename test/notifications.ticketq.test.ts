@@ -4,7 +4,7 @@
  * Every assertion is on rows (outbox + the dev-only bodies table) or on the
  * rendered Section, never on a mock.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import { app } from "../src/routes";
 import { all, first, run } from "./helpers/db";
@@ -21,6 +21,9 @@ import type { Window } from "@shared/notifications";
 import type { NotificationOutboxRow, NotificationPolicyRow } from "@shared/rows";
 
 import { systemCtx, platformCtx } from "./helpers/tenant";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 // The same window the other renderer tests use: the 24h ending 2026-09-11T12:00Z.
 const WINDOW: Window = {
   cadence: "daily",
@@ -84,7 +87,7 @@ describe("registry entry", () => {
       id: "ticketq",
       label: "Tickets",
       description: "One line: tickets nobody has picked up, and how many are yours.",
-      defaultCadence: "daily",
+      defaultCadence: "off",
       allowedCadences: ["daily", "weekly", "off"],
     });
   });
@@ -94,7 +97,7 @@ describe("registry entry", () => {
     const r = await seedNotificationPolicy(systemCtx());
     expect(r.inserted).toContain("ticketq");
     expect(await first<NotificationPolicyRow>(env.DB, `SELECT * FROM notification_policy WHERE kind = 'ticketq'`)).toMatchObject({
-      default_cadence: "daily",
+      default_cadence: "off",
       enabled: 1,
       updated_by: "registry",
     });
@@ -227,7 +230,7 @@ describe("policy + prefs surfaces", () => {
     expect(view.kinds.find((k) => k.id === "ticketq")).toMatchObject({
       label: "Tickets",
       description: "One line: tickets nobody has picked up, and how many are yours.",
-      registryDefault: "daily",
+      registryDefault: "off",
       default_cadence: "daily",
       enabled: true,
       allowedCadences: ["daily", "weekly", "off"],
@@ -250,7 +253,7 @@ describe("policy + prefs surfaces", () => {
       env
     );
     expect(res.status).toBe(200);
-    expect(await first<NotificationPolicyRow>(env.DB, `SELECT * FROM notification_policy WHERE kind = 'ticketq'`)).toMatchObject({ enabled: 0 });
+    expect(await first<NotificationPolicyRow>(env.DB, `SELECT * FROM notification_policy WHERE org_id = 'org_saplinglearn' AND kind = 'ticketq'`)).toMatchObject({ enabled: 0 });
 
     prefs = (await (await app.request("/api/o/mossgrove/notifications/prefs", { headers: { cookie: mine } }, env)).json()) as { kinds: { id: string }[] };
     expect(prefs.kinds.map((k) => k.id)).not.toContain("ticketq");

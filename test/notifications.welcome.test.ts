@@ -1,3 +1,4 @@
+import { digestsOn } from "./helpers/digests-on";
 import { describe, it, expect } from "vitest";
 import { env } from "cloudflare:test";
 import { app } from "../src/routes";
@@ -46,14 +47,14 @@ describe("renderWelcomeEmail", () => {
     expect(m.html).toContain("https://trov.test/acme/#settings");
   });
 
-  it("says digests are ON — as they are by default — and when they come; never that they are off until you pick", () => {
+  it("an org whose admin turned digests on: says so, and when they come", () => {
     for (const body of [m.html, m.text]) {
       expect(body).toContain("Email digests are on: Trov emails you one each weekday at 08:00 (America/New_York) when there is something for you, and a weekly one on Mondays.");
       expect(body).not.toMatch(/off until/i);
     }
-    expect(digestSentence({ ...DEFAULT_DIGESTS, weekly: false }, "Acme")).toBe("Email digests are on: Trov emails you one each weekday at 08:00 (America/New_York) when there is something for you.");
-    expect(digestSentence({ ...DEFAULT_DIGESTS, daily: false, sendHour: 17, timeZone: "UTC" }, "Acme")).toBe("Email digests are on: Trov emails you one each Monday at 17:00 (UTC) when there is something for you.");
-    expect(digestSentence({ ...DEFAULT_DIGESTS, daily: false, weekly: false }, "Acme")).toBe("Email digests are off in Acme for now: its admin has turned them off.");
+    expect(digestSentence({ ...DEFAULT_DIGESTS, weekly: false })).toBe("Email digests are on: Trov emails you one each weekday at 08:00 (America/New_York) when there is something for you.");
+    expect(digestSentence({ ...DEFAULT_DIGESTS, daily: false, sendHour: 17, timeZone: "UTC" })).toBe("Email digests are on: Trov emails you one each Monday at 17:00 (UTC) when there is something for you.");
+    expect(digestSentence({ ...DEFAULT_DIGESTS, daily: false, weekly: false })).toBe("Trov can email you a daily or weekly digest of what needs you. It is off until you turn it on.");
   });
 
   it("is a notification: its footer says why it came and carries the Unsubscribe link; the digests' banner", () => {
@@ -90,7 +91,9 @@ describe("sendWelcome", () => {
     expect(await verifyUnsubscribeToken(token!, "test-cookie-secret")).toBe("priya");
   });
 
-  it("states the org's digests as its policy has them: the registry's defaults, then an admin's change", async () => {
+  it("states the org's digests as its policy has them: off by default, then an admin's change", async () => {
+    expect(await welcomeDigests(systemCtx())).toMatchObject({ daily: false, weekly: false });
+    await digestsOn();
     expect(await welcomeDigests(systemCtx())).toEqual({ daily: true, weekly: true, sendHour: 8, timeZone: "America/New_York" });
     // Both weekly kinds off (the sprint line, and Phase E's "This week"): no weekly e-mail is left.
     for (const kind of ["roadmap_plan", "week_recap"]) {
@@ -99,7 +102,7 @@ describe("sendWelcome", () => {
     }
     expect(await welcomeDigests(systemCtx())).toMatchObject({ daily: true, weekly: false });
     await sendWelcome(env, systemCtx(), { email: "p@x.io", name: "P", handle: "priya", orgName: "Acme Robotics", orgSlug: "acme", origin: "https://trov.test" });
-    expect((await bodies())[0].text).toContain("Email digests are on: Trov emails you one each weekday at 08:00 (America/New_York) when there is something for you. To change");
+    expect((await bodies())[0].text).toContain("Email digests are on: Trov emails you one each weekday at 08:00 (America/New_York) when there is something for you. To choose");
   });
 
   it("never throws on a misconfigured mode — it reports failed", async () => {

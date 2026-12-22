@@ -162,6 +162,8 @@ export interface PersonRow {
    *  that can no longer be named. Read through `ORG_ADDRESS` (src/notifications/run.ts), never `email` alone. */
   email_set_by_org: string | null;
   email_unsubscribed: number;
+  /** 1 = still to be told, once, that digests are off by default (0099_digests_opt_in). */
+  digests_notice: number;
   created_at: string;
   onboarded_at: string;
   /** SHA-256 of an UPLOADED avatar (0036), bytes in R2 at `avatars/<sha>`. Outranks

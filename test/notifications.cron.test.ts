@@ -3,7 +3,7 @@
  * notification_settings), scheduled() dispatch in local mode, the retry job,
  * and the signed one-click unsubscribe token. Row assertions only.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import type { LegacyEnv } from "./helpers/org-config";
 import { env } from "cloudflare:test";
 import { systemCtx, platformCtx } from "./helpers/tenant";
@@ -19,6 +19,9 @@ import { unsubscribeToken, verifyUnsubscribeToken, unsubscribeUrl } from "../src
 import { seedPerson } from "./helpers/persons";
 import type { NotificationOutboxRow, NotificationSettingsRow } from "@shared/rows";
 import type { Env } from "../src/env";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const FRI_8_ET = new Date("2026-09-11T12:00:00.000Z");
 const MON_8_ET = new Date("2026-09-14T12:00:00.000Z");

@@ -406,7 +406,7 @@ function extras(): string {
       ${cell(2, "Decisions", "Agents read them before they work.")}
       ${cell(3, "Prompt Library", "Variables, and a version on every save.")}
       ${cell(4, "Any host", "Cloudflare, Vercel, Fly.io and more.")}
-      ${cell(5, "Email digests", "Daily or weekly.")}
+      ${cell(5, "Email digests", "Daily or weekly, if you want them.")}
     </div>`;
 }
 

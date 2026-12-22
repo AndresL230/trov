@@ -96,6 +96,8 @@ export const ORG_AUDIT_ACTIONS = [
   // An admin removed a provider's leftover per-environment tokens (repo-setups Phase 0, src/hosting/connections.ts).
   "hosting.leftovers_removed",
   "platform.org_limit", "platform.admin.grant", "platform.admin.revoke",
+  // Platform › Email (0099_digests_opt_in): every digest allowed, or stopped.
+  "platform.digests.on", "platform.digests.off",
   // A self-hosted instance's keys saved, cleared or re-encrypted after a TROV_KEK rotation in Platform › Instance
   // (0096_instance_keys): the group (or `instance_keys`) as target, the key NAMES in detail, never a value.
   "instance.key.set", "instance.key.clear", "instance.key.rewrap",

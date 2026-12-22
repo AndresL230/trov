@@ -115,7 +115,11 @@ export const RELEASES: Release[] = [
       "If you run your own Trov, setup now asks whether to tell us your copy exists and whether to send us its bug reports and feature requests. Both are off unless you say yes.",
       "On a self-hosted Trov, the form links to our public issues on GitHub. If your copy sends us reports, it says exactly what we get before anyone sends one.",
     ],
+    headsUp: [
+      "Email digests are off unless you turn them on in Settings. If you had picked your own schedule, it hasn't changed.",
+    ],
     ops: [
+      "Merging #268 applies `0099_digests_opt_in`: every organization's default digest schedule becomes off. Platform › Email can stop all digests.",
       "Merging applies `0100_org_led_capture_indexes`: five indexes built and four dropped on `repo_events`. Merge at a quiet hour.",
       "Publish the Trov plugin 0.14.1: a README, a shorter description, and skills that say what waits for a person.",
       "Merging applies `0098_self_host_sharing`: two new, empty tables and three empty columns on support reports.",
@@ -128,6 +132,7 @@ export const RELEASES: Release[] = [
         "Self-hosting: the bug and feature form links to Trov's issues on GitHub (#267)",
       ],
       changed: [
+        "Email digests are off by default: turn on the ones you want in Settings (#268)",
         "Home and Repo read only your organization's activity, so they load faster (#269)",
         "MCP: every tool has a readable title and says whether it only reads, adds or changes something (#269)",
         "MCP: text that came from GitHub is labelled as data for your agent (#269)",
@@ -140,7 +145,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [243, 267, 269],
+    prs: [243, 267, 268, 269],
   },
   // The redesign: the shell, Home, Review and the public site: #251.
   {

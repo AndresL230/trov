@@ -38,7 +38,7 @@ describe("GET/PUT /api/o/:slug/notifications/prefs", () => {
   it("GET returns the address, the flag, and one resolved row per ENABLED kind, hiding policy-disabled kinds", async () => {
     await seedNotificationPolicy(systemCtx());
     await run(env.DB, `UPDATE notification_policy SET enabled = 0 WHERE kind = 'review_queue'`);
-    await run(env.DB, `UPDATE notification_policy SET default_cadence = 'daily' WHERE kind = 'roadmap_plan'`);
+    await run(env.DB, `UPDATE notification_policy SET default_cadence = 'daily' WHERE kind IN ('roadmap_plan', 'my_work')`);
     const cookie = await cookieFor("u1");
     await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u1', 'my_work', 'weekly', 'x')`);
 
@@ -122,7 +122,7 @@ describe("GET/PUT /api/o/:slug/notifications/prefs", () => {
     expect((await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'u2'`))!.email).toBe("TAKEN@example.com");
     const free = await put("nobody-has-this@example.com");
     expect(taken).toEqual(free);
-    expect(taken).toMatchObject({ status: 200, keys: ["email", "kinds", "onlyWhenNeeded", "unsubscribed"] });
+    expect(taken).toMatchObject({ status: 200, keys: ["email", "kinds", "onlyWhenNeeded", "stopped", "unsubscribed"] });
     // The other person's row is theirs, untouched: the address is where mail goes, not who someone is.
     expect((await first<PersonRow>(env.DB, `SELECT * FROM persons WHERE handle = 'u1'`))!.email).toBe("taken@example.com");
   });
@@ -149,7 +149,7 @@ describe("admin routes: policy, settings, outbox, user email", () => {
     expect(res.status).toBe(200);
     const view = (await res.json()) as { kinds: { id: string; enabled: boolean; default_cadence: string; allowedCadences: string[]; updated_by: string }[] };
     expect(view.kinds.map((k) => k.id)).toEqual(["my_work", "week_recap", "review_queue", "roadmap_plan", "ticketq"]);
-    expect(view.kinds[3]).toMatchObject({ enabled: true, default_cadence: "weekly" });
+    expect(view.kinds[3]).toMatchObject({ enabled: true, default_cadence: "off" }); // opt-in (0099)
 
     res = await app.request("/api/o/mossgrove/notifications/policy", json("PUT", { kind: "roadmap_plan", enabled: false, default_cadence: "daily" }, cookie), env);
     expect(res.status).toBe(200);

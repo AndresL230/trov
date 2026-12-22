@@ -178,9 +178,16 @@ function recipientRows(p: PlatformContext, orgId: string): Promise<Recipient[]> 
   );
 }
 
-/** The handles a digest of this org would go to (what the brief pre-warm marks: ./cron.ts `prewarmDigests`). */
-export async function digestRecipients(p: PlatformContext, orgId: string): Promise<string[]> {
-  return (await recipientRows(p, orgId)).map((r) => r.github_login);
+/** The handles this org's digest of `cadence` goes to: a recipient who (or whose org) chose something for it. With
+ *  `kind`, only those whose digest carries it. What the pre-warm marks (./cron.ts `prewarmDigests`). */
+export async function digestRecipients(ctx: TenantContext, p: PlatformContext, cadence: RunCadence, kind?: string): Promise<string[]> {
+  const [policies, rows] = await Promise.all([loadPolicies(ctx), recipientRows(p, ctx.orgId)]);
+  const out: string[] = [];
+  for (const r of rows) {
+    const kinds = selectKinds(REGISTRY, policies, await loadPrefs(ctx, r.github_login), cadence);
+    if (kind ? kinds.some((k) => k.id === kind) : kinds.length) out.push(r.github_login);
+  }
+  return out;
 }
 
 /**
@@ -202,6 +209,7 @@ export async function runDigest(ctx: TenantContext, p: PlatformContext, cadence:
     report.eligible++;
     const prefs = await loadPrefs(ctx, who.github_login);
     const selected = selectKinds(registry, policies, prefs, cadence);
+    if (selected.length === 0) continue; // digests are opt-in (0099): someone who chose none leaves no row at all
 
     // The claim: the key is unique, so a second run of this window inserts nothing.
     const key = outboxKey(ctx, who.github_login, cadence, window.id);

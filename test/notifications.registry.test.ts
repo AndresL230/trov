@@ -44,15 +44,15 @@ describe("shared notification schemas", () => {
 });
 
 describe("registry", () => {
-  it("has the five kinds, in the e-mail's order (the brief, This week, then the queue lines), with their defaults", () => {
+  it("has the five kinds, in the e-mail's order (the brief, This week, then the queue lines), all off by default", () => {
     expect(REGISTRY.map((k) => k.id)).toEqual(["my_work", "week_recap", "review_queue", "roadmap_plan", "ticketq"]);
-    expect(getKind("my_work")).toMatchObject({ label: "Your brief", defaultCadence: "daily", allowedCadences: ["daily", "weekly", "off"] });
+    expect(getKind("my_work")).toMatchObject({ label: "Your brief", defaultCadence: "off", allowedCadences: ["daily", "weekly", "off"] });
     // Phase E: the weekly's "This week" — weekly only.
-    expect(getKind("week_recap")).toMatchObject({ label: "This week", defaultCadence: "weekly", allowedCadences: ["weekly", "off"] });
-    expect(getKind("review_queue")).toMatchObject({ label: "Review", defaultCadence: "daily", allowedCadences: ["daily", "off"] });
-    expect(getKind("roadmap_plan")).toMatchObject({ label: "Sprint", defaultCadence: "weekly", allowedCadences: ["daily", "weekly", "off"] });
+    expect(getKind("week_recap")).toMatchObject({ label: "This week", defaultCadence: "off", allowedCadences: ["weekly", "off"] });
+    expect(getKind("review_queue")).toMatchObject({ label: "Review", defaultCadence: "off", allowedCadences: ["daily", "off"] });
+    expect(getKind("roadmap_plan")).toMatchObject({ label: "Sprint", defaultCadence: "off", allowedCadences: ["daily", "weekly", "off"] });
     expect(REGISTRY.every((k) => !/milestone/i.test(k.description) && !/milestone/i.test(k.label))).toBe(true);
-    expect(getKind("ticketq")).toMatchObject({ label: "Tickets", defaultCadence: "daily", allowedCadences: ["daily", "weekly", "off"] });
+    expect(getKind("ticketq")).toMatchObject({ label: "Tickets", defaultCadence: "off", allowedCadences: ["daily", "weekly", "off"] });
     expect(getKind("nope")).toBeUndefined();
   });
 

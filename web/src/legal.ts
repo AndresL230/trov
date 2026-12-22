@@ -475,7 +475,7 @@ export const PRIVACY: LegalDoc = {
       body: [
         p("Trov sends no marketing email. What it sends:"),
         ul(
-          "<b>Digests</b>, on by default: a daily one on weekdays and a weekly one on Mondays, at your organization's send hour, and only when there is something for you. Change or stop them in Settings › Email notifications.",
+          "<b>Digests</b>, off by default: a daily one on weekdays and a weekly one on Mondays, at your organization's send hour, and only when there is something for you. You get one if you turn it on in Settings › Email notifications, where you can also stop it, or if an admin of your organization turns it on for members who have not chosen.",
           "<b>A welcome email</b> when you first join an organization.",
           "<b>One-off emails that answer something someone did</b>: an invitation, word that an organization you were given or paid for is ready (with your plan's renewal and cancellation terms), and a test digest you send yourself.",
           "<b>Stripe's own receipts and invoices</b>, sent by Stripe.",

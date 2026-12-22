@@ -31,7 +31,7 @@ import {
   listNeedsTriage, listIdentityTasks, assignTriage, discardTriage, restoreTriage, mapIdentity, discardIdentity, restoreIdentity, type AssignTarget,
   getMe, logout, adminPoll, isRateLimited, rateLimitText,
   getOnboardPrefill, checkHandle, submitOnboard,
-  getNotificationPrefs, putNotificationPrefs, getNotificationPolicy, putNotificationPolicy,
+  dismissDigestsNotice, getNotificationPrefs, putNotificationPrefs, getNotificationPolicy, putNotificationPolicy,
   getNotificationSettings, putNotificationSettings, listNotificationOutbox, testSendNotification, type PrefsWrite,
   listOAuthGrants, revokeOAuthGrant, setOAuthGrantOrg, setOAuthGrantCurrent, setOAuthGrantMode, planLimitText,
   listPersons, updateMe, unlinkIdentity, renameHandle,
@@ -1960,7 +1960,7 @@ function loadNotifAdmin(): void {
   state.notifOutbox = { status: "loading", data: state.notifOutbox.data };
   rerender();
   getNotificationPolicy()
-    .then(({ kinds }) => { state.notifPolicy = { status: "ok", data: kinds }; rerenderSoon(); })
+    .then(({ kinds, stopped }) => { state.notifPolicy = { status: "ok", data: kinds }; state.digestsStopped = stopped; rerenderSoon(); })
     .catch((e) => { unauth(e); state.notifPolicy = { status: "error", data: [], error: String(e) }; rerenderSoon(); });
   getNotificationSettings()
     .then((data) => { state.notifSettings = { status: "ok", data }; rerenderSoon(); })
@@ -4969,6 +4969,14 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       return;
     }
     case "identityToggleDiscarded": state.identityShowDiscarded = !state.identityShowDiscarded; break;
+    // ── "Email digests are now off by default", once (0099_digests_opt_in) ──
+    case "digestsNoticeClose": case "digestsNoticeSettings": {
+      if (state.me) state.me = { ...state.me, digests_notice: false };
+      dismissDigestsNotice().catch(() => undefined); // not saved: it is said again next time
+      if (act !== "digestsNoticeSettings") break;
+      state.screen = "settings"; leaveScreen(); loadSettingsReads(); checkLinkConflict();
+      return;
+    }
     // ── Settings › Email notifications ───────────────────────────────────────
     case "emailStartEdit": state.emailEditing = true; state.emailDraft = state.notifPrefs.data?.email ?? ""; break;
     case "emailCancel": state.emailEditing = false; state.emailDraft = ""; break;

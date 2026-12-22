@@ -306,6 +306,8 @@
   the schema; `test/schema.no-tenant.test.ts`].
   Then `0098_self_host_sharing` [`instance_identity`, `instance_pings`, and `support_reports.from_instance` /
   `forward_status` / `forward_at`: what a self-hosted instance may tell trov.dev, no org_id (`self-host-sharing.md`)].
+  Then `0099_digests_opt_in` [every `notification_policy.default_cadence` → `off`; `persons.digests_notice`;
+  `platform_settings`, the operator's switches, no org_id (`notifications.md` › Off by default)].
   Then `0100_org_led_capture_indexes` [`repo_events`' indexes lead with `org_id`, so an org's Repo dashboard and Home
   read only its own captured rows; `idx_repo_events_kind_at` stays for the cross-org retention sweeps; indexes only —
   `data-layer.md` › A trip's own cost is its query plan; `test/perf.indexes.test.ts`].

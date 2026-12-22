@@ -3,7 +3,7 @@
  * the digest for the caller without touching the outbox; test send goes through
  * the real delivery gate and leaves a distinct outbox row.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import { systemCtx, platformCtx } from "./helpers/tenant";
 import { app } from "../src/routes";
@@ -13,6 +13,9 @@ import { all, run } from "./helpers/db";
 import { ingestAdrDraft } from "../src/consumer";
 import { seedPerson } from "./helpers/persons";
 import type { NotificationOutboxRow } from "@shared/rows";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 async function cookieFor(login: string, email: string | null = "me@example.com"): Promise<string> {
   await seedPerson(login, { email });

@@ -4,6 +4,7 @@
 // level. The guards: Next is ONLY offered items, in the SERVER's order, with their own titles; cites must be in the
 // input; numbers must be the input's; a refusal or `max_tokens` writes nothing; only for people who opened My Work in
 // 14 days or receive the digest; 5 versions kept; the org switch; "Wrong?"; capped; field absent when none.
+import { digestsOn } from "./helpers/digests-on";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../src/env";
@@ -321,7 +322,8 @@ describe("only for people who opened My Work in 14 days, or who get the digest",
     await markMe();
     await briefPass(s);
     expect(s.haiku).toBe(0);
-    // …but a digest recipient (an address on file, not unsubscribed) gets one.
+    // …but a digest recipient (an address on file, not unsubscribed, and a digest turned on: 0099) gets one.
+    await digestsOn();
     await run(env.DB, `UPDATE persons SET email = 'anya@example.com', email_unsubscribed = 0 WHERE handle = ?`, ME);
     await markMe();
     await briefPass(s);

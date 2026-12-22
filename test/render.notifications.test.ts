@@ -11,6 +11,8 @@ import { emailNotificationsSection, notificationsAdminSections, notifDropdowns }
 import { esc } from "../web/src/ui";
 import { STILL_SENT, STILL_SENT_SENTENCE, UNSUBSCRIBE_STOPS } from "@shared/email-unsubscribe";
 import css from "../web/src/trov.css?raw";
+import { digestsNoticeModal } from "../web/src/render";
+import { emailTab } from "../web/src/platform-email";
 import mainSrc from "../web/src/main.ts?raw";
 import type { PrefsView, PolicyKindView } from "@shared/notifications";
 import type { NotificationOutboxRow, NotificationSettingsRow } from "@shared/rows";
@@ -23,7 +25,33 @@ const prefs = (over: Partial<PrefsView> = {}): PrefsView => ({
     { id: "review_queue", label: "Review queue", description: "Waiting on you.", allowedCadences: ["daily", "off"], cadence: "daily", orgDefault: "daily", inherited: true },
   ],
   onlyWhenNeeded: false,
+  stopped: false,
   ...over,
+});
+
+describe("digests are opt-in (0099)", () => {
+  it("Settings says they are off until picked; stopped by the operator, it says so and keeps the choices on screen", () => {
+    const base = { loading: false, error: null, emailEditing: false, emailDraft: "" };
+    const on = emailNotificationsSection({ ...base, prefs: prefs() });
+    expect(on).toContain("Digests are off until you pick Daily or Weekly.");
+    expect(on).not.toContain("data-digests-stopped");
+    const off = emailNotificationsSection({ ...base, prefs: prefs({ stopped: true }) });
+    expect(off).toContain("data-digests-stopped");
+    expect(off).toContain("Your choices are kept.");
+  });
+  it("the note to people who were here before: two answers, neither destructive, and it closes on Escape without leaving the page", () => {
+    const m = digestsNoticeModal();
+    expect(m).toContain("Email digests are now off by default");
+    expect(m).toContain('data-confirm-tone="neutral"');
+    expect(m).toContain('data-confirm-cancel="digestsNoticeClose"');
+    expect(m).toContain('data-confirm-act="digestsNoticeSettings"');
+  });
+  it("Platform › Email: one switch, saying what it stops and what it doesn't", () => {
+    const on = emailTab({ status: "ok", data: { digests: true }, busy: false });
+    expect(on).toMatch(/data-act="platDigests" role="switch" aria-checked="true"/);
+    expect(on).toContain("Invitations and other one-off emails are not affected.");
+    expect(emailTab({ status: "ok", data: { digests: false }, busy: false })).toContain("Stopped for everyone, in every organization.");
+  });
 });
 
 describe("Only when something needs me (Phase E)", () => {
@@ -176,10 +204,10 @@ describe("notificationsAdminSections", () => {
     { idempotency_key: "dev:daily:2026-09-11", user_id: "dev", cadence: "daily", window_id: "2026-09-11", kinds: '["my_work"]', status: "failed", resend_id: null, error: "send: resend 422: mailbox unavailable", created_at: "2026-09-11T12:00:00Z", sent_at: null },
   ];
 
-  it("policy rows carry a switch and a cadence dropdown limited to allowed non-off cadences, disabled when off", () => {
+  it("policy rows carry a switch and a cadence dropdown of the allowed cadences, Off among them, disabled when off", () => {
     const v = notificationsAdminSections({ policy, settings, outbox: [], outboxExpanded: null, fromDraft: null });
     // The lead says the state in one sentence; the section is an eyebrow, like every other.
-    expect(v).toContain("<strong>1 of 2</strong> digests on");
+    expect(v).toContain("<strong>1 of 2</strong> digests offered");
     expect(v).toMatch(/class="cnpy-sechead"><h2[^>]*>Digests<\/h2>/);
     expect(v).toContain('aria-label="My Work: send org-wide"');
     expect(v).toContain('aria-label="My Work: default cadence: Daily"');

@@ -346,7 +346,10 @@ export interface MeIdentity { provider: "github" | "google"; label: string; link
 export interface Me {
   handle: string; name: string | null; avatar_url: string | null; color: PersonColor; identities: MeIdentity[];
   orgs: OrgT.MyOrg[]; superadmin: boolean; pending_invites: number;
+  /** Still to be told, once, that email digests are off by default. */
+  digests_notice?: boolean;
 }
+export function dismissDigestsNotice(): Promise<{ ok: true }> { return postJson("/auth/me/digests-notice/dismiss"); }
 export function getMe(): Promise<Me> {
   return getJson<Me>("/auth/me");
 }
@@ -860,8 +863,8 @@ export interface PrefsWrite { email?: string; unsubscribed?: boolean; prefs?: Re
 export function putNotificationPrefs(body: PrefsWrite): Promise<PrefsView> {
   return putJson<PrefsView>("/api/notifications/prefs", body);
 }
-export function getNotificationPolicy(): Promise<{ kinds: PolicyKindView[] }> {
-  return getJson<{ kinds: PolicyKindView[] }>("/api/notifications/policy");
+export function getNotificationPolicy(): Promise<{ kinds: PolicyKindView[]; stopped: boolean }> {
+  return getJson<{ kinds: PolicyKindView[]; stopped: boolean }>("/api/notifications/policy");
 }
 export function putNotificationPolicy(body: { kind: string; enabled?: boolean; default_cadence?: Cadence }): Promise<{ kinds: PolicyKindView[] }> {
   return putJson<{ kinds: PolicyKindView[] }>("/api/notifications/policy", body);
@@ -1290,6 +1293,9 @@ export function getPlatformSandboxCosts(days: number): Promise<PlatformSandboxCo
 export function getPlatformInstances(): Promise<PlatformInstancesResponse> {
   return getJson<PlatformInstancesResponse>(`/api/platform${PLATFORM_INSTANCES_ROUTE}`);
 }
+/** Platform › Email: may digests be sent at all. */
+export function getPlatformEmail(): Promise<{ digests: boolean }> { return getJson<{ digests: boolean }>("/api/platform/email"); }
+export function putPlatformEmail(digests: boolean): Promise<{ digests: boolean }> { return putJson<{ digests: boolean }>("/api/platform/email", { digests }); }
 /** Platform › Instance: a self-hosted instance's setup (404 anywhere else). */
 export function getPlatformInstance(): Promise<InstanceStatus> {
   return getJson<InstanceStatus>(`/api/platform${INSTANCE_STATUS_ROUTE}`);

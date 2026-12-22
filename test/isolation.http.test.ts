@@ -453,6 +453,7 @@ const PLATFORM: Record<string, string> = {
   "POST /auth/onboard": "the sealed onboard cookie: creates a person, never a membership",
   "GET /auth/me": "the caller's own person, identities, orgs and invite count",
   "PUT /auth/me": "the caller's own name / color",
+  "POST /auth/me/digests-notice/dismiss": "the caller's own flag, nothing in the body",
   "POST /auth/me/handle": "the caller's own handle",
   "POST /auth/identities/:provider/unlink": "the caller's own identities",
   "POST /auth/logout": "the caller's own session",
@@ -506,6 +507,7 @@ const PLATFORM: Record<string, string> = {
   "POST /api/instances/ping": "public: a self-hosted instance that opted in says it exists; one row per random instance id (id, version, two times), no session read, names no person or org, capped for everyone together and per id (test/instances.test.ts)",
   "POST /api/instances/report": "public: a bug or feature report copied from a self-hosted instance that opted in; stored with no reporter and no org even beside a session cookie, never mailed, capped the same way (test/instances.test.ts)",
   "GET /api/platform/instances": "requireSuperadmin",
+  "GET /api/platform/email": "requireSuperadmin", "PUT /api/platform/email": "requireSuperadmin",
   "GET /api/platform/support": "requireSuperadmin", "GET /api/platform/support/:id": "requireSuperadmin",
   "POST /api/platform/support/:id/resolve": "requireSuperadmin", "POST /api/platform/support/:id/reopen": "requireSuperadmin",
   // Self-hosted instance status and keys (src/platform/instance-*.ts): GLOBAL, 404 unless TROV_SELF_HOSTED. Keys are

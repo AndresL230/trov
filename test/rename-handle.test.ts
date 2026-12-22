@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
+import { setDigests } from "../src/platform/email";
 import { platformCtx, systemCtx, mintTokenFor, ORG_A } from "./helpers/tenant";
 import { app } from "../src/routes";
 import { all, first, run, nowIso } from "./helpers/db";
@@ -94,6 +95,8 @@ async function seedEveryHandleColumn(handle: string): Promise<void> {
   await add_ticket_comment(systemCtx(), ticketId, "looking into it", handle);
   await run(env.DB, `INSERT INTO notification_policy (org_id, kind, default_cadence, enabled, updated_at, updated_by) VALUES ('org_saplinglearn', ?, ?, ?, ?, ?)`,
     "rename_test_kind", "off", 1, nowIso(), handle); // notification_policy.updated_by
+  // platform_settings.updated_by (0099_digests_opt_in), through the real writer.
+  await setDigests(platformCtx(handle), false);
   // instance_keys.updated_by (0096_instance_keys), through the real writer: a superadmin's saved key.
   await saveInstanceKeys(platformCtx(handle), "ai", [{ name: "ANTHROPIC_API_KEY", value: "sk-ant-rename-test-value", hint: "" }]);
   await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', ?, ?, ?, ?)`,

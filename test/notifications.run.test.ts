@@ -3,7 +3,7 @@
  * local mode. Every assertion is on D1 rows (outbox + the dev-only bodies
  * table), never on mock calls.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import { ORG_B, ensureMember, platformCtx, systemCtx } from "./helpers/tenant";
 import { all, first, run } from "./helpers/db";
@@ -21,6 +21,9 @@ import type { NotificationKind } from "@shared/notifications";
 import type { NotificationOutboxRow } from "@shared/rows";
 import type { CapturedEvent } from "@shared/contract";
 import type { TenantContext } from "../src/data/sql";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const TZ = "America/New_York";
 const FRI = new Date("2026-09-11T12:00:00.000Z"); // Friday 08:00 ET
@@ -68,8 +71,9 @@ describe("computeWindow", () => {
 });
 
 describe("resolveCadence — three layers, first match wins", () => {
-  it("falls through to the registry default when neither pref nor policy row exists", async () => {
-    expect(await resolveCadence(systemCtx(), "u", "roadmap_plan")).toBe("weekly");
+  it("falls through to the registry default when neither pref nor policy row exists: off, since digests are opt-in (0099)", async () => {
+    await run(env.DB, `DELETE FROM notification_policy`);
+    expect(await resolveCadence(systemCtx(), "u", "roadmap_plan")).toBe("off");
   });
   it("policy default_cadence beats the registry default", async () => {
     await seedNotificationPolicy(systemCtx());
@@ -96,20 +100,23 @@ describe("resolveCadence — three layers, first match wins", () => {
 // Q45 (owner ruling 2026-10-16): the Sprint line rides the daily whatever `roadmap_plan` resolves to (weekly by
 // default); its own cadence governs the weekly only.
 describe("selectKinds: the Sprint line rides every daily", () => {
+  // The registry at the cadences the digests were built for (every built-in default is "off" since 0099).
+  const BUILT: Record<string, "daily" | "weekly"> = { my_work: "daily", week_recap: "weekly", review_queue: "daily", roadmap_plan: "weekly", ticketq: "daily" };
+  const ON = REGISTRY.map((k) => ({ ...k, defaultCadence: BUILT[k.id] }));
   const ids = (ks: readonly { id: string }[]) => ks.map((k) => k.id);
   const pol = (o: Record<string, { enabled?: number; default_cadence?: "daily" | "weekly" | "off" }> = {}) =>
     new Map(Object.entries(o).map(([kind, p]) => [kind, { org_id: "o", kind, enabled: p.enabled ?? 1, default_cadence: p.default_cadence ?? "weekly", updated_at: null, updated_by: null }])) as never;
   it("by default (roadmap_plan weekly) the daily carries it beside the other daily kinds, and the weekly keeps it too", () => {
-    expect(ids(selectKinds(REGISTRY, pol(), new Map(), "daily"))).toEqual(["my_work", "review_queue", "roadmap_plan", "ticketq"]);
-    expect(ids(selectKinds(REGISTRY, pol(), new Map(), "weekly"))).toContain("roadmap_plan");
+    expect(ids(selectKinds(ON, pol(), new Map(), "daily"))).toEqual(["my_work", "review_queue", "roadmap_plan", "ticketq"]);
+    expect(ids(selectKinds(ON, pol(), new Map(), "weekly"))).toContain("roadmap_plan");
   });
   it("whatever the person set it to — off included — but not when the org turned the kind off, nor alone", () => {
-    expect(ids(selectKinds(REGISTRY, pol(), new Map([["roadmap_plan", "off"]]), "daily"))).toContain("roadmap_plan");
-    expect(ids(selectKinds(REGISTRY, pol(), new Map([["roadmap_plan", "off"]]), "weekly"))).not.toContain("roadmap_plan");
-    expect(ids(selectKinds(REGISTRY, pol({ roadmap_plan: { enabled: 0 } }), new Map(), "daily"))).not.toContain("roadmap_plan");
+    expect(ids(selectKinds(ON, pol(), new Map([["roadmap_plan", "off"]]), "daily"))).toContain("roadmap_plan");
+    expect(ids(selectKinds(ON, pol(), new Map([["roadmap_plan", "off"]]), "weekly"))).not.toContain("roadmap_plan");
+    expect(ids(selectKinds(ON, pol({ roadmap_plan: { enabled: 0 } }), new Map(), "daily"))).not.toContain("roadmap_plan");
     // A daily with nothing else is not sent for the Sprint line alone.
     const allOff = new Map(REGISTRY.map((k) => [k.id, "off" as const]));
-    expect(selectKinds(REGISTRY, pol(), allOff, "daily")).toEqual([]);
+    expect(selectKinds(ON, pol(), allOff, "daily")).toEqual([]);
   });
 });
 

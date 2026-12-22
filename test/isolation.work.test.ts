@@ -481,7 +481,7 @@ describe("notifications", () => {
     expect((await loadPolicies(B)).size).toBeGreaterThan(0);
     await run(env.DB, `UPDATE notification_policy SET enabled = 0 WHERE org_id = ? AND kind = 'ticketq'`, ORG_B);
     expect(await resolveCadence(B, "carol", "ticketq")).toBe("off");
-    expect(await resolveCadence(A, "carol", "ticketq")).toBe("daily");
+    expect((await loadPolicies(A)).size).toBe(0);
 
     await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES (?, 'carol', 'my_work', 'weekly', 't')`, ORG_B);
     expect([...(await loadPrefs(B, "carol"))]).toEqual([["my_work", "weekly"]]);
@@ -561,7 +561,7 @@ describe("notifications", () => {
     await runDigest(A, platformCtx(), "daily", FRI, { delivery: localDelivery(A), registry: [always] });
     await runDigest(B, platformCtx(), "daily", FRI, { delivery: localDelivery(B), registry: [always] });
     const carol = (await outbox()).filter((r) => r.user_id === "carol");
-    expect(carol.map((r) => [r.org_id, r.status]).sort()).toEqual([[ORG_B, "sent"], [ORG_A, "skipped"]].sort());
+    expect(carol.map((r) => [r.org_id, r.status]).sort()).toEqual([[ORG_B, "sent"]]); // nothing chosen in A: no row at all
   });
 
   it("the retry job re-sends only its own org's failed rows", async () => {

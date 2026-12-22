@@ -430,6 +430,7 @@ export interface AppState {
   emailDraft: string;
   // Email notifications (Org settings › Notifications, admin) — policy / schedule / recent outbox.
   notifPolicy: Loadable<PolicyKindView[]>;
+  digestsStopped: boolean;
   notifSettings: Loadable<NotificationSettingsRow | null>;
   notifOutbox: Loadable<NotificationOutboxRow[]>;
   outboxExpanded: string | null;
@@ -734,6 +735,7 @@ export function initialState(): AppState {
     emailEditing: false,
     emailDraft: "",
     notifPolicy: { status: "idle", data: [] },
+    digestsStopped: false,
     notifSettings: { status: "idle", data: null },
     notifOutbox: { status: "idle", data: [] },
     outboxExpanded: null,
@@ -869,6 +871,17 @@ function reviewGroupRejectModal(s: AppState, r: { id: string; busy: boolean }): 
       : `They won't be added to ${space}. The import stays in Imports, so you can run it again later.`,
     confirmAct: "reviewGroupRejectGo", cancelAct: "reviewGroupRejectClose", arg: r.id, busy: r.busy,
     confirmLabel: `Reject ${pages}`, busyLabel: "Rejecting…",
+  });
+}
+
+/** Once, for people who were here when digests became opt-in (0099_digests_opt_in): they are off now, and where to turn
+ *  one on. Either button, Escape or the backdrop is the answer; it is not said again. */
+export function digestsNoticeModal(): string {
+  return confirmModal({
+    id: "digests-notice", tone: "neutral",
+    title: "Email digests are now off by default",
+    body: "Trov no longer emails you a daily or weekly digest unless you turn it on. If you had picked your own schedule, it hasn't changed. Invitations still arrive.",
+    confirmAct: "digestsNoticeSettings", cancelAct: "digestsNoticeClose", confirmLabel: "Open Settings", cancelLabel: "Got it",
   });
 }
 
@@ -3439,7 +3452,7 @@ function orgProps(s: AppState): OrgSettingsProps {
     mapConfirm: s.mapConfirm,
   } : null;
   const notif: NotifAdminProps | null = admin ? {
-    policy: s.notifPolicy.data, settings: s.notifSettings.data, outbox: s.notifOutbox.data,
+    policy: s.notifPolicy.data, stopped: s.digestsStopped, settings: s.notifSettings.data, outbox: s.notifOutbox.data,
     outboxLoading: slicePending(s.notifOutbox),
     outboxExpanded: s.outboxExpanded, fromDraft: s.fromDraft, fromError: s.fromError,
   } : null;
@@ -3579,7 +3592,7 @@ export function render(real: AppState): string {
     ${s.view === "app" ? orgMenu({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], current: s.orgSlug, status: s.myOrgs.status, ui: s.orgsUi, superadmin: s.plat.superadmin === true, logins: identityCount(s) }) : ""}
     ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme }) : ""}
     ${s.view !== "auth" && s.orgsUi.create ? createOrgModal(s.orgsUi.create) : ""}
-    ${supportDialog(s.support)}
+    ${supportDialog(s.support)}${s.view === "app" && s.me?.digests_notice && !s.support.open && s.screen !== "welcome" && s.screen !== "site" ? digestsNoticeModal() : ""}
     ${s.view === "app" && s.screen === "settings" && s.mcpSetup ? mcpSetupModal() : ""}
     ${s.view === "app" && s.screen === "settings" ? accountDeleteModal(s.acctDelete) : ""}
     ${s.view === "app" && s.screen === "settings" ? grantScopeDialog(s) : ""}

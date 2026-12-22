@@ -34,7 +34,7 @@ export const ticketQueueKind: NotificationKind<TenantContext> = {
   id: "ticketq",
   label: "Tickets",
   description: "One line: tickets nobody has picked up, and how many are yours.",
-  defaultCadence: "daily",
+  defaultCadence: "off",
   allowedCadences: ["daily", "weekly", "off"],
   render,
 };

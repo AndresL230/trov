@@ -96,7 +96,7 @@ export const weekRecapKind: NotificationKind<TenantContext> = {
   id: "week_recap",
   label: "This week",
   description: "Once a week: the team's highlights and the week's numbers.",
-  defaultCadence: "weekly",
+  defaultCadence: "off",
   allowedCadences: ["weekly", "off"],
   render,
 };

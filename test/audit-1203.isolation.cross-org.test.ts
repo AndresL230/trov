@@ -9,7 +9,7 @@
  * Nothing here leaves the test Worker: requests go through `app.request` / `worker.fetch` with the test env, and
  * a digest is "sent" by the local delivery (rows in D1, no network).
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import { app } from "../src/routes";
 import worker from "../src/index";
@@ -22,6 +22,9 @@ import { TicketCreate } from "@shared/tickets";
 import { first } from "./helpers/db";
 import { cookieFor, seedPerson, FIXTURE_ADMIN } from "./helpers/persons";
 import { ORG_A, ORG_B, ensureMember, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const ORIGIN = "https://trov.test";
 const FRI = new Date("2026-09-11T12:00:00.000Z"); // Friday 08:00 ET: a daily digest's send time

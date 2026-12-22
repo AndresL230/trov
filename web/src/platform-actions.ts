@@ -5,7 +5,7 @@
 
 import {
   listPlatformOrgs, getPlatformOrg, createPlatformOrg, assignPlatformOrgAdmin, setPlatformOrgSuspended,
-  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts, getPlatformInstance, getPlatformInstances,
+  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts, getPlatformInstance, getPlatformEmail, putPlatformEmail, getPlatformInstances,
   getPlatformOrgDeletion, deletePlatformOrg, getPlatformPersonDeletion, deletePlatformPerson,
   Unauthorized, ApiError,
 } from "./api";
@@ -127,6 +127,12 @@ export function createPlatform(h: PlatformHost) {
     getPlatformInstance().then((d) => { s().instance = { status: "ok", data: d }; h.rerender(); })
       .catch((e) => { if (readFailed(e)) return; s().instance = { status: "error", data: s().instance.data }; h.rerender(); });
   }
+  function loadEmail(): void {
+    const p = s();
+    p.email = { status: p.email.status === "ok" ? "ok" : "loading", data: p.email.data };
+    getPlatformEmail().then((d) => { s().email = { status: "ok", data: d }; h.rerender(); })
+      .catch((e) => { if (readFailed(e)) return; s().email = { status: "error", data: s().email.data }; h.rerender(); });
+  }
   function loadAdmins(): void {
     const p = s();
     p.admins = { status: p.admins.status === "ok" ? "ok" : "loading", data: p.admins.data };
@@ -153,6 +159,7 @@ export function createPlatform(h: PlatformHost) {
       if (h.state.screen === "platformorg") { if (p.orgSlug) loadDetail(p.orgSlug); }
       else if (p.tab === "usage") { loadUsage(true); loadInstances(); }
       else if (p.tab === "sandboxes") loadSandboxCosts(true);
+      else if (p.tab === "email") loadEmail();
       else if (p.tab === "admins") loadAdmins();
       else if (p.tab === "instance") { loadInstance(); keys.load(); }
       else if (p.tab === "access") access.load();
@@ -165,6 +172,7 @@ export function createPlatform(h: PlatformHost) {
         if (p.orgs.status === "idle") loadOrgs();
         if (p.usage.status === "idle") loadUsage();
         if (p.instances.status === "idle") loadInstances();
+        if (p.email.status === "idle") loadEmail();
         if (p.admins.status === "idle") loadAdmins();
         if (p.audit.status === "idle") loadAudit();
         if (p.access.grants.status === "idle") access.load();
@@ -466,6 +474,16 @@ export function createPlatform(h: PlatformHost) {
       case "platPersonDelTyped": p.personDelete = { ...p.personDelete, typed: value ?? "" }; break;
       case "platPersonDelGo": personDeleteGo(); return;
 
+      case "platDigests": {
+        if (!p.email.data || p.emailBusy) return;
+        const on = !p.email.data.digests;
+        p.emailBusy = true; h.rerender();
+        putPlatformEmail(on)
+          .then((d) => { s().email = { status: "ok", data: d }; h.flash(d.digests ? "Digests can be sent again" : "All email digests are stopped"); })
+          .catch((e) => { if (readFailed(e)) return; h.flash("Could not change it. Try again."); })
+          .finally(() => { s().emailBusy = false; h.rerender(); });
+        return;
+      }
       case "platUsageDays": {
         const d = Number(arg);
         if (!(USAGE_WINDOWS as readonly number[]).includes(d)) return;

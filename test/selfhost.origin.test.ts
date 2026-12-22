@@ -2,7 +2,7 @@
 // docs/architecture/env.md › This instance): every surface that names an origin takes the request's own, never
 // trov.dev's; a job with no request (the digest cron) never guesses and sends its mail without links. Wherever
 // PUBLIC_ORIGIN is set, or the deployment is not self-hosted, every answer is what it was.
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { env, createExecutionContext } from "cloudflare:test";
 import type { Env } from "../src/env";
 import worker from "../src/index";
@@ -17,6 +17,9 @@ import { seedPerson } from "./helpers/persons";
 import { ORG_A, ensureMember, systemCtx } from "./helpers/tenant";
 import { create_ticket } from "../src/tools/tickets";
 import { DAILY_CRON, handleNotificationCron } from "../src/notifications/cron";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const e = env as unknown as Env;
 const SELF: Env = { ...e, TROV_SELF_HOSTED: "true", PUBLIC_ORIGIN: "" };
