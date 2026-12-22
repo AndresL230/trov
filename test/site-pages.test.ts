@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  APP_SHELL_PATH, DOCS_PAGES, LLMS_FULL_TXT, LLMS_TXT, NOT_FOUND_PAGE, SITE_LOGO, SITE_ORIGIN, SITE_PAGES, assetHeaders, assetRedirects, faqPageLd,
+  APP_SHELL_PATH, DOCS_PAGES, LLMS_FULL_TXT, LLMS_TXT, NOT_FOUND_PAGE, SITE_LOGO, SITE_ORIGIN, SITE_PAGES, assetHeaders, assetRedirects, docsBreadcrumbLd, faqPageLd,
   organizationLd, siteHead, sitePageFile, siteUrl, softwareApplicationLd, webSiteLd, type SitePage,
 } from "../shared/site-pages";
 import { LEGAL_ENTITY, TROV_SOURCE_REPO } from "../shared/legal-core";
@@ -37,6 +37,7 @@ import selfHostingGuide from "../SELF_HOSTING.md?raw";
 import mainSrc from "../web/src/main.ts?raw";
 import landingPageSrc from "../web/src/landing-page.ts?raw";
 import serverJson from "../server.json?raw";
+import { siteFooter } from "../web/src/site-chrome";
 import { landingPageHtml } from "../web/src/landing-root";
 
 const page = (path: string): SitePage => SITE_PAGES.find((p) => p.path === path) as SitePage;
@@ -72,6 +73,15 @@ describe("the one list", () => {
       expect(LEGAL_DOCS[kind].lede.startsWith(p.description.replace(/\.$/, ""))).toBe(true);
     }
     expect(NOT_FOUND_LEDE.startsWith(NOT_FOUND_PAGE.description)).toBe(true);
+  });
+
+  it("titles carry the words people search for: the headline and what Trov is, the prices from the tables, each docs page's subject", () => {
+    expect(page("/").title).toBe("Trov · Everything you and your coding agents need, in one place: docs, tickets, MCP server");
+    expect(page("/pricing").title).toBe(`Pricing: ${PLANS.free.name}, and ${PLANS.team.name} at ${formatPrice(PRICING.team.price as number)} ${PRICING.team.per} · Trov`);
+    expect(page("/docs/connect").title).toMatch(/Claude Code.*Cursor.*MCP clients/);
+    expect(page("/docs/self-hosting").title).toContain("Cloudflare");
+    // a result shows about 60 characters: every page but the landing, whose title opens with its headline, fits
+    for (const p of SITE_PAGES.filter((x) => x.path !== "/")) expect(p.title.length, p.key).toBeLessThanOrEqual(62);
   });
 
   it("the pricing description is the plan and price tables, as the pricing page shows them", () => {
@@ -126,7 +136,7 @@ describe("head tags", () => {
   it("SoftwareApplication JSON-LD on / and /pricing only: Free and Pro from the tables, per seat per month; Enterprise (no price) left out", () => {
     for (const p of SITE_PAGES) expect(ldOf(siteHead(p)).filter((x) => x["@type"] === "SoftwareApplication").length, p.key).toBe(p.path === "/" || p.path === "/pricing" ? 1 : 0);
     // the home page also names the site and its publisher (below); the built pages add only the landing's FAQPage
-    for (const p of SITE_PAGES) expect(ldOf(sitePageHtml(p)).map((x) => x["@type"]), p.key).toEqual(p.path === "/" ? ["SoftwareApplication", "WebSite", "Organization", "FAQPage"] : p.path === "/pricing" ? ["SoftwareApplication"] : []);
+    for (const p of SITE_PAGES) expect(ldOf(sitePageHtml(p)).map((x) => x["@type"]), p.key).toEqual(p.path === "/" ? ["SoftwareApplication", "WebSite", "Organization", "FAQPage"] : p.path === "/pricing" ? ["SoftwareApplication"] : p.kind === "docs" ? ["BreadcrumbList"] : []);
     const ld = ldOf(siteHead(page("/")))[0];
     expect(ld).toEqual(softwareApplicationLd());
     expect(ld["@context"]).toBe("https://schema.org");
@@ -168,6 +178,24 @@ describe("head tags", () => {
     // nothing Trov does not have
     expect(JSON.stringify(org)).not.toMatch(/address|telephone|aggregateRating|review/);
   });
+
+  it("a docs page, and only one, says where it sits: Trov, the docs' first page, itself, each an indexed page's canonical URL", () => {
+    const urls = indexed.map((p) => siteUrl(p.path));
+    for (const p of SITE_PAGES) {
+      const crumbs = ldOf(siteHead(p)).filter((x) => x["@type"] === "BreadcrumbList");
+      expect(crumbs, p.key).toEqual(p.kind === "docs" ? [docsBreadcrumbLd(p)] : []);
+      for (const c of crumbs) {
+        const items = c.itemListElement as { "@type": string; position: number; name: string; item: string }[];
+        expect(items.map((i) => i.position), p.key).toEqual(items.map((_, i) => i + 1));
+        for (const i of items) expect(urls, `${p.key}: ${i.name}`).toContain(i.item); // never /docs, which is a redirect
+        expect(new Set(items.map((i) => i.item)).size, p.key).toBe(items.length);
+        expect(items[items.length - 1]).toMatchObject({ name: p.nav, item: siteUrl(p.path) });
+      }
+    }
+    const names = (path: string) => (docsBreadcrumbLd(page(path)).itemListElement as { name: string }[]).map((i) => i.name);
+    expect(names("/docs/setup")).toEqual(["Trov", "Setup"]);
+    expect(names("/docs/connect")).toEqual(["Trov", "Docs", "Connect a client"]);
+  });
 });
 
 describe("the built documents", () => {
@@ -181,11 +209,11 @@ describe("the built documents", () => {
       "/privacy": ["<h1 class=\"site-legal-h\">Privacy Policy</h1>", "What we collect</span>"],
       "/refunds": ["<h1 class=\"site-legal-h\">Refund and Cancellation Policy</h1>", "How to cancel</span>", "No refunds for partial periods."],
       "/404": ["Page not found", "Go to the home page"],
-      "/docs/setup": ['<h1 class="site-legal-h">Set up Trov</h1>', "<h2>1. Sign in</h2>", "/plugin install trov@trov"],
+      "/docs/setup": ['<h1 class="site-legal-h">Set up Trov and connect your coding agent</h1>', "<h2>1. Sign in</h2>", "/plugin install trov@trov"],
       "/docs/connect": ["<h2>Cursor</h2>", "<h2>VS Code</h2>", "<h2>ChatGPT</h2>", "<h2>OpenAI Codex CLI</h2>", "<h2>Windsurf</h2>", "claude mcp add --transport http --scope user trov https://trov.dev/mcp"],
       "/docs/concepts": ["<h2>Live, staged, unpromoted, draft</h2>", "<code>staged_pending</code>"],
       "/docs/mcp-tools": ['<h3 id="query"><code>query</code></h3>', '<h3 id="update_plan"><code>update_plan</code></h3>', "<h2>Errors</h2>"],
-      "/docs/self-hosting": ['<h1 class="site-legal-h">Self-hosting Trov</h1>', "<h2>What you need</h2>", "<h2>Upgrading</h2>", "pnpm run setup", "pnpm run self-host:upgrade"],
+      "/docs/self-hosting": ['<h1 class="site-legal-h">Self-hosting Trov on Cloudflare</h1>', "<h2>What you need</h2>", "<h2>Upgrading</h2>", "pnpm run setup", "pnpm run self-host:upgrade"],
       "/docs/changelog": ['<h1 class="site-legal-h">Changelog</h1>'],
     };
     const boot: Record<string, string | null> = {
@@ -390,6 +418,24 @@ describe("the docs pages: the HTML is the Markdown, rendered", () => {
     expect(() => renderDocs("No title\n\n## S")).toThrow();
   });
 
+  it("the MCP endpoint is an address to copy, never a link to follow (a browser gets a 401 there)", () => {
+    for (const p of SITE_PAGES) expect(sitePageHtml(p), p.key).not.toMatch(/href="(https:\/\/trov\.dev)?\/mcp"/);
+    expect(sitePageHtml(page("/docs/connect"))).toContain(`a remote MCP server at ${MCP_URL}.`);
+  });
+
+  it("every public page links the docs from its footer", () => {
+    expect(siteFooter()).toContain('<a href="/docs/setup">Docs</a>');
+    for (const p of indexed) expect(sitePageHtml(p), p.key).toContain('<a href="/docs/setup">Docs</a>');
+  });
+
+  it("the connect page names every skill the plugin ships", () => {
+    const skills = Object.keys(import.meta.glob("../plugins/trov/skills/*/SKILL.md")).map((f) => f.split("/")[4]);
+    expect(skills.length).toBeGreaterThan(10);
+    const connect = docsMarkdown(docsPage("docs-connect"));
+    const line = connect.split("\n").find((l) => l.startsWith("**With the plugin (recommended).**")) as string;
+    expect([...line.matchAll(/`([a-z-]+)`/g)].map((m) => m[1]).sort()).toEqual([...skills].sort());
+  });
+
   it("the setup and connect pages give the real commands, endpoint and plan numbers — none typed twice", () => {
     const setup = docsMarkdown(docsPage("docs-setup"));
     const connect = docsMarkdown(docsPage("docs-connect"));
@@ -517,7 +563,7 @@ describe("the self-hosting page is SELF_HOSTING.md's short version", () => {
     expect(DOCS_PAGES.map((d) => d.nav)).toEqual(["Setup", "Connect a client", "Concepts", "MCP tools", "Self-hosting", "Changelog"]);
     expect(sitePageHtml(docsPage("docs-setup"))).toContain('<a href="/docs/self-hosting" class="site-legal-tab">Self-hosting</a>');
     expect(sitePageHtml(p)).toContain('<span class="site-legal-tab" aria-current="page">Self-hosting</span>');
-    expect(llmsTxt()).toContain(`- [Self-hosting Trov](${siteUrl("/docs/self-hosting.md")}): ${p.description}\n`);
+    expect(llmsTxt()).toContain(`- [Self-hosting Trov on Cloudflare](${siteUrl("/docs/self-hosting.md")}): ${p.description}\n`);
     expect(markdownPages().map((x) => x.page.key)).toContain("docs-self-hosting");
     expect(llmsFullTxt()).toContain(`Source: ${siteUrl("/docs/self-hosting")}\n\n${md.trim()}`);
   });
@@ -567,6 +613,9 @@ describe("/llms.txt and /llms-full.txt (llmstxt.org)", () => {
     const txt = llmsTxt();
     expect(txt.startsWith(`# Trov\n\n> ${LLMS_SUMMARY}\n\n`)).toBe(true);
     expect(LLMS_SUMMARY).not.toContain("\n");
+    // the landing's positioning first, and still the words it is searched by
+    expect(LLMS_SUMMARY.startsWith("Everything you and your coding agents need, in one place: ")).toBe(true);
+    for (const w of ["solo developers and small teams", "Shared memory", "over MCP", "a person approves"]) expect(LLMS_SUMMARY, w).toContain(w);
     expect([...txt.matchAll(/^## (.+)$/gm)].map((m) => m[1])).toEqual(["Docs", "Pricing", "Changelog", "Optional"]);
     for (const key of ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", "docs-self-hosting", "pricing", "docs-changelog"]) {
       const p = SITE_PAGES.find((x) => x.key === key) as SitePage;

@@ -14,8 +14,9 @@ import { pricingMarkdown } from "./pricing";
 import { TROV_REPO } from "./site-chrome";
 import { isSelfHosted } from "./instance";
 
-/** The one-line summary under the H1. */
-export const LLMS_SUMMARY = "Shared memory for a software team and its coding agents: docs, decisions, the roadmap, a ticket queue and a feed of what shipped, which agents read and write over MCP while a person approves what becomes official.";
+/** The one-line summary under the H1: the landing's headline and what it lists, then the words Trov is also
+ *  looked for by (shared memory, MCP) and who makes a change official. */
+export const LLMS_SUMMARY = "Everything you and your coding agents need, in one place: docs, decisions, tickets, roadmap, reviews, handoffs and deploys, for solo developers and small teams. Shared memory that people use in the browser and agents read and write over MCP: agents propose changes to docs and decisions, and a person approves what becomes official.";
 
 const byKey = (key: string): SitePage => {
   const p = SITE_PAGES.find((x) => x.key === key);

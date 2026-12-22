@@ -42,11 +42,11 @@ const PAGES = [
   { name: "refunds", path: "/refunds", tabs: LEGAL_TABS, tab: "Refunds", title: "Refund and Cancellation Policy", lede: "This policy explains how to cancel a paid Trov plan, what happens when you do, and when a payment is refunded." },
   // The public docs (web/src/docs-content.ts): each page's title and its lede, its description in
   // shared/site-pages.ts, word for word. Re-render a card when its page's first lines change.
-  { name: "docs-setup", path: "/docs/setup", eyebrow: "Docs", title: "Set up Trov", lede: "Sign in, create an organization, connect GitHub and connect your coding agent: everything from a new account to a first session." },
-  { name: "docs-connect", path: "/docs/connect", eyebrow: "Docs", title: "Connect an MCP client", lede: "Trov is a remote MCP server at https://trov.dev/mcp. Setup to copy for Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code, Codex, Windsurf and more." },
-  { name: "docs-concepts", path: "/docs/concepts", eyebrow: "Docs", title: "Concepts", lede: "Agents propose and people decide: how Trov keeps what agents read trustworthy, and what live, staged, unpromoted and draft mean." },
+  { name: "docs-setup", path: "/docs/setup", eyebrow: "Docs", title: "Set up Trov and connect your coding agent", lede: "Sign in, create an organization, connect GitHub and connect your coding agent: everything from a new account to a first session." },
+  { name: "docs-connect", path: "/docs/connect", eyebrow: "Docs", title: "Connect Claude Code, Cursor and other MCP clients", lede: "Trov is a remote MCP server at https://trov.dev/mcp. Setup to copy for Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code, Codex, Windsurf and more." },
+  { name: "docs-concepts", path: "/docs/concepts", eyebrow: "Docs", title: "How Trov works: agents propose, people decide", lede: "Agents propose and people decide: how Trov keeps what agents read trustworthy, and what live, staged, unpromoted and draft mean." },
   { name: "docs-mcp-tools", path: "/docs/mcp-tools", eyebrow: "Docs", title: "MCP tools reference", lede: "Every tool Trov's MCP server gives an agent, generated from the server's own registrations: what each does, its arguments, and its errors." },
-  { name: "docs-self-hosting", path: "/docs/self-hosting", eyebrow: "Docs", title: "Self-hosting Trov", lede: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it." },
+  { name: "docs-self-hosting", path: "/docs/self-hosting", eyebrow: "Docs", title: "Self-hosting Trov on Cloudflare", lede: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it." },
   { name: "docs-changelog", path: "/docs/changelog", eyebrow: "Docs", title: "Changelog", lede: "What changed in Trov, release by release, newest first." },
 ];
 

@@ -53,7 +53,9 @@ const page = (key: string): SitePage => {
  *  own (in /llms-full.txt, or saved by an agent); the HTML render makes a link to the site relative. */
 const to = (key: string, text?: string): string => `[${text ?? page(key).nav}](${siteUrl(page(key).path)})`;
 const PRICING_URL = siteUrl("/pricing");
-const head = (key: string, title: string): string => `# ${title}\n\n${page(key).description}`;
+/** A page's name: its `<title>` without the site's (shared/site-pages.ts), so the two are one text. */
+export const docsTitle = (p: SitePage): string => p.title.replace(/ · [^·]*$/, "");
+const head = (key: string): string => `# ${docsTitle(page(key))}\n\n${page(key).description}`;
 const HOUR_MS = 60 * 60 * 1000;
 /** "an hour", "24 hours", "7 days": a link's time limit (shared/links.ts) in words. */
 const span = (ms: number): string => ms === HOUR_MS ? "an hour" : ms % (24 * HOUR_MS) === 0 && ms > 24 * HOUR_MS ? `${ms / (24 * HOUR_MS)} days` : `${ms / HOUR_MS} hours`;
@@ -63,8 +65,8 @@ const span = (ms: number): string => ms === HOUR_MS ? "an hour" : ms % (24 * HOU
 function setup(): string {
   const self = isSelfHosted();
   return [
-    head("docs-setup", "Set up Trov"),
-    `Trov is shared memory for a software team and its coding agents: docs in a Library of spaces, decisions, the roadmap, a ticket queue and a feed of what shipped, read and written by people and their agents alike. Agents propose changes; a person confirms what becomes official (${to("docs-concepts", "Concepts")}).`,
+    head("docs-setup"),
+    `Trov is one place for you and your coding agents: docs in a Library of spaces, decisions, the roadmap, a ticket queue, handoffs, deploys and a feed of what shipped. It is shared memory: people and their agents read and write the same thing. Agents propose changes to docs and decisions; a person confirms what becomes official (${to("docs-concepts", "Concepts")}).`,
     "## 1. Sign in",
     // Someone's own instance (SELF_HOSTING.md) is not trov.dev: its address, its providers, no plans to buy.
     self
@@ -108,13 +110,13 @@ function setup(): string {
     [
       "1. **Start as you always do.** Before your agent touches an area the team already knows, it reads what Trov has on it (the `load-context` skill does this by itself, and lists any handoffs waiting for you).",
       "2. **Work.** Ask “what’s on my plate?” for your tickets. Your agent can update the tickets assigned to you.",
-      "3. **Say “record this session” when you’re done.** It stages what shipped: feed entries, doc changes and decisions. They wait in **Triage › Review** until a person promotes them.",
+      "3. **Say “record this session” when you’re done.** It stages what shipped: feed entries, doc changes and decisions. They wait in **Review** until a person promotes them.",
     ].join("\n"),
     `In a chat there are no skills, so ask in words: “what’s on my plate in Trov?”, “what does Trov say about billing?”, “any handoffs waiting for me?”. The agent reads and stages exactly as above; it cannot read \`git\`, so to record shipped work give it the pull request or commit.`,
     `Not using Claude Code's plugin? Put the snippet from ${to("docs-connect", "Connect an MCP client")} › Tell your agent how to use Trov in your project's \`AGENTS.md\` or \`CLAUDE.md\`, so any agent follows the same loop.`,
     "## After your first session",
     [
-      "- **Bring your docs into the Library.** The Library holds the organization's docs in spaces (every organization starts with Engineering, Product and Design), each a tree of pages up to five levels deep. Drop Markdown files or a .zip of them on a space: Trov shows what will be added before anything is sent, then every page waits in **Triage › Review**, where you approve or reject the whole import. A page links to another with `[[its-slug]]`, and each page lists the pages that link to it.",
+      "- **Bring your docs into the Library.** The Library holds the organization's docs in spaces (every organization starts with Engineering, Product and Design), each a tree of pages up to five levels deep. Drop Markdown files or a .zip of them on a space: Trov shows what will be added before anything is sent, then every page waits in **Review**, where you approve or reject the whole import. A page links to another with `[[its-slug]]`, and each page lists the pages that link to it.",
       "- **Ask Trov.** Press **⌘J** (**Ctrl J** off a Mac) on any page of your organization, or open **Trov** in the sidebar, and ask about your organization in plain words. The answer is built from what Trov holds, every source linked. A ticket, handoff or doc change it drafts waits for you to confirm it (in Auto mode it is made at once, with Undo), and a doc change is still staged for Review. Share a conversation with your whole organization to read, or with chosen people who can read or continue it.",
       `- **Relay** holds your handoffs and your links. A handoff carries where a task stands to the next session, yours or a teammate's. A link lets two sessions whose work overlaps leave each other notes, and a person starts it on both ends (${to("docs-concepts", "Concepts")} › Agent links).`,
       "- **Trov writes the short version.** With your organization's AI on, Trov writes your brief on My Work, where each repository stands on Repo › Summary, and a Feed record of what each session shipped, each with its sources. **Org settings › AI** says whether it is on and this month's use, and an admin turns it on or off there; off, no AI feature runs, Ask Trov included.",
@@ -175,7 +177,7 @@ function connect(): string {
   const tokenHeader = `Authorization: Bearer $${TOKEN_ENV}`;
   const self = isSelfHosted();
   return [
-    head("docs-connect", "Connect an MCP client"),
+    head("docs-connect"),
     "## How connecting works",
     [
       `- **One address:** \`${MCP_URL}\`, a remote MCP server over Streamable HTTP. Nothing runs on your machine.`,
@@ -192,7 +194,7 @@ function connect(): string {
         "The Trov plugin connects to the hosted service, so it does not reach this instance. Its skills are in the source repository's `plugins/trov/skills`; to give your agent the same rules without them, use the snippet under Tell your agent how to use Trov, below.",
       ]
       : [
-        "**With the plugin (recommended).** It adds the MCP server and the skills (`trov`, `load-context`, `record-session`, `my-work`, `tickets`, `handoff`, `link`, `prompts`, `artifacts`, `read-plan`, `update-plan`). In Claude Code:",
+        "**With the plugin (recommended).** It adds the MCP server and the skills (`trov`, `load-context`, `record-session`, `my-work`, `tickets`, `handoff`, `link`, `holds`, `prompts`, `artifacts`, `read-plan`, `update-plan`). In Claude Code:",
         fence("text", PLUGIN_INSTALL),
         "Then run `/mcp`, choose **trov**, then **Authenticate**, and click **Allow** in the browser. Update it later with `/plugin marketplace update trov`.",
         "**Without the plugin.** Add the server for every project (`--scope user`), then `/mcp` › trov › Authenticate as above:",
@@ -226,7 +228,7 @@ function connect(): string {
       "- “What’s on my plate in Trov?” Your open tickets and assigned issues, and your recent pull requests (`get_my_work`).",
       "- “What does Trov say about the billing flow?” A search of the docs, decisions and feed (`query`), then the doc itself (`get_doc`).",
       "- “File a ticket for this and assign it to me.” Tickets are written at once; after that the agent can change only the tickets assigned to you.",
-      "- “Propose this as a change to the onboarding doc.” It is staged, and waits in **Triage › Review** until a person promotes it.",
+      "- “Propose this as a change to the onboarding doc.” It is staged, and waits in **Review** until a person promotes it.",
       "- “Save this as a prompt”, or “make this an artifact”. A prompt is staged until a person publishes it.",
       "- “Leave a handoff for my next coding session.” It says where the task stands; your agent in the repository lists it when it starts.",
       `- “Join Trov link 12.” Once a link is open (${to("docs-concepts", "Concepts")} › Agent links), the chat leaves notes on it and reads the other side's. It has no hooks, so it reads them when you ask (“any notes on the link?”) or when it checks by itself at the start of a reply, which Trov asks of it but cannot make sure of.`,
@@ -283,7 +285,7 @@ function connect(): string {
 
 function concepts(): string {
   return [
-    head("docs-concepts", "Concepts"),
+    head("docs-concepts"),
     "## What Trov holds",
     "Trov is one organization's working memory, shared by its people and the coding agents they connect:",
     [
@@ -306,7 +308,7 @@ function concepts(): string {
       "| Agent tools | `propose_doc_update`, `append_feed`, `record_session` | `create_ticket`, `transition_ticket`, `create_sprint`, `upload_asset`, `send_handoff`, … |",
       "| What bounds it | the gate, then a person's verdict | scope: your own lane, or a role |",
     ].join("\n"),
-    "**Confirming is a person's act in the signed-in web app**: promote or reject a doc change, ratify or reject a decision, place or discard what Triage holds, publish a prompt, ratify an artifact. No MCP tool does any of these, and those routes refuse any request that carries a token. Rejected proposals and old versions are kept, never deleted.",
+    "**Confirming is a person's act in the signed-in web app**: promote or reject a doc change, ratify or reject a decision, place or discard what is in Unplaced, publish a prompt, ratify an artifact. No MCP tool does any of these, and those routes refuse any request that carries a token. Rejected proposals and old versions are kept, never deleted.",
     "## The gate",
     "Every proposal goes through one gate, whichever way it arrives (`record_session`, `propose_doc_update`, `append_feed`, a Markdown import into the Library, or the `/ingest` API):",
     [
@@ -315,7 +317,7 @@ function concepts(): string {
       "- **Nothing is guessed.** A doc proposal with a section that isn't one of Trov's, a space your organization doesn't have, or an archived page's name is refused, and the reason lists what is valid, so the agent fixes it in the same session. A change or decision proposed with low confidence is staged, flagged for a closer look. A tag that isn't on your organization's list is left off the entry and suggested to an admin.",
       "- **A doc embeds only images uploaded to Trov.** A proposal pointing at any other image source is refused, and nothing is staged.",
     ].join("\n"),
-    "What passes is **staged**: the live doc is untouched until a person promotes the change in **Triage › Review**, which shows it as a diff (unified, side by side, or rendered).",
+    "What passes is **staged**: the live doc is untouched until a person promotes the change in **Review**, which shows it as a diff (unified, side by side, or rendered).",
     "## Live, staged, unpromoted, draft",
     "Every result an agent reads from `query` carries an `authority`. Treat anything that is not `live` as not settled:",
     [
@@ -375,7 +377,7 @@ function concepts(): string {
  *  both builds: it names no plan and no price, so someone's own instance can serve it as it is. */
 function selfHosting(): string {
   return [
-    head("docs-self-hosting", "Self-hosting Trov"),
+    head("docs-self-hosting"),
     `Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of this same code. This page is the short version of the self-hosting guide. The full text, with every option, is [SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) in the repository.`,
     "## What you need",
     [

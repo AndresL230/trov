@@ -455,7 +455,7 @@ through all nine (Review first, wrapping), with the position as text and dots.
 
 `/`, `/pricing`, `/terms`, `/privacy`, `/refunds` and the docs (`/docs/setup`, `/docs/connect`, `/docs/concepts`,
 `/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
-canonical link, Open Graph and Twitter tags, JSON-LD on `/` and `/pricing` — before any script runs, and the
+canonical link, Open Graph and Twitter tags, JSON-LD on `/`, `/pricing` and the docs — before any script runs, and the
 script then takes over the SAME markup. Everything else is the app, and is never indexed.
 
 - **One list.** `SITE_PAGES` (`shared/site-pages.ts`) is every public page: path, `kind` (`landing`, `pricing`,
@@ -477,7 +477,13 @@ script then takes over the SAME markup. Everything else is the app, and is never
   (`SITE_LOGO`, a file in `web/public`) and `sameAs` the source repository, so the site and the repository read
   as one thing. Nothing Trov does not have: no address, phone or social account. Off the site, the same
   identity is `server.json` (the MCP registry entry, held to `SITE_ORIGIN` / `MCP_URL` / `TROV_SOURCE_REPO` by
-  the same test file) and the listings in `HANDOFF.md` › 11.
+  the same test file) and the listings in `docs/deploying.md` › 11.
+- **A title is what a search result shows**: the page's subject in the words people look for, about 60 characters.
+  The landing's is its headline, then `docs, tickets, MCP server`; the pricing one is built from the tables; a docs
+  page's is its `# ` title plus `· Trov docs`, and that title comes FROM the entry (`docsTitle`, `docs-content.ts`),
+  so change it in `SITE_PAGES` (and its line in `scripts/og/render.mjs`, then re-render the card). A docs page also
+  carries a schema.org `BreadcrumbList` (`docsBreadcrumbLd`: Trov › Docs › the page, "Docs" being the first page,
+  since `/docs` is only a redirect).
 - **Prerendered from the code that boots it** (`web/src/site-prerender.ts`, loaded in Node through Vite's own
   module server at build time). The landing is `render(initialState())` — the app's signed-out paint — and its
   script is `landing-page.ts`, which paints the same markup (`landing-root.ts`, held to `render()` tag for tag
@@ -526,7 +532,9 @@ script then takes over the SAME markup. Everything else is the app, and is never
 - **robots.txt** disallows only the API, sign-in and token endpoints and the session-gated bytes
   (`ROBOTS_DISALLOW`). The app's pages are deliberately NOT disallowed: a crawler that may not fetch a URL
   never sees its `noindex` (nor that it is no longer the home page's HTML), and a disallowed URL can still be
-  indexed from a link. `/sitemap.xml` is `SITE_PAGES`' indexed pages by canonical URL.
+  indexed from a link. `/sitemap.xml` is `SITE_PAGES`' indexed pages by canonical URL, with no `lastmod`: only the
+  legal pages and the changelog have a date that says when their words changed, and a build date would be a false one
+  on the rest.
   **Crawlers by name** (`src/site.ts`): a crawler that matches a group by name obeys ONLY that group and
   ignores `User-agent: *` (RFC 9309), so every named group repeats the `*` group's Disallow lines, then
   `Allow: /` — Disallow first, because Python's `urllib.robotparser` takes the first matching line, not the
@@ -550,7 +558,7 @@ script then takes over the SAME markup. Everything else is the app, and is never
   and `_headers`.
 - Tests: `test/site.test.ts` (the Worker: robots and its named groups, sitemap, `/`, `/docs`, redirects,
   `noindex`, 404 vs 401, reserved slugs), `test/site-pages.test.ts` (the list, the head tags, the JSON-LD —
-  the product, the site's name and publisher — `server.json`, the
+  the product, the site's name and publisher, the docs' breadcrumbs — `server.json`, the README's first screen, the
   documents, the docs and their Markdown, llms.txt, the FAQPage, `_redirects` / `_headers`), `test/spa-shell.test.ts`, `test/render.fonts.test.ts` (no third party in any document).
 
 ## Docs for people and agents (`/docs/<page>`, their Markdown, `/llms.txt`)
@@ -620,7 +628,7 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   sharing its orient / live / stage / tickets lines. It restates what `src/mcp.ts`'s descriptions and
   `scopeError`'s hints say about "no checkout"; change them together. In the app, `otherClientsLink`
   (`mcp-connect.ts`) is the one link there: the guided setup's agent step, Settings › MCP access, the Guide.
-- **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary, a paragraph of context, then
+- **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary (`LLMS_SUMMARY`: the landing's headline and list first, then "shared memory" and MCP), a paragraph of context, then
   `## Docs` (Setup, Connect, Concepts, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
   to the Markdown versions, each with its page's description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
   static files written by the build (`text/plain; charset=utf-8` by `_headers`), so the assets binding serves
@@ -673,7 +681,7 @@ dashboard, retention windows to verify) are listed in the release's `ops` and in
   Billing", the Terms and the refund policy, beside every button that starts a payment (`plans.md` › The pricing
   page). The Pro side of Get started carries one more note than Free (`data-signin-terms`): the one place the
   two sides of the dialog differ in height, on purpose.
-- **The footer** (`siteFooter`): Contact · hello@trov.dev · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
+- **The footer** (`siteFooter`): Contact · hello@trov.dev · Docs (the first docs page) · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
   Self-hosting (`/docs/self-hosting`; not on someone's own instance) · Licenses, then `copyrightLine()` — "© <year> TrovLabs, Inc. · New Jersey". On a phone the links are the 44px
   two-column list (bare separators dropped by `font-size:0`); keep every item a link or a button.
 - **The source (AGPL-3.0 §13)** is `/source` (`SOURCE_PATH`): a 302 the BUILD writes into `_redirects` from Workers

@@ -50,6 +50,9 @@ function docsMarked(ids: Map<string, number>): Marked {
         // a Preview or `wrangler dev` stays on its own host. Anything else opens in a new tab.
         const site = siteUrl("/");
         const own = href.startsWith(site) ? `/${href.slice(site.length)}` : href;
+        // The MCP endpoint is an address to give a client, not a page: a browser gets a 401 there, and robots.txt
+        // keeps crawlers out. A bare mention of it (the connect page's lede) stays text.
+        if (own === "/mcp") return this.parser.parseInline(tokens);
         const out = /^https?:\/\//.test(own);
         return `<a href="${escHtml(own)}"${title ? ` title="${escHtml(title)}"` : ""}${out ? ' target="_blank" rel="noopener"' : ""}>${this.parser.parseInline(tokens)}</a>`;
       },
