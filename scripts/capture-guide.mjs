@@ -32,6 +32,8 @@ import { writeGuideImages } from "./guide-images.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.TROV_URL ?? "http://localhost:8787";
+// The demo dataset's organization: its screens live under /<slug>/, its API under /api/o/<slug>/.
+const ORG = "mossgrove";
 const OUT_DIR = process.env.TROV_SHOT_DIR ?? join(HERE, "..", "web", "public", "guide");
 const THEMES = (process.env.TROV_THEMES ?? "dark,light").split(",").map((t) => t.trim()).filter(Boolean);
 
@@ -95,9 +97,8 @@ const SHOTS = [
   { name: "repo-usage", hash: "#repo/usage", step: (p) => click(p, "[data-act=repoSampleOn]") },
   { name: "handoffs", hash: "#handoffs" },
   { name: "feed", hash: "#feed" },
-  // Docs opens on the Technical space and auto-selects the first doc (mossgrove-architecture)
-  // with its heading outline expanded and the "proposal awaiting review" banner.
-  { name: "docs", hash: "#docs", settle: 1900 },
+  // A page with sections and a change awaiting review: its space's tree, the page, its contents and the banner.
+  { name: "docs", hash: "#doc/mossgrove-architecture", settle: 1900 },
   // Artifacts come from fixtures/dev/artifacts.json via prepareArtifacts() below.
   { name: "artifacts", hash: "#artifacts" },
   // The viewer's address strip shows the page's own origin; show production's instead.
@@ -131,27 +132,27 @@ async function prepareArtifacts(context) {
   const { artifacts: samples } = JSON.parse(readFileSync(join(HERE, "..", "fixtures", "dev", "artifacts.json"), "utf8"));
   const page = await context.newPage();
   await page.goto(`${BASE}/`);
-  const made = await page.evaluate(async (samples) => {
+  const made = await page.evaluate(async ({ samples, api }) => {
     const call = async (method, path, body) => {
       const res = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
       if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`);
       return res.json();
     };
-    if ((await call("GET", "/api/artifacts")).artifacts.length) return 0;
+    if ((await call("GET", `${api}/artifacts`)).artifacts.length) return 0;
     for (const a of samples) {
-      const { slug } = await call("POST", "/api/artifacts", {
+      const { slug } = await call("POST", `${api}/artifacts`, {
         title: a.title, area: a.area, kind: a.kind, content: a.content, summary: a.summary, links: a.links,
       });
       let version = 1;
       for (const v of a.versions ?? []) {
-        await call("POST", `/api/artifacts/${slug}/versions`, { content: v.content, summary: v.summary });
+        await call("POST", `${api}/artifacts/${slug}/versions`, { content: v.content, summary: v.summary });
         version++;
       }
-      if (a.status) await call("PATCH", `/api/artifacts/${slug}`, { status: a.status });
-      if (a.ratify) await call("POST", `/api/artifacts/${slug}/ratify`, { version });
+      if (a.status) await call("PATCH", `${api}/artifacts/${slug}`, { status: a.status });
+      if (a.ratify) await call("POST", `${api}/artifacts/${slug}/ratify`, { version });
     }
     return samples.length;
-  }, samples);
+  }, { samples, api: `/api/o/${ORG}` });
   if (made) process.stdout.write(`created ${made} sample artifacts\n`);
   await page.close();
 }
@@ -181,7 +182,7 @@ for (const theme of THEMES) {
   }, theme);
   for (const shot of shots) {
     const page = await context.newPage();
-    await page.goto(`${BASE}/${shot.hash}`);
+    await page.goto(`${BASE}/${ORG}/${shot.hash}`);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(600);
     if (shot.step) {
