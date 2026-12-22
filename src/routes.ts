@@ -72,6 +72,7 @@ import { instancesApp } from "./instances/routes";
 import { billingApp, orgBillingApp } from "./billing/routes";
 import { billingConfig } from "./billing/config";
 import { instanceConfig } from "./instance";
+import { aiConfigured } from "./ai/eligibility";
 import { INSTANCE_CONFIG_PATH } from "@shared/instance-config";
 import { PlanFeatureError, PlanLimitError, PLAN_LIMIT_STATUS } from "./plans/state";
 import { listPersons, PersonError } from "./auth/persons";
@@ -245,7 +246,7 @@ app.route("/", billingApp);
 // What this deployment is (src/instance.ts; docs/architecture/env.md › This instance): PUBLIC, booleans and public
 // values only, so the signed-out sign-in screen can draw only the providers that work.
 app.get(INSTANCE_CONFIG_PATH, (c) =>
-  c.json(instanceConfig(c.env, { billing: billingConfig(c.env) !== null, requestOrigin: new URL(c.req.url).origin }), 200, { "cache-control": "no-store" }));
+  c.json(instanceConfig(c.env, { billing: billingConfig(c.env) !== null, ai: aiConfigured(c.env), requestOrigin: new URL(c.req.url).origin }), 200, { "cache-control": "no-store" }));
 
 // Artifacts (issue #52) and the email notification prefs / policy / settings / outbox: tenant sub-apps,
 // `/api/o/:slug/artifacts…` ↔ `/api/artifacts…`, `/api/o/:slug/notifications…` ↔ `/api/notifications…`.

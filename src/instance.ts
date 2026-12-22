@@ -133,13 +133,14 @@ export function signInProviders(env: Pick<Env, "GITHUB_CLIENT_ID" | "GITHUB_CLIE
 }
 
 /** `GET /api/instance` (src/routes.ts). `billing` is the caller's (src/billing/config.ts is the only reader of the
- *  Stripe vars); `requestOrigin` is the fallback for an unset `PUBLIC_ORIGIN`. */
-export function instanceConfig(env: InstanceEnv, o: { billing: boolean; requestOrigin: string }): InstanceConfig {
+ *  Stripe vars), and so is `ai` (src/ai/eligibility.ts `aiConfigured`: nothing here reads a model key); `requestOrigin` is the fallback for an unset `PUBLIC_ORIGIN`. */
+export function instanceConfig(env: InstanceEnv, o: { billing: boolean; ai: boolean; requestOrigin: string }): InstanceConfig {
   return {
     selfHosted: selfHosted(env),
     signIn: signInProviders(env),
     signup: (env.TROV_SIGNUP_ALLOW ?? "").trim() ? "restricted" : "open",
     billing: o.billing,
+    ai: o.ai,
     sandboxes: !!env.SANDBOX,
     publicOrigin: publicOrigin(env, o.requestOrigin),
     sourceRepo: sourceRepo(env),

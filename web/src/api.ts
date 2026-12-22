@@ -443,7 +443,7 @@ export function getMyOrgs(): Promise<OrgT.MyOrgsResponse> { return orgSend("GET"
 export function checkOrgSlug(slug: string): Promise<{ available: boolean; reason?: "invalid" | "reserved" | "taken" }> {
   return getJson(`/api/orgs/slug-check?slug=${encodeURIComponent(slug)}`);
 }
-export function createOrg(body: { slug: string; name: string; grant?: number; plan?: "free" }): Promise<OrgT.MyOrg> {
+export function createOrg(body: { slug: string; name: string; grant?: number; plan?: "free"; /** The AI switch it starts with; absent = on. */ ai?: boolean }): Promise<OrgT.MyOrg> {
   return orgSend<{ org: OrgT.MyOrg }>("POST", "/api/orgs", body).then((r) => r.org);
 }
 /** My Sample workspace (src/orgs/sample.ts): the one I own, or a new one. */

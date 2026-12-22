@@ -10,6 +10,7 @@ import { AI_NEVER_SENT, AI_SENDS, AI_SENDS_ALL } from "@shared/ai-core";
 import { ASK_AUTO_WRITES_MAX } from "@shared/ai-ask-core";
 import { AI_LEGAL_DRAFT } from "@shared/legal-core";
 import { siteFooter } from "../web/src/site-chrome";
+import { ANNOTATED_TOOLS } from "../src/mcp-annotations";
 
 const text = (doc: LegalDoc): string => [doc.lede, ...doc.brief, ...doc.sections.flatMap((s) => [s.title, ...s.body])].join(" ");
 const section = (doc: LegalDoc, id: string): string => doc.sections.find((s) => s.id === id)!.body.join(" ");
@@ -31,8 +32,8 @@ describe("legal pages", () => {
       it("renders the title, the effective date, a contents list and every section with its anchor", () => {
         expect(html).toContain(`>${doc.title}</h1>`);
         expect(html).toContain(`Effective and last updated ${legalDate(doc.updated)}`);
-        // Terms was updated when summaries moved to Anthropic; Privacy since, for self-hosted copies; Refunds is as rewritten.
-        expect(doc.updated).toBe({ terms: "2026-10-17", privacy: "2026-12-22", refunds: "2026-10-12" }[doc.kind]);
+        // Terms and Privacy: what agents can delete, the owner's export and self-hosted copies; Refunds is as rewritten.
+        expect(doc.updated).toBe({ terms: "2026-12-22", privacy: "2026-12-22", refunds: "2026-10-12" }[doc.kind]);
         for (const s of doc.sections) {
           expect(html).toContain(`<section id="${s.id}" class="site-legal-sec">`);
           expect(html).toContain(`<a href="#${s.id}" data-legal-toc="${s.id}"><span class="site-legal-toc-n">`);
@@ -100,6 +101,40 @@ describe("legal pages", () => {
     expect(cancel).toContain("cancels its subscription at once, with no refund");
     expect(section(TERMS, "open-source")).toContain('href="/source"');
     expect(section(TERMS, "open-source")).toContain('href="/third-party-notices.txt"');
+  });
+
+  it("Terms §4 says what an agent can delete or end for good, held to the MCP tool list: a new such tool fails here until it is said", () => {
+    const agents = section(TERMS, "agents");
+    // Every registered tool has a line in ANNOTATED_TOOLS (test/mcp.annotations.test.ts), the sandbox ones included.
+    const named = (re: RegExp) => ANNOTATED_TOOLS.filter((t) => re.test(t)).sort();
+    const SAID: Record<string, string> = {
+      delete_sprint: "<b>can delete</b> a sprint and the links on it (its tickets move to the backlog)",
+      sandbox_delete: "where your organization has sandboxes, a sandbox and everything on its disk",
+      expire_handoff: "expire a handoff",
+      close_link: "close a link between two agent sessions",
+      edit_ticket: "replace a ticket's title and text",
+    };
+    expect(named(/delete|remove|destroy|purge|erase|trash|wipe|drop|archive/)).toEqual(["delete_sprint", "sandbox_delete"]);
+    expect(named(/expire|close|revoke|cancel/)).toEqual(["close_link", "expire_handoff"]);
+    for (const [tool, words] of Object.entries(SAID)) {
+      expect(ANNOTATED_TOOLS, tool).toContain(tool);
+      expect(agents, tool).toContain(words);
+    }
+    expect(agents).toContain("None of these can be undone.");
+    // What it says an agent cannot do: no tool does it.
+    expect(agents).toContain("An agent cannot approve, promote or reject a doc change or a decision, publish a prompt or ratify an artifact: only a person can, in the web app.");
+    expect(named(/approve|promote|reject|ratify|publish/)).toEqual([]);
+    expect(agents).toContain("It cannot delete docs, decisions, feed entries, tickets, handoffs, prompts or artifacts either.");
+    // The old claim is gone.
+    expect(text(TERMS)).not.toMatch(/reject or delete on anyone's behalf/);
+    expect(section(TERMS, "service")).not.toContain("a person confirms the consequential ones");
+  });
+
+  it("the owner's export: what is in the zip, what never is, and its limits, with no more promised", () => {
+    const ending = section(TERMS, "ending");
+    for (const said of ["An owner can download", "as one zip from Org settings › General › <b>Export data</b>", "as far as that owner can open them in Trov", "never includes secrets, tokens or other people's private items", "Large files may be left out; the export lists the ones that are.", "a few times a day"]) expect(ending).toContain(said);
+    expect(section(PRIVACY, "rights")).toContain('download the organization\'s content as one zip in Org settings › General › Export data. What it holds is in the <a href="/terms#ending">Terms, section 12</a>.');
+    expect(PRIVACY.brief.join(" ")).toContain("An organization's owner can download its content in Org settings.");
   });
 
   it("no longer says what the code does not do", () => {

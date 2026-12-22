@@ -398,7 +398,7 @@ describe("GET /api/instance", () => {
   };
 
   it("is public and, with today's trov.dev settings, answers the hosted config", async () => {
-    const r = await get({ PUBLIC_ORIGIN: "https://trov.dev", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x", SUPPORT_NOTIFY_EMAIL: "hello@trov.dev" });
+    const r = await get({ PUBLIC_ORIGIN: "https://trov.dev", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x", SUPPORT_NOTIFY_EMAIL: "hello@trov.dev", ANTHROPIC_API_KEY: "sk-ant-x" });
     expect([r.status, r.cache]).toEqual([200, "no-store"]);
     expect(r.body).toEqual(HOSTED_INSTANCE_CONFIG);
   });
@@ -409,10 +409,19 @@ describe("GET /api/instance", () => {
       TROV_SOURCE_REPO: "https://github.com/acme/trov/", LEGAL_ENTITY: "Acme Corp", MAIL_FROM: "Trov <trov@acme.test>", SANDBOX: undefined,
     });
     expect(r.body).toEqual({
-      selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, sandboxes: false,
+      selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, ai: false, sandboxes: false,
       publicOrigin: "https://trov.acme.test", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Corp", legalPages: false,
       mailFrom: "trov@acme.test", contactEmail: "trov@acme.test", sharesReports: false,
     });
+  });
+
+  it("ai: whether an Anthropic key is set, as a boolean, never the key", async () => {
+    const res = await app.request(`https://trov.test${INSTANCE_CONFIG_PATH}`, {}, { ...e, ANTHROPIC_API_KEY: "sk-ant-secret" });
+    const body = await res.text();
+    expect((JSON.parse(body) as InstanceConfig).ai).toBe(true);
+    expect(body).not.toContain("sk-ant-secret");
+    expect((await get({ ANTHROPIC_API_KEY: "" })).body.ai).toBe(false);
+    expect((await get({ ANTHROPIC_API_KEY: undefined })).body.ai).toBe(false);
   });
 
   it("sharesReports: only a self-hosted copy with the var \"true\" (the support form then says so)", async () => {

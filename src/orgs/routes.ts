@@ -81,14 +81,15 @@ orgsApp.get("/slug-check", async (c) => {
  *  like (`freeOrgState`, plans.md). */
 const createLimited = async (c: Context<AppEnv>): Promise<Response | null> => (selfHostedOf(c.var.p) ? null : rateLimited(c, "org_create"));
 
-// `{ slug, name, grant?, plan? }`: `grant` (an id) uses that grant; `plan: "free"` makes a Free org; neither
-// uses the oldest grant, or — holding none — makes a Free org.
+// `{ slug, name, grant?, plan?, ai? }`: `grant` (an id) uses that grant; `plan: "free"` makes a Free org; neither
+// uses the oldest grant, or — holding none — makes a Free org. `ai` (a boolean) is the AI switch the org starts with
+// (`orgs.ai_automation`); absent is on, as it was before the dialog asked.
 orgsApp.post("/", async (c) => {
   const b = await body(c);
-  if (!b) return invalid(c);
+  if (!b || (b.ai !== undefined && typeof b.ai !== "boolean")) return invalid(c);
   try {
     const firstJoin = await neverJoined(c.var.p, me(c));
-    const input = { slug: b.slug as string, name: b.name as string };
+    const input = { slug: b.slug as string, name: b.name as string, ai: b.ai as boolean | undefined };
     const wantsGrant = b.grant !== undefined && b.grant !== null;
     const free = !wantsGrant && (b.plan === "free" || (await usableGrants(c.var.p, me(c))).length === 0);
     // Counted only when it would be made: someone who may own no more (createFreeOrg's own refusal, below), and a bad

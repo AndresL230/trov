@@ -27,6 +27,9 @@ import { nameError, addOrgServerError } from "./platform-core";
 import { orgHref } from "./org-context";
 import { orgTile } from "./org-logo";
 import { skeleton, skLine } from "./skeleton";
+import { switchBtn } from "./notifications";
+import { runsAi, showsLegalPages } from "./instance";
+import { PRIVACY_PATH } from "@shared/legal-core";
 export { orgTile };
 
 // ── state ────────────────────────────────────────────────────────────────────
@@ -44,8 +47,10 @@ export interface CreateOrgDraft {
   grant: (Pick<MyGrant, "id" | "plan_name" | "entitlements"> & Partial<Pick<MyGrant, "gift_days">>) | null;
   /** No grant: a Free organization of their own (`grant` is then null). */
   free: boolean;
+  /** The AI switch the organization starts with (`orgs.ai_automation`): on unless the person turns it off here. */
+  ai: boolean;
 }
-export const blankCreateOrg = (grant: CreateOrgDraft["grant"] = null, free = false): CreateOrgDraft => ({ name: "", slug: "", slugTouched: false, busy: false, errors: {}, check: "idle", grant, free: grant === null && free });
+export const blankCreateOrg = (grant: CreateOrgDraft["grant"] = null, free = false): CreateOrgDraft => ({ name: "", slug: "", slugTouched: false, busy: false, errors: {}, check: "idle", grant, free: grant === null && free, ai: true });
 
 /** What the switcher, the picker and the create dialog keep in AppState (`state.orgsUi`). */
 export interface OrgsUi {
@@ -212,6 +217,23 @@ const FIELD = "display:block;width:100%;box-sizing:border-box;height:38px;paddin
 const FIELD_LABEL = "display:block;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px";
 const BTN = "height:38px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap";
 
+/** What Trov's AI does and who gets the data, said where the organization is made (it starts on). The claims are the
+ *  Privacy Policy's (section 4, its Anthropic and TypeSafe AI rows): change them together. */
+export const CREATE_AI_NOTE = "Trov uses AI to write summaries, briefs and suggestions, and to answer questions in Ask Trov. What it reads for this is sent to Anthropic and, to sort and check items, to TypeSafe AI. An admin can change this any time in Org settings › AI.";
+
+/** The dialog's AI row: the switch, on by default. Not there on a Trov with no Anthropic key, where no AI runs. */
+function createAiRow(d: CreateOrgDraft): string {
+  if (!runsAi()) return "";
+  const privacy = showsLegalPages() ? ` <a href="${PRIVACY_PATH}#sharing" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-70);text-decoration:underline;text-underline-offset:2px">What is sent</a>` : "";
+  return `<div data-orgs-ai="${d.ai ? "on" : "off"}" style="display:flex;align-items:flex-start;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:600">AI for this organization</div>
+            <div id="orgs-create-ai-h" style="font-size:12px;color:var(--fg-55);margin-top:3px;line-height:1.5">${esc(CREATE_AI_NOTE)}${privacy}</div>
+          </div>
+          <span style="flex:none;display:inline-flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--fg-55)">${d.ai ? "On" : "Off"}</span>${switchBtn("orgsCreateAi", null, d.ai, "AI for this organization", d.busy).replace("<button ", '<button type="button" aria-describedby="orgs-create-ai-h" ')}</span>
+        </div>`;
+}
+
 /** "Create an organization": a name and its handle (the address). The person who creates it is its owner. */
 export function createOrgModal(d: CreateOrgDraft): string {
   const e = d.errors;
@@ -242,6 +264,7 @@ export function createOrgModal(d: CreateOrgDraft): string {
           ${input("orgs-create-slug", "orgsCreateSlug", d.slug, e.slug, `maxlength="39" autocapitalize="off" placeholder="acme-robotics"`, ";font-family:var(--code);font-size:13px")}
           ${e.slug ? "" : `<div id="orgs-create-slug-h" style="font-size:12px;color:var(--fg-40);margin-top:6px;line-height:1.45;overflow-wrap:anywhere">Unique across Trov: its links start with <span style="font-family:var(--code);font-size:12px;color:var(--fg-55)">/${esc(d.slug || "acme-robotics")}/</span>. Lowercase letters, digits and hyphens. It can't be changed later.</div>`}
         </div>
+        ${createAiRow(d)}
         ${e.form ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:14px">${esc(e.form)}</div>` : ""}
         <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
           <button type="button" data-act="orgsCreateClose" class="cnpy-outlinebtn"${off} style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">Cancel</button>
