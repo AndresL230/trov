@@ -3,7 +3,8 @@
 Since Phase 4 anyone with a GitHub account can sign in — and since open sign-up, anyone with a Google account whose address is verified — and (issue #94) anyone signed in can create ONE Free organization they own (`plans.md` › Free; `DEFAULT_ORG_LIMIT = 1`) — anything more takes a superadmin, a grant, or a payment. This is everything that stands
 between that and Trov being used to send mail, fill storage or look people up. Code: `src/platform/limits.ts`
 (every number), `src/notifications/resend.ts` (the From header). Tests: `test/abuse-limits.test.ts`.
-The one thing a visitor with NO account can write — the site's Contact form — has its own section below.
+The one thing a visitor with NO account can write — the site's Contact form — has its own section below. A self-hosted
+instance that opted in can also write, with no account: `self-host-sharing.md`.
 
 ## Per-person rate limits
 
@@ -22,6 +23,8 @@ racing requests cannot both take the last unit. D1 only: no Durable Object, no Q
 | `support` | 10 / person / UTC day | `POST /api/support` — a bug report or support message (`support.md`): one stored row and one mail to the operator's fixed address. Taken after validation, so a refused body spends nothing. The recipient is never the caller's choice, so it cannot be aimed at a third party |
 | `support_anon_ip` | 3 / client address / UTC day | `POST /api/support/public`, signed out. The subject is `ip:<HMAC-SHA256 of the address under COOKIE_SECRET>` — a keyed hash, never the address itself |
 | `support_anon_all` | 50 / UTC day, everyone | the same route: ONE subject (`anonymous`) for every signed-out report, so a flood from many addresses cannot fill the table or the operator's inbox. Past it: 429 `support_closed`, and the form says to write to the contact address |
+| `instance_ping_all`, `instance_report_all` | 5,000 and 200 / UTC day, everyone | `POST /api/instances/ping` and `…/report` (`self-host-sharing.md`): ONE subject (`instance:*`), taken FIRST, so an invented instance id past it writes no counter row |
+| `instance_ping`, `instance_report` | 4 and 20 / instance id / UTC day | the same two routes, after everyone's. Never by client address: other people's Workers all share one `CF-Connecting-IP` |
 | `ai_filter` | 60 / person / UTC hour | `POST /api/o/:slug/ai/filter` — a plain-language filter (`ai.md`), one model call each. Taken after the body, the org's AI switch and the org's `ai_runs` allowance (the per-org cap on what the calls cost): this stops one member from spending the whole org's allowance in a burst |
 | `doc_import` | 20 / person / UTC day | `POST /api/o/:slug/imports` — a Markdown import started (`docs-library.md` › Import): up to 500 files and 50 MB of pages and doc images stored in R2 per run. Taken AFTER the request is checked and planned (an invalid manifest, the caps, no Markdown, an unknown or archived space, another import in progress spend nothing), before the run is written. The run's own image uploads and page batches take no unit: they are bounded by its manifest (each image no larger than the manifest said, so a run stores at most its 50 MB) |
 | `link_note` | 60 / person / UTC hour | a note on an agent link (`src/tools/links.ts`): an agent's over MCP, an Ask thread's, or the person's own on the link's page — one allowance. Taken after the link, its state, the session's binding and the per-side cap (20) are checked, so a refused note spends nothing |

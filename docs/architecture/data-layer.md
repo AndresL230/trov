@@ -190,7 +190,8 @@ of them is also in `ORG_TABLES` (`src/deletion/tables.ts`), what an organization
   operator; the org it was sent from is `from_org`, for the same reason: `support.md`), and `sandbox_account_daily`
   (0091: the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`),
   and `instance_keys` (0096: a self-hosted instance's optional Worker keys a superadmin saved in Platform ›
-  Instance; below). An org's plan is columns on `orgs` (`plans.md`).
+  Instance; below), and `instance_identity` / `instance_pings` (0098: a self-hosted instance's own random id, and the
+  instances trov.dev heard from; `self-host-sharing.md`). An org's plan is columns on `orgs` (`plans.md`).
 
 ### Instance keys (`instance_keys`, 0096; `src/data/instance-keys.ts`)
 

@@ -502,6 +502,10 @@ const PLATFORM: Record<string, string> = {
   // reading them is the superadmin's, and a row holds what its reporter typed plus a slug and a route — nothing of an org's.
   "POST /api/support": "the caller's own report to the platform's operator: the reporter is the session's person, the org is kept only if they are a member of it, rate-limited per person (test/support.routes.test.ts)",
   "POST /api/support/public": "public: the site's Contact form — no session; stores a report with no reporter and the typed (unverified) address, mails only the operator, bounded per client address and by a global daily cap; with a session cookie it is the signed-in path and the principal wins (test/support.routes.test.ts)",
+  // Self-host sharing (0098_self_host_sharing, src/instances/routes.ts): GLOBAL tables, 404 on a self-hosted copy.
+  "POST /api/instances/ping": "public: a self-hosted instance that opted in says it exists; one row per random instance id (id, version, two times), no session read, names no person or org, capped for everyone together and per id (test/instances.test.ts)",
+  "POST /api/instances/report": "public: a bug or feature report copied from a self-hosted instance that opted in; stored with no reporter and no org even beside a session cookie, never mailed, capped the same way (test/instances.test.ts)",
+  "GET /api/platform/instances": "requireSuperadmin",
   "GET /api/platform/support": "requireSuperadmin", "GET /api/platform/support/:id": "requireSuperadmin",
   "POST /api/platform/support/:id/resolve": "requireSuperadmin", "POST /api/platform/support/:id/reopen": "requireSuperadmin",
   // Self-hosted instance status and keys (src/platform/instance-*.ts): GLOBAL, 404 unless TROV_SELF_HOSTED. Keys are
