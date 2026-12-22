@@ -123,6 +123,8 @@ function fakeDaytona() {
 }
 
 let fake: ReturnType<typeof fakeDaytona>;
+// The fake brings a "creating" sandbox up on its first poll: the poll still happens, only the 1.5 s before it goes.
+const noWait = async () => {};
 const env = { DAYTONA_API_KEY: "dtn_test", DAYTONA_API_URL: API, DAYTONA_ANALYTICS_URL: ANALYTICS };
 
 async function op(org: string, name: string, args: Record<string, unknown> = {}, e: any = env) {
@@ -130,6 +132,7 @@ async function op(org: string, name: string, args: Record<string, unknown> = {},
     new Request("https://runner/op", { method: "POST", body: JSON.stringify({ org, actor: "anya", op: name, args }) }),
     e,
     fake.fetcher,
+    noWait,
   );
   return { status: res.status, body: (await res.json()) as any };
 }

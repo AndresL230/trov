@@ -15,7 +15,7 @@ import { briefVersions, latestBrief, markMyWorkOpened, storeBrief, BRIEF_VERSION
 import { getMyWork, storedBrief } from "../src/tools/mywork";
 import { recordFeedback } from "../src/data/ai";
 import { AI_STALE_DAYS, aiItemRef } from "@shared/ai";
-import { first, run } from "./helpers/db";
+import { first, run, runStatements } from "./helpers/db";
 import { ORG_A, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { cookieFor } from "./helpers/persons";
@@ -417,7 +417,7 @@ describe("GET /me/dashboard", () => {
 
 describe("the local dev seed (scripts/seed/brief-dev.mjs)", () => {
   it("stores a brief My Work reads as it is, whose Next is exactly what the server offers, in its order", async () => {
-    for (const stmt of [...buildSeedStatements({ tickets, handoffs, roadmap }), ...briefDevStatements()]) await env.DB.prepare(stmt).run();
+    await runStatements(env.DB, [...buildSeedStatements({ tickets, handoffs, roadmap }), ...briefDevStatements()]);
     const shown = (await getMyWork(ctx(), ME)).brief!;
     expect(shown).toMatchObject({ state: "ready", model: "claude-haiku-5-5" });
     const offered = (await buildBriefInput(ctx(), ME))!.next;

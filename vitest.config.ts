@@ -1,11 +1,57 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-pool-workers";
 import { defineConfig } from "vitest/config";
 import path from "node:path";
+import fs from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 
 // A THROWAWAY RSA key for the GitHub App tests, made fresh on every run and never written anywhere: the
 // private half as GitHub issues it (PKCS#1 PEM) and as PKCS#8, the public half as a JWK to verify with.
 const testAppKey = generateKeyPairSync("rsa", { modulusLength: 2048 });
+
+// How each test file runs (docs/architecture/testing.md › Projects). Two questions, answered from the source text:
+//
+// - Does it need the database? Yes when it, or a file it imports by a relative path (followed through test/helpers,
+//   scripts/ and so on, never node_modules), names `cloudflare:test` or `cloudflare:workers`: nothing else reaches
+//   env, D1 or SELF (src/ imports neither). Those get the setup file, which migrates DB and loads the Worker; the rest
+//   (the SPA's render tests, pure shared/ and src/ logic) run in the SAME pool and runtime without it. Importing
+//   `cloudflare:test` evaluates the whole Worker (wrangler.toml `main`) through the module runner, about 5 s a file.
+// - Can it share a runtime with the files before it? Not when it registers module mocks (`vi.mock`, `vi.doMock`,
+//   `vi.resetModules`: Vitest keeps a mock registered for the rest of a shared worker), and not when it uses MT_DB
+//   (the second database, which nothing empties between files). Every other file runs with `isolate: false`: one
+//   Miniflare and one loaded Worker for all the files a Vitest worker is given, instead of one per file. DB is
+//   still new for every file (the setup file drops everything and migrates again) and its data tables are emptied
+//   and re-seeded before every test.
+//
+// A file put in a database-less project by mistake fails loudly (no tables); one isolated by mistake only runs slower.
+const root = import.meta.dirname;
+const USES_POOL = /["']cloudflare:(?:test|workers)["']/;
+const NEEDS_ISOLATION = /\bvi\.(?:mock|doMock|unmock|doUnmock|resetModules)\(|\bMT_DB\b/;
+const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
+const usesPoolMemo = new Map<string, boolean>();
+function usesPool(file: string): boolean {
+  const known = usesPoolMemo.get(file);
+  if (known !== undefined) return known;
+  usesPoolMemo.set(file, false); // a cycle reads as "not yet" and is settled by the file that started it
+  let text = "";
+  try { text = fs.readFileSync(file, "utf8"); } catch { return false; }
+  let result = USES_POOL.test(text);
+  for (const m of result ? [] : text.matchAll(RELATIVE_IMPORT)) {
+    const base = path.resolve(path.dirname(file), m[1]!);
+    if (base.includes(`${path.sep}node_modules${path.sep}`)) continue;
+    const hit = [base, `${base}.ts`, `${base}.mjs`, `${base}.js`, base.replace(/\.js$/, ".ts"), path.join(base, "index.ts")]
+      .find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
+    if (hit && usesPool(hit)) { result = true; break; }
+  }
+  usesPoolMemo.set(file, result);
+  return result;
+}
+const testFiles = fs.readdirSync(path.join(root, "test")).filter((f) => f.endsWith(".test.ts")).sort().map((f) => `test/${f}`);
+const isolated = (f: string) => NEEDS_ISOLATION.test(fs.readFileSync(path.join(root, f), "utf8"));
+const group = (db: boolean, iso: boolean) => {
+  const files = testFiles.filter((f) => usesPool(path.join(root, f)) === db && isolated(f) === iso);
+  return files.length ? files : ["test/__none__.test.ts"]; // an empty include would mean "every file"
+};
+const SETUP = ["./test/apply-migrations.ts"];
 
 export default defineConfig({
   resolve: {
@@ -117,7 +163,14 @@ export default defineConfig({
     })),
   ],
   test: {
-    setupFiles: ["./test/apply-migrations.ts"],
+    // Four projects in the one pool, one runtime (docs/architecture/testing.md › Projects). `--shard` spreads the
+    // files of all four; `--project d1` and so on runs one.
+    projects: [
+      { extends: true, test: { name: "d1", include: group(true, false), isolate: false, setupFiles: SETUP } },
+      { extends: true, test: { name: "d1-isolated", include: group(true, true), setupFiles: SETUP } },
+      { extends: true, test: { name: "pure", include: group(false, false), isolate: false } },
+      { extends: true, test: { name: "pure-isolated", include: group(false, true) } },
+    ],
     // Only this checkout's suite: a git worktree parked under .claude/worktrees
     // carries its own copy of test/ and must not be discovered from here (nor a repo
     // an agent cloned into a security range's sandbox folder, .sec-range/).

@@ -20,7 +20,9 @@ const STATUS: Record<OpError["code"], number> = { not_found: 404, bad_request: 4
 
 const reply = (status: number, body: unknown) => Response.json(body, { status });
 
-export async function handle(request: Request, env: Env, fetcher?: typeof fetch): Promise<Response> {
+// `sleep` is the wait between two polls of a sandbox that is still coming up (Daytona's 1.5 s). The Worker never passes
+// it; a test does, so a fake Daytona's "creating" costs no real time (test/sandbox-runner.test.ts).
+export async function handle(request: Request, env: Env, fetcher?: typeof fetch, sleep?: (ms: number) => Promise<void>): Promise<Response> {
   const url = new URL(request.url);
   if (request.method !== "POST" || url.pathname !== "/op") return reply(404, { ok: false, code: "not_found", error: "not found" });
   if (!env.DAYTONA_API_KEY) return reply(503, { ok: false, code: "unavailable", error: "The sandbox runner has no DAYTONA_API_KEY." });
@@ -35,7 +37,7 @@ export async function handle(request: Request, env: Env, fetcher?: typeof fetch)
     return reply(400, { ok: false, code: "bad_request", error: "org, actor and op are required" });
   }
 
-  const daytona = new Daytona(env.DAYTONA_API_KEY, env.DAYTONA_API_URL || DEFAULT_API_URL, fetcher, undefined, {
+  const daytona = new Daytona(env.DAYTONA_API_KEY, env.DAYTONA_API_URL || DEFAULT_API_URL, fetcher, sleep, {
     analyticsUrl: env.DAYTONA_ANALYTICS_URL, organizationId: env.DAYTONA_ORGANIZATION_ID,
   });
   try {
