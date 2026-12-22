@@ -77,13 +77,13 @@ describe("the one list", () => {
     expect(NOT_FOUND_LEDE.startsWith(NOT_FOUND_PAGE.description)).toBe(true);
   });
 
-  it("titles carry the words people search for: the headline and what Trov is, the prices from the tables, each docs page's subject", () => {
-    expect(page("/").title).toBe("Trov · Everything you and your coding agents need, in one place: docs, tickets, MCP server");
+  it("titles carry the words people search for: what Trov is, the prices from the tables, each docs page's subject", () => {
+    expect(page("/").title).toBe("Trov: docs, tickets and roadmap for you and your coding agents");
     expect(page("/pricing").title).toBe(`Pricing: ${PLANS.free.name}, and ${PLANS.team.name} at ${formatPrice(PRICING.team.price as number)} ${PRICING.team.per} · Trov`);
     expect(page("/docs/connect").title).toMatch(/Claude Code.*Cursor.*MCP clients/);
     expect(page("/docs/self-hosting").title).toContain("Cloudflare");
-    // a result shows about 60 characters: every page but the landing, whose title opens with its headline, fits
-    for (const p of SITE_PAGES.filter((x) => x.path !== "/")) expect(p.title.length, p.key).toBeLessThanOrEqual(62);
+    // a result shows about 60 characters: every page fits
+    for (const p of SITE_PAGES) expect(p.title.length, p.key).toBeLessThanOrEqual(62);
   });
 
   it("the pricing description is the plan and price tables, as the pricing page shows them", () => {

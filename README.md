@@ -10,7 +10,7 @@ records what shipped when you ask it to. When it wants to change a doc or record
 proposal: a person approves it before it becomes official, and everything an agent finds by searching says
 whether it is settled (`live`) or only proposed. Tickets, sprints, handoffs and artifacts are written directly.
 
-![The Review screen: an agent's proposed doc change waiting for a person to promote or reject it](web/public/guide/review-light-1720.webp)
+![Trov's Home screen: what is waiting for review, the roadmap, your tickets and recent activity](web/public/site/win-1200x704-light.webp)
 
 ## Connect your agent
 
@@ -44,6 +44,8 @@ crons) and the web app it serves. No GitHub, Google, Stripe or Cloudflare accoun
 machine. You need Node 22.12 or later and pnpm 10 (`corepack enable` gives you the right pnpm).
 
 ```sh
+git clone --depth 1 https://github.com/AndresL230/trov
+cd trov
 pnpm install
 pnpm dev
 # then open http://localhost:8787/auth/dev/as
@@ -51,7 +53,7 @@ pnpm dev
 
 `pnpm dev` builds the web app, writes a local `.dev.vars`, applies the migrations to a local D1 database,
 seeds a few example organizations and starts `wrangler dev`. The page at `/auth/dev/as` lets you sign in as
-any seeded person. It works only on localhost. The first run takes a couple of minutes. Details:
+any seeded person. It works only on localhost. The first run takes about five minutes. Details:
 [`docs/architecture/local-dev.md`](docs/architecture/local-dev.md).
 
 To contribute, read [`CONTRIBUTING.md`](CONTRIBUTING.md).

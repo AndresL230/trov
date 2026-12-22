@@ -325,8 +325,8 @@ repository's address and its licence are still the ones below.
 - **Claude's connector directory**: submitted separately (the sample workspace every new account gets is what a
   reviewer signs in to).
 - **The directories** (each has its own form or pull request; check what it asks for when you get there):
-  Smithery, Glama, PulseMCP, mcp.so, mcpmarket.com, and the `awesome-mcp-servers` and `awesome-claude-code` lists
-  on GitHub. Give each the same facts:
+  Smithery, Glama, PulseMCP, mcpmarket.com, and the `awesome-remote-mcp-servers` and `awesome-claude-code` lists on
+  GitHub (`awesome-mcp-servers` sends hosted servers to the remote list; mcp.so charges for a listing). Give each the same facts:
   - Name: `Trov (trov.dev)`
   - One line: the `description` in `server.json`.
   - Longer: `Docs, tickets, roadmap, reviews, handoffs and deploys for solo developers and small teams, in a web app and over MCP. Agents propose changes to docs and decisions, and a person approves what becomes official.`

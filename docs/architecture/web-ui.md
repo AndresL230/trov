@@ -479,7 +479,7 @@ script then takes over the SAME markup. Everything else is the app, and is never
   identity is `server.json` (the MCP registry entry, held to `SITE_ORIGIN` / `MCP_URL` / `TROV_SOURCE_REPO` by
   the same test file) and the listings in `docs/deploying.md` › 11.
 - **A title is what a search result shows**: the page's subject in the words people look for, about 60 characters.
-  The landing's is its headline, then `docs, tickets, MCP server`; the pricing one is built from the tables; a docs
+  The landing's names what Trov is (docs, tickets, roadmap) rather than its headline, which stays the h1; the pricing one is built from the tables; a docs
   page's is its `# ` title plus `· Trov docs`, and that title comes FROM the entry (`docsTitle`, `docs-content.ts`),
   so change it in `SITE_PAGES` (and its line in `scripts/og/render.mjs`, then re-render the card). A docs page also
   carries a schema.org `BreadcrumbList` (`docsBreadcrumbLd`: Trov › Docs › the page, "Docs" being the first page,

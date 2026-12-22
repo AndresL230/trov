@@ -68,8 +68,9 @@ const PLANS_PHRASE = listed(OFFERED_PLAN_IDS.map(planPhrase));
 export const SITE_PAGES: readonly SitePage[] = [
   {
     key: "index", path: "/", kind: "landing", indexed: true, structuredData: true,
-    // The headline, then the words people search for (the lede has the rest).
-    title: `${SITE_NAME} · Everything you and your coding agents need, in one place: docs, tickets, MCP server`,
+    // What Trov is, in the words people search for and within the ~60 characters a result shows. The headline is the
+    // page's h1 and its share image.
+    title: `${SITE_NAME}: docs, tickets and roadmap for you and your coding agents`,
     description: HOME_DESCRIPTION,
     image: { path: "/og/home.png", alt: `${SITE_NAME}: everything you and your coding agents need, in one place.` },
   },
