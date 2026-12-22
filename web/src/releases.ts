@@ -138,6 +138,7 @@ export const RELEASES: Release[] = [
         "MCP: text that came from GitHub is labelled as data for your agent (#269)",
         "You can create up to 5 organizations a day (#269)",
         "New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry (#243)",
+        "Shared links to Trov's public pages show a preview in the look of the landing page (#271)",
       ],
       fixed: [
         "Signing up goes on to choosing or creating an organization and then setup, instead of the Guide (#269)",
@@ -145,7 +146,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [243, 267, 268, 269],
+    prs: [243, 267, 268, 269, 271],
   },
   // The redesign: the shell, Home, Review and the public site: #251.
   {
