@@ -108,6 +108,17 @@ the seat cap): a Stripe checkout for that organization, starting at one seat per
 invitation. It appears in Platform as **free**; you can change its plan like any granted org's. What bounds
 open creation: `abuse-limits.md`.
 
+**The AI switch is asked here, for every way a person makes an organization** (Free, granted, paid). AI is on by
+default, so the create dialog says so: one switch, on, with what Trov uses AI for, who is sent what it reads
+(Anthropic, and TypeSafe AI to sort and check items) and where an admin changes it (`createAiRow` and
+`CREATE_AI_NOTE`, `web/src/org-picker.ts`; the claims are the Privacy Policy's section 4, which it links where the
+hosted terms apply). `POST /api/orgs` takes an optional boolean `ai`: absent is on (an older client), anything but a
+boolean is 400 `invalid payload` and nothing is made or spent. `createOrg` writes `orgs.ai_automation` in the
+statement that makes the org, so there is no moment with it on, and the `org.create` audit row's detail carries
+`ai: false` when it was turned off (nothing when on). On a Trov with no Anthropic key (`GET /api/instance` › `ai`,
+`runsAi`) the row is not shown and nothing is sent, so the org starts with the switch on: AI starts there if a key is
+added later. An org a superadmin adds in Platform also starts on; its owner reads it in the guided setup's recap.
+
 ### 1e. …or every new person gets a Sample workspace
 
 [`src/orgs/sample.ts`, its content `src/orgs/sample-content.ts`; 0087_sample_orgs; tests `test/sample-org.test.ts`]
@@ -219,7 +230,9 @@ skippable, with Back, a step indicator and *Skip setup*.
 - **Step 3** is Members' own invite form [`inviteSection`]: the same call, the same seat gate — at a Free
   organization's cap the same sentence and, for the owner, **Upgrade to Pro**. A one-person plan has no
   such step.
-- **The last step** recaps what is done and what was skipped (each with the way back), says where the
+- **The last step** recaps what is done and what was skipped (each with the way back), tells an owner or admin
+  whether **AI is on or off** for the organization, with a link to Org settings › AI (`aiRecap`: Org settings › AI's
+  own read, *not known yet* while it is out or failed, no row without an Anthropic key, never shown to a member), says where the
   Feed, Docs, Tickets and Roadmap are, and opens My Work.
 - **Coming back from GitHub.** Linking a GitHub account and connecting the App both leave the app, and the
   server returns them to Settings and to Org settings › Repositories. When they were started from the

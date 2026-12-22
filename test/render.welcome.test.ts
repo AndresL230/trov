@@ -31,6 +31,9 @@ import type { Me } from "../web/src/api";
 import { PLANS, type OrgPlanView, type PlanId } from "@shared/plans";
 import type { OrgBillingView } from "@shared/billing";
 import type { MyOrg, OrgInvite, OrgMember, OrgRole } from "@shared/orgs";
+import type { AiSettings } from "@shared/ai-core";
+import { aiSettingsFixture } from "@shared/ai-fixtures";
+import { HOSTED_INSTANCE_CONFIG, setInstanceConfig } from "../web/src/instance";
 import type { OrgRepoDTO } from "@shared/integrations";
 import type { GithubAppStatusDTO, GithubInstallationDTO, GithubReposDTO } from "@shared/github-app";
 import type { McpTokenSummary, OAuthGrantSummary } from "@shared/rows";
@@ -472,6 +475,38 @@ describe("the closing step — you're set, and where things live", () => {
     const html = view("done", { ui: ui({ repos: ok([repo("acme-gh/web")]), invites: ok([invite()]) }), grants: ok([grant()]) });
     expect(text(html)).toContain("You're set");
     expect(html).not.toContain(">Do it now<");
+  });
+  describe("whether AI is on, for an owner or admin", () => {
+    const ai = (o: Partial<AiSettings> = {}): AiSettings => ({
+      enabled: true, canEdit: true, eligibility: "ok", allowances: aiSettingsFixture("ready", new Date()).allowances, chatAuto: true, chatGithub: false,
+      keys: { anthropic: true, typesafe: true }, planEnded: null, sends: [], neverSent: "", ...o,
+    });
+    const row = (html: string) => /<li[^>]*data-welcome-recap="ai"[\s\S]*?<\/li>/.exec(html)?.[0] ?? null;
+    const done = (slice: OrgUi["ai"], role: OrgRole = "owner") => row(view("done", { org: org(role), ui: ui({ ai: slice }) }));
+    afterEach(() => setInstanceConfig(HOSTED_INSTANCE_CONFIG));
+
+    it("on or off as the settings read says, with the way to change it", () => {
+      for (const role of ["owner", "admin"] as const) {
+        expect(done(ok(ai()), role)).toContain('data-state="on"');
+        expect(done(ok(ai()), role)).toContain("AI is on for this organization");
+        expect(done(ok(ai({ enabled: false })), role)).toContain("AI is off for this organization");
+        expect(done(ok(ai()), role)).toMatch(/data-act="orgGo" data-arg="ai"[^>]*>Org settings › AI/);
+      }
+    });
+    it("a read that is out or failed is not known yet, never on or off", () => {
+      for (const slice of [loading(null), failed(null)]) {
+        const r = done(slice)!;
+        expect(r).toContain('data-state="unknown"');
+        expect(r).toContain("AI: not known yet");
+        expect(r).not.toMatch(/AI is (on|off)/);
+      }
+    });
+    it("no row for a member, nor on a Trov with no Anthropic key", () => {
+      expect(done(ok(ai({ canEdit: false })), "member")).toBeNull();
+      expect(done(ok(ai({ eligibility: "no_key", keys: { anthropic: false, typesafe: false } })))).toBeNull();
+      setInstanceConfig({ ...HOSTED_INSTANCE_CONFIG, selfHosted: true, ai: false });
+      expect(done(loading(null))).toBeNull();
+    });
   });
   it("a member's closing step: their agent only, the same first-session primer", () => {
     const html = view("done", { org: org("member") });

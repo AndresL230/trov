@@ -10,6 +10,7 @@ import { ApiError, Unauthorized, checkOrgSlug, createOrg, createSampleOrg, isRat
 import { acceptLanding, blankCreateOrg, createLanding, createOrgErrors, createOrgServerError, handleError, handleTaken } from "./org-picker";
 import { slugFromName } from "./platform-core";
 import { orgHref } from "./org-context";
+import { runsAi } from "./instance";
 import type { MyOrg, MyOrgsResponse } from "@shared/orgs";
 
 export interface OrgsHost {
@@ -100,7 +101,7 @@ export function createOrgsController(h: OrgsHost) {
       return;
     }
     d.busy = true; h.rerender();
-    createOrg({ slug: d.slug, name: d.name.trim(), ...(d.grant ? { grant: d.grant.id } : d.free ? { plan: "free" as const } : {}) })
+    createOrg({ slug: d.slug, name: d.name.trim(), ...(d.grant ? { grant: d.grant.id } : d.free ? { plan: "free" as const } : {}), ...(runsAi() ? { ai: d.ai } : {}) })
       // Its owner lands on the guided setup (welcome.ts) — Free, granted or paid alike.
       .then((org) => land(org, createLanding(org.slug)))
       .catch((e) => {
@@ -197,6 +198,10 @@ export function createOrgsController(h: OrgsHost) {
         delete u.create.errors.slug; delete u.create.errors.form;
         scheduleSlugCheck();
         break;
+      case "orgsCreateAi":
+        if (!u.create || u.create.busy) return;
+        u.create.ai = !u.create.ai;
+        break;
       case "orgsCreateSubmit": submitCreate(); return;
       case "orgsCreateSample": createSample(); return;
       default: return;
@@ -212,7 +217,7 @@ export function createOrgsController(h: OrgsHost) {
       if (!dlg) return;
       if (e.key === "Escape") { e.preventDefault(); closeCreate(); return; }
       if (e.key !== "Tab") return;
-      const items = Array.from(dlg.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])"));
+      const items = Array.from(dlg.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), a[href]"));
       if (!items.length) return;
       const at = items.indexOf(document.activeElement as HTMLElement);
       const last = items.length - 1;

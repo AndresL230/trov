@@ -17,7 +17,7 @@ import css from "../web/src/trov.css?raw";
 import { orgSlugFromPath, orgBase, orgHref, resolveLanding, isOrgAdmin, findOrg } from "../web/src/org-context";
 import {
   orgSwitcherButton, orgMenu, orgPickerView, acceptLanding, createOrgModal, createOrgErrors, createOrgServerError, NO_GRANT_SENTENCE, inviteSentence,
-  lostOrgSentence, blankCreateOrg, initialOrgsUi, isFirstRun, type OrgsUi,
+  lostOrgSentence, blankCreateOrg, CREATE_AI_NOTE, initialOrgsUi, isFirstRun, type OrgsUi,
 } from "../web/src/org-picker";
 import { render, initialState, viewerIsAdmin, viewerOrg, mcpAccessSection, grantListBody, grantScopeDialog, GRANT_MODE_SENTENCE, tokenListBody, type AppState } from "../web/src/render";
 import { repoView, type RepoProps } from "../web/src/repo";
@@ -31,6 +31,8 @@ import { matchIssueRef } from "../web/src/issue-ref";
 import type { Me } from "../web/src/api";
 import type { MyInvite, MyOrg, MyOrgsResponse, OrgRole } from "@shared/orgs";
 import { PLANS, type MyGrant } from "@shared/plans";
+import { HOSTED_INSTANCE_CONFIG, setInstanceConfig } from "../web/src/instance";
+import { createOrgsController, type OrgsHost } from "../web/src/org-picker-actions";
 import { loadWebChunks } from "./helpers/web-chunks";
 
 // The lazy screens (web-ui.md › The app's bundles) render themselves, not their skeletons.
@@ -435,6 +437,72 @@ describe("create an organization — the Add organization dialog's rules, minus 
     const html = createOrgModal({ ...blankCreateOrg(), name: "Acme", slug: "acme", check: "taken", errors: { slug: "“acme” is taken. Pick another handle." } });
     expect(html).toMatch(/id="orgs-create-slug"[^>]*aria-invalid="true" aria-describedby="orgs-create-slug-err"/);
     expect(html).toContain('<div id="orgs-create-slug-err" role="alert"');
+  });
+  it("says AI is on and who is sent what, with the switch to turn it off here; the choice is the draft's", () => {
+    const on = createOrgModal(blankCreateOrg());
+    expect(blankCreateOrg().ai).toBe(true);
+    expect(on).toContain('data-orgs-ai="on"');
+    expect(on).toMatch(/<button type="button" aria-describedby="orgs-create-ai-h" data-act="orgsCreateAi" role="switch" aria-checked="true" aria-label="AI for this organization"/);
+    expect(on).toContain(`<div id="orgs-create-ai-h"`);
+    expect(on).toContain(CREATE_AI_NOTE);
+    for (const said of ["Anthropic", "TypeSafe AI", "Ask Trov", "Org settings › AI"]) expect(CREATE_AI_NOTE).toContain(said);
+    expect(CREATE_AI_NOTE).not.toContain("\u2014");
+    expect(on).toMatch(/<a href="\/privacy#sharing" target="_blank" rel="noopener"[^>]*>What is sent<\/a>/);
+    const off = createOrgModal({ ...blankCreateOrg(), ai: false });
+    expect(off).toContain('data-orgs-ai="off"');
+    expect(off).toContain('role="switch" aria-checked="false"');
+    // The same on every path: Free, a grant.
+    expect(createOrgModal(blankCreateOrg(null, true))).toContain('data-act="orgsCreateAi"');
+    // While it is creating, the switch is held (and keeps the focus).
+    expect(createOrgModal({ ...blankCreateOrg(), busy: true })).toMatch(/data-act="orgsCreateAi" role="switch"[^>]*aria-disabled="true"/);
+  });
+  it("a Trov with no Anthropic key says nothing about AI; one run by someone else does not link trov.dev's policy", () => {
+    try {
+      setInstanceConfig({ ...HOSTED_INSTANCE_CONFIG, selfHosted: true, legalEntity: null, legalPages: false, ai: false });
+      const none = createOrgModal(blankCreateOrg());
+      expect(none).not.toContain("orgsCreateAi");
+      expect(none).not.toContain("Anthropic");
+      setInstanceConfig({ ...HOSTED_INSTANCE_CONFIG, selfHosted: true, legalEntity: null, legalPages: false, ai: true });
+      const own = createOrgModal(blankCreateOrg());
+      expect(own).toContain('data-act="orgsCreateAi"');
+      expect(own).not.toContain("/privacy");
+    } finally { setInstanceConfig(HOSTED_INSTANCE_CONFIG); }
+  });
+  it("the switch flips the draft, and Create sends the choice; with no key here nothing about AI is sent", async () => {
+    const sent: Record<string, unknown>[] = [];
+    vi.stubGlobal("document", { addEventListener: () => {} });
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ ok: true, org: { slug: "acme", name: "Acme", role: "owner", logo_url: null } }, { status: 201 });
+    });
+    try {
+      const create = async (flips: number) => {
+        const state = { ...initialState(), view: "orgs" as const, orgsUi: ui({ create: { ...blankCreateOrg(null, true), name: "Acme", slug: "acme" } }) } as AppState;
+        const went = new Promise<string>((go) => {
+          const c = createOrgsController({
+            state, mount: { querySelector: () => null } as unknown as HTMLElement, rerender: () => {}, flash: () => {}, unauth: () => {},
+            reloadOrgs: async () => null, go, openSettings: () => {},
+          } satisfies OrgsHost);
+          for (let i = 0; i < flips; i++) c.act("orgsCreateAi", null, null);
+          expect(state.orgsUi.create!.ai).toBe(flips % 2 === 0);
+          c.act("orgsCreateSubmit", null, null);
+          c.act("orgsCreateAi", null, null); // on its way: a press changes nothing
+          expect(state.orgsUi.create!.ai).toBe(flips % 2 === 0);
+        });
+        expect(await went).toBe("/acme/#welcome");
+      };
+      await create(0);
+      await create(1);
+      await create(2);
+      setInstanceConfig({ ...HOSTED_INSTANCE_CONFIG, selfHosted: true, ai: false });
+      await create(0);
+      expect(sent).toEqual([
+        { slug: "acme", name: "Acme", plan: "free", ai: true },
+        { slug: "acme", name: "Acme", plan: "free", ai: false },
+        { slug: "acme", name: "Acme", plan: "free", ai: true },
+        { slug: "acme", name: "Acme", plan: "free" },
+      ]);
+    } finally { setInstanceConfig(HOSTED_INSTANCE_CONFIG); vi.unstubAllGlobals(); }
   });
   it("while it is creating, every control waits", () => {
     const html = createOrgModal({ ...blankCreateOrg(), name: "Acme", slug: "acme", busy: true });

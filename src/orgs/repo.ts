@@ -79,6 +79,8 @@ export interface CreateOrgInput {
    *  is invited instead (they are NOT made a member — §5.4). */
   owner: string | null;
   plan: OrgPlanSeed;
+  /** The AI switch the org starts with (`orgs.ai_automation`, 0055_ai): the choice made in the create dialog. Absent = on. */
+  ai?: boolean;
   /** Statements to run in the same batch, given the new org's id (the superadmin's owner invite) — and, for the
    *  tenant rows a caller seeds with it (the Sample workspace, src/orgs/sample.ts), the new org's system tenant. */
   extra?: (orgId: string, at: string, sys: TenantContext) => Stmt[];
@@ -120,9 +122,9 @@ export async function createOrg(p: PlatformContext, input: CreateOrgInput): Prom
   const at = nowIso();
   const sys = systemTenant(p, id, "system"); // the tenant rows below are written AS the new org
   const stmts: Stmt[] = [
-    stmt(p, `INSERT INTO orgs (id, slug, name, created_at, created_by, plan, plan_overrides, plan_source, plan_status, plan_changed_at, plan_changed_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
-      id, slug, name, at, p.actor, input.plan.id, JSON.stringify(input.plan.overrides), input.plan.source, at, p.actor),
+    stmt(p, `INSERT INTO orgs (id, slug, name, created_at, created_by, plan, plan_overrides, plan_source, plan_status, plan_changed_at, plan_changed_by, ai_automation)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+      id, slug, name, at, p.actor, input.plan.id, JSON.stringify(input.plan.overrides), input.plan.source, at, p.actor, input.ai === false ? 0 : 1),
     stmt(p, `INSERT INTO org_counters (org_id, name, value) VALUES (?, 'ticket', 0), (?, 'handoff', 0), (?, 'link', 0)`, id, id, id),
     tenantStmt(sys, `INSERT INTO plan (org_id, narrative, current_version) VALUES (?, '', 0)`, sys.orgId),
     tenantStmt(sys, `INSERT INTO notification_settings (org_id, send_hour, timezone, from_address) VALUES (?, ?, ?, ?)`,
@@ -134,7 +136,7 @@ export async function createOrg(p: PlatformContext, input: CreateOrgInput): Prom
     ...starterTagStmts(sys, at),
     // The three starter spaces of the Library (0081_docs_library): Engineering, Product, Design.
     ...starterSpaceStmts(sys, at),
-    auditStmt(p, id, "org.create", slug, { name, owner: input.owner, plan: input.plan.id }, at),
+    auditStmt(p, id, "org.create", slug, { name, owner: input.owner, plan: input.plan.id, ...(input.ai === false ? { ai: false } : {}) }, at),
   ];
   if (input.owner) {
     stmts.push(

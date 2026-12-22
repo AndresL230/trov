@@ -22,7 +22,7 @@ import { instanceFromEnv, swapOrigin, swapRepo } from "../web/instance-build";
 import { PLANS, type OrgPlanView } from "@shared/plans";
 
 const SELF: InstanceConfig = {
-  selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, sandboxes: false,
+  selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, ai: true, sandboxes: false,
   publicOrigin: "https://trov.example.com", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Inc.", legalPages: false,
   mailFrom: "trov@example.com", contactEmail: "ops@example.com", sharesReports: false,
 };
@@ -33,7 +33,7 @@ describe("the config", () => {
     expect(getInstanceConfig()).toEqual(HOSTED_INSTANCE_CONFIG);
     expect(buildInstanceConfig(null)).toBe(HOSTED_INSTANCE_CONFIG);
     const built = buildInstanceConfig({ selfHosted: true, publicOrigin: "https://trov.example.com", signIn: { github: true, google: false } });
-    expect(built).toMatchObject({ selfHosted: true, billing: false, sandboxes: false, legalEntity: null, legalPages: false, publicOrigin: "https://trov.example.com", signIn: { github: true, google: false } });
+    expect(built).toMatchObject({ selfHosted: true, billing: false, ai: false, sandboxes: false, legalEntity: null, legalPages: false, publicOrigin: "https://trov.example.com", signIn: { github: true, google: false } });
     expect(buildInstanceConfig({ selfHosted: true, legalEntity: "Acme Inc." }).legalPages).toBe(false);
   });
   it("takes the Worker's answer only when every field is right", () => {
@@ -46,6 +46,11 @@ describe("the config", () => {
     const { legalPages: _l, mailFrom: _m, ...older } = SELF;
     expect(parseInstanceConfig(older)).toEqual({ ...SELF, mailFrom: HOSTED_INSTANCE_CONFIG.mailFrom });
     expect(parseInstanceConfig({ ...SELF, legalPages: "no" })).toBeNull();
+    // Whether AI can run: the Worker's boolean. An older Worker does not say: yes on trov.dev, not known (so no) on a copy.
+    expect(parseInstanceConfig({ ...SELF, ai: false })?.ai).toBe(false);
+    const { ai: _a, ...noAi } = SELF;
+    expect(parseInstanceConfig(noAi)?.ai).toBe(false);
+    expect(parseInstanceConfig({ ...noAi, selfHosted: false })?.ai).toBe(true);
     // Sharing reports: only a plain yes from a self-hosted copy. An older Worker, a string or trov.dev is no.
     expect(parseInstanceConfig({ ...SELF, sharesReports: true })?.sharesReports).toBe(true);
     const { sharesReports: _s, ...before } = SELF;

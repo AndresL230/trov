@@ -133,7 +133,8 @@ Every name here is a **var**, optional, and read only through `src/instance.ts` 
 `src/repo/dispatch.ts`, the sign-up and admin lists through `src/auth/signup.ts` / `src/auth/admins.ts`). Absent,
 each is trov.dev's own value, so the hosted service is unchanged. What the web app needs of them it reads from
 `GET /api/instance` (public; `shared/instance-config.ts` `InstanceConfig`: booleans and public values, never a
-secret).
+secret). Its `ai` says only whether an Anthropic key is set (`aiConfigured`, `src/ai/eligibility.ts`): without one the
+create dialog and the guided setup say nothing about AI.
 
 | Name | Kind | What it is | Missing → |
 |---|---|---|---|

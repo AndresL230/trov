@@ -19,6 +19,9 @@ export interface InstanceConfig {
   signup: "open" | "restricted";
   /** Stripe billing is configured (the same test as `GET /api/billing/config`'s `available`). */
   billing: boolean;
+  /** An Anthropic key is set, so Trov's AI can run here. False: the create dialog and the guided setup say nothing
+   *  about AI. Whether a key is set, never the key. */
+  ai: boolean;
   /** The `SANDBOX` service binding is present. */
   sandboxes: boolean;
   /** The instance's public origin, no trailing slash: `PUBLIC_ORIGIN`, else the request's own origin. */
@@ -51,6 +54,7 @@ export const HOSTED_INSTANCE_CONFIG: InstanceConfig = {
   signIn: { github: true, google: true },
   signup: "open",
   billing: true,
+  ai: true,
   sandboxes: true,
   publicOrigin: SITE_ORIGIN,
   sourceRepo: TROV_SOURCE_REPO,

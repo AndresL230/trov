@@ -23,8 +23,8 @@ export function buildInstanceConfig(build: Partial<InstanceConfig> | null = BUIL
   const selfHosted = build.selfHosted ?? HOSTED_INSTANCE_CONFIG.selfHosted;
   const out: InstanceConfig = {
     ...HOSTED_INSTANCE_CONFIG,
-    // A self-hosted instance runs no billing and, until it says otherwise, no sandboxes and no company.
-    ...(selfHosted ? { billing: false, sandboxes: false, legalEntity: null } : {}),
+    // A self-hosted instance runs no billing and, until it says otherwise, no AI, no sandboxes and no company.
+    ...(selfHosted ? { billing: false, ai: false, sandboxes: false, legalEntity: null } : {}),
     ...build,
     signIn: { ...HOSTED_INSTANCE_CONFIG.signIn, ...(build.signIn ?? {}) },
   };
@@ -61,6 +61,8 @@ export function parseInstanceConfig(raw: unknown): InstanceConfig | null {
     signIn: { github: sign.github, google: sign.google },
     signup: r.signup === "restricted" ? "restricted" : "open",
     billing: r.billing === true,
+    // Added later too: an older Worker does not say, which is trov.dev's yes and, on a self-hosted copy, not known.
+    ai: typeof r.ai === "boolean" ? r.ai : !r.selfHosted,
     sandboxes: r.sandboxes === true,
     publicOrigin: r.publicOrigin.replace(/\/+$/, ""),
     sourceRepo: r.sourceRepo,
@@ -104,6 +106,9 @@ export const showsLegalPages = (): boolean => current.legalPages;
 /** The sandbox runner is bound here (`SANDBOX`, docs/architecture/sandboxes.md). Off: no sandbox screen, tab or
  *  nav item, since nobody on the instance could use one. trov.dev has it, so nothing there changes. */
 export const hasSandboxes = (): boolean => current.sandboxes;
+
+/** Trov's AI can run here (an Anthropic key is set). Off: nothing offers or describes it at setup. */
+export const runsAi = (): boolean => current.ai;
 
 /** Where people write, or null on a self-hosted instance that named no address of its own: its config then falls
  *  back to the hosted service's (hello@trov.dev), which is not who runs it. */

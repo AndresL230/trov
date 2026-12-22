@@ -19,6 +19,8 @@
 // acts they have everywhere else.
 
 import { trovMark } from "@shared/mark";
+import { aiMark } from "./marks";
+import { runsAi } from "./instance";
 import type { MyOrg, OrgRole } from "@shared/orgs";
 import type { McpTokenSummary, OAuthGrantSummary } from "@shared/rows";
 import { isSoloPlan } from "@shared/plans";
@@ -317,15 +319,24 @@ const RECAP: Record<Exclude<WelcomeStep, "done">, Record<StepState, string>> = {
   team: { done: "Your team is invited", todo: "Nobody invited yet", unknown: "Your team: not known yet" },
 };
 
+/** Whether Trov's AI is on for the org, for an owner or admin (a member is told nothing here): Org settings › AI's own
+ *  read, which this page already makes. Out or failed is "not known yet"; no Anthropic key on this Trov is no row. */
+export function aiRecap(role: OrgRole | null | undefined, ai: OrgUi["ai"]): string {
+  if (!roleAtLeast(role, "admin") || !runsAi() || ai.data?.keys.anthropic === false) return "";
+  const st = !ai.data ? "unknown" : ai.data.enabled ? "on" : "off";
+  const words = st === "unknown" ? "AI: not known yet" : `AI is ${st} for this organization`;
+  return `<li class="cnpy-wel-row" data-welcome-recap="ai" data-state="${st}"><span style="flex:none;width:18px;display:grid;place-items:center">${aiMark(15)}</span><span style="flex:1 1 200px;min-width:0;font-size:13px;color:${st === "unknown" ? "var(--fg-70)" : "var(--fg)"}">${words}</span>${goLink("Org settings › AI", "orgGo", "ai")}</li>`;
+}
+
 /** "You're set": what was done and what was skipped (each read off live data, with the way back
  *  to a skipped one), how a first session goes, and the button into the app. */
-export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeStep, StepState>): string {
+export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeStep, StepState>, ai = ""): string {
   const recap = steps.filter((s): s is Exclude<WelcomeStep, "done"> => s !== "done").map((s) => {
     const st = states[s];
     const icon = st === "done" ? OK_RING : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="2" ${st === "unknown" ? 'stroke-dasharray="3 3.4" ' : ""}aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"></circle></svg>`;
     return `<li class="cnpy-wel-row" data-welcome-recap="${s}" data-state="${st}">${icon}<span style="flex:1 1 200px;min-width:0;font-size:13px;color:${st === "done" ? "var(--fg)" : "var(--fg-70)"}">${RECAP[s][st]}</span>${st === "todo" ? quietBtn("Do it now", "welcomeGo", { arg: s, field: `welcomeRecap:${s}`, label: `${STEP_LABEL[s]}: do it now` }) : ""}</li>`;
   }).join("");
-  return `<div${surface("padding:6px 20px")} data-welcome-recaps><ul class="cnpy-wel-list is-flush">${recap}</ul></div>
+  return `<div${surface("padding:6px 20px")} data-welcome-recaps><ul class="cnpy-wel-list is-flush">${recap}${ai}</ul></div>
     <h2 style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin:24px 0 8px">Your first session</h2>
     ${firstSession()}
     <div class="cnpy-wel-acts" style="margin-top:14px;align-items:baseline">
@@ -370,7 +381,7 @@ export function welcomeView(p: WelcomeProps): string {
   const prev = at > 0 ? steps[at - 1] : null;
   const next = at < steps.length - 1 ? steps[at + 1] : null;
   const copy = stepCopy(step, org, admin, states);
-  const body = step === "github" ? githubStep(p) : step === "agent" ? agentStep(p) : step === "team" ? teamStep(p) : doneStep(steps, states);
+  const body = step === "github" ? githubStep(p) : step === "agent" ? agentStep(p) : step === "team" ? teamStep(p) : doneStep(steps, states, aiRecap(p.org.role, p.ui.ai));
   // ONE accent per step: the step's own action while it is to do (Connect with GitHub, Invite — whose
   // form keeps its accent button), and the way forward once it is done.
   const forward = next === null ? accentBtn("Open Trov", "goHome", { field: "welcomeFinish", extra: "height:36px;padding:0 18px" })
