@@ -1,12 +1,12 @@
 /**
- * Security audit 1203, phase 5: AI and ingestion (docs/security/audit-1203/phase-5-ai-ingestion.md).
+ * Security audit 1203, phase 5: AI and ingestion (phase-5-ai-ingestion.md).
  *
  * CODE ONLY. No model is called and nothing leaves the test: every "model" here is a stub at the `Response` level
  * (test/helpers/ask.ts `fakeModel`, test/helpers/ai-pass.ts `stubProviders`) that returns a canned answer, the way an
  * injected model would. Every payload is inert and obviously fake (`exfil.invalid`, an `aud-` marker).
  *
  * House style of this audit (test/audit-1203.artifacts.test.ts): a finding's test asserts the SECURE behaviour. It
- * was an `it.fails` while the finding was open and became a plain `it` with its fix (docs/security/audit-1203/FIXES.md).
+ * was an `it.fails` while the finding was open and became a plain `it` with its fix (FIXES.md).
  * Each one arranges through `arrange()`, which rethrows a setup failure, so a broken harness fails the test. The
  * other `it`s are cheap pins of properties this phase verified and no existing test pins.
  *

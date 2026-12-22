@@ -1,9 +1,9 @@
 /**
  * Security audit 1203, phase 6 (webhooks, hosting providers, billing, notifications, secrets at rest):
- * docs/security/audit-1203/phase-6-webhooks-hosting.md.
+ * phase-6-webhooks-hosting.md.
  *
  * Each finding's test asserts the SECURE behaviour. It was an `it.fails` while the finding was open and became a
- * plain `it` with its fix (branch sec/fix-audit-1203; docs/security/audit-1203/FIXES.md). Setup runs inside
+ * plain `it` with its fix (branch sec/fix-audit-1203; FIXES.md). Setup runs inside
  * `arrange()`, which rethrows: a broken harness fails the test and is never mistaken for a fixed finding.
  *
  * Nothing here leaves the test Worker. Every network client is a stub at the `Response` level (an injected

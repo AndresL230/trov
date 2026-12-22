@@ -1,5 +1,5 @@
 /**
- * Security audit 1203, phase 2: MCP org resolution and OAuth (docs/security/audit-1203/phase-2-mcp-oauth.md).
+ * Security audit 1203, phase 2: MCP org resolution and OAuth (phase-2-mcp-oauth.md).
  *
  * Each finding's test asserts the SECURE behaviour. Both findings here are FIXED, so each is a plain `it` (it was an
  * `it.fails` while the finding was open). Setup runs inside `arrange()`: a setup that throws returns null and the

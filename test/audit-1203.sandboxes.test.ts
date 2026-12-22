@@ -1,4 +1,4 @@
-// Security audit 1203, phase 1: sandboxes (docs/security/audit-1203/phase-1-sandboxes.md).
+// Security audit 1203, phase 1: sandboxes (phase-1-sandboxes.md).
 //
 // What is different from test/sandboxes.test.ts / test/sandbox-monitor.test.ts: the `SANDBOX` binding here is the
 // REAL runner (workers/sandbox/src/index.ts `handle`) over an in-memory fake of Daytona's REST API, so a test sees

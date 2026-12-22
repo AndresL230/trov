@@ -1,5 +1,5 @@
 // Security audit 1203, phase 3, slice "search": full-text and quick search across organizations
-// (docs/security/audit-1203/phase-3-isolation-gaps.md).
+// (phase-3-isolation-gaps.md).
 //
 // The read-through found NO open finding here: every MATCH statement in src/ carries `<fts>.org_id = ?` (bound from
 // ctx.orgId) in the same WHERE as the MATCH and the LIMIT, every per-person rule (artifact visibility, a thread's

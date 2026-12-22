@@ -23,7 +23,8 @@ seeds a few example organizations and starts `wrangler dev`. The page at `/auth/
 any seeded person. It works only on localhost. No GitHub, Google, Stripe or Cloudflare account is needed.
 The first run takes a couple of minutes. Details: [`docs/architecture/local-dev.md`](docs/architecture/local-dev.md).
 
-To contribute, read [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Bug reports and ideas are welcome as issues. Trov does not take outside pull requests:
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says why.
 
 ## Self-hosting
 
@@ -75,3 +76,6 @@ per-area references in `docs/architecture/`. Agents working in this repo should 
 Copyright (C) 2026 Andres Lopez. Trov is licensed under the GNU Affero General Public License v3.0
 (`AGPL-3.0-only`); see [`LICENSE`](LICENSE). Third-party software it ships is listed in
 [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt).
+
+The license covers the code, not the Trov name or logo (AGPL-3.0 section 7(e)). If you offer Trov to others as a
+service or publish a changed version, use your own name: [`TRADEMARKS.md`](TRADEMARKS.md).
