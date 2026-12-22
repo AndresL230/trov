@@ -68,6 +68,7 @@ import { orgsApp, myInvitesApp, orgTenantApp, cookieOnly } from "./orgs/routes";
 import { hasRole } from "./data/context";
 import { platformApp } from "./platform/routes";
 import { supportApp } from "./platform/support-routes";
+import { instancesApp } from "./instances/routes";
 import { billingApp, orgBillingApp } from "./billing/routes";
 import { billingConfig } from "./billing/config";
 import { instanceConfig } from "./instance";
@@ -237,6 +238,8 @@ app.route("/api/platform", platformApp);
 app.route("/hosting", hostingCallbackApp);
 // A bug report / support message (0049_support_reports): any signed-in person, with or without an org.
 app.route("/api/support", supportApp);
+// What self-hosted instances that opted in send trov.dev (0098_self_host_sharing): PUBLIC, 404 on a self-hosted copy.
+app.route("/", instancesApp);
 // Billing (docs/architecture/billing.md): the purchase link, what the pricing page asks, the waiting room's poll.
 app.route("/", billingApp);
 // What this deployment is (src/instance.ts; docs/architecture/env.md › This instance): PUBLIC, booleans and public

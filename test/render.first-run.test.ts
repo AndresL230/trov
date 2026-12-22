@@ -34,6 +34,7 @@ const STATUS: InstanceStatus = {
   cron: { budget: 900, fromVar: false },
   secrets: { cookieSecret: true, kek: true },
   sourceRepo: "https://github.com/acme/trov", legalEntity: null,
+  sharing: { instance: false, reports: false },
 };
 const plat = (over: Partial<PlatState> = {}): PlatState => ({ ...initialPlat(), superadmin: true, ...over });
 const rowOf = (html: string, key: string): string => {
@@ -101,6 +102,19 @@ describe("Platform › Instance", () => {
     expect(rowOf(bad, "origin")).toContain("workers.dev address");
     const other = instanceTab({ status: "ok", data: { ...STATUS, origin: { value: "https://trov.acme.test", source: "request", workersDev: false } } });
     expect(rowOf(other, "origin")).not.toContain("workers.dev address");
+  });
+  it("what it tells trov.dev: one row a setting, on or off, naming its var; off is the normal state", () => {
+    const off = instanceTab({ status: "ok", data: STATUS });
+    const on = instanceTab({ status: "ok", data: { ...STATUS, sharing: { instance: true, reports: true } } });
+    for (const [key, name] of [["share-instance", "TROV_SHARE_INSTANCE"], ["share-reports", "TROV_SHARE_REPORTS"]]) {
+      expect(rowOf(off, key)).toContain(">Off<");
+      expect(rowOf(off, key)).toContain("nothing is sent");
+      expect(rowOf(on, key)).toContain(">On<");
+      for (const h of [off, on]) { expect(rowOf(h, key)).toContain(name); expect(rowOf(h, key)).not.toContain("data-mtip"); }
+    }
+    const one = instanceTab({ status: "ok", data: { ...STATUS, sharing: { instance: false, reports: true } } });
+    expect(rowOf(one, "share-instance")).toContain(">Off<");
+    expect(rowOf(one, "share-reports")).toContain(">On<");
   });
   it("never a pill: no uppercase, no tinted badge", () => {
     const h = instanceTab({ status: "ok", data: { ...STATUS, secrets: { cookieSecret: false, kek: false } } });

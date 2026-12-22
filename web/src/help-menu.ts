@@ -5,12 +5,14 @@
 // click-away backdrop, `.cnpy-menurow` rows, ↑ / ↓ between rows, Escape back onto the button that opened it. A dialog
 // rather than a `menu` for the same reason: it holds a switch (the theme) and links beside its rows.
 //
-// Top to bottom: Guide, What's new, Docs (the public docs, in a new tab), Report a bug (the support dialog on Bug),
-// Theme (Light / Dark / System, a `segmented()`), Source code (`/source`, AGPL-3.0 §13) and one quiet line with the
-// version running. Pure: props in, markup out; help-menu-actions.ts places it over the Help row and owns its keys.
+// Top to bottom: Guide, What's new, Docs (the public docs, in a new tab), Report a bug and Request a feature (the
+// support dialog on each), Theme (Light / Dark / System, a `segmented()`), Source code (`/source`, AGPL-3.0 §13) and
+// one quiet line with the version running. Pure: props in, markup out; help-menu-actions.ts places it over the Help
+// row and owns its keys.
 
 import { SOURCE_PATH } from "@shared/legal-core";
 import { DOCS_HOME } from "@shared/site-pages";
+import type { SupportKind } from "@shared/support-core";
 import { esc } from "./ui";
 import { segmented } from "./segmented";
 import { LATEST_VERSION } from "./release-latest";
@@ -34,6 +36,8 @@ const ICON = {
   docs: ic(`<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path>`),
   // The header's old bug button's glyph.
   bug: ic(`<rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path>`),
+  // A light bulb.
+  feature: ic(`<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6M10 22h4"></path>`),
   // A commit on its line: `/source` is the source of the commit that is running (not the Prompts row's brackets).
   source: ic(`<circle cx="12" cy="12" r="3.2"></circle><path d="M3 12h5.8M15.2 12H21"></path>`),
 };
@@ -54,6 +58,8 @@ export function helpMenu(p: HelpMenuProps): string {
     `<button type="button" data-act="${act}" data-help-item class="cnpy-menurow${here ? " is-active" : ""}"${here ? ' aria-current="page"' : ""} style="${ROW}">${icon}${TEXT}${esc(label)}</span></button>`;
   const out = (href: string, icon: string, label: string): string =>
     `<a href="${href}" target="_blank" rel="noopener" data-help-item class="cnpy-menurow" style="${ROW};text-decoration:none">${icon}${TEXT}${esc(label)}</span>${OUT}</a>`;
+  const support = (kind: SupportKind, icon: string, label: string): string =>
+    `<button type="button" data-act="supportOpen" data-arg="${kind}" data-support-trigger="${kind}" data-help-item aria-haspopup="dialog" class="cnpy-menurow" style="${ROW}">${icon}${TEXT}${esc(label)}</span></button>`;
   const theme = segmented({
     id: "help-theme", ariaLabel: "Theme", act: "setTheme", value: p.theme, size: "sm", fill: true, inertOn: true,
     options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System", title: "Follows your operating system's appearance" }],
@@ -65,7 +71,8 @@ export function helpMenu(p: HelpMenuProps): string {
         ${go("goGuide", p.screen === "guide", ICON.guide, "Guide")}
         ${go("goReleases", p.screen === "releases", ICON.releases, "What's new")}
         ${out(DOCS_HOME, ICON.docs, "Docs")}
-        <button type="button" data-act="supportOpen" data-arg="bug" data-support-trigger="bug" data-help-item aria-haspopup="dialog" class="cnpy-menurow" style="${ROW}">${ICON.bug}${TEXT}Report a bug</span></button>
+        ${support("bug", ICON.bug, "Report a bug")}
+        ${support("feedback", ICON.feature, "Request a feature")}
       </div>
       <div style="border-top:1px solid var(--border);padding:8px 16px 12px">
         <div style="${LABEL};padding:0 0 6px">Theme</div>

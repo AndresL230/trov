@@ -33,7 +33,7 @@
 // and per release). A merge to `main` IS a production deploy, so the PR that merges a batch
 // also cuts it: set `version` to the next `0.N`, `date` to the merge day (YYYY-MM-DD) and
 // drop `unreleased` — main never carries an "Unreleased" entry. Keep `LATEST_VERSION` in
-// release-latest.ts equal to the first entry's version ("Unreleased" while there is one,
+// shared/version-core.ts equal to the first entry's version ("Unreleased" while there is one,
 // then the `0.N` it is cut into); test/releases.test.ts fails until it is. A small follow-up
 // adds its one line (and PR) to the newest version instead of a version of its own.
 // Newest first; dates never increase down the list.
@@ -104,6 +104,33 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
+  // Self-hosted copies: what they may tell trov.dev, and feature requests: #267.
+  {
+    version: "0.23",
+    date: "2026-12-22",
+    title: "Ask for a feature, and sharing from self-hosted copies",
+    headline: "Request a feature from the Help menu. If you run your own Trov, choose whether it tells us anything.",
+    highlights: [
+      "Request a feature is in the Help menu, beside Report a bug, and in quick search.",
+      "If you run your own Trov, setup now asks whether to tell us your copy exists and whether to send us its bug reports and feature requests. Both are off unless you say yes.",
+      "On a self-hosted Trov, the form links to our public issues on GitHub. If your copy sends us reports, it says exactly what we get before anyone sends one.",
+    ],
+    ops: [
+      "Merging applies `0098_self_host_sharing`: two new, empty tables and three empty columns on support reports.",
+      "Self-hosted: `TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS` are new and off when missing. Run `pnpm run setup` again to be asked, or set them by hand. On trov.dev they do nothing.",
+    ],
+    patches: {
+      added: [
+        "Self-hosting: choose whether your copy tells us it exists, and whether bug reports and feature requests reach us too (#267)",
+        "Help: Request a feature, beside Report a bug and in quick search (#267)",
+        "Self-hosting: the bug and feature form links to Trov's issues on GitHub (#267)",
+      ],
+      changed: [],
+      fixed: [],
+      removed: [],
+    },
+    prs: [267],
+  },
   // The redesign: the shell, Home, Review and the public site: #251.
   {
     version: "0.22",

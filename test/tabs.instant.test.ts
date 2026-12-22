@@ -181,7 +181,8 @@ describe("Platform — switching tabs", () => {
     expect(asked.some((u) => u.includes("/api/platform/audit"))).toBe(true);
     expect(asked.some((u) => u.includes("/api/platform/grants"))).toBe(true); // the Access tab (0044_plans)
     expect(asked.some((u) => u.includes("/api/platform/support"))).toBe(true); // Support (0049): its rows, and the count the tab bar shows on every tab
-    expect(asked.length).toBe(6);                     // each exactly once
+    expect(asked.some((u) => u.includes("/api/platform/instances"))).toBe(true); // Usage's self-hosted copies (0098)
+    expect(asked.length).toBe(7);                     // each exactly once
   });
 
   it("a tab that is loaded stays loaded: no status flip, no emptied rows", () => {

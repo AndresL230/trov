@@ -3283,7 +3283,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
 .plat-sbx-org-grid { grid-template-columns:minmax(0,2fr) 90px 84px 84px minmax(0,1fr); }
 .plat-sbx-top-grid { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.2fr) 70px 80px; }
 /* Platform › Support (platform-support.ts): kind · subject · who · organization · when · status. */
-.plat-support-grid { grid-template-columns:76px minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) 72px 84px; }
+.plat-support-grid { grid-template-columns:124px minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) 72px 84px; }
 /* What a support report carries besides its message — the dialog's "Sent with your message" block
    (support.ts) and the same lines on the report in Platform: a label column and the value, which
    wraps (a user agent is one long word). */

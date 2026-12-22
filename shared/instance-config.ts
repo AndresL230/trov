@@ -36,6 +36,9 @@ export interface InstanceConfig {
   mailFrom: string;
   /** Where a person writes to: `SUPPORT_NOTIFY_EMAIL`, else `MAIL_FROM`'s address, else the hosted service's. */
   contactEmail: string;
+  /** Self-hosted with `TROV_SHARE_REPORTS = "true"`: a bug report or feature request also goes to trov.dev, and the
+   *  support form says so before it is sent. Always false on the hosted service. */
+  sharesReports: boolean;
 }
 
 /** The path it is served at. */
@@ -55,4 +58,5 @@ export const HOSTED_INSTANCE_CONFIG: InstanceConfig = {
   legalPages: true,
   mailFrom: PLATFORM_FROM_ADDRESS,
   contactEmail: PLATFORM_FROM_ADDRESS,
+  sharesReports: false,
 };

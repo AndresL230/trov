@@ -5,7 +5,7 @@
  * add-organization dialog (empty / client errors / server errors / owner / invited), the
  * confirmations, all-zero usage and the routes.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import css from "../web/src/trov.css?raw";
 import {
   initialPlat, blankAddOrg, platformView, platformOrgView, platformDialogs, platformHeaderControls, platformCrumb,
@@ -15,7 +15,7 @@ import {
   type PlatState,
 } from "../web/src/platform";
 import {
-  usageView, orgUsageBlock, sparkPath, sparkline, formatBytes, formatNumber, sortByActivity, noActivity, usageBreakdown,
+  usageView, instancesBlock, orgUsageBlock, sparkPath, sparkline, formatBytes, formatNumber, sortByActivity, noActivity, usageBreakdown,
   aiKindsStrip,
 } from "../web/src/platform-usage";
 import { sidebarView, navKeyOf, NAV_CLOSED } from "../web/src/sidebar";
@@ -23,6 +23,8 @@ import { render, initialState, type AppState } from "../web/src/render";
 import { parseHash, hashForRoute, sameRoute } from "../web/src/hash";
 import type { OrgUsage, PlatformOrgRow, PlatformOrgDetail, PlatformUsageResponse, UsageActivity, UsageSizes, PlatformAuditRow } from "@shared/orgs";
 import { loadWebChunks } from "./helpers/web-chunks";
+import { createPlatform } from "../web/src/platform-actions";
+import { HOSTED_INSTANCE_CONFIG, setInstanceConfig } from "../web/src/instance";
 
 // Platform is its own chunk (platform-lazy.ts): render() draws it as if it had loaded.
 loadWebChunks();
@@ -412,6 +414,45 @@ describe("Usage", () => {
     const failed = usageView({ status: "error", usage: null, days: 90, open: null });
     expect(failed).toContain('role="alert"');
     expect(failed).toContain('data-act="platReload"');
+  });
+  it("Self-hosted copies: how many are active, ever, and on which version, counting only those that opted in", () => {
+    const html = instancesBlock({ status: "ok", data: { active_7d: 3, active_30d: 5, total: 12, versions: [{ version: "0.23", count: 4 }, { version: "<b>x</b>", count: 1 }] } });
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Self-hosted copies");
+    expect(text).toMatch(/Last 7 days 3 active .*Last 30 days 5 active .*Ever 12 copies/);
+    expect(text).toContain("Versions, last 30 days 0.23 4");
+    expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
+    expect(text).toContain("Counts only copies whose operator chose to tell us. Each reports itself, so nothing here is verified.");
+    expect(html).not.toMatch(/text-transform:\s*uppercase|#[0-9a-fA-F]{3,6}\b/);
+  });
+  it("Self-hosted copies: none yet, loading, and a failure that is its own and leaves the usage above alone", () => {
+    expect(instancesBlock({ status: "ok", data: { active_7d: 0, active_30d: 0, total: 0, versions: [] } })).toContain("No self-hosted copy has told us it exists");
+    expect(instancesBlock({ status: "loading", data: null })).toContain("Loading self-hosted copies…");
+    const html = platformView(plat({ tab: "usage", usage: { status: "ok", data: report([usageOf()]) }, instances: { status: "error", data: null } }));
+    expect(html).toContain("plat-usage-acme");
+    expect(html).toMatch(/Couldn't load self-hosted copies\. <button type="button" data-act="platReload"/);
+  });
+  it("Self-hosted copies: on trov.dev only, neither shown nor asked for on a self-hosted copy", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => { asked.push(String(url)); return new Response("{}", { status: 404 }); });
+    vi.stubGlobal("document", { addEventListener: () => {} });
+    try {
+      const open = async () => {
+        asked.length = 0;
+        const state = { plat: plat({ tab: "usage" }), screen: "platform", view: "app" };
+        const mount = { querySelector: () => null, addEventListener: () => {} } as unknown as HTMLElement;
+        createPlatform({ state, mount, rerender: () => {}, flash: () => {}, unauth: () => {}, confirmOut: (t) => t(), leave: () => {}, reloadOrgs: async () => null }).load();
+        await new Promise((r) => setTimeout(r, 0));
+        return { view: platformView(state.plat), asked: asked.filter((u) => u.includes("/api/platform/instances")).length, usage: asked.some((u) => u.includes("/api/platform/usage")) };
+      };
+      const hosted = await open();
+      expect(hosted).toMatchObject({ asked: 1, usage: true });
+      expect(hosted.view).toContain("data-usage-instances");
+      setInstanceConfig({ ...HOSTED_INSTANCE_CONFIG, selfHosted: true });
+      const self = await open();
+      expect(self).toMatchObject({ asked: 0, usage: true });
+      expect(self.view).not.toContain("data-usage-instances");
+    } finally { setInstanceConfig(HOSTED_INSTANCE_CONFIG); vi.unstubAllGlobals(); }
   });
   it("formats counts and bytes", () => {
     expect(formatBytes(0)).toBe("0 B");

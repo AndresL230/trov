@@ -31,8 +31,8 @@ describe("legal pages", () => {
       it("renders the title, the effective date, a contents list and every section with its anchor", () => {
         expect(html).toContain(`>${doc.title}</h1>`);
         expect(html).toContain(`Effective and last updated ${legalDate(doc.updated)}`);
-        // Terms and Privacy were updated when summaries moved to Anthropic; Refunds is as rewritten.
-        expect(doc.updated).toBe(doc.kind === "refunds" ? "2026-10-12" : "2026-10-17");
+        // Terms was updated when summaries moved to Anthropic; Privacy since, for self-hosted copies; Refunds is as rewritten.
+        expect(doc.updated).toBe({ terms: "2026-10-17", privacy: "2026-12-22", refunds: "2026-10-12" }[doc.kind]);
         for (const s of doc.sections) {
           expect(html).toContain(`<section id="${s.id}" class="site-legal-sec">`);
           expect(html).toContain(`<a href="#${s.id}" data-legal-toc="${s.id}"><span class="site-legal-toc-n">`);
@@ -132,6 +132,13 @@ describe("legal pages", () => {
     expect(deletion).toContain("Org settings › General › Delete organization");
     expect(deletion).toContain("\"Deleted user\"");
     expect(deletion).toContain("Stripe keeps its records");
+  });
+
+  it("the privacy policy says what trov.dev receives from a self-hosted copy: only if its operator turned it on, and never who wrote a report", () => {
+    const item = PRIVACY.sections.find((s) => s.id === "collect")!.body.filter((b) => b.includes("<b>Self-hosted copies.</b>"));
+    expect(item).toHaveLength(1);
+    for (const said of ["nothing unless the person who runs it turns that on", "a random id and the version it runs once a day", "the times we first and last heard from it", "the kind, subject and message, the version, the same random id and the contact address of the person who runs it", "not sent the name, email address, organization, screen or browser of whoever wrote the report"]) expect(item[0]).toContain(said);
+    expect(item[0]).not.toContain("\u2014");
   });
 
   it("the privacy policy is honest about operators, what the browser loads from others, and email", () => {

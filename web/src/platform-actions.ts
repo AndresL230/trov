@@ -5,7 +5,7 @@
 
 import {
   listPlatformOrgs, getPlatformOrg, createPlatformOrg, assignPlatformOrgAdmin, setPlatformOrgSuspended,
-  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts, getPlatformInstance,
+  listPlatformAdmins, grantPlatformAdmin, revokePlatformAdmin, listPlatformAudit, getPlatformUsage, getPlatformSandboxCosts, getPlatformInstance, getPlatformInstances,
   getPlatformOrgDeletion, deletePlatformOrg, getPlatformPersonDeletion, deletePlatformPerson,
   Unauthorized, ApiError,
 } from "./api";
@@ -19,6 +19,7 @@ import {
   type PlatState, type PlatTab, type AdminKind,
 } from "./platform";
 import { USAGE_WINDOWS, type UsageWindow } from "./platform-usage";
+import { isSelfHosted } from "./instance";
 import { SANDBOX_COST_WINDOWS, type SandboxCostWindow } from "@shared/sandbox-costs-core";
 import { isPlanId } from "@shared/plans";
 import { createAccess } from "./platform-access-actions";
@@ -102,6 +103,14 @@ export function createPlatform(h: PlatformHost) {
     getPlatformUsage(p.usageDays).then((u) => { if (my !== usageSeq) return; s().usage = { status: "ok", data: u }; h.rerender(); })
       .catch((e) => { if (readFailed(e) || my !== usageSeq) return; s().usage = { status: "error", data: null }; h.rerender(); });
   }
+  /** Usage › Self-hosted copies: trov.dev only, never asked on a self-hosted copy. Its own read, so its failure is its own. */
+  function loadInstances(): void {
+    if (isSelfHosted()) return;
+    const p = s();
+    p.instances = { status: p.instances.status === "ok" ? "ok" : "loading", data: p.instances.data };
+    getPlatformInstances().then((d) => { s().instances = { status: "ok", data: d }; h.rerender(); })
+      .catch((e) => { if (readFailed(e)) return; s().instances = { status: "error", data: s().instances.data }; h.rerender(); });
+  }
   let sbxSeq = 0;
   /** Platform › Sandboxes: `quiet` as for `loadUsage`. */
   function loadSandboxCosts(quiet = false): void {
@@ -142,7 +151,7 @@ export function createPlatform(h: PlatformHost) {
     if (p.superadmin === true) {
       p.tab = shownPlatTab(p.tab); // a link to a tab this instance does not show opens Organizations
       if (h.state.screen === "platformorg") { if (p.orgSlug) loadDetail(p.orgSlug); }
-      else if (p.tab === "usage") loadUsage(true);
+      else if (p.tab === "usage") { loadUsage(true); loadInstances(); }
       else if (p.tab === "sandboxes") loadSandboxCosts(true);
       else if (p.tab === "admins") loadAdmins();
       else if (p.tab === "instance") { loadInstance(); keys.load(); }
@@ -155,6 +164,7 @@ export function createPlatform(h: PlatformHost) {
       if (h.state.screen === "platform") {
         if (p.orgs.status === "idle") loadOrgs();
         if (p.usage.status === "idle") loadUsage();
+        if (p.instances.status === "idle") loadInstances();
         if (p.admins.status === "idle") loadAdmins();
         if (p.audit.status === "idle") loadAudit();
         if (p.access.grants.status === "idle") access.load();

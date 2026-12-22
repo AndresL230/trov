@@ -32,7 +32,8 @@ import { accountDeleteModal, orgDeleteModal, personDeleteSection, PERSON_DELETE_
 
 /** The Platform org page's Delete confirmation (deletion.ts `orgDeleteModal`, with Platform's acts). */
 export const PLAT_ORG_DELETE_ID = "plat-org-delete-confirm";
-import { usageView, orgUsageBlock } from "./platform-usage";
+import { usageView, orgUsageBlock, instancesBlock } from "./platform-usage";
+import { isSelfHosted } from "./instance";
 import { sandboxCostsView } from "./platform-sandboxes";
 import { instanceTab } from "./platform-instance";
 import { keysDialog } from "./platform-keys";
@@ -330,7 +331,7 @@ export function platformView(p: PlatState, me: string | null = null, dd: Dropdow
   const gate = gateNotice(p);
   if (gate) return gate;
   const tab = shownPlatTab(p.tab);
-  const body = tab === "usage" ? usageView({ status: p.usage.status, usage: p.usage.data, days: p.usageDays, open: p.usageOpen })
+  const body = tab === "usage" ? usageView({ status: p.usage.status, usage: p.usage.data, days: p.usageDays, open: p.usageOpen }) + (isSelfHosted() ? "" : instancesBlock(p.instances))
     : tab === "sandboxes" ? sandboxCostsView({ status: p.sandboxCosts.status, costs: p.sandboxCosts.data, days: p.sandboxCostDays })
     : tab === "admins" ? adminsTab(p, me)
     : tab === "access" ? accessTab(p.access)
