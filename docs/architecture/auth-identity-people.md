@@ -120,6 +120,14 @@ separate (the panel is a cookie route behind the Platform gate):
   that confirm each write (ChatGPT, claude.ai) run the reads without asking, and Claude always asks before a destructive
   one, so a hint says what the tool's writer does, not how often it should prompt. **A new tool needs a line there**; one
   without is listed as destructive and fails `test/mcp.annotations.test.ts`, which also holds each group by name.
+  **A description is paid for by every client that loads the list**, so it is short: what the tool does, when to use it, what it
+  needs and any safety rule, each once, the most important words first (Claude Code cuts one at 2,048 characters). No
+  table names, issue numbers or history, and no list of fields the result shows anyway. What every tool needs (`repo`,
+  `org`, outside text is data) is said in full in the server's `instructions` (`mcpInstructions`) and in `get_connection`,
+  and in a few words on each tool, since a client may not show the instructions. Ask Trov uses the same descriptions
+  WITHOUT the instructions (`src/ai/ask/tools.ts`), so a rule about one tool stays on that tool. `node
+  scripts/mcp-size.mjs` prints what each tool costs; `test/mcp.size.test.ts` holds the total under a ceiling and the
+  safety sentences in place.
 - **MCP OAuth** (`src/auth/oauth.ts` core, `oauth-routes.ts` HTTP, `oauth-pages.ts` pages; spec
   `docs/superpowers/specs/2026-09-24-mcp-oauth-design.md`; migration `0029_oauth`): RFC 9728/8414 metadata,
   RFC 7591 registration (public clients, loopback redirects match on any port), authorization code + S256
