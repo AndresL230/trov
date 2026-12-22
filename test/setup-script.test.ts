@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import EXAMPLE from "../wrangler.example.toml?raw";
 import PROD from "../wrangler.trov-dev.toml?raw";
 import {
-  CLEAN_SEED_SQL, DEFAULT_INSTANCE, RESERVED, SELF_HOST_TOML, buildEnvFromToml, findD1Id, instanceNames, normalizeOrigin, parseArgs,
+  CLEAN_SEED_SQL, DEFAULT_INSTANCE, RESERVED, SELF_HOST_TOML, USAGE, buildEnvFromToml, findD1Id, instanceNames, normalizeOrigin, parseArgs,
   parseD1CreateId, parseDeployUrl, parseProviders, parseSecretNames, parseWhoami, readTomlString, renderToml, reservedNameErrors,
-  runSetup, runUpgrade, setSandboxBinding, setTomlString, resolveAdmins, isAdminList,
+  SHARING, hasVar, runSetup, runUpgrade, setSandboxBinding, setVar, varIsTrue, setTomlString, resolveAdmins, isAdminList,
   type CommandResult, type SetupDeps,
 } from "../scripts/setup/core.mjs";
 
@@ -328,14 +328,112 @@ describe("runSetup", () => {
   });
 
   it("asks, shows the summary and waits for a yes in an interactive run", async () => {
-    const f = fake({ answers: ["", "", "github", "octocat", "", "y"] }); // name, origin, sign-in, admin, sign-up, go ahead
+    const f = fake({ answers: ["", "", "github", "octocat", "", "", "", "y"] }); // name, origin, sign-in, admin, sign-up, the two sharing questions, go ahead
     const r = await runSetup({ skipOauth: true }, f.deps);
     expect(f.prompts[0]).toMatch(/^Instance name/);
     expect(f.prompts.at(-1)).toBe("Go ahead? (y/N)");
     expect(r.createdDb).toBe(true);
-    const n = fake({ answers: ["", "", "github", "octocat", "", "n"] });
+    const n = fake({ answers: ["", "", "github", "octocat", "", "", "", "n"] });
     await expect(runSetup({ skipOauth: true }, n.deps)).rejects.toThrow(/Nothing was created or deployed/);
     expect(changed(n)).toEqual([]);
+  });
+});
+
+describe("what this copy tells trov.dev (TROV_SHARE_INSTANCE, TROV_SHARE_REPORTS)", () => {
+  const [INSTANCE, REPORTS] = SHARING;
+  /** A config from before the two vars existed. */
+  const OLD = FINISHED.split("\n").filter((l) => !/TROV_SHARE_/.test(l)).join("\n");
+  const RUNNING: FakeOpts = {
+    dbs: [{ uuid: DB_ID, name: "trov-selfhost" }], buckets: ["trov-selfhost-artifacts"], worker: true,
+    secrets: ["COOKIE_SECRET", "TROV_KEK", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"],
+  };
+  const saved = (f: Fake) => { const t = f.files.get(SELF_HOST_TOML) ?? ""; return SHARING.map((s) => readTomlString(t, s.key)); };
+  const FIRST = ["", "", "github", "octocat", ""]; // name, origin, sign-in, admin, sign-up
+  const RERUN = ["", "", "github", ""]; // name, origin, sign-in, admin
+
+  it("are off in the template, and each question comes under everything it would send", () => {
+    expect(SHARING.map((s) => readTomlString(EXAMPLE, s.key))).toEqual(["", ""]);
+    for (const w of ["random id", "version", "Nothing else"]) expect(INSTANCE.sends).toContain(w);
+    for (const w of ["kind", "subject", "message", "version", "random id", "SUPPORT_NOTIFY_EMAIL, else MAIL_FROM", "Never the name, email, organization, screen or browser", "Questions are never copied"]) expect(REPORTS.sends).toContain(w);
+    for (const s of SHARING) expect(s.question + s.sends + s.short).not.toContain("\u2014");
+  });
+
+  it("a first setup asks both, one at a time; Enter is no, y is yes", async () => {
+    const no = fake({ answers: [...FIRST, "", "", "y"] });
+    await runSetup({ skipOauth: true }, no.deps);
+    expect(no.prompts.slice(5, 7)).toEqual(SHARING.map((s) => `${s.question} (y/N)`));
+    for (const s of SHARING) expect(no.logs).toContain(s.sends);
+    expect(saved(no)).toEqual(["", ""]);
+    expect(no.logs).toContain("  sharing   nothing is sent to trov.dev");
+
+    const one = fake({ answers: [...FIRST, "n", "y", "y"] });
+    await runSetup({ skipOauth: true }, one.deps);
+    expect(saved(one)).toEqual(["", "true"]);
+    expect(one.logs).toContain("  sharing   tells trov.dev bug reports and feature requests");
+  });
+
+  it("--yes asks nothing and means no, unless a flag says yes; a flag answers its own question only", async () => {
+    const quiet = fake();
+    await runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com", skipOauth: true }, quiet.deps);
+    expect(saved(quiet)).toEqual(["", ""]);
+    const parsed = parseArgs(["-y", "--share-instance", "--share-reports"]);
+    expect(parsed).toMatchObject({ errors: [], opts: { yes: true, shareInstance: true, shareReports: true } });
+    const both = fake();
+    await runSetup({ ...parsed.opts, signIn: "github", origin: "https://trov.example.com", skipOauth: true }, both.deps);
+    expect(saved(both)).toEqual(["true", "true"]);
+    const half = fake({ answers: [...FIRST, "", "y"] });
+    await runSetup({ skipOauth: true, shareInstance: true }, half.deps);
+    expect(half.prompts.filter((q) => SHARING.some((s) => q.startsWith(s.question)))).toEqual([`${REPORTS.question} (y/N)`]);
+    expect(saved(half)).toEqual(["true", ""]);
+    expect(parseArgs(["--share-instance=yes"]).errors).toEqual(["--share-instance takes no value"]);
+    for (const flag of ["--share-instance", "--share-reports"]) expect(USAGE).toContain(`  ${flag} `);
+  });
+
+  it("a re-run asks only when the config has no line yet, and never changes one that is there", async () => {
+    const old = fake({ ...RUNNING, files: { [SELF_HOST_TOML]: OLD }, answers: [...RERUN, "y", "", "y"] });
+    await runSetup({ skipOauth: true }, old.deps);
+    expect(saved(old)).toEqual(["true", ""]);
+
+    const kept = fake({ ...RUNNING, files: { [SELF_HOST_TOML]: setVar(FINISHED, REPORTS.key, "true") }, answers: [...RERUN, "y"] });
+    await runSetup({ skipOauth: true }, kept.deps);
+    expect(saved(kept)).toEqual(["", "true"]);
+    const yes = fake({ ...RUNNING, files: { [SELF_HOST_TOML]: setVar(FINISHED, INSTANCE.key, "true") } });
+    await runSetup({ yes: true, signIn: "github", skipOauth: true }, yes.deps);
+    expect(saved(yes)).toEqual(["true", ""]);
+    const silent = fake({ ...RUNNING, files: { [SELF_HOST_TOML]: OLD } });
+    await runSetup({ yes: true, signIn: "github", skipOauth: true }, silent.deps);
+    expect(saved(silent)).toEqual(["", ""]);
+  });
+
+  it("an upgrade works from a config without the lines, asks nothing and adds nothing", async () => {
+    const f = fake({ worker: true, secrets: ["COOKIE_SECRET"], files: { [SELF_HOST_TOML]: OLD } });
+    await runUpgrade({}, f.deps);
+    expect(cmd(f)).toContain("deploy");
+    expect(f.prompts).toEqual([]);
+    expect(f.files.get(SELF_HOST_TOML)).not.toContain("TROV_SHARE_");
+  });
+
+  it("setVar adds a missing line inside [vars], and never writes a key twice", () => {
+    expect(OLD).not.toContain("TROV_SHARE_");
+    expect(() => setTomlString(OLD, INSTANCE.key, "true")).toThrow(/not in the config file/);
+    const added = setVar(OLD, INSTANCE.key, "true");
+    expect(added).toContain(`[vars]\n${INSTANCE.key} = "true"\n`);
+    expect(added.replace(`\n${INSTANCE.key} = "true"`, "")).toBe(OLD); // nothing else moved
+    expect(setVar(added, INSTANCE.key, "")).toContain(`${INSTANCE.key} = ""`);
+    // A line written another way is rewritten in place, not repeated.
+    for (const line of [`${INSTANCE.key} = "true" # we agreed`, `  ${INSTANCE.key}='true'`, `"${INSTANCE.key}" = true`]) {
+      const t = `name = "x"\n[vars]\nA = "1"\n${line}\n\n[triggers]\ncrons = []\n`;
+      expect(hasVar(t, INSTANCE.key), line).toBe(true);
+      expect(varIsTrue(t, INSTANCE.key), line).toBe(true);
+      const off = setVar(t, INSTANCE.key, "");
+      expect(off.split(INSTANCE.key), line).toHaveLength(2);
+      expect(varIsTrue(off, INSTANCE.key), line).toBe(false);
+    }
+    // A comment is not a line, another table's line is not this one's, and Windows line endings stay.
+    const other = `[vars]\r\n# ${INSTANCE.key} = "true"\r\n[env.preview.vars]\r\n${INSTANCE.key} = "true"\r\n`;
+    expect(hasVar(other, INSTANCE.key)).toBe(false);
+    expect(setVar(other, INSTANCE.key, "")).toBe(other.replace("[vars]\r\n#", `[vars]\r\n${INSTANCE.key} = ""\r\n#`));
+    expect(() => setVar(`name = "x"\n`, INSTANCE.key, "true")).toThrow(/\[vars\] is not in the config file/);
   });
 });
 
@@ -373,7 +471,7 @@ describe("TROV_ADMINS: a GitHub login becomes github:<id>", () => {
     expect(mail.lookups).toEqual([]);
   });
   it("an interactive run asks again after a failed lookup", async () => {
-    const f = fake({ github: { octocat: { id: 583231 } }, answers: ["", "", "github", "octocta", "octocat", "", "y"] });
+    const f = fake({ github: { octocat: { id: 583231 } }, answers: ["", "", "github", "octocta", "octocat", "", "", "", "y"] });
     await runSetup({ skipOauth: true }, f.deps);
     expect(f.logs).toContain("GitHub has no user called octocta");
     expect(readTomlString(f.files.get(SELF_HOST_TOML) ?? "", "TROV_ADMINS")).toBe("github:583231");
@@ -506,9 +604,9 @@ describe("never trov.dev's names (review finding 1)", () => {
     const again = fake({ ...base, files: { [SELF_HOST_TOML]: f.files.get(SELF_HOST_TOML) ?? "" } });
     await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com" }, again.deps)).rejects.toThrow(/--use-existing/);
     // Interactive: asks, and no is a stop.
-    const no = fake({ ...base, answers: ["n"] });
+    const no = fake({ ...base, answers: ["", "", "n"] }); // the two sharing questions, then this one
     await expect(runSetup({ signIn: "github", origin: "https://trov.example.com", admin: "octocat", signupAllow: "", name: "trov-selfhost" }, no.deps)).rejects.toThrow(/Nothing was created/);
-    expect(no.prompts).toEqual(["Are these this instance's, to use as they are? (y/N)"]);
+    expect(no.prompts.slice(2)).toEqual(["Are these this instance's, to use as they are? (y/N)"]);
     expect(changed(no)).toEqual([]);
     // With consent (--use-existing): used as it is, and never given the clean seed.
     const yes = fake(base);
@@ -534,7 +632,7 @@ describe("never trov.dev's names (review finding 1)", () => {
     await expect(runSetup({ yes: true, signIn: "github" }, f.deps)).rejects.toThrow(/2 accounts\. Choose one with --account-id:\n {2}acct-prod {2}prod\n {2}acct-mine {2}mine/);
     expect(cmd(f)).toEqual(["whoami --json"]);
     // Blank is not an answer; the second pick is.
-    const i = fake({ accounts, answers: ["", "2", "y"] });
+    const i = fake({ accounts, answers: ["", "2", "", "", "y"] });
     await runSetup({ signIn: "github", origin: "https://trov.example.com", admin: "a@example.com", signupAllow: "", name: "trov-selfhost", skipOauth: true }, i.deps);
     expect(i.prompts.slice(0, 2)).toEqual(["Which one should run Trov? Its number or account id", "Which one should run Trov? Its number or account id"]);
     expect(i.calls.at(-1)?.env?.CLOUDFLARE_ACCOUNT_ID).toBe("acct-mine");

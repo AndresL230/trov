@@ -331,7 +331,7 @@ command list: each entry is a label, a hint, extra keywords and the app acts a p
 the sidebar's (2026-12-21: Ask Trov, Prompts; "prompt library" still finds Prompts through its keywords), and it
 holds what the rail and the Help menu lead to: every nav row, Review › Unplaced, Relay and its three pages (Holds
 included), Projects, Sandboxes (an entry may carry `when`; this one is offered only where the runner exists,
-`hasSandboxes()`), Report a bug, and the theme as three actions ("Theme › Light / Dark / System", the `setTheme`
+`hasSandboxes()`), Report a bug, Request a feature, and the theme as three actions ("Theme › Light / Dark / System", the `setTheme`
 act), since the header's theme toggle is gone. The palette's empty state (`JUMP_DEFAULTS`) follows the rail's
 order. A new screen or sidebar label gets its entry here in the same change.
 

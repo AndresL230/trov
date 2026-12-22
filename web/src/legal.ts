@@ -82,6 +82,9 @@ const EFFECTIVE = "2026-10-12";
  *  (Ask Trov, the typed filter, notes, briefs and suggestions, the widened provider rows) approved on 2026-10-16;
  *  Ask Trov's GitHub lookups (Terms 10, the Anthropic row, Privacy 4) approved on 2026-10-17. */
 const PROVIDERS_UPDATED = "2026-10-17";
+/** Privacy only: what trov.dev receives from self-hosted copies whose operator turned it on (section 2, "Self-hosted
+ *  copies"; shared/instance-sharing-core.ts). New wording, 2026-12-22: awaiting the owner's approval with its PR. */
+const PRIVACY_UPDATED = "2026-12-22";
 
 // APPROVED by the owner on 2026-10-16 (AI_LEGAL_DRAFT is false, so `${DRAFT}` renders nothing). Was: awaiting approval (#178 Phase G). Every passage below that starts with `${DRAFT}` is new text for
 // the server-side AI build — Ask Trov, the plain-language filter, the AI pass's notes, briefs and suggestions, the
@@ -352,7 +355,7 @@ export const PRIVACY: LegalDoc = {
   kind: "privacy",
   title: "Privacy Policy",
   tab: "Privacy",
-  updated: PROVIDERS_UPDATED,
+  updated: PRIVACY_UPDATED,
   lede: `This policy explains what Trov collects, why, who processes it, how long it is kept and what you can ask for. Trov is run by ${LEGAL_OPERATOR}, which is responsible for the personal data described here.`,
   brief: [
     "We don't sell personal data, show ads, or use analytics or tracking cookies.",
@@ -383,6 +386,9 @@ export const PRIVACY: LegalDoc = {
         p("<b>Agent connections.</b> The app's name and return address, the organizations it may use, and when it was created and last used. Tokens are stored only as one-way hashes."),
         p("<b>Billing.</b> When an owner buys a plan, Stripe collects the payment details, billing address and any tax id on its own page. We send Stripe the buyer's verified email address, their handle and, for an upgrade, the organization's address, and keep what Stripe sends back: the Stripe customer and subscription ids, the plan, its status, the number of seats, the current period's end, and whether it is set to cancel."),
         p("<b>Bug reports and support messages.</b> What you write, with the screen you were on, your organization, the app version and your browser's user agent; signed out (the Contact form), the page, your browser and the email address you type, which we use only to reply. No screenshot, page content or IP address is stored with a report."),
+        // The fields are InstancePingBody and InstanceReportBody (shared/instance-sharing-core.ts), and SELF_HOSTING.md
+        // says the same to operators. Awaiting the owner's approval (PRIVACY_UPDATED).
+        p("<b>Self-hosted copies.</b> Anyone can run their own copy of Trov, and it sends us nothing unless the person who runs it turns that on. There are two settings. With the first, the copy sends us a random id and the version it runs once a day, and we keep both with the times we first and last heard from it. With the second, it sends us the bug reports and feature requests people write in it: the kind, subject and message, the version, the same random id and the contact address of the person who runs it. We are not sent the name, email address, organization, screen or browser of whoever wrote the report. We keep these until we are asked to delete them."),
         p("<b>Email.</b> Your email preferences, whether you unsubscribed, and a log of the digests sent to you (when, which, and whether delivery worked)."),
         p("<b>Usage and security.</b> Counts of what each person does in an organization each day (reads, writes, agent requests by tool), which Trov's operators see as totals, to understand how Trov is used; rate-limit counters, which for the signed-out Contact form use a keyed hash of your IP address, never the address itself."),
         p("<b>Technical data.</b> Our host, Cloudflare, processes your IP address and request details to serve and protect Trov. Its logs keep the addresses Trov was asked for (which can contain a handle or an organization's address) and Trov's own log lines, which are scrubbed of secrets."),

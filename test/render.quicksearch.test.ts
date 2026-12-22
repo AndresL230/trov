@@ -53,7 +53,7 @@ describe("quick search — grouping", () => {
 
   it("names every screen by its sidebar label, and has the entries the rail and the Help menu lead to", () => {
     const labels = QUICK_SCREENS.map((s) => s.label);
-    for (const l of ["Home", "My Work", "Review", "Ask Trov", "Projects", "Library", "Feed", "Artifacts", "Prompts", "Relay", "Relay › Holds", "Sandboxes", "Guide", "Release notes", "Report a bug", "Theme › Light", "Theme › Dark", "Theme › System"]) expect(labels, l).toContain(l);
+    for (const l of ["Home", "My Work", "Review", "Ask Trov", "Projects", "Library", "Feed", "Artifacts", "Prompts", "Relay", "Relay › Holds", "Sandboxes", "Guide", "Release notes", "Report a bug", "Request a feature", "Theme › Light", "Theme › Dark", "Theme › System"]) expect(labels, l).toContain(l);
     for (const gone of ["Prompt Library", "Trov", "Monitor", "Docs"]) expect(labels, gone).not.toContain(gone);
     expect(new Set(labels).size).toBe(labels.length);
     const steps = (l: string) => QUICK_SCREENS.find((s) => s.label === l)!.steps;
@@ -63,6 +63,8 @@ describe("quick search — grouping", () => {
     expect(steps("Relay › Holds")).toEqual([["goHolds", null]]);
     expect(steps("Prompts")).toEqual([["goPrompts", null]]);
     expect(steps("Report a bug")).toEqual([["supportOpen", "bug"]]);
+    expect(steps("Request a feature")).toEqual([["supportOpen", "feedback"]]);
+    expect(matchScreens("feedback")[0].screen.label).toBe("Request a feature");
     for (const t of ["light", "dark", "system"]) expect(steps(`Theme › ${t[0].toUpperCase()}${t.slice(1)}`)).toEqual([["setTheme", t]]);
     // The old names still find their screens.
     expect(matchScreens("prompt library")[0].screen.label).toBe("Prompts");

@@ -7,6 +7,7 @@ import type { HomeData } from "@shared/home-core";
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
 import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
+import { PLATFORM_INSTANCES_ROUTE, type PlatformInstancesResponse } from "@shared/instance-sharing-core";
 import { INSTANCE_KEYS_REWRAP_ROUTE, INSTANCE_KEYS_ROUTE, type InstanceKeyGroup, type InstanceKeysDTO } from "@shared/instance-keys-core";
 import type { SidebarBadges } from "@shared/badges";
 import type { ReviewRequests } from "@shared/review";
@@ -1284,6 +1285,10 @@ export function getPlatformUsage(days: number): Promise<PlatformUsageResponse> {
 /** Platform › Sandboxes: what sandboxes cost over `days` (shared/sandbox-costs-core.ts; 0091_sandbox_costs). */
 export function getPlatformSandboxCosts(days: number): Promise<PlatformSandboxCosts> {
   return getJson<PlatformSandboxCosts>(`/api/platform${SANDBOX_COSTS_ROUTE}?days=${days}`);
+}
+/** Platform › Usage › Self-hosted copies (trov.dev only; 404 on a self-hosted instance). */
+export function getPlatformInstances(): Promise<PlatformInstancesResponse> {
+  return getJson<PlatformInstancesResponse>(`/api/platform${PLATFORM_INSTANCES_ROUTE}`);
 }
 /** Platform › Instance: a self-hosted instance's setup (404 anywhere else). */
 export function getPlatformInstance(): Promise<InstanceStatus> {
