@@ -5149,7 +5149,6 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-hero-in > .site-hero-cta { align-self:stretch; }
   .site-hero-cta { margin-top:26px; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; }
   .site-hero-cta > .site-btn { justify-content:center; box-sizing:border-box; min-height:50px; padding:0 14px; font-size:16px; }
-  
   /* the drawings */
   .site-rows { font-size:12px; }
   .site-rows > li { gap:8px; }
