@@ -24,7 +24,7 @@ import { PLANS, type OrgPlanView } from "@shared/plans";
 const SELF: InstanceConfig = {
   selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, sandboxes: false,
   publicOrigin: "https://trov.example.com", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Inc.", legalPages: false,
-  mailFrom: "trov@example.com", contactEmail: "ops@example.com",
+  mailFrom: "trov@example.com", contactEmail: "ops@example.com", sharesReports: false,
 };
 afterEach(() => setInstanceConfig(HOSTED_INSTANCE_CONFIG));
 
@@ -46,6 +46,10 @@ describe("the config", () => {
     const { legalPages: _l, mailFrom: _m, ...older } = SELF;
     expect(parseInstanceConfig(older)).toEqual({ ...SELF, mailFrom: HOSTED_INSTANCE_CONFIG.mailFrom });
     expect(parseInstanceConfig({ ...SELF, legalPages: "no" })).toBeNull();
+    // Sharing reports: only a plain yes from a self-hosted copy. An older Worker, a string or trov.dev is no.
+    expect(parseInstanceConfig({ ...SELF, sharesReports: true })?.sharesReports).toBe(true);
+    const { sharesReports: _s, ...before } = SELF;
+    for (const cfg of [before, { ...SELF, sharesReports: "true" }, { ...SELF, selfHosted: false, sharesReports: true }]) expect(parseInstanceConfig(cfg)?.sharesReports).toBe(false);
   });
   it("loads once, and keeps what it knew when the Worker does not answer", async () => {
     const asked: string[] = [];

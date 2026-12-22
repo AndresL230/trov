@@ -182,6 +182,7 @@ describe("where it shows", () => {
     mail: { mode: "local", from: "hello@trov.dev", resendKey: false, supportInbox: null },
     ai: false, githubApp: false, sandboxes: false, cron: { budget: 900, fromVar: false },
     secrets: { cookieSecret: true, kek: true }, sourceRepo: "https://github.com/acme/trov", legalEntity: null,
+    sharing: { instance: false, reports: false },
   };
   const plat = (over: Partial<PlatState> = {}): PlatState => ({ ...initialPlat(), superadmin: true, ...over });
 

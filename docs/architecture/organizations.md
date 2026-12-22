@@ -469,12 +469,18 @@ failed, capped) and tokens, and when it has a TypeSafe AI key, Sift's checks and
 Requests are metered, not limited. What IS limited per organization — people, repositories, environments,
 stored artifacts, agent connections per person — is its plan's (`plans.md`).
 
+On trov.dev the tab ends with **Self-hosted copies** [`instancesBlock`, `GET /api/platform/instances`]: how many copies
+were heard from in the last 7 and 30 days and ever, and the versions they run. Only copies whose operator set
+`TROV_SHARE_INSTANCE` are counted, and each reports itself. It is a read of its own (`plat.instances`), so its failure is a
+retry in that block and the usage above it stays. A self-hosted instance neither shows it nor asks for it.
+
 ## 6b. Support reports
 
 Platform › **Support** [`web/src/platform-support.ts`, `GET /api/platform/support`]: the bug reports and
-messages people send — signed in, from Report a bug in the sidebar's Help menu and Settings › Contact support;
+messages people send — signed in, from Report a bug and Request a feature in the sidebar's Help menu and Settings › Contact support;
 signed out, from the site's Contact form — with a count of the open ones on the tab.
-Each is also mailed to `SUPPORT_NOTIFY_EMAIL`; replying to that mail, or **Reply by email** on the report,
+On trov.dev, a report a self-hosted copy forwarded shows "Self-hosted copy" as its sender and is not mailed.
+Each of the others is also mailed to `SUPPORT_NOTIFY_EMAIL`; replying to that mail, or **Reply by email** on the report,
 answers the person at their verified address (signed out: at the address they typed, which nobody
 verified and which is labelled so). **Resolve** takes it off the open list; **Reopen** puts it
 back. A report holds what its reporter wrote plus the screen, the organization's slug, the app version and
@@ -494,7 +500,8 @@ present there too.
 It shows the public origin and where it came from, the sign-in providers, the sign-up policy with the
 `TROV_SIGNUP_ALLOW` entries, the `TROV_ADMINS` entries and their count, the mail mode and sending address and
 whether `RESEND_API_KEY` is present, where support mail goes, whether the AI key, the GitHub App and the
-`SANDBOX` binding are present, the cron subrequest budget, and whether `COOKIE_SECRET` and `TROV_KEK` are set.
+`SANDBOX` binding are present, the cron subrequest budget, whether `COOKIE_SECRET` and `TROV_KEK` are set, and whether
+`TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS` are on (`sharing`: what it tells trov.dev).
 Decided: `TROV_ADMINS` and `TROV_SIGNUP_ALLOW` entries are shown as written, email addresses included. They are the
 operator's config, not secrets; the route is superadmin-only, and a superadmin already sees every superadmin in
 Admins. A secret is only ever present or not: no value, length or fingerprint leaves the Worker. Entries are split
