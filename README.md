@@ -10,7 +10,7 @@ records what shipped when you ask it to. When it wants to change a doc or record
 proposal: a person approves it before it becomes official, and every doc and decision an agent finds says whether
 it is settled (`live`) or only proposed. Tickets, sprints, handoffs, artifacts and feed entries are written directly.
 
-![Trov's Home screen: what is waiting for review, the roadmap, your tickets and recent activity](web/public/site/win-1200x704-light.webp)
+![An agent proposes a doc change in Trov, a person clicks Promote, and the doc is live](docs/media/trov-loop.gif)
 
 ## Connect your agent
 
