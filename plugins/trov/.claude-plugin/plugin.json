@@ -1,7 +1,7 @@
 {
   "name": "trov",
-  "description": "Trov — the team's shared context store. Bundles the orient→work→record skills (trov, load-context, record-session), the personal my-work view, the ticket-queue skill (tickets), the admin plan skills (read-plan, update-plan), session handoffs (handoff), agent links between sessions whose work overlaps (link), resource holds so sessions stay off what another is using (holds), the Prompt Library (prompts) and artifact pages — find, download, spin up, publish (artifacts) — and auto-wires the Trov MCP server. One connection covers every organization you belong to: it follows the repository you are in, or the organizations you pick. Connects by browser sign-in: run /mcp and choose Authenticate.",
-  "version": "0.14.0",
+  "description": "Connects Claude Code to Trov (trov.dev), where a team and its coding agents share docs, tickets, a roadmap and handoffs. Adds skills for loading context before work, recording a session when you ask, tickets, handoffs, prompts, artifacts, and holds that let your parallel sessions take turns with heavy commands. Needs a Trov account. Run /mcp and choose Authenticate.",
+  "version": "0.14.1",
   "author": {
     "name": "Trov",
     "url": "https://github.com/AndresL230/trov"
