@@ -23,6 +23,7 @@ import { ingestDocProposal, recordBatch } from "./consumer";
 import { runSyncBatch, syncStatus } from "./sync/runs";
 import { doc_slug_taken, get_doc_page, get_doc_version, list_doc_tree, list_doc_meta, get_feed, query, list_needs_triage, list_adrs, list_proposals, list_identity_tasks, list_discarded_identities, list_tickets, get_ticket, ticket_badge } from "./tools/reads";
 import { sidebarBadges } from "./tools/badges";
+import { listReviewRequests } from "./tools/review-requests";
 import {
   create_ticket, edit_ticket, transition_ticket, move_ticket, toggle_assignee, add_ticket_link, remove_ticket_link, delete_ticket,
   set_ticket_sprint, set_ticket_parent, add_ticket_comment,
@@ -440,6 +441,17 @@ tenant.get("/adrs", async (c) => {
   const adrs = riskOrdered(c) ? byReviewRisk(read) : read; // #160, as on /proposals
   // "Flagged in Ask" (docs/architecture/ask.md): the reason and a count per decision — never thread text or who.
   return c.json({ adrs, askFlags: await askFlagsFor(c.var.ctx, adrs.map((a) => `decision:${a.id}`)) });
+});
+
+// Review's other two kinds (src/tools/review-requests.ts): prompts staged for publishing and the artifacts THIS
+// person may ratify. A read only: the verdicts stay on their own cookie routes (`/prompts/:slug/publish`,
+// `/artifacts/:slug/ratify`). A failed read degrades (503 `{ error }`), never a 500.
+tenant.get("/proposals/requests", async (c) => {
+  try { return c.json(await listReviewRequests(c.var.ctx, c.get("principal").handle)); }
+  catch (e) {
+    console.error("review requests failed", e instanceof Error ? e.message : String(e));
+    return c.json({ error: "review requests unavailable" }, 503);
+  }
 });
 
 // ── Review group (session-cookie only, NEVER MCP): Proposals (staged doc

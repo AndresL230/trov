@@ -11,12 +11,13 @@ form; the operator (a superadmin) reads the reports in Platform › Support and 
 
 | Who | Entry | Opens on |
 |---|---|---|
-| signed in | the **bug icon button** in the app header, top right, beside the theme toggle (every screen the header shows on) | Bug |
+| signed in | **Report a bug** in the sidebar's Help menu (`web/src/help-menu.ts`; on every screen, the collapsed rail and the phone drawer included), and in quick search | Bug |
 | signed in | **Settings › Help › Contact support** (a tile of the personal Settings bento) | Question |
 | signed in, no organization | **Contact support** in the org picker's footer (the picker has no header and no way to Settings) | Question |
 | signed out | **Contact** in the site footer: on the landing page it opens the dialog; on `/pricing`, `/terms`, `/privacy` (static pages) it is a link to `/?contact=1`, which opens it on the landing page | Question |
 
-The sidebar has no entry: its Help section is Guide and What's new. A signed-in person who follows
+Until 2026-12-21 the Bug entry was an icon button in the app header, beside the theme toggle; both moved into the
+Help menu, whose row carries `data-support-trigger="bug"` so focus returns to it. A signed-in person who follows
 `/?contact=1` gets the signed-in dialog when boot lands them in place.
 
 ## What a report is

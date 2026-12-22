@@ -105,6 +105,20 @@ describe("Home — the page", () => {
     expect(t).toContain("1 to review · 4 unplaced");
   });
 
+  it("counts the prompts and artifacts waiting in Review too, in its one row", () => {
+    const s = state({ badges: { proposals: 1, decisions: 1, unplaced: 0, prompts: 2, artifacts: 3 } });
+    expect(text(page(s))).toContain("1 thing needs you");
+    s.home.attnOpen = true;
+    expect(text(page(s))).toContain("7 waiting in Review");
+  });
+
+  it("what needs you is closed until the status line is pressed", () => {
+    const s = state({ badges: { proposals: 1, decisions: 0, unplaced: 0 } });
+    const html = page(s);
+    expect(html).toMatch(/class="hm-status" data-act="homeAttn" aria-expanded="false"/);
+    expect(html).not.toContain("hm-attn-row");
+  });
+
   it("a suspended GitHub App: an admin gets Fix first; a member a calm row with no action and no red", () => {
     const gh = { status: "ok" as const, data: { configured: true, installation: { suspended_at: new Date().toISOString() }, lost: null, mismatch: null } as never };
     const admin = state({}, "owner"); admin.home.github = gh; admin.home.attnOpen = true;

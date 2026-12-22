@@ -24,7 +24,8 @@ vi.mock("../web/src/markdown", () => ({
 
 import { lineDiff, collapsedLineDiff } from "../web/src/diff";
 import { attachAskFlags } from "../web/src/triage-map";
-import { reviewView, reviewPagePane, reviewGroups, changedLinesText, pageKindWord, APPROVE_NOTE, reviewDetail, reviewCard, reviewFilterSwitch, diffViewer, unifiedDiff, splitDiffRows, staleBaseWarning, REVIEW_EXIT_MS, REVIEW_INTRO, type ReviewItem, type ReviewProps } from "../web/src/review";
+import { reviewView, reviewPagePane, reviewGroups, changedLinesText, pageKindWord, APPROVE_NOTE, reviewDetail, reviewCard, reviewFilterSwitch, diffViewer, unifiedDiff, splitDiffRows, staleBaseWarning, REVIEW_EXIT_MS, REVIEW_INTRO, VERDICT_NOTE, reviewRequestPane, reviewSectionHead, type ReviewItem, type ReviewProps } from "../web/src/review";
+import { promptReviewItem, artifactReviewItem, reviewQueueFromReads, decodeRequestId } from "../web/src/triage-map";
 import { LOW_CONFIDENCE } from "../web/src/marks";
 import css from "../web/src/trov.css?raw";
 import morphSrc from "../web/src/morph.ts?raw";
@@ -284,11 +285,13 @@ describe("reviewDetail — restructured header", () => {
   it("wears no state tag — the verdict buttons say it is waiting — and the low-confidence mark beside them when set", () => {
     const html = reviewDetail(decision(), "unified");
     expect(html).not.toMatch(/>DRAFT<|>STAGED<|Low confidence/);
-    expect(html.indexOf("Reject")).toBeLessThan(html.indexOf("Ratify"));
+    expect(html.indexOf(">Reject<")).toBeLessThan(html.indexOf(">Ratify<"));
     const flagged = reviewDetail({ ...decision(), flagged: true }, "unified");
     expect(flagged).toContain(LOW_CONFIDENCE());
+    // The flag stays by the title; the verdict is the pinned footer's, after the record.
     expect(flagged.indexOf("Append-only feed as the record")).toBeLessThan(flagged.indexOf("Low confidence"));
-    expect(flagged.indexOf("Low confidence")).toBeLessThan(flagged.indexOf("Reject"));
+    expect(flagged.indexOf("Low confidence")).toBeLessThan(flagged.indexOf("PROPOSED RECORD"));
+    expect(flagged.indexOf("PROPOSED RECORD")).toBeLessThan(flagged.indexOf(">Reject<"));
   });
 });
 
@@ -381,7 +384,7 @@ describe("reviewView — empty states", () => {
     const html = reviewView(makeReviewProps({ items: [] }));
     expect(html).toContain('data-empty="review-list"');
     // The design's words (owner ruling, E2E RV18): a title and its sentence.
-    expect(html).toContain('<p class="cnpy-empty-title">Nothing to review</p><p class="cnpy-empty-text">Pages that are imported or written by agents wait here until someone approves them. You&#39;ll see each import as one group.</p>');
+    expect(html).toContain('<p class="cnpy-empty-title">Nothing to review</p><p class="cnpy-empty-text">Pages that are imported or written by agents wait here until someone approves them. You&#39;ll see each import as one group. Prompts to publish and artifacts to ratify wait here too.</p>');
     // The detail pane is a picture only: the list carries the one sentence.
     expect(html.split("cnpy-empty-text").length - 1).toBe(1);
     expect(html.split("cnpy-empty-shapes").length - 1).toBe(2);
@@ -724,7 +727,8 @@ describe("Review — the list is keyed, and a card with a verdict leaves it", ()
   it("every row is a keyed child of a data-morph-list container, and the screen is patched in place", () => {
     const html = reviewView(makeReviewProps({ items }));
     expect(html).toMatch(/class="cnpy-scroll cnpy-stagger cnpy-rv-rows" data-morph-list/);
-    expect(rowKeys(html)).toEqual(["rv:p1", "rv:p2", "rv:p3"]);
+    // Each kind's section head is a keyed row too, over its cards.
+    expect(rowKeys(html)).toEqual(["rvs:decision", "rv:p1", "rv:p2", "rv:p3"]);
     expect(render({ ...initialState(), view: "app", screen: "review" })).toContain('<main data-morph="review"');
     expect(morphSrc).toContain('next.hasAttribute("data-morph-list")');
   });
@@ -740,7 +744,7 @@ describe("Review — the list is keyed, and a card with a verdict leaves it", ()
 
   it("a leaving card wears its verdict, is inert, and is out of the selection and the counts", () => {
     const html = reviewView(makeReviewProps({ items, selectedId: null, leaving: { p1: "promoted" } }));
-    expect(rowKeys(html)).toEqual(["rv:p1", "rv:p2", "rv:p3"]);   // still in the list, same order
+    expect(rowKeys(html)).toEqual(["rvs:decision", "rv:p1", "rv:p2", "rv:p3"]);   // still in the list, same order
     expect(html).toMatch(/data-morph-key="rv:p1" data-verdict="promoted" inert/);
     expect(html).toMatch(/<span class="cnpy-rv-verdict" aria-hidden="true"><svg[^>]*>.*?<\/svg>Promoted<\/span>/);
     expect(html).toContain('data-morph-key="rvd:p2"');             // the detail moved on
@@ -968,7 +972,10 @@ describe("Review — a group's page, picked, is the design's page pane", () => {
     expect(pageKindWord({ isNew: false, title: "X" }, "import")).toBe("New version of X");
     const d = reviewView(makeReviewProps({ items: [makeAdr({ id: "d1" })] }));
     expect(d).toContain("PROPOSED RECORD");
-    expect(d).not.toContain("cnpy-rvp");
+    // A decision has no page bar and no page preview: only the pane's frame and its pinned footer.
+    expect(d).not.toContain("cnpy-rvg-bar-top");
+    expect(d).not.toContain("cnpy-rvp-page");
+    expect(d).toContain('<div class="cnpy-rvp cnpy-rvd">');
   });
 
   it("a page keeps its place: \"Page i of N\" does not shift when another page of the group is decided (Batch B finding, RV7)", () => {
@@ -1039,5 +1046,96 @@ describe("Review's Order menu", () => {
     });
     expect(plain).not.toContain('data-act="setReviewOrder"');
     expect(plain).not.toContain('data-arg="review-order"');
+  });
+});
+
+
+// ── Review, the one place for every verdict (the wireframe, C1 item 2) ─────────────────────────────────
+
+describe("Review — grouped by kind: doc changes, decisions, prompts, artifacts", () => {
+  const prompt = promptReviewItem({ slug: "pr-summary", title: "PR summary prompt", version: 4, author: "sam", summary: "Tighter output", created_at: "2026-06-25T10:00:00Z", excerpt: "Summarize {{pr}}.\nKeep it short." });
+  const artifact = artifactReviewItem({ slug: "pipeline", title: "Digest pipeline", kind: "svg", area: "api", version: 2, author: "leo", summary: "", at: "2026-06-25T09:00:00Z" });
+  const heads = (h: string) => [...h.matchAll(/<h3 class="cnpy-rv-sec" data-rv-sec="(\w+)">[\s\S]*?<span>([^<]+)<\/span><span class="cnpy-rv-sec-n">(\d+)<\/span>/g)].map((m) => `${m[2]} ${m[3]}`);
+
+  it("each kind under a sentence-case head with its count, in the wireframe's order, whatever order the items came in", () => {
+    const html = reviewView(makeReviewProps({ items: [artifact, makeAdr(), prompt, makeItem({ id: "doc:a@2" })] }));
+    expect(heads(html)).toEqual(["Doc changes 1", "Decisions 1", "Prompts 1", "Artifacts 1"]);
+    const order = [...html.matchAll(/data-morph-key="(rv[sd]?:[^"]+)"/g)].map((m) => m[1]).filter((k) => !k.startsWith("rvd:"));
+    expect(order).toEqual(["rvs:proposal", "rv:doc:a@2", "rvs:decision", "rv:p1", "rvs:prompt", "rv:prompt:pr-summary@4", "rvs:artifact", "rv:art:pipeline@2"]);
+    // A kind with nothing waiting draws no head.
+    expect(heads(reviewView(makeReviewProps({ items: [makeAdr()] })))).toEqual(["Decisions 1"]);
+    // Sentence case, never capitals.
+    expect(html).not.toMatch(/DOC CHANGES|PROMPTS/);
+  });
+
+  it("a prompt's and an artifact's row carry the same facts as the others: kind, where it goes, who, how old", () => {
+    const p = reviewCard(prompt, false);
+    expect(p).toMatch(/data-slot="kind"[^>]*>Prompt</);
+    expect(p).toMatch(/data-slot="where"[^>]*>Prompts, version 4</);
+    expect(p).toContain('data-mtip="@sam"');
+    expect(p).toMatch(/data-slot="time"/);
+    const a = reviewCard(artifact, false);
+    expect(a).toMatch(/data-slot="kind"[^>]*>Artifact</);
+    expect(a).toMatch(/data-slot="where"[^>]*>API, version 2</);
+    expect(a).toContain('data-mtip="@leo"');
+    // No summary from the uploader: the artifact's format says what it is.
+    expect(a).toContain("SVG artifact");
+  });
+
+  it("a prompt or an artifact opens its own page, where its verdict already is: no publish or ratify here", () => {
+    const pane = reviewRequestPane(prompt);
+    expect(pane).toContain('data-act="reviewOpenRequest" data-arg="prompt:pr-summary@4"');
+    expect(pane).toContain(">Open prompt<");
+    expect(pane).not.toMatch(/data-act="review(Accept|Reject)"/);
+    expect(pane).toContain(VERDICT_NOTE.prompt.replace(/'/g, "&#39;"));
+    // The staged body's first lines, escaped, in the pane.
+    expect(pane).toContain("Summarize {{pr}}.\nKeep it short.");
+    const art = reviewRequestPane(artifact);
+    expect(art).toContain(">Open artifact<");
+    expect(art).toContain("SVG artifact, version 2");
+    expect(art).not.toMatch(/data-act="review(Accept|Reject)"/);
+    // Picked in the queue, the request pane is drawn.
+    expect(reviewView(makeReviewProps({ items: [prompt], selectedId: prompt.id }))).toContain('data-act="reviewOpenRequest"');
+    expect(decodeRequestId(prompt.id)).toEqual({ open: "prompt", slug: "pr-summary" });
+    expect(decodeRequestId(artifact.id)).toEqual({ open: "artifact", slug: "pipeline" });
+    expect(decodeRequestId("doc:a@2")).toBeNull();
+    // main.ts opens the existing pages (their own acts), nothing else.
+    const act = mainSrc.slice(mainSrc.indexOf('case "reviewOpenRequest"'), mainSrc.indexOf('case "reviewDiffView"'));
+    expect(act).toContain('dispatch("openPrompt", r.slug, null)');
+    expect(act).toContain('dispatch("artOpen", r.slug, null)');
+    expect(act).not.toMatch(/publishPrompt|ratify/i);
+  });
+
+  it("the verdict is a footer pinned to the pane's bottom, after the diff, with the flags kept by the title", () => {
+    const it0 = makeItem({ id: "doc:a@2", flagged: true });
+    const html = reviewDetail(it0, "unified");
+    const foot = html.slice(html.indexOf('<div class="cnpy-rvp-foot"'));
+    expect(foot).toContain('data-act="reviewReject" data-arg="doc:a@2"');
+    expect(foot).toContain('data-act="reviewAccept" data-arg="doc:a@2"');
+    expect(foot).toContain(VERDICT_NOTE.proposal);
+    expect(html.indexOf("cnpy-rv-diff")).toBeLessThan(html.indexOf("cnpy-rvp-foot"));
+    expect(html.slice(0, html.indexOf("cnpy-rvp-foot"))).not.toMatch(/data-act="review(Accept|Reject)"/);
+    expect(html.indexOf("Low confidence")).toBeLessThan(html.indexOf("cnpy-rv-diff"));
+    // The footer is the page pane's own sticky rule; the decision's pane takes the same frame.
+    expect(css).toMatch(/\.cnpy-rvp-foot \{ position:sticky; bottom:0;/);
+    expect(css).toMatch(/\.cnpy-rvp \{ display:flex; flex-direction:column; min-height:100%;/);
+    expect(reviewDetail(makeAdr(), "unified")).toContain(">Ratify</button>");
+  });
+
+  it("a section head leaves with the last card of its kind, by the queue's one exit", () => {
+    expect(reviewSectionHead("decision", 0, true)).toMatch(/data-morph-key="rvs:decision" data-verdict="cleared" inert/);
+    const html = reviewView(makeReviewProps({ items: [makeAdr(), makeItem({ id: "doc:a@2" })], leaving: { p1: "ratified" } }));
+    expect(html).toMatch(/data-morph-key="rvs:decision" data-verdict="cleared" inert/);
+    expect(html).not.toMatch(/data-morph-key="rvs:proposal" data-verdict/);
+  });
+
+  it("the queue's reads merge in its order, and the badge counts every kind the viewer can decide", () => {
+    const q = reviewQueueFromReads([], [], { prompts: [{ slug: "x", title: "X", version: 1, author: "a", summary: "", created_at: "2026-06-25T10:00:00Z", excerpt: "" }], artifacts: [] });
+    expect(q.map((i) => i.kind)).toEqual(["prompt"]);
+    const s = { ...initialState(), badges: { proposals: 1, decisions: 2, unplaced: 3, prompts: 4, artifacts: 5 } };
+    expect(triageCounts(s)).toEqual({ review: 12, unplaced: 3 });
+    // Before the badges read lands, Review's own read gives the two new counts.
+    const own = { ...initialState(), reviewRequests: { status: "ok" as const, data: { prompts: [{} as never], artifacts: [{} as never, {} as never] } } };
+    expect(triageCounts(own).review).toBe(3);
   });
 });

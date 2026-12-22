@@ -323,7 +323,7 @@ async function resolveLinks(ctx: TenantContext, rows: ArtifactLinkRow[]): Promis
 
 /** THE visibility rule, bound by every read and write: org or the viewer's own, and not soft-deleted.
  *  Always beside `p.org_id = ?` — "org" visibility is the page's OWN org, never every org. */
-const VISIBLE_SQL = `((p.visibility = 'org' OR p.author_id = ? COLLATE NOCASE) AND p.deleted_at IS NULL)`;
+export const VISIBLE_SQL = `((p.visibility = 'org' OR p.author_id = ? COLLATE NOCASE) AND p.deleted_at IS NULL)`;
 
 /** The page, if `viewer` may see it; else the one not_found. `allowPending` lets a version-0 page through (upload paths only). */
 async function loadPage(ctx: TenantContext, slug: string, viewer: string, allowPending = false): Promise<ArtifactPageRow> {

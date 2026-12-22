@@ -73,7 +73,10 @@ agents is `docs/artifact-contract.md` (referenced by `AGENTS.md` and the `trov` 
   modal/sheet rule names `role="alertdialog"` too) with safe-area padding.
 - **Ratify is the human confirm gate**: `POST /api/artifacts/:slug/ratify {version}`, session cookie only, only
   the LATEST version of a `published` page, and it refuses any request carrying an `Authorization` header. There
-  is NO MCP ratify tool.
+  is NO MCP ratify tool. A page waiting for it (published, the upload landed, readable by the viewer) is a row of
+  **Review** (`GET /proposals/requests`, `src/tools/review-requests.ts`) and part of that viewer's Review count; the row
+  opens the artifact's page, where Ratify is. A ratify, a new version or a status change reads Review's list again
+  (`refreshArt`).
 - **The library's filters** (area, kind, author, status, sprint and the search, client-side over the list) can also be
   set in words: with the org's AI on, the Filter menu opens on "Describe a filter", whose typed sentence sets exactly
   those, with a "Filtered: …" line and Undo above the toolbar

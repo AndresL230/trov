@@ -117,7 +117,7 @@ function attentionRows(s: AppState): { rows: (HomeAttnRow & { urg: number })[]; 
   for (const host of broken.values()) {
     conn(`${host} connection stopped working`, "Deploys and health from it are unknown until it is reconnected.", "hosting", `${host} readings are paused`, `An admin is reconnecting ${host}.`);
   }
-  // Review's queue and Unplaced (its other view): one row, both counted.
+  // Review's queue (doc changes, decisions, prompts, artifacts) and Unplaced (its other view): one row, all counted.
   const tc = triageCounts(s);
   const review = tc.review + tc.unplaced;
   if (review > 0) {
@@ -330,7 +330,7 @@ export function homeDropRows(s: AppState): { label: string; rows: QuickRow[] }[]
  *  is set by main.ts where the reads are started again (`refreshHome`), and after a wait whatever is still out. */
 export function homeHeadLanded(s: AppState): boolean {
   const landed = (l: { status: string }): boolean => l.status === "ok" || l.status === "error";
-  const review = s.badges.proposals !== undefined || (landed(s.proposals) && landed(s.draftAdrs) && landed(s.needsTriage));
+  const review = s.badges.proposals !== undefined || (landed(s.proposals) && landed(s.draftAdrs) && landed(s.reviewRequests) && landed(s.needsTriage));
   return !!s.me && review && [s.orgMe, s.mywork, s.sprints, s.handoffs, s.repo, s.home.data, s.home.github].every(landed);
 }
 function homeHeadReady(s: AppState): boolean {

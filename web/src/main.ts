@@ -3,6 +3,7 @@
 // routes via ./api. Wiring proceeds screen by screen (Phase 2); unwired screens
 // still render their Phase-1 mock until their task lands.
 
+import { copyToClipboard } from "./clipboard";
 import "./trov.css";
 import "./zoom-boot";      // first: the big-screen zoom (zoom.ts) is set before anything measures
 import { installMarkTips } from "./tip";
@@ -14,7 +15,7 @@ import { createImportController } from "./import-actions";
 import { installImportDrop, mainDropTarget } from "./import-drop";
 import { syncTabBars, onTabBarKey } from "./tabs";
 import { syncFavicon } from "./favicon";
-import { MW_REPO_TABS, handoffsForMe, type MwRepoTab } from "./mywork";
+import { handoffsForMe } from "./mywork";
 import type { SidebarBadges } from "@shared/badges";
 import { isFeedImportanceFilter, isFeedOrder, isReviewOrder } from "@shared/ai-core";
 import {
@@ -36,7 +37,7 @@ import {
   listPersons, updateMe, unlinkIdentity, renameHandle,
   getPersonProfile, uploadAvatar, removeAvatar,
   getMyOrgs, getOrgMe, listMcpTokens, revokeMcpToken, setApiOrg, setOrgLostHandler, tenantHref,
-  listTickets, getTicket, getTicketBadge, getBadges, createTicket, transitionTicket, moveTicket, toggleTicketAssignee,
+  listTickets, getTicket, getTicketBadge, getBadges, getReviewRequests, createTicket, transitionTicket, moveTicket, toggleTicketAssignee,
   addTicketLink, editTicket, removeTicketLink, deleteTicket, setTicketSprint, setTicketParent, addTicketComment, listSprints,
   getSprint, createSprint, setSprintActive, addSprintResource,
   type TicketDetail, type TicketListItem,
@@ -75,7 +76,7 @@ import {
   TICKET_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS_LABEL, TICKET_STATUSES, canTransition, placeInColumn,
   type TicketCategory, type TicketPriority, type TicketStatus,
 } from "@shared/tickets-core";
-import { decodeReviewId, reviewItemsFromReads } from "./triage-map";
+import { decodeReviewId, decodeRequestId, reviewItemsFromReads } from "./triage-map";
 import { QUEUE_FILTER_CATS, QUEUE_SOURCES, declinedLeavers, type QueueFilterCat, type QueueSource } from "./tickets";
 import { AI_EXIT_MS } from "./ai-ui";
 import { initialOnboard, markAvatarFailed, AVATAR_IMG_CLASS } from "./people";
@@ -123,6 +124,7 @@ import { createAiFilterController } from "./ai-filter-actions";
 import type { AiFilterSnapshot } from "./ai-filter";
 import type { AiFilterByScreen, AiFilterScreen, ArtifactsAiFilter, FeedAiFilter, TicketsAiFilter } from "@shared/ai-filter-core";
 import { createOrgsController } from "./org-picker-actions";
+import { createHelpMenu } from "./help-menu-actions";
 import { createSupport } from "./support-actions";
 import { createDeletion, DELETED_PARAM, DELETED_SENTENCE } from "./deletion-actions";
 import { LATEST_RELEASE } from "./release-latest";
@@ -409,6 +411,8 @@ function applyAiFilter<S extends AiFilterScreen>(screen: S, filter: AiFilterBySc
   state.art.q = f.text ?? "";
   state.art.f = { area: f.area ?? "all", kind: f.kind ?? "all", author: f.author ?? "all", status: f.status ?? "all", sprint: f.sprint ?? "all" };
 }
+// The Help menu at the foot of the sidebar (web/src/help-menu-actions.ts): its place over the Help row and its keys.
+const helpCtl = createHelpMenu({ state, mount, rerender: () => rerender() });
 // Organizations as a person meets them (web/src/org-picker-actions.ts): the switcher's menu, the
 // picker, the create dialog — every `orgs…` act. Opening an org is a page load.
 const orgsCtl = createOrgsController({
@@ -736,6 +740,7 @@ function paintApp(): void {
   dropdowns.afterPaint();
   welcomeCtl.afterPaint();
   syncCtl.afterPaint();
+  helpCtl.afterPaint();   // the Help menu follows its row (help-menu-actions.ts)
   askCtl.afterPaint();
   projCtl.afterPaint();
   platformAfterPaint?.(); // Platform › Instance › Keys: what was typed back into its fields (platform-keys-actions.ts)
@@ -955,6 +960,7 @@ function leaveScreen(): void {
   state.mcpSetup = false;
   state.grantRevokeArm = null; state.grantScope = null; state.grantScopeNote = null;
   state.avatarMenu = false;
+  state.helpMenu = false;
   state.handoffPromptOpen = false;
   state.promptExpanded = false;
   state.home.attnOpen = false;
@@ -1040,7 +1046,7 @@ function startScreenLoads(screen: Screen): void {
     case "space": libCtl.openSpace(state.spaceSlug); break;
     case "roadmap": loadRoadmapIfNeeded(); loadRoadmapFeed(); break;
     // Review reads both its views' queues, so the header's To review / Unplaced switch is one paint with nothing to load.
-    case "review": loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;
+    case "review": loadReviewRequests(); loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;
     case "relay": loadRelay(); break;
     case "handoffs": loadHandoffs(); break;
     case "handoff": if (state.handoffId) openHandoff(state.handoffId); else rerender(); break;
@@ -1633,7 +1639,7 @@ function refreshHome(): void {
     }, HOME_HEAD_WAIT_MS);
   }
   loadHomeData(); loadHomeFeed(); loadHomeGithub();
-  loadMyWork(); loadProposals(); loadDraftAdrs(); loadNeedsTriage();
+  loadMyWork(); loadProposals(); loadDraftAdrs(); loadReviewRequests(); loadNeedsTriage();
   loadSprints(); loadHandoffs(); loadRepo(); loadBadges();
   if (state.relayAsk.status === "idle") loadRelayAsk();
 }
@@ -1714,11 +1720,10 @@ function homeFocusInput(): void {
 function loadMyWorkIfNeeded(): void {
   syncCtl.load(); // "Last synced …", and a sync in progress
   if (state.mywork.status === "idle") loadMyWork();
-  loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
+  // "Waiting in Review" is the badge's counts: no queue is read here (Review reads its own).
   loadSprintsIfNeeded(); // a ticket's due date is its sprint's
   if (state.mwSessions.status === "idle") loadMwSessions();
   if (state.handoffs.status === "idle") loadHandoffs();
-  if (state.repo.status === "idle") loadRepo();
   if (state.mwDocs.status === "idle") loadMwDocs();
   loadArtifactList();
   rerender();
@@ -2133,6 +2138,29 @@ function loadProposals(after?: () => void): void {
 function loadFeedReview(): void {
   if (state.proposals.status === "idle") loadProposals();
   if (state.draftAdrs.status === "idle") loadDraftAdrs();
+}
+/** Review's other two kinds (prompts to publish, artifacts to ratify). Read on every entry to Review and Home, and
+ *  after a write that can change it (an artifact's); it keeps what it had on screen while it reads, and its counts
+ *  become the Review badge's (`listed`). */
+let reviewRequestsSeq = 0;
+function loadReviewRequests(): void {
+  const seq = ++reviewRequestsSeq;
+  state.reviewRequests = { status: state.reviewRequests.status === "ok" ? "ok" : "loading", data: state.reviewRequests.data };
+  getReviewRequests()
+    .then((data) => {
+      if (seq !== reviewRequestsSeq) return;
+      state.reviewRequests = { status: "ok", data };
+      listed("prompts", data.prompts.length); listed("artifacts", data.artifacts.length);
+      // A request picked in Review that is gone (published or ratified on its page) is no longer selected.
+      if (state.reviewSel && decodeRequestId(state.reviewSel) && !reviewProps(state).items.some((it) => it.id === state.reviewSel)) state.reviewSel = null;
+      rerenderSoon();
+    })
+    .catch((e) => {
+      if (e instanceof Unauthorized) { toSignedOut(); return; }
+      if (seq !== reviewRequestsSeq) return;
+      state.reviewRequests = { status: "error", data: state.reviewRequests.data, error: e instanceof Error ? e.message : String(e) };
+      rerenderSoon();
+    });
 }
 function loadProposalsIfNeeded(): void {
   if (state.proposals.status === "idle" || state.proposals.status === "error") loadProposals();
@@ -2906,6 +2934,7 @@ function refreshArt(slug: string): void {
   for (const k of Object.keys(state.art.details)) if (k.startsWith(`${slug}@`) && k !== keep) delete state.art.details[k];
   for (const k of Object.keys(state.art.diffs)) if (k.startsWith(`${slug}:`)) delete state.art.diffs[k];
   state.art.ticketArts = {};
+  loadReviewRequests(); // a ratify, a new version or a status change moves it in or out of Review's queue (and its badge)
   if (state.art.list.status !== "idle") loadArtifactList(true);
   if (state.screen === "artifact" && r.slug === slug) loadArtifactsIfNeeded(true);
   else rerender();
@@ -3150,35 +3179,6 @@ const platform = {
   act(act: string, arg: string | null, value: string | null): void { platform.run((c) => c.act(act, arg, value)); },
 };
 
-
-// Copy text to the clipboard. Prefers the async Clipboard API (available on
-// localhost + https); falls back to a hidden-textarea execCommand for older or
-// non-secure contexts. Resolves to whether the copy succeeded.
-function copyToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard?.writeText) {
-    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
-  }
-  return Promise.resolve(fallbackCopy(text));
-}
-
-function fallbackCopy(text: string): boolean {
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.top = "-1000px";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 // ── onboarding: debounced, sequence-guarded handle availability check ────────
 let handleCheckTimer: number | null = null;
 let handleCheckSeq = 0;
@@ -3222,6 +3222,11 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
   // The landing page's acts — Sign in, the tour, the menu, the jumps (landing-actions.ts, shared with the
   // signed-out page's own boot, landing-page.ts).
   if (landingCtl.act(act, arg)) return;
+  // The Help menu (help-menu-actions.ts): its row and its backdrop. Any other act closes it first (a row of it was
+  // picked, or a shortcut led elsewhere), and the phone drawer it was opened from with it; except the theme switch
+  // inside it, which is tried with the menu open.
+  if (helpCtl.act(act)) return;
+  if (state.helpMenu && act !== "setTheme") { state.helpMenu = false; state.drawer = false; }
   switch (act) {
     // The state preview's banner: switch to the other state, or close it ("" = off). The flag
     // lives in the address bar, so it is rewritten there; nothing is loaded or sent.
@@ -3427,11 +3432,6 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
         return;
       }
       state.screen = "mywork"; loadMyWorkIfNeeded(); return;
-    case "mwRepoTab":
-      if (!(MW_REPO_TABS as readonly string[]).includes(arg ?? "") || arg === state.mwRepoTab) return;
-      state.mwRepoTab = arg as MwRepoTab;
-      pendingFlash = ".mw-repo-swap";
-      break;
     // Tickets for you › "N more in the queue": the queue, filtered to my tickets.
     case "mwAllTickets":
       state.screen = "tickets"; state.ticketId = null;
@@ -3446,7 +3446,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       if (!arg) return;
       state.reviewSel = arg;
       state.screen = "review";
-      loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
+      loadReviewRequests(); loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
       return;
     case "goArtifacts": goArt("artifacts"); return;
     // One artifact by slug, from a tag's page (#166) — the same route the library's own rows use.
@@ -4320,6 +4320,14 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       const r = state.reviewGroupReject;
       if (!r) return;
       confirmOut(() => { state.reviewGroupReject = null; reviewGroupVerdict(r.id, false); });
+      return;
+    }
+    // A prompt's or an artifact's row: the verdict is on its own page (Publish, Ratify), so the button opens it.
+    case "reviewOpenRequest": {
+      const r = arg ? decodeRequestId(arg) : null;
+      if (!r) return;
+      if (r.open === "prompt") dispatch("openPrompt", r.slug, null);
+      else dispatch("artOpen", r.slug, null);
       return;
     }
     case "reviewDiffView":
@@ -5508,7 +5516,7 @@ mount.addEventListener("click", (e) => {
   if (!state.drawer) return;
   const el = (e.target as Element).closest<HTMLElement>(".cnpy-aside [data-act]");
   const act = el?.dataset.act;
-  if (!act || act === "navToggle" || act === "sideSearchFocus" || act === "sideSearch" || act === "orgsMenu") return;
+  if (!act || act === "navToggle" || act === "sideSearchFocus" || act === "sideSearch" || act === "orgsMenu" || act === "helpMenu") return;
   state.drawer = false;
   rerender();
 });

@@ -1,5 +1,5 @@
 // The support form's controller (web/src/support.ts holds the view). Every `support…` act main.ts
-// dispatches lands here — from the app (the header's bug button, Settings › Contact support, the org
+// dispatches lands here — from the app (the Help menu's Report a bug, Settings › Contact support, the org
 // picker's link) and, signed out, from the site's footer (Contact): the same dialog in its anonymous
 // setting, sent to the public route.
 //

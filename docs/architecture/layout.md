@@ -305,7 +305,7 @@
 - Sandboxes: `src/tools/sandboxes.ts` (the switch `sandboxesEnabled`, ownership, the rows and their reconcile, the
   call to the trov-sandbox Worker), `registerSandboxTools` in `src/mcp.ts`; the runner itself is the second Worker in
   this repo, `workers/sandbox/` (its own `wrangler.toml`, `pnpm run deploy:sandbox`) — `sandboxes.md`.
-  `src/sandboxes/`: `routes.ts` (Monitor › Sandboxes and Org settings › Sandboxes, cookie only), `boot.ts` (starting
+  `src/sandboxes/`: `routes.ts` (Operate › Sandboxes and Org settings › Sandboxes, cookie only), `boot.ts` (starting
   profile boots, outside the MCP graph), `pending.ts` (the note between them), `costs.ts` (the hourly cost sync);
   `shared/sandboxes-core.ts` (DTOs, profile validation, the story rule), `shared/sandbox-costs-core.ts` (cost DTOs, list
   rates, formats); `src/platform/sandbox-costs.ts` + `web/src/platform-sandboxes.ts` (Platform › Sandboxes).
@@ -392,7 +392,10 @@
   rather than set the hash (the hash is the route and the sign-in return-to). Signed IN, the sidebar logo
   reopens the same page as the `site` screen (`#site`): its nav swaps Sign in for "Back to the app", which
   returns to the route the logo was clicked from; `#site` is never stashed as a sign-in return-to. `web/src/landing-motion.ts`
-  plays its scroll reveals; played keys live in `state.landingSeen` so a rerender never replays them.
+  plays its scroll reveals; played keys live in `state.landingSeen` so a rerender never replays them. It also mounts
+  `landing-lines.ts`, the canvas of lines behind the hero. `landing-shots.ts` holds the page's pictures of the app (their
+  files are `web/public/site/*.webp`, at 2x, light and dark; `web-ui.md` › The signed-out site says how to retake them),
+  `landing-art.ts` its one drawing (a square per MCP tool) and `landing-mocks.ts` the screens drawn in the tour's dialog.
   Its last section is **Pricing** (`web/src/pricing.ts`, also the static `/pricing` page; prices in
   `shared/pricing.ts`, `null` = not announced) — `docs/architecture/plans.md` › The pricing page.
   There is NO hand-written `.html` in `web/`: `web/site-build.ts` (a Vite plugin) writes every input — one per

@@ -4,13 +4,12 @@
 // trov.css runs the rest — and records its key in the caller's `seen` set,
 // which landing.ts reads so a rerender renders it settled instead of replaying.
 // Reduced motion: everything settles immediately, nothing is observed.
-// The hero's Home loops for as long as it is on screen (trov.css "the hero's Home, looping"): this module only holds it
-// (`data-hold`, every `hl-*` animation paused) while it is out of view, so a page scrolled past it does no work.
+// The lines behind the hero (landing-lines.ts) are drawn from here too: after every render, and still.
 
 import { mountPricing } from "./pricing-dom";
+import { mountHeroLines, unmountHeroLines } from "./landing-lines";
 
 let observer: IntersectionObserver | null = null;
-let heroObserver: IntersectionObserver | null = null;
 
 // A nav jump (`siteJump`) smooth-scrolls the page past whole sections. Reveals that fire on the way
 // would all be animating at once and the target would still be sliding in when the scroll stops, which
@@ -32,10 +31,9 @@ export const revealClass = (inFlight: boolean): "is-play" | "is-done" => (inFlig
 
 /** Run after every landing render (the innerHTML swap made fresh elements). */
 export function mountLandingMotion(root: ParentNode, seen: Set<string>): void {
-  unmountLandingMotion();
-  syncNav(true);
+  stopWatching();
+  mountHeroLines(root);
   mountPricing(root); // the pricing section's Monthly / Yearly choice survives the rerender
-  holdHeroOffscreen(root);
   const pending = [...root.querySelectorAll<HTMLElement>("[data-rv]:not(.is-done)")];
   if (!pending.length) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") {
@@ -56,37 +54,11 @@ export function mountLandingMotion(root: ParentNode, seen: Set<string>): void {
 }
 
 /** Leaving the landing (signed in, or another auth step): stop observing. */
-export function unmountLandingMotion(): void {
+function stopWatching(): void {
   observer?.disconnect();
   observer = null;
-  heroObserver?.disconnect();
-  heroObserver = null;
 }
-
-/** Pause the hero's loop while it is out of view and play it again as it comes back. Its steps share one clock, so
- *  pausing them all at once and resuming them together keeps the story in step. A first callback on observe sets it. */
-function holdHeroOffscreen(root: ParentNode): void {
-  const hero = root.querySelector<HTMLElement>(".site-hero-mock");
-  if (!hero || typeof IntersectionObserver === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  heroObserver = new IntersectionObserver((entries) => {
-    for (const e of entries) (e.target as HTMLElement).toggleAttribute("data-hold", !e.isIntersecting);
-  }, { threshold: 0 });
-  heroObserver.observe(hero);
+export function unmountLandingMotion(): void {
+  stopWatching();
+  unmountHeroLines();
 }
-
-// The nav gains its hairline + shadow once the page scrolls under it. One
-// passive, rAF-throttled listener for the page's lifetime; a no-op off the landing.
-// `instant` is for a fresh render: the new nav must arrive in its state, not fade to it.
-function syncNav(instant = false): void {
-  const nav = document.querySelector<HTMLElement>(".site-nav");
-  if (!nav) return;
-  if (instant) nav.style.transition = "none";
-  nav.toggleAttribute("data-scrolled", window.scrollY > 4);
-  if (instant) { void nav.offsetHeight; nav.style.transition = ""; }
-}
-let navQueued = false;
-if (typeof window !== "undefined") window.addEventListener("scroll", () => {
-  if (navQueued) return;
-  navQueued = true;
-  requestAnimationFrame(() => { navQueued = false; syncNav(); });
-}, { passive: true });

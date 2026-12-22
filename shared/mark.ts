@@ -15,6 +15,12 @@ export function trovMark(size: number, fill = `var(--mark,${TROV_MARK_COLORS.lig
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex:none"><path fill="${fill}" d="${TROV_MARK_PATH}"></path></svg>`;
 }
 
+/** The mark as an outline: the same three blocks, unfilled (the landing's "Run it yourself"). The stroke is clipped to
+ *  the shape, so it keeps the mark's exact edges. One per page: its clip has an id. */
+export function trovMarkOutline(size: number, stroke = `var(--mark,${TROV_MARK_COLORS.light})`): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex:none"><clipPath id="trov-mark-out"><path d="${TROV_MARK_PATH}"></path></clipPath><path clip-path="url(#trov-mark-out)" fill="none" stroke="${stroke}" stroke-width="5" d="${TROV_MARK_PATH}"></path></svg>`;
+}
+
 /**
  * The same mark as a 3 × 3 grid, for renderers that have no SVG: column widths and
  * row heights as fractions of the side, and which cells are filled.

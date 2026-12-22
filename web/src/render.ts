@@ -10,6 +10,7 @@ import type { QueryResult, QueryPrimary, QueryPointer, SprintView, SprintDetail,
 import type { TicketListItem, TicketDetail, TicketSeg, TicketAssigneeFilter, TicketCategory } from "./api";
 import type { TicketPriority } from "@shared/tickets";
 import type { SidebarBadges } from "@shared/badges";
+import type { ReviewRequests } from "@shared/review";
 import { queueView, newTicketView, ticketDetailView, ticketDetailSkeleton, ticketDeleteModal, type StatusMenuAnchor, type QueueFilterCat, type QueueSource } from "./tickets";
 import { agentMark, aiMark, authorityMark, importanceMark, markShape, stateMark, tagWords } from "./marks";
 import { sprintCard, newSprintPanel, sprintScreen, sprintSkeleton, nextSprintId, rmRising } from "./sprints";
@@ -26,8 +27,8 @@ import { AVATAR_TYPES } from "@shared/people";
 import type { DashboardData, MyWorkTicket } from "@shared/dashboard";
 import type { FeedStats } from "@shared/feed-stats";
 import {
-  myWorkLayout, mwSpans, ticketsTile, reviewTile, sessionsTile, repoTile, libraryStrip, libraryTiles, handoffsForMe, briefTile,
-  type MwLoad, type MwSession, type MwHandoff, type MwLibrary, type MwRepoTab, type MwDue,
+  myWorkLayout, mwSpans, ticketsTile, sessionsTile, libraryStrip, libraryTiles, handoffsForMe, briefTile,
+  type MwLoad, type MwSession, type MwHandoff, type MwLibrary, type MwDue,
 } from "./mywork";
 import { homePage } from "./home";
 import { homeProps, initialHomeUi, type HomeUi } from "./home-view";
@@ -91,7 +92,7 @@ import type { RepoDashboard, RepoScreenTab, RepoRange } from "@shared/repo";
 // Platform is its own chunk (platform-lazy.ts draws a skeleton until it is in); its state is platform-core.ts.
 import { platformView, platformOrgView, platformDialogs, platformPage } from "./platform-lazy";
 import { platformHeaderControls, platformCrumb, initialPlat, type PlatState } from "./platform-core";
-import { reviewItemsFromReads, reviewHeadsFromReads, ASSIGN_OPTIONS, unplacedFromRow, identityFromTask, discardedFromRow, peopleFromPersons } from "./triage-map";
+import { reviewQueueFromReads, reviewHeadsFromReads, ASSIGN_OPTIONS, unplacedFromRow, identityFromTask, discardedFromRow, peopleFromPersons } from "./triage-map";
 // Org settings (org-settings.ts / integrations.ts): the screen, its root overlays and its state.
 import { dropdown, dropdownMenu, initialDropdownUi, type DropdownProps, type DropdownUi } from "./dropdown";
 // Org settings is its own chunk (org-lazy.ts draws a skeleton until it is in); its state is org-core.ts.
@@ -101,6 +102,7 @@ import { settingsPlanTile, settingsLimitsTile, settingsOrgsTile } from "./settin
 import type { MyOrg, MyOrgsResponse, OrgMeResponse } from "@shared/orgs";
 // Organizations as a person meets them (org-picker.ts): the switcher, the picker, the create dialog.
 import { orgSwitcherButton, orgMenu, orgPickerView, createOrgModal, initialOrgsUi, type OrgsUi } from "./org-picker";
+import { helpMenu } from "./help-menu";
 import { billingDonePage, type BillingDoneUi } from "./billing";
 import { billingCheckoutPage, type BillingCheckoutUi } from "./billing-checkout";
 import { isOrgAdmin } from "./org-context";
@@ -196,6 +198,8 @@ export interface AppState {
   signInPlan: "free" | "team";
   /** The landing tour's feature open in its dialog (web/src/site-feature.ts), or none. */
   siteFeature: import("./site-feature-core").FeatureState | null;
+  /** The landing tour's tab on show (site-feature-core.ts `TOUR_TABS`). */
+  siteTour: import("./site-feature-core").TourTab;
   /** The landing's menu, which its nav offers under 900px (web/src/site-menu.ts), is open. */
   siteMenu: boolean;
   /** Landing reveal keys that already played (landing-motion.ts records them). */
@@ -227,7 +231,6 @@ export interface AppState {
   /** Home's reads and its search-or-ask bar (home-view.ts). */
   home: HomeUi;
   /** My Work › Repo tile: which view is showing. Session-only. */
-  mwRepoTab: MwRepoTab;
   /** My Work list tiles the person expanded past MW_ROWS. Session-only. */
   mwExpanded: Record<string, boolean>;
   /** My Work › Your sessions: MY latest feed entries — its own read, never `feed`
@@ -349,6 +352,9 @@ export interface AppState {
   // list read; each surface's counts/props derive straight from these.
   proposals: Loadable<StagedProposal[]>;
   draftAdrs: Loadable<AdrRow[]>;
+  /** Review's other two kinds: prompts staged for publishing and the artifacts this person may ratify
+   *  (`GET /proposals/requests`). Rows that open the page where the verdict is given. */
+  reviewRequests: Loadable<ReviewRequests>;
   needsTriage: Loadable<NeedsTriageRow[]>;
   identityTasks: Loadable<IdentityTask[]>;
   /** Discarded logins Undo can still restore — rides the identity-tasks read. */
@@ -614,6 +620,8 @@ export interface AppState {
   avatarBusy: "upload" | "remove" | null;
   /** Settings › Profile: the photo menu the avatar opens (upload / change / remove). */
   avatarMenu: boolean;
+  /** The Help menu at the foot of the sidebar is open (help-menu.ts). */
+  helpMenu: boolean;
   // ── Org settings (web/src/org-settings.ts) ─────────────────────────────────
   /** `GET /api/orgs`, loaded ONCE at boot (main.ts `loadMyOrgs`): my orgs (with my role in each), my
    *  invitations, whether I may create one, the superadmin flag. Org settings, the switcher, the
@@ -637,7 +645,7 @@ export function syncPropsOf(s: AppState, now: number = Date.now()): SyncProps {
 
 export function initialState(): AppState {
   return {
-    view: "auth", authStep: "login", signInOpen: false, signInMode: "signin", signInPlan: "free", siteFeature: null, siteMenu: false, landingSeen: new Set(), siteReturn: null,
+    view: "auth", authStep: "login", signInOpen: false, signInMode: "signin", signInPlan: "free", siteFeature: null, siteTour: "review", siteMenu: false, landingSeen: new Set(), siteReturn: null,
     deniedEmail: null,
     onboard: initialOnboard(),
     persons: { status: "idle", data: [] },
@@ -665,7 +673,6 @@ export function initialState(): AppState {
     feed: { status: "idle", data: [] },
     mywork: { status: "idle", data: null },
     home: initialHomeUi(),
-    mwRepoTab: "prs",
     mwExpanded: {},
     mwSessions: { status: "idle", data: [] },
     mwDocs: { status: "idle", data: [] },
@@ -697,6 +704,7 @@ export function initialState(): AppState {
     roadmapFeed: { status: "idle", data: [] },
     proposals: { status: "idle", data: [] },
     draftAdrs: { status: "idle", data: [] },
+    reviewRequests: { status: "idle", data: { prompts: [], artifacts: [] } },
     needsTriage: { status: "idle", data: [] },
     identityTasks: { status: "idle", data: [] },
     identityDiscarded: [], identityShowDiscarded: false,
@@ -780,6 +788,7 @@ export function initialState(): AppState {
     personDetail: { status: "idle", data: null },
     avatarBusy: null,
     avatarMenu: false,
+    helpMenu: false,
     myOrgs: { status: "idle", data: null },
     org: initialOrgUi(),
     preview: null,
@@ -794,7 +803,8 @@ export function reviewProps(s: AppState): ReviewProps {
   for (const [id, l] of Object.entries(s.reviewLeaving)) if (!l.gone) leaving[id] = l.verdict;
   return {
     // A card that has finished leaving is not in the list, even while the read still holds it.
-    items: reviewItemsFromReads(s.proposals.data, s.draftAdrs.data).filter((it) => !s.reviewLeaving[it.id]?.gone).map((it) => {
+    // In the order the queue draws them: doc changes, decisions, prompts, artifacts (triage-map.ts).
+    items: reviewQueueFromReads(s.proposals.data, s.draftAdrs.data, s.reviewRequests.data).filter((it) => !s.reviewLeaving[it.id]?.gone).map((it) => {
       const p = personFor(s, it.agent);
       return p ? { ...it, agentColor: p.color, agentAvatar: p.avatar_url, agentHandle: p.handle, agentName: p.name } : it;
     }),
@@ -870,7 +880,15 @@ function badgeCount<T>(s: Pick<AppState, "badges">, key: keyof SidebarBadges, li
 const length = <T>(rows: T[]): number => rows.length;
 export const stagedPrompts = (rows: readonly { status: string }[]): number => rows.filter((p) => p.status === "staged").length;
 
-/** The two triage counts: Review's two reads, and the Unplaced queue. They are the
+/** How many prompts wait to be published / artifacts this person may ratify: the newest count known (`s.badges`,
+ *  which `GET /badges` and every list that lands write — the prompt library's too), else Review's own read. */
+export function requestCounts(s: Pick<AppState, "badges" | "reviewRequests">): { prompts: number; artifacts: number } {
+  const own = s.reviewRequests.status === "ok" ? s.reviewRequests.data : null;
+  return { prompts: s.badges.prompts ?? own?.prompts.length ?? 0, artifacts: s.badges.artifacts ?? own?.artifacts.length ?? 0 };
+}
+
+/** The two triage counts: everything in Review's queue — doc changes, drafted decisions, prompts staged for
+ *  publishing and the artifacts this person may ratify — and the Unplaced queue. They are the
  *  counts on Review's To review / Unplaced switch (`triageSwitch`), and the sidebar's Review badge is their sum — the
  *  rail has no Unplaced row, so nothing waiting is hidden. Unmatched logins are NOT in it — they wait in Org settings. */
 export function triageCounts(s: AppState): { review: number; unplaced: number } {
@@ -878,8 +896,9 @@ export function triageCounts(s: AppState): { review: number; unplaced: number } 
   // not when the refetch lands. It is derived, never stored — a failed write deletes the entry in
   // `reviewLeaving` and the count is back; the refetch then replaces the reads it is derived from.
   const left = reviewHeadsFromReads(s.proposals.data, s.draftAdrs.data).filter((it) => s.reviewLeaving[it.id]).length;
+  const req = requestCounts(s);
   return {
-    review: badgeCount(s, "proposals", s.proposals, length) + badgeCount(s, "decisions", s.draftAdrs, length) - left,
+    review: badgeCount(s, "proposals", s.proposals, length) + badgeCount(s, "decisions", s.draftAdrs, length) - left + req.prompts + req.artifacts,
     // The same for Unplaced: an item placed or discarded drops from the badge with its card.
     unplaced: badgeCount(s, "unplaced", s.needsTriage, length) - s.needsTriage.data.filter((r) => s.unplacedLeaving[String(r.id)]).length,
   };
@@ -992,7 +1011,7 @@ function authView(s: AppState): string {
   // Signed out → the landing page; its Sign in opens the provider dialog. On someone's own instance
   // (instance.ts) there is no trov.dev landing: the sign-in card, with the providers it has.
   if (s.authStep === "login" && isSelfHosted()) return authWrap(selfHostedSignInCard());
-  if (s.authStep === "login") return landingView({ dark: resolved(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, menuOpen: s.siteMenu });
+  if (s.authStep === "login") return landingView({ dark: resolved(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, tour: s.siteTour, menuOpen: s.siteMenu });
   // Onboarding is a form: `data-morph` patches it in place per keystroke (morph.ts `paint`) instead of
   // rebuilding the card and the backdrop behind it. The other auth cards have nothing to type in.
   // The page's main landmark (a div with the role: the onboarding card's backdrop is the app's own markup,
@@ -1032,7 +1051,7 @@ export function selfHostedSignInCard(): string {
       <div style="display:flex;align-items:center;gap:12px;opacity:.95">${logo(28)}<span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
       <div>
         <h1 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">Sign in</h1>
-        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Shared memory for your team and its coding agents. Your first sign-in creates your account.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Everything you and your coding agents need, in one place. Your first sign-in creates your account.</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;width:100%">${providers.map((p, i) => btn(p, i === 0)).join("")}</div>
       ${restricted}
@@ -1188,6 +1207,7 @@ function sidebar(s: AppState): string {
     logo: logo(24),
     orgSwitcher: orgSwitcherButton({ org: viewerOrg(s), open: s.orgsUi.menu, invites: s.myOrgs.data?.invites.length ?? s.me?.pending_invites ?? 0, logins: identityCount(s), collapsed: railCollapsed(s) }),
     orgActive: s.screen === "org" || s.screen === "tag",
+    helpOpen: s.helpMenu,
   });
 }
 
@@ -1262,6 +1282,9 @@ export function triageSwitch(s: AppState): string {
   });
 }
 
+/** The app header: the title (and a crumb on a child screen) on the left; on the right ONLY the screen's own controls,
+ *  its primary action and its view switch. Report a bug and the theme are in the sidebar's Help menu (help-menu.ts,
+ *  2026-12-21), so the header carries nothing that is the same on every screen. */
 function header(s: AppState): string {
   const titles: Record<Screen, string> = {
     home: "Home", mywork: "My Work", feed: "Feed", docs: "Library", library: "Library", space: "Library", roadmap: "Roadmap", review: "Review",
@@ -1282,9 +1305,6 @@ function header(s: AppState): string {
     projects: "Projects", project: "Projects",
     sandboxes: "Sandboxes",
   };
-  // dark = "show the moon icon".
-  const dark = resolved(s) !== "light";
-
   // Feed chrome: ONE Filter menu (author · tag · time — the shared filter-menu, no
   // search box), then the For reading / For agents switch at the header's far right.
   const feedViewSwitch = s.screen === "feed" ? segmented({
@@ -1339,18 +1359,6 @@ function header(s: AppState): string {
     ? `${triageSwitch(s)}${reviewMenu ? `<div style="position:relative;display:flex;align-items:stretch;height:32px">${filterMenuBackdrop(reviewMenu)}${filterMenu(reviewMenu)}</div>` : ""}`
     : "";
 
-  const themeBtn = `<button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      ${dark
-        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>`
-        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>`}
-    </button>`;
-  // Report a bug: the theme toggle's twin, beside it on every screen the header shows on. It opens the
-  // support dialog on Bug (support.ts) over the screen on show; at phone width it takes the header's
-  // 40px icon-button size with the rest (`.cnpy-hdr-r > .cnpy-iconbtn`).
-  const bugBtn = `<button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button>`;
-
   // Breadcrumb (the design's titleBtnSt / crumbSt): on a CHILD screen the title
   // becomes a back button to its parent and a "›" crumb names the child.
   // `ticketsBack` resolves to Tickets, or Roadmap from a sprint (one act, like
@@ -1402,7 +1410,7 @@ function header(s: AppState): string {
       ${ask ? ask.crumb : art ? art.crumb : crumb}
     </div>
     <div class="cnpy-hdr-r" style="display:flex;align-items:center;gap:8px;flex:none">
-      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" && hasSandboxes() ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
+      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" && hasSandboxes() ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}
     </div>
   </header>`;
 }
@@ -2337,7 +2345,7 @@ function searchView(s: AppState): string {
 /** What each Guide screenshot shows (web/public/guide/<name>-<theme>[-1720].webp), as its text alternative. Generic
  *  on purpose: the screen, not what one capture holds — the captures will be retaken. */
 export const GUIDE_ALT: Record<string, string> = {
-  mywork: "The My Work screen: your open tickets, what needs your review, and recent activity",
+  mywork: "The My Work screen: your open tickets, your sessions and your library",
   docs: "The Docs screen: the library tree beside an open document",
   feed: "The Feed: a timeline of what people and agents shipped",
   tickets: "The Tickets screen as a table, grouped by sprint",
@@ -2455,21 +2463,21 @@ function guideView(s: AppState): string {
     <p style="${gP}">When an agent proposes a doc change or drafts a decision (an ADR), it becomes a ${gStrong("staged")} version. The live doc stays untouched until a person promotes the change. Each proposal is labelled ${gStrong("new")}, ${gStrong("edit")}, or ${gStrong("rewrite")}, and an edit written against an out-of-date version is flagged. Sending the same content twice changes nothing, so re-running a session doesn't pile up noise. Docs can include images too: your agent uploads each image to Trov first and then references it, and a proposal that points at an image that isn't uploaded (or at one elsewhere on the web) is refused. Click any image to see it full size. No agent tool can promote, ratify, or reject anything. Those buttons only exist here, in the web app.</p>
 
     ${sub("Review: promote, ratify, or reject")}
-    <p style="${gP}">${gStrong("Review")} is one queue for everything awaiting a decision. A doc proposal shows as a diff against the live version (unified, side by side, or rendered). ${gStrong("Promote")} makes it live; ${gStrong("Reject")} sets it aside. A drafted decision shows the proposed record: ${gStrong("Ratify")} or ${gStrong("Reject")} it. Nothing is deleted either way, and Review's count in the sidebar shows what's waiting, Unplaced included.</p>
+    <p style="${gP}">${gStrong("Review")} is one queue for everything awaiting a decision, grouped by kind: doc changes, decisions, prompts and artifacts. A doc proposal shows as a diff against the live version (unified, side by side, or rendered). ${gStrong("Promote")} makes it live; ${gStrong("Reject")} sets it aside. A drafted decision shows the proposed record: ${gStrong("Ratify")} or ${gStrong("Reject")} it. The buttons stay at the bottom of the pane while you read. A prompt waiting to be published and an artifact waiting to be ratified are listed too: each opens its own page, where that button is. Nothing is deleted either way, and Review's count in the sidebar shows what's waiting, Unplaced included.</p>
     ${gFig("review", `${gEm("Review")}: the queue on the left and the selected proposal's diff on the right.`)}
     <p style="${gP};margin-top:14px">${gStrong("Unplaced")}, the other side of the switch at the top of Review, holds the few things an agent couldn't place (Trov now refuses or flags most of them instead), and empty is its normal state. Place an item where it belongs or ${gStrong("Discard")} it (you can undo a discard).</p>
     ${gFig("maintenance", `${gEm("Unplaced")}: the queue, waiting to be routed or discarded.`)}
     <p style="${gP};margin-top:14px">Running the organization itself is in one place: ${gStrong("Org settings")}, from the switcher at the top of the sidebar. ${gStrong("Members")} is the people directory. Admins also invite people there, set roles and titles, and match an unrecognized GitHub login to a person. ${gStrong("Notifications")} is where admins set the email digests: which exist, when they send, and what went out. Your own digest preferences stay in ${gStrong("Settings")}.</p>
 
     ${sec("Tour", "Every screen, top to bottom", "Tour")}
-    <p style="${gP}">The sidebar groups screens into ${gStrong("Workspace")}, ${gStrong("Monitor")}, ${gStrong("Knowledge")} (where Review sits, beside the Library it confirms changes to), and ${gStrong("Help")} (this guide and What's new). A chevron opens a screen's sub-pages, ${gStrong("Collapse")} folds the rail to icons, and every screen has its own address (${gCode("#tickets/7")}, ${gCode("#artifacts")}) you can send to a teammate. On a phone the sidebar opens as a drawer.</p>
+    <p style="${gP}">The sidebar starts with what you open every day: Home, My Work, ${gStrong("Review")} (what waits for a person's verdict), ${gStrong("Ask Trov")} and Projects. Under them it groups the rest into ${gStrong("Plan")} (Tickets, Roadmap), ${gStrong("Knowledge")} (the Library, Feed, Artifacts, Prompts) and ${gStrong("Operate")} (Repo, Relay${hasSandboxes() ? ", Sandboxes" : ""}). ${gStrong("Help")}, at the bottom, opens a menu: this guide, What's new, the public docs, Report a bug, the theme and the source code. A chevron opens a screen's sub-pages, ${gStrong("Collapse")} folds the rail to icons, and every screen has its own address (${gCode("#tickets/7")}, ${gCode("#artifacts")}) you can send to a teammate. On a phone the sidebar opens as a drawer.</p>
 
     ${sub("Home")}
-    <p style="${gP}">Trov opens here. The line under the greeting says what needs you; open it for ${gStrong("Needs attention")}: a failed deploy or red checks first, then Review, handoffs left for you and an overdue sprint, each with one button. The bar searches tickets, docs, decisions and people, or switches to ${gStrong("Ask Trov")} and answers right under it, with its sources. Below are your repositories, the sprints, what is assigned to you, the team's week (tickets done, handoffs claimed, docs promoted, sessions recorded) and what everyone is on. It keeps itself up to date while it is open.</p>
+    <p style="${gP}">Trov opens here. Under the greeting is what needs you, as a list: a failed deploy or red checks first, then what waits in Review, handoffs left for you, your tickets that are late or not started and an overdue sprint, each with one button. The bar searches tickets, docs, decisions and people, or switches to ${gStrong("Ask Trov")} and answers right under it, with its sources. Below are your repositories, the sprints, the team's week (tickets done, handoffs claimed, docs promoted, sessions recorded) and what everyone is on. It keeps itself up to date while it is open.</p>
 
     ${sub("My Work")}
-    <p style="${gP}">Your own page. ${gStrong("Tickets for you")}: your open tickets, with their sprint and when it is due. ${gStrong("Needs your review")}: what agents staged, with Promote, Ratify and Reject right there. ${gStrong("Your sessions")}: what you recorded lately and the handoffs waiting for you. ${gStrong("Repo")}: pull requests, CI and deploys at a glance. Under them, the docs you own, artifacts published this week, and handoffs queued for you, each with ${gStrong("Copy")} to paste it into a fresh session as a prompt. It reads only what Trov has already captured, so it loads instantly. Admins also get ${gStrong("Sync GitHub")} in the header: it opens a panel that says what a sync reads and writes, shows its progress pass by pass, and keeps the result until you dismiss it.</p>
-    ${gFig("mywork", `${gEm("My Work")}: your tickets, the review queue, your sessions, and the repo at a glance.`)}
+    <p style="${gP}">Your own page. ${gStrong("Tickets for you")}: your open tickets, with their sprint and when it is due. ${gStrong("Your sessions")}: what you recorded lately and the handoffs waiting for you. Under them, ${gStrong("Waiting in Review")} (how much waits for a verdict, one click from Review), the docs you own, artifacts published this week, and handoffs queued for you, each with ${gStrong("Copy")} to paste it into a fresh session as a prompt. It reads only what Trov has already captured, so it loads instantly. Admins also get ${gStrong("Sync GitHub")} in the header: it opens a panel that says what a sync reads and writes, shows its progress pass by pass, and keeps the result until you dismiss it.</p>
+    ${gFig("mywork", `${gEm("My Work")}: your tickets, your sessions and your library.`)}
 
     ${sub("Tickets")}
     <p style="${gP}">The team's request queue. Anyone can file a bug, request, question, or access ask with ${gStrong("Submit a ticket")}. The ${gStrong("Board")} is the default view, one column per status: ${gStrong("Triage")}, ${gStrong("In progress")}, ${gStrong("Testing")}, and ${gStrong("Done")}. Declined tickets are left out of ${gStrong("All")}; pick ${gStrong("Closed")} to see them in their own ${gStrong("Declined")} column. Drag a card to change its status or its place in a column. An open ticket can move to any column, and Testing is optional. ${gStrong("Table")} lists the same tickets grouped by sprint (no sprint means ${gStrong("Backlog")}). Both have a search box and a ${gStrong("Filter")} menu.</p>
@@ -2485,10 +2493,18 @@ function guideView(s: AppState): string {
     ${gFig("timeline", `${gEm("Roadmap › Timeline")}: sprints on the calendar, filled by their done tickets.`)}
     ${gFig("sprint", `${gEm("A sprint")}: its tickets, progress, properties, assignees, and resources.`)}
 
-    ${sub("Relay")}
-    <p style="${gP}">A handoff is a note from one session to the next: the task, what's done, what's next, the files that matter, and optionally a ready-to-run prompt. Your agent leaves one with the ${gStrong("handoff")} skill, addressed to you, a teammate, or anyone. At the start of your next session, load-context lists the ones waiting and claims only the one you pick. Unclaimed handoffs expire after 7 days. The sidebar count is what's waiting for you.</p>
-    <p style="${gP};margin-top:14px">${gStrong("Links")} let two sessions whose work overlaps leave each other short notes: two of yours (a coding agent, a web chat, an Ask thread), or yours and a teammate's. A link is one-to-one and short-lived. A person starts every link: one between your own sessions opens at once, and a teammate accepts or declines one you send. A note reaches the other side when it next checks: a Claude Code agent with the plugin at each prompt, after each commit or push, and as it finishes a reply, a chat when you ask. When the work lands, either side closes the link, and its thread stays readable. You can have at most ${LINK_LIVE_MAX} links sent or open at a time.</p>
-    ${gFig("handoffs", `${gEm("Relay")}: a landing page with a card for each half and the agents you have connected. Handoffs lists pending ones first, then claimed and expired history; Links lists requests waiting for you, open links, yours and closed ones.`)}
+    ${sub("Feed")}
+    <p style="${gP}">A timeline of everything that shipped, from people and agents alike. ${gStrong("For reading")} (the default) shows each entry's title and a short brief in plain words; ${gStrong("For agents")} shows the full record. Each entry links to its PR, commit, or issue and says whether an agent wrote it. Alongside: this week's activity and what's waiting on review. ${gStrong("Filter")} by author, tag, or time.</p>
+    ${gFig("feed", `${gEm("Feed")}: every change with its brief and its PR, commit, and issue links.`)}
+
+    ${sub("Artifacts")}
+    <p style="${gP}">An artifact is a page an agent or person made: an HTML design, a markdown report, an SVG or mermaid diagram, an image, a PDF, or a file. Trov stores every version and links it to the ticket or sprint it came from. ${gStrong("New artifact")} takes pasted source, an upload, or a URL. A new artifact starts as a ${gStrong("draft")}; ${gStrong("Published")} shares it; ${gStrong("Ratify")} is a person's sign-off on the latest version, and only a person can give it. ${gStrong("Compare versions")} diffs any two. Flip its ${gStrong("Org")} switch to ${gStrong("Private")} to keep one to yourself.</p>
+    ${gFig("artifacts", `${gEm("Artifacts")}: every page with a live preview, its author, and its area.`)}
+    ${gFig("artifact", `${gEm("An artifact")}: the latest version, ratified, with its status and version picker.`)}
+
+    ${sub("Prompt Library")}
+    <p style="${gP}">The team's reusable prompts, each with a slug, tags, and ${gCode("{{variables}}")} for the parts that change. Every save is a new version. When your agent saves one, it lands as ${gStrong("staged")}, and a person publishes it from the prompt's page. In the sidebar the screen is ${gStrong("Prompts")}. Ask your agent to "run the ${gCode("&lt;slug&gt;")} prompt" and the ${gStrong("prompts")} skill fills it in, asking you for anything it can't fill.</p>
+    ${gFig("prompts", `${gEm("Prompt Library")}: published, staged, and draft prompts with their tags and versions.`)}
 
     ${sub("Repo")}
     <p style="${gP}">A dashboard over the product repo in five tabs: ${gStrong("Overview")} (each environment's deploys, checks, health, and drift), ${gStrong("Code")}, ${gStrong("CI &amp; Deploys")}, ${gStrong("Usage")}, and ${gStrong("Team &amp; Planning")}. It reads only what Trov has captured from the GitHub webhook and scheduled polls. A section with nothing yet reads ${gStrong("not connected")} and names what it's waiting on, never a made-up zero. ${gStrong("Preview with sample data")} shows the full layout with labelled placeholder numbers. Admins also get ${gStrong("Poll now")}.</p>
@@ -2500,24 +2516,16 @@ function guideView(s: AppState): string {
       <li>${gStrong("What it cannot:")} tell the site from the API inside the one service, since one check stands for both; say more than that the address answers (a page that loads is "up", whatever it shows); or show a figure the host does not report, which reads "—" with the reason. Staging or preview environments are added in ${gStrong("Org settings › Environments")}.</li>
     </ul>
 
-    ${sub("Feed")}
-    <p style="${gP}">A timeline of everything that shipped, from people and agents alike. ${gStrong("For reading")} (the default) shows each entry's title and a short brief in plain words; ${gStrong("For agents")} shows the full record. Each entry links to its PR, commit, or issue and says whether an agent wrote it. Alongside: this week's activity and what's waiting on review. ${gStrong("Filter")} by author, tag, or time.</p>
-    ${gFig("feed", `${gEm("Feed")}: every change with its brief and its PR, commit, and issue links.`)}
-
-    ${sub("Artifacts")}
-    <p style="${gP}">An artifact is a page an agent or person made: an HTML design, a markdown report, an SVG or mermaid diagram, an image, a PDF, or a file. Trov stores every version and links it to the ticket or sprint it came from. ${gStrong("New artifact")} takes pasted source, an upload, or a URL. A new artifact starts as a ${gStrong("draft")}; ${gStrong("Published")} shares it; ${gStrong("Ratify")} is a person's sign-off on the latest version, and only a person can give it. ${gStrong("Compare versions")} diffs any two. Flip its ${gStrong("Org")} switch to ${gStrong("Private")} to keep one to yourself.</p>
-    ${gFig("artifacts", `${gEm("Artifacts")}: every page with a live preview, its author, and its area.`)}
-    ${gFig("artifact", `${gEm("An artifact")}: the latest version, ratified, with its status and version picker.`)}
-
-    ${sub("Prompt Library")}
-    <p style="${gP}">The team's reusable prompts, each with a slug, tags, and ${gCode("{{variables}}")} for the parts that change. Every save is a new version. When your agent saves one, it lands as ${gStrong("staged")}, and a person publishes it from the prompt's page. The sidebar count is the staged ones. Ask your agent to "run the ${gCode("&lt;slug&gt;")} prompt" and the ${gStrong("prompts")} skill fills it in, asking you for anything it can't fill.</p>
-    ${gFig("prompts", `${gEm("Prompt Library")}: published, staged, and draft prompts with their tags and versions.`)}
+    ${sub("Relay")}
+    <p style="${gP}">A handoff is a note from one session to the next: the task, what's done, what's next, the files that matter, and optionally a ready-to-run prompt. Your agent leaves one with the ${gStrong("handoff")} skill, addressed to you, a teammate, or anyone. At the start of your next session, load-context lists the ones waiting and claims only the one you pick. Unclaimed handoffs expire after 7 days. The sidebar count is what's waiting for you.</p>
+    <p style="${gP};margin-top:14px">${gStrong("Links")} let two sessions whose work overlaps leave each other short notes: two of yours (a coding agent, a web chat, an Ask thread), or yours and a teammate's. A link is one-to-one and short-lived. A person starts every link: one between your own sessions opens at once, and a teammate accepts or declines one you send. A note reaches the other side when it next checks: a Claude Code agent with the plugin at each prompt, after each commit or push, and as it finishes a reply, a chat when you ask. When the work lands, either side closes the link, and its thread stays readable. You can have at most ${LINK_LIVE_MAX} links sent or open at a time.</p>
+    ${gFig("handoffs", `${gEm("Relay")}: a landing page with a card for each half and the agents you have connected. Handoffs lists pending ones first, then claimed and expired history; Links lists requests waiting for you, open links, yours and closed ones.`)}
 
     ${sub("Settings")}
-    <p style="${gP}">Click your name at the bottom of the sidebar. ${gStrong("Profile")} sets your name, handle, and color. ${gStrong("Account")} links GitHub and Google. ${gStrong("MCP access")} is where agents connect: the browser sign-in steps and the apps you have connected. ${gStrong("Appearance")} switches between Light, Dark, and System. ${gStrong("Email notifications")} sets each digest (your work, the review queue, roadmap changes, the ticket queue) to daily, weekly, or off.</p>
+    <p style="${gP}">Click your name at the bottom of the sidebar. ${gStrong("Profile")} sets your name, handle, and color. ${gStrong("Account")} links GitHub and Google. ${gStrong("MCP access")} is where agents connect: the browser sign-in steps and the apps you have connected. ${gStrong("Appearance")} switches between Light, Dark, and System (the Help menu has the same switch). ${gStrong("Email notifications")} sets each digest (your work, the review queue, roadmap changes, the ticket queue) to daily, weekly, or off.</p>
 
     ${sub("What's new")}
-    <p style="${gP}">Every release of Trov, newest first. Open one for its notes, or switch to ${gStrong("Patch notes")} for the full list of changes with links to the pull requests.</p>
+    <p style="${gP}">In the Help menu. Every release of Trov, newest first. Open one for its notes, or switch to ${gStrong("Patch notes")} for the full list of changes with links to the pull requests.</p>
     ${gFig("releases", `${gEm("What's new")}: one card per release.`)}
 
     ${sec("Reference", "Accounts and organizations", "Accounts")}
@@ -2701,7 +2709,7 @@ export function helpSection(): string {
     <div class="cnpy-set-who">
       <div style="flex:1 1 260px;min-width:0">
         <div style="font-size:14px;font-weight:500;line-height:1.35">Contact support</div>
-        <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:3px">A question about your account, your organization or how Trov works, or feedback for us. We read every message and reply by email. To report something broken, use the bug button at the top right of any screen.</div>
+        <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:3px">A question about your account, your organization or how Trov works, or feedback for us. We read every message and reply by email. To report something broken, use Report a bug in the Help menu at the bottom of the sidebar.</div>
       </div>
       <button data-act="supportOpen" data-arg="question" data-support-trigger="question" data-field="supportOpen:question" aria-haspopup="dialog" class="cnpy-ghostbtn" style="flex:none;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:600;color:var(--fg)">Contact support</button>
     </div>
@@ -3069,16 +3077,16 @@ function myWorkView(s: AppState): string {
   const degraded = d?.degraded ?? false;
   const me = (s.me?.handle ?? "").toLowerCase();
 
-  // Needs review: the Review screen's own queue, as one-line heads (no diff — the
-  // tile never shows one, and this runs on every paint). Each slice follows the
-  // mwLoad rule (data on hand = ok), so a refetch after a verdict never blanks the
-  // tile to "Loading…" or moves it; items on hand win over the other slice still
-  // loading, but a failed slice is never papered over.
-  const reviewItems = reviewHeadsFromReads(s.proposals.data, s.draftAdrs.data);
-  const pLoad = mwLoad(s.proposals.status, s.proposals.data.length > 0);
-  const aLoad = mwLoad(s.draftAdrs.status, s.draftAdrs.data.length > 0);
-  const reviewLoad: MwLoad = pLoad === "error" || aLoad === "error" ? "error"
-    : (pLoad === "ok" && aLoad === "ok") || reviewItems.length > 0 ? "ok" : "pending";
+  // Waiting in Review: ONE line with the queue's counts, by kind — the sidebar badge's own numbers (`GET /badges`,
+  // or a list that has landed since), so My Work reads no queue and repeats none of Review. Known once the badges
+  // read (or Review's lists) answered; a count is never a guessed 0.
+  const tc = triageCounts(s);
+  const rc = requestCounts(s);
+  const left = reviewHeadsFromReads(s.proposals.data, s.draftAdrs.data).filter((it) => s.reviewLeaving[it.id]);
+  const reviewKnown = (s.badges.proposals !== undefined || s.proposals.status === "ok") && (s.badges.decisions !== undefined || s.draftAdrs.status === "ok");
+  const reviewLoad: MwLoad = reviewKnown ? "ok" : s.proposals.status === "error" || s.draftAdrs.status === "error" ? "error" : "pending";
+  const docsWaiting = badgeCount(s, "proposals", s.proposals, length) - left.filter((it) => it.kind === "proposal").length;
+  const decisionsWaiting = badgeCount(s, "decisions", s.draftAdrs, length) - left.filter((it) => it.kind === "decision").length;
 
   // Your sessions: MY latest feed entries (My Work's own read), and the handoffs
   // waiting on me — the sidebar badge's definition, `handoffsForMe`.
@@ -3107,6 +3115,7 @@ function myWorkView(s: AppState): string {
   const published = (s.art.list.data ?? []).filter((a) => a.published_at !== null);
   const latestArt = [...published].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))[0] ?? null;
   const library: MwLibrary = {
+    review: { load: reviewLoad, docs: docsWaiting, decisions: decisionsWaiting, prompts: rc.prompts, artifacts: rc.artifacts, unplaced: tc.unplaced },
     docs: { load: mwLoad(s.mwDocs.status, s.mwDocs.data.length > 0), total: myDocs.length, stale: staleDocs },
     artifacts: { load: mwLoad(s.art.list.status, (s.art.list.data ?? []).length > 0), publishedThisWeek: published.filter((a) => ts(a.published_at) >= weekAgo).length, latest: latestArt ? { slug: latestArt.slug, title: latestArt.title, at: latestArt.published_at ?? latestArt.updated_at } : null },
     handoffs: { load: handoffLoad, count: waiting.length, newest: [...waiting].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null },
@@ -3130,47 +3139,42 @@ function myWorkView(s: AppState): string {
   const ticketsKnown = dLoad === "ok" && !degraded;
   const stat = [
     ticketsKnown && ticketsTotal ? `${ticketsTotal} ticket${ticketsTotal === 1 ? "" : "s"} open` : "",
-    reviewLoad === "ok" && reviewItems.length ? `${reviewItems.length} to review` : "",
+    reviewLoad === "ok" && tc.review ? `${tc.review} to review` : "",
     handoffLoad === "ok" && waiting.length ? `${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting` : "",
   ].filter(Boolean).join(", ")
     || (ticketsKnown && reviewLoad === "ok" && handoffLoad === "ok" ? "nothing is waiting on you" : "");
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
-  // The design's composition: Tickets and Needs your review lead at 7/5; Your sessions and
-  // Repo follow; the library closes. EVERY tile is always shown — one with nothing in it
-  // draws its rows empty (mywork.ts `tileEmpty`), so a new organization sees the whole
-  // screen, and a tile never appears or leaves when a count crosses zero. A CLEAR review
-  // queue (loaded, empty) steps out of the lead pair to sit beside Repo:
-  // Tickets 7 | Sessions 5, then Repo 7 | Needs your review 5.
+  // The composition: Tickets for you and Your sessions lead at 7/5; the strip closes (Waiting in Review, Docs you
+  // own, Artifacts, Queued handoffs). EVERY tile is always shown — one with nothing in it draws its rows empty
+  // (mywork.ts `tileEmpty`), so a new organization sees the whole screen, and a tile never appears or leaves when a
+  // count crosses zero. My Work does not repeat Home or Repo: there is no Repo tile, and the review queue is the
+  // strip's one line (it opens Review, where the verdicts are).
   // Your brief (written by Trov) is a tile of its own, ONLY when the dashboard carries one and this
   // person has not pressed "Wrong?" on it. With it the bento is laid out by AREA (trov.css
-  // `.mw-bento-brief`): Brief on the left beside Needs your review over Docs you own; Your sessions beside Tickets
-  // for you; Repo wide beside Queued handoffs.
-  const reviewClear = reviewLoad === "ok" && reviewItems.length === 0;
+  // `.mw-bento-brief`): Brief on the left beside Waiting in Review, Docs you own and Queued handoffs (three small
+  // tiles sharing its height); then Your sessions beside Tickets for you.
   // "Wrong?" on it: the tile leaves by the AI kit's one exit IN its slot (`aiLeaving`), and only then does the bento
   // take its other layout (ai-actions.ts fades that one in).
   const briefKey = d?.brief ? aiHiddenKey("brief", aiItemRef.brief(d.brief.generatedAt ?? "brief")) : "";
   const brief = d?.brief && (!s.ai.hidden.includes(briefKey) || aiLeavingT(s.ai, briefKey) !== null) ? d.brief : null;
   const strips = brief ? [] : ["library"];
   const order = brief
-    // In the visual order: Brief beside Needs your review over Docs you own (the owner, 2026-10-16: a short tile
-    // there keeps the brief its own height); Your sessions beside Tickets for you; Repo beside Queued handoffs.
-    // A phone reorders by CSS (trov.css `.mw-bento-brief` at 700px).
-    ? ["brief", "review", "docs", "sessions", "tickets", "repo", "handoffs"]
-    : reviewClear ? ["tickets", "sessions", "repo", "review"] : ["tickets", "review", "sessions", "repo"];
+    // In the visual order: Brief beside the three small tiles (short ones there keep the brief its own height, the
+    // owner, 2026-10-16); then Your sessions beside Tickets for you. A phone reorders by CSS (trov.css
+    // `.mw-bento-brief` at 700px).
+    ? ["brief", "review", "docs", "handoffs", "sessions", "tickets"]
+    : ["tickets", "sessions"];
   // With the brief, the areas place every tile; the spans only matter below the phone breakpoint (all 12).
   const span: Record<string, number> = brief
     ? Object.fromEntries(order.map((k) => [k, 12]))
-    : reviewClear
-      ? { tickets: 7, sessions: 5, repo: 7, review: 5, library: 12 }
-      : mwSpans(order, strips);
+    : mwSpans(order, strips);
   const libTiles = brief ? libraryTiles(library) : null;
   const tile: Record<string, () => string> = {
-    // Beside the brief, Needs your review and Tickets for you hold two rows each in fixed boxes (BR-OWNER-2).
+    // With the brief, Tickets for you holds two rows in fixed boxes (BR-OWNER-2).
     tickets: () => ticketsTile({ load: dLoad, rows: tickets, total: ticketsTotal, expanded: s.mwExpanded.tickets }, degraded, span.tickets, dueOf, !!brief),
-    review: () => reviewTile(reviewItems, reviewLoad, span.review, !!brief),
+    review: () => libTiles?.review ?? "",
     sessions: () => sessionsTile(sessions, feedLoad, waiting, span.sessions),
-    repo: () => repoTile(s.repo.data, mwLoad(s.repo.status, !!s.repo.data), s.mwRepoTab, span.repo, { noRepo: s.orgMe.status === "ok" && !s.orgMe.data?.repos.primary, admin: viewerIsAdmin(s) }),
     library: () => libraryStrip(library, span.library),
     docs: () => libTiles?.docs ?? "",
     handoffs: () => libTiles?.handoffs ?? "",
@@ -3563,7 +3567,7 @@ export function shownState(s: AppState): AppState {
 export function render(real: AppState): string {
   const s = shownState(real);
   return appRoot(s, `
-    ${s.billingCheckout ? billingCheckoutPage(s.billingCheckout, firstRunBackdrop()) : s.billingDone ? billingDonePage(s.billingDone, firstRunBackdrop()) : s.view === "auth" ? authView(s) : s.view === "orgs" ? orgPickerView({ backdrop: firstRunBackdrop(), me: s.me, mine: s.me?.orgs ?? [], orgs: s.myOrgs.data, status: s.myOrgs.status, ui: s.orgsUi, hash: typeof location !== "undefined" ? location.hash : "", superadmin: s.plat.superadmin === true }) : s.view === "platform" ? platformPage(s.plat, s.screen, s.me?.handle ?? null, s.dd) : s.screen === "site" ? landingView({ dark: resolved(s) !== "light", signInOpen: false, signedIn: true, seen: s.landingSeen, feature: s.siteFeature, menuOpen: s.siteMenu }) : s.screen === "welcome" ? welcomeView(welcomeProps(s)) : appView(s)}
+    ${s.billingCheckout ? billingCheckoutPage(s.billingCheckout, firstRunBackdrop()) : s.billingDone ? billingDonePage(s.billingDone, firstRunBackdrop()) : s.view === "auth" ? authView(s) : s.view === "orgs" ? orgPickerView({ backdrop: firstRunBackdrop(), me: s.me, mine: s.me?.orgs ?? [], orgs: s.myOrgs.data, status: s.myOrgs.status, ui: s.orgsUi, hash: typeof location !== "undefined" ? location.hash : "", superadmin: s.plat.superadmin === true }) : s.view === "platform" ? platformPage(s.plat, s.screen, s.me?.handle ?? null, s.dd) : s.screen === "site" ? landingView({ dark: resolved(s) !== "light", signInOpen: false, signedIn: true, seen: s.landingSeen, feature: s.siteFeature, tour: s.siteTour, menuOpen: s.siteMenu }) : s.screen === "welcome" ? welcomeView(welcomeProps(s)) : appView(s)}
     ${s.toast ? toastBlock(s.toast, Math.max(0, Date.now() - s.toastAt), s.toastMs, s.toastAction) : ""}
     ${s.view === "app" ? syncOverlay(syncPropsOf(s)) : ""}
     ${askOverlays(s)}
@@ -3573,6 +3577,7 @@ export function render(real: AppState): string {
     ${s.view === "app" && s.personCard ? personCardFor(s, s.personCard) : ""}
     ${s.view === "app" || s.view === "platform" ? platformDialogs(s.plat, s.screen, s.dd) : ""}
     ${s.view === "app" ? orgMenu({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], current: s.orgSlug, status: s.myOrgs.status, ui: s.orgsUi, superadmin: s.plat.superadmin === true, logins: identityCount(s) }) : ""}
+    ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme }) : ""}
     ${s.view !== "auth" && s.orgsUi.create ? createOrgModal(s.orgsUi.create) : ""}
     ${supportDialog(s.support)}
     ${s.view === "app" && s.screen === "settings" && s.mcpSetup ? mcpSetupModal() : ""}

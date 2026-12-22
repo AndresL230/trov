@@ -32,6 +32,7 @@ import { PERSON_COLORS, type PersonColor } from "@shared/rows";
 import { esc, attr, relTime } from "./ui";
 import { personChip } from "./people";
 import { rectOf, viewportOf } from "./zoom";
+import { hasSandboxes } from "./instance";
 
 // ── what a pick does ─────────────────────────────────────────────────────────
 
@@ -41,34 +42,43 @@ export type QuickPick = { kind: "go"; steps: [string, string | null][] } | { kin
 
 // ── the static Screens list (client-side; never fetched) ─────────────────────
 
-export interface QuickScreen { label: string; hint: string; keys: string; steps: [string, string | null][] }
+/** `when`: the entry is offered only where it leads somewhere (Sandboxes, only where the runner exists). */
+export interface QuickScreen { label: string; hint: string; keys: string; steps: [string, string | null][]; when?: () => boolean }
+
+/** The entries on offer on this instance. */
+const offered = (): QuickScreen[] => QUICK_SCREENS.filter((s) => !s.when || s.when());
 
 export const QUICK_SCREENS: readonly QuickScreen[] = [
   { label: "Home", hint: "What needs you, and how the team is doing", keys: "overview front start dashboard attention", steps: [["goHome", null]] },
   { label: "My Work", hint: "Your PRs, issues and tickets", keys: "dashboard mine todo", steps: [["goMyWork", null]] },
+  { label: "Review", hint: "Proposals and decisions to confirm", keys: "proposals decisions promote ratify approve verdict queue", steps: [["goReview", null]] },
+  { label: "Review › Unplaced", hint: "Items the gate could not place", keys: "triage maintenance file place discard", steps: [["goUnplaced", null]] },
+  { label: "Ask Trov", hint: "Ask about your organization, with sources", keys: "chat question answer threads assistant ai", steps: [["goAsk", null]] },
+  { label: "Projects", hint: "Pinned context, instructions and threads for Ask Trov", keys: "project pins instructions threads", steps: [["goProjects", null]] },
   { label: "Tickets › Board", hint: "The ticket board", keys: "queue kanban columns", steps: [["goTickets", null], ["queueBoard", null]] },
   { label: "Tickets › Table", hint: "The ticket queue as a table", keys: "queue list", steps: [["goTickets", null], ["queueTable", null]] },
   { label: "New ticket", hint: "File a ticket", keys: "create bug report request file", steps: [["newTicket", null]] },
   { label: "Roadmap", hint: "The plan narrative and sprints", keys: "plan narrative sprints", steps: [["goRoadmap", null]] },
   { label: "Roadmap › Timeline", hint: "Sprints on a timeline", keys: "plan sprints gantt schedule", steps: [["goRoadmap", null], ["roadmapTimeline", null]] },
-  { label: "Relay › Handoffs", hint: "Work left for the next session", keys: "handoffs inbox claim", steps: [["goHandoffs", null]] },
-  { label: "Relay › Links", hint: "Lines between agent sessions whose work overlaps", keys: "agent links notes overlap", steps: [["goLinks", null]] },
-  { label: "New handoff", hint: "Leave work for someone", keys: "send create", steps: [["newHandoff", null]] },
+  { label: "Library", hint: "The team's spaces and pages", keys: "docs documentation knowledge wiki spaces", steps: [["goLibrary", null]] },
+  { label: "New page", hint: "Propose a new page", keys: "doc write propose create", steps: [["newDoc", null]] },
+  { label: "Feed", hint: "What shipped, session by session", keys: "activity sessions log", steps: [["goFeed", null]] },
   { label: "Repo › Overview", hint: "Environments, drift and health", keys: "dashboard github environments health deploys", steps: [["goRepo", "overview"]] },
   { label: "Repo › Summary", hint: "Where the repo stands, written by Trov", keys: "ai state shipped in flight attention written", steps: [["goRepo", "summary"]] },
   { label: "Repo › Code", hint: "Pull requests, commits and branches", keys: "prs pull requests branches commits", steps: [["goRepo", "code"]] },
   { label: "Repo › CI", hint: "Deploys, failures, coverage and bundle", keys: "builds checks runs coverage failures deploys", steps: [["goRepo", "ci"]] },
   { label: "Repo › Usage", hint: "Requests, users and product metrics", keys: "cloudflare railway metrics active users", steps: [["goRepo", "usage"]] },
   { label: "Repo › Planning", hint: "Sprint, labels and contributors", keys: "contributors labels todos", steps: [["goRepo", "planning"]] },
-  { label: "Feed", hint: "What shipped, session by session", keys: "activity sessions log", steps: [["goFeed", null]] },
-  { label: "Library", hint: "The team's spaces and pages", keys: "docs documentation knowledge wiki spaces", steps: [["goLibrary", null]] },
-  { label: "New page", hint: "Propose a new page", keys: "doc write propose create", steps: [["newDoc", null]] },
+  { label: "Relay", hint: "Handoffs, links and holds between agent sessions", keys: "sessions agents connections", steps: [["goRelay", null]] },
+  { label: "Relay › Handoffs", hint: "Work left for the next session", keys: "handoffs inbox claim", steps: [["goHandoffs", null]] },
+  { label: "Relay › Links", hint: "Lines between agent sessions whose work overlaps", keys: "agent links notes overlap", steps: [["goLinks", null]] },
+  { label: "Relay › Holds", hint: "Which session holds a shared resource", keys: "holds locks leases resources staging build", steps: [["goHolds", null]] },
+  { label: "New handoff", hint: "Leave work for someone", keys: "send create", steps: [["newHandoff", null]] },
+  { label: "Sandboxes", hint: "The cloud machines agents work in", keys: "sandbox machines daytona preview operate", steps: [["goSandboxes", null]], when: hasSandboxes },
   { label: "Artifacts", hint: "Designs, specs, reports and files", keys: "designs pages files pdf", steps: [["goArtifacts", null]] },
   { label: "New artifact", hint: "Upload or paste a page", keys: "upload publish create", steps: [["artNew", null]] },
-  { label: "Prompt Library", hint: "Reusable team prompts", keys: "prompts templates", steps: [["goPrompts", null]] },
+  { label: "Prompts", hint: "Reusable team prompts", keys: "prompt library templates", steps: [["goPrompts", null]] },
   { label: "New prompt", hint: "Save a reusable prompt", keys: "create template", steps: [["newPrompt", null]] },
-  { label: "Review", hint: "Proposals and decisions to confirm", keys: "proposals decisions promote ratify approve", steps: [["goReview", null]] },
-  { label: "Review › Unplaced", hint: "Items the gate could not place", keys: "triage maintenance file place discard", steps: [["goUnplaced", null]] },
   { label: "Org settings › Hosting", hint: "Which host runs each part, and its connection", keys: "hosting provider vercel render netlify fly cloudflare railway deploys connect environment parts admin", steps: [["orgGo", "hosting"]] },
   { label: "Org settings › Members", hint: "People, roles, invites and unmatched logins", keys: "invite members people directory identity github logins map admin", steps: [["orgGo", "members"]] },
   { label: "Org settings › Notifications", hint: "Email digests: policy, schedule and outbox", keys: "email digest notifications policy schedule outbox sender admin", steps: [["orgGo", "notifications"]] },
@@ -79,11 +89,15 @@ export const QUICK_SCREENS: readonly QuickScreen[] = [
   { label: "Guide", hint: "How Trov works", keys: "guide help get started onboarding tour reference", steps: [["goGuide", null]] },
   { label: "Guided setup", hint: "Repository, coding agent and team, one step at a time", keys: "welcome wizard onboarding setup first run connect agent invite", steps: [["welcomeOpen", null]] },
   { label: "Release notes", hint: "What's new in Trov", keys: "whats new changelog releases updates patches", steps: [["goReleases", null]] },
+  { label: "Report a bug", hint: "Tell us what broke", keys: "support problem broken issue feedback contact", steps: [["supportOpen", "bug"]] },
+  { label: "Theme › Light", hint: "Use the light theme", keys: "appearance mode day", steps: [["setTheme", "light"]] },
+  { label: "Theme › Dark", hint: "Use the dark theme", keys: "appearance mode night", steps: [["setTheme", "dark"]] },
+  { label: "Theme › System", hint: "Follow your operating system's appearance", keys: "appearance mode auto os", steps: [["setTheme", "system"]] },
   { label: "Search", hint: "Full results across the store", keys: "find all results", steps: [["goSearch", null]] },
 ];
 
 /** What the palette offers before anything is typed. */
-const JUMP_DEFAULTS = ["Home", "My Work", "Tickets › Board", "New ticket", "Roadmap", "Relay › Handoffs", "Docs", "Settings › MCP access", "Release notes"];
+const JUMP_DEFAULTS = ["Home", "My Work", "Review", "Ask Trov", "Tickets › Board", "New ticket", "Roadmap", "Library", "Relay › Handoffs", "Settings › MCP access", "Release notes"];
 
 /** Word tokens of a query, lowercased (the server's own tokenizer rule). */
 export const tokensOf = (q: string): string[] =>
@@ -107,7 +121,7 @@ export function matchScreens(q: string, max = 4): { screen: QuickScreen; score: 
   const words = (s: string) => tokensOf(s);
   const lead = q.trim().toLowerCase();
   const out: { screen: QuickScreen; score: number; i: number }[] = [];
-  QUICK_SCREENS.forEach((screen, i) => {
+  offered().forEach((screen, i) => {
     const label = words(screen.label);
     const all = [...label, ...words(screen.keys)];
     if (!toks.every((t) => all.some((w) => w.startsWith(t)))) return;
@@ -218,7 +232,7 @@ export function quickGroups(q: string, result: QuickSearchResult | null, opts: {
   const screenRow = (s: QuickScreen): QuickRow => ({ group: "screen", title: s.label, context: s.hint, meta: "", pick: { kind: "go", steps: s.steps } });
   if (!trimmed) {
     if (!opts.palette) return [];
-    const rows = JUMP_DEFAULTS.map((l) => QUICK_SCREENS.find((s) => s.label === l)).filter((s): s is QuickScreen => !!s).map(screenRow);
+    const rows = JUMP_DEFAULTS.map((l) => offered().find((s) => s.label === l)).filter((s): s is QuickScreen => !!s).map(screenRow);
     return [{ id: "screen", rows }];
   }
   const screens = matchScreens(trimmed);

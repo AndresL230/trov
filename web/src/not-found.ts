@@ -15,16 +15,16 @@ const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(
 export function notFoundView(): string {
   return `<div class="cnpy-site">
     ${skipLink()}
-    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
-      <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
-        <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:8px;color:var(--fg);text-decoration:none">
+    <nav class="site-nav" aria-label="Site">
+      <div class="site-navin">
+        <a href="/" aria-label="Trov home" class="site-nav-home">
           ${siteMark(20)}
-          <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
+          <span>Trov</span>
         </a>
-        <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+        <div class="site-nav-r">
           ${pricingNavLink()}
           ${selfHostNavLink()}
-          <a href="/" class="cnpy-accentbtn" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
+          <a href="/" class="cnpy-accentbtn site-nav-cta">Open Trov</a>
         </div>
       </div>
     </nav>

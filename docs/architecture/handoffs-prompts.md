@@ -61,7 +61,10 @@ kept at the LATEST version by triggers on BOTH tables). DTOs + helpers: `shared/
   `staged` and may not rename. The batch is guarded: the prompt's row is written only while it is live and still at
   the version read (a deleted prompt or a racing save is a 409, nothing written), and the version row only with it.
   Publishing a staged version and retagging are session-cookie only; publish takes only the NEWEST version that is not
-  a draft (an older staged version is a 409 naming the newer one; the page's Publish button offers that one). **Usage**
+  a draft (an older staged version is a 409 naming the newer one; the page's Publish button offers that one). A
+  prompt whose newest version is staged is a row of **Review** (`GET /proposals/requests`, `src/tools/review-requests.ts`)
+  and part of its count; the row opens this page, where Publish is (`web-ui.md` › Review, the one place for every
+  verdict). **Usage**
   (0035): `use_count` / `last_used_at` (on `PromptSummary` / `PromptDetail`) are bumped by ONE conditional UPDATE
   in `recordPromptUse` — from MCP `get_prompt` (every principal) and `POST /api/prompts/:slug/used` (the web Copy
   button; 404 unknown slug, 503 on a D1 failure, never a 500); a use is not an edit, so `updated_at` stays, and

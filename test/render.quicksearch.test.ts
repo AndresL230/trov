@@ -10,6 +10,7 @@ import {
   QUICK_SCREENS, type QuickBodyProps,
 } from "../web/src/quicksearch";
 import type { QuickHit, QuickSearchResult } from "@shared/quick-search";
+import { getInstanceConfig, setInstanceConfig } from "../web/src/instance";
 
 const hit = (o: Partial<QuickHit> & Pick<QuickHit, "type" | "id" | "title">): QuickHit =>
   ({ snippet: null, status: null, by: null, at: null, ...o });
@@ -48,6 +49,43 @@ describe("quick search — grouping", () => {
     const jump = quickGroups("", null, { palette: true });
     expect(jump[0].rows.map((r) => r.title)).toContain("Release notes");
     expect(flatRows(jump, "").some((r) => r.group === "all")).toBe(false);
+  });
+
+  it("names every screen by its sidebar label, and has the entries the rail and the Help menu lead to", () => {
+    const labels = QUICK_SCREENS.map((s) => s.label);
+    for (const l of ["Home", "My Work", "Review", "Ask Trov", "Projects", "Library", "Feed", "Artifacts", "Prompts", "Relay", "Relay › Holds", "Sandboxes", "Guide", "Release notes", "Report a bug", "Theme › Light", "Theme › Dark", "Theme › System"]) expect(labels, l).toContain(l);
+    for (const gone of ["Prompt Library", "Trov", "Monitor", "Docs"]) expect(labels, gone).not.toContain(gone);
+    expect(new Set(labels).size).toBe(labels.length);
+    const steps = (l: string) => QUICK_SCREENS.find((s) => s.label === l)!.steps;
+    expect(steps("Ask Trov")).toEqual([["goAsk", null]]);
+    expect(steps("Projects")).toEqual([["goProjects", null]]);
+    expect(steps("Sandboxes")).toEqual([["goSandboxes", null]]);
+    expect(steps("Relay › Holds")).toEqual([["goHolds", null]]);
+    expect(steps("Prompts")).toEqual([["goPrompts", null]]);
+    expect(steps("Report a bug")).toEqual([["supportOpen", "bug"]]);
+    for (const t of ["light", "dark", "system"]) expect(steps(`Theme › ${t[0].toUpperCase()}${t.slice(1)}`)).toEqual([["setTheme", t]]);
+    // The old names still find their screens.
+    expect(matchScreens("prompt library")[0].screen.label).toBe("Prompts");
+    expect(matchScreens("ask")[0].screen.label).toBe("Ask Trov");
+    expect(matchScreens("dark")[0].screen.label).toBe("Theme › Dark");
+    expect(matchScreens("theme").map((m) => m.screen.label)).toEqual(expect.arrayContaining(["Theme › Light", "Theme › Dark", "Theme › System"]));
+    expect(matchScreens("holds")[0].screen.label).toBe("Relay › Holds");
+  });
+
+  it("Sandboxes is offered only where the runner exists", () => {
+    const hosted = getInstanceConfig();
+    expect(matchScreens("sandboxes").map((m) => m.screen.label)).toContain("Sandboxes");
+    setInstanceConfig({ ...hosted, sandboxes: false });
+    try {
+      expect(matchScreens("sandboxes").map((m) => m.screen.label)).not.toContain("Sandboxes");
+    } finally { setInstanceConfig(hosted); }
+  });
+
+  it("the palette's jump-to list follows the rail: Review and Ask Trov near the top, every entry a real screen", () => {
+    const jump = quickGroups("", null, { palette: true })[0].rows.map((r) => r.title);
+    expect(jump.slice(0, 4)).toEqual(["Home", "My Work", "Review", "Ask Trov"]);
+    expect(jump).toContain("Library");
+    expect(jump).toHaveLength(11);
   });
 
   it("matches screens by label and keyword word-prefixes — MCP access, Release notes, New ticket", () => {

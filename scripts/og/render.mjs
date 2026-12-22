@@ -35,8 +35,8 @@ const LEGAL_TABS = ["Terms", "Privacy", "Refunds"];
 //   eyebrow: a small label over the title · tabs: a tab row over it (the current one = `tab`, else `title`)
 //   lede: one line under it · plans: true lists the offered plans and their prices (shared/)
 const PAGES = [
-  { name: "home", path: "", title: "Shared memory for your team and its coding agents.", lede: "Agents load what your team already decided, record what actually shipped, and wait for a person to approve anything that becomes official." },
-  { name: "pricing", path: "/pricing", eyebrow: "Pricing", title: "One product, three sizes.", lede: "Every plan is all of Trov.", plans: true },
+  { name: "home", path: "", title: "Everything you and your coding agents need, in one place.", lede: "Docs, tickets, roadmap, reviews, handoffs and deploys, for solo developers and small teams who don't want to commit to a big org tool." },
+  { name: "pricing", path: "/pricing", eyebrow: "Pricing", title: "Free to start. Pay per seat when you outgrow it.", lede: "Every plan is all of Trov.", plans: true },
   { name: "terms", path: "/terms", tabs: LEGAL_TABS, tab: "Terms", title: "Terms of Service", lede: "These terms cover your use of Trov, the shared context store for teams and their coding agents." },
   { name: "privacy", path: "/privacy", tabs: LEGAL_TABS, tab: "Privacy", title: "Privacy Policy", lede: "This policy explains what Trov collects, why, who processes it, how long it is kept and what you can ask for." },
   { name: "refunds", path: "/refunds", tabs: LEGAL_TABS, tab: "Refunds", title: "Refund and Cancellation Policy", lede: "This policy explains how to cancel a paid Trov plan, what happens when you do, and when a payment is refunded." },

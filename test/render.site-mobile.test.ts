@@ -71,7 +71,7 @@ describe("the site's menu — what the bar drops under 900px", () => {
     expect(menu).toContain('<div data-act="closeSiteMenu" class="site-menu-back"></div>');
     expect(menu).toMatch(/<button type="button" data-act="closeSiteMenu" aria-label="Close menu" class="site-menu-x"/);
     expect([...menu.matchAll(/<button type="button" data-act="siteJump" data-arg="(\w+)" class="site-menu-link"[^>]*><span>([^<]+)<\/span>/g)].map((m) => `${m[1]}:${m[2]}`))
-      .toEqual(["how:How it works", "tour:Tour", "agents:For agents", "security:Security", "pricing:Pricing"]);
+      .toEqual(["tour:Modules", "how:How it works", "agents:For agents", "pricing:Pricing"]);
     // Self-host follows them, as in the bar: a link to its docs page, in the sections' own row.
     expect(menu).toMatch(/Pricing<\/span><svg[^>]*>.*?<\/svg><\/button><a href="\/docs\/self-hosting" class="site-menu-link" style="border-radius:10px;text-decoration:none"><span>Self-host<\/span>/);
     expect(menu).toMatch(/data-act="cycleTheme" data-field="menuTheme" class="site-menu-tool"[^>]*><span>Theme<\/span><span class="site-menu-val">Light</);
@@ -165,27 +165,17 @@ describe("the hero on a phone", () => {
   const html = page();
   const phone = media("(max-width:640px)");
 
-  it("the Home mockup keeps its wide window and carries the hooks a phone re-lays it by", () => {
-    expect(html).toContain('class="site-hero-win" style="display:flex;height:680px;overflow:hidden"'); // the wide screen's fixed window is untouched
-    expect(html).toContain('<div class="hm-page site-hm hl-page">');
-    // the three lists (For you is the last), Activity's four cards, and Latest beside Team
-    expect(html.match(/<div class="hm-col">/g)).toHaveLength(3);
-    expect(html.match(/<div class="hm-card">/g)).toHaveLength(4);
-    expect(html).toContain('<div class="hm-lower hl-rise"');
+  it("the app is the phone's own Home, not a shrunken window, and the lines stand in the strip under it", () => {
+    const hero = html.slice(html.indexOf('id="site-top"'), html.indexOf("</header>"));
+    expect(hero.match(/<source media="\(max-width:640px\)" srcset="\/site\/win-344x600-(?:light|dark)\.webp"/g)).toHaveLength(2);
+    expect(phone).toContain(".site-hero-app .site-shot img { max-width:min(100%, 420px); }");
+    expect(phone).toContain(".site-hero-app { padding-bottom:170px; }");
   });
 
-  it("the rules: a stacked headline block with 50px buttons; the window as tall as its content, For you and Activity two by two", () => {
+  it("the rules: a stacked headline block with 50px buttons", () => {
     expect(phone).toContain(".site-hero-h { font-size:clamp(32px, 9.4 * var(--vw), 40px); line-height:1.07; }");
     expect(phone).toMatch(/\.site-hero-cta > \.site-btn \{[^}]*min-height:50px;/);
     expect(media("(max-width:480px)")).toContain(".site-hero-cta { grid-template-columns:minmax(0, 1fr); }");
-    expect(phone).toContain(".site-hero-win { height:auto !important; }");
-    expect(phone).toContain(".site-hm .hm-col:not(:last-child), .site-hm .hm-lower, .site-hm .hm-kbd, .site-hm .hl-ask-x { display:none; }");
-    expect(phone).toContain(".site-hm .hm-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); }");
-    // nothing Home says on a phone renders under 11px: its 10.5px parts are raised
-    expect(phone).toContain(".site-hm :is(.hm-card-x, .hm-count, .hm-kbd kbd) { font-size:11px; }");
-    // The banner's art is placed for the narrow canvas, not left where the wide one put it.
-    expect(phone).toMatch(/\.site-hero-band > \.site-banner-art \{ width:330px; right:-118px; top:auto; bottom:-64px;/);
-    expect(phone).toMatch(/\.site-hero-band::after \{[^}]*mask-image:linear-gradient\(180deg, transparent 42%, #000 100%\); \}/);
   });
 });
 
@@ -195,21 +185,17 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
   it("no type a mockup shows renders under 11px: every smaller inline size in use has a key in the floor rule", () => {
     const floor = phone.match(/:is\(([^)]*)\) :is\(([^{]*)\) \{ font-size:11px !important; \}/);
     expect(floor).not.toBeNull();
-    for (const scope of [".site-hero-mock", ".site-stage", ".site-how-grid", ".site-fx-mock"]) expect(floor![1]).toContain(scope);
+    expect(floor![1]).toContain(".site-fx-mock");
     const used = new Set<string>();
-    const sources = [page(), ...(["docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "artifacts"] as const).map(featureMock)];
+    const sources = [page(), ...(["review", "docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "artifacts"] as const).map(featureMock)];
     for (const src of sources) for (const m of src.matchAll(/font-size:([\d.]+)px/g)) if (Number(m[1]) < 11) used.add(m[1]);
     // Since the type scale the only inline sizes under 11px are the mocks' avatar initials (7.5px, 8px, 10px).
     expect(used.size).toBeGreaterThan(2);
     for (const size of used) expect(floor![2], `a mockup uses ${size}px and the floor has no key for it`).toContain(`[style*="font-size:${size}px"]`);
   });
 
-  it("the tour's teasers and the dialog's screens drop a pane instead of shrinking it", () => {
-    const html = page();
-    expect(html).toContain('class="site-hide-ph"'); // the board's Testing column
-    expect(phone).toContain(".site-hide-ph { display:none !important; }");
-    expect(phone).toContain(".site-tk-board { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) !important; }");
-    expect(phone).toContain(".site-art-grid { grid-template-columns:minmax(0, 1fr) !important; }");
+  it("the modules show a picture laid out for a phone, and the dialog's screens drop a pane instead of shrinking it", () => {
+    expect(page().match(/<source media="\(max-width:719px\)" srcset="\/site\/tickets-p-(?:light|dark)\.webp"/g)).toHaveLength(2);
     expect(rules).toContain(".fxm-wide { display:none !important; }");
     expect(featureMock("handoffs")).toContain('class="fxm-hrow"');
     expect(featureMock("docs")).toContain('class="fxm-staged"');
@@ -217,9 +203,11 @@ describe("mockups on a phone — the most telling pane, at a readable size", () 
     expect(phone).toContain(".fxm-hrow > :first-child { grid-column:1 / -1; }");
   });
 
-  it("a tour row is copy then mockup, and Explore is a 44px bordered button", () => {
-    expect(page().match(/class="site-tour-row"/g)).toHaveLength(8);
-    expect(phone).toContain(".site-tour-row > * { flex-basis:100% !important; }");
+  it("the picker is one frame of twelve modules; under 900px its column is a row that scrolls, a panel is copy then picture, and Explore is a 44px bordered button", () => {
+    expect(page().match(/class="site-tour-panel/g)).toHaveLength(12);
+    expect(rules).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-tour-bar \.cnpy-tabs \{ flex-direction:row;[^}]*overflow-x:auto;/);
+    expect(rules).toMatch(/@media \(max-width:900px\) \{[^@]*\.site-tour-panel \{ grid-template-columns:minmax\(0, 1fr\);/);
+    expect(phone).toContain(".site-tour-bar .cnpy-tabs { gap:20px; padding:0 20px; }");
     expect(phone).toMatch(/\.site-explore \{[^}]*min-height:44px;[^}]*border:1px solid/);
   });
 });
@@ -276,9 +264,10 @@ describe("pricing, the plugin card and the footer on a phone", () => {
   it("pricing: finger-sized interval switch and plan buttons, roomier limits, questions in one column", () => {
     expect(phone).toMatch(/\.site-interval label \{ flex:1 1 0; padding:12px 14px;/);
     expect(phone).toMatch(/\.site-plan-cta \{[^}]*min-height:48px;/);
-    expect(phone).toMatch(/\.site-plan-limits \{[^}]*font-size:14px; \}/);
+    expect(rules).toMatch(/\.site-plan-limits \{[^}]*font-size:14px;/);
+    expect(rules).toMatch(/@media \(max-width:900px\) \{ \.site-pricing \{ [^}]*--row:34px;/);
     expect(phone).toMatch(/\.site-faq summary \{ min-height:56px;/);
-    expect(rules).toContain("@media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } }");
+    expect(rules).toContain("@media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } .site-plan + .site-plan { border-left:0; border-top:1px solid var(--border); } }");
     expect(rules).toContain("@media (max-width:860px) { .site-faq-wrap { grid-template-columns:minmax(0, 1fr); } .site-faq-side { position:static; } }");
     expect(pricingView(false)).toContain('class="site-faq" data-keep'); // the same accordion (site-faq.ts)
   });
@@ -292,8 +281,6 @@ describe("pricing, the plugin card and the footer on a phone", () => {
 
   it("a finger has no hover: nothing stays lifted after a tap, and a press answers", () => {
     const touch = media("(hover:none)");
-    expect(touch).toContain(".site-card:hover { transform:none; box-shadow:none; }");
-    expect(touch).toContain(".site-plan:hover { translate:none; }");
     expect(touch).toContain(".site-fxcard:active::after { opacity:1; }");
   });
 

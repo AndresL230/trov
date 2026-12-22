@@ -108,5 +108,6 @@ function demoPeopleStatements() {
 export function guideDemoStatements(fx) {
   const built = buildSeedStatements(demoFixture(fx));
   const n = RESET_STATEMENTS.length;
-  return [...built.slice(0, n), ...demoPeopleStatements(), ...built.slice(n)];
+  // The fixtures' docs still say `technical`, which migration 0076 moved to the Engineering space.
+  return [...built.slice(0, n), ...demoPeopleStatements(), ...built.slice(n), "UPDATE docs SET space = 'engineering' WHERE space <> 'product'"];
 }

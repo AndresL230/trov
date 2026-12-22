@@ -1,7 +1,7 @@
 // The landing's Questions: what people ask about the product, before the pricing questions (pricing.ts
-// `pricingQuestions`, which /pricing shows on its own). The landing shows the whole list in one accordion
-// (`pricingSection`'s `lead`), and the SAME list is its FAQPage structured data (site-prerender.ts →
-// shared/site-pages.ts `faqPageLd`) — the one page that shows every question, so the one that marks
+// `pricingQuestions`, which /pricing shows on its own). The landing shows `landingQuestions` in one accordion
+// (`questionsSection`), and the SAME list is its FAQPage structured data (site-prerender.ts →
+// shared/site-pages.ts `faqPageLd`) — the one page that marks
 // them up (test/site-pages.test.ts holds the two together).
 //
 // Each answer is TRUE to the code: the MCP endpoint is SITE_ORIGIN's, the sign-in is the OAuth server
@@ -31,7 +31,7 @@ export function productQuestions(): PricingQuestion[] {
   ];
 }
 
-/** Every question the landing shows, in its order: the product's, then the pricing ones. */
+/** Every question the landing shows, in its order: the product's, then the pricing ones marked for it. */
 export function landingQuestions(): PricingQuestion[] {
-  return [...productQuestions(), ...pricingQuestions(OFFERED_PLAN_IDS.map((id) => PLANS[id]), PRICING)];
+  return [...productQuestions(), ...pricingQuestions(OFFERED_PLAN_IDS.map((id) => PLANS[id]), PRICING).filter((x) => x.landing)];
 }

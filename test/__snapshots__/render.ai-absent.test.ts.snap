@@ -21,63 +21,61 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       <div class="cnpy-searchwrap" data-tip="Search">
         <div data-act="sideSearchFocus" class="cnpy-search">
           <svg class="cnpy-nav-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
-          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search Trov" aria-label="Search Trov" autocomplete="off" spellcheck="false" tabindex="0" />
+          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search or jump" aria-label="Search or jump" autocomplete="off" spellcheck="false" tabindex="0" />
           <kbd class="cnpy-lbl cnpy-kbd">Ctrl K</kbd>
         </div>
       </div>
-      <div class="cnpy-sec is-first"><span class="cnpy-lbl">Workspace</span></div>
       <div class="cnpy-navrow n-home" data-tip="Home">
       <button data-act="goHome" class="cnpy-nav-i" aria-label="Home"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Home</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-mywork" data-tip="My Work">
       <button data-act="goMyWork" class="cnpy-nav-i" aria-label="My Work"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path><path d="M3 12.5h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">My Work</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-ask" data-tip="Trov">
-      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-review" data-tip="Review">
+      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
+      <div class="cnpy-navrow n-ask" data-tip="Ask Trov">
+      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Ask Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-projects" data-tip="Projects">
       <button data-act="goProjects" class="cnpy-nav-i" aria-label="Projects"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">Projects</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Plan</span></div>
       <div class="cnpy-navrow n-tickets" data-tip="Tickets">
       <button data-act="goTickets" class="cnpy-nav-i" aria-label="Tickets"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path></svg><span class="cnpy-lbl cnpy-nav-t">Tickets</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-roadmap" data-tip="Roadmap">
       <button data-act="goRoadmap" class="cnpy-nav-i" aria-label="Roadmap"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4.5C7 3 9 3 12 4.5s5 1.5 7 0V13c-2 1.5-4 1.5-7 0s-5-1.5-7 0"></path></svg><span class="cnpy-lbl cnpy-nav-t">Roadmap</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
-      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Monitor</span></div>
-      <div class="cnpy-navrow n-repo" data-tip="Repo">
-      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-feed is-active" data-tip="Feed">
-      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
-      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
       <div class="cnpy-sec"><span class="cnpy-lbl">Knowledge</span></div>
       <div class="cnpy-navrow n-library" data-tip="Library">
       <button data-act="goLibrary" class="cnpy-nav-i" aria-label="Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg><span class="cnpy-lbl cnpy-nav-t">Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button><button data-act="navToggle" data-arg="library" class="cnpy-chev" aria-label="Show or hide spaces" aria-expanded="false" tabindex="0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
     </div><div class="cnpy-sub" data-open="0"><div class="cnpy-sub-clip"><div class="cnpy-sub-list"><div class="cnpy-sub-none" hidden>No spaces yet<div class="cnpy-sub-ghost" aria-hidden="true"><span></span><span></span></div></div></div></div></div>
+      <div class="cnpy-navrow n-feed is-active" data-tip="Feed">
+      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
       <div class="cnpy-navrow n-artifacts" data-tip="Artifacts">
       <button data-act="goArtifacts" class="cnpy-nav-i" aria-label="Artifacts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Artifacts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-prompts" data-tip="Prompt Library">
-      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompt Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompt Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-prompts" data-tip="Prompts">
+      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-review" data-tip="Review">
-      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Operate</span></div>
+      <div class="cnpy-navrow n-repo" data-tip="Repo">
+      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Help</span></div>
-      <div class="cnpy-navrow n-guide" data-tip="Guide">
-      <button data-act="goGuide" class="cnpy-nav-i" aria-label="Guide"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Guide</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
+      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-releases" data-tip="What&#39;s new">
-      <button data-act="goReleases" class="cnpy-nav-i" aria-label="What&#39;s new"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><span class="cnpy-lbl cnpy-nav-t">What&#39;s new</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
+      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
     </nav>
+    <div class="cnpy-helpslot">
+      <div class="cnpy-navrow n-help" data-tip="Help">
+        <button type="button" data-act="helpMenu" data-field="helpMenu" data-help-trigger data-support-trigger="bug" class="cnpy-nav-i" aria-label="Help" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-menu"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Help</span><svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg></button>
+      </div>
+    </div>
     <div class="cnpy-collapse" data-tip="Expand sidebar">
       <button data-act="toggleCollapse" class="cnpy-nav-i" aria-label="Collapse sidebar" aria-expanded="true"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M14.5 9.5 12 12l2.5 2.5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Collapse</span></button>
     </div>
@@ -102,11 +100,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>Filter
     
     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true" style="opacity:.7"><path d="m6 9 6 6 6-6"></path></svg>
-  </button></div></div><div data-sync-slot="ctl" class="sync-slot"></div><div class="cnpy-seg cnpy-seg--md" data-seg="feed-view" data-morph-key="seg:feed-view" role="group" aria-label="Feed view"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="-1" data-field="seg:feed-view:reading" class="cnpy-seg-btn" data-act="setFeedView" data-arg="reading" aria-pressed="false">For reading</button><button type="button" tabindex="0" data-field="seg:feed-view:agents" class="cnpy-seg-btn is-on" aria-pressed="true">For agents</button></div><button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button><button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>
-    </button>
+  </button></div></div><div data-sync-slot="ctl" class="sync-slot"></div><div class="cnpy-seg cnpy-seg--md" data-seg="feed-view" data-morph-key="seg:feed-view" role="group" aria-label="Feed view"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="-1" data-field="seg:feed-view:reading" class="cnpy-seg-btn" data-act="setFeedView" data-arg="reading" aria-pressed="false">For reading</button><button type="button" tabindex="0" data-field="seg:feed-view:agents" class="cnpy-seg-btn is-on" aria-pressed="true">For agents</button></div>
     </div>
   </header>
       <div id="cnpy-main" tabindex="-1" class="cnpy-scroll" style="flex:1;overflow-y:auto;min-height:0"><div class="cnpy-scroll cnpy-cols-page cnpy-feed-page" style="max-width:var(--frame-feed);margin:0 auto;padding:var(--cols-pad-top) 32px 80px">
@@ -182,6 +176,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     
     
     
+    
   </div>"
 `;
 
@@ -206,63 +201,61 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       <div class="cnpy-searchwrap" data-tip="Search">
         <div data-act="sideSearchFocus" class="cnpy-search">
           <svg class="cnpy-nav-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
-          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search Trov" aria-label="Search Trov" autocomplete="off" spellcheck="false" tabindex="0" />
+          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search or jump" aria-label="Search or jump" autocomplete="off" spellcheck="false" tabindex="0" />
           <kbd class="cnpy-lbl cnpy-kbd">Ctrl K</kbd>
         </div>
       </div>
-      <div class="cnpy-sec is-first"><span class="cnpy-lbl">Workspace</span></div>
       <div class="cnpy-navrow n-home" data-tip="Home">
       <button data-act="goHome" class="cnpy-nav-i" aria-label="Home"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Home</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-mywork" data-tip="My Work">
       <button data-act="goMyWork" class="cnpy-nav-i" aria-label="My Work"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path><path d="M3 12.5h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">My Work</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-ask" data-tip="Trov">
-      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-review" data-tip="Review">
+      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
+      <div class="cnpy-navrow n-ask" data-tip="Ask Trov">
+      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Ask Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-projects" data-tip="Projects">
       <button data-act="goProjects" class="cnpy-nav-i" aria-label="Projects"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">Projects</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Plan</span></div>
       <div class="cnpy-navrow n-tickets" data-tip="Tickets">
       <button data-act="goTickets" class="cnpy-nav-i" aria-label="Tickets"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path></svg><span class="cnpy-lbl cnpy-nav-t">Tickets</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-roadmap" data-tip="Roadmap">
       <button data-act="goRoadmap" class="cnpy-nav-i" aria-label="Roadmap"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4.5C7 3 9 3 12 4.5s5 1.5 7 0V13c-2 1.5-4 1.5-7 0s-5-1.5-7 0"></path></svg><span class="cnpy-lbl cnpy-nav-t">Roadmap</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
-      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Monitor</span></div>
-      <div class="cnpy-navrow n-repo" data-tip="Repo">
-      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-feed is-active" data-tip="Feed">
-      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
-      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
       <div class="cnpy-sec"><span class="cnpy-lbl">Knowledge</span></div>
       <div class="cnpy-navrow n-library" data-tip="Library">
       <button data-act="goLibrary" class="cnpy-nav-i" aria-label="Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg><span class="cnpy-lbl cnpy-nav-t">Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button><button data-act="navToggle" data-arg="library" class="cnpy-chev" aria-label="Show or hide spaces" aria-expanded="false" tabindex="0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
     </div><div class="cnpy-sub" data-open="0"><div class="cnpy-sub-clip"><div class="cnpy-sub-list"><div class="cnpy-sub-none" hidden>No spaces yet<div class="cnpy-sub-ghost" aria-hidden="true"><span></span><span></span></div></div></div></div></div>
+      <div class="cnpy-navrow n-feed is-active" data-tip="Feed">
+      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
       <div class="cnpy-navrow n-artifacts" data-tip="Artifacts">
       <button data-act="goArtifacts" class="cnpy-nav-i" aria-label="Artifacts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Artifacts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-prompts" data-tip="Prompt Library">
-      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompt Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompt Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-prompts" data-tip="Prompts">
+      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-review" data-tip="Review">
-      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Operate</span></div>
+      <div class="cnpy-navrow n-repo" data-tip="Repo">
+      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Help</span></div>
-      <div class="cnpy-navrow n-guide" data-tip="Guide">
-      <button data-act="goGuide" class="cnpy-nav-i" aria-label="Guide"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Guide</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
+      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-releases" data-tip="What&#39;s new">
-      <button data-act="goReleases" class="cnpy-nav-i" aria-label="What&#39;s new"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><span class="cnpy-lbl cnpy-nav-t">What&#39;s new</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
+      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
     </nav>
+    <div class="cnpy-helpslot">
+      <div class="cnpy-navrow n-help" data-tip="Help">
+        <button type="button" data-act="helpMenu" data-field="helpMenu" data-help-trigger data-support-trigger="bug" class="cnpy-nav-i" aria-label="Help" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-menu"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Help</span><svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg></button>
+      </div>
+    </div>
     <div class="cnpy-collapse" data-tip="Expand sidebar">
       <button data-act="toggleCollapse" class="cnpy-nav-i" aria-label="Collapse sidebar" aria-expanded="true"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M14.5 9.5 12 12l2.5 2.5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Collapse</span></button>
     </div>
@@ -287,11 +280,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>Filter
     
     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true" style="opacity:.7"><path d="m6 9 6 6 6-6"></path></svg>
-  </button></div></div><div data-sync-slot="ctl" class="sync-slot"></div><div class="cnpy-seg cnpy-seg--md" data-seg="feed-view" data-morph-key="seg:feed-view" role="group" aria-label="Feed view"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="0" data-field="seg:feed-view:reading" class="cnpy-seg-btn is-on" aria-pressed="true">For reading</button><button type="button" tabindex="-1" data-field="seg:feed-view:agents" class="cnpy-seg-btn" data-act="setFeedView" data-arg="agents" aria-pressed="false">For agents</button></div><button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button><button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>
-    </button>
+  </button></div></div><div data-sync-slot="ctl" class="sync-slot"></div><div class="cnpy-seg cnpy-seg--md" data-seg="feed-view" data-morph-key="seg:feed-view" role="group" aria-label="Feed view"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="0" data-field="seg:feed-view:reading" class="cnpy-seg-btn is-on" aria-pressed="true">For reading</button><button type="button" tabindex="-1" data-field="seg:feed-view:agents" class="cnpy-seg-btn" data-act="setFeedView" data-arg="agents" aria-pressed="false">For agents</button></div>
     </div>
   </header>
       <div id="cnpy-main" tabindex="-1" class="cnpy-scroll" style="flex:1;overflow-y:auto;min-height:0"><div class="cnpy-scroll cnpy-cols-page cnpy-feed-page" style="max-width:var(--frame-feed);margin:0 auto;padding:var(--cols-pad-top) 32px 80px">
@@ -367,6 +356,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     
     
     
+    
   </div>"
 `;
 
@@ -391,63 +381,61 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       <div class="cnpy-searchwrap" data-tip="Search">
         <div data-act="sideSearchFocus" class="cnpy-search">
           <svg class="cnpy-nav-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
-          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search Trov" aria-label="Search Trov" autocomplete="off" spellcheck="false" tabindex="0" />
+          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search or jump" aria-label="Search or jump" autocomplete="off" spellcheck="false" tabindex="0" />
           <kbd class="cnpy-lbl cnpy-kbd">Ctrl K</kbd>
         </div>
       </div>
-      <div class="cnpy-sec is-first"><span class="cnpy-lbl">Workspace</span></div>
       <div class="cnpy-navrow n-home" data-tip="Home">
       <button data-act="goHome" class="cnpy-nav-i" aria-label="Home"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Home</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-mywork is-active" data-tip="My Work">
       <button data-act="goMyWork" class="cnpy-nav-i" aria-label="My Work" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path><path d="M3 12.5h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">My Work</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-ask" data-tip="Trov">
-      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-review" data-tip="Review">
+      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
+      <div class="cnpy-navrow n-ask" data-tip="Ask Trov">
+      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Ask Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-projects" data-tip="Projects">
       <button data-act="goProjects" class="cnpy-nav-i" aria-label="Projects"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">Projects</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Plan</span></div>
       <div class="cnpy-navrow n-tickets" data-tip="Tickets">
       <button data-act="goTickets" class="cnpy-nav-i" aria-label="Tickets"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path></svg><span class="cnpy-lbl cnpy-nav-t">Tickets</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-roadmap" data-tip="Roadmap">
       <button data-act="goRoadmap" class="cnpy-nav-i" aria-label="Roadmap"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4.5C7 3 9 3 12 4.5s5 1.5 7 0V13c-2 1.5-4 1.5-7 0s-5-1.5-7 0"></path></svg><span class="cnpy-lbl cnpy-nav-t">Roadmap</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
-      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Monitor</span></div>
-      <div class="cnpy-navrow n-repo" data-tip="Repo">
-      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-feed" data-tip="Feed">
-      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
-      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
       <div class="cnpy-sec"><span class="cnpy-lbl">Knowledge</span></div>
       <div class="cnpy-navrow n-library" data-tip="Library">
       <button data-act="goLibrary" class="cnpy-nav-i" aria-label="Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg><span class="cnpy-lbl cnpy-nav-t">Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button><button data-act="navToggle" data-arg="library" class="cnpy-chev" aria-label="Show or hide spaces" aria-expanded="false" tabindex="0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
     </div><div class="cnpy-sub" data-open="0"><div class="cnpy-sub-clip"><div class="cnpy-sub-list"><div class="cnpy-sub-none" hidden>No spaces yet<div class="cnpy-sub-ghost" aria-hidden="true"><span></span><span></span></div></div></div></div></div>
+      <div class="cnpy-navrow n-feed" data-tip="Feed">
+      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
       <div class="cnpy-navrow n-artifacts" data-tip="Artifacts">
       <button data-act="goArtifacts" class="cnpy-nav-i" aria-label="Artifacts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Artifacts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-prompts" data-tip="Prompt Library">
-      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompt Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompt Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-prompts" data-tip="Prompts">
+      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-review" data-tip="Review">
-      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Operate</span></div>
+      <div class="cnpy-navrow n-repo" data-tip="Repo">
+      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Help</span></div>
-      <div class="cnpy-navrow n-guide" data-tip="Guide">
-      <button data-act="goGuide" class="cnpy-nav-i" aria-label="Guide"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Guide</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
+      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-releases" data-tip="What&#39;s new">
-      <button data-act="goReleases" class="cnpy-nav-i" aria-label="What&#39;s new"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><span class="cnpy-lbl cnpy-nav-t">What&#39;s new</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
+      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
     </nav>
+    <div class="cnpy-helpslot">
+      <div class="cnpy-navrow n-help" data-tip="Help">
+        <button type="button" data-act="helpMenu" data-field="helpMenu" data-help-trigger data-support-trigger="bug" class="cnpy-nav-i" aria-label="Help" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-menu"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Help</span><svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg></button>
+      </div>
+    </div>
     <div class="cnpy-collapse" data-tip="Expand sidebar">
       <button data-act="toggleCollapse" class="cnpy-nav-i" aria-label="Collapse sidebar" aria-expanded="true"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M14.5 9.5 12 12l2.5 2.5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Collapse</span></button>
     </div>
@@ -468,11 +456,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       
     </div>
     <div class="cnpy-hdr-r" style="display:flex;align-items:center;gap:8px;flex:none">
-      <div data-sync-slot="ctl" class="sync-slot"><button type="button" data-act="syncToggle" data-sync-btn aria-haspopup="dialog" aria-expanded="false" aria-controls="sync-panel" title="See what a sync does, and start one" class="cnpy-outlinebtn sync-btn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid var(--border-strong);color:var(--fg-70)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg><span>Sync GitHub</span></button></div><button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button><button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>
-    </button>
+      <div data-sync-slot="ctl" class="sync-slot"><button type="button" data-act="syncToggle" data-sync-btn aria-haspopup="dialog" aria-expanded="false" aria-controls="sync-panel" title="See what a sync does, and start one" class="cnpy-outlinebtn sync-btn" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid var(--border-strong);color:var(--fg-70)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg><span>Sync GitHub</span></button></div>
     </div>
   </header>
       <div id="cnpy-main" tabindex="-1" class="cnpy-scroll" style="flex:1;overflow-y:auto;min-height:0"><div class="cnpy-scroll" style="max-width:var(--frame-dash);margin:0 auto;padding:28px 32px 80px">
@@ -505,17 +489,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
         
       </span>
     </span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="1.8" style="flex:none;margin-top:4px"><path d="M9 6l6 6-6 6"></path></svg>
-  </button></div></section><section class="cnpy-surface mw-tile cnpy-rise" style="min-width:0;display:flex;flex-direction:column;overflow:hidden;--span:5" data-mw="review" data-screen-label="My Work · Needs your review"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 0">
-    <span style="display:inline-flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap"><span style="font-size:14px;font-weight:500"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none"></span>Needs your review</span></span></span><button data-act="goReview" class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">View all<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
-  </div><div class="cnpy-skel" data-skel="mw-review" aria-busy="true" style="padding-top:12px"><span class="cnpy-sr" role="status">Loading&hellip;</span><div class="cnpy-skel-in" aria-hidden="true"><div style="display:flex;align-items:flex-start;gap:12px;padding:10px 16px;border-top:1px solid var(--border)">
-      
-      <span class="cnpy-skcol"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:72%;height:10px"></span></span><span style="display:block;margin-top:3px"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:34%;height:9px"></span></span></span></span>
-      <span class="cnpy-sk" style="width:96px;height:9px;margin-top:6px"></span>
-    </div><div style="display:flex;align-items:flex-start;gap:12px;padding:10px 16px;border-top:1px solid var(--border)">
-      
-      <span class="cnpy-skcol"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:58%;height:10px"></span></span><span style="display:block;margin-top:3px"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:50%;height:9px"></span></span></span></span>
-      <span class="cnpy-sk" style="width:96px;height:9px;margin-top:6px"></span>
-    </div></div></div></section><section class="cnpy-surface mw-tile cnpy-rise" style="min-width:0;display:flex;flex-direction:column;overflow:hidden;--span:6" data-mw="sessions" data-screen-label="My Work · Your sessions"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 0">
+  </button></div></section><section class="cnpy-surface mw-tile cnpy-rise" style="min-width:0;display:flex;flex-direction:column;overflow:hidden;--span:5" data-mw="sessions" data-screen-label="My Work · Your sessions"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 0">
     <span style="display:inline-flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap"><span style="font-size:14px;font-weight:500">Your sessions</span></span><button data-act="goFeed" class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">Feed<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
   </div><div style="height:12px"></div><div class="mw-scroll" style="display:flex;flex-direction:column"><div class="cnpy-skel" data-skel="mw-sessions" aria-busy="true"><span class="cnpy-sr" role="status">Loading&hellip;</span><div class="cnpy-skel-in" aria-hidden="true"><div style="display:flex;align-items:flex-start;gap:12px;padding:10px 16px;border-top:1px solid var(--border)">
       
@@ -525,9 +499,9 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       
       <span class="cnpy-skcol"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:58%;height:10px"></span></span><span style="display:block;margin-top:3px"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:50%;height:9px"></span></span></span></span>
       <span class="cnpy-sk" style="width:40px;height:9px;margin-top:6px"></span>
-    </div></div></div></div></section><section class="cnpy-surface mw-tile cnpy-rise" style="min-width:0;display:flex;flex-direction:column;overflow:hidden;--span:6" data-mw="repo" data-screen-label="My Work · Repo monitor"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 0">
-    <span style="display:inline-flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap"><span style="font-size:14px;font-weight:500">Repo</span></span><button data-act="goRepo" class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">Dashboard<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
-  </div><div style="padding:10px 16px 12px"><div class="cnpy-seg cnpy-seg--xs" data-seg="mw-repo" data-morph-key="seg:mw-repo" role="group" aria-label="Repo view"><span class="cnpy-seg-ind" aria-hidden="true" data-keep></span><button type="button" tabindex="0" data-field="seg:mw-repo:prs" class="cnpy-seg-btn is-on" aria-pressed="true">PRs</button><button type="button" tabindex="-1" data-field="seg:mw-repo:ci" class="cnpy-seg-btn" data-act="mwRepoTab" data-arg="ci" aria-pressed="false">CI</button><button type="button" tabindex="-1" data-field="seg:mw-repo:deploys" class="cnpy-seg-btn" data-act="mwRepoTab" data-arg="deploys" aria-pressed="false">Deploys</button></div></div><div class="cnpy-skel" data-skel="mw-repo" aria-busy="true"><span class="cnpy-sr" role="status">Loading&hellip;</span><div class="cnpy-skel-in" aria-hidden="true"><div style="padding:10px 16px;border-top:1px solid var(--border)"><span class="cnpy-skl" style="height:21px"><span class="cnpy-sk" style="width:46%;height:10px"></span></span></div><div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--border)"><span class="cnpy-sk" style="width:7px;height:7px"></span><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:72%;height:10px"></span></span><span class="cnpy-sk" style="width:34px;height:9px"></span></div><div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--border)"><span class="cnpy-sk" style="width:7px;height:7px"></span><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:58%;height:10px"></span></span><span class="cnpy-sk" style="width:34px;height:9px"></span></div><div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--border)"><span class="cnpy-sk" style="width:7px;height:7px"></span><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:84%;height:10px"></span></span><span class="cnpy-sk" style="width:34px;height:9px"></span></div></div></div></section><section class="cnpy-surface mw-tile cnpy-rise" style="min-width:0;display:flex;flex-direction:column;overflow:hidden;--span:12" data-mw="library" data-screen-label="My Work · Your library"><div class="mw-lib">
+    </div></div></div></div></section><section class="cnpy-surface mw-tile cnpy-rise" style="min-width:0;display:flex;flex-direction:column;overflow:hidden;--span:12" data-mw="library" data-screen-label="My Work · Your library"><div class="mw-lib mw-lib-4">
+    <div style="min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px 16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px"><span style="font-size:14px;font-weight:500;white-space:nowrap">Waiting in Review</span><button data-act="goReview" class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">Review<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></div><div class="cnpy-skel" data-skel="mw-lib-review" aria-busy="true"><span class="cnpy-sr" role="status">Loading&hellip;</span><div class="cnpy-skel-in" aria-hidden="true"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:38%;height:9px"></span></span><span style="display:block;margin-top:6px"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:64%;height:9px"></span></span></span></div></div></div><div class="mw-libdiv" style="background:var(--border)"></div>
     <div style="min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px 16px">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px"><span style="font-size:14px;font-weight:500;white-space:nowrap">Docs you own</span><button data-act="goLibrary" class="mw-more" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-40);white-space:nowrap;padding:0">Library<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></div><div class="cnpy-skel" data-skel="mw-lib-docs" aria-busy="true"><span class="cnpy-sr" role="status">Loading&hellip;</span><div class="cnpy-skel-in" aria-hidden="true"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:38%;height:9px"></span></span><span style="display:block;margin-top:6px"><span class="cnpy-skl" style="height:20px"><span class="cnpy-sk" style="width:64%;height:9px"></span></span></span></div></div></div><div class="mw-libdiv" style="background:var(--border)"></div>
     <div style="min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px 16px">
@@ -539,6 +513,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     </main>
     <div class="cnpy-scrim" data-act="closeDrawer" aria-hidden="true"></div>
   </div>
+    
     
     
     
@@ -694,63 +669,61 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       <div class="cnpy-searchwrap" data-tip="Search">
         <div data-act="sideSearchFocus" class="cnpy-search">
           <svg class="cnpy-nav-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
-          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search Trov" aria-label="Search Trov" autocomplete="off" spellcheck="false" tabindex="0" />
+          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search or jump" aria-label="Search or jump" autocomplete="off" spellcheck="false" tabindex="0" />
           <kbd class="cnpy-lbl cnpy-kbd">Ctrl K</kbd>
         </div>
       </div>
-      <div class="cnpy-sec is-first"><span class="cnpy-lbl">Workspace</span></div>
       <div class="cnpy-navrow n-home" data-tip="Home">
       <button data-act="goHome" class="cnpy-nav-i" aria-label="Home"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Home</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-mywork" data-tip="My Work">
       <button data-act="goMyWork" class="cnpy-nav-i" aria-label="My Work"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path><path d="M3 12.5h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">My Work</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-ask" data-tip="Trov">
-      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-review" data-tip="Review">
+      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
+      <div class="cnpy-navrow n-ask" data-tip="Ask Trov">
+      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Ask Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-projects" data-tip="Projects">
       <button data-act="goProjects" class="cnpy-nav-i" aria-label="Projects"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">Projects</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Plan</span></div>
       <div class="cnpy-navrow n-tickets" data-tip="Tickets">
       <button data-act="goTickets" class="cnpy-nav-i" aria-label="Tickets"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path></svg><span class="cnpy-lbl cnpy-nav-t">Tickets</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-roadmap" data-tip="Roadmap">
       <button data-act="goRoadmap" class="cnpy-nav-i" aria-label="Roadmap"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4.5C7 3 9 3 12 4.5s5 1.5 7 0V13c-2 1.5-4 1.5-7 0s-5-1.5-7 0"></path></svg><span class="cnpy-lbl cnpy-nav-t">Roadmap</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
-      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Monitor</span></div>
-      <div class="cnpy-navrow n-repo is-active" data-tip="Repo">
-      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-feed" data-tip="Feed">
-      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
-      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
       <div class="cnpy-sec"><span class="cnpy-lbl">Knowledge</span></div>
       <div class="cnpy-navrow n-library" data-tip="Library">
       <button data-act="goLibrary" class="cnpy-nav-i" aria-label="Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg><span class="cnpy-lbl cnpy-nav-t">Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button><button data-act="navToggle" data-arg="library" class="cnpy-chev" aria-label="Show or hide spaces" aria-expanded="false" tabindex="0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
     </div><div class="cnpy-sub" data-open="0"><div class="cnpy-sub-clip"><div class="cnpy-sub-list"><div class="cnpy-sub-none" hidden>No spaces yet<div class="cnpy-sub-ghost" aria-hidden="true"><span></span><span></span></div></div></div></div></div>
+      <div class="cnpy-navrow n-feed" data-tip="Feed">
+      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
       <div class="cnpy-navrow n-artifacts" data-tip="Artifacts">
       <button data-act="goArtifacts" class="cnpy-nav-i" aria-label="Artifacts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Artifacts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-prompts" data-tip="Prompt Library">
-      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompt Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompt Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-prompts" data-tip="Prompts">
+      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-review" data-tip="Review">
-      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Operate</span></div>
+      <div class="cnpy-navrow n-repo is-active" data-tip="Repo">
+      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Help</span></div>
-      <div class="cnpy-navrow n-guide" data-tip="Guide">
-      <button data-act="goGuide" class="cnpy-nav-i" aria-label="Guide"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Guide</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
+      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-releases" data-tip="What&#39;s new">
-      <button data-act="goReleases" class="cnpy-nav-i" aria-label="What&#39;s new"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><span class="cnpy-lbl cnpy-nav-t">What&#39;s new</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
+      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
     </nav>
+    <div class="cnpy-helpslot">
+      <div class="cnpy-navrow n-help" data-tip="Help">
+        <button type="button" data-act="helpMenu" data-field="helpMenu" data-help-trigger data-support-trigger="bug" class="cnpy-nav-i" aria-label="Help" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-menu"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Help</span><svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg></button>
+      </div>
+    </div>
     <div class="cnpy-collapse" data-tip="Expand sidebar">
       <button data-act="toggleCollapse" class="cnpy-nav-i" aria-label="Collapse sidebar" aria-expanded="true"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M14.5 9.5 12 12l2.5 2.5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Collapse</span></button>
     </div>
@@ -777,10 +750,6 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     </button>
     <button data-act="repoRefresh" title="Reload from Trov's database" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
-    </button><button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button><button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>
     </button>
     </div>
   </header>
@@ -983,6 +952,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     
     
     
+    
   </div>"
 `;
 
@@ -1007,63 +977,61 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       <div class="cnpy-searchwrap" data-tip="Search">
         <div data-act="sideSearchFocus" class="cnpy-search">
           <svg class="cnpy-nav-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
-          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search Trov" aria-label="Search Trov" autocomplete="off" spellcheck="false" tabindex="0" />
+          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search or jump" aria-label="Search or jump" autocomplete="off" spellcheck="false" tabindex="0" />
           <kbd class="cnpy-lbl cnpy-kbd">Ctrl K</kbd>
         </div>
       </div>
-      <div class="cnpy-sec is-first"><span class="cnpy-lbl">Workspace</span></div>
       <div class="cnpy-navrow n-home" data-tip="Home">
       <button data-act="goHome" class="cnpy-nav-i" aria-label="Home"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Home</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-mywork" data-tip="My Work">
       <button data-act="goMyWork" class="cnpy-nav-i" aria-label="My Work"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path><path d="M3 12.5h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">My Work</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-ask" data-tip="Trov">
-      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-review" data-tip="Review">
+      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
+      <div class="cnpy-navrow n-ask" data-tip="Ask Trov">
+      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Ask Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-projects" data-tip="Projects">
       <button data-act="goProjects" class="cnpy-nav-i" aria-label="Projects"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">Projects</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Plan</span></div>
       <div class="cnpy-navrow n-tickets" data-tip="Tickets">
       <button data-act="goTickets" class="cnpy-nav-i" aria-label="Tickets"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path></svg><span class="cnpy-lbl cnpy-nav-t">Tickets</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-roadmap" data-tip="Roadmap">
       <button data-act="goRoadmap" class="cnpy-nav-i" aria-label="Roadmap"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4.5C7 3 9 3 12 4.5s5 1.5 7 0V13c-2 1.5-4 1.5-7 0s-5-1.5-7 0"></path></svg><span class="cnpy-lbl cnpy-nav-t">Roadmap</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
-      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Monitor</span></div>
-      <div class="cnpy-navrow n-repo is-active" data-tip="Repo">
-      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-feed" data-tip="Feed">
-      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
-      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
       <div class="cnpy-sec"><span class="cnpy-lbl">Knowledge</span></div>
       <div class="cnpy-navrow n-library" data-tip="Library">
       <button data-act="goLibrary" class="cnpy-nav-i" aria-label="Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg><span class="cnpy-lbl cnpy-nav-t">Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button><button data-act="navToggle" data-arg="library" class="cnpy-chev" aria-label="Show or hide spaces" aria-expanded="false" tabindex="0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
     </div><div class="cnpy-sub" data-open="0"><div class="cnpy-sub-clip"><div class="cnpy-sub-list"><div class="cnpy-sub-none" hidden>No spaces yet<div class="cnpy-sub-ghost" aria-hidden="true"><span></span><span></span></div></div></div></div></div>
+      <div class="cnpy-navrow n-feed" data-tip="Feed">
+      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
       <div class="cnpy-navrow n-artifacts" data-tip="Artifacts">
       <button data-act="goArtifacts" class="cnpy-nav-i" aria-label="Artifacts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Artifacts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-prompts" data-tip="Prompt Library">
-      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompt Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompt Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-prompts" data-tip="Prompts">
+      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-review" data-tip="Review">
-      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Operate</span></div>
+      <div class="cnpy-navrow n-repo is-active" data-tip="Repo">
+      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Help</span></div>
-      <div class="cnpy-navrow n-guide" data-tip="Guide">
-      <button data-act="goGuide" class="cnpy-nav-i" aria-label="Guide"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Guide</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
+      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-releases" data-tip="What&#39;s new">
-      <button data-act="goReleases" class="cnpy-nav-i" aria-label="What&#39;s new"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><span class="cnpy-lbl cnpy-nav-t">What&#39;s new</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
+      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
     </nav>
+    <div class="cnpy-helpslot">
+      <div class="cnpy-navrow n-help" data-tip="Help">
+        <button type="button" data-act="helpMenu" data-field="helpMenu" data-help-trigger data-support-trigger="bug" class="cnpy-nav-i" aria-label="Help" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-menu"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Help</span><svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg></button>
+      </div>
+    </div>
     <div class="cnpy-collapse" data-tip="Expand sidebar">
       <button data-act="toggleCollapse" class="cnpy-nav-i" aria-label="Collapse sidebar" aria-expanded="true"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M14.5 9.5 12 12l2.5 2.5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Collapse</span></button>
     </div>
@@ -1090,10 +1058,6 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     </button>
     <button data-act="repoRefresh" title="Reload from Trov's database" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
-    </button><button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button><button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>
     </button>
     </div>
   </header>
@@ -1215,6 +1179,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     
     
     
+    
   </div>"
 `;
 
@@ -1239,63 +1204,61 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       <div class="cnpy-searchwrap" data-tip="Search">
         <div data-act="sideSearchFocus" class="cnpy-search">
           <svg class="cnpy-nav-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
-          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search Trov" aria-label="Search Trov" autocomplete="off" spellcheck="false" tabindex="0" />
+          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search or jump" aria-label="Search or jump" autocomplete="off" spellcheck="false" tabindex="0" />
           <kbd class="cnpy-lbl cnpy-kbd">Ctrl K</kbd>
         </div>
       </div>
-      <div class="cnpy-sec is-first"><span class="cnpy-lbl">Workspace</span></div>
       <div class="cnpy-navrow n-home" data-tip="Home">
       <button data-act="goHome" class="cnpy-nav-i" aria-label="Home"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Home</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-mywork" data-tip="My Work">
       <button data-act="goMyWork" class="cnpy-nav-i" aria-label="My Work"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path><path d="M3 12.5h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">My Work</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-ask" data-tip="Trov">
-      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-review" data-tip="Review">
+      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
+      <div class="cnpy-navrow n-ask" data-tip="Ask Trov">
+      <button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"></circle><circle cx="5" cy="5.5" r="1.9"></circle><circle cx="19" cy="6.5" r="1.9"></circle><circle cx="17.5" cy="19" r="1.9"></circle><circle cx="5.5" cy="17.5" r="1.9"></circle><path d="M10 10.2 6.4 6.9M14.2 10.7l3.3-2.7M13.6 14.1l2.7 3.3M10 13.8l-3.1 2.4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Ask Trov</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-projects" data-tip="Projects">
       <button data-act="goProjects" class="cnpy-nav-i" aria-label="Projects"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="cnpy-lbl cnpy-nav-t">Projects</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Plan</span></div>
       <div class="cnpy-navrow n-tickets" data-tip="Tickets">
       <button data-act="goTickets" class="cnpy-nav-i" aria-label="Tickets"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path></svg><span class="cnpy-lbl cnpy-nav-t">Tickets</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
       <div class="cnpy-navrow n-roadmap is-active" data-tip="Roadmap">
       <button data-act="goRoadmap" class="cnpy-nav-i" aria-label="Roadmap" aria-current="page"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4.5C7 3 9 3 12 4.5s5 1.5 7 0V13c-2 1.5-4 1.5-7 0s-5-1.5-7 0"></path></svg><span class="cnpy-lbl cnpy-nav-t">Roadmap</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
-      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Monitor</span></div>
-      <div class="cnpy-navrow n-repo" data-tip="Repo">
-      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-feed" data-tip="Feed">
-      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
-      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
-      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
-    </div>
       <div class="cnpy-sec"><span class="cnpy-lbl">Knowledge</span></div>
       <div class="cnpy-navrow n-library" data-tip="Library">
       <button data-act="goLibrary" class="cnpy-nav-i" aria-label="Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg><span class="cnpy-lbl cnpy-nav-t">Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button><button data-act="navToggle" data-arg="library" class="cnpy-chev" aria-label="Show or hide spaces" aria-expanded="false" tabindex="0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
     </div><div class="cnpy-sub" data-open="0"><div class="cnpy-sub-clip"><div class="cnpy-sub-list"><div class="cnpy-sub-none" hidden>No spaces yet<div class="cnpy-sub-ghost" aria-hidden="true"><span></span><span></span></div></div></div></div></div>
+      <div class="cnpy-navrow n-feed" data-tip="Feed">
+      <button data-act="goFeed" class="cnpy-nav-i" aria-label="Feed"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h10"></path></svg><span class="cnpy-lbl cnpy-nav-t">Feed</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+    </div>
       <div class="cnpy-navrow n-artifacts" data-tip="Artifacts">
       <button data-act="goArtifacts" class="cnpy-nav-i" aria-label="Artifacts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Artifacts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-prompts" data-tip="Prompt Library">
-      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompt Library"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompt Library</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-prompts" data-tip="Prompts">
+      <button data-act="goPrompts" class="cnpy-nav-i" aria-label="Prompts"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path></svg><span class="cnpy-lbl cnpy-nav-t">Prompts</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-review" data-tip="Review">
-      <button data-act="goReview" class="cnpy-nav-i" aria-label="Review"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Review</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-sec"><span class="cnpy-lbl">Operate</span></div>
+      <div class="cnpy-navrow n-repo" data-tip="Repo">
+      <button data-act="goRepo" class="cnpy-nav-i" aria-label="Repo"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span class="cnpy-lbl cnpy-nav-t">Repo</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-sec"><span class="cnpy-lbl">Help</span></div>
-      <div class="cnpy-navrow n-guide" data-tip="Guide">
-      <button data-act="goGuide" class="cnpy-nav-i" aria-label="Guide"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Guide</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-handoffs" data-tip="Relay">
+      <button data-act="goRelay" class="cnpy-nav-i" aria-label="Relay"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"></path><path d="M20 7H4"></path><path d="M8 21l-4-4 4-4"></path><path d="M4 17h16"></path></svg><span class="cnpy-lbl cnpy-nav-t">Relay</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
-      <div class="cnpy-navrow n-releases" data-tip="What&#39;s new">
-      <button data-act="goReleases" class="cnpy-nav-i" aria-label="What&#39;s new"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><span class="cnpy-lbl cnpy-nav-t">What&#39;s new</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
+      <div class="cnpy-navrow n-sandboxes" data-tip="Sandboxes">
+      <button data-act="goSandboxes" class="cnpy-nav-i" aria-label="Sandboxes"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="m7 9 2.5 2L7 13"></path><path d="M12 13h4"></path><path d="M8 21h8M12 17v4"></path></svg><span class="cnpy-lbl cnpy-nav-t">Sandboxes</span><span class="cnpy-lbl cnpy-badge" data-n="0">0</span><span class="cnpy-dot" data-n="0"></span></button>
     </div>
     </nav>
+    <div class="cnpy-helpslot">
+      <div class="cnpy-navrow n-help" data-tip="Help">
+        <button type="button" data-act="helpMenu" data-field="helpMenu" data-help-trigger data-support-trigger="bug" class="cnpy-nav-i" aria-label="Help" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-menu"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle></svg><span class="cnpy-lbl cnpy-nav-t">Help</span><svg class="cnpy-lbl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="m7 9 5-5 5 5"></path><path d="m7 15 5 5 5-5"></path></svg></button>
+      </div>
+    </div>
     <div class="cnpy-collapse" data-tip="Expand sidebar">
       <button data-act="toggleCollapse" class="cnpy-nav-i" aria-label="Collapse sidebar" aria-expanded="true"><svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M14.5 9.5 12 12l2.5 2.5"></path></svg><span class="cnpy-lbl cnpy-nav-t">Collapse</span></button>
     </div>
@@ -1316,11 +1279,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
       
     </div>
     <div class="cnpy-hdr-r" style="display:flex;align-items:center;gap:8px;flex:none">
-      <button data-act="nsToggle" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>New sprint</button><div data-sync-slot="ctl" class="sync-slot"></div><button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button><button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>
-    </button>
+      <button data-act="nsToggle" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>New sprint</button><div data-sync-slot="ctl" class="sync-slot"></div>
     </div>
   </header>
       <div id="cnpy-main" tabindex="-1" class="cnpy-scroll" style="flex:1;overflow-y:auto;min-height:0"><div class="cnpy-scroll cnpy-cols-page" style="max-width:1200px;margin:0 auto;padding:var(--cols-pad-top) 32px 80px">
@@ -1392,6 +1351,7 @@ exports[`field absent — each screen renders exactly what it did before the AI 
     </main>
     <div class="cnpy-scrim" data-act="closeDrawer" aria-hidden="true"></div>
   </div>
+    
     
     
     

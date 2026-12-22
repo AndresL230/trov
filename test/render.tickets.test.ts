@@ -194,7 +194,7 @@ describe("status and priority marks (marks.ts) / age", () => {
 // ── sidebar ──────────────────────────────────────────────────────────────────
 
 describe("sidebar — the Tickets entry (design call #2)", () => {
-  it("sits in Workspace, after My Work and before Roadmap", () => {
+  it("sits in Plan, after My Work and before Roadmap", () => {
     const html = render(appState({ screen: "tickets" }));
     const mywork = html.indexOf('data-act="goMyWork"');
     const tickets = html.indexOf('data-act="goTickets"');
@@ -221,7 +221,7 @@ describe("sidebar — the Tickets entry (design call #2)", () => {
     expect(html).toContain('data-collapsed="1"');
     expect(ticketsRow(html)).toContain('<span class="cnpy-dot" data-n="4"></span>');
     // review/unplaced counts are 0 here, so theirs stay hidden
-    expect(html.match(/class="cnpy-dot" data-n="0"/g)?.length).toBe(16); // every other entry (the Unplaced queue, Trov, Projects and Sandboxes included)
+    expect(html.match(/class="cnpy-dot" data-n="0"/g)?.length).toBe(14); // every other entry: 13 screens (Ask Trov, Projects and Sandboxes included) and the org switcher; the Help row has no count
   });
 
   it("lights Tickets on all three ticket screens", () => {

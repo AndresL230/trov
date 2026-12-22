@@ -49,7 +49,7 @@ export interface SitePage {
 }
 
 /** The hero's lede on the landing page (web/src/landing.ts `hero`), word for word. */
-const HOME_DESCRIPTION = "Agents load what your team already decided, record what actually shipped, and wait for a person to approve anything that becomes official.";
+const HOME_DESCRIPTION = "Docs, tickets, roadmap, reviews, handoffs and deploys, for solo developers and small teams who don't want to commit to a big org tool.";
 
 /** Each offered plan in a few words, from the plan and price tables: "Free for up to 3 people", "Pro at
  *  $10 per seat / month", "Enterprise with custom pricing". */
@@ -66,9 +66,9 @@ const PLANS_PHRASE = listed(OFFERED_PLAN_IDS.map(planPhrase));
 export const SITE_PAGES: readonly SitePage[] = [
   {
     key: "index", path: "/", kind: "landing", indexed: true, structuredData: true,
-    title: `${SITE_NAME} · Shared memory for your team and its coding agents`,
+    title: `${SITE_NAME} · Everything you and your coding agents need, in one place`,
     description: HOME_DESCRIPTION,
-    image: { path: "/og/home.png", alt: `${SITE_NAME}: shared memory for your team and its coding agents.` },
+    image: { path: "/og/home.png", alt: `${SITE_NAME}: everything you and your coding agents need, in one place.` },
   },
   {
     key: "pricing", path: "/pricing", kind: "pricing", indexed: true, structuredData: true, markdown: "/pricing.md",

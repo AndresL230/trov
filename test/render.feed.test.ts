@@ -170,12 +170,13 @@ describe("Feed — one Filter menu, the view switch at the far right", () => {
     expect(html).not.toContain('data-fm-pop="feed"'); // closed
   });
 
-  it("the For reading / For agents switch sits just before the theme toggle, which stays rightmost", () => {
+  it("the For reading / For agents switch is the header's last control (the theme toggle left the header for the Help menu)", () => {
     const html = render(feedState([feedRow()]));
     const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
     const sw = header.indexOf('data-seg="feed-view"');
     expect(sw).toBeGreaterThan(header.indexOf('data-hover-menu="feed"'));
-    expect(header.indexOf('data-act="cycleTheme"')).toBeGreaterThan(sw);
+    expect(header).not.toContain('data-act="cycleTheme"');
+    expect(header.slice(sw)).not.toMatch(/<\/div>\s*<button/);   // nothing after the switch
   });
 
   it("the menu's badge counts the active filters", () => {

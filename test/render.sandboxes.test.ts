@@ -233,7 +233,7 @@ describe("the route, the sidebar, the org tab", () => {
     expect(parseHash("#org/sandboxes")).toMatchObject({ screen: "org", orgTab: "sandboxes" });
   });
 
-  it("renders in the app under Monitor, lit, with Refresh in the header and the page patched in place", () => {
+  it("renders in the app under Operate, lit, with Refresh in the header and the page patched in place", () => {
     const s: AppState = initialState();
     s.view = "app"; s.screen = "sandboxes"; s.orgSlug = "mossgrove";
     (s as { me: unknown }).me = { handle: "ana", name: "Ana", avatar_url: null, color: "fern", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner", plan: "team" }], superadmin: false, pending_invites: 0 };

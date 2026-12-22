@@ -14,6 +14,7 @@ import { esc, attr } from "./ui";
 import { personChip, handleTag } from "./people";
 import { spaceTile } from "./space-tile";
 import { hasSandboxes } from "./instance";
+import { UPDOWN } from "./org-switcher";
 
 /** The Library group's Imports row (a clock with a back arrow) and its Import action (the upload arrow). */
 
@@ -31,7 +32,12 @@ export type NavGroup = (typeof NAV_GROUPS)[number];
 export type NavOpen = Record<NavGroup, boolean>;
 export const NAV_CLOSED: NavOpen = { library: false };
 
-/** The nav entry a screen lights up (a ticket lights Tickets, a sprint lights Roadmap). */
+/** The nav entry a screen lights up (a ticket lights Tickets, a sprint lights Roadmap). `guide` and `releases` have no
+ *  row of their own since 2026-12-21: they are in the Help menu at the foot of the rail, whose row they light.
+ *
+ *  The rail, top to bottom (2026-12-21, the owner's redesign; labels and places changed, never a key, an act or a
+ *  hash): Home, My Work, Review, Ask Trov, Projects · Plan: Tickets, Roadmap · Knowledge: Library, Feed, Artifacts,
+ *  Prompts · Operate: Repo, Relay, Sandboxes · then Help (a menu), Collapse and the person chip. */
 export type NavKey = "home" | "mywork" | "ask" | "projects" | "tickets" | "roadmap" | "handoffs" | "repo" | "feed" | "sandboxes" | "library" | "artifacts" | "prompts" | "review" | "guide" | "releases" | "platform" | "org";
 const NAV_OF: Record<string, NavKey> = {
   home: "home", mywork: "mywork", ask: "ask", feed: "feed", roadmap: "roadmap", sprint: "roadmap", repo: "repo", sandboxes: "sandboxes",
@@ -71,8 +77,10 @@ export interface SidebarProps {
   /** An admin of the org: the group ends with "+ New space". */
   canAdmin: boolean;
   /** `review` — Review's queue AND Unplaced together (render.ts `triageCounts`): Unplaced has no row of its own.
+   *  `prompts` — not drawn on the rail any more (2026-12-21): a staged prompt is counted where verdicts are given,
+   *  in Review's badge; the field stays so callers need not change.
    *  `imports` — Markdown imports in progress (not drawn in the sidebar any more; absent = none). */
-  counts: { review: number; tickets: number; handoffs: number; prompts: number; imports?: number };
+  counts: { review: number; tickets: number; handoffs: number; prompts?: number; imports?: number };
   me: { handle: string; name: string | null; color: PersonColor; avatar_url?: string | null } | null;
   displayName: string;
   logo: string;
@@ -81,12 +89,14 @@ export interface SidebarProps {
   orgSwitcher?: string;
   /** Org settings is the screen showing: the switcher reads as the current place. */
   orgActive?: boolean;
+  /** The Help menu (help-menu.ts) is open: the Help row reads as pressed. */
+  helpOpen?: boolean;
 }
 
 const ICON = (paths: string): string =>
   `<svg class="cnpy-nav-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
-const ICONS: Record<NavKey | "search" | "collapse", string> = {
+const ICONS: Record<NavKey | "search" | "collapse" | "help", string> = {
   // The house is Home (the design `Trov Overview v2`); My Work, now a view of its own, is a briefcase.
   home: ICON(`<path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"></path>`),
   mywork: ICON(`<rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path><path d="M3 12.5h18"></path>`),
@@ -106,6 +116,8 @@ const ICONS: Record<NavKey | "search" | "collapse", string> = {
   artifacts: ICON(`<path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path>`),
   review: ICON(`<rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m9 12 2 2 4-4"></path>`),
   guide: ICON(`<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle>`),
+  // The Help row at the foot of the rail: the question mark the Guide row had (the Guide is the menu's first row).
+  help: ICON(`<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle>`),
   // A sparkle: what's new.
   releases: ICON(`<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path>`),
   // A globe: the whole platform, every organization.
@@ -132,9 +144,11 @@ function activeSub(p: SidebarProps, g: NavGroup): string | null {
   }
 }
 
-/** Section header. Collapsed, trov.css folds it into the design's hairline divider. */
-const section = (label: string, first = false): string =>
-  `<div class="cnpy-sec${first ? " is-first" : ""}"><span class="cnpy-lbl">${esc(label)}</span></div>`;
+/** Section header. Collapsed, trov.css folds it into the design's hairline divider. The first group (Home, My Work,
+ *  Review, Ask Trov, Projects) has none: it sits right under the search box, and a head there ("Workspace") named
+ *  nothing the rail does not already say. */
+const section = (label: string): string =>
+  `<div class="cnpy-sec"><span class="cnpy-lbl">${esc(label)}</span></div>`;
 
 export function sidebarView(p: SidebarProps): string {
   const current = navKeyOf(p.screen);
@@ -173,6 +187,8 @@ export function sidebarView(p: SidebarProps): string {
   };
 
   const c = p.counts;
+  // Guide and What's new are rows of the Help menu, not of the rail: on either, the Help row is the lit one.
+  const helpHere = current === "guide" || current === "releases";
   const chipPerson = p.me ? { handle: p.me.handle, name: p.displayName || p.me.name, color: p.me.color, avatar_url: p.me.avatar_url } : null;
 
   return `<aside class="cnpy-aside" data-screen-label="Sidebar">
@@ -184,31 +200,33 @@ export function sidebarView(p: SidebarProps): string {
       <div class="cnpy-searchwrap" data-tip="Search">
         <div data-act="sideSearchFocus" class="cnpy-search${p.screen === "search" ? " is-active" : ""}">
           ${ICONS.search}
-          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search Trov" aria-label="Search Trov" autocomplete="off" spellcheck="false" tabindex="${p.collapsed ? -1 : 0}" />
+          <input data-act="sideSearch" data-field="sideSearch" class="cnpy-lbl cnpy-search-in" placeholder="Search or jump" aria-label="Search or jump" autocomplete="off" spellcheck="false" tabindex="${p.collapsed ? -1 : 0}" />
           <kbd class="cnpy-lbl cnpy-kbd">${isMac() ? "⌘K" : "Ctrl K"}</kbd>
         </div>
       </div>
-      ${section("Workspace", true)}
       ${item("home", "goHome", "Home")}
       ${item("mywork", "goMyWork", "My Work")}
-      ${item("ask", "goAsk", "Trov")}
+      ${item("review", "goReview", "Review", c.review)}
+      ${item("ask", "goAsk", "Ask Trov")}
       ${item("projects", "goProjects", "Projects")}
+      ${section("Plan")}
       ${item("tickets", "goTickets", "Tickets", c.tickets)}
       ${item("roadmap", "goRoadmap", "Roadmap")}
-      ${item("handoffs", "goRelay", "Relay", c.handoffs)}
-      ${section("Monitor")}
-      ${item("repo", "goRepo", "Repo")}
-      ${item("feed", "goFeed", "Feed")}
-      ${hasSandboxes() ? item("sandboxes", "goSandboxes", "Sandboxes") : ""}
       ${section("Knowledge")}
       ${item("library", "goLibrary", "Library")}
+      ${item("feed", "goFeed", "Feed")}
       ${item("artifacts", "goArtifacts", "Artifacts")}
-      ${item("prompts", "goPrompts", "Prompt Library", c.prompts)}
-      ${item("review", "goReview", "Review", c.review)}
-      ${section("Help")}
-      ${item("guide", "goGuide", "Guide")}
-      ${item("releases", "goReleases", "What's new")}
+      ${item("prompts", "goPrompts", "Prompts")}
+      ${section("Operate")}
+      ${item("repo", "goRepo", "Repo")}
+      ${item("handoffs", "goRelay", "Relay", c.handoffs)}
+      ${hasSandboxes() ? item("sandboxes", "goSandboxes", "Sandboxes") : ""}
     </nav>
+    <div class="cnpy-helpslot">
+      <div class="cnpy-navrow n-help${helpHere ? " is-active" : ""}${p.helpOpen ? " is-open" : ""}" data-tip="Help">
+        <button type="button" data-act="helpMenu" data-field="helpMenu" data-help-trigger data-support-trigger="bug" class="cnpy-nav-i" aria-label="Help" aria-haspopup="dialog" aria-expanded="${p.helpOpen === true}" aria-controls="help-menu">${ICONS.help}<span class="cnpy-lbl cnpy-nav-t">Help</span>${UPDOWN}</button>
+      </div>
+    </div>
     <div class="cnpy-collapse" data-tip="Expand sidebar">
       <button data-act="toggleCollapse" class="cnpy-nav-i" aria-label="${p.collapsed ? "Expand sidebar" : "Collapse sidebar"}" aria-expanded="${!p.collapsed}">${ICONS.collapse}<span class="cnpy-lbl cnpy-nav-t">Collapse</span></button>
     </div>

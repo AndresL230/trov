@@ -9,6 +9,7 @@ import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-
 import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
 import { INSTANCE_KEYS_REWRAP_ROUTE, INSTANCE_KEYS_ROUTE, type InstanceKeyGroup, type InstanceKeysDTO } from "@shared/instance-keys-core";
 import type { SidebarBadges } from "@shared/badges";
+import type { ReviewRequests } from "@shared/review";
 import type {
   FeedRow, DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, AdrRow, NeedsTriageRow, EventRow,
   PersonColor,
@@ -900,6 +901,11 @@ export function listTickets(f: TicketFilters = {}): Promise<TicketListItem[]> {
 }
 export function getTicket(id: number): Promise<TicketDetail> {
   return getJson<TicketDetail>(`/tickets/${id}`);
+}
+/** Review's other two kinds (src/tools/review-requests.ts): prompts staged for publishing and the artifacts this
+ *  person may ratify. Rows only: their verdicts are given on their own pages. */
+export function getReviewRequests(): Promise<ReviewRequests> {
+  return getJson<ReviewRequests>("/proposals/requests");
 }
 /** The sidebar's counts in one read (src/tools/badges.ts) — the boot asks this, not the lists. */
 export function getBadges(): Promise<SidebarBadges> {

@@ -15,7 +15,9 @@
 //
 // The Monthly / Yearly switch is two native radios and CSS (`:has(:checked)` in
 // trov.css shows the `.is-month` or `.is-year` price and link), so it works with no
-// script; web/src/pricing-dom.ts only remembers the choice across a rerender.
+// script; web/src/pricing-dom.ts only remembers the choice across a rerender. The Team
+// size picker (`TEAM_SIZES`) is the same thing: a radio a size, and each plan's line for
+// that size (`.site-fit.is-n5`) shown by CSS. What every plan has is a native `<details>`.
 //
 // Every sentence below describes what Trov does today (docs/architecture/plans.md,
 // organizations.md). No refunds, trials, discounts or compliance claims: none exist.
@@ -23,9 +25,8 @@
 import { LISTED_LIMIT_KEYS, LIMITS, PLAN_IDS, PLANS, formatLimit, limitNoun, limitPhrase, type LimitKey, type PlanDef, type PlanId } from "@shared/plans";
 import { CHECKOUT_TAX, PRICING, RENEWAL_TERMS, canPurchase, canPurchasePlan, formatPrice, hasYearly, isFreePrice, purchaseHref, seatMath, type PlanPricing } from "@shared/pricing";
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
-import { trovMark } from "@shared/mark";
 import { esc, attr } from "./ui";
-import { SELF_HOSTING_PATH, SITE_CONTACT, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
+import { band, SELF_HOSTING_PATH, SITE_CONTACT, TROV_REPO, offersSelfHosting, selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
 import { SITE_ORIGIN } from "@shared/site-pages";
 
 export interface PricingProps {
@@ -44,6 +45,8 @@ export interface PricingProps {
   /** The line under the plans that says self-hosting is free (`selfHostNote`). Default: shown. The landing
    *  turns it off: its "Run it yourself" block, just above the plans, has already said it. */
   selfHost?: boolean;
+  /** `false`: without the Questions, which the page puts in a band of their own (`questionsSection`). */
+  faq?: boolean;
 }
 
 const settled = (_key: string, extra = "") => `class="site-rv is-done${extra ? ` ${extra}` : ""}"`;
@@ -66,13 +69,13 @@ function accentPlan(pricing: Record<PlanId, PlanPricing>, ids: readonly PlanId[]
   return buyable.find((id) => pricing[id].badge) ?? buyable[buyable.length - 1] ?? null;
 }
 
-const CHECK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" aria-hidden="true" style="flex:none;margin-top:3px"><path d="M20 6 9 17l-5-5"></path></svg>`;
+const CHECK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="flex:none;margin-top:3px"><path d="M20 6 9 17l-5-5"></path></svg>`;
 
 // ── the cards ────────────────────────────────────────────────────────────────
 function priceSlot(price: PlanPricing): string {
   const amount = (n: number, per: string, cls = "") =>
     `<p class="site-plan-price${cls}"><span class="site-plan-amt">${n === 0 ? "Free" : esc(formatPrice(n))}</span>${n === 0 ? "" : ` <span class="site-plan-per">${esc(per)}</span>`}</p>`;
-  if (price.price === null) return `<p class="site-plan-price site-plan-tba">${price.selfServe ? "Pricing to be announced" : "Custom pricing"}</p>`;
+  if (price.price === null) return `<p class="site-plan-price site-plan-tba${price.selfServe ? " is-soon" : ""}">${price.selfServe ? "Pricing to be announced" : "Custom pricing"}</p>`;
   if (!hasYearly(price)) return amount(price.price, price.per);
   return amount(price.price, price.per, " is-month") + amount(price.yearly as number, price.yearlyPer, " is-year");
 }
@@ -94,7 +97,7 @@ function planCta(def: PlanDef, price: PlanPricing, accent: boolean, signedIn: bo
       : `<a href="${attr(waitlistHref(def))}" ${outline}>Join the waitlist<span class="site-vh"> for the ${esc(def.name)} plan</span></a>`;
   }
   const link = (interval: "month" | "year", cls = "") =>
-    `<a href="${attr(purchaseHref(id, interval))}" class="site-btn ${accent ? "site-btn-accent" : "site-btn-outline"} site-plan-cta${cls}" style="${BTN}">Choose ${esc(def.name)}${cls ? `<span class="site-vh">, billed ${interval === "year" ? "yearly" : "monthly"}</span>` : ""}</a>`;
+    `<a href="${attr(purchaseHref(id, interval))}" class="site-btn ${accent ? "site-btn-accent" : "site-btn-outline"} site-plan-cta${cls}" style="${BTN}" aria-describedby="${termsId(def)}">Choose ${esc(def.name)}${cls ? `<span class="site-vh">, billed ${interval === "year" ? "yearly" : "monthly"}</span>` : ""}</a>`;
   return hasYearly(price) ? link("month", " is-month") + link("year", " is-year") : link("month");
 }
 
@@ -103,41 +106,76 @@ const perSeat = (def: PlanDef, price: PlanPricing): boolean => canPurchasePlan(d
 const limitValue = (def: PlanDef, price: PlanPricing, k: LimitKey, value: string): string =>
   k === "seats" && perSeat(def, price) && def.entitlements.seats !== null ? `Up to ${value}` : value;
 
-/** What a buyer is told beside "Choose Pro", before anything is paid: the per-seat math (an example: the
- *  seats are chosen at checkout), tax, automatic renewal and how to stop it, and the Terms and the refund
- *  policy one click away. The words are shared/pricing.ts's own, the same everywhere Pro is bought. A plan
- *  that is not bought here says nothing. */
-export const EXAMPLE_SEATS = 3;
-export function planTerms(def: PlanDef, price: PlanPricing): string {
-  if (!canPurchasePlan(def.id, price)) return "";
-  const math = seatMath(EXAMPLE_SEATS, price);
-  return `<div class="site-plan-terms" data-plan-terms>
-        <p>${math ? `For example, ${esc(math)}. ` : ""}${esc(CHECKOUT_TAX)} ${esc(RENEWAL_TERMS)}</p>
-        <p><a href="${TERMS_PATH}">Terms</a> · <a href="${REFUNDS_PATH}">Refund policy</a></p>
-      </div>`;
+/** A limit's row on a card: what is counted on the left ("AI summaries per month"), the amount on the right. The name
+ *  is the limit's own (`LimitDef.label`), so a row reads the same on every plan; an unlimited allowance has no period. */
+function limitRow(k: LimitKey, def: PlanDef, price: PlanPricing): string {
+  const d = LIMITS[k], v = def.entitlements[k];
+  const name = `${d.label}${d.per === "person" ? " per person" : d.per === "project" ? " per project" : ""}${d.period && v !== null ? ` per ${d.period}` : ""}`;
+  return `<li><span>${esc(name)}</span><b>${esc(limitValue(def, price, k, formatLimit(k, v)))}</b></li>`;
 }
 
-/** The faint tilted mark the site's banners carry (`.site-banner-art`, trov.css). */
-const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(100, "currentColor")}</span>`;
+/** What a buyer is told before anything is paid, in one line under the plans that names the plan it is about: tax,
+ *  automatic renewal and how to stop it, and the Terms and the refund policy one click away (the per-seat math is the
+ *  Team size picker's line on the card; without a picker the line gives an example itself). "Choose Pro" is described
+ *  by it (`aria-describedby`). The words are shared/pricing.ts's own, the same everywhere Pro is bought. A plan that is
+ *  not bought here says nothing. */
+export const EXAMPLE_SEATS = 3;
+const termsId = (def: PlanDef): string => `site-terms-${def.id}`;
+export function planTerms(def: PlanDef, price: PlanPricing, example = true): string {
+  if (!canPurchasePlan(def.id, price)) return "";
+  const math = example ? seatMath(EXAMPLE_SEATS, price) : null; // the Team size picker says it instead
+  const tax = math ? `for example, ${math}. ${CHECKOUT_TAX}` : CHECKOUT_TAX.charAt(0).toLowerCase() + CHECKOUT_TAX.slice(1);
+  return `<p id="${termsId(def)}" class="site-plan-terms" data-plan-terms>${esc(def.name)}: ${esc(tax)} ${esc(RENEWAL_TERMS)} <a href="${TERMS_PATH}">Terms</a> · <a href="${REFUNDS_PATH}">Refund policy</a></p>`;
+}
 
-/** `top`: the plan above the ones with a price — it wears the site's banner (`.site-banner`), so the row
- *  climbs from a plain card (Free) through the accented one (the plan on sale) to the banner. */
-function planCard(def: PlanDef, price: PlanPricing, i: number, accent: boolean, signedIn: boolean, h: number, top = false): string {
-  const limits = LISTED_LIMIT_KEYS.map((k) => {
-    // The value, then what it counts: "3" + "seats", "5 GB" + "artifact storage", "3,000" + "AI summaries per month".
-    const [value, what] = limitPhrase(k, def.entitlements[k]);
-    return `<li><b>${esc(limitValue(def, price, k, value))}</b> ${esc(what)}</li>`;
+/** The team sizes the picker offers. trov.css has a rule a size (`.site-fit.is-n5`); a test holds the two together.
+ *  The one checked first is `EXAMPLE_SEATS`, the same example the terms give everywhere else Pro is bought. */
+export const TEAM_SIZES = [1, 3, 5, 10, 25, 50] as const;
+/** The sizes on offer here: none above the most seats the plan on sale can hold. Empty while nothing is on sale. */
+function teamSizes(defs: PlanDef[], pricing: Record<PlanId, PlanPricing>): number[] {
+  const paid = defs.find((def) => canPurchasePlan(def.id, pricing[def.id]));
+  if (!paid) return [];
+  const cap = paid.entitlements.seats;
+  return TEAM_SIZES.filter((n) => cap === null || n <= cap);
+}
+function teamSizePicker(sizes: readonly number[]): string {
+  return `<div class="site-teamsize">
+        <span id="site-seats-l" class="site-teamsize-l">Team size</span>
+        <div class="site-interval" role="radiogroup" aria-labelledby="site-seats-l" style="border-radius:9px">${sizes.map((n) =>
+          `<label style="border-radius:7px"><input type="radio" name="site-seats" value="${n}"${n === EXAMPLE_SEATS ? " checked" : ""}>${n}</label>`).join("")}</div>
+      </div>`;
+}
+/** What a plan means for a team of each size, one line a size (CSS shows the picked one): whether Free has the
+ *  room, what the plan on sale costs (`seatMath`, the words every purchase uses). A plan priced by conversation
+ *  says nothing. */
+function fitLines(def: PlanDef, price: PlanPricing, sizes: readonly number[]): string {
+  const cap = def.entitlements.seats;
+  return sizes.map((n) => {
+    const people = `${n} ${n === 1 ? "person" : "people"}`;
+    const over = cap !== null && n > cap;
+    const text = canPurchasePlan(def.id, price) ? seatMath(n, price)
+      : isFreePrice(price) ? (over ? `Holds up to ${cap} people` : `Room for ${people}`)
+      : null;
+    return text ? `<span class="site-fit is-n${n}${over ? " is-over" : ""}">${esc(text)}</span>` : "";
   }).join("");
-  return `<article class="site-st site-plan${accent ? " is-accent" : ""}${top ? " is-top site-banner" : ""}" style="border-radius:12px;${at(i * 110)}" aria-labelledby="site-plan-${def.id}">
-      ${top ? BANNER_ART : ""}
+}
+
+/** One plan: a column of the frame (trov.css `.site-plan`), on the same ground as the others: the plan on sale is told
+ *  apart by the one solid button. Its blocks and its limits sit on rows the three columns share (`--rows`, `--lim`:
+ *  subgrid), so a limit reads across the plans. */
+const PLAN_BLOCKS = 5; // head, who it is for, price, the team-size line, the button
+function planCard(def: PlanDef, price: PlanPricing, i: number, accent: boolean, signedIn: boolean, h: number, sizes: readonly number[]): string {
+  const n = LISTED_LIMIT_KEYS.length;
+  return `<article class="site-st site-plan" style="${at(i * 110)}--rows:${PLAN_BLOCKS + n};--lim:${n}" aria-labelledby="site-plan-${def.id}">
       <div class="site-plan-head">
         <h${h} id="site-plan-${def.id}" class="site-plan-name">${esc(def.name)}</h${h}>
-        ${price.badge ? `<span class="site-plan-badge" style="border-radius:4px">${esc(price.badge)}</span>` : ""}
+        ${price.badge ? `<span class="site-plan-badge">${esc(price.badge)}</span>` : ""}
       </div>
       <p class="site-plan-for">${esc(def.description)}</p>
       <div class="site-plan-pricebox">${priceSlot(price)}</div>
-      <div class="site-plan-ctabox">${planCta(def, price, accent, signedIn)}${planTerms(def, price)}</div>
-      <ul class="site-plan-limits" aria-label="${attr(def.name)} limits">${limits}</ul>
+      <p class="site-plan-fit">${fitLines(def, price, sizes)}</p>
+      <div class="site-plan-ctabox">${planCta(def, price, accent, signedIn)}</div>
+      <ul class="site-plan-limits" aria-label="${attr(def.name)} limits">${LISTED_LIMIT_KEYS.map((k) => limitRow(k, def, price)).join("")}</ul>
     </article>`;
 }
 
@@ -158,18 +196,17 @@ function intervalSwitch(): string {
   return `<div class="site-interval" role="radiogroup" aria-label="Billing interval" style="border-radius:9px">${opt("month", "Monthly")}${opt("year", "Yearly")}</div>`;
 }
 
-/** Under the cards: which plans' limits are a starting point. (The cards list every limit; the
- *  side-by-side table that used to repeat them row by row is gone.) */
+/** Which plans' limits are a starting point: said under what every plan includes. */
 function sizedNote(defs: PlanDef[], pricing: Record<PlanId, PlanPricing>): string {
   const sized = defs.filter((def) => !pricing[def.id].selfServe).map((def) => def.name);
-  return sized.length ? `<p class="site-plans-foot">${esc(sized.join(" and "))} limits are where an organization starts: each one can be set for the organization.</p>` : "";
+  return sized.length ? `<p>${esc(sized.join(" and "))} limits are where an organization starts: each one can be set for the organization.</p>` : "";
 }
 
-/** Under the plans, one quiet line and never a fourth card: running Trov yourself is not a plan. What it says
+/** Last under the plans, one quiet line and never a fourth card: running Trov yourself is not a plan. What it says
  *  is SELF_HOSTING.md's (free under AGPL-3.0, your own Cloudflare account, no plan limits, yours to operate). */
 export const SELF_HOST_NOTE = "Or run Trov yourself. Self-hosting is free under AGPL-3.0: it runs on your own Cloudflare account with no plan limits, and you operate it.";
 function selfHostNote(): string {
-  return offersSelfHosting() ? `<p class="site-plans-foot" data-selfhost-note>${SELF_HOST_NOTE} Read the <a href="${SELF_HOSTING_PATH}" style="color:var(--fg-70);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)">self-hosting guide</a>.</p>` : "";
+  return offersSelfHosting() ? `<p class="site-plan-note" data-selfhost-note>${SELF_HOST_NOTE} Read the <a href="${SELF_HOSTING_PATH}">self-hosting guide</a>.</p>` : "";
 }
 
 /** What no plan withholds — a plan is a table of limits, never a feature switch. */
@@ -184,13 +221,18 @@ export const EVERY_PLAN: readonly string[] = [
   "Sign-in with GitHub or Google",
 ];
 
-function everyPlan(h: number): string {
-  return `<h${h} class="site-price-h">In every plan</h${h}>
-    <ul class="site-price-all">${EVERY_PLAN.map((t) => `<li>${CHECK}<span>${esc(t)}</span></li>`).join("")}</ul>`;
+/** The list, behind a plain native disclosure so the plans keep one screen (`data-keep`: open or shut is the
+ *  visitor's, so a repaint leaves it alone). */
+export const EVERY_PLAN_TITLE = "What every plan includes";
+function everyPlan(note: string): string {
+  return `<details class="site-every" data-keep><summary>${EVERY_PLAN_TITLE}</summary><div class="site-every-in">
+        <ul class="site-price-all">${EVERY_PLAN.map((t) => `<li>${CHECK}<span>${esc(t)}</span></li>`).join("")}</ul>
+        ${note}
+      </div></details>`;
 }
 
 // ── questions ────────────────────────────────────────────────────────────────
-export interface PricingQuestion { q: string; /** Authored HTML (this file's own text). */ a: string }
+export interface PricingQuestion { q: string; /** Authored HTML (this file's own text). */ a: string; /** Asked on the landing too, which shows the few that decide whether to try Trov. */ landing?: true }
 
 export function pricingQuestions(all: PlanDef[], pricing: Record<PlanId, PlanPricing>): PricingQuestion[] {
   const defs = all.filter((def) => def.offered); // a legacy plan is never asked about
@@ -203,7 +245,7 @@ export function pricingQuestions(all: PlanDef[], pricing: Record<PlanId, PlanPri
   const qs: PricingQuestion[] = [
     { q: "What counts as a seat?", a: "A member of the organization, or an invitation that has not been answered yet. A pending invitation holds its seat, so an organization can never accept more people than it has seats." },
   ];
-  if (paid && free) qs.push({ q: `What does ${esc(paid.name)} add?`, a: proAdds(paid, free) });
+  if (paid && free) qs.push({ q: `What does ${esc(paid.name)} add?`, a: proAdds(paid, free), landing: true });
   if (paid) {
     const p = pricing[paid.id];
     qs.push({ q: `How does ${esc(paid.name)} pricing work?`, a: `${esc(paid.name)} is bought per seat, at ${esc(formatPrice(p.price as number))} ${esc(p.per)}. There is no minimum, so a person on their own can buy a single seat. You choose how many at checkout, and add more from Org settings › General when you invite more people${seatCap === null ? "" : `, up to ${seatCap}`}. The seats you pay for are the seats the organization has. Prices do not include tax, which Stripe calculates at checkout where it applies. ${esc(paid.name)} renews monthly until you cancel, and an owner can cancel any time from Billing: it stays until the end of the period already paid, with no refunds for partial periods (<a href="${REFUNDS_PATH}">refund policy</a>).` });
@@ -213,8 +255,8 @@ export function pricingQuestions(all: PlanDef[], pricing: Record<PlanId, PlanPri
     paid
       ? { q: "Can we change plans?", a: `Yes.${free ? ` Anyone signed in can create a ${esc(free.name)} organization (one they own at a time), and its owner upgrades it to ${esc(paid.name)} from Org settings › General.` : ""} An owner manages seats, the card and invoices there too. If ${esc(paid.name)} is cancelled, the organization moves to ${free ? esc(free.name) : "a smaller plan"} when the paid period ends, and the answer above applies.` }
       : { q: "Can we change plans?", a: `Yes. Until paid plans are available, a plan is changed by us: write to <a href="${attr(mailHref("Changing our Trov plan"))}">${SITE_CONTACT}</a>. If the new plan is smaller than what the organization uses, the answer above applies.` },
-    { q: "Is our data separate from other organizations?", a: "Yes. Everything in Trov belongs to one organization, and in Trov only its members and the agents they connect can read its content. The people who run Trov see an organization's name, members and usage, not its content, and step in only for support, security or legal reasons; the services Trov runs on process it for us (<a href=\"/privacy\">Privacy Policy</a>)." },
-    { q: "Can we read the source, or run Trov ourselves?", a: `Yes. Trov's source is <a href="${TROV_REPO}" target="_blank" rel="noopener">published on GitHub</a> under AGPL-3.0, and it runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy your own copy to your own Cloudflare account. The <a href="${SELF_HOSTING_PATH}">self-hosting guide</a> has the steps. A copy you run is yours to operate: backups, the encryption key, upgrades and the admin list are yours to manage. The plans on this page are for the hosted service; on your own copy there are no plan limits and nothing to buy.` },
+    { landing: true, q: "Is our data separate from other organizations?", a: "Yes. Everything in Trov belongs to one organization, and in Trov only its members and the agents they connect can read its content. The people who run Trov see an organization's name, members and usage, not its content, and step in only for support, security or legal reasons; the services Trov runs on process it for us (<a href=\"/privacy\">Privacy Policy</a>)." },
+    { landing: true, q: "Can we read the source, or run Trov ourselves?", a: `Yes. Trov's source is <a href="${TROV_REPO}" target="_blank" rel="noopener">published on GitHub</a> under AGPL-3.0, and it runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy your own copy to your own Cloudflare account. The <a href="${SELF_HOSTING_PATH}">self-hosting guide</a> has the steps. A copy you run is yours to operate: backups, the encryption key, upgrades and the admin list are yours to manage. The plans on this page are for the hosted service; on your own copy there are no plan limits and nothing to buy.` },
   );
   if (byTalk) qs.push({ q: `How does ${byTalk.name} work?`, a: `<a href="${attr(talkHref(byTalk))}">Talk to us about ${esc(byTalk.name)}</a>. Its ${list} are each set for your organization, and can be changed later.` });
   return qs;
@@ -233,7 +275,7 @@ function proAdds(paid: PlanDef, free: PlanDef): string {
   return `${same ? `${esc(paid.name)} is all of Trov, as ${esc(free.name)} is: no plan turns a feature on or off. What it adds is room: ` : `${esc(paid.name)} raises the limits: `}${list}.`;
 }
 
-function questions(defs: PlanDef[], pricing: Record<PlanId, PlanPricing>, h: number, lead: readonly PricingQuestion[] = []): string {
+function accordion(list: readonly PricingQuestion[], h: number): string {
   // Two columns: the heading and a way to ask something else on the left, the accordion on the right.
   // (A single full-width column left every question hugging the left edge of a wide page.)
   return `<div class="site-faq-wrap">
@@ -241,7 +283,7 @@ function questions(defs: PlanDef[], pricing: Record<PlanId, PlanPricing>, h: num
       <h${h} class="site-price-h">Questions</h${h}>
       <p>Something this doesn't answer? <a href="${attr(mailHref("A question about Trov pricing"))}">Ask us</a>.</p>
     </div>
-    <div class="site-faq" data-keep>${[...lead, ...pricingQuestions(defs, pricing)].map((x, i) =>
+    <div class="site-faq" data-keep>${list.map((x, i) =>
       // An accordion: each question is a native `<details>` (it works with no script); site-faq.ts takes
       // the click over to animate the answer's box open and shut and to keep one open at a time. The
       // first starts open. `data-keep`: which one is open is the visitor's, so a repaint leaves it alone.
@@ -250,7 +292,11 @@ function questions(defs: PlanDef[], pricing: Record<PlanId, PlanPricing>, h: num
 }
 
 // ── the section ──────────────────────────────────────────────────────────────
-export const PRICING_TITLE = "One product, three sizes.";
+/** True while Free is on offer and the plan on sale is priced per seat (a test holds it to shared/pricing.ts). It
+ *  names no amount: the cards do. */
+export const PRICING_TITLE = "Free to start. Pay per seat when you outgrow it.";
+/** The label strip over the section, as every band of the landing has one. */
+export const PLANS_LABEL = "Plans and pricing";
 export const PRICING_LEDE = "Every plan is all of Trov. They differ in how many people share the organization, and in how much it can connect and store.";
 
 export function pricingSection(p: PricingProps = {}): string {
@@ -263,27 +309,36 @@ export function pricingSection(p: PricingProps = {}): string {
   const defs = ids.map((id) => plans[id]);
   const accent = accentPlan(pricing, ids);
   const yearly = ids.some((id) => hasYearly(pricing[id]));
-  const title = level === 1
-    ? `<div class="site-price-eyebrow">Pricing</div><h1 class="site-price-title is-page">${PRICING_TITLE}</h1>`
-    : `<h2 class="site-price-title">${PRICING_TITLE}</h2>`;
+  const sizes = teamSizes(defs, pricing);
 
-  return `<section id="site-pricing" class="site-pricing${level === 1 ? " is-page" : ""}" aria-label="Pricing">
+  return `<section id="site-pricing" class="site-pricing" aria-label="Pricing">
     <div ${rv("pricing-head", "site-price-top")}>
       <div class="site-price-intro">
-        ${title}
+        <h${level} class="site-price-title">${PRICING_TITLE}</h${level}>
         <p class="site-price-lede">${PRICING_LEDE}</p>
       </div>
       ${yearly ? intervalSwitch() : ""}
+      ${sizes.length ? teamSizePicker(sizes) : ""}
     </div>
     <div ${rv("pricing-plans", "rv-static site-plans")}>
-      ${defs.map((def, i) => planCard(def, pricing[def.id], i, def.id === accent, signedIn, level + 1, i === defs.length - 1 && defs.length > 1 && !pricing[def.id].selfServe)).join("")}
+      ${defs.map((def, i) => planCard(def, pricing[def.id], i, def.id === accent, signedIn, level + 1, sizes)).join("")}
     </div>
-    ${sizedNote(defs, pricing)}
-    ${p.selfHost === false ? "" : selfHostNote()}
     ${accent === null ? `<div ${rv("pricing-note")}>${notAnnounced(signedIn)}</div>` : ""}
-    <div ${rv("pricing-all", "site-price-block")}>${everyPlan(level + 1)}</div>
-    <div ${rv("pricing-faq", "site-price-block")}>${questions(defs, pricing, level + 1, p.lead)}</div>
+    <div class="site-plans-foot">
+      ${defs.map((def) => planTerms(def, pricing[def.id], !sizes.length)).join("")}
+      ${everyPlan(sizedNote(defs, pricing))}
+      ${p.selfHost === false ? "" : selfHostNote()}
+    </div>
+    ${p.faq === false ? "" : `<div ${rv("pricing-faq", "site-price-block")}>${accordion([...(p.lead ?? []), ...pricingQuestions(defs, pricing)], level + 1)}</div>`}
   </section>`;
+}
+
+/** The Questions as the page's last band, on the page's own ground (the landing and /pricing, which both turn the
+ *  section's own off with `faq: false`). */
+export function questionsSection(p: Pick<PricingProps, "plans" | "pricing" | "rv"> & { list?: readonly PricingQuestion[] } = {}): string {
+  const plans = p.plans ?? PLANS;
+  const list = p.list ?? pricingQuestions(PLAN_IDS.filter((id) => plans[id].offered).map((id) => plans[id]), p.pricing ?? PRICING);
+  return band(`<div ${(p.rv ?? settled)("pricing-faq")}>${accordion(list, 2)}</div>`, { id: "questions", cls: "site-band-faq" });
 }
 
 // ── the same page as Markdown (/pricing.md, and in /llms-full.txt) ───────────
@@ -324,7 +379,7 @@ export function pricingMarkdown(p: Pick<PricingProps, "plans" | "pricing"> = {})
     ...defs.map(plan),
     ...(note.length ? [`${note.join(" and ")} limits are where an organization starts: each one can be set for the organization.`] : []),
     ...(offersSelfHosting() ? [`${SELF_HOST_NOTE} Read the [self-hosting guide](${SITE_ORIGIN}${SELF_HOSTING_PATH}).`] : []),
-    `## In every plan\n\n${EVERY_PLAN.map((t) => `- ${t}`).join("\n")}`,
+    `## ${EVERY_PLAN_TITLE}\n\n${EVERY_PLAN.map((t) => `- ${t}`).join("\n")}`,
     `## Questions\n\n${pricingQuestions(defs, pricing).map((x) => `### ${answerMarkdown(x.q)}\n\n${answerMarkdown(x.a)}`).join("\n\n")}`,
     `Something this doesn't answer? Write to ${SITE_CONTACT}.`,
   ].join("\n\n") + "\n";
@@ -340,20 +395,23 @@ const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke
 export function pricingView(dark: boolean, p: Pick<PricingProps, "plans" | "pricing"> = {}): string {
   return `<div class="cnpy-site">
     ${skipLink()}
-    <nav class="site-nav" aria-label="Site" style="position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
-      <div class="site-navin" style="max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:28px">
-        <a href="/" aria-label="Trov home" style="display:flex;align-items:center;gap:8px;color:var(--fg);text-decoration:none">
+    <nav class="site-nav" aria-label="Site">
+      <div class="site-navin">
+        <a href="/" aria-label="Trov home" class="site-nav-home">
           ${siteMark(20)}
-          <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Trov</span>
+          <span>Trov</span>
         </a>
-        <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+        <div class="site-nav-r">
           ${selfHostNavLink()}
-          <button type="button" data-site-theme title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn" style="border:1px solid var(--border)">${dark ? MOON : SUN}</button>
-          <a href="/" class="cnpy-accentbtn" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none">Open Trov</a>
+          <button type="button" data-site-theme title="Toggle theme" aria-label="Toggle theme" class="site-iconbtn">${dark ? MOON : SUN}</button>
+          <a href="/" class="cnpy-accentbtn site-nav-cta">Open Trov</a>
         </div>
       </div>
     </nav>
-    <main id="site-main" tabindex="-1">${pricingSection({ ...p, level: 1 })}</main>
+    <main id="site-main" tabindex="-1">
+    <div class="site-band site-band-plans is-alt"><div class="site-band-in"><div class="site-band-k">${PLANS_LABEL}</div>${pricingSection({ ...p, level: 1, faq: false })}</div></div>
+    ${questionsSection(p)}
+    </main>
     ${siteFooter()}
   </div>`;
 }

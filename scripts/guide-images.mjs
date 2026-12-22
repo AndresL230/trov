@@ -9,6 +9,7 @@
 // converts PNG captures taken some other way (scripts/dev-shot.mjs, a hand-made one) and removes them:
 //   node scripts/guide-images.mjs [dir]   (default web/public/guide)
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,8 +19,13 @@ export const GUIDE_COLUMN_W = 1720;
 let sharpMod = null;
 async function sharp() {
   if (sharpMod) return sharpMod;
-  try { sharpMod = (await import("sharp")).default; } catch {
-    throw new Error("sharp is missing: it ships with wrangler (miniflare's dependency), so run `npm install` first");
+  try {
+    // pnpm keeps a dependency's own dependencies out of the top level, so it is found the way wrangler finds it.
+    const wrangler = createRequire(import.meta.url).resolve("wrangler/package.json");
+    const miniflare = createRequire(wrangler).resolve("miniflare");
+    sharpMod = createRequire(miniflare)("sharp");
+  } catch {
+    throw new Error("sharp is missing: it ships with wrangler (miniflare's dependency), so run `pnpm install` first");
   }
   return sharpMod;
 }
