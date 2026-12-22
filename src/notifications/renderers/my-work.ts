@@ -323,7 +323,7 @@ export const myWorkKind: NotificationKind<TenantContext> = {
   id: "my_work",
   label: "Your brief",
   description: "Your brief from My Work: what you are in the middle of and what is next.",
-  defaultCadence: "daily",
+  defaultCadence: "off",
   allowedCadences: ["daily", "weekly", "off"],
   render,
 };

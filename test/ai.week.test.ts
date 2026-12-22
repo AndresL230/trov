@@ -4,7 +4,7 @@
 // pass submits it through the Message Batches API (no direct call), metered once; cites and numbers are checked by the
 // server; a second mark of the same week makes NO second request; the e-mail then reads what was stored, through the
 // real renderer — and with the org's AI switch off it shows no highlights, only the server's numbers line.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../src/env";
 import { runAiPass, type AiJob } from "../src/ai/pass";
@@ -28,6 +28,9 @@ import { addOrgRepo } from "./helpers/org-config";
 import { keyedEnv, markRow, stubProviders, succeededLine, type Stub } from "./helpers/ai-pass";
 import { useAiKey, withoutAiKey } from "./helpers/ai-key";
 import { storedHighlights } from "../src/notifications/renderers/week-recap";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 // THE AI read rule (src/plans/gate.ts `aiShown`): the weekly's highlights show only with a key, so these tests hold a
 // fake one on the pool's env (the pass is handed its own keyed env and stub providers).

@@ -20,6 +20,7 @@ import { renderSections, buildMessage, deliverRow, orgAddressOf, outboxKey } fro
 import { linkOrigin, mailFromAddress } from "../instance";
 import { PLATFORM_FROM_ADDRESS, SENDER_NAME_MAX, bareAddress, deliveryFor, senderNamePart, senderNameProblem } from "./resend";
 import { rateLimited } from "../platform/limits";
+import { digestsOn } from "../platform/email";
 import { unsubscribeUrl } from "./unsubscribe";
 import { SAMPLE_LABEL, SAMPLE_SCENARIOS, isSampleScenario, sampleDigest, sampleSections } from "./sample";
 
@@ -50,7 +51,7 @@ export async function prefsView(ctx: TenantContext, p: PlatformContext, login: s
       inherited: pref === undefined,
     });
   }
-  return { email: person?.email ?? null, unsubscribed: (person?.email_unsubscribed ?? 0) === 1, kinds, onlyWhenNeeded: await loadOnlyWhenNeeded(ctx, login) };
+  return { email: person?.email ?? null, unsubscribed: (person?.email_unsubscribed ?? 0) === 1, kinds, onlyWhenNeeded: await loadOnlyWhenNeeded(ctx, login), stopped: !(await digestsOn(p)) };
 }
 
 const Email = z.string().trim().max(254).refine((s) => s === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s), "invalid email");
@@ -116,9 +117,10 @@ const adminOnly: MiddlewareHandler<AppEnv> = async (c, next) => (hasRole(c.var.c
 for (const path of ["/policy", "/settings", "/outbox", "/persons/*", "/preview", "/test-send"]) notificationsApp.use(path, adminOnly);
 
 
-async function policyView(ctx: TenantContext): Promise<{ kinds: PolicyKindView[] }> {
+async function policyView(ctx: TenantContext, p: PlatformContext): Promise<{ kinds: PolicyKindView[]; stopped: boolean }> {
   const policies = await loadPolicies(ctx);
   return {
+    stopped: !(await digestsOn(p)),
     kinds: REGISTRY.map((k) => {
       const p = policies.get(k.id);
       return {
@@ -134,7 +136,7 @@ async function policyView(ctx: TenantContext): Promise<{ kinds: PolicyKindView[]
 
 const PolicyWrite = z.object({ kind: z.string(), enabled: z.boolean().optional(), default_cadence: Cadence.optional() });
 
-notificationsApp.get("/policy", async (c) => c.json(await policyView(c.var.ctx)));
+notificationsApp.get("/policy", async (c) => c.json(await policyView(c.var.ctx, c.var.p)));
 
 notificationsApp.put("/policy", async (c) => {
   const parsed = PolicyWrite.safeParse(await c.req.json().catch(() => null));
@@ -158,7 +160,7 @@ notificationsApp.put("/policy", async (c) => {
     nowIso(),
     c.get("principal").handle
   );
-  return c.json(await policyView(ctx));
+  return c.json(await policyView(ctx, c.var.p));
 });
 
 const validTimeZone = (tz: string): boolean => {
@@ -323,6 +325,7 @@ notificationsApp.post("/test-send", async (c) => {
   if (!parsed.success) return c.json({ error: "invalid payload", issues: parsed.error.issues }, 400);
   const login = c.get("principal").handle;
   const ctx = c.var.ctx;
+  if (!(await digestsOn(c.var.p))) return c.json({ error: "Email digests are stopped for everyone right now" }, 409);
   const person = await orgAddressOf(c.var.p, ctx.orgId, login); // where THIS org's mail for the caller goes
   if (!person?.email) return c.json({ error: "no email on file for you — set one in Settings first" }, 400);
   const refused = await rateLimited(c, "test_send");

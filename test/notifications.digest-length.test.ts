@@ -6,7 +6,7 @@
  *   subject "Trov daily, Sep 11"; 232 words of plain text, 303 words a reader sees in the HTML, 3 full sections
  *   (My Work with What / Why / Impact cards and issue rows, Review queue, Ticket queue), 38,828 bytes of HTML.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import { all, run } from "./helpers/db";
 import { platformCtx, systemCtx } from "./helpers/tenant";
@@ -15,6 +15,9 @@ import { localDelivery } from "../src/notifications/delivery";
 import { storeBrief } from "../src/data/person-brief";
 import { BUSY_LOGIN, BUSY_NOW, htmlWordCount, seedBusyDay, wordCount } from "./helpers/digest-fixture";
 import { useAiKey } from "./helpers/ai-key";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 // THE read rule (src/plans/gate.ts `aiShown`): no Anthropic key reads like the switch off, so these tests hold a fake one.
 useAiKey();

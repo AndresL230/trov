@@ -3,7 +3,7 @@
  * builds is inspected at the Request/Response level (the codebase's stub
  * pattern); outcomes are asserted on outbox rows.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import { systemCtx, platformCtx } from "./helpers/tenant";
 import { all, run } from "./helpers/db";
@@ -14,6 +14,9 @@ import { seedPerson } from "./helpers/persons";
 import type { OutboundMessage } from "../src/notifications/delivery";
 import type { NotificationOutboxRow } from "@shared/rows";
 import type { Env } from "../src/env";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const FRI = new Date("2026-09-11T12:00:00.000Z");
 const MSG: OutboundMessage = {

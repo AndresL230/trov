@@ -51,7 +51,7 @@ export const reviewQueueKind: NotificationKind<TenantContext> = {
   id: "review_queue",
   label: "Review",
   description: "One line: how many doc changes and decisions wait for review.",
-  defaultCadence: "daily",
+  defaultCadence: "off",
   allowedCadences: ["daily", "off"],
   render,
 };

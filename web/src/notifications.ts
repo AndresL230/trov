@@ -114,12 +114,14 @@ export function emailNotificationsSection(p: NotifSettingsProps): string {
   }
   const v = p.prefs;
   const rows = v.kinds.map(kindRow).join("");
-  const listStyle = `opacity:${v.unsubscribed ? ".45" : "1"};pointer-events:${v.unsubscribed ? "none" : "auto"};transition:opacity .15s ease`;
+  const stopped = v.stopped ? `<div role="status" data-digests-stopped style="${TILE_ROW};font-size:13px;line-height:1.55;color:var(--fg-70)">Email digests are turned off on this Trov right now, so none are sent. Your choices are kept.</div>` : "";
+  const listStyle = `opacity:${v.unsubscribed || v.stopped ? ".45" : "1"};pointer-events:${v.unsubscribed ? "none" : "auto"};transition:opacity .15s ease`;
   // Two columns inside once the tile is wide enough: address beside the all-off switch, then
   // the kinds two-up — half the height of one long list. trov.css folds it to one column
   // by the TILE's own width, since it sits in Settings' wide column, not across the page.
   return `<section class="cnpy-tile cnpy-surface cnpy-set-email">
     ${head}
+    ${stopped}
     <div class="cnpy-set-pairs">
       ${emailRow(p, v.email)}
       <div style="${TILE_ROW};display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
@@ -144,7 +146,7 @@ export function emailNotificationsSection(p: NotifSettingsProps): string {
     </div>
     <div class="cnpy-set-pairs" style="${listStyle}">${rows ||`<div style="${TILE_ROW};font-size:13px;color:var(--fg-40)">No digests are enabled org-wide right now.</div>`}</div>
     <div style="padding-top:12px;border-top:1px solid var(--border)">
-      <div style="font-size:12px;color:var(--fg-40);line-height:1.5">Digests send once per window, at the org's send hour. Cadence options vary per digest. Kinds turned off org-wide don't appear here at all. The Unsubscribe link at the bottom of every digest works without signing in.</div>
+      <div style="font-size:12px;color:var(--fg-40);line-height:1.5">Digests are off until you pick Daily or Weekly. They send once per window, at the org's send hour. Cadence options vary per digest. Kinds turned off org-wide don't appear here at all. The Unsubscribe link at the bottom of every digest works without signing in.</div>
     </div>
   </section>`;
 }
@@ -156,6 +158,8 @@ export function emailNotificationsSection(p: NotifSettingsProps): string {
 
 export interface NotifAdminProps {
   policy: PolicyKindView[];
+  /** The operator stopped every digest (Platform › Email). */
+  stopped?: boolean;
   settings: NotificationSettingsRow | null;
   outbox: NotificationOutboxRow[];
   /** The outbox's first read is still out: its rows are a skeleton, never "No sends yet" (and no count). */
@@ -171,10 +175,11 @@ export interface NotifAdminProps {
 
 const TIMEZONES = ["America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York", "UTC", "Europe/London", "Europe/Berlin", "Asia/Tokyo"];
 
-/** A digest's default cadence: the cadences it allows, never "off" (its switch says that). */
+/** A digest's default cadence for members who chose none themselves. "Off" (the built-in default, 0099) still lets a
+ *  member turn it on; the switch beside it takes the digest away from everyone. */
 const cadenceDropdown = (k: PolicyKindView): DropdownProps => ({
   id: `policy-cad-${k.id}`, act: "policyCadence", arg: k.id, value: k.default_cadence, ariaLabel: `${k.label}: default cadence`, size: "sm", disabled: !k.enabled,
-  options: k.allowedCadences.filter((c) => c !== "off").map((c) => ({ value: c, label: cadCap(c) })),
+  options: k.allowedCadences.map((c) => ({ value: c, label: cadCap(c) })),
 });
 /** The schedule's two pickers: the hour digests go out at, and the timezone that hour is in. */
 function scheduleDropdowns(s: NotificationSettingsRow | null): { hour: DropdownProps; tz: DropdownProps } {
@@ -246,7 +251,7 @@ export function notificationsAdminSections(p: NotifAdminProps): string {
   const s = p.settings;
   const failed = p.outbox.filter((o) => o.status === "failed").length;
   const sender = p.fromDraft ?? (s ? senderNamePart(s.from_address) : PLATFORM_SENDER_NAME);
-  const lead = tabLead(`${p.policy.length ? `<strong>${enabled} of ${p.policy.length}</strong> digests on` : "Loading the digests…"}${s ? ` &middot; sent at <strong>${String(s.send_hour).padStart(2, "0")}:00</strong> ${esc(s.timezone)} as <strong>${esc(senderNamePart(s.from_address))}</strong>` : ""}${failed ? ` &middot; <span data-outbox-failed style="color:var(--red);font-weight:500">${failed} recent ${failed === 1 ? "send" : "sends"} failed</span>` : ""}. Each person picks their own cadence in Settings.`);
+  const lead = tabLead(`${p.policy.length ? `<strong>${enabled} of ${p.policy.length}</strong> digests offered` : "Loading the digests…"}${s ? ` &middot; sent at <strong>${String(s.send_hour).padStart(2, "0")}:00</strong> ${esc(s.timezone)} as <strong>${esc(senderNamePart(s.from_address))}</strong>` : ""}${failed ? ` &middot; <span data-outbox-failed style="color:var(--red);font-weight:500">${failed} recent ${failed === 1 ? "send" : "sends"} failed</span>` : ""}. Each person picks their own cadence in Settings.`);
 
   const policy = p.policy.length
     ? `<div class="cnpy-digests">${p.policy.map((k) => policyRow(k, dd)).join("")}</div>`
@@ -291,7 +296,8 @@ export function notificationsAdminSections(p: NotifAdminProps): string {
     : p.outboxLoading ? skRows("notif-outbox", "Loading the outbox…", 3, { trail: 90 })
     : orgEmpty("No sends yet", "Runs appear here after the first scheduled window.", "", 2);
 
-  return `${lead}
+  const stopped = p.stopped ? `<div role="status" data-digests-stopped style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:12px">Email digests are turned off on this Trov right now, so none are sent. These settings are kept.</div>` : "";
+  return `${lead}${stopped}
     ${orgHead("Digests", "Turning one off removes it from everyone's Settings", null)}
     ${policy}
     ${orgHead("Schedule and sender", "One send per person per window, on the hour; an empty window is skipped")}

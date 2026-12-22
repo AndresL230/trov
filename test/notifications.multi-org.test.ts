@@ -4,7 +4,7 @@
  * org, each containing only that org's content; the unsubscribe is global. Row assertions only —
  * the bodies are read back from `notification_outbox_bodies` (local delivery).
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../src/env";
 import { TicketCreate } from "@shared/tickets";
@@ -16,6 +16,9 @@ import { ingestAdrDraft } from "../src/consumer";
 import { create_ticket } from "../src/tools/tickets";
 import { DAILY_CRON, WEEKLY_CRON, handleNotificationCron } from "../src/notifications/cron";
 import { platformFrom } from "../src/notifications/resend";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const FRI_8_ET = new Date("2026-09-11T12:00:00.000Z");
 const FRI_9_ET = new Date("2026-09-11T13:00:00.000Z");

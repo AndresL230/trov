@@ -149,7 +149,7 @@ describe("legal pages", () => {
     expect(browser).toContain("opening the site or the app sends nothing to Google Fonts or a script CDN");
     expect(browser).toContain("<b>Profile pictures</b> from GitHub or Google");
     const email = section(PRIVACY, "email");
-    expect(email).toContain("on by default");
+    expect(email).toContain("off by default");
     expect(email).toContain("works without signing in");
     expect(email).toContain("does not expire");
     expect(email).toContain("Resend");

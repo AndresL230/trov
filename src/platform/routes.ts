@@ -23,6 +23,7 @@ import { INSTANCE_STATUS_ROUTE } from "@shared/instance-status-core";
 import { instanceStatusRoute } from "./instance-status";
 import { PLATFORM_INSTANCES_ROUTE } from "@shared/instance-sharing-core";
 import { platformInstancesRoute } from "../instances/routes";
+import { digestsOn, setDigests } from "./email";
 import { mailInvite, mailOrigin, welcomeFirstJoin } from "../orgs/mail";
 import { rateLimited } from "./limits";
 import type { AdminAssignment, PlatformOrgDetail, PlatformOrgRow } from "@shared/orgs";
@@ -176,6 +177,15 @@ registerSupportRoutes(platformApp);
 
 // ── instance keys (0096_instance_keys): /instance/keys…, ./instance-keys.ts; a self-hosted instance only ──
 registerInstanceKeyRoutes(platformApp);
+
+// ── Platform › Email: the one switch for the digests (0099_digests_opt_in, ./email.ts) ──
+platformApp.get("/email", async (c) => c.json({ digests: await digestsOn(c.var.p) }));
+platformApp.put("/email", async (c) => {
+  const b = await body(c);
+  if (!b || typeof b.digests !== "boolean") return invalid(c);
+  await setDigests(c.var.p, b.digests);
+  return c.json({ digests: await digestsOn(c.var.p) });
+});
 
 // ── superadmins ──────────────────────────────────────────────────────────────
 platformApp.get("/admins", async (c) => c.json({ admins: await listAdmins(c.var.p) }));

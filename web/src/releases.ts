@@ -115,7 +115,11 @@ export const RELEASES: Release[] = [
       "If you run your own Trov, setup now asks whether to tell us your copy exists and whether to send us its bug reports and feature requests. Both are off unless you say yes.",
       "On a self-hosted Trov, the form links to our public issues on GitHub. If your copy sends us reports, it says exactly what we get before anyone sends one.",
     ],
+    headsUp: [
+      "Email digests are off unless you turn them on in Settings. If you had picked your own schedule, it hasn't changed.",
+    ],
     ops: [
+      "Merging #268 applies `0099_digests_opt_in`: every organization's default digest schedule becomes off. Platform › Email can stop all digests.",
       "Merging applies `0098_self_host_sharing`: two new, empty tables and three empty columns on support reports.",
       "Self-hosted: `TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS` are new and off when missing. Run `pnpm run setup` again to be asked, or set them by hand. On trov.dev they do nothing.",
     ],
@@ -125,11 +129,13 @@ export const RELEASES: Release[] = [
         "Help: Request a feature, beside Report a bug and in quick search (#267)",
         "Self-hosting: the bug and feature form links to Trov's issues on GitHub (#267)",
       ],
-      changed: [],
+      changed: [
+        "Email digests are off by default: turn on the ones you want in Settings (#268)",
+      ],
       fixed: [],
       removed: [],
     },
-    prs: [267],
+    prs: [267, 268],
   },
   // The redesign: the shell, Home, Review and the public site: #251.
   {

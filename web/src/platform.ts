@@ -34,6 +34,7 @@ import { accountDeleteModal, orgDeleteModal, personDeleteSection, PERSON_DELETE_
 export const PLAT_ORG_DELETE_ID = "plat-org-delete-confirm";
 import { usageView, orgUsageBlock, instancesBlock } from "./platform-usage";
 import { isSelfHosted } from "./instance";
+import { emailTab } from "./platform-email";
 import { sandboxCostsView } from "./platform-sandboxes";
 import { instanceTab } from "./platform-instance";
 import { keysDialog } from "./platform-keys";
@@ -58,7 +59,7 @@ import {
   platTabs, shownPlatTab, platformPageShell, adminError, cleanHandle,
   type PlatTab, type AdminKind, type AddOrgDraft, type PlatState,
 } from "./platform-core";
-const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", admins: "Admins", audit: "Audit", instance: "Instance" };
+const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Access", usage: "Usage", sandboxes: "Sandboxes", support: "Support", email: "Email", admins: "Admins", audit: "Audit", instance: "Instance" };
 
 
 /** What naming an admin did, said plainly. `another` = an org that already had an owner. */
@@ -336,6 +337,7 @@ export function platformView(p: PlatState, me: string | null = null, dd: Dropdow
     : tab === "admins" ? adminsTab(p, me)
     : tab === "access" ? accessTab(p.access)
     : tab === "support" ? supportTab(p.support, dd)
+    : tab === "email" ? emailTab({ ...p.email, busy: p.emailBusy })
     : tab === "audit" ? auditTab(p)
     : tab === "instance" ? instanceTab({ status: p.instance.status, data: p.instance.data, keys: p.keys })
     : orgsTab(p);

@@ -88,6 +88,8 @@ export interface PrefsView {
   /** "Only when something needs me" (0067): a digest goes only when the brief has a Next item or a notable or
    *  breaking item touched the person's work. Per organization; false when never set. */
   onlyWhenNeeded: boolean;
+  /** The operator stopped every digest (Platform › Email): the choices below are kept and send nothing. */
+  stopped: boolean;
 }
 
 /** One Maintenance policy row: registry metadata + the stored policy. */

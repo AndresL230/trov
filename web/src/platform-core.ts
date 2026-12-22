@@ -25,8 +25,8 @@ import type { AccessState } from "./platform-access";
 import type { SupportTabState } from "./platform-support";
 
 // ── state ────────────────────────────────────────────────────────────────────
-export type PlatTab = "orgs" | "access" | "usage" | "sandboxes" | "support" | "admins" | "audit" | "instance";
-export const PLAT_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "sandboxes", "support", "admins", "audit", "instance"];
+export type PlatTab = "orgs" | "access" | "usage" | "sandboxes" | "support" | "email" | "admins" | "audit" | "instance";
+export const PLAT_TABS: readonly PlatTab[] = ["orgs", "access", "usage", "sandboxes", "support", "email", "admins", "audit", "instance"];
 /** The tabs this instance shows: Sandboxes only where it runs them (`hasSandboxes`), Instance only on someone's own
  *  instance (`isSelfHosted`, web/src/instance.ts), so trov.dev's Platform is unchanged. */
 export const platTabs = (): PlatTab[] => PLAT_TABS.filter((t) => (t !== "sandboxes" || hasSandboxes()) && (t !== "instance" || isSelfHosted()));
@@ -76,6 +76,9 @@ export interface PlatState {
   /** Platform › Sandboxes (platform-sandboxes.ts): what sandboxes cost, over a window. */
   sandboxCosts: PlatSlice<PlatformSandboxCosts | null>;
   sandboxCostDays: SandboxCostWindow;
+  /** Platform › Email (platform-email.ts): the digests switch, and whether a move is on its way. */
+  email: PlatSlice<{ digests: boolean } | null>;
+  emailBusy: boolean;
   admins: PlatSlice<PlatformAdmin[]>;
   audit: PlatSlice<PlatformAuditRow[]>;
   /** Platform › Instance (platform-instance.ts; self-hosted only): this instance's setup. */
@@ -117,6 +120,7 @@ export function initialPlat(): PlatState {
     usage: { status: "idle", data: null }, usageDays: 30, usageOpen: null,
     instances: { status: "idle", data: null },
     sandboxCosts: { status: "idle", data: null }, sandboxCostDays: 30,
+    email: { status: "idle", data: null }, emailBusy: false,
     admins: { status: "idle", data: [] },
     audit: { status: "idle", data: [] }, auditOrg: "",
     instance: { status: "idle", data: null },

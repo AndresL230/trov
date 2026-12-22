@@ -105,6 +105,7 @@ export const RESET_STATEMENTS = [
   // Instance keys (0096_instance_keys): a self-hosted instance's saved Worker keys, a platform table, no FK in or out.
   "DELETE FROM instance_keys",
   // Self-host sharing (0098_self_host_sharing): this instance's id, and the instances trov.dev heard from. Platform tables.
+  "DELETE FROM platform_settings", // 0099_digests_opt_in
   "DELETE FROM instance_identity",
   "DELETE FROM instance_pings",
   "UPDATE cron_cursor SET last_key = ''",

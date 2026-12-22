@@ -12,7 +12,7 @@
  * Mail is asserted on the bodies tables (local mode) and on the outgoing Resend request (a fetch stubbed at
  * the Response level) — never on mocks.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import { all, first, run } from "./helpers/db";
 import { cookieFor, seedPerson, FIXTURE_ADMIN } from "./helpers/persons";
@@ -32,6 +32,9 @@ import { renderWelcomeEmail, sendWelcome } from "../src/notifications/welcome";
 import { renderGrantEmail, sendGrantNotice } from "../src/notifications/grant";
 import { renderSupportEmail } from "../src/notifications/support";
 import type { Env } from "../src/env";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const SECRET = "test-cookie-secret";
 const ORIGIN = "https://trov.test";

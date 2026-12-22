@@ -13,10 +13,10 @@ import { type TenantContext, first } from "../data/sql";
 import type { Env } from "../env";
 import { platform, systemTenant, type PlatformContext } from "../data/context";
 import { listActiveOrgIds } from "../platform/jobs";
+import { digestsOn } from "../platform/email";
 import { ensureNotificationPolicySeeded } from "./policy";
 import { computeWindow, localDate } from "./window";
 import { weekScopeKey } from "@shared/ai-core";
-import { loadPolicies } from "./resolve";
 import { digestRecipients, runDigest, type RunReport } from "./run";
 import { routeAi } from "../tools/ai-route";
 import { retryFailed, type RetryReport } from "./retry";
@@ -103,16 +103,18 @@ export async function prewarmDigests(env: Env, now: Date): Promise<number> {
   // week), so the AI pass submits it on this tick and collects it before the send.
   const weekSoon = new Date(soon.getTime() + WEEK_HIGHLIGHTS_LEAD_MS);
   let marked = 0;
+  if (!(await digestsOn(p))) return 0;
   for (const orgId of await listActiveOrgIds(p)) {
     try {
       const ctx = systemTenant(p, orgId, "system");
       const settings = await loadSettings(ctx);
-      if (dueCadence(WEEKLY_CRON, weekSoon, settings) && (await weekRecapOn(ctx)) && (await digestRecipients(p, orgId)).length) {
+      if (dueCadence(WEEKLY_CRON, weekSoon, settings) && (await digestRecipients(ctx, p, "weekly", "week_recap")).length) {
         const sendAt = new Date(Math.floor(weekSoon.getTime() / HOUR_MS) * HOUR_MS);
         await routeAi(ctx, { type: "digest_week", key: weekScopeKey(computeWindow("weekly", sendAt, settings.timezone).id, sendAt) });
       }
-      if (!dueCadence(DAILY_CRON, soon, settings) && !dueCadence(WEEKLY_CRON, soon, settings)) continue;
-      for (const handle of await digestRecipients(p, orgId)) {
+      const due = [dueCadence(DAILY_CRON, soon, settings), dueCadence(WEEKLY_CRON, soon, settings)].filter((x) => x !== null);
+      const handles = new Set((await Promise.all(due.map((cadence) => digestRecipients(ctx, p, cadence)))).flat());
+      for (const handle of handles) {
         await routeAi(ctx, { type: "digest_prewarm", handle });
         marked++;
       }
@@ -121,12 +123,6 @@ export async function prewarmDigests(env: Env, now: Date): Promise<number> {
     }
   }
   return marked;
-}
-
-/** Is the org's "This week" kind on (its policy row, or the registry default when it has none yet)? */
-async function weekRecapOn(ctx: TenantContext): Promise<boolean> {
-  const policy = (await loadPolicies(ctx)).get("week_recap");
-  return !policy || (policy.enabled === 1 && policy.default_cadence !== "off");
 }
 
 /**
@@ -138,6 +134,7 @@ async function weekRecapOn(ctx: TenantContext): Promise<boolean> {
 export async function handleNotificationCron(env: Env, cron: string, now: Date): Promise<Record<string, OrgNotificationReport>> {
   const p = platform(env, "system");
   const reports: Record<string, OrgNotificationReport> = {};
+  if (!(await digestsOn(p))) return reports; // Platform › Email: nobody's digest, nor a retry of one
   for (const orgId of await listActiveOrgIds(p)) {
     try {
       reports[orgId] = await runOrgNotifications(env, systemTenant(p, orgId, "system"), p, cron, now);

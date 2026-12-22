@@ -3,7 +3,7 @@
 // the same delivery gate as the digests. It is NOT a NotificationKind — no cadence, prefs, or window — but
 // it IS a notification, not transactional mail: it carries the unsubscribe link (footer and
 // List-Unsubscribe header), and a person who has unsubscribed is not sent one (`welcomeFirstJoin`). It is
-// also where a new member learns that digests are ON, so it says when they come, as the org has them.
+// also where a new member learns that digests exist: off until they turn them on, or when they come if their org did.
 //
 // It is sent AS that org (its sender name, its outbox), names it, and links into it.
 // The address is one a sign-in provider VERIFIED for the person, never the editable
@@ -39,12 +39,12 @@ export async function welcomeDigests(ctx: TenantContext): Promise<WelcomeDigests
 
 /** One sentence: are digests on, and when do they come (src/notifications/cron.ts `dueCadence`: daily on
  *  weekdays, weekly on Mondays, at the org's send hour; a digest with nothing to say is not sent). */
-export function digestSentence(d: WelcomeDigests, orgName: string): string {
+export function digestSentence(d: WelcomeDigests): string {
   const at = `${String(d.sendHour).padStart(2, "0")}:00 (${d.timeZone})`;
   if (d.daily && d.weekly) return `Email digests are on: Trov emails you one each weekday at ${at} when there is something for you, and a weekly one on Mondays.`;
   if (d.daily) return `Email digests are on: Trov emails you one each weekday at ${at} when there is something for you.`;
   if (d.weekly) return `Email digests are on: Trov emails you one each Monday at ${at} when there is something for you.`;
-  return `Email digests are off in ${orgName} for now: its admin has turned them off.`;
+  return "Trov can email you a daily or weekly digest of what needs you. It is off until you turn it on.";
 }
 
 export interface WelcomeEmailInput {
@@ -68,7 +68,7 @@ export function renderWelcomeEmail(o: WelcomeEmailInput): { subject: string; htm
   const about = "Trov is a team's shared memory: what everyone is working on, the docs and decisions behind it, and what ships next.";
   const settings = `${o.origin}/${o.orgSlug}/#settings`;
   const start = welcomeUrl(o.origin, o.orgSlug);
-  const digests = digestSentence(o.digests, o.orgName);
+  const digests = digestSentence(o.digests);
   const why = `You're getting this because you joined ${o.orgName} on Trov.`;
   const button = `display:inline-block;${EMAIL_FONT.sans}font-size:14px;line-height:20px;font-weight:600;color:#ffffff;background-color:${C.accent};text-decoration:none;padding:10px 18px;border-radius:9px;`;
   const handleStyle = `${EMAIL_FONT.sans}font-weight:500;color:${C.fg};`;
@@ -83,7 +83,7 @@ export function renderWelcomeEmail(o: WelcomeEmailInput): { subject: string; htm
     `<div style="${p}">${escapeHtml(joined)} Your handle is <span style="${handleStyle}">@${escapeHtml(o.handle)}</span> — that is how the team sees you on tickets, docs and decisions.</div>` +
     `<div style="${EMAIL_FONT.sans}font-size:13px;line-height:20px;color:${C.fg55};padding:0 0 ${SP.l}px 0;">${about}</div>` +
     `<div style="text-align:center;padding:0 0 ${SP.l}px 0;"><a href="${escapeHtml(start)}" style="${button}">Open the guided setup</a></div>` +
-    `<div data-digests style="${EMAIL_FONT.sans}font-size:12.5px;line-height:20px;color:${C.fg55};padding-bottom:24px;">${escapeHtml(digests)} To change how often, or to stop them, go to <a href="${escapeHtml(settings)}" style="color:${C.fg70};">Settings</a>, where your handle, name and colour are yours to change too.</div></td></tr>` +
+    `<div data-digests style="${EMAIL_FONT.sans}font-size:12.5px;line-height:20px;color:${C.fg55};padding-bottom:24px;">${escapeHtml(digests)} To choose, go to <a href="${escapeHtml(settings)}" style="color:${C.fg70};">Settings</a>, where your handle, name and colour are yours to change too.</div></td></tr>` +
     emailFooter({ why: escapeHtml(why), host: o.host, unsubscribeUrl: o.unsubscribeUrl }) +
     EMAIL_CARD_CLOSE + `</td></tr></table></body></html>`;
   const text = [
@@ -94,7 +94,7 @@ export function renderWelcomeEmail(o: WelcomeEmailInput): { subject: string; htm
     about, "",
     "Open the guided setup:", "",
     `  ${start}`, "",
-    `${digests} To change how often, or to stop them, go to Settings, where your handle, name and colour are yours to change too: ${settings}`, "",
+    `${digests} To choose, go to Settings, where your handle, name and colour are yours to change too: ${settings}`, "",
     why,
     `Unsubscribe: ${o.unsubscribeUrl}`,
     `Sent by Trov — ${o.host}`, "",

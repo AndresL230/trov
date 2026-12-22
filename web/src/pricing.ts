@@ -222,7 +222,7 @@ export const EVERY_PLAN: readonly string[] = [
   "Tickets, sprints and the roadmap",
   "The feed, handoffs, the prompt library and artifacts",
   "The repo dashboard: deploys, CI, drift and usage",
-  "Email digests, daily or weekly",
+  "Optional email digests, daily or weekly",
   "Integration keys that are write-only and stored encrypted",
   "Sign-in with GitHub or Google",
 ];

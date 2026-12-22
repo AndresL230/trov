@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { digestsNotice, dismissDigestsNotice } from "../platform/email";
 import { setCookie, getCookie, deleteCookie } from "hono/cookie";
 import { z } from "zod";
 import { PERSON_COLORS } from "@shared/rows";
@@ -228,15 +229,20 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
     // read whether or not the person row is there, and used only when it is.
     // `avatar_url` goes out RESOLVED: an uploaded avatar (0036) outranks the provider's. §5.1: `orgs` (each with the caller's role), `superadmin` and `pending_invites` are what the SPA routes
     // on — an org picker when there is not exactly one.
-    const [row, idRows, orgs, invites, superadmin] = await Promise.all([
+    const [row, idRows, orgs, invites, superadmin, notice] = await Promise.all([
       getPerson(c.var.p, handle), listIdentities(c.var.p, handle),
       listMyOrgs(c.var.p, handle, true), listMyInvites(c.var.p, handle), isSuperadmin(c.var.p, handle),
+      digestsNotice(c.var.p, handle), // told once that digests are off by default (0099_digests_opt_in)
     ]);
     const identities = idRows.map((i) => ({ provider: i.provider, label: i.label, linked_at: i.linked_at }));
     return c.json({
       handle, name: row?.name ?? null, avatar_url: row ? avatarSrc(row) : null, color: row?.color ?? "stone", identities,
-      orgs, superadmin, pending_invites: invites.length,
+      orgs, superadmin, pending_invites: invites.length, digests_notice: notice,
     });
+  });
+  authApp.post("/me/digests-notice/dismiss", async (c) => {
+    await dismissDigestsNotice(c.var.p, c.get("principal").handle);
+    return c.json({ ok: true });
   });
   const ProfileWrite = z.object({ name: z.string().trim().max(120).nullable().optional(), color: z.enum(PERSON_COLORS).optional() });
   authApp.put("/me", async (c) => {

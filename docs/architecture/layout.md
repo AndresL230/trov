@@ -306,6 +306,8 @@
   the schema; `test/schema.no-tenant.test.ts`].
   Then `0098_self_host_sharing` [`instance_identity`, `instance_pings`, and `support_reports.from_instance` /
   `forward_status` / `forward_at`: what a self-hosted instance may tell trov.dev, no org_id (`self-host-sharing.md`)].
+  Then `0099_digests_opt_in` [every `notification_policy.default_cadence` → `off`; `persons.digests_notice`;
+  `platform_settings`, the operator's switches, no org_id (`notifications.md` › Off by default)].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),

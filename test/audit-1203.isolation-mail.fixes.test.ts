@@ -7,7 +7,7 @@
  * Nothing here leaves the test Worker: requests go through `app.request` with the test env, a digest is "sent" by
  * the local delivery (rows in D1), and every network client is a stub at the `Response` level.
  */
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../src/env";
 import { app } from "../src/routes";
@@ -33,6 +33,9 @@ import { cookieFor, seedPerson, FIXTURE_ADMIN } from "./helpers/persons";
 import { ENVS } from "./helpers/repo";
 import { ORG_A, ORG_B, ensureMember, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 import migration0093 from "../migrations/0093_email_provenance.sql?raw";
+import { digestsOn } from "./helpers/digests-on";
+
+beforeEach(digestsOn);
 
 const e = env as unknown as Env;
 const ORIGIN = "https://trov.test";
