@@ -33,6 +33,9 @@ export const LIMITS = {
   /** …and every signed-out report together (one subject, `anonymous`): a flood from many addresses cannot fill the
    *  table or the operator's inbox. Past it the form says to write to the contact address instead. */
   support_anon_all: { max: 50, window: "day" },
+  /** A daily limit on creating organizations: a Free one (`POST /api/orgs`) and a Sample workspace (`POST /api/orgs/sample`)
+   *  share it. */
+  org_create: { max: 5, window: "day" },
   /** `GET /auth/handle-check`: is a handle taken. */
   handle_check: { max: 60, window: "hour" },
   /** `POST /api/o/:slug/imports`: a Markdown import started — up to 500 files and 50 MB of pages and doc images each. */

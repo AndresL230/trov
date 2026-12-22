@@ -6,7 +6,7 @@
 // another's name.
 
 import type { AppState } from "./render";
-import { ApiError, Unauthorized, checkOrgSlug, createOrg, createSampleOrg, respondToInvite } from "./api";
+import { ApiError, Unauthorized, checkOrgSlug, createOrg, createSampleOrg, isRateLimited, rateLimitText, respondToInvite } from "./api";
 import { acceptLanding, blankCreateOrg, createLanding, createOrgErrors, createOrgServerError, handleError, handleTaken } from "./org-picker";
 import { slugFromName } from "./platform-core";
 import { orgHref } from "./org-context";
@@ -108,7 +108,7 @@ export function createOrgsController(h: OrgsHost) {
         const cur = ui().create;
         if (!cur) return;
         cur.busy = false;
-        cur.errors = createOrgServerError(code(e), cur);
+        cur.errors = isRateLimited(e) ? { form: rateLimitText(e) ?? undefined } : createOrgServerError(code(e), cur);
         if (code(e) === "no_grant" || code(e) === "free_org_limit") void h.reloadOrgs(); // the grant (or the Free slot) is gone: the card and the menu row go with it
         h.rerender();
         focus(cur.errors.slug ? "#orgs-create-slug" : "#orgs-create-name");
@@ -126,7 +126,7 @@ export function createOrgsController(h: OrgsHost) {
       .catch((e) => {
         if (e instanceof Unauthorized) { h.unauth(e); return; }
         ui().sampleBusy = false;
-        ui().sampleError = "The sample workspace wasn't created. Check your connection and try again.";
+        ui().sampleError = rateLimitText(e) ?? "The sample workspace wasn't created. Check your connection and try again.";
         h.rerender();
       });
   }
