@@ -113,6 +113,21 @@ export function band(inner: string, o: { id?: string; kicker?: string; alt?: boo
   </section>`;
 }
 
+/** What a public page that is not the landing opens with (the legal pages, the docs, the 404): a band on the second
+ *  tone, its sibling pages as a ruled row, then the title, the lede and a last line. `.site-legal-band-in` is what
+ *  legal-page.ts moves when it swaps one document for the next. */
+export function pageHead(o: { tag?: "header" | "div"; tabs?: string; title: string; lede: string; last?: string; before?: string }): string {
+  const tag = o.tag ?? "header";
+  return `<${tag} class="site-band is-alt site-legal-band">
+      <div class="site-band-in site-legal-band-in">
+        ${o.tabs ?? ""}
+        ${o.before ?? ""}<h1 class="site-legal-h">${o.title}</h1>
+        <p class="site-legal-lede">${o.lede}</p>
+        ${o.last ?? ""}
+      </div>
+    </${tag}>`;
+}
+
 /** Who runs it: TrovLabs' line where its terms apply, the deployment's own `legalEntity` elsewhere, or nothing. */
 function footBiz(): string {
   const cfg = getInstanceConfig();

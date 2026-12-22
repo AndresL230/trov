@@ -121,12 +121,18 @@ function limitRow(k: LimitKey, def: PlanDef, price: PlanPricing): string {
  *  not bought here says nothing. */
 export const EXAMPLE_SEATS = 3;
 const termsId = (def: PlanDef): string => `site-terms-${def.id}`;
-export function planTerms(def: PlanDef, price: PlanPricing, example = true): string {
-  if (!canPurchasePlan(def.id, price)) return "";
+function termsText(def: PlanDef, price: PlanPricing, example: boolean): string {
   const math = example ? seatMath(EXAMPLE_SEATS, price) : null; // the Team size picker says it instead
   const tax = math ? `for example, ${math}. ${CHECKOUT_TAX}` : CHECKOUT_TAX.charAt(0).toLowerCase() + CHECKOUT_TAX.slice(1);
-  return `<p id="${termsId(def)}" class="site-plan-terms" data-plan-terms>${esc(def.name)}: ${esc(tax)} ${esc(RENEWAL_TERMS)} <a href="${TERMS_PATH}">Terms</a> · <a href="${REFUNDS_PATH}">Refund policy</a></p>`;
+  return `${esc(def.name)}: ${esc(tax)} ${esc(RENEWAL_TERMS)} <a href="${TERMS_PATH}">Terms</a> · <a href="${REFUNDS_PATH}">Refund policy</a>`;
 }
+export function planTerms(def: PlanDef, price: PlanPricing, example = true): string {
+  return canPurchasePlan(def.id, price) ? `<p id="${termsId(def)}" class="site-plan-terms" data-plan-terms>${termsText(def, price, example)}</p>` : "";
+}
+/** The same line right under the button, for a screen where the plans stack and the one under them is far away (trov.css
+ *  shows one or the other, never both). */
+const buyTerms = (def: PlanDef, price: PlanPricing, example: boolean): string =>
+  canPurchasePlan(def.id, price) ? `<p class="site-plan-buyterms">${termsText(def, price, example)}</p>` : "";
 
 /** The team sizes the picker offers. trov.css has a rule a size (`.site-fit.is-n5`); a test holds the two together.
  *  The one checked first is `EXAMPLE_SEATS`, the same example the terms give everywhere else Pro is bought. */
@@ -174,7 +180,7 @@ function planCard(def: PlanDef, price: PlanPricing, i: number, accent: boolean, 
       <p class="site-plan-for">${esc(def.description)}</p>
       <div class="site-plan-pricebox">${priceSlot(price)}</div>
       <p class="site-plan-fit">${fitLines(def, price, sizes)}</p>
-      <div class="site-plan-ctabox">${planCta(def, price, accent, signedIn)}</div>
+      <div class="site-plan-ctabox">${planCta(def, price, accent, signedIn)}${buyTerms(def, price, !sizes.length)}</div>
       <ul class="site-plan-limits" aria-label="${attr(def.name)} limits">${LISTED_LIMIT_KEYS.map((k) => limitRow(k, def, price)).join("")}</ul>
     </article>`;
 }

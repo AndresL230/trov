@@ -23,14 +23,13 @@
 // review it (the open questions are in the compliance pass's report and docs/architecture/web-ui.md).
 
 import { esc } from "./ui";
-import { trovMark } from "@shared/mark";
 import { PLANS } from "@shared/plans";
 import { PRICING, formatPrice } from "@shared/pricing";
 import {
   AI_LEGAL_DRAFT, LEGAL_EMAIL, LEGAL_ENTITY, LEGAL_STATE, MIN_AGE, NOTICES_PATH, PRIVACY_PATH, REFUNDS_PATH, SOURCE_PATH, TERMS_PATH, TROV_SOURCE_REPO,
 } from "@shared/legal-core";
 import { ASK_AUTO_WRITES_MAX } from "@shared/ai-ask-core";
-import { selfHostNavLink, siteFooter, siteMark, skipLink } from "./site-chrome";
+import { selfHostNavLink, pageHead, siteFooter, siteMark, skipLink } from "./site-chrome";
 
 /** Who runs the service. */
 export const LEGAL_OPERATOR = LEGAL_ENTITY;
@@ -661,8 +660,6 @@ export function legalDate(iso: string): string {
 const SUN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>`;
 const MOON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>`;
 
-const BANNER_ART = `<span class="site-banner-art" aria-hidden="true">${trovMark(100, "currentColor")}</span>`;
-
 /** "3. Plans, payment and cancellation" → its number and its words, so the heading can set them apart. */
 function numbered(title: string): { n: string; text: string } {
   const m = /^(\d+)\.\s+(.*)$/.exec(title);
@@ -676,7 +673,7 @@ export function legalTabs(current: LegalKind): string {
   // Every tab is the same element (a link; the current one `aria-current`), so switching in place (legal-page.ts)
   // patches the pill across with its transition instead of swapping a span for a link.
   const tab = (d: LegalDoc): string =>
-    `<a href="/${d.kind}" class="site-legal-tab"${d.kind === current ? ' aria-current="page"' : ""} style="border-radius:8px">${esc(d.tab)}</a>`;
+    `<a href="/${d.kind}" class="site-legal-tab"${d.kind === current ? ' aria-current="page"' : ""}>${esc(d.tab)}</a>`;
   return `<nav class="site-legal-tabs" aria-label="Legal documents">${LEGAL_ORDER.map((k) => tab(LEGAL_DOCS[k])).join("")}</nav>`;
 }
 
@@ -687,7 +684,7 @@ function others(kind: LegalKind): string {
 }
 
 /** The whole page for one document. `dark` picks the toggle's icon, like the landing's nav. The page is the
- *  site's own: the brand banner carries the title (`.site-banner`, the landing hero's), the contents ride
+ *  site's own: a band carries the title (site-chrome.ts `pageHead`), the contents ride
  *  beside the text and follow the reader (web/src/legal-page.ts marks the section in view).
  *  Under 900px the contents are a box above the text, folded behind a "Contents" disclosure (up to 18 links
  *  would otherwise stand between the title and the first paragraph): `tocOpen` is its state, the button
@@ -719,17 +716,7 @@ export function legalView(doc: LegalDoc, dark: boolean, tocOpen = false): string
         </div>
       </div>
     </nav>
-    <header class="site-hero">
-      <div class="site-banner site-legal-band" style="border-radius:16px">
-        ${BANNER_ART}
-        <div class="site-legal-band-in">
-          ${legalTabs(doc.kind)}
-          <h1 class="site-legal-h">${esc(doc.title)}</h1>
-          <p class="site-legal-lede">${esc(doc.lede)}</p>
-          <div class="site-legal-date">Effective and last updated ${legalDate(doc.updated)}</div>
-        </div>
-      </div>
-    </header>
+    ${pageHead({ tabs: legalTabs(doc.kind), title: esc(doc.title), lede: esc(doc.lede), last: `<div class="site-legal-date">Effective and last updated ${legalDate(doc.updated)}</div>` })}
     <main id="site-main" tabindex="-1" class="site-legal">
       <aside class="site-legal-side">
         <nav aria-label="Contents" class="site-legal-toc" data-open="${tocOpen ? 1 : 0}"><div class="site-legal-toc-h">Contents</div><button type="button" data-legal-tocb aria-expanded="${tocOpen}" aria-controls="site-legal-toc-list" class="site-legal-tocb"><span class="site-legal-toc-h">Contents</span><span class="site-legal-tocb-n">${doc.sections.length} sections</span>${CHEV}</button><div class="site-legal-tocw"><ol id="site-legal-toc-list">${toc}</ol></div></nav>

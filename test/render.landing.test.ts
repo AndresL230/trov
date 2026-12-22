@@ -4,6 +4,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { landingView, waysRows } from "../web/src/landing";
+import { LEGAL_DOCS, legalView } from "../web/src/legal";
+import { notFoundView } from "../web/src/not-found";
+import { docsView } from "../web/src/docs";
+import { SITE_PAGES } from "../shared/site-pages";
 import { WINDOWS } from "../web/src/landing-shots";
 import { SIDE_MIN, linesLayout } from "../web/src/landing-lines";
 import { PLANS } from "../shared/plans";
@@ -116,7 +120,7 @@ describe("landing — the facts it states", () => {
   });
 
   it("fills one screen a section on a laptop: the height under the bar, shared by the sections' middles", () => {
-    expect(rules).toContain(".cnpy-site { --scr:calc(100 * var(--vh) - 61px); --gap:clamp(24px, 5.4 * var(--vh), 72px); }");
+    expect(rules).toContain(".cnpy-site { --nav:52px; --bar:calc(var(--nav) + 1px); --scr:calc(100 * var(--vh) - var(--bar)); --gap:clamp(24px, 5.4 * var(--vh), 72px); }");
     expect(rules).toMatch(/@media \(min-width:901px\) \{\s*#site-tour > \.site-band-in, #site-how > \.site-band-in, #site-agents > \.site-band-in, #site-selfhost > \.site-band-in \{[^}]*min-height:var\(--scr\); \}/);
     expect(rules).toContain(".site-tour, .site-steps, .site-agents-row, .site-ways { flex:1; }");
   });
@@ -243,8 +247,12 @@ describe("landing — no banner on the page", () => {
     expect(rules.match(/color-mix\(in srgb, var\(--mark, #616acb\) /g)?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("the docs, legal and 404 pages open with the same class and keep their inset, left-aligned block", () => {
-    expect(rules).toContain(".site-hero:not(.site-band) { max-width:1240px; margin:0 auto; padding:14px 24px 0; }");
+  it("the legal pages, the docs and the 404 open on a ruled band in the same column, never on the banner", () => {
+    for (const page of [legalView(LEGAL_DOCS.terms, false), notFoundView(), docsView(SITE_PAGES.find((p) => p.key === "docs-setup")!, "# Setup\n\nConnect it.\n")]) {
+      expect(page).toContain('class="site-band is-alt site-legal-band"');
+      expect(page).not.toContain("site-banner");
+      expect(page.match(/<h1\b/g)).toHaveLength(1);
+    }
     expect(rules).toContain(".site-hero-in > .site-hero-cta { justify-content:center; }"); // centred on the landing only
     expect(rules).not.toMatch(/\n\.site-hero-cta \{[^}]*justify-content/);
   });
@@ -324,7 +332,7 @@ describe("landing — moving through the page", () => {
     expect(jumping(2200)).toBe(false);
   });
   it("a nav jump is ONE scroll that lands its heading under the sticky nav, instant under reduced motion", () => {
-    expect(rules).toContain('.cnpy-site section[id^="site-"] { scroll-margin-top:61px; }');
+    expect(rules).toContain('.cnpy-site section[id^="site-"] { scroll-margin-top:var(--bar); }');
     // The plans land on their own section inside the band.
     expect(rules).not.toContain("section.site-pricing { scroll-margin-top"); // the plans land like every other section
     const jump = landingActionsSrc.slice(landingActionsSrc.indexOf('case "siteJump"'), landingActionsSrc.indexOf('case "siteBack"'));
@@ -370,15 +378,14 @@ describe("landing — the hero is the words, two buttons and the app", () => {
     expect(hero).not.toMatch(/banner|site-stage|<pre|<ol/);
   });
 
-  it("the app's whole Home, one picture a theme, at four widths; only the light one is not lazy", () => {
+  it("the app's whole Home, one picture a theme, at four widths; the theme that is off is never fetched", () => {
     expect(hero.match(/<picture class="is-(light|dark)">/g)).toEqual(['<picture class="is-light">', '<picture class="is-dark">']);
     for (const theme of ["light", "dark"]) for (const [max, w, h] of WINDOWS) {
       expect(hero).toContain(max === null ? `<img src="/site/win-${w}x${h}-${theme}.webp" width="${w}" height="${h}"` : `<source media="(max-width:${max}px)" srcset="/site/win-${w}x${h}-${theme}.webp" width="${w}" height="${h}">`);
     }
-    expect(html.match(/fetchpriority="high"/g)).toHaveLength(1);
-    expect(hero).toMatch(/-light\.webp"[^>]* fetchpriority="high"/);
-    // every other picture on the page is lazy: a hidden panel's, and the theme that is not on
-    expect(html.match(/<img /g)?.length).toBe((html.match(/loading="lazy"/g)?.length ?? 0) + 1);
+    expect(html.match(/fetchpriority="high"/g)).toHaveLength(2);
+    // every picture is lazy, the hero's two included: a lazy picture under display:none is not downloaded
+    expect(html.match(/<img /g)?.length).toBe(html.match(/loading="lazy"/g)?.length);
     expect(rules).toContain('[data-cnpy-theme="light"] .site-shot .is-dark, [data-cnpy-theme="dark"] .site-shot .is-light { display:none; }');
   });
 

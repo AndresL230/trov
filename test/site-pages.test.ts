@@ -490,8 +490,8 @@ describe("the self-hosting page is SELF_HOSTING.md's short version", () => {
     expect(p.nav).toBe("Self-hosting");
     expect(p.indexed).toBe(true);
     expect(DOCS_PAGES.map((d) => d.nav)).toEqual(["Setup", "Connect a client", "Concepts", "MCP tools", "Self-hosting", "Changelog"]);
-    expect(sitePageHtml(docsPage("docs-setup"))).toContain('<a href="/docs/self-hosting" class="site-legal-tab" style="border-radius:8px">Self-hosting</a>');
-    expect(sitePageHtml(p)).toContain('<span class="site-legal-tab" aria-current="page" style="border-radius:8px">Self-hosting</span>');
+    expect(sitePageHtml(docsPage("docs-setup"))).toContain('<a href="/docs/self-hosting" class="site-legal-tab">Self-hosting</a>');
+    expect(sitePageHtml(p)).toContain('<span class="site-legal-tab" aria-current="page">Self-hosting</span>');
     expect(llmsTxt()).toContain(`- [Self-hosting Trov](${siteUrl("/docs/self-hosting.md")}): ${p.description}\n`);
     expect(markdownPages().map((x) => x.page.key)).toContain("docs-self-hosting");
     expect(llmsFullTxt()).toContain(`Source: ${siteUrl("/docs/self-hosting")}\n\n${md.trim()}`);
