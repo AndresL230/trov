@@ -38,6 +38,8 @@ export interface InstanceStatus {
   sourceRepo: string;
   /** `LEGAL_ENTITY`, or null. */
   legalEntity: string | null;
+  /** What this instance tells trov.dev (`TROV_SHARE_INSTANCE`, `TROV_SHARE_REPORTS`): off unless "true". */
+  sharing: { instance: boolean; reports: boolean };
 }
 
 /** A comma-separated var's entries, trimmed, empties dropped: what the operator wrote, not what a parser kept. */

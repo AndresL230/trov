@@ -41,7 +41,7 @@ script mounts only AFTER the rerender that makes the node visible. The card arou
 
 **A dialog that opens over ANY screen repaints itself alone.** Most screens are not `data-morph`ed, so a dialog
 whose host page can be any of them cannot rely on the page's opt-in: a `rerender()` per keystroke would rebuild
-whatever is behind it. The support dialog (`web/src/support.ts`: the Help menu's Report a bug, Settings › Contact support, the site's Contact) is the
+whatever is behind it. The support dialog (`web/src/support.ts`: the Help menu's Report a bug and Request a feature, Settings › Contact support, the site's Contact) is the
 pattern: opening and closing are a `rerender()`; everything inside the open dialog goes through
 `support-actions.ts` `repaint()`, which renders the dialog again and `morph()`s the live `data-overlay` element
 in place — the page is not touched (check: `document.querySelector("main")` is the same element before and after
@@ -782,7 +782,7 @@ badges); its badge and dot are still emitted, at 0.
 
 **Help is ONE row that opens a menu** (`.n-help` in `sidebar.ts`; the menu is `web/src/help-menu.ts`, its
 controller `help-menu-actions.ts`), not a section of the rail: Guide, What's new, Docs (the public docs, a new
-tab), Report a bug (the support dialog on Bug), Theme (Light / Dark / System, a `segmented()` on the person's
+tab), Report a bug and Request a feature (the support dialog on Bug and on Feature or feedback), Theme (Light / Dark / System, a `segmented()` on the person's
 choice, the act Settings › Appearance uses), Source code (`/source`, a new tab) and a quiet last line with the
 version (`LATEST_VERSION`, "Unreleased" on main). It is the org switcher's pattern: a root-level
 `data-overlay="help-menu"` on `--bg-overlay` with a click-away backdrop, `.cnpy-menurow` rows, a labelled dialog

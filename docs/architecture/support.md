@@ -55,6 +55,11 @@ purpose: `data-layer.md` › Which tables are which). It is reached only through
 - `contact_email` is **unverified, as typed**. It is shown labelled so everywhere (Platform, the notice),
   is never written to `persons` or `identities`, and never becomes an identity or matches an invitation.
 
+**Self-host sharing** (0098, `self-host-sharing.md`) adds three columns. On trov.dev `from_instance` is the self-hosted
+instance that sent the report: no reporter, `contact_email` is that instance's operator (`''` when it gave none, read as
+null), never mailed. On a self-hosted instance with `TROV_SHARE_REPORTS`, `forward_status` / `forward_at` say what became
+of the copy of a bug or feedback report sent to trov.dev (`forward` on the wire; a question is never copied).
+
 `status` is `open` or `resolved` (`resolved_by`, `resolved_at`); resolving twice keeps the first resolver,
 reopening clears both. Nothing resolves a report but a superadmin pressing Resolve. There is no delete.
 

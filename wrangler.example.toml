@@ -74,6 +74,13 @@ NOTIFICATIONS_MODE = ""
 MAIL_FROM = ""
 # Where bug reports and support messages are mailed. Empty: they are kept in Platform › Support only.
 SUPPORT_NOTIFY_EMAIL = ""
+# What this copy tells the makers of Trov. Both are off unless "true" (SELF_HOSTING.md, "What your instance can tell us").
+# TROV_SHARE_INSTANCE: once a day, a random id made for this copy and the version it runs go to trov.dev. Nothing else.
+# TROV_SHARE_REPORTS: a bug report or feature request sent in the app is also copied to trov.dev: its kind, subject and
+# message, the version, the same random id, and your contact address (SUPPORT_NOTIFY_EMAIL, else MAIL_FROM). Never who
+# wrote it, their organization, screen or browser. Questions are never copied.
+TROV_SHARE_INSTANCE = ""
+TROV_SHARE_REPORTS = ""
 # Who runs this instance, for the footer. Empty: no company line.
 LEGAL_ENTITY = ""
 # Where the source of what you run lives (AGPL-3.0 section 13). Point it at your fork if you changed the code.

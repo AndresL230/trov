@@ -301,6 +301,7 @@ describe("/api/platform/support — the superadmin's side", () => {
       route: "#tickets", app_version: "0.25", user_agent: UA,
       status: "open", resolved_by: null, resolved_at: null, created_at: expect.stringMatching(/^\d{4}-/),
       mail: { status: "skipped", at: expect.stringMatching(/^\d{4}-/), error: null },
+      from_instance: null, forward: null,
     } satisfies SupportReport);
     expect(all.json.reports[1].org).toBeNull();
     expect(all.json.reports[0].reporter).toEqual({ handle: "loner", name: "loner", email: null });
@@ -366,7 +367,7 @@ describe("/api/platform/support — the superadmin's side", () => {
     await exec(`INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('root-admin', '2026-10-08T00:00:00.000Z', 'seed')`);
     const got = await call<{ report: SupportReport }>("GET", `/api/platform/support/${id}`, cookie);
     expect(got.status).toBe(200);
-    expect(Object.keys(got.json.report).sort()).toEqual(["app_version", "contact_email", "created_at", "id", "kind", "mail", "message", "org", "reporter", "resolved_at", "resolved_by", "route", "status", "subject", "user_agent"]);
+    expect(Object.keys(got.json.report).sort()).toEqual(["app_version", "contact_email", "created_at", "forward", "from_instance", "id", "kind", "mail", "message", "org", "reporter", "resolved_at", "resolved_by", "route", "status", "subject", "user_agent"]);
     expect(JSON.stringify((await call("GET", "/api/platform/support", cookie)).json)).not.toContain("CANARY");
     expect((await call("GET", "/api/o/mossgrove/feed", cookie)).status).toBe(404);
   });

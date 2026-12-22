@@ -7,6 +7,7 @@ export const PLACEHOLDER: string;
 export const USAGE: string;
 export const DEFAULT_INSTANCE: string;
 export const RESERVED: { readonly worker: readonly string[]; readonly database: readonly string[]; readonly bucket: readonly string[]; readonly databaseId: readonly string[] };
+export const SHARING: readonly { readonly key: string; readonly opt: "shareInstance" | "shareReports"; readonly short: string; readonly question: string; readonly sends: string }[];
 export function instanceNames(instance: string): { name: string; dbName: string; bucket: string };
 export function reservedNameErrors(n: { name?: string; dbName?: string; bucket?: string }): string[];
 
@@ -14,6 +15,7 @@ export interface SetupOptions {
   name?: string; origin?: string; signIn?: string; admin?: string; signupAllow?: string; accountId?: string;
   dbName?: string; bucket?: string; location?: string; sourceRepo?: string; legalEntity?: string;
   githubClientId?: string; googleClientId?: string;
+  shareInstance?: boolean; shareReports?: boolean;
   freePlan?: boolean; skipOauth?: boolean; useExisting?: boolean; yes?: boolean; help?: boolean;
 }
 export function parseArgs(argv: string[]): { command: "setup" | "upgrade"; opts: SetupOptions; errors: string[] };
@@ -29,13 +31,16 @@ export function isWorkersDev(origin: string): boolean;
 export function tomlString(v: string): string;
 export function readTomlString(text: string, key: string): string | null;
 export function setTomlString(text: string, key: string, value: string): string;
+export function hasVar(text: string, key: string): boolean;
+export function varIsTrue(text: string, key: string): boolean;
+export function setVar(text: string, key: string, value: string): string;
 export function setTopLevelString(text: string, key: string, value: string): string;
 export function setCustomDomain(text: string, host: string | null): string;
 export function setSandboxBinding(text: string, on: boolean): string;
 export interface TomlValues {
   name?: string; accountId?: string; origin?: string; dbName?: string; databaseId?: string; bucket?: string;
   selfHosted?: boolean; admins?: string; signupAllow?: string; sourceRepo?: string; legalEntity?: string;
-  cronBudget?: string; sandbox?: boolean;
+  cronBudget?: string; sandbox?: boolean; shareInstance?: boolean; shareReports?: boolean;
 }
 export function renderToml(base: string, v: TomlValues): string;
 export function buildEnvFromToml(text: string, signIn?: string[]): Record<string, string>;

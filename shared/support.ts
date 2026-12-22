@@ -19,13 +19,13 @@ const attached = (max: number) =>
  * text); what was attached for them is cut. Unknown keys are dropped — above all `author`, `reporter`
  * or `handle`: the reporter is the session's person and nothing else.
  */
-const typed = {
+export const supportTyped = {
   kind: z.enum(SUPPORT_KINDS),
   subject: z.string().max(SUPPORT_SUBJECT_MAX * 2).optional().transform((v) => oneLine(v ?? "")).pipe(z.string().max(SUPPORT_SUBJECT_MAX)),
   message: z.string().max(SUPPORT_MESSAGE_MAX * 2).transform((v) => v.replace(/\r\n?/g, "\n").trim()).pipe(z.string().min(1).max(SUPPORT_MESSAGE_MAX)),
 };
 export const SupportSubmit = z.object({
-  ...typed,
+  ...supportTyped,
   route: attached(SUPPORT_ROUTE_MAX),
   org: attached(64),
   app_version: attached(SUPPORT_VERSION_MAX),
@@ -40,7 +40,7 @@ export type SupportSubmitInput = z.infer<typeof SupportSubmit>;
  * the route reads the request's own User-Agent header and cuts it with `cutAttached`.
  */
 export const SupportPublicSubmit = z.object({
-  ...typed,
+  ...supportTyped,
   email: z.string().max(SUPPORT_EMAIL_MAX * 2).transform((v) => v.trim()).pipe(z.string().max(SUPPORT_EMAIL_MAX).regex(SUPPORT_EMAIL_RE)),
   page: attached(SUPPORT_ROUTE_MAX),
   website: z.string().max(2000).optional(),

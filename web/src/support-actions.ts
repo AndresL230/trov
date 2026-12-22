@@ -1,6 +1,6 @@
 // The support form's controller (web/src/support.ts holds the view). Every `support…` act main.ts
-// dispatches lands here — from the app (the Help menu's Report a bug, Settings › Contact support, the org
-// picker's link) and, signed out, from the site's footer (Contact): the same dialog in its anonymous
+// dispatches lands here — from the app (the Help menu's Report a bug and Request a feature, Settings ›
+// Contact support, the org picker's link) and, signed out, from the site's footer (Contact): the same dialog in its anonymous
 // setting, sent to the public route.
 //
 // PAINTING. Opening and closing are an ordinary `rerender()`. Everything that happens INSIDE the open
@@ -170,8 +170,8 @@ export function createSupport(h: SupportHost) {
     if (e.key === "Escape") { if (!e.defaultPrevented) { e.preventDefault(); close(); } return; }   // one layer per press (escape-layers.ts)
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.repeat) { e.preventDefault(); send(); return; }
     if (e.key !== "Tab") return;
-    // The honeypot (`tabindex="-1"`) is never a stop.
-    const items = Array.from(dlg.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), a[href]'));
+    // The honeypot (`tabindex="-1"`) is never a stop, nor is the GitHub link while the kind hides it.
+    const items = Array.from(dlg.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), a[href]')).filter((el) => !el.closest("[hidden]"));
     if (!items.length) { e.preventDefault(); dlg.focus(); return; }
     const at = items.indexOf(document.activeElement as HTMLElement);
     const last = items.length - 1;

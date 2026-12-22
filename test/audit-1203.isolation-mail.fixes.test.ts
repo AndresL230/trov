@@ -1,6 +1,6 @@
 /**
  * Security audit 1203: what must STILL work after the fixes for AUD-T3-01, -02, -03 and AUD-T6-01, -02
- * (docs/security/audit-1203/phase-3-isolation-gaps.md, phase-6-webhooks-hosting.md). The findings' own tests assert
+ * (phase-3-isolation-gaps.md, phase-6-webhooks-hosting.md). The findings' own tests assert
  * the secure behaviour (test/audit-1203.isolation.test.ts, .isolation.cross-org.test.ts, .webhooks-hosting.test.ts);
  * these pin the legitimate behaviour beside each fix, and the edges the fixes added.
  *

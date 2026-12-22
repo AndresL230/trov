@@ -19,6 +19,7 @@ import type { InstanceStatus } from "@shared/instance-status-core";
 import { initialKeysUi, type KeysUi } from "./platform-keys";
 import { initialDeleteUi, type DeleteUi } from "./deletion";
 import type { UsageWindow } from "./platform-usage";
+import type { PlatformInstancesResponse } from "@shared/instance-sharing-core";
 import type { PlatformSandboxCosts, SandboxCostWindow } from "@shared/sandbox-costs-core";
 import type { AccessState } from "./platform-access";
 import type { SupportTabState } from "./platform-support";
@@ -70,6 +71,8 @@ export interface PlatState {
   usage: PlatSlice<PlatformUsageResponse | null>;
   usageDays: UsageWindow;
   usageOpen: string | null;
+  /** Platform › Usage › Self-hosted copies (trov.dev only): the copies whose operator opted in. */
+  instances: PlatSlice<PlatformInstancesResponse | null>;
   /** Platform › Sandboxes (platform-sandboxes.ts): what sandboxes cost, over a window. */
   sandboxCosts: PlatSlice<PlatformSandboxCosts | null>;
   sandboxCostDays: SandboxCostWindow;
@@ -112,6 +115,7 @@ export function initialPlat(): PlatState {
     detail: { status: "idle", data: null },
     orgAudit: { status: "idle", data: [] },
     usage: { status: "idle", data: null }, usageDays: 30, usageOpen: null,
+    instances: { status: "idle", data: null },
     sandboxCosts: { status: "idle", data: null }, sandboxCostDays: 30,
     admins: { status: "idle", data: [] },
     audit: { status: "idle", data: [] }, auditOrg: "",

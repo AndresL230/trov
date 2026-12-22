@@ -1,8 +1,8 @@
 /**
- * Security audit 1203, phase 3: isolation matrix coverage gaps (docs/security/audit-1203/phase-3-isolation-gaps.md).
+ * Security audit 1203, phase 3: isolation matrix coverage gaps (phase-3-isolation-gaps.md).
  *
  * Each finding's test asserts the SECURE behaviour. It was an `it.fails` while the finding was open and became a
- * plain `it` with its fix (branch sec/fix-audit-1203; docs/security/audit-1203/FIXES.md). Setup runs inside
+ * plain `it` with its fix (branch sec/fix-audit-1203; FIXES.md). Setup runs inside
  * `arrange()`, which rethrows: a broken harness fails the test and is never mistaken for a fixed finding.
  *
  * The plain `it` tests below the findings are PINS for routes the isolation matrix (test/isolation.http.test.ts)

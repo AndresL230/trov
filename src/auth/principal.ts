@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { Env } from "../env";
 import { readSessionCookie, getSessionUser, sessionLive } from "./session";
 import { platform, resolveSessionTenant, type PlatformContext, type TenantContext } from "../data/context";
+import { INSTANCE_PING_PATH, INSTANCE_REPORT_PATH } from "@shared/instance-sharing-core";
 
 export interface Principal {
   handle: string;
@@ -35,6 +36,9 @@ const PUBLIC_PATHS = new Set([
   "/api/support/public",
   // What this deployment is (src/instance.ts): the sign-in screen asks it before anyone is signed in.
   "/api/instance",
+  // What a self-hosted instance that opted in sends trov.dev (src/instances/routes.ts): a machine with no account here.
+  // Any session cookie is ignored; bounded by its own limits, and 404 on a self-hosted copy.
+  INSTANCE_PING_PATH, INSTANCE_REPORT_PATH,
 ]);
 
 /** A hosting provider's install / OAuth return, and its "Configuration URL" (src/hosting/routes.ts:
