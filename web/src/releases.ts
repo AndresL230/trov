@@ -125,11 +125,13 @@ export const RELEASES: Release[] = [
         "Help: Request a feature, beside Report a bug and in quick search (#267)",
         "Self-hosting: the bug and feature form links to Trov's issues on GitHub (#267)",
       ],
-      changed: [],
+      changed: [
+        "New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry (#243)",
+      ],
       fixed: [],
       removed: [],
     },
-    prs: [267],
+    prs: [243, 267],
   },
   // The redesign: the shell, Home, Review and the public site: #251.
   {
@@ -151,7 +153,6 @@ export const RELEASES: Release[] = [
       added: [
         "Help: one menu for the Guide, What's new, docs, reporting a bug and the theme (#251)",
         "Landing page: the app itself on the first screen, and a picker with a real picture of twelve parts of it (#251)",
-        "New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry (#243)",
       ],
       changed: [
         "Review: doc changes, decisions, prompts and artifacts wait in one queue, with the verdict buttons pinned (#251)",
@@ -168,7 +169,7 @@ export const RELEASES: Release[] = [
       ],
       removed: [],
     },
-    prs: [243, 251, 266],
+    prs: [251, 266],
   },
   // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md), artifact previews, self-hosting and the
   // design cleanup: #245–#250, cut by #250.

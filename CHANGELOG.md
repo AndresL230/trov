@@ -3,6 +3,29 @@
 Generated from `web/src/releases.ts` by `pnpm run changelog`; do not edit by hand. The same notes are in the
 app under Help › What's new. Upgrade notes are for whoever deploys Trov.
 
+## 0.23 (2026-12-22): Ask for a feature, and sharing from self-hosted copies
+
+Request a feature from the Help menu. If you run your own Trov, choose whether it tells us anything.
+
+- Request a feature is in the Help menu, beside Report a bug, and in quick search.
+- If you run your own Trov, setup now asks whether to tell us your copy exists and whether to send us its bug reports and feature requests. Both are off unless you say yes.
+- On a self-hosted Trov, the form links to our public issues on GitHub. If your copy sends us reports, it says exactly what we get before anyone sends one.
+
+**Upgrade notes**
+
+- Merging applies `0098_self_host_sharing`: two new, empty tables and three empty columns on support reports.
+- Self-hosted: `TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS` are new and off when missing. Run `pnpm run setup` again to be asked, or set them by hand. On trov.dev they do nothing.
+
+**Added**
+
+- Self-hosting: choose whether your copy tells us it exists, and whether bug reports and feature requests reach us too ([#267](https://github.com/AndresL230/trov/pull/267))
+- Help: Request a feature, beside Report a bug and in quick search ([#267](https://github.com/AndresL230/trov/pull/267))
+- Self-hosting: the bug and feature form links to Trov's issues on GitHub ([#267](https://github.com/AndresL230/trov/pull/267))
+
+**Changed**
+
+- New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry ([#243](https://github.com/AndresL230/trov/pull/243))
+
 ## 0.22 (2026-12-22): One place to decide, and a calmer Trov
 
 Review now holds every verdict, and the sidebar and the public site are redrawn.
@@ -21,7 +44,6 @@ Review now holds every verdict, and the sidebar and the public site are redrawn.
 
 - Help: one menu for the Guide, What's new, docs, reporting a bug and the theme ([#251](https://github.com/AndresL230/trov/pull/251))
 - Landing page: the app itself on the first screen, and a picker with a real picture of twelve parts of it ([#251](https://github.com/AndresL230/trov/pull/251))
-- New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry ([#243](https://github.com/AndresL230/trov/pull/243))
 
 **Changed**
 

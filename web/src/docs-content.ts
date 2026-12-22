@@ -392,10 +392,11 @@ dir="$main-$name"
 port=$((3001 + $(printf %s "$name" | cksum | cut -d' ' -f1) % 900))
 db="app_\${name//-/_}"
 
-git worktree add -b "$name" "$dir"
-if [ -f "$main/.env" ]; then cp "$main/.env" "$dir/.env"; fi
 createdb "$db"
-pg_dump app_dev | psql -q "$db" > /dev/null
+undo() { dropdb "$db"; exit 1; }
+pg_dump app_dev | psql -q -v ON_ERROR_STOP=1 "$db" > /dev/null || undo
+git worktree add -b "$name" "$dir" || undo
+if [ -f "$main/.env" ]; then cp "$main/.env" "$dir/.env"; fi
 cat > "$dir/.env.local" <<EOF
 PORT=$port
 DATABASE_URL=postgres://localhost/$db
@@ -422,17 +423,17 @@ function parallelSessions(): string {
     fence("bash", "git worktree add -b billing ../app-billing\ncd ../app-billing\nclaude"),
     `Each session now has its own folder and branch. Claude Code can also create one itself with \`claude --worktree billing\`; [its worktrees page](${CC_DOCS}/worktrees) covers that and the cleanup.`,
     "A new worktree holds only tracked files. It has no `node_modules` and no `.env`, so set it up before the agent starts. When the branch is merged:",
-    fence("bash", "git worktree remove ../app-billing\ngit branch -d billing"),
+    fence("bash", "cd ../app\ngit worktree remove ../app-billing\ngit branch -d billing"),
     "Git refuses to remove a worktree with uncommitted or untracked files. Ignored files don't count, and they are deleted with it.",
     "## Give each worktree its own port and database",
-    "This script does it for a Postgres project whose dev database is `app_dev`. Change both `app_` names to yours.",
+    "This script does it for a Postgres project whose dev database is `app_dev`. Save it as `scripts/new-worktree.sh`, change both `app_` names to yours, and commit it. If your Postgres asks for a password, add your user and password to the `DATABASE_URL` line.",
     fence("bash", NEW_WORKTREE_SH),
     "Run it from any checkout of the repository, then start the server with those values:",
-    fence("bash", "./scripts/new-worktree.sh billing\ncd ../app-billing\nset -a; . ./.env.local; set +a\nnpm run dev"),
+    fence("bash", "bash scripts/new-worktree.sh billing\ncd ../app-billing\nset -a; . ./.env.local; set +a\nnpm run dev"),
     [
       "- The port comes from the name, so the same name always gets the same one. Two names can land on one port. `lsof -nP -iTCP:\"$PORT\" -sTCP:LISTEN` shows who has it.",
       "- Vite ignores `PORT`, and when its port is taken it moves to the next one. Start it with `npx vite --port \"$PORT\" --strictPort` and it stops with an error instead.",
-      "- Keep `.env.local` in `.gitignore`, and out of `.worktreeinclude`. A copied `.env.local` gives two worktrees the same port again.",
+      "- Keep `.env.local` in `.gitignore`, and out of `.worktreeinclude`, Claude Code's list of ignored files to copy into a new worktree. A copied `.env.local` gives two worktrees the same port again.",
       "- Docker Compose names containers and volumes after the folder, so worktrees get separate ones. The published port still clashes: write `\"${DB_PORT:-5432}:5432\"` and set `DB_PORT` per worktree.",
       "- Tell the agent. One line in `CLAUDE.md` is enough: “The dev server's port and database are in `.env.local`. Use no others.”",
     ].join("\n"),
@@ -440,7 +441,7 @@ function parallelSessions(): string {
     "## When something has to be shared: holds",
     "On one Linux machine, `flock` makes the second test run wait for the first (macOS does not come with it):",
     fence("bash", "flock /tmp/heavy-job.lock npm test"),
-    "It works only if every session runs its tests that way, and it cannot see a teammate's machine. A Trov **hold** covers both cases. One session says “I am using this until 3:40”, and the others see who has it and why.",
+    "It works only if every session runs its tests that way, and it cannot see a teammate's machine. A Trov **hold** also works across machines, but it too needs every session to use it. One session says “I am using this until 3:40”, and the others see who has it and why.",
     [
       "- **Personal**, for your own machine: `mbp/heavy-job` for a full test run or a build, `mbp/port:3000`, `mbp/db:app_dev` (`mbp` is the machine's name). Only your sessions see it.",
       "- **Shared**, for what the team shares: `staging-db`, `deploy:staging`. Every member's sessions see it.",
@@ -470,10 +471,12 @@ function parallelSessions(): string {
 
 /** Writes HANDOFF.md with what git knows already filled in. Plain bash; nothing of Trov's. */
 export const NEW_HANDOFF_SH = `base=main
+cd "$(git rev-parse --show-toplevel)" || exit 1
+[ ! -e HANDOFF.md ] || { echo "HANDOFF.md already exists"; exit 1; }
 cat > HANDOFF.md <<EOF
 # <one line: where this stands>
 
-Repo: $(git remote get-url origin)
+Repo: $(git remote get-url origin | sed 's#//[^/@]*@#//#')
 Branch: $(git branch --show-current)
 Task: <what you were in the middle of>
 
@@ -526,8 +529,8 @@ function handoffs(): string {
     "## Take the facts from git, not from memory",
     "Near the end of a long session an agent may be working from a summary of its own work, and what it planned can turn into what it did. The script reads the branch, the commits and the files from git for that reason.",
     "Before you leave the machine, see what exists only there:",
-    fence("bash", "git status --short                      # changed, not committed\ngit log --oneline HEAD --not --remotes  # committed, not pushed"),
-    "Both should print nothing. If they don't, commit and push, even if the commit is called “WIP”.",
+    fence("bash", "git status --short\ngit log --oneline HEAD --not --remotes"),
+    "The first lists what is not committed, the second what is not pushed. Both should print nothing. If they don't, commit and push, even if the commit is called “WIP”.",
     "## Where a handoff file falls short",
     [
       "- To reach another machine it has to be committed, and then someone has to delete it before the merge.",
