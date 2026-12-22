@@ -452,3 +452,15 @@ describe("landing — For agents is the tools, drawn, and one thing to do", () =
     expect(block.match(/<ul class="site-clients" aria-label="Works with">(.*?)<\/ul>/s)![1].match(/<li>/g)).toHaveLength(6);
   });
 });
+
+describe("landing — the signed-out page's own boot answers everything the page offers", () => {
+  it("every act in the markup is handled by landing-actions.ts or landing-page.ts (the Copy button once did nothing)", () => {
+    const html = [out(), out(true), landingView({ dark: false, signInOpen: false, seen: new Set(), menuOpen: true }), landingView({ dark: false, signInOpen: false, seen: new Set(), feature: { key: "review", dir: 0, mode: "none" } })].join("");
+    const acts = new Set([...html.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]));
+    expect(acts.has("copyPluginInstall")).toBe(true);
+    for (const act of acts) {
+      if (act.startsWith("support")) continue; // the Contact form's controller, loaded when first asked for
+      expect(landingActionsSrc.includes(`case "${act}"`) || landingPageSrc.includes(`act === "${act}"`), act).toBe(true);
+    }
+  });
+});
