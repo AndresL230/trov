@@ -14,6 +14,7 @@
 
 import { Marked, type Token, type Tokens } from "marked";
 import { DOCS_PAGES, siteUrl, LLMS_TXT, type SitePage } from "@shared/site-pages";
+import { MCP_URL } from "./docs-content";
 import { esc, attr } from "./ui";
 import { pricingNavLink, selfHostNavLink, pageHead, siteFooter, siteMark, skipLink } from "./site-chrome";
 
@@ -47,7 +48,9 @@ function docsMarked(ids: Map<string, number>): Marked {
       },
       link(this: { parser: { parseInline(t: Token[]): string } }, { href, title, tokens }: Tokens.Link) {
         // The Markdown links the site absolutely (it must stand on its own); the page links it by path, so
-        // a Preview or `wrangler dev` stays on its own host. Anything else opens in a new tab.
+        // a Preview or `wrangler dev` stays on its own host. Anything else opens in a new tab. The MCP server's
+        // address, which Markdown turns into a link by itself, is one to copy into a client: a browser gets a 401.
+        if (href === MCP_URL) return this.parser.parseInline(tokens);
         const site = siteUrl("/");
         const own = href.startsWith(site) ? `/${href.slice(site.length)}` : href;
         const out = /^https?:\/\//.test(own);

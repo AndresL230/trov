@@ -569,9 +569,9 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   (`web/src/docs.ts`: marked, with raw HTML escaped, `## ` → a `.site-legal-sec`, the contents list from the
   `## ` headings, a tool's heading anchored by its own name). The page's `<head>` links it as
   `<link rel="alternate" type="text/markdown">`. Links to the site are absolute in the Markdown and relative on
-  the page. The docs borrow the legal pages' layout (`.site-legal-*`) and add `.site-docs-*` for code blocks
+  the page; the MCP server's own address is text there, not a link (a browser that opens it gets a 401). The docs borrow the legal pages' layout (`.site-legal-*`) and add `.site-docs-*` for code blocks
   (with Copy), tables and subsections; their script (`docs-page.ts`, ~3 KB) only flips the theme, copies,
-  follows the contents, and switches docs pages IN PLACE: a tab (or Back / Forward) fetches the other page's
+  makes a code block that scrolls sideways focusable, follows the contents, and switches docs pages IN PLACE: a tab (or Back / Forward) fetches the other page's
   prerendered HTML (prefetched on hover) and swaps in its band and `#site-main`, the title, description,
   canonical and Markdown links, and moves focus to the new title; a failed fetch falls back to a plain
   navigation. It never renders text itself, so the client bundle carries none of the docs' text. The contents
