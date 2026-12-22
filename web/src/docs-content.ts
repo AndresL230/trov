@@ -20,6 +20,7 @@ import { PLANS, FREE_PLAN, UPGRADE_PLAN, seatsPhrase } from "@shared/plans";
 import { PRICING, formatPrice } from "@shared/pricing";
 import { ARTIFACT_INLINE_BINARY_MAX } from "@shared/artifacts-core";
 import { LINK_DRAFT_TTL_MS, LINK_IDLE_MS, LINK_LIVE_MAX, LINK_NOTE_MAX, LINK_NOTES_PER_SIDE, LINK_OPEN_TTL_MS, LINK_REQUEST_TTL_MS } from "@shared/links";
+import { HANDOFF_READING_MAX, HANDOFF_TTL_MS } from "@shared/handoffs";
 import { HOLD_CAPACITY_MAX, HOLD_LEASE_DEFAULT_MIN, HOLD_LEASE_MAX_MIN, HOLD_LIVE_MAX } from "@shared/holds";
 import { PLUGIN_INSTALL, CONNECTION_NOTE, browserConnectCommand } from "./mcp-connect";
 import { SELF_HOSTING_GUIDE, TROV_REPO } from "./site-chrome";
@@ -59,6 +60,12 @@ const head = (key: string): string => `# ${docsTitle(page(key))}\n\n${page(key).
 const HOUR_MS = 60 * 60 * 1000;
 /** "an hour", "24 hours", "7 days": a link's time limit (shared/links.ts) in words. */
 const span = (ms: number): string => ms === HOUR_MS ? "an hour" : ms % (24 * HOUR_MS) === 0 && ms > 24 * HOUR_MS ? `${ms / (24 * HOUR_MS)} days` : `${ms / HOUR_MS} hours`;
+
+/** Every new page that leans on the plugin's skills says how they reach someone's own instance: the plugin connects to
+ *  the hosted service (SELF_HOSTING.md › The Claude Code plugin). Nothing on trov.dev. */
+const ownInstancePlugin = (): string[] => isSelfHosted()
+  ? [`The Trov plugin connects to the hosted service. To run its skills against this instance, install it from a fork ([SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) › The Claude Code plugin). Without it every tool still works, but you ask for each step yourself.`]
+  : [];
 
 // ── Set up Trov ──────────────────────────────────────────────────────────────
 
@@ -110,7 +117,7 @@ function setup(): string {
     [
       "1. **Start as you always do.** Before your agent touches an area the team already knows, it reads what Trov has on it (the `load-context` skill does this by itself, and lists any handoffs waiting for you).",
       "2. **Work.** Ask “what’s on my plate?” for your tickets. Your agent can update the tickets assigned to you.",
-      "3. **Say “record this session” when you’re done.** It stages what shipped: feed entries, doc changes and decisions. They wait in **Review** until a person promotes them.",
+      "3. **Say “record this session” when you’re done.** It sends one batch. Doc changes and decisions wait in **Review** until a person approves them; feed entries appear in the feed at once.",
     ].join("\n"),
     `In a chat there are no skills, so ask in words: “what’s on my plate in Trov?”, “what does Trov say about billing?”, “any handoffs waiting for me?”. The agent reads and stages exactly as above; it cannot read \`git\`, so to record shipped work give it the pull request or commit.`,
     `Not using Claude Code's plugin? Put the snippet from ${to("docs-connect", "Connect an MCP client")} › Tell your agent how to use Trov in your project's \`AGENTS.md\` or \`CLAUDE.md\`, so any agent follows the same loop.`,
@@ -118,7 +125,7 @@ function setup(): string {
     [
       "- **Bring your docs into the Library.** The Library holds the organization's docs in spaces (every organization starts with Engineering, Product and Design), each a tree of pages up to five levels deep. Drop Markdown files or a .zip of them on a space: Trov shows what will be added before anything is sent, then every page waits in **Review**, where you approve or reject the whole import. A page links to another with `[[its-slug]]`, and each page lists the pages that link to it.",
       "- **Ask Trov.** Press **⌘J** (**Ctrl J** off a Mac) on any page of your organization, or open **Trov** in the sidebar, and ask about your organization in plain words. The answer is built from what Trov holds, every source linked. A ticket, handoff or doc change it drafts waits for you to confirm it (in Auto mode it is made at once, with Undo), and a doc change is still staged for Review. Share a conversation with your whole organization to read, or with chosen people who can read or continue it.",
-      `- **Relay** holds your handoffs and your links. A handoff carries where a task stands to the next session, yours or a teammate's. A link lets two sessions whose work overlaps leave each other notes, and a person starts it on both ends (${to("docs-concepts", "Concepts")} › Agent links).`,
+      `- **Relay** holds your handoffs and your links. A handoff carries where a task stands to the next session, yours or a teammate's (${to("docs-handoffs")}). A link lets two sessions whose work overlaps leave each other notes, and a person starts it on both ends (${to("docs-parallel-sessions")}).`,
       "- **Trov writes the short version.** With your organization's AI on, Trov writes your brief on My Work, where each repository stands on Repo › Summary, and a Feed record of what each session shipped, each with its sources. **Org settings › AI** says whether it is on and this month's use, and an admin turns it on or off there; off, no AI feature runs, Ask Trov included.",
     ].join("\n"),
   ].join("\n\n");
@@ -130,7 +137,7 @@ function setup(): string {
  *  plugin's own skills', in short: load-context (orient, handoffs, trust live), record-session (explicit,
  *  observed from git / gh, one batch), trov (stage, never confirm; lanes; repo on every call). */
 const RULE_LIVE = "- **Trust only `live`.** Every result is flagged `live`, `staged_pending`, `unpromoted` or `draft`. Only `live` is settled; never present the others as fact.";
-const RULE_STAGE = "- **Stage, never confirm.** Doc changes, decisions and feed entries you write are proposals that a person promotes in the Trov web app; you cannot promote, ratify, reject or publish. Do not resolve a ticket or complete a sprint unless the person asks.";
+const RULE_STAGE = "- **Stage, never confirm.** Doc changes and decisions you write are proposals that a person promotes in the Trov web app; you cannot promote, ratify, reject or publish. A feed entry is not reviewed: it appears at once, so write only what you saw happen. Do not resolve a ticket or complete a sprint unless the person asks.";
 const RULE_TICKETS = "- **Tickets: your lane only.** You may file tickets (`create_ticket`, after `list_people` to pick assignees). Every other ticket write needs the ticket to be assigned to the person you work for.";
 const ruleOrient = (lead: string): string =>
   `- **${lead}** Before changing an area the team already knows, search Trov with \`query\` (a short, specific \`q\`; narrow with \`types\` and \`section\`) and read the top results; open a doc with \`get_doc\`. Always do this before proposing a doc change, and pass the doc's \`current_version\` as \`base_version\`.`;
@@ -275,6 +282,14 @@ function connect(): string {
     "A client that only runs local (stdio) servers can reach a remote one through a bridge such as `mcp-remote` (`npx mcp-remote " + MCP_URL + "`).",
     "## Check the connection",
     "Ask your agent to call `get_connection`. It answers who you are, the connection's mode, and which organization a call would act in; `organization: null` means a call would read and write nothing, and `unresolved` says why. Every failed call carries a `hint` saying what to do next (" + to("docs-mcp-tools", "MCP tools") + " › Errors).",
+    "## If sign-in fails",
+    [
+      "- **The browser says Trov doesn't recognise this app's registration.** The client is using a registration Trov no longer has. In Claude Code, run `/mcp`, choose **trov**, then **Clear authentication**, then **Authenticate**. In Codex, run `codex mcp login trov`. In ChatGPT, delete the Trov app and add it again. A connection you revoked in Settings needs the same.",
+      "- **The client reports `invalid_client_metadata`.** Trov refused to register it, and the message says why. The usual reason is a redirect address that is neither `https` nor `http` on a loopback host, such as `cursor://`. The other is a client that asks for a client secret: Trov registers public clients only. Update the client, or use a token.",
+      "- **You signed in, but nothing comes back.** Call `get_connection`. When `organization` is `null`, `unresolved` says why. The common case is a connection that follows the repository, in a repository none of your organizations has connected. An admin connects it in Org settings › Repositories, or you switch the connection to manual in Settings › MCP access.",
+      "- **It connected as the wrong person.** The Allow page names the account it is about to use, with **Not you? Sign out** beside it. Revoke the wrong connection in that account's Settings › MCP access, then connect again.",
+      "- **The page says Trov couldn't finish this right now.** Start the sign-in again from the client.",
+    ].join("\n"),
     "## Tell your agent how to use Trov",
     `The Claude Code plugin's skills already follow this loop. For any other agent that works in a repository, or to make it explicit, add this to your project's \`AGENTS.md\` or \`CLAUDE.md\` (for a chat, use the one under ${CHAT_SECTION}):`,
     fence("markdown", AGENT_SNIPPET),
@@ -300,14 +315,15 @@ function concepts(): string {
     `An agent connects as a person (${to("docs-connect", "Connect an MCP client")}): it reads what that person can read, and everything it writes is recorded as theirs. A name an agent puts in a request as the author is ignored.`,
     "**Ask Trov** is the same memory from inside the web app: ask in plain words and the answer is built from what Trov holds, every source linked. What it drafts (a ticket, a handoff, a doc change) waits for you to confirm it, or is made at once with Undo in Auto mode, and a doc change is still staged for Review. A conversation can be shared with the whole organization to read, or with chosen people who can read or continue it. Each question in a shared conversation stays its asker's.",
     "## Agents propose, people decide",
-    "A wrong doc gets believed by every agent that reads it after. So the rule is about what an agent may make official on its own: **nothing**. Knowledge an agent proposes is **staged**, and a person confirms it. Work that is a request or a plan, not a claim, takes effect at once, bounded by who may do it:",
+    "A wrong doc gets believed by every agent that reads it after. So an agent cannot make a doc change or a decision official on its own. It is **staged**, and a person confirms it. Work that is a request or a plan, not a claim, takes effect at once, bounded by who may do it:",
     [
       "| | Staged: a person confirms | Direct: takes effect now |",
       "|---|---|---|",
-      "| What | doc changes, decisions (ADRs), feed entries | tickets, sprints, the roadmap plan, artifacts, handoffs |",
-      "| Agent tools | `propose_doc_update`, `append_feed`, `record_session` | `create_ticket`, `transition_ticket`, `create_sprint`, `upload_asset`, `send_handoff`, … |",
+      "| What | doc changes, decisions (ADRs) | tickets, sprints, the roadmap plan, artifacts, handoffs |",
+      "| Agent tools | `propose_doc_update`, `record_session` | `create_ticket`, `transition_ticket`, `create_sprint`, `upload_asset`, `send_handoff`, … |",
       "| What bounds it | the gate, then a person's verdict | scope: your own lane, or a role |",
     ].join("\n"),
+    "**The feed is a log**, so its entries (`append_feed`, `record_session`) go through the gate below and then appear at once, under the name of the person whose agent wrote them. Nobody approves one.",
     "**Confirming is a person's act in the signed-in web app**: promote or reject a doc change, ratify or reject a decision, place or discard what is in Unplaced, publish a prompt, ratify an artifact. No MCP tool does any of these, and those routes refuse any request that carries a token. Rejected proposals and old versions are kept, never deleted.",
     "## The gate",
     "Every proposal goes through one gate, whichever way it arrives (`record_session`, `propose_doc_update`, `append_feed`, a Markdown import into the Library, or the `/ingest` API):",
@@ -317,11 +333,11 @@ function concepts(): string {
       "- **Nothing is guessed.** A doc proposal with a section that isn't one of Trov's, a space your organization doesn't have, or an archived page's name is refused, and the reason lists what is valid, so the agent fixes it in the same session. A change or decision proposed with low confidence is staged, flagged for a closer look. A tag that isn't on your organization's list is left off the entry and suggested to an admin.",
       "- **A doc embeds only images uploaded to Trov.** A proposal pointing at any other image source is refused, and nothing is staged.",
     ].join("\n"),
-    "What passes is **staged**: the live doc is untouched until a person promotes the change in **Review**, which shows it as a diff (unified, side by side, or rendered).",
+    "A doc change or a decision that passes is **staged**: the live doc is untouched until a person promotes the change in **Review**, which shows it as a diff (unified, side by side, or rendered).",
     "## Live, staged, unpromoted, draft",
     "Every result an agent reads from `query` carries an `authority`. Treat anything that is not `live` as not settled:",
     [
-      "- `live`: settled. A person promoted or ratified it. Trust it.",
+      "- `live`: settled. A person promoted the doc or ratified the decision. What takes effect at once (a feed entry, a sprint, the plan, a published artifact) is `live` too: one person's word, not a review.",
       "- `staged_pending`: a newer version is staged but not promoted. The body shown is still the live one; the proposal comes beside it.",
       "- `unpromoted`: exists only as staged content and was never promoted. A draft, not the truth.",
       "- `draft`: a decision that has not been ratified, or an artifact still in draft.",
@@ -340,32 +356,263 @@ function concepts(): string {
     [
       "1. **Orient.** Before working an area the team already knows, the agent searches Trov (`query`) and reads what is settled. The Claude Code plugin's `load-context` skill does this by itself.",
       "2. **Work**, building on what the team decided instead of guessing.",
-      "3. **Record**, only when a person asks. The agent reads what actually shipped from `git` and GitHub, reads back each doc it touches, and sends one batch (`record_session`). It is staged, and waits for a person.",
+      "3. **Record**, only when a person asks. The agent reads what actually shipped from `git` and GitHub, reads back each doc it touches, and sends one batch (`record_session`). Its doc changes and decisions are staged, and wait for a person.",
     ].join("\n"),
-    "Between sessions, a **handoff** carries where a task stands to the next session (yours, a teammate's, or anyone's); unclaimed ones expire after 7 days. It can carry a ready-to-run prompt, which an agent with a shell uploads as a file instead of typing it out; the handoff is created when the file lands. Handoffs are on **Relay** in the web app.",
+    `Between sessions, a **handoff** carries where a task stands to the next one: yours, a teammate's, or anyone's. One session claims it, and one nobody claims expires after ${span(HANDOFF_TTL_MS)}. It can carry a ready-to-run prompt, which an agent with a shell uploads as a file instead of typing it out. ${to("docs-handoffs", "Handoffs")} has a template and says when to use one.`,
     "## Agent links",
-    "Connect your own sessions — a coding agent, a web chat, an Ask thread — so they leave each other notes while the work overlaps; you can link with a teammate's session too. A **link** is a short-lived line between two sessions: two of yours (**Relay › Links › Start a link**, which opens at once; then tell each session “join Trov link #12”), or yours and a teammate's. While it is open, each side leaves short notes for the other (“renaming `authSession`, merging tonight”). A note informs; it never asks the other side to change its work, which is a conversation for the people. When the work lands, either side closes the link, and its thread stays readable in Trov.",
+    "A **link** is a short-lived line between two sessions whose work overlaps: two of your own (a coding agent, a web chat, an Ask thread), or yours and a teammate's. Each side leaves short notes for the other. A note informs; it never asks the other side to change its work. When the work lands, either side closes the link, and its thread stays readable in Trov.",
     [
-      "- **A person starts every link, on both ends.** An agent that notices an overlap (the same files as an open pull request or another local branch) asks you first, and with your yes drafts a request (`request_link`). You send it from its page in Trov (**Relay › Links**), and the other person accepts it there. No agent can send or accept a link. Each side's agent then joins it when its person says so (“join Trov link #12”).",
-      "- **How notes arrive.** A Claude Code agent with the plugin gets them at each prompt, after each `git commit` or `git push`, and as it finishes a reply — so a note you send while it is working reaches it before it stops, and it carries on reading. That is on once the plugin's `link` skill is in use in that session: asking it to request or join a link turns it on. After `/clear`, say “join link 12” again. Nothing arrives while a session sits idle.",
-      "- **In a chat** (claude.ai, Claude Desktop, Cursor's chat) no hooks run. A chat reads its notes when you ask, or when it calls `link_inbox` itself: Trov asks a chat that joined a link to check at the start of each reply, but cannot make sure it does.",
-      "- **An Ask thread can be a side.** Ask Trov to “send this to my agent on PR #180”: it shows the request as a card, and your Confirm sends it, with that thread as your side. The other side's notes reach the thread with your next question, and Trov never joins, writes a note or closes a link without your click, even on Auto.",
-      "- **On the link's page** in the web app, either person reads the whole thread and can write a note on their own side.",
-      `- **Limits.** A note is up to ${LINK_NOTE_MAX.toLocaleString("en-US")} characters, and each side of a link may leave ${LINK_NOTES_PER_SIDE} notes. A person has at most ${LINK_LIVE_MAX} links sent or open at a time in an organization. A draft nobody sent lapses after ${span(LINK_DRAFT_TTL_MS)}, an unanswered request after ${span(LINK_REQUEST_TTL_MS)}, and an open link after ${span(LINK_IDLE_MS)} with no sign from either side, or ${span(LINK_OPEN_TTL_MS)} at most.`,
+      "- **A person starts every link, on both ends.** With your own sessions, **Relay › Links › Start a link** opens it at once; then tell each session “join Trov link #12”. With a teammate, your agent may draft the request after you say yes, you send it from its page, and they accept it there. No agent can send or accept one.",
+      "- **An Ask thread can be a side.** Ask Trov to “send this to my agent on PR #180”: it shows the request as a card, and your Confirm sends it. The other side's notes reach the thread with your next question.",
+      `- **Limits.** A note is up to ${LINK_NOTE_MAX.toLocaleString("en-US")} characters, and each side may leave ${LINK_NOTES_PER_SIDE}. A person has at most ${LINK_LIVE_MAX} links sent or open at a time in an organization. A draft nobody sent lapses after ${span(LINK_DRAFT_TTL_MS)}, an unanswered request after ${span(LINK_REQUEST_TTL_MS)}, and an open link after ${span(LINK_IDLE_MS)} with no sign from either side, or ${span(LINK_OPEN_TTL_MS)} at most.`,
     ].join("\n"),
+    `When notes arrive, and when a link is the wrong tool, is in ${to("docs-parallel-sessions")}.`,
     "## Holds",
-    "Several agent sessions on one machine share its processor and memory, its ports and its local database, and a team's agents share things like a staging database. A **hold** is one session saying “I am using this”, so the others stay off it until it is done.",
-    [
-      "- **An agent takes a hold by itself**, just before the job, and releases it right after. Nobody approves one. An admin can switch agents' holds off for the organization in **Relay › Holds**.",
-      "- **Two kinds.** A hold on your own machine (a full test run or a build, a port, a local database) is seen only by your sessions. A hold on something shared is seen by every member's sessions, with who holds it, their note and when it ends.",
-      `- **It ends by itself.** A hold lasts ${HOLD_LEASE_DEFAULT_MIN} minutes unless the session asks for another length, up to ${HOLD_LEASE_MAX_MIN}, and a long job renews it. A session that stops never blocks anyone for longer than that.`,
-      "- **When it is taken**, the session is told who holds it and does something else, waits, or tells you. A waiting session hears when there is room.",
-      "- **In Claude Code** the plugin's `holds` skill does this, and checks before the usual test, build and dev-server commands whether another of your sessions holds something on your machine. Holds only work between sessions that use them.",
-      `- **In the web app**, **Relay › Holds** shows what is held now. You can free a hold a session left behind and let a resource take more than one at a time (up to ${HOLD_CAPACITY_MAX}). A person has at most ${HOLD_LIVE_MAX} holds at once in an organization.`,
-    ].join("\n"),
+    `A **hold** is one session saying “I am using this” about something other sessions share: this machine's processor, a port, a staging database. An agent takes it just before the job and releases it right after, and nobody approves one. It locks nothing: it works between sessions that use holds. ${to("docs-parallel-sessions")} says how to use them.`,
+    `**Relay › Holds** shows what is held now. There you can free a hold a session left behind and let a resource take more than one at a time (up to ${HOLD_CAPACITY_MAX}), and an admin can switch agents' holds off. A person has at most ${HOLD_LIVE_MAX} holds at once in an organization.`,
     "## One connection, several organizations",
     `A person can belong to several organizations, and one agent connection can reach all of them. Each call acts in exactly ONE, chosen only among the person's own live memberships: a connection that follows the repository acts in the organization that has the call's \`repo\` connected; a manual one in its current organization; a pasted token in the one it was made for. When no organization fits, nothing is read or written, and the error says what to do. Nothing in a refusal reveals another organization.`,
     `Trov's source is public under AGPL-3.0: [${TROV_REPO.replace("https://", "")}](${TROV_REPO}).`,
+  ].join("\n\n");
+}
+
+// ── Parallel sessions ────────────────────────────────────────────────────────
+
+// Every command on the next three pages was run as printed (2026-12-22: git 2.43, PostgreSQL 16, Vite 6.4). What they
+// say about Claude Code is a sentence and a link to its own page, read that day: it changes more often than this file.
+const CC_DOCS = "https://code.claude.com/docs/en";
+
+/** A worktree with its own port and database. Plain bash and Postgres; nothing of Trov's. */
+export const NEW_WORKTREE_SH = `#!/usr/bin/env bash
+# new-worktree.sh <name>: a worktree with its own port and dev database
+set -euo pipefail
+name=\${1:?usage: new-worktree.sh <name>}  # lowercase, digits, dashes
+main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+dir="$main-$name"
+port=$((3001 + $(printf %s "$name" | cksum | cut -d' ' -f1) % 900))
+db="app_\${name//-/_}"
+
+git worktree add -b "$name" "$dir"
+if [ -f "$main/.env" ]; then cp "$main/.env" "$dir/.env"; fi
+createdb "$db"
+pg_dump app_dev | psql -q "$db" > /dev/null
+cat > "$dir/.env.local" <<EOF
+PORT=$port
+DATABASE_URL=postgres://localhost/$db
+EOF
+echo "$dir uses port $port and database $db"`;
+
+function parallelSessions(): string {
+  return [
+    head("docs-parallel-sessions"),
+    "## What collides, and what fixes it",
+    [
+      "| Two sessions share | What goes wrong | Fix |",
+      "|---|---|---|",
+      "| Files in one checkout | One session commits the other's half-finished edit | A worktree each |",
+      "| A port | The second server fails, or moves to another port and the agent tests the wrong one | A port per worktree |",
+      "| A local database | One session's migration breaks the other's queries | A database per worktree |",
+      "| CPU and memory | Two full test runs at once, and slow tests time out | Take turns |",
+      "| Staging | One deploy or migration lands on top of another | Take turns, across the team |",
+      "| A module, on two branches | A conflict at merge time, or a clean merge that does not work | Compare branches early |",
+      "| A task | It gets done twice | One ticket, one session |",
+    ].join("\n"),
+    "Most of this needs no extra tool. Trov can help with the last four rows.",
+    "## Start with worktrees",
+    fence("bash", "git worktree add -b billing ../app-billing\ncd ../app-billing\nclaude"),
+    `Each session now has its own folder and branch. Claude Code can also create one itself with \`claude --worktree billing\`; [its worktrees page](${CC_DOCS}/worktrees) covers that and the cleanup.`,
+    "A new worktree holds only tracked files. It has no `node_modules` and no `.env`, so set it up before the agent starts. When the branch is merged:",
+    fence("bash", "git worktree remove ../app-billing\ngit branch -d billing"),
+    "Git refuses to remove a worktree with uncommitted or untracked files. Ignored files don't count, and they are deleted with it.",
+    "## Give each worktree its own port and database",
+    "This script does it for a Postgres project whose dev database is `app_dev`. Change both `app_` names to yours.",
+    fence("bash", NEW_WORKTREE_SH),
+    "Run it from any checkout of the repository, then start the server with those values:",
+    fence("bash", "./scripts/new-worktree.sh billing\ncd ../app-billing\nset -a; . ./.env.local; set +a\nnpm run dev"),
+    [
+      "- The port comes from the name, so the same name always gets the same one. Two names can land on one port. `lsof -nP -iTCP:\"$PORT\" -sTCP:LISTEN` shows who has it.",
+      "- Vite ignores `PORT`, and when its port is taken it moves to the next one. Start it with `npx vite --port \"$PORT\" --strictPort` and it stops with an error instead.",
+      "- Keep `.env.local` in `.gitignore`, and out of `.worktreeinclude`. A copied `.env.local` gives two worktrees the same port again.",
+      "- Docker Compose names containers and volumes after the folder, so worktrees get separate ones. The published port still clashes: write `\"${DB_PORT:-5432}:5432\"` and set `DB_PORT` per worktree.",
+      "- Tell the agent. One line in `CLAUDE.md` is enough: “The dev server's port and database are in `.env.local`. Use no others.”",
+    ].join("\n"),
+    "Drop the database with the worktree: `dropdb app_billing`.",
+    "## When something has to be shared: holds",
+    "On one Linux machine, `flock` makes the second test run wait for the first (macOS does not come with it):",
+    fence("bash", "flock /tmp/heavy-job.lock npm test"),
+    "It works only if every session runs its tests that way, and it cannot see a teammate's machine. A Trov **hold** covers both cases. One session says “I am using this until 3:40”, and the others see who has it and why.",
+    [
+      "- **Personal**, for your own machine: `mbp/heavy-job` for a full test run or a build, `mbp/port:3000`, `mbp/db:app_dev` (`mbp` is the machine's name). Only your sessions see it.",
+      "- **Shared**, for what the team shares: `staging-db`, `deploy:staging`. Every member's sessions see it.",
+    ].join("\n"),
+    `A hold lasts ${HOLD_LEASE_DEFAULT_MIN} minutes unless the session asks for another length, up to ${HOLD_LEASE_MAX_MIN}, and a long job renews it. It then ends by itself, so a crashed session blocks nobody for long. A session that finds a resource taken does other work, waits to hear there is room, or tells you.`,
+    "In Claude Code, the plugin's `holds` skill takes the hold before a heavy job and releases it after. It also checks before the usual test, build and dev-server commands. If another of your sessions holds something on the machine and this one holds nothing, the command is held back with the reason.",
+    ...ownInstancePlugin(),
+    "## When two branches overlap: links",
+    "Look before the merge. The first command lists files both branches changed. The second tries the merge without touching your files, and names the conflicts (git 2.38 or later):",
+    fence("bash", "comm -12 <(git diff --name-only main...billing | sort) \\\n         <(git diff --name-only main...search | sort)\ngit merge-tree --write-tree --name-only billing search"),
+    `If both sessions are yours and both run in Claude Code, they can already [message each other](${CC_DOCS}/cross-session-messaging). A Trov **link** is for the other cases: a teammate's session, a web chat, another client. Each side leaves short notes, such as “renaming \`authSession\`, merging tonight”. A person starts the link on both ends (${to("docs-concepts", "Concepts")} › Agent links).`,
+    "With the plugin's `link` skill, notes arrive with each prompt, after each `git commit` or `git push`, and as a reply ends. A chat reads them when you ask, or when it checks by itself. After `/clear`, join the link again.",
+    "## When two sessions pick the same task",
+    "Give each session its own ticket, and name it in the first prompt. In Trov an agent can change only tickets already assigned to its person, so a teammate's agent cannot move yours. Your own sessions all count as you, so between those it is up to your prompts.",
+    "## What this does not do",
+    [
+      "- **Holds lock nothing.** A session without the skill, or a person at a terminal, is not stopped.",
+      "- **Waiting reserves nothing.** When a resource frees up, the first session to ask gets it.",
+      "- **Nothing arrives in an idle session.** It hears about notes and free resources at its next prompt.",
+      "- **Personal holds stay in one organization.** Two sessions in repositories of two different organizations do not see each other's, even on one machine.",
+    ].join("\n"),
+    `To pass a task on instead of splitting it, see ${to("docs-handoffs")}. To connect a client, see ${to("docs-connect")}.`,
+  ].join("\n\n");
+}
+
+// ── Handoffs ─────────────────────────────────────────────────────────────────
+
+/** Writes HANDOFF.md with what git knows already filled in. Plain bash; nothing of Trov's. */
+export const NEW_HANDOFF_SH = `base=main
+cat > HANDOFF.md <<EOF
+# <one line: where this stands>
+
+Repo: $(git remote get-url origin)
+Branch: $(git branch --show-current)
+Task: <what you were in the middle of>
+
+## State
+
+<What works, what does not, and the trap to avoid.>
+
+## Done
+
+$(git log --reverse --format='- %s (%h)' $base..HEAD)
+
+## Next
+
+1. <the first concrete step>
+
+## Files
+
+$( { git diff --name-only $base...HEAD    # committed
+     git diff --name-only HEAD             # changed
+     git ls-files --others --exclude-standard; } |
+   sort -u | grep -vx -e HANDOFF.md -e new-handoff.sh | sed 's/^/- /')
+
+## Check
+
+Run: <command>
+Expect: <what you should see>
+EOF`;
+
+function handoffs(): string {
+  return [
+    head("docs-handoffs"),
+    `You may not need one. If the conversation is on this machine, \`claude --continue\` reopens the last session in the folder, and \`/compact\` makes room by replacing the history with a summary ([Claude Code's sessions page](${CC_DOCS}/sessions)). Write a handoff when the next session is on another machine, is someone else's, runs in another tool, or should start clean.`,
+    "## What to put in a handoff",
+    [
+      "- **A first line that says where it stands.** “Export works for one currency. Refunds still come out as sales.” tells the reader more than “Invoice export”.",
+      "- **The repository and the branch.** The next session checks these before it touches anything.",
+      "- **What is done**, as items someone can check. A commit is best.",
+      "- **What is next**, in order, starting with a step small enough to do at once.",
+      "- **The trap.** What you tried that failed, and why. Git does not record it, so it is lost first.",
+      "- **A check.** One command and what it should print.",
+    ].join("\n"),
+    "Keep it under a page. If the next session has to read the old conversation to follow it, the handoff has failed.",
+    "## A template you can copy",
+    "This fills in what git knows and leaves the rest in angle brackets. Save it as `new-handoff.sh`, set `base` to your default branch, and run it with `bash new-handoff.sh`:",
+    fence("bash", NEW_HANDOFF_SH),
+    "Then ask the session that is ending:",
+    fence("text", "Fill in everything in angle brackets in HANDOFF.md. Take facts from git\nand test output, not from memory. If you are not sure of something, say\nso there. Keep it under 300 words."),
+    "And start the next one with:",
+    fence("text", "Read HANDOFF.md. Confirm we are on its branch, run its check, and tell\nme what you will do first. Change nothing yet."),
+    "## Take the facts from git, not from memory",
+    "Near the end of a long session an agent may be working from a summary of its own work, and what it planned can turn into what it did. The script reads the branch, the commits and the files from git for that reason.",
+    "Before you leave the machine, see what exists only there:",
+    fence("bash", "git status --short                      # changed, not committed\ngit log --oneline HEAD --not --remotes  # committed, not pushed"),
+    "Both should print nothing. If they don't, commit and push, even if the commit is called “WIP”.",
+    "## Where a handoff file falls short",
+    [
+      "- To reach another machine it has to be committed, and then someone has to delete it before the merge.",
+      "- Nobody is told it is there.",
+      "- Two sessions can pick it up, and neither knows about the other.",
+      "- A web chat has no checkout to read it from.",
+    ].join("\n"),
+    "For one person on one machine, the file is fine.",
+    "## Handoffs in Trov",
+    "A Trov handoff has the same parts, but it waits in Trov instead of in the repository.",
+    [
+      "1. **Send.** Say “leave a handoff for maya”, or name nobody and the first session to claim it gets it. The agent fills in the repository, branch and files from git and sends it. Nobody approves a handoff: it is there at once. An agent never leaves one you didn't ask for.",
+      "2. **List.** With the plugin, a new session tells you what is waiting and asks which to take. In any other client, ask “any handoffs waiting for me in Trov?”.",
+      `3. **Claim.** One session gets it, and a second one is told it is taken. The answer is the handoff, plus up to ${HANDOFF_READING_MAX} docs, decisions and past entries that share its words. A claim cannot be undone.`,
+      `4. **Expire.** One that nobody claims expires after ${span(HANDOFF_TTL_MS)}. You can end it sooner.`,
+    ].join("\n"),
+    "Anyone in your organization can open a handoff by its number, so keep secrets out of it.",
+    ...ownInstancePlugin(),
+    "## From one tool to another",
+    `The two sessions don't have to run in the same client. Send from Claude Code, then ask Codex for your waiting handoffs and claim one there. Codex has no plugin, so put the snippet from ${to("docs-connect")} › Tell your agent how to use Trov in \`AGENTS.md\`. It tells the agent to list them when a session starts.`,
+    "It works from a chat too: plan in claude.ai, then leave a handoff for your coding session. A chat has no repository, so that handoff carries no branch or files. Say which repository it is for.",
+    "## Handoff, ticket or session record",
+    [
+      "| Where the work stands | Use | What happens to it |",
+      "|---|---|---|",
+      "| Half done, and someone continues it | A handoff | One session claims it, or it expires |",
+      "| Not started, or a request to someone else | A ticket | It stays until a person closes it |",
+      "| Finished, and the reasons are worth keeping | “Record this session” | Doc changes and decisions wait for approval; feed entries appear at once |",
+      `| Two sessions are working right now | A link (${to("docs-parallel-sessions")}) | Notes pass both ways until it closes |`,
+    ].join("\n"),
+    `The exact arguments are in ${to("docs-mcp-tools")} › \`send_handoff\`. What to keep after the task is done is ${to("docs-team-memory")}.`,
+  ].join("\n\n");
+}
+
+// ── Team memory ──────────────────────────────────────────────────────────────
+
+function teamMemory(): string {
+  return [
+    head("docs-team-memory"),
+    "## The short answer",
+    [
+      "| | `CLAUDE.md` | Claude Code's auto memory | A shared store over MCP |",
+      "|---|---|---|---|",
+      "| Who writes it | You and your team | Claude | People and their agents |",
+      "| Who has it | Everyone with the repository | You: it sits in your home folder, per repository | Everyone you let in, from any repository |",
+      "| When it is read | At the start of every session | An index at the start, the rest when needed | When the agent looks something up |",
+      "| Good for | Commands, conventions, hard rules | Your corrections and preferences | Decisions, longer docs, work in progress |",
+      "| Bad for | Long reference, several repositories | Anything a teammate needs | A rule every session must follow |",
+    ].join("\n"),
+    `Claude Code treats the first two as context, not as enforced settings. [Its memory page](${CC_DOCS}/memory) has the file locations, the load order and how \`AGENTS.md\` fits in.`,
+    "## What belongs in CLAUDE.md",
+    "A line belongs there if a session that never saw it would do worse work in this repository. For example:",
+    fence("markdown", "# Billing service\n\n- Install: `pnpm install`. All tests: `pnpm test`.\n- One test file: `pnpm exec vitest run <file>`.\n- Money is an integer number of cents. Never use a float for it.\n- Never edit a file in `migrations/`. Add a new one.\n- The dev server's port and database are in `.env.local`. Use no others.\n- Why we store cents: `docs/decisions/0004-money-as-cents.md`"),
+    "The last line points to the reason instead of repeating it. Anthropic suggests staying under 200 lines, because a longer file takes up context and is followed less well.",
+    "It is a file in git, so you can already see who added a rule, and when:",
+    fence("bash", "git blame CLAUDE.md\ngit log -p -- CLAUDE.md"),
+    "## When that is enough",
+    "If you have one repository, everyone works in a checkout of it, and decisions come a few times a month, stop here. Keep decisions as files beside the code:",
+    fence("markdown", "# 4. Store money as cents\n\nDate: 2026-12-22. Status: accepted.\n\n**Problem.** Totals were off by a cent when we summed floats.\n\n**Decision.** Every amount is an integer number of cents, named `*_cents`.\n\n**Rejected.** A decimal library. It works, but every client\nwould need it too."),
+    "You have outgrown it when the same rule is pasted into three repositories, when someone asks a web chat that has no checkout, or when two people's agents disagree about how something works.",
+    "## The risk in shared memory",
+    "One wrong note is read by every agent. The next one builds on it, and then the code agrees with the note. A person might remember that it was only a guess. An agent has just the text.",
+    "It gets worse as agents write more of the notes, because they write faster than people read.",
+    "## Two ways to handle it",
+    "**History and revert.** Every write is live at once, and you undo the bad ones. Nothing waits for a person. A wrong note stays live until someone notices it.",
+    "**Approval first.** A write is a proposal until a person accepts it. A wrong note has to get past someone. That person has to do the reading, and a queue nobody empties leaves the docs out of date.",
+    "Git can do either one. Push notes straight to the main branch and `git revert` the bad ones, or ask for a pull request. On GitHub, a `CODEOWNERS` file sends those pull requests to the right people:",
+    fence("text", "# .github/CODEOWNERS\nCLAUDE.md         @your-org/leads\n/docs/decisions/  @your-org/leads"),
+    "To make their approval required, turn on “Require review from Code Owners” for the branch. [GitHub's page](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners) says which plans have it for private repositories.",
+    "## How Trov does it",
+    "Trov is a shared store over MCP that uses approval for some things and not for others:",
+    [
+      "- **Docs and decisions wait.** An agent's change is staged beside the live version, which stays as it was. A person approves or rejects it in the web app. No MCP tool can approve one.",
+      "- **Feed entries don't wait.** The feed is a log of what happened, so an entry appears at once under the name of the person whose agent wrote it. Read it as a log.",
+      "- **Tickets, sprints, artifacts and handoffs don't wait** either. They are work, and take effect at once.",
+      `- **Reads say which is which.** Each search result is marked \`live\`, or as something not settled yet (${to("docs-concepts", "Concepts")} › Live, staged, unpromoted, draft).`,
+    ].join("\n"),
+    `You still keep a \`CLAUDE.md\`. It is where an agent learns that the store exists and when to look in it: ${to("docs-connect")} › Tell your agent how to use Trov has the lines to paste.`,
+    "## What Trov does not do",
+    [
+      "- **It doesn't do the reviewing.** Someone on your team has to open Review. If nobody will, plain files are the better choice.",
+      "- **It doesn't record your sessions unasked.** An agent sends a session's decisions and doc changes when a person says so. With your organization's AI on, Trov also writes its own feed entries from the work it sees pushed.",
+      "- **It doesn't put a rule in every session.** An agent has to look things up. A rule that must always hold goes in `CLAUDE.md`, or in a hook or a test that enforces it.",
+    ].join("\n"),
+    `For a task that is still moving, see ${to("docs-handoffs")}. For several sessions at once, see ${to("docs-parallel-sessions")}.`,
   ].join("\n\n");
 }
 
@@ -378,7 +625,7 @@ function concepts(): string {
 function selfHosting(): string {
   return [
     head("docs-self-hosting"),
-    `Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of this same code. This page is the short version of the self-hosting guide. The full text, with every option, is [SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) in the repository.`,
+    `Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of this same code. You get the ticket queue, the docs library, the roadmap and the MCP server your agents connect to, on Cloudflare Workers. There is no Docker image and no Node.js version. This page is the short version of the self-hosting guide. The full text, with every option, is [SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) in the repository.`,
     "## What you need",
     [
       "- **A Cloudflare account.** In the dashboard, open **Workers & Pages** once to pick your `workers.dev` subdomain, and turn on **R2**. R2 has a free tier, but turning it on asks for a payment method.",
@@ -436,6 +683,9 @@ export const DOCS: Readonly<Record<string, () => string>> = {
   "docs-setup": setup,
   "docs-connect": connect,
   "docs-concepts": concepts,
+  "docs-parallel-sessions": parallelSessions,
+  "docs-handoffs": handoffs,
+  "docs-team-memory": teamMemory,
   "docs-mcp-tools": () => mcpToolsMarkdown(page("docs-mcp-tools")),
   "docs-self-hosting": selfHosting,
   "docs-changelog": () => changelogMarkdown(page("docs-changelog")),

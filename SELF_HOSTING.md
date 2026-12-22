@@ -1,8 +1,9 @@
 # Self-hosting Trov
 
-Trov runs on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. There is
-no server to look after. With an account ready, setup takes about 15 minutes, most of it creating the sign-in app
-on GitHub or Google.
+Trov is a ticket queue, a docs library, a roadmap and an MCP server for a small team and its coding agents. It runs
+on your own Cloudflare account, on Cloudflare Workers: one Worker, a D1 database, an R2 bucket and three cron
+triggers. There is no server to look after. With an account ready, setup takes about 15 minutes, most of it creating
+the sign-in app on GitHub or Google. There is no Docker image and no Node.js version.
 
 trov.dev is the hosted version of this same code. On your instance there are no plan limits and nothing to buy.
 The rest of the differences are listed under [How it differs from trov.dev](#how-it-differs-from-trovdev).

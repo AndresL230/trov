@@ -2438,7 +2438,7 @@ function guideView(s: AppState): string {
     <ul style="${gList}">
       <li>${gStrong("trov")}: the overview. It explains the whole system and every tool. Ask about it when you're unsure where something lives.</li>
       <li>${gStrong("load-context")}: ${gStrong("runs on its own")} before your agent works on an area the team already knows about, and always before it proposes a doc change. It reads what Trov has, checks what's settled and what's only proposed, and at the start of a session shows your My Work and any handoffs waiting for you. It never writes.</li>
-      <li>${gStrong("record-session")}: ${gStrong("only when you ask")} ("record this session"). It checks what actually shipped with ${gCode("git")} and ${gCode("gh")}, reads back the docs it touched, and stages one batch of updates: feed entries, doc changes, and decisions. Repeats are dropped; something it isn't sure of is staged flagged "Low confidence", or left out and mentioned to you.</li>
+      <li>${gStrong("record-session")}: ${gStrong("only when you ask")} ("record this session"). It checks what actually shipped with ${gCode("git")} and ${gCode("gh")}, reads back the docs it touched, and sends one batch of updates. Doc changes and decisions wait in Review; feed entries appear at once. Repeats are dropped; something it isn't sure of is staged flagged "Low confidence", or left out and mentioned to you.</li>
     </ul>
     <p style="${gP};margin-top:12px">The rest cover one surface each:</p>
     <ul style="${gList}">

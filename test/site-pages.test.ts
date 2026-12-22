@@ -13,6 +13,8 @@ import {
 } from "../shared/site-pages";
 import { LEGAL_ENTITY, TROV_SOURCE_REPO } from "../shared/legal-core";
 import { OFFERED_PLAN_IDS, PLANS } from "../shared/plans";
+import { HANDOFF_TTL_MS } from "../shared/handoffs";
+import { HOLD_LEASE_DEFAULT_MIN, HOLD_LEASE_MAX_MIN } from "../shared/holds";
 import { PRICE_CURRENCY, PRICING, formatPrice } from "../shared/pricing";
 import { THEME_BOOT, appShellHtml, sitePageHtml, withThemeBoot } from "../web/src/site-prerender";
 import { initialState, render } from "../web/src/render";
@@ -20,7 +22,7 @@ import { landingView } from "../web/src/landing";
 import { pricingView } from "../web/src/pricing";
 import { LEGAL_DOCS, legalView, type LegalKind } from "../web/src/legal";
 import { NOT_FOUND_LEDE, notFoundView } from "../web/src/not-found";
-import { AGENT_SNIPPET, CHAT_SECTION, CHAT_SNIPPET, MCP_URL, docsMarkdown, markdownFooter } from "../web/src/docs-content";
+import { AGENT_SNIPPET, CHAT_SECTION, CHAT_SNIPPET, MCP_URL, NEW_HANDOFF_SH, NEW_WORKTREE_SH, docsMarkdown, markdownFooter } from "../web/src/docs-content";
 import { docsView, renderDocs } from "../web/src/docs";
 import { mcpToolsMarkdown } from "../web/src/docs-tools";
 import { changelogMarkdown, publicReleases } from "../web/src/docs-changelog";
@@ -50,14 +52,14 @@ const ldOf = (html: string): Record<string, unknown>[] =>
 const unesc = (s: string): string => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
 describe("the one list", () => {
-  it("holds /, /pricing, /terms, /privacy, /refunds, the six docs pages (indexed) and the 404 page (not), each key and path once", () => {
-    expect(indexed.map((p) => p.path)).toEqual(["/", "/pricing", "/terms", "/privacy", "/refunds", "/docs/setup", "/docs/connect", "/docs/concepts", "/docs/mcp-tools", "/docs/self-hosting", "/docs/changelog"]);
+  it("holds /, /pricing, /terms, /privacy, /refunds, the nine docs pages (indexed) and the 404 page (not), each key and path once", () => {
+    expect(indexed.map((p) => p.path)).toEqual(["/", "/pricing", "/terms", "/privacy", "/refunds", "/docs/setup", "/docs/connect", "/docs/concepts", "/docs/parallel-sessions", "/docs/handoffs", "/docs/team-memory", "/docs/mcp-tools", "/docs/self-hosting", "/docs/changelog"]);
     expect(NOT_FOUND_PAGE.indexed).toBe(false);
     expect(new Set(SITE_PAGES.map((p) => p.key)).size).toBe(SITE_PAGES.length);
     expect(new Set(SITE_PAGES.map((p) => p.path)).size).toBe(SITE_PAGES.length);
     expect(SITE_PAGES.map(sitePageFile)).toEqual([
       "index.html", "pricing.html", "terms.html", "privacy.html", "refunds.html",
-      "docs/setup.html", "docs/connect.html", "docs/concepts.html", "docs/mcp-tools.html", "docs/self-hosting.html", "docs/changelog.html", "404.html",
+      "docs/setup.html", "docs/connect.html", "docs/concepts.html", "docs/parallel-sessions.html", "docs/handoffs.html", "docs/team-memory.html", "docs/mcp-tools.html", "docs/self-hosting.html", "docs/changelog.html", "404.html",
     ]);
     expect(SITE_ORIGIN).toBe("https://trov.dev");
   });
@@ -214,6 +216,9 @@ describe("the built documents", () => {
       "/docs/setup": ['<h1 class="site-legal-h">Set up Trov and connect your coding agent</h1>', "<h2>1. Sign in</h2>", "/plugin install trov@trov"],
       "/docs/connect": ["<h2>Cursor</h2>", "<h2>VS Code</h2>", "<h2>ChatGPT</h2>", "<h2>OpenAI Codex CLI</h2>", "<h2>Windsurf</h2>", "claude mcp add --transport http --scope user trov https://trov.dev/mcp"],
       "/docs/concepts": ["<h2>Live, staged, unpromoted, draft</h2>", "<code>staged_pending</code>"],
+      "/docs/parallel-sessions": ["<h2>Give each worktree its own port and database</h2>", "git worktree add", "git merge-tree --write-tree"],
+      "/docs/handoffs": ["<h2>A template you can copy</h2>", "cat &gt; HANDOFF.md"],
+      "/docs/team-memory": ["<h2>What belongs in CLAUDE.md</h2>", "# .github/CODEOWNERS"],
       "/docs/mcp-tools": ['<h3 id="query"><code>query</code></h3>', '<h3 id="update_plan"><code>update_plan</code></h3>', "<h2>Errors</h2>"],
       "/docs/self-hosting": ['<h1 class="site-legal-h">Self-hosting Trov on Cloudflare</h1>', "<h2>What you need</h2>", "<h2>Upgrading</h2>", "pnpm run setup", "pnpm run self-host:upgrade"],
       "/docs/changelog": ['<h1 class="site-legal-h">Changelog</h1>'],
@@ -480,6 +485,30 @@ describe("the docs pages: the HTML is the Markdown, rendered", () => {
   });
 });
 
+describe("the guides: parallel sessions, handoffs, team memory", () => {
+  const text = (key: string) => docsMarkdown(docsPage(key));
+
+  it("each is useful without Trov: the recipe, the template and the CODEOWNERS file are on the page whole", () => {
+    expect(text("docs-parallel-sessions")).toContain(NEW_WORKTREE_SH);
+    expect(text("docs-handoffs")).toContain(NEW_HANDOFF_SH);
+    expect(text("docs-team-memory")).toContain("/docs/decisions/  @your-org/leads");
+  });
+
+  it("the limits are the shared constants", () => {
+    expect(text("docs-parallel-sessions")).toContain(`A hold lasts ${HOLD_LEASE_DEFAULT_MIN} minutes unless the session asks for another length, up to ${HOLD_LEASE_MAX_MIN}`);
+    for (const key of ["docs-handoffs", "docs-concepts"]) expect(text(key)).toContain(`expires after ${HANDOFF_TTL_MS / 86_400_000} days`);
+  });
+
+  it("says what waits for a person and what does not, as the gate does it: a feed entry is written at once", () => {
+    expect(text("docs-concepts")).toContain("| What | doc changes, decisions (ADRs) | tickets, sprints, the roadmap plan, artifacts, handoffs |");
+    expect(text("docs-concepts")).toContain("Nobody approves one.");
+    expect(text("docs-team-memory")).toContain("**Feed entries don't wait.**");
+    expect(text("docs-handoffs")).toContain("Nobody approves a handoff");
+    expect(text("docs-parallel-sessions")).toContain("**Holds lock nothing.**");
+    for (const md of [...DOCS_PAGES.filter((p) => !["docs-mcp-tools", "docs-changelog"].includes(p.key)).map(docsMarkdown), llmsTxt()]) expect(md).not.toMatch(/feed entries\)? (you write are proposals|is staged)/);
+  });
+});
+
 describe("the MCP tools reference is the server's own list", () => {
   const md = docsMarkdown(docsPage("docs-mcp-tools"));
 
@@ -562,7 +591,7 @@ describe("the self-hosting page is SELF_HOSTING.md's short version", () => {
     expect(p.markdown).toBe("/docs/self-hosting.md");
     expect(p.nav).toBe("Self-hosting");
     expect(p.indexed).toBe(true);
-    expect(DOCS_PAGES.map((d) => d.nav)).toEqual(["Setup", "Connect a client", "Concepts", "MCP tools", "Self-hosting", "Changelog"]);
+    expect(DOCS_PAGES.map((d) => d.nav)).toEqual(["Setup", "Connect a client", "Concepts", "Parallel sessions", "Handoffs", "Team memory", "MCP tools", "Self-hosting", "Changelog"]);
     expect(sitePageHtml(docsPage("docs-setup"))).toContain('<a href="/docs/self-hosting" class="site-legal-tab">Self-hosting</a>');
     expect(sitePageHtml(p)).toContain('<span class="site-legal-tab" aria-current="page">Self-hosting</span>');
     expect(llmsTxt()).toContain(`- [Self-hosting Trov on Cloudflare](${siteUrl("/docs/self-hosting.md")}): ${p.description}\n`);
@@ -619,7 +648,7 @@ describe("/llms.txt and /llms-full.txt (llmstxt.org)", () => {
     expect(LLMS_SUMMARY.startsWith("Everything you and your coding agents need, in one place: ")).toBe(true);
     for (const w of ["solo developers and small teams", "Shared memory", "over MCP", "a person approves"]) expect(LLMS_SUMMARY, w).toContain(w);
     expect([...txt.matchAll(/^## (.+)$/gm)].map((m) => m[1])).toEqual(["Docs", "Pricing", "Changelog", "Optional"]);
-    for (const key of ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", "docs-self-hosting", "pricing", "docs-changelog"]) {
+    for (const key of ["docs-setup", "docs-connect", "docs-concepts", "docs-parallel-sessions", "docs-handoffs", "docs-team-memory", "docs-mcp-tools", "docs-self-hosting", "pricing", "docs-changelog"]) {
       const p = SITE_PAGES.find((x) => x.key === key) as SitePage;
       expect(txt, key).toContain(`](${siteUrl(p.markdown as string)}): ${p.description}\n`);
     }

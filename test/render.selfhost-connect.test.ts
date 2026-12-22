@@ -106,6 +106,14 @@ describe("a self-hosted build's public docs", () => {
     expect(llmsTxt()).toContain("/docs/self-hosting.md");
     expect(markdownPages().map((p) => p.page.key)).toContain("docs-self-hosting");
   });
+  it("the guides: no plan or price, and the plugin's skills only from a fork", () => {
+    const keys = ["docs-parallel-sessions", "docs-handoffs", "docs-team-memory"];
+    for (const key of keys) expect(docs(key), key).not.toContain("The Trov plugin connects to the hosted service.");
+    setInstanceConfig(SELF);
+    for (const key of keys) expect(docs(key), key).not.toMatch(/\/pricing|\bPro\b|\bEnterprise\b|per seat|\/plugin install/);
+    for (const key of keys.slice(0, 2)) expect(docs(key), key).toContain("The Trov plugin connects to the hosted service. To run its skills against this instance, install it from a fork");
+    expect(llmsTxt()).toContain("/docs/handoffs.md");
+  });
   it("Concepts and the MCP reference: no billing, and the instance's own hints", () => {
     setInstanceConfig(SELF);
     expect(docs("docs-concepts")).not.toMatch(/billing/);

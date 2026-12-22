@@ -120,6 +120,25 @@ export const SITE_PAGES: readonly SitePage[] = [
     description: "Agents propose and people decide: how Trov keeps what agents read trustworthy, and what live, staged, unpromoted and draft mean.",
     image: { path: "/og/docs-concepts.png", alt: `${SITE_NAME} docs: how Trov works, agents propose and people decide.` },
   },
+  // The guides: useful to a reader who never signs up, and each says what Trov adds.
+  {
+    key: "docs-parallel-sessions", path: "/docs/parallel-sessions", kind: "docs", indexed: true, markdown: "/docs/parallel-sessions.md", nav: "Parallel sessions",
+    title: `Parallel Claude Code sessions without collisions · ${SITE_NAME} docs`,
+    description: "Git worktrees keep parallel agent sessions out of each other's files. Ports, databases, CPU and overlapping branches need something else.",
+    image: { path: "/og/docs-parallel-sessions.png", alt: `${SITE_NAME} docs: parallel Claude Code sessions without collisions.` },
+  },
+  {
+    key: "docs-handoffs", path: "/docs/handoffs", kind: "docs", indexed: true, markdown: "/docs/handoffs.md", nav: "Handoffs",
+    title: `Hand off work between Claude Code sessions · ${SITE_NAME} docs`,
+    description: "A good handoff says where the task stands, what is done, what is next and which files changed, so the next session can start without guessing.",
+    image: { path: "/og/docs-handoffs.png", alt: `${SITE_NAME} docs: hand off work between Claude Code sessions.` },
+  },
+  {
+    key: "docs-team-memory", path: "/docs/team-memory", kind: "docs", indexed: true, markdown: "/docs/team-memory.md", nav: "Team memory",
+    title: `CLAUDE.md, memory or MCP for team knowledge · ${SITE_NAME} docs`,
+    description: "Keep rules for one repository in CLAUDE.md. Use a shared store for decisions and docs that several people, repositories or tools need.",
+    image: { path: "/og/docs-team-memory.png", alt: `${SITE_NAME} docs: CLAUDE.md, memory or MCP for team knowledge.` },
+  },
   {
     key: "docs-mcp-tools", path: "/docs/mcp-tools", kind: "docs", indexed: true, markdown: "/docs/mcp-tools.md", nav: "MCP tools",
     title: `MCP tools reference · ${SITE_NAME} docs`,

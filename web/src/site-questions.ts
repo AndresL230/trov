@@ -18,11 +18,11 @@ export function productQuestions(): PricingQuestion[] {
   return [
     {
       q: "What is Trov?",
-      a: "Trov is shared memory for a software team and its coding agents: the team's docs, decisions, roadmap, ticket queue and a feed of what shipped, in one place. People use it in the browser; agents read and write it over MCP. Agents propose changes, and a person approves what becomes official.",
+      a: "Trov is one place for a small team and its coding agents: docs, decisions, tickets, roadmap, handoffs, deploys and a feed of what shipped. It is shared memory: people use it in the browser, and agents read and write it over MCP. Agents propose changes to docs and decisions, and a person approves what becomes official.",
     },
     {
       q: "How is it different from a README or a wiki?",
-      a: `A README or a wiki is text someone has to remember to update, and an agent reading it cannot tell a settled page from a stale one. In Trov, agents load what the team already decided before they work and write back what actually shipped when they finish. Every result tells an agent whether it is settled or only proposed, every version is kept, and nothing becomes official until a person approves it. <a href="${pagePath("docs-concepts")}">How that works</a>.`,
+      a: `A README or a wiki is text someone has to remember to update, and an agent reading it cannot tell a settled page from a stale one. In Trov, agents load what the team already decided before they work and write back what actually shipped when they finish. Every result tells an agent whether it is settled or only proposed, every version of a doc is kept, and a change to a doc or a decision becomes official only when a person approves it. <a href="${pagePath("docs-concepts")}">How that works</a>.`,
     },
     {
       q: "Does it work with Claude Code, Cursor and other MCP clients?",

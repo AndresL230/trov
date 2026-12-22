@@ -5242,7 +5242,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-legal-band-in > :not(.site-legal-tabs) { margin-left:20px; margin-right:20px; }
   .site-legal-tab { flex:1 1 0; padding:12px 10px; text-align:center; }
   .site-legal-tab:last-child { border-right:0; }
-  /* the docs have five tabs: each as wide as its name, wrapping onto a second row */
+  /* the docs have nine tabs: each as wide as its name, wrapping onto three rows */
   .site-docs-tabs { flex-wrap:wrap; }
   .site-docs-tabs .site-legal-tab { flex:1 1 auto; padding:10px 12px; }
   .site-docs-code-h { min-height:44px; }

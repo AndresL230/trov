@@ -124,7 +124,7 @@ export const RELEASES: Release[] = [
       added: [
         "Help: one menu for the Guide, What's new, docs, reporting a bug and the theme (#251)",
         "Landing page: the app itself on the first screen, and a picker with a real picture of twelve parts of it (#251)",
-        "Public pages: clearer titles for search, a Docs link in every footer, and an entry for the MCP registry (#243)",
+        "New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry (#243)",
       ],
       changed: [
         "Review: doc changes, decisions, prompts and artifacts wait in one queue, with the verdict buttons pinned (#251)",

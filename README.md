@@ -73,9 +73,10 @@ How trov.dev itself is deployed is in [`docs/deploying.md`](docs/deploying.md).
 
 Sign-in is GitHub or Google OAuth, open to anyone; a new person creates or joins an organization. Every
 piece of data belongs to one organization. Knowledge an agent proposes (doc changes, decisions, feed entries)
-goes through one gate (`src/consumer.ts`) that drops duplicates and refuses what it cannot place. It stays
-staged until a person promotes, ratifies or rejects it in the web app; MCP has no tool for that. The database
-schema is the append-only D1 migrations in `migrations/`.
+goes through one gate (`src/consumer.ts`) that drops duplicates and refuses what it cannot place. Doc changes
+and decisions then stay staged until a person promotes, ratifies or rejects them in the web app; MCP has no tool
+for that. Feed entries are a log and appear at once. The database schema is the append-only D1 migrations in
+`migrations/`.
 
 A headless client can send a pasted token as `Authorization: Bearer trov_mcp_...` instead of signing in
 through a browser. Tokens made before the product was renamed start with `canopy_mcp_` and still work.
