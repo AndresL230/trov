@@ -43,6 +43,7 @@ import { dropdown, dropdownMenu, initialDropdownUi, type DropdownProps, type Dro
 import { personChip, handleTag } from "./people";
 import { confirmModal } from "./confirm";
 import { orgDeleteModal, orgDeleteTile } from "./deletion";
+import { orgExportTile } from "./org-export";
 import { isArchived, orgArchiveModal, orgArchiveTile, orgArchivedBanner } from "./org-archive";
 import { ROLE_MAX, RESPONSIBILITIES_MAX } from "@shared/people";
 import { ORG_NAME_MAX, type MyOrg, type OrgMember, type OrgRole } from "@shared/orgs";
@@ -166,6 +167,7 @@ export function generalTab(org: MyOrg, ui: OrgUi): string {
       <div class="cnpy-tile-foot" style="${O_HELP};margin-top:auto;padding-top:12px">The org's permanent address in links and in the API. It cannot be changed.</div>
     </section>
     ${planBlock(ui.plan, org.role, ui.billing)}
+    ${org.role === "owner" ? orgExportTile(org, ui.exp) : ""}
     ${org.role === "owner" && !archived ? orgArchiveTile(org, ui.arch) : ""}
     ${org.role === "owner" ? orgDeleteTile(org, ui.del) : ""}
   </div></div>`;

@@ -83,6 +83,8 @@ export const ORG_AUDIT_ACTIONS = [
   "org.create", "org.update", "org.suspend", "org.unsuspend",
   // Archiving (0094_org_archive, src/orgs/archive.ts): its OWNER put the org away, or brought it back.
   "org.archive", "org.restore",
+  // An OWNER downloaded everything in it as a zip (src/export/routes.ts).
+  "org.export",
   // The org's image (0042_organizations, src/orgs/logo.ts): an admin's upload / removal, and a GitHub import that changed it.
   "org.logo.set", "org.logo.remove", "org.logo.import",
   "member.add", "member.update", "member.remove", "member.leave",
@@ -243,6 +245,9 @@ export interface OrgSettings {
 
 /** `POST /api/o/:slug/archive` and `…/restore`: the organization as it now stands. */
 export interface OrgArchiveResponse { ok: true; archived_at: string | null; archived_by: string | null }
+
+/** `GET /api/o/:slug/export/check` (an owner): the download would start now. Else 403, or 429 with `retry_after`. */
+export interface OrgExportCheck { ok: true }
 
 /** Why archiving was refused: `blocked` — a live subscription still pays for it (409); `forbidden` — not an
  *  owner (403); `not_found` — no such organization (404). Restoring is refused only by the last two. */

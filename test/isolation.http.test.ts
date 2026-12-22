@@ -391,6 +391,9 @@ const TENANT: Record<string, Row> = {
   // src/orgs/routes.ts — deleting the organization in the PATH (src/deletion/org.ts): its owner only. The body
   // names A's slug, so B's own owner is refused (400 confirm_mismatch) and B's member gets the 403; A is never touched.
   "GET /deletion": {}, "POST /delete": J({ confirm: "mossgrove" }),
+  // src/export/routes.ts — the export of the organization in the PATH, its owner's: B's owner gets a zip of B's own
+  // (its deflated bytes are opened and scanned in test/export.test.ts), B's member the 403.
+  "GET /export": {}, "GET /export/check": {},
   // src/orgs/routes.ts — archiving the organization in the PATH (src/orgs/archive.ts): its owner only, and it acts
   // on that org alone. B's member gets the 403; A stays live whatever B's owner presses. Restore is run FIRST in
   // the suite's order, so B is left as it was found.

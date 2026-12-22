@@ -10,6 +10,7 @@
 import { esc, attr } from "./ui";
 import { confirmModal, dangerTrigger } from "./confirm";
 import { dangerLink } from "./org-ui";
+import { exportFirstLink } from "./org-export";
 import {
   ACCOUNT_DELETE_AFTER, ACCOUNT_DELETE_AFTER_THEIRS, ACCOUNT_DELETE_KEEPS, ACCOUNT_DELETE_KEEPS_THEIRS, ACCOUNT_DELETE_REMOVES,
   ACCOUNT_DELETE_REMOVES_THEIRS, ORG_DELETE_BILLING, ORG_DELETE_KEEPS, ORG_DELETE_REMOVES,
@@ -144,7 +145,7 @@ export function orgDeleteModal(ui: DeleteUi<OrgDeletionPreview>, o: { platform?:
     id: o.id ?? ORG_DELETE_ID, wide: true,
     title: `Delete ${p.org.name}?`,
     body: o.platform ? `This can't be undone. Everything in it is deleted for everyone in it; you are not one of its members.` : "This can't be undone. Everything in it is deleted for everyone in it.",
-    detail: orgDetail(p),
+    detail: orgDetail(p) + (o.platform ? "" : exportFirstLink(ui.busy)), // a superadmin is no member: nothing to export
     typed: { label: `Type its slug, ${p.confirm}, to confirm`, expected: p.confirm, value: ui.typed, act: acts.typed },
     error: ui.error ?? stuck, confirmDisabled: stuck !== null,
     confirmLabel: "Delete organization", busyLabel: "Deleting…",

@@ -98,6 +98,10 @@ const BOX_WHERE: Record<HandoffBox, string> = {
   sent: "sender = ?1 COLLATE NOCASE",
 };
 
+/** The handoffs a person's boxes hold between them: sent by them, sent to them, or left for anyone — never one between
+ *  two other people. `?1` is the caller, as in `BOX_WHERE`. (The owner's export takes exactly these: src/export/reads.ts.) */
+export const HANDOFF_BOXES_SQL = `(${BOX_WHERE.mine} OR ${BOX_WHERE.anyone})`;
+
 /** The caller's handoffs in one box, newest first. `statuses` narrows (the MCP list reads pending only) — by the
  *  status a reader sees (`handoffStatus`), so a pending row past its `expires_at` is listed as expired, never pending. */
 export async function listHandoffs(ctx: TenantContext, me: string, box: HandoffBox, statuses?: HandoffStatus[]): Promise<HandoffView[]> {
