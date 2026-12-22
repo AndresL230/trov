@@ -325,7 +325,7 @@ ways, not the picked module (over 900px). What marks a thing is a solid button, 
 | Plans (gray) | three ruled columns on one ground and shared rows, a Team size picker; Pro told apart by the one solid button (`plans.md` › The pricing page) | a headline, a sentence, every limit, the terms, "What every plan includes" as a disclosure |
 | Questions + footer (gray) | none | six questions (`landingQuestions`, the page's FAQPage); `/pricing` keeps its own list |
 
-**One screen a section.** `--scr` (on `.cnpy-site`) is the height left under the 61px bar, and `--gap` the vertical
+**One screen a section.** `--scr` (on `.cnpy-site`) is the height left under the bar (`--bar`: `--nav`, 52px, and its rule), and `--gap` the vertical
 rhythm, which tightens on a short window. From 901px a section is at least `--scr` tall and its middle takes the slack
 (`flex:1`), so nothing is stretched by hand. A short laptop window gives things up in order: at 860px tall the label
 strips go (the headings say it), at 790px the headings and the foot cells tighten. Down to 1440 × 740 every section fits
@@ -351,19 +351,19 @@ closed), save as WebP under the same names, and correct `SHOTS`. `test/render.la
 the files and fails on a picture that is missing or no longer used.
 
 **The bar is the frame's top row** (`.site-nav`, one markup shape on every public page: `.site-nav-home`, the links,
-`.site-nav-r`, `.site-nav-cta`; no inline layout). Solid ground and a full-width rule, 61px with it. On a page with bands
-(`.cnpy-site:has(.site-band)`: the landing and `/pricing`) the column's side lines and corner squares carry on up
-through it, the mark sits in its own ruled cell, and the accent button fills the corner. The legal, docs and 404
-pages have the rule alone. It no longer blurs what scrolls under it or changes when the page scrolls
+`.site-nav-r`, `.site-nav-cta`; no inline layout). Solid ground and a full-width rule, 53px with it (`--nav` sets the height; everything that
+stands under the bar reads `--bar`). On a page with bands (`.cnpy-site:has(.site-band)`: every public page) the column's side lines and corner squares carry on up
+through it, the mark sits in its own ruled cell, and the accent button fills the corner. It no longer blurs what scrolls under it or changes when the page scrolls
 (`landing-motion.ts` has no nav state).
 
 **The footer** (`siteFooter`, every public page) is on the second tone, in the frame's column. Under a band it closes the
 page with no gap; on a page with no bands it stands 120px clear of the text.
 
 **The banner** (`.site-banner`, defined WITH `.cnpy-orgs-banner` in `trov.css`) is not on the landing or in the plans.
-It stays on the first run, the app's What's new and Guide, the legal pages and the 404, with its white buttons
-(`.site-btn-onb`, `.site-btn-onb-line`). Those pages (and the docs) open with `.site-hero` too: the landing's own
-rules sit on `.site-band` / `.site-hero-in`, so changing the hero never moves them.
+It stays on the first run and the app's What's new and Guide. **The legal pages, the docs and the 404** open with
+`pageHead()` (`site-chrome.ts`, `.site-legal-band`): a gray band in the same 1200px column, its tabs a ruled row under
+the bar with the page you are on in the page's ground, then the title and one line. `docs-page.ts` swaps that band when
+a docs tab is picked. The contents rail marks the section you are in with a neutral rule, not the accent.
 
 **The page, in order.** Hero · Modules · How it works · For agents · Two ways to get Trov · Plans · Questions · footer.
 The bar's four jumps follow it: Modules (`tour`), How it works, For agents, Pricing.
@@ -386,7 +386,7 @@ centred pair with an "or" rule between them, a foot. Its edge is a ring in the s
   and rises by `translate` alone, in CSS from the first paint. With scripting off, `@media (scripting: none)` shows
   every reveal settled.
 - **Nav jumps** (`siteJump`) are one `scrollIntoView` per click, instant under reduced motion; a band's top rule
-  meets the bar's lower edge (`scroll-margin-top:61px`). Nothing else moves the scroll position.
+  meets the bar's lower edge (`scroll-margin-top:var(--bar)`). Nothing else moves the scroll position.
 - **Copy that is fact:** anyone can sign up with GitHub or Google (the dialog says it); the help page is the
   **Guide**; prices are never typed outside `shared/pricing.ts`.
 - **Two ways to get Trov** (`twoWays`, `#site-selfhost`; its rows are `waysRows`): what running it takes is
@@ -640,7 +640,7 @@ dashboard, retention windows to verify) are listed in the release's `ops` and in
 
 - **Three documents, one renderer.** `LEGAL_DOCS` = Terms (`/terms`), Privacy (`/privacy`) and the Refund and
   Cancellation Policy (`/refunds`), each a `legal` page of `SITE_PAGES` with its Open Graph card. `legalView`
-  draws the banner, the tab row (`legalTabs`, from `LEGAL_ORDER`: short names "Terms · Privacy · Refunds"), the
+  draws the head (`pageHead`), the tab row (`legalTabs`, from `LEGAL_ORDER`: short names "Terms · Privacy · Refunds"), the
   contents rail, an "In short" box and the sections; tables use the docs' `.site-docs-table` frame (a focusable
   region, so a keyboard can scroll it on a phone). The date line reads "Effective and last updated". Every fact
   in them is the code's (the header of `legal.ts` names where each comes from); numbers come from `PLANS` /

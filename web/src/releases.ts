@@ -132,11 +132,15 @@ export const RELEASES: Release[] = [
         "Landing page: a new headline, a shorter page, and running Trov yourself beside letting us run it (#251)",
         "Public pages: one top bar and one footer on every page, and Questions in their own section (#251)",
         "Pricing: every plan and limit on one screen, and a team size to see what each costs (#251)",
+        "Public pages: a shorter top bar, and the terms, docs and not-found pages match the landing page (#266)",
       ],
-      fixed: [],
+      fixed: [
+        "Org settings: the Archive card is full width again (#266)",
+        "Pricing on a phone: Pro's tax and renewal terms sit under its button (#266)",
+      ],
       removed: [],
     },
-    prs: [251],
+    prs: [251, 266],
   },
   // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md), artifact previews, self-hosting and the
   // design cleanup: #245–#250, cut by #250.
