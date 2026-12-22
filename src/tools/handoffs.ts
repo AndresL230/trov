@@ -26,7 +26,7 @@ import { randomToken, sha256Hex } from "../auth/crypto";
 import { ARTIFACT_UPLOAD_TTL_MS, SHA256_HEX_RE } from "@shared/artifacts";
 import type { QueryPrimary } from "@shared/contract";
 import {
-  EMPTY_CONTEXT, firstLine, HANDOFF_READING_MAX, HANDOFF_READING_HEADING,
+  EMPTY_CONTEXT, firstLine, HANDOFF_READING_MAX, HANDOFF_READING_HEADING, HANDOFF_TTL_MS,
   type HandoffBox, type HandoffContext, type HandoffStatus, type HandoffView, type HandoffReadingItem, type HandoffReadingKind,
 } from "@shared/handoffs";
 
@@ -40,8 +40,6 @@ export const HANDOFF_ERROR_STATUS = { not_found: 404, conflict: 409, bad_request
 
 /** 32 KB of UTF-8 — a summary, not a transcript (long instructions go in the prompt). */
 export const HANDOFF_BODY_MAX = 32 * 1024;
-/** A pending handoff expires this long after it was sent (the cron flips it). */
-export const HANDOFF_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const Strings = z.array(z.string().max(2000)).max(200);
 export const HandoffCreateInput = z.object({

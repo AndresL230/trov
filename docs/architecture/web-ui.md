@@ -454,7 +454,7 @@ through all nine (Review first, wrapping), with the position as text and dots.
 ## The public pages, for crawlers (`shared/site-pages.ts`, `web/site-build.ts`, `src/site.ts`)
 
 `/`, `/pricing`, `/terms`, `/privacy`, `/refunds` and the docs (`/docs/setup`, `/docs/connect`, `/docs/concepts`,
-`/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
+`/docs/parallel-sessions`, `/docs/handoffs`, `/docs/team-memory`, `/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
 canonical link, Open Graph and Twitter tags, JSON-LD on `/` and `/pricing` — before any script runs, and the
 script then takes over the SAME markup. Everything else is the app, and is never indexed.
 
@@ -547,8 +547,10 @@ script then takes over the SAME markup. Everything else is the app, and is never
 
 ## Docs for people and agents (`/docs/<page>`, their Markdown, `/llms.txt`)
 
-The public docs are six `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
-client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MCP tools, Self-hosting and Changelog.
+The public docs are nine `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
+client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), the three guides (Parallel sessions,
+Handoffs, Team memory), MCP tools, Self-hosting and Changelog. Their tabs are one row from about 1200px and wrap
+below that (three rows on a phone): no new control.
 
 - **A self-hosted build** (`TROV_SELF_HOSTED`, `isSelfHosted()` at build time, SELF_HOSTING.md): Setup says to open
   this instance and sign in with its providers, and names no plan, price or Privacy Policy; Setup and Connect add
@@ -597,6 +599,17 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   support, because the guide makes none. It is reached from the docs' tabs, the site navs' Self-host link, the
   footer, the landing's Run it yourself block, the pricing page's line and the Questions. A new docs page is a new Vite input: a running `vite build --watch`
   (`pnpm run dev`) does not pick one up until it is restarted.
+- **The guides** (`parallelSessions`, `handoffs`, `teamMemory` in `docs-content.ts`) must be useful to a reader who never
+  signs up: each gives what works with plain git and bash first, then what Trov adds, then what it does not do. Every
+  command and script on them (`NEW_WORKTREE_SH`, `NEW_HANDOFF_SH`) was run as printed on 2026-12-22 (git 2.43,
+  PostgreSQL 16, Vite 6.4, Docker Compose 5.8 config only); run them again when you change one. What they say about
+  Claude Code's worktrees, sessions, messages and memory is a sentence and a link to its own page, read that day.
+  Concepts keeps a short text on handoffs, links and holds and sends the reader to the guides for the how. What waits
+  for a person is said as the gate does it: doc changes and decisions do, a FEED entry does not (`ingestFeedEntry`
+  answers `written`, and `query` flags it `live`). On someone's own instance the two that lean on the plugin's skills
+  add that it has to be installed from a fork (`ownInstancePlugin`).
+- **If sign-in fails** (Connect) restates `src/auth/oauth.ts`: the unknown-client page's three fixes, what
+  `validateRegistration` refuses (`invalid_client_metadata`), the 503 page, and `get_connection`'s `organization: null`.
 - **Client configs** (Connect): Claude Code (plugin, and `claude mcp add --transport http --scope user`), Claude
   Desktop / claude.ai (custom connector), Cursor (`mcpServers.url`), VS Code (`servers` + `"type": "http"`,
   `inputs` for a token), Codex (`[mcp_servers.trov]`, `codex mcp add --url` / `codex mcp login`,
@@ -613,7 +626,7 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   `scopeError`'s hints say about "no checkout"; change them together. In the app, `otherClientsLink`
   (`mcp-connect.ts`) is the one link there: the guided setup's agent step, Settings › MCP access, the Guide.
 - **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary, a paragraph of context, then
-  `## Docs` (Setup, Connect, Concepts, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
+  `## Docs` (Setup, Connect, Concepts, the three guides, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
   to the Markdown versions, each with its page's description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
   static files written by the build (`text/plain; charset=utf-8` by `_headers`), so the assets binding serves
   them before the Worker, with no session check. `/pricing.md` is `pricingMarkdown` (`pricing.ts`): the same
