@@ -42,8 +42,8 @@ describe("identities by person — the NOCASE index (0075_identities_person_noca
   });
 });
 
-describe("repo_events by organization: an org never walks another org's captured rows (0099_org_led_capture_indexes)", () => {
-  // One shape per read of src/repo/reads.ts, signals.ts and releases.ts. Before 0099 each was a search on `kind` alone,
+describe("repo_events by organization: an org never walks another org's captured rows (0100_org_led_capture_indexes)", () => {
+  // One shape per read of src/repo/reads.ts, signals.ts and releases.ts. Before 0100 each was a search on `kind` alone,
   // so a new Sample workspace's Home read every organization's rows.
   const READS: [where: string, sql: string, params: unknown[]][] = [
     ["recordingSince", `SELECT MIN(recorded_at) AS at FROM repo_events WHERE org_id = ? AND kind = ?`, ["org_x", "check"]],
