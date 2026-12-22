@@ -298,6 +298,8 @@
   Then `0096_instance_keys` [`instance_keys`: a self-hosted instance's optional Worker keys saved by a superadmin in
   Platform › Instance, sealed under TROV_KEK, no org_id; read only by `withInstanceKeys` (`src/data/instance-keys.ts`)
   and never on trov.dev (`env.md` › Keys saved in the app)].
+  Then `0098_self_host_sharing` [`instance_identity`, `instance_pings`, and `support_reports.from_instance` /
+  `forward_status` / `forward_at`: what a self-hosted instance may tell trov.dev, no org_id (`self-host-sharing.md`)].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),
@@ -317,6 +319,8 @@
   `src/data/instance-keys.ts` (the store and `withInstanceKeys`, the one resolver, called by `src/index.ts`),
   `src/platform/instance-keys.ts` (the routes), `web/src/platform-keys.ts` + `web/src/platform-keys-actions.ts`.
   See `env.md` › Keys saved in the app and `organizations.md` › 6d.
+  What it may tell trov.dev, off by default: `shared/instance-sharing-core.ts` + `shared/instance-sharing.ts`,
+  `src/instances/` (`send.ts` on the self-hosted side, `routes.ts` on trov.dev's, `store.ts`): `self-host-sharing.md`.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),
   `src/orgs/archive.ts` (the core: `archiveOrg` / `restoreOrg`, the live-subscription refusal),
   `src/orgs/archive-guard.ts` (`archivedWriteRefused` — the read-only rule, as a pure function, for the one

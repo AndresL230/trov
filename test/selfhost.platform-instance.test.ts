@@ -38,6 +38,7 @@ describe("GET /api/platform/instance", () => {
       cron: { budget: 45, fromVar: true },
       secrets: { cookieSecret: true, kek: true },
       legalEntity: null,
+      sharing: { instance: false, reports: false },
     });
     // No secret's value, anywhere in the answer.
     for (const v of [e.COOKIE_SECRET, e.TROV_KEK!, e.GITHUB_CLIENT_SECRET!, e.GOOGLE_CLIENT_SECRET!, "re_secret_value_123", "sk-ant-secret-value"]) expect(r.text).not.toContain(v);
@@ -51,6 +52,12 @@ describe("GET /api/platform/instance", () => {
       mail: { mode: "local" }, ai: false, cron: { budget: 900, fromVar: false },
       secrets: { cookieSecret: true, kek: false },
     });
+  });
+  it("says what it tells trov.dev: each only for its own var, and \"true\" alone", () => {
+    const sharing = (over: Partial<Env>) => instanceStatus({ ...SELF, ...over }, "https://trov.acme.test/x").sharing;
+    expect(sharing({ TROV_SHARE_INSTANCE: "true" })).toEqual({ instance: true, reports: false });
+    expect(sharing({ TROV_SHARE_REPORTS: " True " })).toEqual({ instance: false, reports: true });
+    expect(sharing({ TROV_SHARE_INSTANCE: "1", TROV_SHARE_REPORTS: "yes" })).toEqual({ instance: false, reports: false });
   });
   it("workers.dev without PUBLIC_ORIGIN: flagged for the page and logged once per isolate; a custom host or a set origin is not", () => {
     const noOrigin = { ...SELF, PUBLIC_ORIGIN: "" } as Env;

@@ -16,6 +16,7 @@ import { takePendingBoots } from "./sandboxes/pending";
 import { mcpUnauthorized, oauthOrigin } from "./auth/oauth";
 import { DAILY_CRON, WEEKLY_CRON, handleNotificationCron } from "./notifications/cron";
 import { REPO_CRON, handleRepoCron } from "./repo/cron";
+import { sendInstancePing } from "./instances/send";
 import { sweepPendingAskAttachments } from "./deletion/ask-pending";
 import { UNSUBSCRIBE_PREFIX, handleUnsubscribe } from "./notifications/unsubscribe";
 import { handleArtifactUpload, isUploadRequest } from "./artifacts/upload";
@@ -209,6 +210,8 @@ export default {
         await backfillDocLinks(env).catch((e) => console.error("doc links backfill", e instanceof Error ? e.name : "error"));
         // Ask attachments uploaded with no conversation and never sent: gone after 24 h (0068_ask_pending; ask.md).
         await sweepPendingAskAttachments(platform(env, "system"), env.ARTIFACTS_BUCKET, controller.scheduledTime).catch(() => undefined);
+        // Self-hosted with TROV_SHARE_INSTANCE only: tell trov.dev this copy exists, once a day (self-host-sharing.md).
+        await sendInstancePing(env, platform(env, "system"), controller.scheduledTime).catch(() => undefined);
       }
       await handleNotificationCron(env, controller.cron, new Date(controller.scheduledTime));
       return;

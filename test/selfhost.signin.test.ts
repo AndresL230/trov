@@ -411,8 +411,14 @@ describe("GET /api/instance", () => {
     expect(r.body).toEqual({
       selfHosted: true, signIn: { github: false, google: true }, signup: "restricted", billing: false, sandboxes: false,
       publicOrigin: "https://trov.acme.test", sourceRepo: "https://github.com/acme/trov", legalEntity: "Acme Corp", legalPages: false,
-      mailFrom: "trov@acme.test", contactEmail: "trov@acme.test",
+      mailFrom: "trov@acme.test", contactEmail: "trov@acme.test", sharesReports: false,
     });
+  });
+
+  it("sharesReports: only a self-hosted copy with the var \"true\" (the support form then says so)", async () => {
+    expect((await get({ TROV_SELF_HOSTED: "true", TROV_SHARE_REPORTS: "true" })).body.sharesReports).toBe(true);
+    expect((await get({ TROV_SELF_HOSTED: "true", TROV_SHARE_REPORTS: "1" })).body.sharesReports).toBe(false);
+    expect((await get({ TROV_SHARE_REPORTS: "true" })).body.sharesReports).toBe(false);
   });
 
   it("self-hosted with nothing named: no company, the request's origin, the upstream source", async () => {

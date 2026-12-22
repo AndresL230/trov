@@ -24,6 +24,7 @@ import { contactAddress } from "../instance";
 import { getPerson } from "../auth/persons";
 import { hmacSeal } from "../auth/crypto";
 import { sendSupportNotice } from "../notifications/support";
+import { forwardReport } from "../instances/send";
 import { rateLimited, takeLimit } from "./limits";
 import { createReport, getReport, listReports, setReportStatus, type ReportSender } from "./support";
 import {
@@ -45,6 +46,8 @@ interface Filed {
 /**
  * Store one report, then mail the operator. The mail is reported on the row, never required:
  * everything it needs is read inside a guard, so not even a failed read can cost the submission.
+ * On a self-hosted instance whose operator turned it on, a bug or feature report is also copied to trov.dev
+ * (src/instances/send.ts): in the background, never throwing, its outcome on the row.
  * Returns the id and where a reply will go.
  */
 async function file(c: Context<AppEnv>, from: ReportSender, r: Filed): Promise<{ id: number; replyTo: string | null }> {
@@ -69,6 +72,10 @@ async function file(c: Context<AppEnv>, from: ReportSender, r: Filed): Promise<{
   } catch {
     /* the report is stored; Platform › Support shows it with no mail outcome */
   }
+  const copy = forwardReport(c.env, p, { id, kind: r.kind, subject, message: r.message });
+  let background = true;
+  try { c.executionCtx.waitUntil(copy); } catch { background = false; } // Hono throws with no ExecutionContext (a test)
+  if (!background) await copy;
   return { id, replyTo };
 }
 
