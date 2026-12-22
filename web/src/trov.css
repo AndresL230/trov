@@ -2269,6 +2269,7 @@ a.site-legal-tab:not([aria-current]):hover { color:var(--fg); background:var(--h
 .site-docs-copy:hover { color:var(--fg); border-color:var(--border-strong); }
 .site-docs-copy:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .site-docs-code pre { margin:0; padding:12px 14px; overflow-x:auto; }
+.site-docs-code pre:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; } /* inside: the block clips */
 .site-docs-text .site-legal-sec .site-docs-code code { padding:0; background:none; font-size:13px; line-height:1.65; color:var(--fg); white-space:pre; }
 .site-docs-table { margin:14px 0 0; overflow-x:auto; }
 .site-docs-table table { border-collapse:collapse; min-width:100%; font-size:14px; line-height:1.55; }
@@ -5119,6 +5120,8 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-band-h { padding:56px 20px 36px; }
   .site-band-k, .site-cell, .site-step-t, .site-way-h, .site-way-r, .site-way-f { padding-left:20px; padding-right:20px; }
   .site-pricing { --pad:20px; padding-top:40px; }
+  .site-every > summary { margin:-12px 0; padding:12px 0; } /* a 44px target, the words where they were */
+  .site-plan-terms + .site-every > summary { margin-top:-2px; }
   .site-band-faq > .site-band-in { padding:56px 20px 64px; }
   .site-lede { font-size:16px !important; line-height:1.6 !important; }
   :where(.cnpy-site) .site-btn { box-sizing:border-box; min-height:44px; }

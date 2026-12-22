@@ -382,6 +382,11 @@ describe("the docs pages: the HTML is the Markdown, rendered", () => {
     }
   });
 
+  it("the MCP server's address is text to copy, never a link: a browser that opens it gets a 401", () => {
+    for (const p of DOCS_PAGES) expect(sitePageHtml(p), p.key).not.toMatch(/href="(?:https:\/\/trov\.dev)?\/mcp"/);
+    expect(sitePageHtml(DOCS_PAGES.find((p) => p.key === "docs-connect")!)).toMatch(/<p class="site-legal-lede"[^>]*>Trov is a remote MCP server at https:\/\/trov\.dev\/mcp\./);
+  });
+
   it("every heading and every code block of the Markdown is on the page, and the page says nothing the Markdown does not", () => {
     for (const p of DOCS_PAGES) {
       const md = docsMarkdown(p);

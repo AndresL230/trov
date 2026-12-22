@@ -343,8 +343,10 @@ is `data-keep`, so a rerender leaves the canvas alone. Only the hero has it.
 **The pictures of the app** (`landing-shots.ts`, files in `web/public/site`). Every picture on the page is the real app,
 never a drawing: the hero's `win-<w>x<h>-<theme>.webp` is the whole Home window at four widths, and a module's
 `<name>-<d|p>-<theme>.webp` is one whole piece of its screen, laid out at the panel's own width (`d`) or a phone's (`p`),
-with nothing cut through a row. Both themes are in the markup and CSS shows the page's; every one is lazy but the light
-hero, which is what the prerendered page paints first. `SHOTS` and `WINDOWS` hold the size each is shown at, half the
+with nothing cut through a row. Both themes are in the markup and CSS shows the page's; every one is lazy, so the
+theme that is off is never downloaded. A lazy picture is asked for only once the stylesheet is in and the page laid out,
+which is late for the largest thing on the first screen, so the landing's head asks for the shown hero itself
+(`heroPreload`: an inline script, since which file it is depends on the stored theme and the width). `SHOTS` and `WINDOWS` hold the size each is shown at, half the
 file's pixels, so nothing moves as they load. To retake them when a screen changes: run the seeded app
 (`local-dev.md`), capture at a device scale of 2 in light and dark at those widths, with Home calm ("N things need you"
 closed), save as WebP under the same names, and correct `SHOTS`. `test/render.landing-shots.test.ts` holds the sizes to
@@ -585,9 +587,9 @@ below that (three rows on a phone): no new control.
   (`web/src/docs.ts`: marked, with raw HTML escaped, `## ` → a `.site-legal-sec`, the contents list from the
   `## ` headings, a tool's heading anchored by its own name). The page's `<head>` links it as
   `<link rel="alternate" type="text/markdown">`. Links to the site are absolute in the Markdown and relative on
-  the page. The docs borrow the legal pages' layout (`.site-legal-*`) and add `.site-docs-*` for code blocks
+  the page; the MCP server's own address is text there, not a link (a browser that opens it gets a 401). The docs borrow the legal pages' layout (`.site-legal-*`) and add `.site-docs-*` for code blocks
   (with Copy), tables and subsections; their script (`docs-page.ts`, ~3 KB) only flips the theme, copies,
-  follows the contents, and switches docs pages IN PLACE: a tab (or Back / Forward) fetches the other page's
+  makes a code block that scrolls sideways focusable, follows the contents, and switches docs pages IN PLACE: a tab (or Back / Forward) fetches the other page's
   prerendered HTML (prefetched on hover) and swaps in its band and `#site-main`, the title, description,
   canonical and Markdown links, and moves focus to the new title; a failed fetch falls back to a plain
   navigation. It never renders text itself, so the client bundle carries none of the docs' text. The contents
@@ -1694,7 +1696,8 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
   system face.
 - **One preload.** Every built document — the four public pages, the 404 and the app shell — carries
   `FONT_PRELOAD` (`web/src/site-prerender.ts`): Geist latin, `as="font" crossorigin`. Vite rewrites its href to
-  the same hashed file the stylesheet's `url()` resolves to, so it is one download. Nothing else is preloaded.
+  the same hashed file the stylesheet's `url()` resolves to, so it is one download. Nothing else is preloaded, but for
+  the landing's hero picture, which an inline script asks for (› The pictures of the app).
 - **`'Geist Fallback'`** follows `'Geist'` in every stack: the system Arial (Helvetica, Liberation Sans) with
   `size-adjust` and ascent / descent overrides measured against Geist over the prerendered pages' own text, in
   three weight bands (400, 500, bold), so text set before Geist arrives wraps where Geist will put it. A new

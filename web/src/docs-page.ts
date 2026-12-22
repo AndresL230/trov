@@ -6,7 +6,7 @@
 //     site nav, the theme and the scroll never reload. Anything that fails falls back to a plain navigation;
 //   • switches the theme (the app's own stored choice, `trov.theme`, read as main.ts reads it: the
 //     prerendered root is light and THEME_BOOT made it dark before it was parsed if that is the choice);
-//   • copies a code block (the `Copy` button over each);
+//   • copies a code block (the `Copy` button over each), and lets a keyboard scroll one wider than the page;
 //   • folds the contents on a narrow screen, and marks the section being read.
 import "./trov.css";
 import "./zoom-boot";      // first: the big-screen zoom (zoom.ts) is set before anything measures
@@ -102,6 +102,16 @@ if (root) {
       else a.removeAttribute("aria-current");
     }
   };
+  // A code block that scrolls sideways takes focus, so the arrow keys can move it (Safari does not do this itself).
+  const focusableCode = (): void => {
+    for (const pre of root.querySelectorAll<HTMLElement>(".site-docs-code pre")) {
+      if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0;
+      else pre.removeAttribute("tabindex");
+    }
+  };
+  focusableCode();
+  window.addEventListener("resize", focusableCode);
+
   window.addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
   spy();
 
@@ -149,6 +159,7 @@ if (root) {
     if (push) history.pushState({ docs: path }, "", path);
     window.scrollTo(0, 0);
     spy();
+    focusableCode();
     // The tab that was pressed is gone with the old band: from the keyboard, focus moves to the new page's
     // title so the reader carries on from what just loaded (a mouse click leaves no ring behind).
     if (keyboard) {
