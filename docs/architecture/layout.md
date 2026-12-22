@@ -42,7 +42,7 @@
   noindex`; plus `scheduled()`, which dispatches the repo cron and
   the two digest crons by exact cron expression — each runs for EVERY active org, `docs/architecture/data-layer.md`
   › Background jobs), `routes.ts` (Hono HTTP), `mcp.ts` (MCP
-  tools; `mcp-catalog.ts` lists them for the docs at build time and is never imported by the Worker),
+  tools; `mcp-annotations.ts` holds each one's title and hints; `mcp-catalog.ts` lists them for the docs at build time and is never imported by the Worker),
   `error-hints.ts` (adds `hint` to the Worker's JSON errors), `consumer.ts` (THE GATE), `webhook.ts` (GitHub event capture), `tools/` (`writes.ts`, `reads.ts`,
   `plan.ts`, `tickets.ts`, `sprints.ts`, `mywork.ts`, `repo.ts`, `repo-facts.ts` (the Overview's `RepoFacts`, inside the dashboard's projection), `repo-agent.ts` (+ the pure `repo-agent-view.ts`), `progress.ts`, `summarize.ts`), `ai/` (the one model client: `client.ts` — `providerFor(kind)` and
   `structured()`, Claude over the Messages API with structured outputs, never throwing; `schema.ts` —
