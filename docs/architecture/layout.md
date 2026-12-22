@@ -304,6 +304,9 @@
   `org_id` is NULL, no longer ''; 0042 §3's pattern, ending in the same foreign-key GUARD; ~81 KB, one batch), and the org 0042
   seeds removed where it is provably untouched (a fresh install; never trov.dev's) — `data-layer.md` › No tenant in
   the schema; `test/schema.no-tenant.test.ts`].
+  Then `0099_org_led_capture_indexes` [`repo_events`' indexes lead with `org_id`, so an org's Repo dashboard and Home
+  read only its own captured rows; `idx_repo_events_kind_at` stays for the cross-org retention sweeps; indexes only —
+  `data-layer.md` › A trip's own cost is its query plan; `test/perf.indexes.test.ts`. 0098 is left for another branch].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),
