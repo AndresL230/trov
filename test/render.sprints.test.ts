@@ -54,9 +54,9 @@ const D = 86_400_000;
 const FUTURE = new Date(NOW + 400 * D).toISOString().slice(0, 10);
 
 const PERSONS: PersonSummary[] = [
-  { handle: "sanaok", name: "Sana Okafor", color: "ochre", avatar_url: null, role: null },
-  { handle: "jose-a", name: "Jose Alvarez", color: "moss", avatar_url: null, role: null },
-  { handle: "meilin", name: "Meilin Zhao", color: "rose", avatar_url: null, role: null },
+  { handle: "sanneo", name: "Sanne Oberg", color: "ochre", avatar_url: null, role: null },
+  { handle: "joel-a", name: "Joel Alvarez", color: "moss", avatar_url: null, role: null },
+  { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null, role: null },
 ];
 
 function sprint(o: Partial<SprintView> & { id: number; label: string }): SprintView {
@@ -74,7 +74,7 @@ function sprint(o: Partial<SprintView> & { id: number; label: string }): SprintV
     domain: null,
     github_ref: null,
     created_at: ago(30 * D),
-    created_by: "jose-a",
+    created_by: "joel-a",
     updated_at: null,
     progress: { closed: 2, total: 5, pct: 40 },
     issues: null,
@@ -88,7 +88,7 @@ function detail(o: Partial<SprintDetail> & { id: number; label: string }): Sprin
 }
 
 const spTicket = (o: Partial<SprintTicketRow> & { id: number; title: string; depth: 0 | 1 }): SprintTicketRow => ({
-  body: "", category: "bug", priority: "normal", status: "submitted", requester: "meilin",
+  body: "", category: "bug", priority: "normal", status: "submitted", requester: "melina",
   parent_id: null, sprint_id: 3, created_at: ago(2 * D), updated_at: ago(D),
   source: "canopy", source_ref: null, source_author: null, source_updated_at: null, board_rank: null, assignees: [], ...o,
 });
@@ -111,7 +111,7 @@ function roadmapState(sprints: SprintView[], over: Partial<AppState> = {}): AppS
     view: "app",
     screen: "roadmap",
     roadmapTab: "narrative", // the sprint cards + New sprint live on the Narrative tab
-    me: { handle: "jose-a", name: "Jose", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+    me: { handle: "joel-a", name: "Joel", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
     persons: { status: "ok", data: PERSONS },
     roadmap: { status: "ok", data: { narrative: "n", version: 1, updated_at: null, updated_by: null, sprints } },
     ...over,
@@ -125,7 +125,7 @@ function sprintScreenState(d: SprintDetail, over: Partial<AppState> = {}): AppSt
     view: "app",
     screen: "sprint",
     sprintId: d.id,
-    me: { handle: "jose-a", name: "Jose", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+    me: { handle: "joel-a", name: "Joel", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
     persons: { status: "ok", data: PERSONS },
     sprintDetail: { status: "ok", data: d },
     ...over,
@@ -165,9 +165,9 @@ describe("sprintCard — the design's sprTagsOf, as marks (never tags)", () => {
 
 describe("sprintCard — lead, Next up, progress, open", () => {
   it("names the lead by FIRST name with the '· lead' suffix; nothing when there is no lead", () => {
-    const led = sprintCard(sprint({ id: 1, label: "S", lead: "sanaok" }), PERSONS);
-    expect(led).toContain("Sana · lead");
-    expect(led).not.toContain("Sana Okafor · lead");
+    const led = sprintCard(sprint({ id: 1, label: "S", lead: "sanneo" }), PERSONS);
+    expect(led).toContain("Sanne · lead");
+    expect(led).not.toContain("Sanne Oberg · lead");
     expect(sprintCard(sprint({ id: 1, label: "S", lead: null }), PERSONS)).not.toContain("· lead");
   });
 
@@ -218,7 +218,7 @@ describe("sprintCard — lead, Next up, progress, open", () => {
   });
 
   it("stacks one avatar per member", () => {
-    const html = sprintCard(sprint({ id: 1, label: "S", members: ["sanaok", "jose-a"] }), PERSONS);
+    const html = sprintCard(sprint({ id: 1, label: "S", members: ["sanneo", "joel-a"] }), PERSONS);
     expect(html.match(/margin-left:-7px/g)).toHaveLength(1); // 2 avatars → 1 overlap
   });
 
@@ -328,9 +328,9 @@ describe("newSprintPanel", () => {
   });
 
   it("offers one lead chip per person and one chip per codebase domain, marking the picks", () => {
-    const html = newSprintPanel({ ...NS, open: true, lead: "sanaok", domain: "tickets" }, PERSONS);
-    expect(html).toContain('data-act="nsLead" data-arg="sanaok"');
-    expect(html).toContain('data-act="nsLead" data-arg="jose-a"');
+    const html = newSprintPanel({ ...NS, open: true, lead: "sanneo", domain: "tickets" }, PERSONS);
+    expect(html).toContain('data-act="nsLead" data-arg="sanneo"');
+    expect(html).toContain('data-act="nsLead" data-arg="joel-a"');
     expect(html).toContain('data-act="nsDom" data-arg="tickets"');
     expect(html).toContain('data-act="nsDom" data-arg="infra"');
     // The opening tag only — everything up to its first ">".
@@ -338,8 +338,8 @@ describe("newSprintPanel", () => {
       const at = html.indexOf(needle);
       return html.slice(at, html.indexOf(">", at));
     };
-    expect(openTag('data-arg="sanaok"')).toContain("var(--accent-soft)");
-    expect(openTag('data-arg="jose-a"')).not.toContain("var(--accent-soft)");
+    expect(openTag('data-arg="sanneo"')).toContain("var(--accent-soft)");
+    expect(openTag('data-arg="joel-a"')).not.toContain("var(--accent-soft)");
     expect(openTag('data-act="nsDom" data-arg="tickets"')).toContain("var(--accent-soft)");
     expect(openTag('data-act="nsDom" data-arg="infra"')).not.toContain("var(--accent-soft)");
   });
@@ -347,11 +347,11 @@ describe("newSprintPanel", () => {
   it("hangs the hover layer's chip/segment classes on the panel's picks", () => {
     // Inline styles can't express `:hover`; the class is what trov.css hooks,
     // and `is-on` is what keeps the hover off the chip that is already picked.
-    const html = newSprintPanel({ ...NS, open: true, urgency: "high", lead: "sanaok", domain: "tickets" }, PERSONS);
+    const html = newSprintPanel({ ...NS, open: true, urgency: "high", lead: "sanneo", domain: "tickets" }, PERSONS);
     expect(html).toContain('<button type="button" tabindex="0" data-field="seg:ns-urgency:high" class="cnpy-seg-btn is-on" data-act="nsUrg" data-arg="high" aria-pressed="true"');
     expect(html).toContain('<button type="button" tabindex="-1" data-field="seg:ns-urgency:low" class="cnpy-seg-btn" data-act="nsUrg" data-arg="low" aria-pressed="false"');
-    expect(html).toContain('data-act="nsLead" data-arg="sanaok" class="cnpy-pickchip is-on"');
-    expect(html).toContain('data-act="nsLead" data-arg="jose-a" class="cnpy-pickchip"');
+    expect(html).toContain('data-act="nsLead" data-arg="sanneo" class="cnpy-pickchip is-on"');
+    expect(html).toContain('data-act="nsLead" data-arg="joel-a" class="cnpy-pickchip"');
     expect(html).toContain('data-act="nsDom" data-arg="tickets" class="cnpy-pickchip is-on"');
     expect(html).toContain('data-act="nsDom" data-arg="infra" class="cnpy-pickchip"');
   });
@@ -488,7 +488,7 @@ describe("sprintScreen", () => {
       detail: detail({
         id: 3, label: "S",
         tickets: [
-          spTicket({ id: 10, title: "Two on it", depth: 0, assignees: ["meilin", "sanaok"] }),
+          spTicket({ id: 10, title: "Two on it", depth: 0, assignees: ["melina", "sanneo"] }),
           spTicket({ id: 11, title: "Nobody on it", depth: 0 }),
         ],
       }),
@@ -497,8 +497,8 @@ describe("sprintScreen", () => {
     const withAvs = html.slice(html.indexOf('class="cnpy-tcard'), html.indexOf('data-arg="10"'));
     const without = html.slice(html.indexOf('data-arg="10"'), html.indexOf('data-arg="11"'));
     // the same overlapping stack the queue and the sprint card use — each photo its own person-card button
-    expect(withAvs).toContain(avatarStack(["meilin", "sanaok"], PERSONS, 20, true));
-    expect(withAvs).toMatch(/<button data-act="openPerson" data-arg="meilin" class="cnpy-personav"/);
+    expect(withAvs).toContain(avatarStack(["melina", "sanneo"], PERSONS, 20, true));
+    expect(withAvs).toMatch(/<button data-act="openPerson" data-arg="melina" class="cnpy-personav"/);
     expect(withAvs).toContain("margin-left:-7px");
     expect(without).not.toContain("margin-left:-7px");
     expect(without).toContain("Unassigned");
@@ -559,9 +559,9 @@ describe("sprintScreen", () => {
   });
 
   it("lists every member by full name", () => {
-    const html = sprintScreen({ detail: detail({ id: 3, label: "S", members: ["sanaok", "meilin"] }), persons: PERSONS, resourceDraft: "" });
-    expect(html).toContain("Sana Okafor");
-    expect(html).toContain("Meilin Zhao");
+    const html = sprintScreen({ detail: detail({ id: 3, label: "S", members: ["sanneo", "melina"] }), persons: PERSONS, resourceDraft: "" });
+    expect(html).toContain("Sanne Oberg");
+    expect(html).toContain("Melina Zorn");
     expect(html).toContain("Everyone assigned to a ticket in this sprint.");
   });
 
@@ -583,14 +583,14 @@ describe("sprintScreen", () => {
 
   it("carries the properties rail and the same 'closed/total done' progress the card shows", () => {
     const html = sprintScreen({
-      detail: detail({ id: 3, label: "S", dates: "SEP 22 – OCT 3", due: "2026-10-17", urgency: "high", domain: "tickets", lead: "jose-a", progress: { closed: 4, total: 7, pct: 57 } }),
+      detail: detail({ id: 3, label: "S", dates: "SEP 22 – OCT 3", due: "2026-10-17", urgency: "high", domain: "tickets", lead: "joel-a", progress: { closed: 4, total: 7, pct: 57 } }),
       persons: PERSONS, resourceDraft: "",
     });
     expect(html).toContain("SEP 22 – OCT 3");
     expect(html).toContain("Oct 17");
-    expect(html).toContain(priorityMark("high", 12.5, "High urgency"));
+    expect(html).toContain(priorityMark("high", 13, "High urgency"));
     expect(html).toContain(">tickets</span>");
-    expect(html).toContain("Jose Alvarez");
+    expect(html).toContain("Joel Alvarez");
     expect(html).toContain("4/7 done");
     expect(html).toContain("width:57%");
   });
@@ -708,15 +708,15 @@ describe("nextSprintId / Next up — exactly one card", () => {
 
 describe("sprint people open their person card", () => {
   it("the Roadmap card's lead is one chip and each member's photo a button", () => {
-    const html = sprintCard(sprint({ id: 3, label: "S", lead: "sanaok", members: ["meilin"] }), PERSONS);
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="sanaok" class="cnpy-personchip"[^>]*>.*Sana · lead<\/span><\/button>/s);
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="meilin" class="cnpy-personav"/);
+    const html = sprintCard(sprint({ id: 3, label: "S", lead: "sanneo", members: ["melina"] }), PERSONS);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="sanneo" class="cnpy-personchip"[^>]*>.*Sanne · lead<\/span><\/button>/s);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="melina" class="cnpy-personav"/);
   });
 
   it("the sprint screen's LEAD and Assignees rail are chips; an unknown handle stays plain", () => {
-    const html = sprintScreen({ detail: detail({ id: 3, label: "S", lead: "jose-a", members: ["meilin", "ghost"] }), persons: PERSONS, resourceDraft: "" });
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="jose-a" class="cnpy-personchip"/);
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="meilin" class="cnpy-personchip"/);
+    const html = sprintScreen({ detail: detail({ id: 3, label: "S", lead: "joel-a", members: ["melina", "ghost"] }), persons: PERSONS, resourceDraft: "" });
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="joel-a" class="cnpy-personchip"/);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="melina" class="cnpy-personchip"/);
     expect(html).not.toContain('data-act="openPerson" data-arg="ghost"');
     expect(html).toContain(">ghost</span>");
   });

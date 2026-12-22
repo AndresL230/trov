@@ -20,3 +20,21 @@ export async function all<T>(db: DB, query: string, ...params: unknown[]): Promi
 export async function run(db: DB, query: string, ...params: unknown[]): Promise<D1Result> {
   return db.prepare(query).bind(...params).run();
 }
+
+/**
+ * Run a seed's statements in order, a few hundred to a round trip (`db.batch`), instead of one round trip each: a seed
+ * of a few thousand statements took seconds one at a time. A batch is one transaction, so a failing statement rolls
+ * back only its own chunk; the chunk is then re-run one statement at a time so the error names the statement.
+ */
+export async function runStatements(db: DB, statements: readonly string[], chunk = 250): Promise<void> {
+  for (let i = 0; i < statements.length; i += chunk) {
+    const part = statements.slice(i, i + chunk);
+    try {
+      await db.batch(part.map((s) => db.prepare(s)));
+    } catch {
+      for (const s of part) {
+        try { await db.prepare(s).run(); } catch (e) { throw new Error(`${(e as Error).message} in: ${s.slice(0, 200)}`); }
+      }
+    }
+  }
+}

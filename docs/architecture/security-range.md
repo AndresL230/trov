@@ -48,7 +48,7 @@ sandboxes are on.
 | Persona | Handle | Why |
 |---|---|---|
 | `victim_owner` | `amara-osei` | owner of Northwind |
-| `victim_admin` | `sanaok` | admin of Northwind and a member of SaplingLearn: a person in two orgs, one token for each |
+| `victim_admin` | `sanneo` | admin of Northwind and a member of Mossgrove: a person in two orgs, one token for each |
 | `victim_member` | `theo-lind` | member of Northwind |
 | `outsider` | `sec-outsider` | owner of Rival Academy (`/rival/`): Pro, sandboxes on, shares nothing with Northwind |
 | `rival_member` | `sec-rival` | member of Rival Academy |
@@ -77,7 +77,7 @@ boundary; a failing oracle is a finding, exit 1. Each read an oracle relies on h
 the canary from it, so an oracle never passes on a call that reads nothing. The report is `.sec-range/check.json`.
 
 It is not the isolation matrix. `test/isolation.*.test.ts` walks every registered route and tool in-process and stays
-the authority for coverage (`canopy-multitenancy.md` §10.2). The checks cover what only a running stack shows:
+the authority for coverage (`docs/history/canopy-multitenancy.md` §10.2). The checks cover what only a running stack shows:
 production's auth path with no `DEV_LOGIN`, the two Workers over the binding, MCP over HTTP with bearer tokens, and
 what Trov stores about a sandbox call (a failed command's output is checked for the call's own env value).
 

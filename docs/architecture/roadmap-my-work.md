@@ -88,7 +88,7 @@ model when nothing was left to say. A failed brief read never degrades the rest 
 also records `memberships.mywork_opened_at` (0063; at most one write an hour, never a model call; MCP's
 `get_my_work` does not count) — a brief is written only for someone who opened My Work in the last 14 days or who
 receives the digest. `LOCAL_AI_PREVIEW` replaces it with the sample on the screen under `wrangler dev` only, never
-over MCP; the local dev seed stores a real one for AndresL230 (`scripts/seed/brief-dev.mjs`). Absent = the screen
+over MCP; the local dev seed stores a real one for AnyaL512 (`scripts/seed/brief-dev.mjs`). Absent = the screen
 renders exactly as before.
 
 **My Work** (`GET /me/dashboard`, MCP `get_my_work` → `getMyWork`) is a D1-only projection over captured
@@ -109,8 +109,9 @@ a mirrored ticket's issue can therefore appear in both `todo` and `tickets` (`so
 The SCREEN (`web/src/mywork.ts`, composed by `myWorkView`) reads its other tiles off their own slices: Your
 sessions off `mwSessions` (`GET /feed?author=<me>&about=1&limit=2` — never the Feed screen's filtered `feed`; `about=1`
 adds the session digests Trov wrote about me, `subject = me`, each drawn with the AI mark — Q30), Docs
-you own off `mwDocs` (`GET /docs?fields=meta`, no bodies, stubs at `current_version = 0` skipped), the review
-tile off `reviewHeadsFromReads` (no diff), and every handoff count — Your sessions' pills and the library's
+you own off `mwDocs` (`GET /docs?fields=meta`, no bodies, stubs at `current_version = 0` skipped), Waiting in
+Review off the sidebar badge's own counts (`triageCounts` / `requestCounts` over `state.badges` and any Review list
+that has landed — My Work reads no queue), and every handoff count — Your sessions' pills and the library's
 Queued handoffs cell (count + the newest: its row opens it; **Claim & copy** (`mwHandoffClaim`,
 the owner's call 2026-10-15) copies it as a prompt inside the click, then claims it with a `sess_web_` session —
 permanent, as on the handoff screen) — off `handoffsForMe`, the ONE
@@ -135,26 +136,33 @@ that renders a "No summary recorded" placeholder. Stored as columns on `pr_summa
 
 **Your brief** (`DashboardData.brief?`, `AiBrief` in `shared/ai-core.ts`; `briefTile` in `web/src/mywork.ts`) is
 a bento TILE — drawn ONLY when the dashboard carries `brief` and the person has not pressed "Wrong?" on it (off or no
-key: the field is absent and the bento is exactly its five tiles). With a key and the switch on, someone with NO brief
+key: the field is absent and the page is exactly its three tiles). With a key and the switch on, someone with NO brief
 yet gets an `empty` one (`storedBrief`'s `emptyWhenNone`, `GET /me/dashboard` only — Q24), so the tile says when Trov
 writes it; `capped` instead once the month's runs are spent. With it the bento is laid out by AREA
 (`trov.css` `.mw-bento-brief`, `MyWorkLayout.bento`), each tile sized to what it holds and the whole closing as one
-rectangle: Brief on the left (8 of 12 columns) beside Needs your review over Docs you own; Your sessions beside
-Tickets for you (the wide slot, BR-OWNER-3); Repo wide beside Queued handoffs (`libraryTiles` gives the two small
-tiles; Artifacts is not drawn here — the owner's call; the strip without a brief keeps it). A SHORT tile under
-Needs your review is the point (the owner, 2026-10-16): with Repo there the right column was 556px and stretched the
-brief to it. Needs your review is slim (one-line titles, 64px rows) and Docs you own's row takes the rest of the
-brief's height (`grid-template-rows:auto 1fr auto auto`): 258 + 12 + 135 = the brief's 405 at 1456. The tiles are in that visual order, and the
+rectangle: Brief on the left (8 of 12 columns) beside three small tiles stacked in its height — Waiting in Review,
+Docs you own, Queued handoffs (`libraryTiles`; Artifacts is not drawn here — the owner's call; the strip without a
+brief keeps it) — sharing it evenly, none below its content (`grid-template-rows:repeat(3, minmax(min-content, 1fr))
+auto`); then Your sessions beside Tickets for you (the wide slot, BR-OWNER-3). Short tiles beside the brief are the
+point (the owner, 2026-10-16: a tall one there stretched the brief). The tiles are in that visual order, and the
 entrance follows it. **Nothing in the
 bento scrolls** (BR-OWNER-1/2): the rows size to what the tiles hold, and all of it is bounded. The brief is ONE
-shape (`ai.md` › The brief; fixed boxes, `web-ui.md` › The AI kit); Needs your review and Tickets for you
-hold TWO rows each in fixed boxes (`MW_BESIDE_ROWS`; a ticket title clamped to two lines, a review title to one) then "N more in Review" /
-"N more in the queue" (that one opens the queue filtered to me), the line's place and unused rows kept, every state
-(loading, empty, failed) in the same fixed body. Repo, wide in the last row, is its usual tile (`repoTile` still
-has a narrow two-row `beside` form, unused since the 2026-10-16 swap). The brief's parts never stretch to the row. Below the 700px container breakpoint every tile is full width at its natural
-height, stacked Brief, Needs your review, Tickets for you, Repo, then the rest (CSS `order`, the entrance's steps
-with it). Without a brief the page is unchanged (7/5,
-then `mwSpans`, then the library strip across the page). Ready: Now / Recently (each a sentence and its sources) and Next — rows that are real items
+shape (`ai.md` › The brief; fixed boxes, `web-ui.md` › The AI kit); Tickets for you holds TWO rows in fixed boxes
+(`MW_BESIDE_ROWS`; a title clamped to two lines) then "N more in the queue" (it opens the queue filtered to me), the
+line's place and an unused row kept, every state (loading, empty, failed) in the same fixed body. The brief's parts
+never stretch to the row. Below the 700px container breakpoint every tile is full width at its natural height,
+stacked Brief, Waiting in Review, Tickets for you, Your sessions, then the rest (CSS `order`, the entrance's steps
+with it). Without a brief: Tickets for you 7 | Your sessions 5, then the strip across the page (Waiting in Review,
+Docs you own, Artifacts, Queued handoffs).
+
+**My Work does not repeat Home, Repo or Review** (the wireframe pass, 2026-12-21, after the owner kept My Work beside
+Home on 2026-10-18 instead of folding it into Home as a For you / Team switch): it is the PERSONAL page — the brief,
+my tickets, my sessions, my docs, the handoffs left for me. The Repo tile is gone (Repo is the screen for it; Home
+lists the repositories) with its `mwRepoTab` state. The review list with its own Promote / Ratify / Reject is gone
+too: Review is where verdicts are given (`web-ui.md` › Review, the one place for every verdict). In its place
+**Waiting in Review** is one line — "‹N› waiting for a verdict", then the kinds with something waiting ("5 doc changes
+· 4 decisions · 2 prompts · 11 unplaced") — whose link opens Review; it is a skeleton until a count is known, never a
+guessed 0. Ready: Now / Recently (each a sentence and its sources) and Next — rows that are real items
 (Failing = the app's failing mark, Overdue = the danger mark, Due soon = the warning mark, Handoff = an arrow, a
 ticket = its `#N`; one of each, three at most), the title
 the item's own and linked to `cites[0]`, the model's one muted "why" — over a footer with the "Written by Trov"
@@ -247,14 +255,15 @@ anytime in Org settings." (`sampleNote`; `HomeProps.sample`, from `MyOrg.sample`
   oldest. **Never guess**: promotions were not timed before 0077_home, so a day before the org's
   `promotions_timed_at` (NULL = since the org's creation) is `docs: null`, and a window holding one is "—"
   (`homeSum`); "No pushes yet" is said only of the primary, whose pushes are captured.
-- **Everything else is a read the app already has**: My Work's DTO (For you), Review's two reads and Unplaced
-  (`triageCounts`), the handoffs (`handoffsForMe`), the sprints (`sprintDueState`), the Repo dashboard's facts (a failed
+- **Everything else is a read the app already has**: My Work's DTO (For you), Review's three reads (doc
+  changes, drafted decisions, `GET /proposals/requests`) and Unplaced (`triageCounts`), the handoffs (`handoffsForMe`), the sprints (`sprintDueState`), the Repo dashboard's facts (a failed
   or down production app, a red environment, a host whose connection is `error` / `revoked`), `GET /github` (every
   member may read it: suspended or uninstalled), the newest Feed entries (`GET /feed?limit=5`) and Ask's on/off
   (`loadRelayAsk`).
-- **Needs attention** (the status line's popover): failing first (a failed / down app, a red environment, and for an
-  ADMIN a broken connection with Fix), then what waits on the viewer (Review + Unplaced as one row, handoffs left for
-  them), then an overdue sprint, then Triage with no assignee. Five rows, then "N more" — a failing row never falls
+- **Needs attention** (the status line's popover, closed until the line is pressed; the owner kept it over a list in the
+  page, 2026-12-22): failing first (a failed / down app, a red environment, and for an
+  ADMIN a broken connection with Fix), then what waits on the viewer (Review, its four kinds counted together, + Unplaced
+  as one row, handoffs left for them), then an overdue sprint, then Triage with no assignee. Five rows, then "N more" — a failing row never falls
   behind it. A MEMBER gets a connection as a calm row ("Repo updates are paused"), no action, no red. The status line
   repeats the first row's mark and counts the rows with an action; nothing waiting is "All clear · nothing needs
   you". The headline is picked from the same facts (on fire, all quiet, a new org, or a greeting), moving per visit.

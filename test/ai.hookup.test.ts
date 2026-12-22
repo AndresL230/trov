@@ -26,7 +26,7 @@ import { AiFeedMetaSchema, AiRepoStateSchema, AI_ROUTES, aiItemRef, type AiFeedb
 import type { FeedRow } from "@shared/rows";
 import type { RepoDashboard } from "@shared/repo";
 import { cookieFor } from "./helpers/persons";
-import { ORG_A, bearerCtx, systemCtx } from "./helpers/tenant";
+import { ORG_A_REPO, ORG_A, bearerCtx, systemCtx } from "./helpers/tenant";
 import { run } from "./helpers/db";
 import { addOrgRepo } from "./helpers/org-config";
 import { keyedEnv, stubProviders, type ClaudeReply } from "./helpers/ai-pass";
@@ -60,8 +60,8 @@ const web = async (): Promise<Web> => {
 };
 
 const e = env as unknown as Env;
-const REPO = "SaplingLearn/sapling";
-const ME = "AndresL230";
+const REPO = ORG_A_REPO; // the org's primary repo: what the captured rows are filed under
+const ME = "AnyaL512";
 const MIN = 60_000;
 
 const deliver = (event: string, payload: unknown) =>
@@ -101,7 +101,7 @@ const reply: ClaudeReply = (body) => {
 };
 
 async function get<T>(path: string, cookie: string): Promise<T> {
-  const res = await api.request(`https://trov.dev/api/o/saplinglearn${path}`, { headers: { cookie } }, e);
+  const res = await api.request(`https://trov.dev/api/o/mossgrove${path}`, { headers: { cookie } }, e);
   expect(res.status, path).toBe(200);
   return (await res.json()) as T;
 }
@@ -121,12 +121,12 @@ async function mcp<T>(tool: string, args: Record<string, unknown>): Promise<T> {
   }
 }
 
-/** The app state a signed-in AndresL230 has on `screen`, with the reads' answers in it. */
+/** The app state a signed-in AnyaL512 has on `screen`, with the reads' answers in it. */
 function appState(w: Web, o: Record<string, unknown>): Record<string, unknown> {
   return {
-    ...w.initialState(), view: "app", orgSlug: "saplinglearn",
-    me: { handle: ME, name: "Andres", avatar_url: null, color: "sky", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" }], superadmin: false, pending_invites: 0 },
-    persons: { status: "ok", data: [{ handle: ME, name: "Andres", color: "sky", avatar_url: null, role: null }] },
+    ...w.initialState(), view: "app", orgSlug: "mossgrove",
+    me: { handle: ME, name: "Anya", avatar_url: null, color: "sky", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" }], superadmin: false, pending_invites: 0 },
+    persons: { status: "ok", data: [{ handle: ME, name: "Anya", color: "sky", avatar_url: null, role: null }] },
     ...o,
   };
 }
@@ -226,7 +226,7 @@ describe("the AI screens over REAL rows: webhook → pass → reads → render",
     expect(feedWrong).toMatchObject({ itemType: "feed", itemRef: String(entry.id) });
     // With the switch on and a key, the page says nothing more; switched OFF, the entry stays a record (its mark,
     // the Source switch) and only the one-time note, no longer true, goes (Q29).
-    const keyedFeed = async () => (await (await api.request("https://trov.dev/api/o/saplinglearn/feed", { headers: { cookie } }, keyedEnv())).json()) as { feed: FeedRow[]; aiOff?: boolean };
+    const keyedFeed = async () => (await (await api.request("https://trov.dev/api/o/mossgrove/feed", { headers: { cookie } }, keyedEnv())).json()) as { feed: FeedRow[]; aiOff?: boolean };
     expect(await keyedFeed()).not.toHaveProperty("aiOff");
     expect((await withoutAiKey(() => get<{ aiOff?: boolean }>("/feed", cookie))).aiOff).toBe(true); // no key: nothing new is written either
     await run(env.DB, `UPDATE orgs SET ai_automation = 0 WHERE id = ?`, ORG_A);
@@ -241,7 +241,7 @@ describe("the AI screens over REAL rows: webhook → pass → reads → render",
 
     // ── "Wrong?": the exact bodies the buttons carry, to the real route; the next reads leave each out ──
     for (const body of [stateWrong, feedWrong]) {
-      const res = await api.request(`https://trov.dev/api/o/saplinglearn${AI_ROUTES.feedback}`,
+      const res = await api.request(`https://trov.dev/api/o/mossgrove${AI_ROUTES.feedback}`,
         { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, e);
       expect(res.status).toBe(200);
     }
@@ -250,7 +250,7 @@ describe("the AI screens over REAL rows: webhook → pass → reads → render",
     expect((await get<{ feed: FeedRow[] }>("/feed", cookie)).feed.some((r) => r.ai)).toBe(false);
     expect((await mcp<FeedRow[]>("get_feed", {})).some((r) => r.ai)).toBe(false);
     // …for that person only: another member still reads both.
-    const other = await cookieFor("Darkest-Teddy");
+    const other = await cookieFor("Dusky-Otter");
     expect(AiRepoStateSchema.parse((await get<RepoDashboard>("/repo/dashboard", other)).state).generatedAt).toBe(state.generatedAt);
     expect((await get<{ feed: FeedRow[] }>("/feed", other)).feed.filter((r) => r.ai).map((r) => r.id)).toEqual([entry.id]);
   });

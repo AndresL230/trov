@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Trov does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Do not file it here. See SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as ...
+        2. Open ...
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - trov.dev
+        - Local dev (pnpm dev)
+        - My own deployment
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Help › What's new shows the version. For a checkout, the commit hash.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Logs, screenshots, browser or agent client
+      description: Remove tokens, secrets and other people's data first.

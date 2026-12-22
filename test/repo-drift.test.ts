@@ -7,16 +7,16 @@ import { ingestRepoEvent } from "../src/consumer";
 import type { RepoDrift } from "@shared/repo";
 import { ENVS } from "./helpers/repo";
 
-const c = (sha: string, message: string, date: string, login = "AndresL230") => ({ sha, commit: { message, committer: { date } }, author: { login } });
+const c = (sha: string, message: string, date: string, login = "AnyaL512") => ({ sha, commit: { message, committer: { date } }, author: { login } });
 
 describe("refreshDrift", () => {
   it("groups ahead commits by squash-merge PR number, keeps direct pushes and the behind side apart", async () => {
-    await ingestRepoEvent(systemCtx(), { semantic_key: "gh:prs:482:opened:x", kind: "pr", number: 482, state: "merged", title: "Batch D1 reads in usage rollup", actor_login: "lpcooper-arch", raw: "{}", provenance: "webhook", occurred_at: "2026-09-20T08:00:00Z" });
+    await ingestRepoEvent(systemCtx(), { semantic_key: "gh:prs:482:opened:x", kind: "pr", number: 482, state: "merged", title: "Batch D1 reads in usage rollup", actor_login: "lmhart-dev", raw: "{}", provenance: "webhook", occurred_at: "2026-09-20T08:00:00Z" });
     const fetchImpl = (async (u: RequestInfo | URL) => {
       const url = String(u);
       if (url.endsWith("/compare/production...main")) return new Response(JSON.stringify({ ahead_by: 3, behind_by: 1, commits: [
-        c("c91d2aeXXXX", "rollup: batch D1 reads (#482)", "2026-09-20T09:00:00Z", "lpcooper-arch"),
-        c("b02f1cdXXXX", "fix window math (#482)", "2026-09-20T09:30:00Z", "lpcooper-arch"),
+        c("c91d2aeXXXX", "rollup: batch D1 reads (#482)", "2026-09-20T09:00:00Z", "lmhart-dev"),
+        c("b02f1cdXXXX", "fix window math (#482)", "2026-09-20T09:30:00Z", "lmhart-dev"),
         c("7f92b45XXXX", "docs: note D1 batch limits", "2026-09-20T07:00:00Z"),
       ] }), { status: 200 });
       if (url.endsWith("/compare/main...production")) return new Response(JSON.stringify({ ahead_by: 1, behind_by: 3, commits: [c("2f19c3aXXXX", "hotfix: clamp digest window", "2026-09-20T06:00:00Z")] }), { status: 200 });
@@ -32,7 +32,7 @@ describe("refreshDrift", () => {
       ["BEHIND", "behind", "Only on production — not yet on main", 1],
     ]);
     expect(snap?.data.groups[0].commits[0]).toEqual({ sha: "b02f1cd", msg: "fix window math (#482)", at: "2026-09-20T09:30:00Z" });
-    expect(snap?.data.groups[0].meta).toBe("lpcooper-arch · 2 commits");
+    expect(snap?.data.groups[0].meta).toBe("lmhart-dev · 2 commits");
   });
 
   // F2: the PR-title lookup binds one parameter PER PR NUMBER, and GitHub's
@@ -41,7 +41,7 @@ describe("refreshDrift", () => {
   // lost. It must fan out (src/db.ts `fanOut`) like every sibling read.
   it("chunks the PR-title lookup over more than 100 squash merges in one compare", async () => {
     const numbers = Array.from({ length: 120 }, (_, i) => 100 + i);
-    await ingestRepoEvent(systemCtx(), { semantic_key: "gh:prs:219:opened:x", kind: "pr", number: 219, state: "merged", title: "The hundred-and-twentieth", actor_login: "meilin", raw: "{}", provenance: "webhook", occurred_at: "2026-09-20T08:00:00Z" });
+    await ingestRepoEvent(systemCtx(), { semantic_key: "gh:prs:219:opened:x", kind: "pr", number: 219, state: "merged", title: "The hundred-and-twentieth", actor_login: "melina", raw: "{}", provenance: "webhook", occurred_at: "2026-09-20T08:00:00Z" });
     const commits = numbers.map((n, i) => c(`sha${n}`, `change ${n} (#${n})`, new Date(Date.parse("2026-09-20T00:00:00Z") + i * 60_000).toISOString()));
     const fetchImpl = (async (u: RequestInfo | URL) => {
       if (String(u).endsWith("/compare/production...main")) return new Response(JSON.stringify({ ahead_by: commits.length, behind_by: 0, commits }), { status: 200 });
@@ -53,7 +53,7 @@ describe("refreshDrift", () => {
     expect(snap?.data.groups).toHaveLength(120);
     // Groups are newest PR number first, and the one PR Trov knows about
     // carries its captured title/author — proof every chunk was queried.
-    expect(snap?.data.groups[0]).toMatchObject({ tag: "#219", title: "The hundred-and-twentieth", meta: "meilin · 1 commit" });
+    expect(snap?.data.groups[0]).toMatchObject({ tag: "#219", title: "The hundred-and-twentieth", meta: "melina · 1 commit" });
     expect(snap?.data.groups[119]).toMatchObject({ tag: "#100", title: "change 100 (#100)" });
   });
 

@@ -34,7 +34,7 @@ describe("attachments are artifacts first", () => {
     const r = await upload(cookie, [{ name: "ci-failure.png", type: "image/png", bytes: PNG }, { name: "notes.md", type: "text/markdown", bytes: new TextEncoder().encode("# Notes\n\nthe connect test") }]);
     expect(r.status).toBe(200);
     expect(r.json.attachments.map((a: { kind: string }) => a.kind)).toEqual(["image", "text"]);
-    expect(r.json.attachments[0].thumbUrl).toMatch(/^\/api\/o\/saplinglearn\/raw\/a\//);
+    expect(r.json.attachments[0].thumbUrl).toMatch(/^\/api\/o\/mossgrove\/raw\/a\//);
     const pages = await all<{ visibility: string; author_id: string; kind: string }>(env.DB, `SELECT visibility, author_id, kind FROM artifact_pages WHERE org_id = ? ORDER BY id`, ORG_A);
     expect(pages).toEqual([{ visibility: "private", author_id: ME, kind: "image" }, { visibility: "private", author_id: ME, kind: "markdown" }]);
     const links = await all<{ thread_id: number; message_id: number | null }>(env.DB, `SELECT thread_id, message_id FROM chat_artifacts WHERE org_id = ?`, ORG_A);

@@ -250,13 +250,13 @@ function nameCell(t: OrgTagDTO, admin: boolean, ui: TagsUi, editing: TagEdit | n
   const note = `${t.starter ? `<span class="cnpy-tagrow-note">Starter</span>` : ""}${t.retired ? `<span class="cnpy-tagrow-note">Retired</span>` : ""}`;
   // Editing the name: the same square button (inert) before the field, so the name stays exactly where it was.
   if (editing?.field === "name") return `<div data-col="tag" class="cnpy-tagrow-name"><span class="cnpy-tagcolor"><span class="cnpy-tagcolor-btn" aria-hidden="true" style="border-radius:5px">${tagSquare(t.color)}</span></span>${inlineField(editing)}</div>`;
-  if (!admin || t.retired) return `<div data-col="tag" class="cnpy-tagrow-name">${tagMark(t, { size: 13.5, retired: t.retired })}${note}</div>`;
+  if (!admin || t.retired) return `<div data-col="tag" class="cnpy-tagrow-name">${tagMark(t, { size: 14, retired: t.retired })}${note}</div>`;
   const open = ui.colorOpen === t.name;
   return `<div data-col="tag" class="cnpy-tagrow-name">
       <span class="cnpy-tagcolor">
         <button type="button" data-act="tagColorOpen" data-arg="${attr(t.name)}" data-field="${attr(`tagColor:${t.name}`)}" aria-label="${attr(`Colour of ${t.name}: ${t.color}`)}" title="Change the colour" aria-haspopup="true" aria-expanded="${open}" class="cnpy-tagcolor-btn" style="border-radius:5px">${tagSquare(t.color)}</button>
         ${open ? `<div data-act="tagColorClose" class="cnpy-tagmenu-back"></div><div class="cnpy-tagcolor-box" style="border-radius:11px">${colorSwitch(t)}</div>` : ""}
-      </span>${tagMark(t, { size: 13.5 }).replace(/<svg class="cnpy-tagsq"[\s\S]*?<\/svg>/, "")}${note}
+      </span>${tagMark(t, { size: 14 }).replace(/<svg class="cnpy-tagsq"[\s\S]*?<\/svg>/, "")}${note}
     </div>`;
 }
 
@@ -337,7 +337,7 @@ export function tagsTab(org: MyOrg, p: TagsTabProps): string {
     </div>`;
   const rows = (ts: OrgTagDTO[]) => ts.map((t) => tagRow(t, admin, ui, list)).join("");
   const retiredBlock = retired.length ? `<div style="margin-top:18px" data-org-tags-retired>
-      <button type="button" data-act="tagShowRetired" data-field="tagShowRetired" aria-expanded="${ui.showRetired}" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px;font-weight:500;color:var(--fg-55)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="transform:${ui.showRetired ? "rotate(90deg)" : "none"};transition:transform .15s ease"><path d="M9 6l6 6-6 6"></path></svg>${plural(retired.length, "retired tag", "retired tags")}</button>
+      <button type="button" data-act="tagShowRetired" data-field="tagShowRetired" aria-expanded="${ui.showRetired}" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:13px;font-weight:500;color:var(--fg-55)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="transform:${ui.showRetired ? "rotate(90deg)" : "none"};transition:transform .15s ease"><path d="M9 6l6 6-6 6"></path></svg>${plural(retired.length, "retired tag", "retired tags")}</button>
       <ul${ul("margin:8px 0 0")}${ui.showRetired ? "" : " hidden"}>${rows(retired)}</ul>
     </div>` : "";
 
@@ -516,8 +516,8 @@ function reviewItem(it: TagPageItem, tag: string, who: TagPageProps["who"], leav
         <div class="cnpy-tagitem-meta">${meta}</div>
       </div>
       <div class="cnpy-tagreview-acts cnpy-rv-card-in">
-        ${accentBtn("Add tag", "tagReviewAdd", { arg: key, disabled: gone, label: `Add ${tag} to “${it.title}”`, extra: "height:30px;padding:0 11px;font-size:12.5px" })}
-        ${quietBtn("Dismiss", "tagReviewDismiss", { arg: key, disabled: gone, label: `Dismiss Sift's suggestion of ${tag} for “${it.title}”`, extra: "height:30px;padding:0 11px;font-size:12.5px" })}
+        ${accentBtn("Add tag", "tagReviewAdd", { arg: key, disabled: gone, label: `Add ${tag} to “${it.title}”`, extra: "height:30px;padding:0 12px;font-size:13px" })}
+        ${quietBtn("Dismiss", "tagReviewDismiss", { arg: key, disabled: gone, label: `Dismiss Sift's suggestion of ${tag} for “${it.title}”`, extra: "height:30px;padding:0 12px;font-size:13px" })}
       </div>
       <span class="cnpy-rv-verdict" aria-hidden="true">${verdict ? `${verdict === "added" ? REVIEW_CHECK : REVIEW_X}${REVIEW_VERDICT_WORD[verdict]}` : ""}</span>
     </div></div></li>`;
@@ -561,7 +561,7 @@ function pageHero(d: TagPageDTO, bump: readonly string[] = []): string {
   const sum = total(tag.counts);
   const facts = [
     tag.starter ? `<span>Starter tag</span>` : "",
-    tag.retired ? `${kindMark("Retired", "off", 12.5, "Nobody can pick it any more.")}<span>It stays on what has it and can no longer be picked.</span>` : "",
+    tag.retired ? `${kindMark("Retired", "off", 13, "Nobody can pick it any more.")}<span>It stays on what has it and can no longer be picked.</span>` : "",
   ].filter(Boolean).join("");
   const fig = (label: string, n: number, type = "") => `<div class="cnpy-tagpage-fig"${type ? ` data-type="${type}"` : ""}><dt>${type ? `<span class="cnpy-tagpage-sw" aria-hidden="true"></span>` : ""}${esc(label)}</dt><dd${bump.includes(type || "items") ? ` data-bump="${n}"` : ""}>${n}</dd></div>`;
   const split = sum ? `<div class="cnpy-tagpage-split">${PAGE_ORDER.filter((t) => tag.counts[t] > 0).map((t) => `<span data-type="${t}" style="flex-grow:${tag.counts[t]}" title="${attr(plural(tag.counts[t], TAG_ITEM_LABEL[t].one, TAG_ITEM_LABEL[t].many))}"></span>`).join("")}</div>` : "";
@@ -733,10 +733,10 @@ export function itemTagsRow(p: ItemTagsProps): string {
   const byName = new Map((p.list ?? []).map((t) => [t.name, t]));
   const tags = p.tags.map((n) => {
     const t = byName.get(n);
-    return `<span class="cnpy-itemtag" data-item-tag="${attr(n)}">${tagMark({ name: n, color: t?.color ?? "slate" }, { size: 12.5, retired: t?.retired })}<button type="button" data-act="tagItemRemove" data-arg="${attr(n)}" aria-label="Remove the tag ${attr(n)}" title="Remove"${p.busy ? " disabled" : ""} class="cnpy-itemtag-x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>`;
+    return `<span class="cnpy-itemtag" data-item-tag="${attr(n)}">${tagMark({ name: n, color: t?.color ?? "slate" }, { size: 13, retired: t?.retired })}<button type="button" data-act="tagItemRemove" data-arg="${attr(n)}" aria-label="Remove the tag ${attr(n)}" title="Remove"${p.busy ? " disabled" : ""} class="cnpy-itemtag-x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>`;
   }).join("");
   return `<div class="cnpy-itemtags" data-item-tags>
-      ${p.bare ? "" : `<span style="font-size:12.5px;font-weight:500;color:var(--fg-55);flex:none">Tags</span>`}
+      ${p.bare ? "" : `<span style="font-size:13px;font-weight:500;color:var(--fg-55);flex:none">Tags</span>`}
       ${tags}${dropdown(itemTagDropdown(p), p.dd ?? initialDropdownUi())}
     </div>`;
 }

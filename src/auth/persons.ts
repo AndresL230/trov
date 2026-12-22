@@ -298,6 +298,8 @@ export const HANDLE_COLUMNS: ReadonlyArray<readonly [table: string, column: stri
   ["platform_admins", "person"], ["platform_admins", "granted_by"],
   // The org + platform backend (0042_organizations).
   ["orgs", "suspended_by"], ["org_usage_daily", "actor"], ["org_admin_audit", "actor"],
+  // A self-hosted instance's keys saved in Platform › Instance (0096_instance_keys): who saved each last.
+  ["instance_keys", "updated_by"],
   // The org's image (0042_organizations): who uploaded it.
   ["orgs", "logo_by"],
   // Sandboxes (0089_sandboxes): who created and who deleted each.
@@ -353,6 +355,8 @@ export const HANDLE_COLUMNS: ReadonlyArray<readonly [table: string, column: stri
   // Agent links (0078_agent_links): a link's two sides and who closed it; who wrote a note.
   ["agent_links", "requester"], ["agent_links", "recipient"], ["agent_links", "closed_by"],
   ["agent_link_notes", "author"],
+  // Resource holds (0095_resource_holds): who holds or waits and who released it; whose a personal capacity is and who set it.
+  ["resource_holds", "holder"], ["resource_holds", "ended_by"], ["resource_capacities", "owner"], ["resource_capacities", "set_by"],
   // Projects (0086_projects): a project's owner and who archived it; its members and who added them; who pinned what.
   ["projects", "owner"], ["projects", "archived_by"], ["project_members", "handle"], ["project_members", "added_by"],
   ["project_pins", "added_by"],

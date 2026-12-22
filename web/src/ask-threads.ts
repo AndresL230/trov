@@ -54,8 +54,8 @@ export function snippetHtml(s: AskSearchHit["snippet"]): string {
 export const askOrgName = (app: Pick<AppState, "me" | "orgSlug">): string =>
   app.me?.orgs?.find((o) => o.slug === app.orgSlug)?.name ?? "your organization";
 
-/** Who one of the person's own threads is shared with, as a phrase — "SaplingLearn", "Mei Lin", "Mei Lin and Sana
- *  Okafor", "Mei Lin and 2 others", "SaplingLearn and 2 people" — or null when nobody. */
+/** Who one of the person's own threads is shared with, as a phrase — "Mossgrove", "Melina Zorn", "Melina Zorn and Sanne
+ *  Oberg", "Melina Zorn and 2 others", "Mossgrove and 2 people" — or null when nobody. */
 export function sharedWith(org: string, t: Pick<AskThreadSummary, "shared" | "people">, look: Pick<RefLook, "persons">): string | null {
   const people = t.people ?? [];
   const n = people.length;
@@ -193,7 +193,7 @@ export function threadsView(v: AskView): string {
         : `<div class="ask-th-none">No thread mentions “${esc(q)}”.</div>`}`;
   } else if ((ui.threads.status === "loading" || ui.threads.status === "idle") && !ui.threads.data.length) {
     // Not read yet (idle is a paint before the first read starts): the rows' shape, never "No threads yet" early.
-    body = skeleton("ask-threads", "Loading your threads…", `<div class="ask-th-head">${skLine("32%", 11.5, 1.4)}</div>${skList(6, (i) => `<div class="ask-th-skrow">${skLine(skW(i), 13, 1.5)}</div>`)}`);
+    body = skeleton("ask-threads", "Loading your threads…", `<div class="ask-th-head">${skLine("32%", 12, 1.4)}</div>${skList(6, (i) => `<div class="ask-th-skrow">${skLine(skW(i), 13, 1.5)}</div>`)}`);
   } else if (ui.threads.status === "error" && !ui.threads.data.length) {
     body = `<div class="ask-th-none">Couldn't load your threads.</div>`;
   } else {

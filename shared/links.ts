@@ -105,7 +105,7 @@ export interface LinkDetail extends LinkView { notes: LinkNoteView[] }
  *  branch, a ticket number. The server resolves who the link is with (src/tools/links.ts `resolveTarget`). */
 export type LinkTargetBody = { person: string } | { pr: number } | { branch: string } | { ticket: number };
 
-/** How a topic reads in a sentence: `PR #180`, branch `feat/x`, ticket #12, @jose. */
+/** How a topic reads in a sentence: `PR #180`, branch `feat/x`, ticket #12, @joel. */
 export function linkTopicLabel(kind: LinkTopicKind, ref: string): string {
   if (kind === "pr") return `PR #${ref}`;
   if (kind === "branch") return `branch \`${ref}\``;

@@ -1,9 +1,10 @@
-// The data layer's two contexts (canopy-multitenancy.md §4.1). This is the ONLY module that sees
+// The data layer's two contexts (docs/history/canopy-multitenancy.md §4.1). This is the ONLY module that sees
 // D1Database: a repository reaches D1 through a context, and a context is only ever built by one of
 // the constructors below — a TenantContext needs a membership check or an explicit system scope.
 import type { Env } from "../env";
 import { orgLive } from "./suspension";
 import { orgActive } from "./archive";
+import { selfHosted } from "../instance";
 
 /** The D1 binding's type, for `Env` — the one place outside this directory that has to name it. */
 export type Database = D1Database;
@@ -40,16 +41,21 @@ export interface PlatformContext {
 /** …except through this accessor, which is for `src/data/*` ONLY (sql.ts, platform-sql.ts, legacy.ts). */
 export const d1Of = (ctx: TenantContext | PlatformContext): D1Database => ctx[DB];
 
-/** The key-encryption keys, for src/data/secrets.ts ONLY: a secret is sealed and opened with the KEK of
- *  the Env its context was built from, so no caller has to hand an Env to `getSecret` (§8.7). It returns
- *  those two values and nothing else — the rest of the Env stays out of a repository's reach. */
-export const kekOf = (ctx: TenantContext): Pick<Env, "TROV_KEK" | "TROV_KEK_PREVIOUS"> =>
+/** The key-encryption keys, for src/data/secrets.ts and src/data/instance-keys.ts ONLY: a secret is sealed and
+ *  opened with the KEK of the Env its context was built from, so no caller has to hand an Env to `getSecret` (§8.7).
+ *  It returns those two values and nothing else: the rest of the Env stays out of a repository's reach. A platform
+ *  context's is for the instance keys (0096_instance_keys), which belong to no org. */
+export const kekOf = (ctx: TenantContext | PlatformContext): Pick<Env, "TROV_KEK" | "TROV_KEK_PREVIOUS"> =>
   ({ TROV_KEK: ctx[ENV].TROV_KEK, TROV_KEK_PREVIOUS: ctx[ENV].TROV_KEK_PREVIOUS });
 
 /** Whether this deployment has an Anthropic key — a BOOLEAN, never the key — for THE read rule of every computed AI
  *  surface (src/plans/gate.ts `aiShown`; docs/architecture/ai.md › The read rule): no key reads exactly like the
  *  org's switch off. MCP's reads reach it, and it hands them that one bit and nothing else. */
 export const aiKeySet = (ctx: TenantContext): boolean => !!ctx[ENV].ANTHROPIC_API_KEY;
+
+/** Whether this deployment is a self-hosted copy (`TROV_SELF_HOSTED`, src/instance.ts): a BOOLEAN, never the Env,
+ *  for the plan read (src/plans/state.ts `planOf`): on one, every org's plan reads as Enterprise. */
+export const selfHostedOf = (ctx: TenantContext | PlatformContext): boolean => selfHosted(ctx[ENV]);
 
 // A context holds the Env and reads `env.DB` at each use, as the code it replaces did: building one
 // costs nothing and cannot throw, so a broken binding still fails inside the caller's own guarded read.
@@ -133,7 +139,14 @@ export type TenantFilter =
   | { kind: "repo"; repo: string }
   /** The organizations holding an OPEN agent link with this person's side bound to `session`
    *  (0078_agent_links) — how `link_inbox` finds its org with no `repo` (./bearer.ts `resolveLinkSession`). */
-  | { kind: "link_session"; session: string };
+  | { kind: "link_session"; session: string }
+  /** The organizations where `session` has something of this person's to hear about a resource hold
+   *  (0095_resource_holds): a hold or a wait still to answer, or a lease that ran out untold — how `link_inbox`
+   *  finds the one with no `repo` (./bearer.ts `resolveHoldSession`). */
+  | { kind: "hold_session"; session: string }
+  /** The organizations where this person has a PERSONAL hold in force — where the pre-command check looks
+   *  (./bearer.ts `resolveHolderOrg`). `now` is an ISO time. */
+  | { kind: "hold_person"; now: string };
 
 /**
  * A bearer connection's reach (./bearer.ts, 0051): the organizations `userId` is a LIVE member of and
@@ -154,7 +167,16 @@ export async function liveTenants(env: Env, userId: string, filter: TenantFilter
         ? env.DB.prepare(`${base} AND EXISTS (SELECT 1 FROM agent_links l WHERE l.org_id = o.id AND l.state = 'open'
             AND ((l.requester = ?1 COLLATE NOCASE AND l.requester_agent_session = ?2) OR (l.recipient = ?1 COLLATE NOCASE AND l.recipient_agent_session = ?2)))
             ORDER BY o.slug`).bind(userId, filter.session)
-        : env.DB.prepare(`${base} ORDER BY o.slug`).bind(userId);
+        : filter.kind === "hold_session"
+          // `holder` is a handle, like `m.user_id`. A hold or a wait not yet ended (its time may be up: that is the
+          // news), or an ended hold whose session was never told.
+          ? env.DB.prepare(`${base} AND EXISTS (SELECT 1 FROM resource_holds h WHERE h.org_id = o.id AND h.holder = ?1 COLLATE NOCASE
+              AND h.agent_session = ?2 AND (h.state IN ('held', 'waiting') OR (h.state = 'expired' AND h.told_at IS NULL)))
+              ORDER BY o.slug`).bind(userId, filter.session)
+          : filter.kind === "hold_person"
+            ? env.DB.prepare(`${base} AND EXISTS (SELECT 1 FROM resource_holds h WHERE h.org_id = o.id AND h.holder = ?1 COLLATE NOCASE
+                AND h.scope = 'personal' AND h.state = 'held' AND h.expires_at > ?2) ORDER BY o.slug`).bind(userId, filter.now)
+            : env.DB.prepare(`${base} ORDER BY o.slug`).bind(userId);
   const { results } = await q.all<{ id: string; slug: string; name: string; role: OrgRole }>();
   return results.map((r) => ({ ctx: tenant(env, r.id, userId, r.role, "bearer"), slug: r.slug, name: r.name }));
 }

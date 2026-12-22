@@ -406,6 +406,20 @@ action for someone with no organization and no grant); a refused create reads `F
 What bounds it (`abuse-limits.md`): one owned Free org per account, Free's own limits (3 seats, 1 repository,
 2 environments, 250 MB, 300 summaries a month), and the per-person rate limits on invitations.
 
+## Self-hosted: every org reads as Enterprise (`TROV_SELF_HOSTED`)
+
+A self-hosted copy has no plans to sell. With `TROV_SELF_HOSTED = "true"` (`env.md` › This instance) the ONE plan
+read, `planOf` (`src/plans/state.ts`, behind `planFor`, `orgPlan`, `planAndSummaries`, `planAndAiRuns`,
+`planAndAiSettings`), answers **Enterprise, `active`, no gift** for every org, whatever its row stores, so every
+enforcement point (`requirePlan`, `seatGate`, `reserveSandboxSlot`, `takeAiChat`, `sandboxAccess`, the AI
+allowances, the Plan block) answers as for Enterprise without a change of its own. The org's own overrides still
+apply: that is how the instance's superadmin lifts Enterprise's 10 repositories / 10 environments (kept: they guard
+the repo cron's budget, `repo-dashboard.md`) or turns sandboxes off for one org (`sandboxes: 0`). A STORED read
+(`orgPlan(…, { stored: true })`, what a plan write starts from) is the row as it is, and nothing is written: turning
+the var off puts every org back on its stored plan. Platform's org list and usage show the same Enterprise. The
+one-Free-org rule is off there (`freeOrgState` / `createFreeOrg`): a person may create as many organizations as they
+like. Billing is untouched (off without Stripe's secrets: 503 `billing_unavailable`).
+
 ## Grants: an organization of one's own, on any plan
 
 An organization comes to exist in four ways: a superadmin creates it and names its admin (Platform ›
@@ -471,8 +485,29 @@ The public face of the plans is ONE pure render, `pricingSection` (`web/src/pric
 landing page's last section (nav link "Pricing") and as the static page `/pricing` (a page of
 `shared/site-pages.ts`, prerendered at build and booted by `web/src/pricing-page.ts`; served by the assets binding
 like `/terms`, linked from the footer — `web-ui.md` › The public pages, for crawlers). It restates nothing: names, descriptions and limits come from `PLANS`, prices from `PRICING` in
-`shared/pricing.ts`. It shows the OFFERED plans only — Free, Pro, Enterprise. Tests:
-`test/render.pricing.test.ts`.
+`shared/pricing.ts`. It shows the OFFERED plans only — Free, Pro, Enterprise. The plans are three ruled columns
+of the page's frame (`web-ui.md` › The signed-out site) on ONE ground: no tint, no colored edge, no badge box. The plan
+on sale is told apart by the page's one solid button and nothing else. Both pages pass
+`faq: false` and put the Questions in a band of their own (`questionsSection`): the landing's six
+(`landingQuestions`), `/pricing`'s full list.
+
+- **One screen on a laptop** (from 1440 × 740): head, plans, every limit and the terms together, under the label strip
+  "Plans and pricing" (`PLANS_LABEL`; windows of 860px or less drop it). The rows' height follows the window (`--row`,
+  25 to 46px in trov.css), and nothing is stretched to fill it. From 960px down the plans stack, and the terms move
+  from the foot to right under the plan's own button (`.site-plan-buyterms`; one of the two shows, never both).
+- **The headline** (`PRICING_TITLE`) is "Free to start. Pay per seat when you outgrow it." It names no amount (the
+  cards do) and a test holds it to `shared/pricing.ts`: Free on offer at 0, the plan on sale priced per seat.
+- **Team size** (`TEAM_SIZES`, 1 to 50, never above the seats Pro can hold): native radios like Monthly / Yearly,
+  3 picked first. Each plan has a line a size (`.site-fit.is-nN`, shown by a CSS rule a size; a test holds the
+  list and the rules together): Free says whether it has the room, Pro says `seatMath(n)`, the words every
+  purchase uses, and a plan priced by conversation says nothing. With the picker on the page the terms under
+  the plans drop their own example (`planTerms(…, false)`). Nothing on sale: no picker, no lines.
+  `pricing-dom.ts` remembers both pick-ones across a rerender.
+- **Every limit, on rows the three plans share** (`--rows` / `--lim`, subgrid from 961px), so a limit reads
+  across the plans without a table: what is counted on the left (`LimitDef.label`, with "per person" / "per month"
+  where it has one: the same words on every plan, whatever the amount), how much on the right.
+- **What every plan includes** (`EVERY_PLAN`, eight lines) and the note that Enterprise's limits can be set are behind
+  a native `<details>` on the terms' line, on both pages (`data-keep`: a repaint leaves it as the visitor has it). Tests: `test/render.pricing.test.ts`.
 
 - **What ships:** Free `price: 0` (the card says "Free"; its button "Start for free" opens `/`, where a
   signed-in person creates one — "Open Trov" when signed in); Pro `price: 10, per: "per seat / month"` (the
@@ -495,8 +530,9 @@ like `/terms`, linked from the footer — `web-ui.md` › The public pages, for 
   that a cancelled Pro org moves to Free) describe what the product does today. A change to seats, limits or
   how a plan is changed is a change to that copy.
 - **What a buyer is told before paying** (the compliance pass, 2026-10-12; one wording in `shared/pricing.ts`):
-  beside "Choose Pro" (`planTerms`, inside `.site-plan-ctabox` so the cards' subgrid rows still line up) an
-  example of the per-seat math (`seatMath(3)` → "3 seats × $10 = $30 per month"), `CHECKOUT_TAX` ("Plus applicable
+  on the card, the per-seat math (the Team size line: `seatMath(3)` → "3 seats × $10 = $30 per month"), and in one line
+  right under the plans that starts with the plan's name (`planTerms`; "Choose Pro" is `aria-describedby` it),
+  `CHECKOUT_TAX` ("Plus applicable
   tax, calculated at checkout."), `RENEWAL_TERMS` ("Renews monthly until you cancel; cancel any time from
   Billing.") and links to `/terms` and `/refunds`. The same words, with the org's OWN seat count (members +
   pending invitations, what checkout starts at: `upgradeLine` / `checkoutTerms` in `web/src/org-plan.ts`), sit
@@ -504,6 +540,12 @@ like `/terms`, linked from the footer — `web-ui.md` › The public pages, for 
   Get started and the embedded payment card; a live subscription's Cancel plan carries `CANCEL_TERMS` and the
   policy (`cancelTerms`). The pricing questions say the policy too. Nothing pre-ticked, no upsell, no
   confirmshaming: "Cancel plan", "Keep Pro by paying", "Upgrade to Pro" are the whole vocabulary.
+- **Self-hosting is a line, not a plan.** Last under the plans, `selfHostNote` is one quiet
+  `.site-plan-note` sentence (`SELF_HOST_NOTE`: free under AGPL-3.0, your own Cloudflare account, no plan limits,
+  you operate it) with a link to `/docs/self-hosting`; `/pricing.md` carries the same sentence. There is no
+  fourth card: the grid is three columns, and running Trov yourself is not something Trov sells. The landing
+  passes `selfHost: false`, since its Run it yourself block sits just above the plans (`web-ui.md` › The
+  signed-out site); someone's own instance never shows it (`offersSelfHosting`).
 - **No badge.** `PRICING.team.badge` is null: "Most teams start here" read as a statistic nobody could show. The
   accent action falls back to the plan on sale (`accentPlan`), so nothing on the page or its OG card moved.
 

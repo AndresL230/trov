@@ -144,9 +144,10 @@ describe("AGPL-3.0 §13 — the source of the running version, offered wherever 
 
 describe("the third-party notices", () => {
   it("lists what the browser and the Worker ship, with licences — the fonts, the icons, and the libraries named in the pass", () => {
-    for (const name of ["dompurify@", "marked@", "mermaid@", "katex@", "hono@", "zod@", "@modelcontextprotocol/sdk@", "agents@"]) expect(notices, name).toContain(name);
+    for (const name of ["dompurify@", "marked@", "mermaid@", "@mermaid-js/core@", "hono@", "zod@", "@modelcontextprotocol/sdk@", "agents@"]) expect(notices, name).toContain(name);
     expect(notices).toMatch(/Geist \(font\)\s+—\s+OFL-1\.1/);
-    expect(notices).toMatch(/ArchivoNarrow \(font\)\s+—\s+OFL-1\.1/);
+    expect(notices).toMatch(/GeistMono \(font\)\s+—\s+OFL-1\.1/);
+    expect(notices).not.toMatch(/Archivo/);
     expect(notices).toContain("SIL OPEN FONT LICENSE Version 1.1");
     expect(notices).toContain("Lucide icons");
     expect(notices).toMatch(/dompurify@[\d.]+\nLicence: \(MPL-2\.0 OR Apache-2\.0\) — used under Apache-2\.0/);

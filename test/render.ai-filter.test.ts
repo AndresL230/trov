@@ -15,10 +15,10 @@ import { loadWebChunks } from "./helpers/web-chunks";
 // The lazy screens (web-ui.md › The app's bundles) render themselves, not their skeletons.
 loadWebChunks();
 
-const ME = { handle: "andres", name: "Andres", avatar_url: null, color: "sky" as const, identities: [], orgs: [{ slug: "trov", name: "Trov", role: "admin" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya", avatar_url: null, color: "sky" as const, identities: [], orgs: [{ slug: "trov", name: "Trov", role: "admin" as const }], superadmin: false, pending_invites: 0 };
 const PERSONS = [
-  { handle: "andres", name: "Andres", color: "sky" as const, avatar_url: null, role: null },
-  { handle: "meilin", name: "Meilin Zhao", color: "rose" as const, avatar_url: null, role: null },
+  { handle: "anya", name: "Anya", color: "sky" as const, avatar_url: null, role: null },
+  { handle: "melina", name: "Melina Zorn", color: "rose" as const, avatar_url: null, role: null },
 ];
 const SCREENS = ["tickets", "feed", "artifacts"] as const;
 const on = (o: Partial<AiFilterUi> = {}): AiFilterUi => ({ ...initialAiFilterUi(), org: "trov", on: true, ...o });
@@ -38,7 +38,7 @@ const pop = (html: string): string => {
   return html.slice(at, html.indexOf("Clear all", at));
 };
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&hellip;/g, "…").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
-const names = { me: "andres", person: (h: string) => PERSONS.find((p) => p.handle === h)?.name ?? h, sprint: (id: string) => (id === "7" ? "Hosting" : `Sprint #${id}`) };
+const names = { me: "anya", person: (h: string) => PERSONS.find((p) => p.handle === h)?.name ?? h, sprint: (id: string) => (id === "7" ? "Hosting" : `Sprint #${id}`) };
 
 describe("off is no row at all", () => {
   it("the menu's row and the line are empty while the org's AI is off (the default)", () => {
@@ -213,13 +213,13 @@ describe("the controller", () => {
   });
 
   it("Enter runs POST /ai/filter, applies the answer to the screen's own filters, writes the line and closes the menu", async () => {
-    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ filter: { author: "andres", range: "7d" }, unmatched: [] }), { status: 200, headers: { "content-type": "application/json" } }));
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ filter: { author: "anya", range: "7d" }, unmatched: [] }), { status: 200, headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchSpy);
     const { state, calls, ctl } = host("feed", { reveal: "feed", drafts: { tickets: "", feed: "my entries from the last 7 days", artifacts: "" } });
     ctl.act("aiFilterRun", null, null);
     await vi.waitFor(() => expect(calls).toContain("close:feed"));
     expect(String((fetchSpy.mock.calls[0] as unknown[])[0])).toContain("/ai/filter");
-    expect(calls).toContain('apply:feed:{"author":"andres","range":"7d"}');
+    expect(calls).toContain('apply:feed:{"author":"anya","range":"7d"}');
     expect(state.aiFilter.applied.feed?.labels).toEqual(["By you", "Last 7 days"]);
     expect(state.aiFilter.applied.feed?.undo).toEqual({ before: true });
   });
@@ -335,12 +335,12 @@ describe("the words of an applied filter", () => {
   it("tickets, in the controls' order", () => {
     expect(aiFilterLabels("tickets", { status: "open", assignee: "me", category: "bug", priority: "high", sprint: "7", text: "login" }, names))
       .toEqual(["Open", "Assigned to you", "Bug", "High priority", "Hosting", "search “login”"]);
-    expect(aiFilterLabels("tickets", { person: "meilin", sprint: "backlog", status: "all" }, names)).toEqual(["Open and closed", "Assigned to Meilin Zhao", "Backlog"]);
+    expect(aiFilterLabels("tickets", { person: "melina", sprint: "backlog", status: "all" }, names)).toEqual(["Open and closed", "Assigned to Melina Zorn", "Backlog"]);
   });
   it("the feed and artifacts", () => {
-    expect(aiFilterLabels("feed", { author: "andres", tag: "auth", range: "7d" }, names)).toEqual(["By you", "Tagged auth", "Last 7 days"]);
-    expect(aiFilterLabels("artifacts", { area: "ui", kind: "html", author: "meilin", status: "published", sprint: "9" }, names))
-      .toEqual(["Area ui", "HTML", "By Meilin Zhao", "Published", "Sprint #9"]);
+    expect(aiFilterLabels("feed", { author: "anya", tag: "auth", range: "7d" }, names)).toEqual(["By you", "Tagged auth", "Last 7 days"]);
+    expect(aiFilterLabels("artifacts", { area: "ui", kind: "html", author: "melina", status: "published", sprint: "9" }, names))
+      .toEqual(["Area ui", "HTML", "By Melina Zorn", "Published", "Sprint #9"]);
   });
 });
 

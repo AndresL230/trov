@@ -24,7 +24,7 @@ const get = async (path: string, cookie: string, e: unknown = env) => app.reques
 const put = async (path: string, cookie: string, body: unknown) =>
   app.request(path, { method: "PUT", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env);
 const profileOf = async (handle: string, cookie: string): Promise<PersonProfile> => {
-  const res = await get(`/api/o/saplinglearn/people/${handle}`, cookie);
+  const res = await get(`/api/o/mossgrove/people/${handle}`, cookie);
   expect(res.status).toBe(200);
   return res.json() as Promise<PersonProfile>;
 };
@@ -42,13 +42,13 @@ const GIF = () => new TextEncoder().encode("GIF89a-body");
 async function upload(cookie: string, bytes: Uint8Array, type: string, headers: Record<string, string> = {}) {
   const form = new FormData();
   form.append("file", new File([bytes], "me.img", { type }));
-  return app.request("/api/o/saplinglearn/people/me/avatar", { method: "POST", headers: { cookie, ...headers }, body: form }, env);
+  return app.request("/api/o/mossgrove/people/me/avatar", { method: "POST", headers: { cookie, ...headers }, body: form }, env);
 }
 
 async function seedTicket(title: string, assignee: string, o: { status?: string; source?: "github"; updated_at?: string } = {}): Promise<number> {
-  const id = await create_ticket(systemCtx(), { title, body: "", category: "other", priority: "normal", assignees: [assignee] }, "meilin");
+  const id = await create_ticket(systemCtx(), { title, body: "", category: "other", priority: "normal", assignees: [assignee] }, "melina");
   if (o.status) await run(env.DB, `UPDATE tickets SET status = ? WHERE id = ?`, o.status, id);
-  if (o.source) await run(env.DB, `UPDATE tickets SET source = 'github', source_ref = ? WHERE id = ?`, `SaplingLearn/sapling#${id}`, id);
+  if (o.source) await run(env.DB, `UPDATE tickets SET source = 'github', source_ref = ? WHERE id = ?`, `Mossgrove/mossgrove#${id}`, id);
   if (o.updated_at) await run(env.DB, `UPDATE tickets SET updated_at = ? WHERE id = ?`, o.updated_at, id);
   return id;
 }
@@ -56,10 +56,10 @@ async function seedTicket(title: string, assignee: string, o: { status?: string;
 describe("GET /api/people/:handle", () => {
   it("returns the profile: role, GitHub login, joined, admin flag; responsibilities WITHHELD from another member", async () => {
     const cookie = await cookieFor("viewer");
-    const p = await profileOf("Jose-Gael-Cruz-Lopez", cookie);
+    const p = await profileOf("Joel-Amaro-Ruiz-Lara", cookie);
     expect(p).toMatchObject({
-      handle: "Jose-Gael-Cruz-Lopez", name: "Jose", color: "sky", avatar_url: null, role: "Backend engineer",
-      github: "Jose-Gael-Cruz-Lopez", joined: "2026-01-01T00:00:00Z", admin: false, editable: false, self: false,
+      handle: "Joel-Amaro-Ruiz-Lara", name: "Joel", color: "sky", avatar_url: null, role: "Backend engineer",
+      github: "Joel-Amaro-Ruiz-Lara", joined: "2026-01-01T00:00:00Z", admin: false, editable: false, self: false,
     });
     // The card carries nothing else — no tickets, sessions or docs (there is no profile page).
     expect(Object.keys(p).sort()).toEqual(["admin", "avatar_url", "color", "editable", "github", "handle", "joined", "name", "role", "self"]);
@@ -67,25 +67,25 @@ describe("GET /api/people/:handle", () => {
   });
 
   it("shows responsibilities ONLY to an admin (Maintenance › People's editor fills from it) — not to the person", async () => {
-    const self = await profileOf("jose-gael-cruz-lopez", await cookieFor("Jose-Gael-Cruz-Lopez")); // any case
+    const self = await profileOf("joel-amaro-ruiz-lara", await cookieFor("Joel-Amaro-Ruiz-Lara")); // any case
     expect(self.self).toBe(true);
     expect(self.editable).toBe(false);
     expect("responsibilities" in self).toBe(false);
-    const admin = await profileOf("Jose-Gael-Cruz-Lopez", await cookieFor("admin-user"));
+    const admin = await profileOf("Joel-Amaro-Ruiz-Lara", await cookieFor("admin-user"));
     expect(admin.self).toBe(false);
     expect(admin.editable).toBe(true);
-    expect(admin.responsibilities).toMatch(/Sapling API/);
+    expect(admin.responsibilities).toMatch(/Mossgrove API/);
     expect((await profileOf("admin-user", await cookieFor("viewer"))).admin).toBe(true);
   });
 
   it("`me` names the viewer; an unknown or reserved handle is 404", async () => {
-    const cookie = await cookieFor("meilin", { github: false });
+    const cookie = await cookieFor("melina", { github: false });
     const me = await profileOf("me", cookie);
-    expect(me.handle).toBe("meilin");
+    expect(me.handle).toBe("melina");
     expect(me.self).toBe(true);
     expect(me.github).toBeNull(); // Google-only
     for (const h of ["nobody-here", "github-webhook", "GitHub-Webhook"]) {
-      expect((await get(`/api/o/saplinglearn/people/${h}`, cookie)).status).toBe(404);
+      expect((await get(`/api/o/mossgrove/people/${h}`, cookie)).status).toBe(404);
     }
   });
 
@@ -98,13 +98,13 @@ describe("GET /api/people/:handle", () => {
         return typeof v === "function" ? v.bind(t) : v;
       },
     });
-    const res = await get("/api/o/saplinglearn/people/AndresL230", cookie, { ...env, DB: broken });
+    const res = await get("/api/o/mossgrove/people/AnyaL512", cookie, { ...env, DB: broken });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "temporarily unavailable" });
   });
 
   it("401 without a session", async () => {
-    expect((await app.request("/api/o/saplinglearn/people/AndresL230", {}, env)).status).toBe(401);
+    expect((await app.request("/api/o/mossgrove/people/AnyaL512", {}, env)).status).toBe(401);
   });
 });
 
@@ -112,25 +112,25 @@ describe("GET /api/people/:handle", () => {
 // members route (its role changes, the admin gate and the audit are test/orgs.routes.test.ts's). What is
 // only here: absent / "" / null, a member's own edit, the caps written all-or-nothing, and the bad bodies.
 describe("PUT /api/o/:slug/members/:handle — title and responsibilities", () => {
-  const member = (handle: string, cookie: string, body: unknown) => put(`/api/o/saplinglearn/members/${handle}`, cookie, body);
+  const member = (handle: string, cookie: string, body: unknown) => put(`/api/o/mossgrove/members/${handle}`, cookie, body);
 
   it("an absent field is untouched; \"\" and null clear", async () => {
     const cookie = await cookieFor("admin-user");
-    await member("sanaok", cookie, { title: "" });
-    let row = await memberRow("sanaok");
+    await member("sanneo", cookie, { title: "" });
+    let row = await memberRow("sanneo");
     expect(row.role).toBeNull();
     expect(row.responsibilities).toMatch(/Student and teacher support/);
-    await member("sanaok", cookie, { responsibilities: null });
-    row = await memberRow("sanaok");
+    await member("sanneo", cookie, { responsibilities: null });
+    row = await memberRow("sanneo");
     expect(row.responsibilities).toBeNull();
     // Whitespace alone is empty.
-    await member("sanaok", cookie, { title: "Lead" });
-    await member("sanaok", cookie, { title: "   " });
-    expect((await memberRow("sanaok")).role).toBeNull();
+    await member("sanneo", cookie, { title: "Lead" });
+    await member("sanneo", cookie, { title: "   " });
+    expect((await memberRow("sanneo")).role).toBeNull();
   });
 
   it("anyone else is 403 and nothing is written — the person themselves included", async () => {
-    for (const [target, viewer] of [["meilin", "sanaok"], ["sanaok", "sanaok"]] as const) {
+    for (const [target, viewer] of [["melina", "sanneo"], ["sanneo", "sanneo"]] as const) {
       const before = await memberRow(target);
       const res = await member(target, await cookieFor(viewer, { github: false }), { title: "Intruder", responsibilities: "x" });
       expect(res.status, `${viewer} → ${target}`).toBe(403);
@@ -142,30 +142,30 @@ describe("PUT /api/o/:slug/members/:handle — title and responsibilities", () =
 
   it("over a cap is 400 and writes NOTHING — not even the other, valid field", async () => {
     const cookie = await cookieFor("admin-user");
-    const before = await memberRow("sanaok");
-    let res = await member("sanaok", cookie, { title: "r".repeat(ROLE_MAX + 1), responsibilities: "fine" });
+    const before = await memberRow("sanneo");
+    let res = await member("sanneo", cookie, { title: "r".repeat(ROLE_MAX + 1), responsibilities: "fine" });
     expect(res.status).toBe(400);
-    res = await member("sanaok", cookie, { title: "Fine", responsibilities: "x".repeat(RESPONSIBILITIES_MAX + 1) });
+    res = await member("sanneo", cookie, { title: "Fine", responsibilities: "x".repeat(RESPONSIBILITIES_MAX + 1) });
     expect(res.status).toBe(400);
-    const after = await memberRow("sanaok");
+    const after = await memberRow("sanneo");
     expect([after.role, after.responsibilities]).toEqual([before.role, before.responsibilities]);
     // Exactly at the caps is fine.
-    res = await member("sanaok", cookie, { title: "r".repeat(ROLE_MAX), responsibilities: "x".repeat(RESPONSIBILITIES_MAX) });
+    res = await member("sanneo", cookie, { title: "r".repeat(ROLE_MAX), responsibilities: "x".repeat(RESPONSIBILITIES_MAX) });
     expect(res.status).toBe(200);
   });
 
   it("a wrong-typed field or a non-object body is 400; an unknown or reserved handle is 404", async () => {
     const cookie = await cookieFor("admin-user");
-    expect((await member("meilin", cookie, { title: 42 })).status).toBe(400);
-    expect((await member("meilin", cookie, ["title"])).status).toBe(400);
+    expect((await member("melina", cookie, { title: 42 })).status).toBe(400);
+    expect((await member("melina", cookie, ["title"])).status).toBe(400);
     expect((await member("nobody-here", cookie, { title: "x" })).status).toBe(404);
     expect((await member("github-webhook", cookie, { title: "x" })).status).toBe(404);
   });
 
   it("the old person-level write is gone", async () => {
-    const before = await memberRow("sanaok");
-    expect((await put("/api/people/sanaok", await cookieFor("admin-user"), { role: "Support lead" })).status).toBe(404);
-    expect(await memberRow("sanaok")).toEqual(before);
+    const before = await memberRow("sanneo");
+    expect((await put("/api/people/sanneo", await cookieFor("admin-user"), { role: "Support lead" })).status).toBe(404);
+    expect(await memberRow("sanneo")).toEqual(before);
   });
 });
 
@@ -208,8 +208,8 @@ describe("avatar upload / remove", () => {
     expect((await upload(cookie, new Uint8Array(), "image/png")).status).toBe(400);
     const noFile = new FormData();
     noFile.append("other", "x");
-    expect((await app.request("/api/o/saplinglearn/people/me/avatar", { method: "POST", headers: { cookie }, body: noFile }, env)).status).toBe(400);
-    expect((await app.request("/api/o/saplinglearn/people/me/avatar", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" }, env)).status).toBe(400);
+    expect((await app.request("/api/o/mossgrove/people/me/avatar", { method: "POST", headers: { cookie }, body: noFile }, env)).status).toBe(400);
+    expect((await app.request("/api/o/mossgrove/people/me/avatar", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" }, env)).status).toBe(400);
   });
 
   it("over AVATAR_MAX_BYTES is 413", async () => {
@@ -236,7 +236,7 @@ describe("avatar upload / remove", () => {
     const bytes = GIF();
     const sha = await sha256Hex(bytes);
     await upload(cookie, bytes, "image/gif");
-    const res = await app.request("/api/o/saplinglearn/people/me/avatar/remove", { method: "POST", headers: { cookie } }, env);
+    const res = await app.request("/api/o/mossgrove/people/me/avatar/remove", { method: "POST", headers: { cookie } }, env);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, avatar_url: PROVIDER });
     expect((await personRow("uploader")).avatar_sha).toBeNull();
@@ -275,7 +275,7 @@ describe("GET /avatar/<sha>", () => {
 describe("the avatar rule on every person surface", () => {
   it("/persons, /auth/me and the profile resolve an uploaded avatar over the provider picture", async () => {
     const cookie = await cookieFor("uploader", { avatar_url: PROVIDER });
-    const persons = async () => ((await (await get("/api/o/saplinglearn/persons", cookie)).json()) as { persons: PersonSummary[] }).persons.find((p) => p.handle === "uploader")!;
+    const persons = async () => ((await (await get("/api/o/mossgrove/persons", cookie)).json()) as { persons: PersonSummary[] }).persons.find((p) => p.handle === "uploader")!;
     const me = async () => (await (await get("/auth/me", cookie)).json()) as { avatar_url: string | null };
     expect((await persons()).avatar_url).toBe(PROVIDER);
     expect((await me()).avatar_url).toBe(PROVIDER);
@@ -288,15 +288,15 @@ describe("the avatar rule on every person surface", () => {
   });
 
   it("/persons carries role (never responsibilities) and still lists no reserved handle", async () => {
-    const list = ((await (await get("/api/o/saplinglearn/persons", await cookieFor("viewer"))).json()) as { persons: PersonSummary[] }).persons;
-    expect(list.find((p) => p.handle === "meilin")?.role).toBe("Product manager");
+    const list = ((await (await get("/api/o/mossgrove/persons", await cookieFor("viewer"))).json()) as { persons: PersonSummary[] }).persons;
+    expect(list.find((p) => p.handle === "melina")?.role).toBe("Product manager");
     expect(list.some((p) => p.handle === "github-webhook")).toBe(false);
     expect(list.every((p) => !("responsibilities" in p))).toBe(true);
   });
 
   it("the person's role (their title in THIS org) is the org's /me — /auth/me no longer carries one", async () => {
-    const cookie = await cookieFor("AndresL230");
-    expect(((await (await get("/api/o/saplinglearn/me", cookie)).json()) as { title: string | null }).title).toBe("Founding engineer");
+    const cookie = await cookieFor("AnyaL512");
+    expect(((await (await get("/api/o/mossgrove/me", cookie)).json()) as { title: string | null }).title).toBe("Founding engineer");
     expect("role" in ((await (await get("/auth/me", cookie)).json()) as Record<string, unknown>)).toBe(false);
   });
 

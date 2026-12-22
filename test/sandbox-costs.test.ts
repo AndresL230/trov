@@ -2,7 +2,7 @@
 // account-wide `usage` and `fleet` ops into D1, Platform › Sandboxes' read and route, Monitor's running time and the
 // size a create and a Refresh note. The runner is a stand-in Fetcher (the ops themselves: test/sandbox-runner.test.ts).
 import { env } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/routes";
 import type { Env } from "../src/env";
 import { daysToRead, syncSandboxCosts } from "../src/sandboxes/costs";
@@ -172,11 +172,11 @@ describe("Platform › Sandboxes", () => {
     expect(c.series).toHaveLength(7);
     expect(c.series.at(-1)).toEqual({ day: TODAY, trov_usd: 0.4, account_usd: 1.0 });
     expect(c.running).toHaveLength(1);
-    expect(c.running[0]).toMatchObject({ org_slug: "saplinglearn", id: "sb-a1", name: "api-tests", profile: "api", size: { cpu: 2, memory_gib: 4, disk_gib: 8 }, cost_usd: 0.3, run_s: 3600 });
+    expect(c.running[0]).toMatchObject({ org_slug: "mossgrove", id: "sb-a1", name: "api-tests", profile: "api", size: { cpu: 2, memory_gib: 4, disk_gib: 8 }, cost_usd: 0.3, run_s: 3600 });
     expect(c.running[0].usd_h).toBeCloseTo(hourlyUsd({ cpu: 2, memory_gib: 4, disk_gib: 8 })!, 9);
     expect(c.running_usd_h).toBeCloseTo(c.running[0].usd_h!, 9);
     const [a, b] = c.orgs;
-    expect(a).toMatchObject({ slug: "saplinglearn", sandboxes: 2, running: 1, run_s: null }); // sb-a2's size was never seen
+    expect(a).toMatchObject({ slug: "mossgrove", sandboxes: 2, running: 1, run_s: null }); // sb-a2's size was never seen
     expect(a.cost_usd).toBeCloseTo(0.35, 9);
     expect(b).toMatchObject({ slug: "acme", sandboxes: 1, running: 0, run_s: 1800, cost_usd: 0.1 });
     expect(c.top.map((t) => [t.id, t.deleted, t.run_s])).toEqual([["sb-a1", false, 3600], ["sb-b1", false, 1800], ["sb-a2", true, null]]);
@@ -189,14 +189,23 @@ describe("Platform › Sandboxes", () => {
     expect(ok.json.days).toBe(90);
     expect(ok.json.series).toHaveLength(90);
     expect((await call("GET", "/api/platform/sandbox-costs", await cookieFor(SUPERADMIN))).json).toMatchObject({ days: 30 });
-    expect((await call("GET", "/api/platform/sandbox-costs", await cookieFor("meilin"))).status).toBe(404);
+    expect((await call("GET", "/api/platform/sandbox-costs", await cookieFor("melina"))).status).toBe(404);
   });
 });
 
 describe("Monitor › Sandboxes: running time, never a price", () => {
   it("each sandbox's running time and this month's, null where a size is unknown", async () => {
     await seedBill();
-    const res = await app.request(`/api/o/saplinglearn${SANDBOXES_ROUTE}`, { headers: { cookie: await cookieFor(FIXTURE_ADMIN) } }, withRunner(fakeRunner()));
+    // The page lists a deleted sandbox only for a week after its delete, counted from the clock: pin it to the
+    // day the bill is seeded for, or sb-a2 (deleted then) drops out once the real date moves on.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    let res: Response;
+    try {
+      res = await app.request(`/api/o/mossgrove${SANDBOXES_ROUTE}`, { headers: { cookie: await cookieFor(FIXTURE_ADMIN) } }, withRunner(fakeRunner()));
+    } finally {
+      vi.useRealTimers();
+    }
     expect(res.status).toBe(200);
     const page = (await res.json()) as SandboxesPage;
     expect(page.compute.synced_at).not.toBeNull();

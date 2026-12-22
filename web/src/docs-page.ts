@@ -34,7 +34,7 @@ if (root) {
   const apply = () => {
     const t = resolved();
     root.setAttribute("data-cnpy-theme", t);
-    document.documentElement.style.background = t === "dark" ? "#1c1a16" : "#f6f6f7";
+    document.documentElement.style.background = t === "dark" ? "#1c1a16" : "#f8f6f2";
     syncFavicon(t);
   };
   apply();
@@ -136,8 +136,8 @@ if (root) {
     let next: Document;
     try { next = await fetchPage(path); } catch { location.assign(path); return; }
     if (mine !== seq) return; // a later switch won
-    const hero = next.querySelector(".site-docs .site-hero"), main = next.querySelector(".site-docs #site-main");
-    const curHero = root.querySelector(".site-docs .site-hero"), curMain = root.querySelector(".site-docs #site-main");
+    const hero = next.querySelector(".site-docs .site-legal-band"), main = next.querySelector(".site-docs #site-main");
+    const curHero = root.querySelector(".site-docs .site-legal-band"), curMain = root.querySelector(".site-docs #site-main");
     if (!hero || !main || !curHero || !curMain) { location.assign(path); return; }
     curHero.replaceWith(document.importNode(hero, true));
     curMain.replaceWith(document.importNode(main, true));

@@ -75,7 +75,7 @@ const captured = async <T>(fn: () => Promise<T>): Promise<{ out: T; logged: stri
 };
 const quietly = async <T>(fn: () => Promise<T>): Promise<T> => (await captured(fn)).out;
 const lockRow = () => first<{ json: string; computed_at: string }>(env.DB, `SELECT json, computed_at FROM repo_snapshots WHERE kind = ?`, REFRESH_LOCK);
-const putLock = (ageMs: number, at = Date.now()) => run(env.DB, `INSERT INTO repo_snapshots (kind, json, computed_at) VALUES (?, ?, ?)`,
+const putLock = (ageMs: number, at = Date.now()) => run(env.DB, `INSERT INTO repo_snapshots (org_id, kind, json, computed_at) VALUES ('org_saplinglearn', ?, ?, ?)`,
   REFRESH_LOCK, JSON.stringify({ by: "someone-else", at: new Date(at - ageMs).toISOString() }), new Date(at - ageMs).toISOString());
 
 const UP = (envKey: string, part: "frontend" | "backend", written = 2) => ({ env: envKey, part, status: "ok", written });
@@ -429,7 +429,7 @@ describe("POST /api/o/:slug/admin/poll (session- + admin-gated, never MCP)", () 
     return seen;
   };
   const post = async (who: string | null, e: Env) =>
-    app.request("/api/o/saplinglearn/admin/poll", { method: "POST", headers: who ? { cookie: await cookieFor(who) } : {} }, await forgetSecrets().then(() => syncOrgConfig(e)));
+    app.request("/api/o/mossgrove/admin/poll", { method: "POST", headers: who ? { cookie: await cookieFor(who) } : {} }, await forgetSecrets().then(() => syncOrgConfig(e)));
 
   it("401s without a session, and nothing runs", async () => {
     const seen = stubFetch(world().fetchImpl);

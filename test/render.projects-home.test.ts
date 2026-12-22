@@ -27,19 +27,19 @@ import type { ProjectDetail, ProjectPin } from "@shared/projects-core";
 import css from "../web/src/trov.css?raw";
 
 const PERSONS = PROJECT_FIXTURE_PEOPLE as unknown as PersonSummary[];
-const ME = { handle: "AndresL230", name: "Andres", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "AnyaL512", name: "Anya", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 };
 
 const props = (d: ProjectDetail | null, over: Partial<ProjectHomeProps> = {}): ProjectHomeProps => ({
   slug: d?.project.slug ?? "hosting-providers", detail: { status: "ok", data: d },
   ui: { headMenu: false, tab: "chats", instr: null, instrBusy: false, restoring: null, unpinning: null },
-  me: "AndresL230", persons: PERSONS, org: "SaplingLearn", admin: false, composer: "<!--composer-->", ...over,
+  me: "AnyaL512", persons: PERSONS, org: "Mossgrove", admin: false, composer: "<!--composer-->", ...over,
 });
 const home = (d: ProjectDetail | null, over: Partial<ProjectHomeProps> = {}) => projectHomeView(props(d, over));
 
 /** The app on a project's page, Ask's page conversation prepared as a new thread in it (projects-actions.ts). */
 function app(d: ProjectDetail): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "project"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "project"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.persons = { status: "ok", data: PERSONS } as AppState["persons"];
   s.projects = { ...s.projects, slug: d.project.slug, detail: { status: "ok", data: d } };
@@ -74,7 +74,7 @@ describe("a project's home — the owner's page", () => {
     expect(html).toContain('data-act="projChat" data-arg="301"');
     expect(html).toContain("Where hosting stands this week");
     expect(html).toContain(">Pinned<");
-    expect(html).toContain("Jose · Shared with SaplingLearn, can read");
+    expect(html).toContain("Joel · Shared with Mossgrove, can read");
     expect(html).toContain(esc("Your chats here are yours. To show one to the project, open it and share it from its ⋯ menu."));
     // Each row lights on hover (trov.css), like the list's rows.
     expect(html).toContain('class="cnpy-lib-item pj-chat ');
@@ -147,7 +147,7 @@ describe("a project's home — the states", () => {
     expect(html).not.toContain('data-act="projUploadPick"');
     expect(html).not.toContain('data-act="projShare"');
     expect(html).toContain("<!--composer-->");
-    expect(html).toContain("Everyone in SaplingLearn · 2 editors");
+    expect(html).toContain("Everyone in Mossgrove · 2 editors");
     expect(html).toContain("Change pending review");
     // A viewer who is an org admin may still archive or delete it.
     const admin = home(VIEWER_DETAIL, { admin: true, ui: { ...props(VIEWER_DETAIL).ui, headMenu: true } });
@@ -159,7 +159,7 @@ describe("a project's home — the states", () => {
   it("archived: the read-only line with Restore in the composer's place; nothing editable", () => {
     const html = home(ARCHIVED_DETAIL);
     expect(html).toContain("pj-archived");
-    expect(html).toMatch(/Archived Oct 12 by Luke\. It&#39;s read-only/);
+    expect(html).toMatch(/Archived Oct 12 by Leah\. It&#39;s read-only/);
     expect(html).toContain('data-act="projRestore" data-arg="streak-features"');
     expect(html).not.toContain("<!--composer-->");
     expect(html).not.toContain('data-act="projInstrEdit"');
@@ -183,7 +183,7 @@ describe("a project's home — the states", () => {
   });
 
   it("words: the visibility line and the delete copy", () => {
-    expect(visLine(EMPTY_DETAIL, "AndresL230", PERSONS, "SaplingLearn")).toBe("1 member · owned by you");
+    expect(visLine(EMPTY_DETAIL, "AnyaL512", PERSONS, "Mossgrove")).toBe("1 member · owned by you");
     expect(deleteProjectText(4, 2)).toBe("Its 4 chats are deleted, including any shared with the project. Its 2 artifacts stay in Artifacts. The tickets, docs and PRs it pinned aren't touched.");
     // No artifacts: no clause about them.
     expect(deleteProjectText(1, 0)).toBe("Its 1 chat is deleted, including any shared with the project. The tickets, docs and PRs it pinned aren't touched.");

@@ -35,7 +35,8 @@ describe("the boot never guesses that a person is signed out", () => {
   it("only a 401 from /auth/me is the landing page; anything else, or a throw while opening the app, is its own card", () => {
     // The answer's handler and the failure's are the two arms of ONE then(): a throw while painting the org is not
     // routed to the failure arm (the signed-out page), but to the catch after it.
-    expect(mainSrc).toMatch(/\}, \(e: unknown\) => \{[\s\S]{0,300}if \(e instanceof Unauthorized\) showSignedOut\(\); else showBootFailed\("unreachable", e\);\s*\}\)/);
+    // (Signed out waits for the instance config first, instance.ts: an instance's sign-in card names only its providers.)
+    expect(mainSrc).toMatch(/\}, \(e: unknown\) => \{[\s\S]{0,300}if \(e instanceof Unauthorized\) void instanceReady\.then\(showSignedOut\); else showBootFailed\("unreachable", e\);\s*\}\)/);
     expect(mainSrc).toMatch(/\.catch\(\(e: unknown\) => showBootFailed\("failed", e\)\);/);
     expect(mainSrc).not.toContain(".catch(() => showSignedOut())");
     const failed = body("showBootFailed");

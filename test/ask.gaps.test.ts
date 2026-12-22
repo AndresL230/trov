@@ -114,7 +114,7 @@ describe("an attachment removed before it was sent — a hard delete through src
 describe("the stream names the question; a stored answer keeps its streamed order", () => {
   it("done carries questionId (the stored question), and GET /ask/threads/:id returns the parts as they streamed", async () => {
     const cookie = await cookieFor(ME);
-    const n = await create_ticket(await tenantCtx("AndresL230"), { title: "Order me", body: "", category: "bug", priority: "high", assignees: [ME] }, "AndresL230");
+    const n = await create_ticket(await tenantCtx("AnyaL512"), { title: "Order me", body: "", category: "bug", priority: "high", assignees: [ME] }, "AnyaL512");
     const model = fakeModel([
       [{ type: "text", text: "Before the card." }, { type: "tool_use", name: "get_ticket", input: { id: n } }],
       [{ type: "tool_use", name: "show_items", input: { refs: [`ticket:${n}`] } }],
@@ -191,11 +191,11 @@ describe("the inspector's reads (/ask/item) — the server's own projections, ne
 
   it("a sprint carries the server's forecast — the one the Roadmap shows", async () => {
     const cookie = await cookieFor(ME);
-    const ctx = await tenantCtx("AndresL230");
-    const sp = await create_sprint(ctx, { label: "Forecast sprint", urgency: "normal", start: "2026-01-05", due: "2099-01-30" }, "AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
+    const sp = await create_sprint(ctx, { label: "Forecast sprint", urgency: "normal", start: "2026-01-05", due: "2099-01-30" }, "AnyaL512");
     await env.DB.prepare(`UPDATE sprints SET status = 'in_progress' WHERE org_id = ? AND id = ?`).bind(ORG_A, sp.id).run();
     for (const [title, status] of [["One", "done"], ["Two", "in_progress"], ["Three", "submitted"]] as const) {
-      const n = await create_ticket(ctx, { title, body: "", category: "bug", priority: "normal", assignees: [] }, "AndresL230");
+      const n = await create_ticket(ctx, { title, body: "", category: "bug", priority: "normal", assignees: [] }, "AnyaL512");
       await env.DB.prepare(`UPDATE tickets SET sprint_id = ?, status = ? WHERE org_id = ? AND number = ?`).bind(sp.id, status, ORG_A, n).run();
     }
     const d = await item(cookie, `sprint:${sp.id}`);
@@ -206,10 +206,10 @@ describe("the inspector's reads (/ask/item) — the server's own projections, ne
 
   it("a doc with a change waiting in Review: the STAGED body beside the live one", async () => {
     const cookie = await cookieFor(ME);
-    const ctx = await tenantCtx("AndresL230");
-    await ingestDocProposal(ctx, { slug: "staged-doc", section: "reference", title: "Staged doc", body: "# Staged doc\n\nThe live words.", change_summary: "new", confidence: "high" }, "AndresL230");
-    await promote_doc(ctx, "staged-doc", 1, "AndresL230");
-    await ingestDocProposal(ctx, { slug: "staged-doc", section: "reference", title: "Staged doc", body: "# Staged doc\n\nThe words waiting in Review.", change_summary: "edit", confidence: "high", base_version: 1 }, "AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
+    await ingestDocProposal(ctx, { slug: "staged-doc", section: "reference", title: "Staged doc", body: "# Staged doc\n\nThe live words.", change_summary: "new", confidence: "high" }, "AnyaL512");
+    await promote_doc(ctx, "staged-doc", 1, "AnyaL512");
+    await ingestDocProposal(ctx, { slug: "staged-doc", section: "reference", title: "Staged doc", body: "# Staged doc\n\nThe words waiting in Review.", change_summary: "edit", confidence: "high", base_version: 1 }, "AnyaL512");
     const d = await item(cookie, "doc:staged-doc");
     expect(d.detail.body).toContain("The live words.");
     expect(d.detail.staged).toMatchObject({ version: 2 });
@@ -230,7 +230,7 @@ describe("the inspector's reads (/ask/item) — the server's own projections, ne
   it("a pull request's changed files come from what capture stored; its line counts are stored nowhere, so null", async () => {
     const cookie = await cookieFor(ME);
     await run(env.DB, `INSERT INTO repo_events (org_id, repo, semantic_key, kind, ref, sha, number, state, actor_login, title, url, raw, provenance, occurred_at, recorded_at)
-      VALUES (?, 'acme/files', 'gh:prs:77:opened', 'pr', 'feat/x', 'sha77', 77, 'review', 'AndresL230', 'Files PR', 'https://github.com/acme/files/pull/77', '{}', 'webhook', ?, ?)`, ORG_A, "2026-10-15T08:00:00Z", "2026-10-15T08:00:00Z");
+      VALUES (?, 'acme/files', 'gh:prs:77:opened', 'pr', 'feat/x', 'sha77', 77, 'review', 'AnyaL512', 'Files PR', 'https://github.com/acme/files/pull/77', '{}', 'webhook', ?, ?)`, ORG_A, "2026-10-15T08:00:00Z", "2026-10-15T08:00:00Z");
     for (const path of ["a.ts", "b.ts", "c.ts"]) await run(env.DB, `INSERT INTO pr_files (org_id, repo, number, path) VALUES (?, 'acme/files', 77, ?)`, ORG_A, path);
     await run(env.DB, `INSERT INTO pr_file_reads (org_id, repo, number, head_sha, complete, content_hash, fetched_at) VALUES (?, 'acme/files', 77, 'sha77', 1, 'h', ?)`, ORG_A, "2026-10-15T08:01:00Z");
     const d = await item(cookie, "pr:77");

@@ -66,20 +66,20 @@ function checks(x: RefView): string | null {
   const c = checksOf(x);
   if (!c.length) return quiet("None captured");
   const pass = c.filter((k) => CHECK_PASS.has(k.state)).length;
-  return `<span class="ask-one-p">${checkSummaryMark(c, 12.5)}${quiet(`${pass} of ${c.length}`)}</span>`;
+  return `<span class="ask-one-p">${checkSummaryMark(c, 13)}${quiet(`${pass} of ${c.length}`)}</span>`;
 }
 
 /** The facts column, per type: the rows that matter for it, in reading order (a missing value is a missing row). */
 function facts(x: RefView, look: Look): Fact[] {
   const e = x.extra;
-  const st: Fact[] = x.status ? [["Status", refStatusMark(x.status, 12.5)]] : [];
+  const st: Fact[] = x.status ? [["Status", refStatusMark(x.status, 13)]] : [];
   const owner = x.owner ?? null;
   const out: (Fact | null)[] = [];
   switch (x.type) {
     case "ticket": {
       const pr = str(e.priority);
       out.push(...st,
-        isPriority(pr) ? ["Priority", priorityMark(pr, 12.5)] : null,
+        isPriority(pr) ? ["Priority", priorityMark(pr, 13)] : null,
         ["Assignees", people(look, strs(e.assignees))],
         ["Sprint", str(e.sprint) ? plain(str(e.sprint)!) : quiet("Backlog")]);
       break;
@@ -87,7 +87,7 @@ function facts(x: RefView, look: Look): Fact[] {
     case "pr": {
       const author = str(e.author);
       const head = str(e.head);
-      out.push(x.status ? ["State", refStatusMark(x.status, 12.5)] : null,
+      out.push(x.status ? ["State", refStatusMark(x.status, 13)] : null,
         ["Checks", checks(x) ?? quiet("None captured")],
         author ? ["Author", person(look, author)] : null,
         head ? ["Branch", `<span class="ask-one-br">${mono(head)}<span class="ask-one-arr" aria-hidden="true">→</span>${mono(str(e.base) ?? "main")}</span>`] : null);
@@ -124,8 +124,8 @@ function facts(x: RefView, look: Look): Fact[] {
     case "artifact": {
       const kind = str(e.kind);
       const state = str(e.status);
-      out.push(x.status ? ["Visibility", refStatusMark(x.status, 12.5)] : null,
-        state && (ARTIFACT_STATUSES as readonly string[]).includes(state) ? ["State", artifactStatusMark(state as ArtifactStatus, 12.5)] : null,
+      out.push(x.status ? ["Visibility", refStatusMark(x.status, 13)] : null,
+        state && (ARTIFACT_STATUSES as readonly string[]).includes(state) ? ["State", artifactStatusMark(state as ArtifactStatus, 13)] : null,
         kind ? ["Kind", plain(kind === "html" ? "HTML page" : kind === "markdown" ? "Markdown" : cap(kind))] : null,
         typeof e.version === "number" ? ["Version", plain(`v${e.version}`)] : null,
         owner ? ["Author", person(look, owner)] : null);
@@ -151,9 +151,9 @@ function facts(x: RefView, look: Look): Fact[] {
       // The Overview's own verdicts, per environment (≤ 3, promotion order), and what needs attention.
       const f = repoFactsOf(x);
       const rows = repoVerdicts(f);
-      if (!f) out.push(["State", repoMark(null, 12.5)]);
-      else if (!rows.length) out.push(["State", repoMark(f, 12.5)]);
-      for (const { env, verdict } of rows.slice(0, 3)) out.push([env.name, verdictMark(verdict, 12.5)]);
+      if (!f) out.push(["State", repoMark(null, 13)]);
+      else if (!rows.length) out.push(["State", repoMark(f, 13)]);
+      for (const { env, verdict } of rows.slice(0, 3)) out.push([env.name, verdictMark(verdict, 13)]);
       if (f) out.push(["Attention", f.attention.length ? plain(`${f.attention.length} ${f.attention.length === 1 ? "thing" : "things"}`) : quiet("Nothing")]);
       break;
     }

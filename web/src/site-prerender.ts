@@ -27,6 +27,7 @@ import { docsMarkdown, markdownFooter } from "./docs-content";
 import { landingQuestions } from "./site-questions";
 import { llmsFullTxt, llmsTxt, markdownPages } from "./llms";
 import { ZOOM_BOOT } from "./zoom";
+import { isSelfHosted } from "./instance";
 
 /** The stored theme, read as main.ts / pricing-page.ts / legal-page.ts read it (`trov.theme`, or the
  *  pre-rename `canopy.theme`; Midnight is Dark; System follows the OS). It paints `<html>` in that theme's
@@ -114,8 +115,10 @@ function pageLd(page: SitePage): Record<string, unknown>[] {
   return page.kind === "landing" ? [faqPageLd(landingQuestions())] : [];
 }
 
-/** The whole HTML document of a public page. */
+/** The whole HTML document of a public page. On someone's own instance (web/src/instance.ts) `/` is not trov.dev's
+ *  landing: it is the app shell, which signed out draws the instance's sign-in screen (render.ts `authView`). */
 export function sitePageHtml(page: SitePage): string {
+  if (page.kind === "landing" && isSelfHosted()) return appShellHtml();
   return documentHtml({ head: siteHead(page, { ld: pageLd(page) }), ...pageBody(page) });
 }
 

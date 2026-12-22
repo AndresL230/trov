@@ -16,16 +16,15 @@ vi.mock("../web/src/markdown", () => ({
 }));
 
 import { render, initialState, GUIDE_ALT } from "../web/src/render";
-import { mwTicketRow, reviewTile, repoTile, ticketsTile, mwSpans, libraryStrip } from "../web/src/mywork";
+import { mwTicketRow, ticketsTile, mwSpans, libraryStrip, mwReviewParts, type MwReview } from "../web/src/mywork";
 import type { MyWorkPr, MyWorkTodo, MyWorkTicket, DashboardData } from "@shared/dashboard";
 import type { PersonSummary } from "../web/src/api";
-import type { ReviewItem } from "../web/src/review";
 import { zeroSyncCounts, type SyncRunView } from "@shared/sync";
 
 function makePr(overrides: Partial<MyWorkPr> = {}): MyWorkPr {
   return {
     number: 42, title: "Fix the thing", displayTitle: null,
-    url: "https://github.com/SaplingLearn/sapling/pull/42", merged: true,
+    url: "https://github.com/Mossgrove/mossgrove/pull/42", merged: true,
     occurredAt: new Date().toISOString(), what: null, why: null, impact: null, baseRef: null,
     ...overrides,
   };
@@ -33,19 +32,19 @@ function makePr(overrides: Partial<MyWorkPr> = {}): MyWorkPr {
 function makeTodo(overrides: Partial<MyWorkTodo> = {}): MyWorkTodo {
   return {
     number: 7, title: "Investigate flaky test", displayTitle: null, priority: "P1",
-    labels: ["bug", "flaky", "ci", "extra"], url: "https://github.com/SaplingLearn/sapling/issues/7",
+    labels: ["bug", "flaky", "ci", "extra"], url: "https://github.com/Mossgrove/mossgrove/issues/7",
     updatedAt: new Date().toISOString(), summary: null, sprint: null, nextStep: null,
     ...overrides,
   };
 }
 const PERSONS: PersonSummary[] = [
-  { handle: "meilin", name: "Meilin Zhao", color: "rose", avatar_url: null, role: null },
+  { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null, role: null },
   { handle: "alice", name: "Alice Ng", color: "moss", avatar_url: null, role: null },
 ];
 function makeTicket(overrides: Partial<MyWorkTicket> = {}): MyWorkTicket {
   return {
     id: 12, title: "SSO login loops on Safari", body: "It bounces me back to the sign-in page.",
-    category: "bug", priority: "high", status: "submitted", source: "canopy", requester: "meilin",
+    category: "bug", priority: "high", status: "submitted", source: "canopy", requester: "melina",
     sprint: { id: 3, label: "Sprint 13 — Tickets" },
     updatedAt: new Date(Date.now() - 3600_000).toISOString(),
     createdAt: new Date(Date.now() - 7200_000).toISOString(),
@@ -101,7 +100,9 @@ describe("mwSpans — the design's grid rule", () => {
 });
 
 describe("libraryStrip", () => {
-  const lib = (handoffs: Parameters<typeof libraryStrip>[0]["handoffs"]) => libraryStrip({
+  const REVIEW: MwReview = { load: "ok", docs: 5, decisions: 4, prompts: 2, artifacts: 0, unplaced: 11 };
+  const lib = (handoffs: Parameters<typeof libraryStrip>[0]["handoffs"], review: MwReview = REVIEW) => libraryStrip({
+    review,
     docs: { load: "ok", total: 3, stale: ["Gate vocabulary"] },
     artifacts: { load: "ok", publishedThisWeek: 4, latest: { slug: "triage-map", title: "Triage map", at: new Date().toISOString() } },
     handoffs,
@@ -126,6 +127,20 @@ describe("libraryStrip", () => {
     expect(html).not.toContain("claimHandoff");
   });
 
+  it("the review queue is ONE line, by kind, that opens Review — never its items or their verdicts", () => {
+    const html = lib({ load: "ok", count: 0, newest: null });
+    expect(html.indexOf("Waiting in Review")).toBeLessThan(html.indexOf("Docs you own"));
+    expect(html).toContain("11 waiting for a verdict");
+    expect(html).toContain("5 doc changes · 4 decisions · 2 prompts · 11 unplaced");
+    expect(html).toMatch(/data-act="goReview" class="mw-more"[^>]*>Review/);
+    expect(html).not.toMatch(/data-act="review(Accept|Reject)"|mwOpenReview/);
+    expect(mwReviewParts({ docs: 1, decisions: 0, prompts: 0, artifacts: 1, unplaced: 0 })).toBe("1 doc change · 1 artifact");
+    const clear = lib({ load: "ok", count: 0, newest: null }, { load: "ok", docs: 0, decisions: 0, prompts: 0, artifacts: 0, unplaced: 0 });
+    expect(clear).toContain("Nothing is waiting");
+    expect(lib({ load: "ok", count: 0, newest: null }, { ...REVIEW, load: "pending" })).toContain('data-skel="mw-lib-review"');
+    expect(lib({ load: "ok", count: 0, newest: null }, { ...REVIEW, load: "error" })).toContain("Couldn't load the review queue.");
+  });
+
   it("the handoffs cell: empty, loading and failed each say so", () => {
     expect(lib({ load: "ok", count: 0, newest: null })).toContain("No handoffs queued.");
     expect(lib({ load: "pending", count: 0, newest: null })).toContain("Loading");
@@ -148,26 +163,9 @@ describe("list tiles — the design's height", () => {
   });
 });
 
-describe("beside the brief (BR-OWNER-2/3): two rows each in fixed boxes, then 'N more', its place kept", () => {
-  const rv = (id: string, kind: "proposal" | "decision"): ReviewItem => ({ id, kind, eyebrow: "", title: `Item ${id}`, summary: "", agent: "kai", agentInitials: "KA", time: "1h ago" });
+describe("with the brief (BR-OWNER-2/3): Tickets for you holds two rows in fixed boxes, then 'N more', its place kept", () => {
   const rows = (h: string) => (h.match(/class="mw-row mw-side-row"/g) ?? []).length;
   const pads = (h: string) => (h.match(/class="mw-side-row mw-side-pad" aria-hidden="true"/g) ?? []).length;
-
-  it("Needs your review: two rows, then 'N more in Review'; one row keeps the second slot and the line's place", () => {
-    const four = reviewTile(["1", "2", "3", "4"].map((i) => rv(i, "proposal")), "ok", 4, true);
-    expect(rows(four)).toBe(2);
-    expect(four).toContain("Item 2");
-    expect(four).not.toContain("Item 3");
-    expect(four).toMatch(/data-act="goReview" class="mw-more mw-side-foot"[^>]*>2 more in Review</);
-    expect(four).not.toContain("mw-scroll");
-    const one = reviewTile([rv("1", "decision")], "ok", 4, true);
-    expect([rows(one), pads(one)]).toEqual([1, 1]);
-    expect(one).toContain('class="mw-side-foot mw-side-foot-pad" aria-hidden="true"');
-    // Every state sits in the same fixed body.
-    for (const h of [four, one, reviewTile([], "ok", 4, true), reviewTile([], "pending", 4, true), reviewTile([], "error", 4, true)]) expect(h).toContain('class="mw-side-body" data-side="review"');
-    // Without the brief: exactly the three-row tile it was.
-    expect(reviewTile(["1", "2", "3", "4"].map((i) => rv(i, "proposal")), "ok", 5)).toContain("1 more in Review");
-  });
 
   it("Tickets for you: two rows, then 'N more in the queue' to the queue filtered to me — no in-place 'Show N more'", () => {
     const five = ticketsTile({ load: "ok", rows: [1, 2, 3, 4, 5].map((id) => makeTicket({ id, title: `T${id}` })), total: 7 }, false, 8, () => null, true);
@@ -184,125 +182,6 @@ describe("beside the brief (BR-OWNER-2/3): two rows each in fixed boxes, then 'N
     const long = "Token rotation & audit log for every connection and its secrets, end to end";
     expect(ticketsTile({ load: "ok", rows: [makeTicket({ id: 1, title: long })] }, false, 8, () => null, true)).toContain(`class="mw-side-title" data-mtip="${long.replace("&", "&amp;")}"`);
   });
-
-  it("Repo, narrow under Needs your review: two rows (titles truncate), then 'N more in Repo'", () => {
-    type Repo = NonNullable<Parameters<typeof repoTile>[0]>;
-    const pr = (number: number) => ({ number, title: `PR ${number}`, url: `https://github.com/o/r/pull/${number}`, author: { login: "x", handle: null, name: null, color: null }, branch: "feat/x", state: "review", checks: null, at: new Date().toISOString() });
-    const repo = (n: number, open: number) => ({ repo: "SaplingLearn/sapling", environments: { status: "not_connected" }, drift: { status: "not_connected" }, prs: { status: "ok", data: { openCount: open, rows: Array.from({ length: n }, (_, i) => pr(i + 1)) } } }) as unknown as Repo;
-    const four = repoTile(repo(4, 4), "ok", "prs", 4, { beside: true });
-    expect(four).toContain("PR 2");
-    expect(four).not.toContain("PR 3");
-    expect(four).toMatch(/data-act="goRepo" class="mw-more mw-side-foot"[^>]*>2 more in Repo</);
-    expect(four).toContain('class="mw-repo-swap mw-side-swap"');
-    const one = repoTile(repo(1, 1), "ok", "prs", 4, { beside: true });
-    expect(one).toContain('class="mw-side-foot mw-side-foot-pad" aria-hidden="true"');
-    // No repository: the empty layout, in the same fixed body.
-    expect(repoTile(null, "ok", "prs", 4, { beside: true, noRepo: true })).toContain('<div class="mw-side-swap">');
-    // Without the brief: three rows, no "N more".
-    const plain = repoTile(repo(4, 4), "ok", "prs", 6);
-    expect(plain).toContain("PR 3");
-    expect(plain).not.toContain("more in Repo");
-  });
-});
-
-describe("reviewTile", () => {
-  const item = (id: string, kind: "proposal" | "decision"): ReviewItem => ({
-    id, kind, eyebrow: "", title: `Item ${id}`, summary: "",
-    agent: "kai", agentInitials: "KA", time: "1h ago",
-  });
-
-  it("carries the Review screen's own verdict acts, Promote vs Ratify by kind", () => {
-    const html = reviewTile([item("d:a:2", "proposal"), item("a:5", "decision")], "ok", 5);
-    expect(html).toContain('data-act="reviewAccept" data-arg="d:a:2"');
-    expect(html).toContain('data-act="reviewReject" data-arg="a:5"');
-    expect(html).toContain("Needs your review");
-    expect(html).toContain(">Promote<");
-    expect(html).toContain(">Ratify<");
-    expect(html).toContain("1 to promote, 1 to ratify");
-  });
-
-  it("never says the number twice: one kind reads '1' over 'to promote', not '1 to promote'", () => {
-    const one = reviewTile([item("d:a:2", "proposal")], "ok", 5);
-    expect(one).toContain(">to promote</span>");
-    expect(one).not.toContain("1 to promote");
-    expect(reviewTile([item("a:5", "decision"), item("a:6", "decision")], "ok", 5)).toContain(">to ratify</span>");
-  });
-
-  it("shows three and points to the rest", () => {
-    const html = reviewTile(["1", "2", "3", "4", "5"].map((i) => item(i, "proposal")), "ok", 5);
-    expect(html).toContain("Item 3");
-    expect(html).not.toContain("Item 4");
-    expect(html).toContain("2 more in Review");
-  });
-
-  it("an empty, loaded queue reads clear — a loading one never does", () => {
-    expect(reviewTile([], "ok", 5)).toContain("Nothing waiting on your review");
-    expect(reviewTile([], "pending", 5)).not.toContain("Nothing waiting on your review");
-    expect(reviewTile([], "pending", 5)).toContain("Loading");
-  });
-});
-
-describe("repoTile", () => {
-  it("says not connected rather than showing a zero", () => {
-    const repo = { repo: "SaplingLearn/sapling", environments: { status: "not_connected" }, prs: { status: "not_connected" } } as unknown as Parameters<typeof repoTile>[0];
-    const html = repoTile(repo, "ok", "prs", 6);
-    expect(html).toContain("Not connected yet");
-    expect(html).not.toMatch(/>0</);
-  });
-
-  type Repo = NonNullable<Parameters<typeof repoTile>[0]>;
-  const dash = (over: Record<string, unknown>): Repo => ({ repo: "SaplingLearn/sapling", environments: { status: "not_connected" }, drift: { status: "not_connected" }, ...over }) as unknown as Repo;
-  const pr = (number: number, state: string) => ({ number, title: `PR ${number}`, url: `https://github.com/o/r/pull/${number}`, author: { login: "x", handle: null, name: null, color: null }, branch: "feat/x", state, checks: null, at: new Date().toISOString() });
-
-  it("PRs: shows the projection's real open count, not a count of the capped list", () => {
-    const rows = [pr(1, "review"), pr(2, "merged")];
-    const html = repoTile(dash({ prs: { status: "ok", data: { openCount: 14, rows } } }), "ok", "prs", 6);
-    expect(html).toContain(">14<");
-    expect(html).toContain("open pull requests");
-    expect(html).not.toContain("not captured");
-  });
-
-  it("PRs: an unknown open count says so — never '0 open pull requests'", () => {
-    const html = repoTile(dash({ prs: { status: "ok", data: { openCount: null, rows: [pr(3, "merged")] } } }), "ok", "prs", 6);
-    expect(html).toContain("Open PRs not captured yet — showing recent merged/closed");
-    expect(html).not.toMatch(/>0</);
-    expect(html).not.toContain("open pull requests");
-    expect(html).toContain("PR 3");
-  });
-
-  it("CI: counts from `total`, not the capped rows, and prints the rate as the percentage it already is", () => {
-    const row = { workflow: "e2e", branch: "main", job: "suite", at: new Date().toISOString(), url: "https://github.com/o/r/actions/runs/1" };
-    const html = repoTile(dash({ ciFailures: { status: "ok", data: { rate: 6.7, trend: [], rows: Array(5).fill(row), total: 12 } } }), "ok", "ci", 6);
-    expect(html).toContain(">12<");
-    expect(html).toContain("CI failures this week · 6.7% of runs");
-    expect(html).not.toContain("670");
-  });
-
-  it("Deploys: a DOWN environment reads 'down', a FAILING one 'failing'", () => {
-    const env = (name: string, pill: string, tone: string) => ({ key: name, name, note: null, tone, pill, parts: [], ci: "", ciTone: "neutral", url: "" });
-    const html = repoTile(dash({ environments: { status: "ok", data: [env("staging", "DOWN", "bad"), env("production", "FAILING", "bad"), env("preview", "HEALTHY", "good")] } }), "ok", "deploys", 6);
-    expect(html).toContain("environments · 1 down · 1 failing");
-    const quiet = repoTile(dash({ environments: { status: "ok", data: [env("staging", "DOWN", "bad")] } }), "ok", "deploys", 6);
-    expect(quiet).toContain("environment · 1 down");
-    expect(quiet).not.toContain("failing");
-  });
-
-  it("labels the sample set as sample data; live data carries no tag", () => {
-    const prs = { status: "ok", data: { openCount: 1, rows: [pr(1, "review")] } };
-    expect(repoTile(dash({ sample: true, prs }), "ok", "prs", 6)).toContain("Sample data");
-    expect(repoTile(dash({ prs }), "ok", "prs", 6)).not.toContain("Sample data");
-  });
-
-  it("switches views through the segmented control", () => {
-    const html = repoTile(null, "pending", "ci", 6);
-    expect(html).toContain('data-seg="mw-repo"');
-    // PRs first, then CI and Deploys — no drift (environment-named) option.
-    const labels = [...html.matchAll(/class="cnpy-seg-btn[^"]*"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1]);
-    expect(labels).toEqual(["PRs", "CI", "Deploys"]);
-    expect(html).toContain('data-act="mwRepoTab" data-arg="prs"');
-    expect(html).not.toContain('data-arg="drift"');
-    expect(html).toContain("Loading");
-  });
 });
 
 // ── full render() — My Work screen composition ──────────────────────────────
@@ -314,8 +193,8 @@ describe("render() — My Work screen", () => {
       ...s,
       view: "app",
       screen: "mywork",
-      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: admin ? "admin" : "member" }], superadmin: false, pending_invites: 0 },
-      orgSlug: "saplinglearn",
+      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: admin ? "admin" : "member" }], superadmin: false, pending_invites: 0 },
+      orgSlug: "mossgrove",
       persons: { status: "ok", data: PERSONS },
       mywork: { status: "ok", data },
     };
@@ -323,33 +202,40 @@ describe("render() — My Work screen", () => {
   const dash = (o: Partial<DashboardData> = {}): DashboardData =>
     ({ person: "alice", previousActivity: [], todo: [], tickets: [], ticketsTotal: 0, degraded: false, ...o });
 
-  it("holds exactly the design's five tiles, in its order — nothing else", () => {
+  it("holds exactly its three tiles, in order — nothing that repeats Home, Repo or Review", () => {
     const html = render(stateWithDashboard(dash({ previousActivity: [makePr()], todo: [makeTodo()], tickets: [makeTicket()] })));
     const labels = [...html.matchAll(/data-screen-label="My Work · ([^"]+)"/g)].map((m) => m[1]);
-    // The review queue has not loaded in this state, so its tile holds its place (loading).
-    expect(labels).toEqual(["Tickets for you", "Needs your review", "Your sessions", "Repo monitor", "Your library"]);
+    expect(labels).toEqual(["Tickets for you", "Your sessions", "Your library"]);
+    // No Repo tile (Repo has it, Home lists the repositories), no review list with verdict buttons (Review's).
+    expect(html).not.toContain("Repo monitor");
+    expect(html).not.toContain("Needs your review");
+    expect(html).not.toMatch(/data-act="review(Accept|Reject)"/);
     // The GitHub issue / PR lists stay off this screen (My Work's DTO still carries them for MCP).
     expect(html).not.toContain("Issues assigned to you");
     expect(html).not.toContain("Your recent PRs");
-    expect(html).not.toContain("https://github.com/SaplingLearn/sapling/issues/7");
+    expect(html).not.toContain("https://github.com/Mossgrove/mossgrove/issues/7");
     expect(html).not.toContain("Recent happenings");
   });
 
-  it("keeps Tickets when there are none (drawn empty); a clear review queue reads clear beside Repo", () => {
+  it("keeps Tickets when there are none (drawn empty); Tickets 7 | Your sessions 5, then the strip across the page", () => {
     const s = stateWithDashboard(dash());
     const html = render({ ...s, proposals: { status: "ok", data: [] }, draftAdrs: { status: "ok", data: [] } });
-    const labels = [...html.matchAll(/data-screen-label="My Work · ([^"]+)"/g)].map((m) => m[1]);
-    // Every tile is always there: Tickets 7 | Sessions 5, then Repo 7 | Needs your review 5 — the clear tile beside Repo.
-    expect(labels).toEqual(["Tickets for you", "Your sessions", "Repo monitor", "Needs your review", "Your library"]);
-    expect(html).toContain("Nothing waiting on your review");
+    expect(html).toContain("Nothing is waiting");
     expect(html).toContain('data-empty="mw-tickets"');
     expect(html).toContain("No tickets are assigned to you.");
     const spanOf = (k: string) => html.match(new RegExp(`--span:(\\d+)[^"]*"[^>]*data-mw="${k}"`))?.[1];
-    expect([spanOf("tickets"), spanOf("sessions"), spanOf("repo"), spanOf("review"), spanOf("library")]).toEqual(["7", "5", "7", "5", "12"]);
-    // …and with tickets: Tickets 7 | Sessions 5, then Repo 7 | review 5.
-    const withT = render({ ...stateWithDashboard(dash({ tickets: [makeTicket()] })), proposals: { status: "ok", data: [] }, draftAdrs: { status: "ok", data: [] } });
-    const lbl = [...withT.matchAll(/data-screen-label="My Work · ([^"]+)"/g)].map((m) => m[1]);
-    expect(lbl).toEqual(["Tickets for you", "Your sessions", "Repo monitor", "Needs your review", "Your library"]);
+    expect([spanOf("tickets"), spanOf("sessions"), spanOf("library")]).toEqual(["7", "5", "12"]);
+  });
+
+  it("Waiting in Review counts what the sidebar badge counts, by kind, without reading the queue", () => {
+    const s = stateWithDashboard(dash());
+    // Only the badges read has landed: the line speaks from it (no list was read on My Work).
+    const html = render({ ...s, badges: { proposals: 3, decisions: 1, unplaced: 2, prompts: 1, artifacts: 4 } });
+    expect(html).toContain("9 waiting for a verdict");
+    expect(html).toContain("3 doc changes · 1 decision · 1 prompt · 4 artifacts · 2 unplaced");
+    expect(html).toContain("9 to review");
+    // Nothing known yet: its skeleton, never a guessed 0.
+    expect(render(s)).toContain('data-skel="mw-lib-review"');
   });
 
   it("degraded:true keeps the tickets tile, with a hint instead of empty copy", () => {
@@ -446,13 +332,14 @@ describe("render() — the Get Started guide", () => {
       ...s,
       view: "app" as const,
       screen: "guide" as const,
-      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
     };
   };
 
   it("describes My Work's tiles by the names on screen", () => {
     const html = render(guideState());
-    for (const t of ["Tickets for you", "Needs your review", "Your sessions", "Repo"]) expect(html).toContain(t);
+    for (const t of ["Tickets for you", "Your sessions", "Waiting in Review"]) expect(html).toContain(t);
+    expect(html).not.toContain("Needs your review");
     expect(html).not.toContain("three lists");
     expect(html).not.toContain("Previous activity");
   });
@@ -523,7 +410,7 @@ import type { HandoffView } from "@shared/handoffs";
 const mainSrc = Object.values(import.meta.glob("../web/src/main.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
 
 describe("My Work — audit fixes", () => {
-  const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 };
+  const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 };
   const dash = (o: Partial<DashboardData> = {}): DashboardData =>
     ({ person: "alice", previousActivity: [], todo: [], tickets: [], ticketsTotal: 0, degraded: false, ...o });
   /** Every slice My Work reads, loaded ok and empty — override what a test is about. */
@@ -590,7 +477,7 @@ describe("My Work — audit fixes", () => {
       mwSessions: { status: "ok", data: [1, 2, 3].map((id) => feedRow(id, "alice", `Session ${id}`)) },
       handoffs: { status: "ok", data: [1, 2, 3].map((id) => handoff(id, "bob", "alice")) },
     }));
-    const tile = html.slice(html.indexOf('data-mw="sessions"'), html.indexOf('data-mw="repo"'));
+    const tile = html.slice(html.indexOf('data-mw="sessions"'), html.indexOf('data-mw="library"'));
     expect((tile.match(/data-act="goFeed" class="mw-row"/g) ?? []).length).toBe(2);
     expect(tile).not.toContain("Session 3");
     expect((tile.match(/data-act="openHandoff"/g) ?? []).length).toBe(1);
@@ -598,7 +485,7 @@ describe("My Work — audit fixes", () => {
   });
 
   it("Your sessions: loading, error and empty each say so honestly", () => {
-    const tileOf = (html: string) => html.slice(html.indexOf('data-mw="sessions"'), html.indexOf('data-mw="repo"'));
+    const tileOf = (html: string) => html.slice(html.indexOf('data-mw="sessions"'), html.indexOf('data-mw="library"'));
     expect(tileOf(render(loaded({ mwSessions: { status: "loading", data: [] } })))).toContain("Loading");
     expect(tileOf(render(loaded({ mwSessions: { status: "error", data: [], error: "x" } })))).toContain("Couldn't load your recent sessions.");
     expect(tileOf(render(loaded()))).toContain("Nothing recorded yet.");
@@ -619,14 +506,13 @@ describe("My Work — audit fixes", () => {
     expect(render(loaded({ mywork: { status: "ok", data: dash({ degraded: true }) } }))).not.toContain("nothing is waiting on you");
   });
 
-  // 4. review tile: data on hand = ok
-  it("a refetch in flight after a verdict keeps the review tile's items and its place", () => {
+  // 4. Waiting in Review: a count known keeps its line while a list reloads
+  it("a refetch in flight after a verdict keeps the review line's count and the page's tiles", () => {
     const now = new Date().toISOString();
-    const settled = render(loaded({ proposals: { status: "ok", data: [proposal("a", now), proposal("b", now)] } }));
-    const refreshing = render(loaded({ proposals: { status: "loading", data: [proposal("a", now), proposal("b", now)] } }));
-    const tileOf = (html: string) => html.slice(html.indexOf('data-mw="review"'), html.indexOf('data-mw="sessions"'));
-    expect(tileOf(refreshing)).not.toContain("Loading");
-    expect(tileOf(refreshing)).toContain("Doc a");
+    const settled = render(loaded({ proposals: { status: "ok", data: [proposal("a", now), proposal("b", now)] }, badges: { proposals: 2 } }));
+    const refreshing = render(loaded({ proposals: { status: "loading", data: [proposal("a", now), proposal("b", now)] }, badges: { proposals: 2 } }));
+    expect(refreshing).toContain("2 waiting for a verdict");
+    expect(refreshing).not.toContain('data-skel="mw-lib-review"');
     expect(labels(refreshing)).toEqual(labels(settled));
   });
 
@@ -702,7 +588,7 @@ describe("My Work — audit fixes", () => {
 
   it("Your sessions links to the Feed (the tile lists feed entries)", () => {
     const html = render(loaded());
-    const tile = html.slice(html.indexOf('data-mw="sessions"'), html.indexOf('data-mw="repo"'));
+    const tile = html.slice(html.indexOf('data-mw="sessions"'), html.indexOf('data-mw="library"'));
     expect(tile).toContain('data-act="goFeed"');
     expect(tile).toContain("Feed");
     expect(tile).not.toContain('data-act="goHandoffs"');

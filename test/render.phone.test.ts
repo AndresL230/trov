@@ -67,7 +67,7 @@ describe("phone drawer — attributes on the root, never a different tree", () =
     expect(rules).toMatch(/\[data-phone="1"\]\[data-drawer="1"\] \.cnpy-aside \{[^}]*transform:none; visibility:visible;/);
     expect(rules).toMatch(/\[data-phone="1"\]\[data-drawer="1"\] \.cnpy-scrim \{ opacity:1; pointer-events:auto; \}/);
     // Finger-sized rows in the drawer.
-    expect(rules).toMatch(/\[data-phone="1"\] \.cnpy-nav-i \{ padding-top:11px; padding-bottom:11px;/);
+    expect(rules).toMatch(/\[data-phone="1"\] \.cnpy-nav-i \{ padding-top:12px; padding-bottom:12px;/);
   });
 });
 

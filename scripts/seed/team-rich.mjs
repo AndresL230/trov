@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The `team` scenario's RICH LAYER: SaplingLearn as a busy small team — 73 more tickets across every status, four
+// The `team` scenario's RICH LAYER: Mossgrove as a busy small team — 73 more tickets across every status, four
 // sprints (done, late, current, planned), ten handoffs, 41 feed entries over six weeks, seven docs with version
 // history and staged proposals, four decisions, Unplaced items, prompts, artifacts, and twelve weeks of repository
 // activity for the Repo screen (pushes, PRs, reviews, CI runs, deploys on both environments, health, hourly usage,
@@ -8,26 +8,26 @@
 // LOCAL D1 ONLY — it refuses --remote, like every seed. It runs two ways:
 //   • inside the `team` scenario (`npm run seed`, scripts/seed/scenarios.mjs), after the canonical dev fixtures and
 //     before the AI showcase;
-//   • ALONE, on top of whatever SaplingLearn already holds (the shared preview server):
+//   • ALONE, on top of whatever Mossgrove already holds (the shared preview server):
 //       cd <the folder wrangler dev serves from> && node <this repo>/scripts/seed/team-rich.mjs [--persist-to <dir>]
 //     then rerun scripts/seed/ai-showcase.mjs if the AI rows should talk about the new repository state.
 //
 // IDEMPOTENT, stamped against the clock at run time. It deletes and rewrites ONLY what it owns, in org_saplinglearn:
 //   • id blocks 7000–7999: tickets 7008–7080 (NUMBERS 8–80, the gap the canonical fixtures leave), sprints, feed,
 //     Unplaced items, artifact pages and the four tags it adds; handoffs 7001–7010 (numbers 1–10); ADRs 7–10;
-//   • its docs and prompts (by slug), its sections (INSERT OR IGNORE), plan version 2 (the Sapling narrative);
+//   • its docs and prompts (by slug), its sections (INSERT OR IGNORE), plan version 2 (the Mossgrove narrative);
 //   • the repository's captured activity for PR / issue numbers 206–262 (events + pr_summaries), every repo_events
-//     row whose semantic key starts `rich:`, and — like scripts/seed/repo-setups.mjs, whose SaplingLearn rows it
+//     row whose semantic key starts `rich:`, and — like scripts/seed/repo-setups.mjs, whose Mossgrove rows it
 //     replaces — the org's environments, parts, deploys, poll state, hosting credentials (DUMMY metadata, never a
 //     key), health / hosting / product / coverage metrics, repo snapshots and releases;
-//   • two made-up members (`priya-n`, `omar-h`: example.com e-mail, fake GitHub logins), Jose's admin role, and
+//   • two made-up members (`priya-n`, `omar-h`: example.com e-mail, fake GitHub logins), Joel's admin role, and
 //     one pending invitation to new-hire@example.com.
 //   • the org's plumbing rows marked `dev-seed` (placeholder MCP / OAuth token HASHES, spent upload links, the ingest
 //     ledger, mail it "sent"), and wholesale for the org: Sync runs, the AI pass's dirty list, notification policy /
 //     preferences, the GitHub App binding, the audit trails.
 // It also SETS, on rows it does not own: the canonical fixtures' sprints 3–7's dates and statuses
 // (`CANONICAL_SPRINT_DATES`, relative to today — otherwise they read months overdue; sprint 3 done) and the plan
-// narrative (version 2, Sapling's own).
+// narrative (version 2, Mossgrove's own).
 // Running scripts/seed/repo-setups.mjs afterwards puts its e2e hosting rows back (last one wins).
 import { createHash } from "node:crypto";
 import { targetsRemote } from "./build.mjs";
@@ -35,10 +35,10 @@ import * as C from "./team-content.mjs";
 import guideArtifacts from "../../fixtures/dev/artifacts.json" with { type: "json" };
 
 export const ORG = "org_saplinglearn";
-const { ME, JOSE, LUKE, JACK, MEI, SANA, PRIYA, OMAR, REPO } = C;
+const { ME, JOEL, LUKE, JACK, MEI, SANA, PRIYA, OMAR, REPO } = C;
 const MIN = 60_000, HOUR = 3_600_000, DAY = 86_400_000;
 /** GitHub logins (identity), by handle — the two added members have obviously fake ones. */
-export const LOGIN = { [ME]: ME, [JOSE]: JOSE, [LUKE]: LUKE, [JACK]: JACK, [PRIYA]: "priya-example", [OMAR]: "omar-example" };
+export const LOGIN = { [ME]: ME, [JOEL]: JOEL, [LUKE]: LUKE, [JACK]: JACK, [PRIYA]: "priya-example", [OMAR]: "omar-example" };
 const login = (h) => LOGIN[h] ?? h;
 
 // ── literals ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -71,7 +71,7 @@ export function insertMany(table, rows, per = 150, verb = "INSERT") {
 }
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 /** A made-up commit sha, stable for a given name (a prefix keeps the ones the feed names). */
-const sha = (name, prefix = "") => (prefix + createHash("sha1").update(`sapling:${name}`).digest("hex")).slice(0, 40);
+const sha = (name, prefix = "") => (prefix + createHash("sha1").update(`mossgrove:${name}`).digest("hex")).slice(0, 40);
 /** A small fixed pseudo-random sequence in [0, 1). */
 function sequence(seed) {
   let x = seed;
@@ -136,6 +136,9 @@ export function deleteStatements() {
     // agent links (0078): the notes first — they reference their link by (org_id, number)
     `DELETE FROM agent_link_notes WHERE org_id = ${O} AND id ${BLOCK}`,
     `DELETE FROM agent_links WHERE org_id = ${O} AND id ${BLOCK}`,
+    // resource holds (0095): the seed's own rows, by their `seed-` ids, and the capacity it raised
+    `DELETE FROM resource_holds WHERE org_id = ${O} AND id LIKE 'seed-%'`,
+    `DELETE FROM resource_capacities WHERE org_id = ${O} AND set_by = 'seed'`,
     // knowledge
     `DELETE FROM entry_tags WHERE org_id = ${O} AND ((entry_type = 'feed' AND CAST(entry_id AS INTEGER) ${BLOCK}) OR (entry_type = 'doc' AND entry_id IN ${inList(DOC_SLUGS)}) OR (entry_type = 'adr' AND CAST(entry_id AS INTEGER) BETWEEN 7 AND 10) OR tag IN (SELECT name FROM org_tags WHERE org_id = ${O} AND id ${BLOCK}))`,
     `DELETE FROM feed WHERE org_id = ${O} AND id ${BLOCK}`,
@@ -238,8 +241,8 @@ function workStatements(c) {
   }
   s.push(`INSERT INTO org_counters (org_id, name, value) VALUES (${q(ORG)}, 'handoff', (SELECT COALESCE(MAX(number), 0) FROM handoffs WHERE org_id = ${q(ORG)})) ON CONFLICT(org_id, name) DO UPDATE SET value = MAX(org_counters.value, excluded.value)`);
 
-  // Agent links (0078_agent_links), ids 7001–7003 (numbers 1–3): Jose's coding session linked with yours about a PR
-  // (open, both sides joined, two notes), a request from Luke waiting for you, and one you closed with Mei.
+  // Agent links (0078_agent_links), ids 7001–7003 (numbers 1–3): Joel's coding session linked with yours about a PR
+  // (open, both sides joined, two notes), a request from Leah waiting for you, and one you closed with Mei.
   const open = c.days(0.2), seen = c.days(0.02);
   const link = (n, row) => insert("agent_links", {
     id: 7000 + n, org_id: ORG, number: n, repo: null, requester_kind: null, requester_agent_session: null, requester_branch: null,
@@ -248,8 +251,8 @@ function workStatements(c) {
   });
   s.push(link(1, {
     state: "open", repo: REPO, topic_kind: "pr", topic_ref: "231", reason: "Both of us are changing the mastery query this week.",
-    requester: JOSE, requester_kind: "code", requester_agent_session: "seed-session-jose", requester_branch: "feat/mastery-api",
-    recipient: ME, recipient_kind: "code", recipient_agent_session: "seed-session-andres", recipient_branch: "feat/stream-export",
+    requester: JOEL, requester_kind: "code", requester_agent_session: "seed-session-joel", requester_branch: "feat/mastery-api",
+    recipient: ME, recipient_kind: "code", recipient_agent_session: "seed-session-anya", recipient_branch: "feat/stream-export",
     created_at: c.days(0.25), sent_at: c.days(0.24), decided_at: open, expires_at: new Date(Date.parse(open) + 7 * DAY).toISOString(),
     requester_seen_at: seen, recipient_seen_at: seen,
   }));
@@ -263,14 +266,27 @@ function workStatements(c) {
     closed_by: ME, close_reason: "Both merged.", expires_at: new Date(Date.parse(c.days(2.9)) + 7 * DAY).toISOString(),
   }));
   const linkNotes = [
-    [1, 1, "requester", JOSE, "agent", "seed-session-jose", "Renaming mastery_score to score in the API response; merging tonight.", 0.15, 0.1],
-    [2, 1, "recipient", ME, "agent", "seed-session-andres", "Noted. The topic grid reads `score` from tomorrow.", 0.05, null],
+    [1, 1, "requester", JOEL, "agent", "seed-session-joel", "Renaming mastery_score to score in the API response; merging tonight.", 0.15, 0.1],
+    [2, 1, "recipient", ME, "agent", "seed-session-anya", "Noted. The topic grid reads `score` from tomorrow.", 0.05, null],
     [3, 3, "requester", ME, "person", null, "Rate limit is in; the lookup can use it.", 2.6, 2.6],
   ];
   for (const [id, n, side, author, kind, session, body, d, delivered] of linkNotes) {
     s.push(insert("agent_link_notes", { id: 7000 + id, org_id: ORG, link_number: n, side, author, author_kind: kind, author_agent_session: session, body, created_at: c.days(d), delivered_at: delivered == null ? null : c.days(delivered) }));
   }
   s.push(`INSERT INTO org_counters (org_id, name, value) VALUES (${q(ORG)}, 'link', (SELECT COALESCE(MAX(number), 0) FROM agent_links WHERE org_id = ${q(ORG)})) ON CONFLICT(org_id, name) DO UPDATE SET value = MAX(org_counters.value, excluded.value)`);
+  // Resource holds (0095_resource_holds): what Relay › Holds shows. Your two coding sessions on your machine's build
+  // slot (which you let take two at a time) with a third waiting, your dev server's port, and Joel's session on the
+  // shared staging database with Mei's waiting for it. Leases here run for hours, not minutes, so a seeded app still
+  // shows them after a while; a real one is 60 minutes at most.
+  const until = (hours) => new Date(Date.parse(c.days(0)) + hours * 3_600_000).toISOString();
+  const hold = (id, row) => insert("resource_holds", { org_id: ORG, id: `seed-${id}`, scope: "personal", state: "held", note: "", repo: REPO, ended_at: null, ended_by: null, told_at: null, ...row });
+  s.push(insert("resource_capacities", { org_id: ORG, scope: "personal", owner: ME, resource: "mbp/heavy-job", capacity: 2, set_by: "seed", set_at: c.days(2) }));
+  s.push(hold("heavy-1", { resource: "mbp/heavy-job", holder: ME, agent_session: "seed-session-anya", note: "Full test suite on feat/stream-export", created_at: c.days(0.003), expires_at: until(5) }));
+  s.push(hold("heavy-2", { resource: "mbp/heavy-job", holder: ME, agent_session: "seed-session-anya-2", note: "Production build for the landing page", created_at: c.days(0.001), expires_at: until(6) }));
+  s.push(hold("heavy-wait", { resource: "mbp/heavy-job", holder: ME, agent_session: "seed-session-anya-3", state: "waiting", repo: null, created_at: c.days(0.0005), expires_at: until(1) }));
+  s.push(hold("port", { resource: "mbp/port:3000", holder: ME, agent_session: "seed-session-anya", note: "Dev server", created_at: c.days(0.02), expires_at: until(8) }));
+  s.push(hold("staging", { scope: "shared", resource: "staging-db", holder: JOEL, agent_session: "seed-session-joel", note: "Running the mastery migration against staging", created_at: c.days(0.004), expires_at: until(4) }));
+  s.push(hold("staging-wait", { scope: "shared", resource: "staging-db", holder: MEI, agent_session: "seed-session-mei", state: "waiting", repo: null, created_at: c.days(0.002), expires_at: until(1) }));
   return s;
 }
 
@@ -291,7 +307,7 @@ function knowledgeStatements(c) {
     s.push(insert("needs_triage", { id: 7001 + i, org_id: ORG, raw: typeof raw === "string" ? raw : JSON.stringify(raw), reason, source_author: author, resolved: 0, created_at: c.days(d) }));
   });
   for (const [name, description] of C.SECTIONS) s.push(`INSERT OR IGNORE INTO sections (name, description) VALUES (${q(name)}, ${q(description)})`);
-  const docTags = { "sapling-teacher-dashboard": ["teachers", "ui"], "sapling-gradebook-export": ["teachers", "api"], "sapling-deploys": ["infra"], "sapling-spaced-repetition": ["data"], "sapling-incident-exam-week": ["incident", "infra"], "sapling-offline-mode": ["ui"] };
+  const docTags = { "mossgrove-teacher-dashboard": ["teachers", "ui"], "mossgrove-gradebook-export": ["teachers", "api"], "mossgrove-deploys": ["infra"], "mossgrove-spaced-repetition": ["data"], "mossgrove-incident-exam-week": ["incident", "infra"], "mossgrove-offline-mode": ["ui"] };
   for (const d of C.DOCS) {
     const live = d.versions.filter((v) => v[1] === "promoted").at(-1);
     s.push(insert("docs", { org_id: ORG, slug: d.slug, section: d.section, space: d.space, title: d.title, body: live[5], current_version: live[0], updated_at: c.days(live[3]), updated_by: live[2], owner: d.owner }));
@@ -309,7 +325,7 @@ function knowledgeStatements(c) {
   }
   // Artifacts: the Guide's four samples (fixtures/dev/artifacts.json) and the layer's own, written as the repository
   // writes them (artifact_pages + versions + the search row it keeps itself).
-  const authors = [LUKE, JOSE, PRIYA, JACK];
+  const authors = [LUKE, JOEL, PRIYA, JACK];
   const arts = [
     ...guideArtifacts.artifacts.map((a, i) => ({ slug: slugify(a.title), title: a.title, kind: a.kind, area: a.area, author: authors[i % authors.length], status: a.ratify ? "ratified" : a.status ?? "draft",
       days: 20 - i * 4, summary: a.summary ?? "", content: a.content, versions: a.versions ?? [], links: (a.links ?? []).map((l) => [l.target_type, String(l.target_ref)]) })),
@@ -334,7 +350,7 @@ function knowledgeStatements(c) {
     s.push(insert("artifacts_fts", { page_id: String(id), title: a.title, description: a.summary ?? "", body: a.kind === "html" || a.kind === "svg" ? "" : contents.at(-1).content, org_id: ORG }));
     for (const [type, ref] of a.links) s.push(insert("artifact_links", { org_id: ORG, page_id: id, target_type: type, target_ref: ref, created_by: a.author, created_at: created }, "INSERT OR IGNORE"));
   });
-  // The roadmap narrative, version 2: Sapling's own (the canonical fixture's v1 is about Trov).
+  // The roadmap narrative, version 2: Mossgrove's own (the canonical fixture's v1 is about Trov).
   s.push(insert("plan_versions", { org_id: ORG, version: 2, narrative: C.NARRATIVE, sprints_json: C.SPRINTS.map((x) => ({ id: x.id, title: x.title })), created_at: c.days(6), created_by: MEI }));
   s.push(`UPDATE plan SET narrative = ${q(C.NARRATIVE)}, current_version = 2, updated_at = ${q(c.days(6))}, updated_by = ${q(MEI)} WHERE org_id = ${q(ORG)}`);
   return s;
@@ -402,7 +418,7 @@ function repoStatements(c) {
   const E = (o) => ev.push({ org_id: O, repo: REPO, semantic_key: `rich:${o.kind}:${++k}`, kind: o.kind, ref: o.ref ?? null, sha: o.sha ?? null, number: o.number ?? null, env: null, part: null,
     state: o.state ?? null, name: o.name ?? null, actor_login: o.by ?? null, title: o.title ?? null, url: o.url ?? null, count: o.count ?? null, raw: o.raw ?? {}, provenance: o.prov ?? "webhook", occurred_at: o.at, recorded_at: o.at });
   // Pushes: twelve weeks, weekdays mostly, each engineer on their branches (and merges to main).
-  const pushers = [[JOSE, 0.75], [LUKE, 0.7], [ME, 0.55], [JACK, 0.45], [OMAR, 0.35], [PRIYA, 0.08]];
+  const pushers = [[JOEL, 0.75], [LUKE, 0.7], [ME, 0.55], [JACK, 0.45], [OMAR, 0.35], [PRIYA, 0.08]];
   for (let back = 84; back >= 0; back--) {
     const dow = new Date(c.t - back * DAY).getUTCDay();
     const weekend = dow === 0 || dow === 6;
@@ -431,7 +447,7 @@ function repoStatements(c) {
     const branch = `${n % 4 === 0 ? "fix" : "feat"}/${slugify(title).slice(0, 28).replace(/-+$/, "")}`;
     E({ kind: "pr", number: n, state: "review", ref: branch, sha: head, by: login(author), title, url: ghUrl("pull", n), at: at(d + 1 + (n % 3)), raw: { action: "opened", base: "main", draft: false, labels: [] } });
     E({ kind: "pr", number: n, state: "merged", ref: branch, sha: head, by: login(author), title, url: ghUrl("pull", n), at: at(d), raw: { action: "closed", base: "main", draft: false, labels: [] } });
-    const reviewer = [JOSE, LUKE, ME, JACK].filter((x) => x !== author)[n % 3];
+    const reviewer = [JOEL, LUKE, ME, JACK].filter((x) => x !== author)[n % 3];
     E({ kind: "review", number: n, state: "approved", by: login(reviewer), url: `${ghUrl("pull", n)}#pullrequestreview-${n}01`, at: at(d + 0.1), raw: { action: "submitted" } });
   }
   for (const [n, author, d, state, title, branch] of C.PRS_OPEN) {
@@ -455,7 +471,7 @@ function repoStatements(c) {
       const [name, path, jobs] = WORKFLOWS[Math.floor(rnd() * WORKFLOWS.length)];
       const roll = rnd();
       const state = back === 4 && i < 3 && name === "e2e" ? "failure" : roll < 0.085 ? "failure" : roll < 0.095 ? "timed_out" : roll < 0.12 ? "cancelled" : "success";
-      const by = [JOSE, LUKE, ME, JACK, OMAR][Math.floor(rnd() * 5)];
+      const by = [JOEL, LUKE, ME, JACK, OMAR][Math.floor(rnd() * 5)];
       const id = 9_100_000 + runNo;
       E({ kind: "run", number: id, name, ref: rnd() < 0.4 ? "main" : C.PRS_OPEN[Math.floor(rnd() * C.PRS_OPEN.length)][5], sha: sha(`run-${runNo}`), state, title: state === "success" || state === "cancelled" ? null : jobs[Math.floor(rnd() * jobs.length)], by: login(by),
         url: `https://github.com/${REPO}/actions/runs/${id}`, count: 1, at: new Date(t).toISOString(), raw: { event: "push", started_at: new Date(t - 6 * MIN).toISOString(), path, run_number: runNo } });
@@ -466,12 +482,12 @@ function repoStatements(c) {
 
   // ── environments, parts, credentials (DUMMY metadata), deploys, poll state ──
   const env = (key, position, label, branch, fe, api, note) => insert("org_environments", { org_id: O, key, position, label, note, branch, frontend_url: fe, api_url: api, health_path: "/health", created_at: at(120), updated_at: at(30), updated_by: JACK });
-  s.push(env("staging", 0, "Staging", "main", "https://staging.sapling.example.com", "https://api.staging.sapling.example.com", "Every merge to main"));
-  s.push(env("production", 1, "Production", "production", "https://app.sapling.example.com", "https://api.sapling.example.com", "Fast-forwarded from main after the e2e suite passes"));
+  s.push(env("staging", 0, "Staging", "main", "https://staging.mossgrove.example.com", "https://api.staging.mossgrove.example.com", "Every merge to main"));
+  s.push(env("production", 1, "Production", "production", "https://app.mossgrove.example.com", "https://api.mossgrove.example.com", "Fast-forwarded from main after the e2e suite passes"));
   const part = (env_key, part_key, position, label, role, provider, settings) => insert("org_environment_parts", { org_id: O, env_key, part_key, position, label, role, provider, settings, created_at: at(90), updated_at: at(30), updated_by: JACK });
-  s.push(part("staging", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "sapling-staging" }));
+  s.push(part("staging", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "mossgrove-staging" }));
   s.push(part("staging", "backend", 1, "Backend", "service", "railway", { project_id: "example-project", environment_id: "example-env-staging", service_id: "example-api" }));
-  s.push(part("production", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "sapling" }));
+  s.push(part("production", "frontend", 0, "Frontend", "web", "cloudflare", { worker: "mossgrove" }));
   s.push(part("production", "backend", 1, "Backend", "service", "railway", { project_id: "example-project", environment_id: "example-env-production", service_id: "example-api" }));
   s.push(`INSERT OR IGNORE INTO org_keys (org_id, key_version, wrapped_key, wrap_iv, kek_fingerprint, created_at) VALUES (${q(O)}, 1, 'dev-seed-not-a-key', 'dev-seed-iv', 'dev-seed', ${q(at(120))})`);
   const secret = (kind, last4, usedMin) => insert("org_secrets", { org_id: O, kind, scope: "", ciphertext: "dev-seed-not-a-secret", iv: "dev-seed-iv", key_version: 1, hint_last4: last4, created_by: JACK, created_at: at(60), rotated_at: null, last_used_at: c.days(usedMin / 1440), last_error: null });
@@ -485,21 +501,21 @@ function repoStatements(c) {
   // Staging: both apps on every merge to main in the last five weeks (a failed and a cancelled one among them).
   for (const [n, author, d, title] of C.PRS_MERGED.filter((p) => p[2] <= 35).sort((a, b) => b[2] - a[2])) {
     const st = n === 222 ? "error" : n === 242 ? "canceled" : "ready";
-    D({ env: "staging", part: "frontend", state: st, sha: n === 257 ? MAIN_HEAD : sha(`merge-${n}`), branch: "main", by: author, d: d - 0.004, message: `Merge #${n} ${title}`, url: "https://staging.sapling.example.com",
+    D({ env: "staging", part: "frontend", state: st, sha: n === 257 ? MAIN_HEAD : sha(`merge-${n}`), branch: "main", by: author, d: d - 0.004, message: `Merge #${n} ${title}`, url: "https://staging.mossgrove.example.com",
       reason: st === "error" ? "Build failed: wrangler deploy exited 1 (bundle over 3 MiB)" : null, log: st === "error" ? "https://dash.cloudflare.example.com/builds/1" : null });
     D({ env: "staging", part: "backend", state: n === 236 ? "error" : "ready", sha: n === 257 ? MAIN_HEAD : sha(`merge-${n}`), branch: "main", by: author, d: d - 0.006, message: `Merge #${n} ${title}`,
       reason: n === 236 ? "Healthcheck failed: /health returned 503 for 5 minutes" : null });
   }
   // Production: each release, then this morning's fast-forward — the frontend shipped, the backend build failed twice.
   for (const [tag, d, by] of C.RELEASES) {
-    D({ env: "production", part: "frontend", state: "ready", sha: tag === "v2.18.0" ? PREV_PROD : sha(tag), branch: "production", by, d: d - 0.01, message: `Release ${tag}`, url: "https://app.sapling.example.com" });
+    D({ env: "production", part: "frontend", state: "ready", sha: tag === "v2.18.0" ? PREV_PROD : sha(tag), branch: "production", by, d: d - 0.01, message: `Release ${tag}`, url: "https://app.mossgrove.example.com" });
     D({ env: "production", part: "backend", state: "ready", sha: tag === "v2.18.0" ? PREV_PROD : sha(tag), branch: "production", by, d: d - 0.012, message: `Release ${tag}` });
   }
-  D({ env: "production", part: "frontend", state: "ready", sha: PROD_HEAD, branch: "production", by: JACK, d: 0.49, message: "Fast-forward production to 3e9a1f2", url: "https://app.sapling.example.com" });
+  D({ env: "production", part: "frontend", state: "ready", sha: PROD_HEAD, branch: "production", by: JACK, d: 0.49, message: "Fast-forward production to 3e9a1f2", url: "https://app.mossgrove.example.com" });
   D({ env: "production", part: "backend", state: "error", sha: FAILED, branch: "production", by: JACK, d: 0.485, message: "Fast-forward production to 3e9a1f2", reason: "Build failed: test-e2e tsc found 2 errors", log: "https://railway.example.com/project/example-project/deployments/1" });
   D({ env: "production", part: "backend", state: "error", sha: FAILED, branch: "production", by: MEI, d: 0.13, message: "Redeploy", reason: "Build failed: test-e2e tsc found 2 errors", log: "https://railway.example.com/project/example-project/deployments/2" });
   // A preview of the open dashboard PR.
-  D({ env: "production", part: "frontend", state: "ready", target: "preview", sha: sha("pr-252"), branch: "feat/quiet-students", by: LUKE, d: 2.2, message: "Preview #252", url: "https://feat-quiet-students.sapling.example.com" });
+  D({ env: "production", part: "frontend", state: "ready", target: "preview", sha: sha("pr-252"), branch: "feat/quiet-students", by: LUKE, d: 2.2, message: "Preview #252", url: "https://feat-quiet-students.mossgrove.example.com" });
   s.push(...insertMany("hosting_deploys", deploys, 80));
 
   const hourStart = Math.floor(c.t / HOUR) * HOUR;
@@ -577,7 +593,7 @@ function repoStatements(c) {
     { tag: "#257", kind: "pr", title: "Dashboard: needs-attention sort", meta: `${login(LUKE)} · 2 commits`, commits: [{ sha: sha("257-a"), msg: "feat: needs-attention sort", at: at(0.32) }, { sha: MAIN_HEAD, msg: "Merge #257", at: at(0.3) }] },
   ] }));
   s.push(snap("releases_reconciled", { repo: REPO }));
-  const rel = C.RELEASES.map(([tag, d, by, notes]) => ({ org_id: O, repo: REPO, tag, name: `Sapling ${tag}`, published_at: at(d), author: login(by), notes, is_prerelease: 0, is_draft: 0,
+  const rel = C.RELEASES.map(([tag, d, by, notes]) => ({ org_id: O, repo: REPO, tag, name: `Mossgrove ${tag}`, published_at: at(d), author: login(by), notes, is_prerelease: 0, is_draft: 0,
     sha: tag === "v2.18.0" ? PREV_PROD : sha(tag), source: "release", content_hash: sha256(`${tag}:${notes}`), captured_at: at(d) }));
   s.push(...insertMany("releases", rel));
   s.push(insert("repo_settings", { org_id: O, repo: REPO, overview_group: "env", updated_at: at(10), updated_by: JACK }));
@@ -641,7 +657,7 @@ function plumbingStatements(c) {
   const s = [...plumbingDeleteStatements()];
   const O = ORG;
   // Agent connections: pasted tokens for four people, and Claude Code connected over OAuth for two.
-  [[ME, 40, 0.1, "x7Qa"], [ME, 75, 30, "m2Kd"], [JOSE, 33, 0.4, "c9Pe"], [LUKE, 28, 1.2, "t4Wn"], [JACK, 21, 0.8, "r8Zs"]].forEach(([who, made, used, hint], i) => {
+  [[ME, 40, 0.1, "x7Qa"], [ME, 75, 30, "m2Kd"], [JOEL, 33, 0.4, "c9Pe"], [LUKE, 28, 1.2, "t4Wn"], [JACK, 21, 0.8, "r8Zs"]].forEach(([who, made, used, hint], i) => {
     s.push(insert("mcp_tokens", { org_id: O, person: who, token_hash: `${DEV}-${sha256(`mcp-${i}`)}`, token_hint: hint, created_at: c.days(made), last_used_at: c.days(used), revoked: i === 1 ? 1 : 0 }));
   });
   s.push(insert("oauth_clients", { client_id: `${DEV}-client`, client_name: "Claude Code", redirect_uris: ["http://localhost:33418/callback"], created_at: c.days(50) }, "INSERT OR IGNORE"));
@@ -652,31 +668,31 @@ function plumbingStatements(c) {
     s.push(`INSERT INTO oauth_codes (code_hash, client_id, person, grant_id, redirect_uri, code_challenge, resource, created_at, expires_at, used_at, org_id) SELECT ${q(`${DEV}-${sha256(`code-${i}`)}`)}, '${DEV}-client', ${q(who)}, ${grant}, 'http://localhost:33418/callback', ${q(sha256(`pkce-${i}`))}, NULL, ${q(c.days(20 + i))}, ${q(c.days(20 + i - 0.007))}, ${q(c.days(20 + i - 0.001))}, ${q(O)}`);
   }
   // Upload links (spent) and one doc image a doc can embed.
-  s.push(insert("artifact_upload_tokens", { token_hash: `${DEV}-${sha256("art-upload")}`, principal: JOSE, page_id: 7005, kind: "image", size_bytes: 48213, sha256: sha256("export-job.png"), content_type: "image/png", filename: "export-job.png", summary: "Screenshot", expires_at: c.days(11.9), used_at: c.days(11.95), created_at: c.days(12), org_id: O }));
+  s.push(insert("artifact_upload_tokens", { token_hash: `${DEV}-${sha256("art-upload")}`, principal: JOEL, page_id: 7005, kind: "image", size_bytes: 48213, sha256: sha256("export-job.png"), content_type: "image/png", filename: "export-job.png", summary: "Screenshot", expires_at: c.days(11.9), used_at: c.days(11.95), created_at: c.days(12), org_id: O }));
   const img = sha256("dashboard-grid.png");
   s.push(insert("doc_images", { org_id: O, sha256: img, content_type: "image/png", size_bytes: 61440, uploaded_by: PRIYA, created_at: c.days(12) }));
   s.push(insert("doc_image_upload_tokens", { token_hash: `${DEV}-${sha256("img-upload")}`, principal: PRIYA, sha256: img, size_bytes: 61440, content_type: "image/png", expires_at: c.days(11.9), used_at: c.days(11.95), created_at: c.days(12), org_id: O }));
   // A handoff whose prompt was uploaded (0080): the spent token, kept until the cron's sweep.
-  s.push(insert("handoff_upload_tokens", { token_hash: `${DEV}-${sha256("handoff-upload")}`, org_id: O, principal: JOSE, recipient: "anyone", body: "Gradebook export is half done", context: { repo: REPO, branch: "", task: "Finish the gradebook export", done: [], next: [], files: [] }, prompt_title: "Finish the export", sha256: sha256("export-prompt.md"), size_bytes: 4096, session_id: null, link_base: "http://localhost:8787", expires_at: c.days(2.9), used_at: c.days(2.95), created_at: c.days(3) }));
+  s.push(insert("handoff_upload_tokens", { token_hash: `${DEV}-${sha256("handoff-upload")}`, org_id: O, principal: JOEL, recipient: "anyone", body: "Gradebook export is half done", context: { repo: REPO, branch: "", task: "Finish the gradebook export", done: [], next: [], files: [] }, prompt_title: "Finish the export", sha256: sha256("export-prompt.md"), size_bytes: 4096, session_id: null, link_base: "http://localhost:8787", expires_at: c.days(2.9), used_at: c.days(2.95), created_at: c.days(3) }));
   // The ingest ledger of two recorded sessions.
-  [["feed", "7039", JOSE, 2.9], ["doc", "sapling-gradebook-export@3", JOSE, 2.8], ["feed", "7041", LUKE, 0.25], ["doc", "sapling-teacher-dashboard@4", LUKE, 0.6]].forEach(([type, ref, who, d], i) =>
+  [["feed", "7039", JOEL, 2.9], ["doc", "mossgrove-gradebook-export@3", JOEL, 2.8], ["feed", "7041", LUKE, 0.25], ["doc", "mossgrove-teacher-dashboard@4", LUKE, 0.6]].forEach(([type, ref, who, d], i) =>
     s.push(insert("processed_items", { org_id: O, session_id: `${DEV}-${who.toLowerCase()}-${Math.floor(d)}`, item_index: i, item_type: type, outcome: "staged", ref, created_at: c.days(d) })));
   // The Library: who owns each starter space, one [[link]] between two docs, and a finished Markdown import.
-  for (const [space, who, d] of [["engineering", ME, 40], ["engineering", JOSE, 30], ["product", MEI, 35], ["design", LUKE, 25]]) {
+  for (const [space, who, d] of [["engineering", ME, 40], ["engineering", JOEL, 30], ["product", MEI, 35], ["design", LUKE, 25]]) {
     s.push(insert("doc_space_owners", { org_id: O, space_slug: space, handle: who, added_at: c.days(d), added_by: ME }));
   }
   s.push(insert("doc_links", { org_id: O, from_slug: DOC_SLUGS[0], to_slug: DOC_SLUGS[1] }));
   // Mei's own Library view (0084_library_prefs): Product first in her sidebar and pinned; everyone else has the default.
   s.push(insert("library_prefs", { org_id: O, handle: MEI, sidebar: JSON.stringify(["product", "engineering"]), pinned: JSON.stringify(["product"]), hidden: "[]", updated_at: c.days(3) }));
-  s.push(insert("doc_imports", { org_id: O, space_slug: "engineering", parent_slug: null, file_name: `${DEV}-handbook.zip`, started_by: JOSE, started_at: c.days(6), updated_at: c.days(5.99), ended_at: c.days(5.99), status: "done", counts: { pages: 4, images: 1, skipped: 0 }, failures: [], total: 5 }));
-  // Sandboxes (0089_sandboxes): one Jose made and still has, one Andres made and deleted. Rows only — a local Trov has no
+  s.push(insert("doc_imports", { org_id: O, space_slug: "engineering", parent_slug: null, file_name: `${DEV}-handbook.zip`, started_by: JOEL, started_at: c.days(6), updated_at: c.days(5.99), ended_at: c.days(5.99), status: "done", counts: { pages: 4, images: 1, skipped: 0 }, failures: [], total: 5 }));
+  // Sandboxes (0089_sandboxes): one Joel made and still has, one Anya made and deleted. Rows only — a local Trov has no
   // SANDBOX binding, so no sandbox tool is listed and nothing reaches Daytona (docs/architecture/sandboxes.md).
   // 0090_sandbox_monitor: a profile, the first one booted from it, and what each did (Monitor › Sandboxes).
   const WEB = `${DEV}-web`;
   s.push(insert("sandbox_profiles", { org_id: O, key: WEB, name: "Web app", description: "The SPA with its dev server on 5173.", repo: REPO, branch: "main", size: "medium", image: null,
     setup: ["npm ci"], start_cmd: "npm run dev -- --host 0.0.0.0", port: 5173, env: { NODE_ENV: "development" }, auto_stop: 60, delete_days: 7,
     created_by: ME, created_at: c.days(10), updated_by: ME, updated_at: c.days(10), deleted_at: null, deleted_by: null }));
-  s.push(insert("org_sandboxes", { org_id: O, sandbox_id: `${DEV}-sb-gradebook`, created_by: JOSE, created_at: c.days(1.5), deleted_at: null, deleted_by: null,
+  s.push(insert("org_sandboxes", { org_id: O, sandbox_id: `${DEV}-sb-gradebook`, created_by: JOEL, created_at: c.days(1.5), deleted_at: null, deleted_by: null,
     name: "gradebook-fix", profile_key: WEB, boot_state: "ready", boot_detail: { steps: [`clone ${REPO}@main`, "npm ci", "npm run dev -- --host 0.0.0.0 (waits for port 5173)"], branch: "main", done: 3 },
     cpu: 2, memory_gib: 4, disk_gib: 8, live_state: "started", live_at: c.days(0.02) }));
   s.push(insert("org_sandboxes", { org_id: O, sandbox_id: `${DEV}-sb-vite`, created_by: ME, created_at: c.days(4), deleted_at: c.days(3.8), deleted_by: ME,
@@ -698,13 +714,13 @@ function plumbingStatements(c) {
   s.push(insert("sandbox_reservations", { org_id: O, id: `${DEV}-rsv-stale`, created_at: c.days(2) }));
   const sbEvent = (sandbox, at, actor, source, tool, subject, extra = {}) =>
     insert("sandbox_events", { org_id: O, sandbox_id: `${DEV}-${sandbox}`, at, actor, source, tool, subject, result: "", exit_code: null, ms: null, failed: 0, output: null, ...extra });
-  s.push(sbEvent("sb-gradebook", c.days(1.5), JOSE, "agent", "sandbox_create", `from ${WEB}`, { result: "started", ms: 6200 }));
-  s.push(sbEvent("sb-gradebook", c.days(1.499), JOSE, "boot", "boot_step", `clone ${REPO}@main`, { exit_code: 0, ms: 2100 }));
-  s.push(sbEvent("sb-gradebook", c.days(1.498), JOSE, "boot", "boot_step", "npm ci", { exit_code: 0, ms: 41000 }));
-  s.push(sbEvent("sb-gradebook", c.days(1.497), JOSE, "boot", "boot_step", "npm run dev -- --host 0.0.0.0 (waits for port 5173)", { exit_code: 0, ms: 3800 }));
-  s.push(sbEvent("sb-gradebook", c.days(1.49), JOSE, "agent", "sandbox_exec", "npm test -- gradebook", { exit_code: 1, failed: 1, ms: 9100, output: "FAIL src/gradebook.test.ts\n  expected 92 to be 93" }));
-  s.push(sbEvent("sb-gradebook", c.days(1.489), JOSE, "agent", "sandbox_write_file", "src/gradebook.ts", { result: "2140 bytes", ms: 300 }));
-  s.push(sbEvent("sb-gradebook", c.days(1.488), JOSE, "agent", "sandbox_exec", "npm test -- gradebook", { exit_code: 0, ms: 8700 }));
+  s.push(sbEvent("sb-gradebook", c.days(1.5), JOEL, "agent", "sandbox_create", `from ${WEB}`, { result: "started", ms: 6200 }));
+  s.push(sbEvent("sb-gradebook", c.days(1.499), JOEL, "boot", "boot_step", `clone ${REPO}@main`, { exit_code: 0, ms: 2100 }));
+  s.push(sbEvent("sb-gradebook", c.days(1.498), JOEL, "boot", "boot_step", "npm ci", { exit_code: 0, ms: 41000 }));
+  s.push(sbEvent("sb-gradebook", c.days(1.497), JOEL, "boot", "boot_step", "npm run dev -- --host 0.0.0.0 (waits for port 5173)", { exit_code: 0, ms: 3800 }));
+  s.push(sbEvent("sb-gradebook", c.days(1.49), JOEL, "agent", "sandbox_exec", "npm test -- gradebook", { exit_code: 1, failed: 1, ms: 9100, output: "FAIL src/gradebook.test.ts\n  expected 92 to be 93" }));
+  s.push(sbEvent("sb-gradebook", c.days(1.489), JOEL, "agent", "sandbox_write_file", "src/gradebook.ts", { result: "2140 bytes", ms: 300 }));
+  s.push(sbEvent("sb-gradebook", c.days(1.488), JOEL, "agent", "sandbox_exec", "npm test -- gradebook", { exit_code: 0, ms: 8700 }));
   s.push(sbEvent("sb-vite", c.days(4), ME, "agent", "sandbox_create", "", { result: "started", ms: 5400 }));
   s.push(sbEvent("sb-vite", c.days(3.99), ME, "agent", "sandbox_run_background", "npm run dev -- --host 0.0.0.0", { result: "cmd-1" }));
   s.push(sbEvent("sb-vite", c.days(3.8), ME, "person", "sandbox_delete", "", { result: "deleted" }));
@@ -717,21 +733,21 @@ function plumbingStatements(c) {
   for (const [kind, cadence] of [["my_work", "daily"], ["week_recap", "weekly"], ["review_queue", "daily"], ["roadmap_plan", "weekly"], ["ticketq", "daily"]]) {
     s.push(insert("notification_policy", { org_id: O, kind, default_cadence: cadence, enabled: 1, updated_at: c.days(40), updated_by: ME }));
   }
-  [[MEI, "roadmap_plan", "daily"], [SANA, "ticketq", "daily"], [JOSE, "my_work", "off"], [LUKE, "week_recap", "off"]].forEach(([who, kind, cadence]) => s.push(insert("notification_prefs", { org_id: O, user_id: who, kind, cadence, updated_at: c.days(12) })));
+  [[MEI, "roadmap_plan", "daily"], [SANA, "ticketq", "daily"], [JOEL, "my_work", "off"], [LUKE, "week_recap", "off"]].forEach(([who, kind, cadence]) => s.push(insert("notification_prefs", { org_id: O, user_id: who, kind, cadence, updated_at: c.days(12) })));
   for (const who of [ME, MEI, LUKE]) {
     const key = `${DEV}:${O}:${who}:weekly:${c.date(-6)}`;
     s.push(insert("notification_outbox", { idempotency_key: key, user_id: who, cadence: "weekly", window_id: c.date(-6), kinds: ["week_recap", "roadmap_plan"], status: "sent", resend_id: null, error: null, created_at: c.days(6), sent_at: c.days(6), org_id: O }));
-    s.push(insert("notification_outbox_bodies", { idempotency_key: key, to_address: `${who.toLowerCase()}@example.com`, subject: "SaplingLearn this week", html: "<p>Your week in SaplingLearn.</p>", text: "Your week in SaplingLearn.", created_at: c.days(6), org_id: O }));
+    s.push(insert("notification_outbox_bodies", { idempotency_key: key, to_address: `${who.toLowerCase()}@example.com`, subject: "Mossgrove this week", html: "<p>Your week in Mossgrove.</p>", text: "Your week in Mossgrove.", created_at: c.days(6), org_id: O }));
   }
-  // The GitHub App installation that connects SaplingLearn/sapling, and Cloudflare's account id.
-  s.push(insert("org_github_installations", { org_id: O, installation_id: 40_000_001, account_login: "SaplingLearn", account_id: "90000001", account_type: "Organization", repository_selection: "selected", connected_by: ME, connected_at: c.days(70), last_used_at: c.days(0.02), repo_access: "selected" }));
+  // The GitHub App installation that connects Mossgrove/mossgrove, and Cloudflare's account id.
+  s.push(insert("org_github_installations", { org_id: O, installation_id: 40_000_001, account_login: "Mossgrove", account_id: "90000001", account_type: "Organization", repository_selection: "selected", connected_by: ME, connected_at: c.days(70), last_used_at: c.days(0.02), repo_access: "selected" }));
   s.push(`INSERT INTO org_github_installation_repos (org_id, binding_id, repo_id, repo_full_name, private) SELECT ${q(O)}, id, 70000001, ${q(REPO)}, 1 FROM org_github_installations WHERE org_id = ${q(O)}`);
   s.push(insert("org_integration_config", { org_id: O, kind: "cloudflare_analytics", scope: "", config: { account_id: "0123456789abcdef0123456789abcdef" }, updated_at: c.days(60), updated_by: JACK }));
-  s.push(insert("org_hosting_connections", { org_id: O, provider: "railway", scope: "", method: "token", external_id: null, account_id: null, account_label: "SaplingLearn workspace", status: "active", connected_by: JACK, connected_at: c.days(60) }));
+  s.push(insert("org_hosting_connections", { org_id: O, provider: "railway", scope: "", method: "token", external_id: null, account_id: null, account_label: "Mossgrove workspace", status: "active", connected_by: JACK, connected_at: c.days(60) }));
   // The audit trails: who stored which credential, and the admin changes behind the members list.
   [["secret.set", "cloudflare_analytics", 60], ["secret.set", "railway", 60], ["secret.rotate", "railway", 14]].forEach(([action, target, d]) =>
     s.push(insert("org_audit", { org_id: O, actor: JACK, action, target, detail: { scope: "" }, at: c.days(d) })));
-  [[ME, "member.add", PRIYA, { role: "member" }, 60], [ME, "member.add", OMAR, { role: "member" }, 45], [ME, "member.role", JOSE, { from: "member", to: "admin" }, 30],
+  [[ME, "member.add", PRIYA, { role: "member" }, 60], [ME, "member.add", OMAR, { role: "member" }, 45], [ME, "member.role", JOEL, { from: "member", to: "admin" }, 30],
     [JACK, "part.set", "production/backend", { provider: "railway" }, 30], [ME, "invite.create", "new-hire@example.com", { role: "member" }, 2]].forEach(([actor, action, target, detail, d]) =>
     s.push(insert("org_admin_audit", { org_id: O, actor, action, target, detail, at: c.days(d) })));
   return s;
@@ -756,7 +772,7 @@ export const CHECKS = [
   ["Tickets › links", `SELECT COUNT(*) AS n FROM ticket_links WHERE org_id = ${O} AND ticket_id ${BLOCK}`, 25],
   ["Tickets › sub-tickets", `SELECT COUNT(*) AS n FROM tickets WHERE org_id = ${O} AND parent_id ${BLOCK}`, 8],
   ["Roadmap › sprints: done, late, current, planned", `SELECT COUNT(*) AS n FROM sprints WHERE org_id = ${O} AND id ${BLOCK}`, 4],
-  ["Roadmap › Sapling's narrative (plan v2)", `SELECT COUNT(*) AS n FROM plan WHERE org_id = ${O} AND current_version = 2`, 1],
+  ["Roadmap › Mossgrove's narrative (plan v2)", `SELECT COUNT(*) AS n FROM plan WHERE org_id = ${O} AND current_version = 2`, 1],
   ["Handoffs › #1–#10 (pending, claimed, expired)", `SELECT COUNT(DISTINCT status) AS n FROM handoffs WHERE org_id = ${O} AND id ${BLOCK}`, 3],
   ["Feed › entries in the last six weeks", `SELECT COUNT(*) AS n FROM feed WHERE org_id = ${O} AND id ${BLOCK}`, 40],
   ["Feed › kinds (Shipped, Status, Decision, Finding, Incident, Triage)", `SELECT COUNT(DISTINCT substr(summary, 1, instr(summary, ':'))) AS n FROM feed WHERE org_id = ${O} AND id ${BLOCK} AND instr(summary, ':') > 0`, 6],
@@ -791,7 +807,7 @@ async function main() {
   const db = localD1({ persistTo: i >= 0 ? argv[i + 1] : null });
   const [members] = db.query([`SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${ORG}' AND user_id = '${ME}'`]);
   if (!Number(members[0]?.n)) { console.error(`team-rich: ${ME} is not a member of ${ORG} here — run \`npm run seed\` first.`); process.exit(1); }
-  console.log("team-rich: writing SaplingLearn's rich layer to LOCAL D1…");
+  console.log("team-rich: writing Mossgrove's rich layer to LOCAL D1…");
   db.apply("rich layer", statements);
   const counts = db.query([`SELECT ${CHECKS.map(([, sql], k) => `(${sql}) AS c${k}`).join(", ")}`])[0][0] ?? {};
   let bad = 0;

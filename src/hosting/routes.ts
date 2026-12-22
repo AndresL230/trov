@@ -28,6 +28,7 @@
 // outright (403), as on the Integrations routes; the callback reads the session COOKIE alone, so a bearer can
 // never finish a connection. There is no MCP tool for any of this. Every refusal maps to a status with fixed
 // text; nothing answers 500 with an Error's own words — and the callback answers nothing but a redirect.
+import { linkOrigin } from "../instance";
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -58,7 +59,7 @@ export interface HostingRouteOptions {
   fetchImpl?: typeof fetch;
 }
 
-const originOf = (c: C): string => c.env.PUBLIC_ORIGIN ?? new URL(c.req.url).origin;
+const originOf = (c: C): string => linkOrigin(c.env, c.req.url);
 
 const personOnly: MiddlewareHandler<AppEnv> = async (c, next) =>
   c.req.header("authorization")
@@ -187,6 +188,11 @@ async function currentPerson(c: C): Promise<Principal | null> {
  * provider, so EVERY answer is a redirect — never JSON, never a 500 (`completeConnect` never throws; anything
  * around it that does lands on `/?hosting=failed`). The `trov_hx` intent is spent whatever happened.
  */
+/** Hono 5 types a query value as `string | undefined`; the provider's callback reads only the keys that arrived. */
+function definedQuery(q: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(Object.entries(q).filter((e): e is [string, string] => e[1] !== undefined));
+}
+
 export function makeHostingCallbackApp(o: HostingRouteOptions = {}): Hono<AppEnv> {
   const r = new Hono<AppEnv>();
   r.get("/:provider/callback", async (c) => {
@@ -194,7 +200,7 @@ export function makeHostingCallbackApp(o: HostingRouteOptions = {}): Hono<AppEnv
     try {
       const me = await currentPerson(c);
       const out = await completeConnect(c.env, {
-        handle: me?.handle ?? null, provider: c.req.param("provider"), query: c.req.query(), cookie: getCookie(c, CONNECT_COOKIE) ?? null,
+        handle: me?.handle ?? null, provider: c.req.param("provider"), query: definedQuery(c.req.query()), cookie: getCookie(c, CONNECT_COOKIE) ?? null,
         origin: originOf(c), fetchImpl: o.fetchImpl, providers: o.providers,
       });
       location = out.location;

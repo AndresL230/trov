@@ -10,7 +10,7 @@ import type { RepoEvent, RepoEventRow } from "../src/repo/types";
 import { platformCtx, systemCtx, ORG_A } from "./helpers/tenant";
 import { pruneRepoCapture } from "../src/platform/sweeps";
 const push = (over: Partial<RepoEvent> = {}): RepoEvent => ({
-  semantic_key: "gh:push:abc1234:main", kind: "push", ref: "main", sha: "abc1234", actor_login: "jose-a",
+  semantic_key: "gh:push:abc1234:main", kind: "push", ref: "main", sha: "abc1234", actor_login: "joel-a",
   count: 2, title: "fix: thing", raw: "{}", provenance: "webhook", occurred_at: "2026-09-20T10:00:00Z", ...over,
 });
 

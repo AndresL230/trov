@@ -12,8 +12,9 @@
 //     MCP, the webhooks, the signed links — and, on a host that is not PUBLIC_ORIGIN's (a Preview's
 //     workers.dev address), on everything. No session is read here: a cookie's presence is a hint for
 //     which public page to send, never an authorization, so this is not a fourth auth class.
-import { APP_SHELL_PATH, DOCS_HOME, NOT_FOUND_PAGE, SITE_ORIGIN, SITE_PAGES, siteUrl } from "@shared/site-pages";
-import { SOURCE_PATH, sourceUrl } from "@shared/legal-core";
+import { APP_SHELL_PATH, DOCS_HOME, NOT_FOUND_PAGE, SITE_ORIGIN, SITE_PAGES } from "@shared/site-pages";
+import { SOURCE_PATH } from "@shared/legal-core";
+import { configuredOrigin, instanceOrigin, selfHosted, sourceRepo } from "./instance";
 import { SESSION_COOKIE } from "./auth/session";
 import { ONBOARD_COOKIE } from "./auth/onboard";
 import { devLogin } from "./auth/dev-signin";
@@ -69,13 +70,15 @@ export const TRAINING_CRAWLERS: readonly CrawlerGroup[] = [
 
 const group = (agents: readonly string[], rules: readonly string[]): string[] => [...agents.map((a) => `User-agent: ${a}`), ...rules];
 
-export function robotsTxt(training: "allow" | "disallow" = AI_TRAINING_CRAWLERS): string {
+/** `origin`: the instance's public origin (src/instance.ts `publicOrigin`); trov.dev's (SITE_ORIGIN) by default. */
+export function robotsTxt(training: "allow" | "disallow" = AI_TRAINING_CRAWLERS, origin: string = SITE_ORIGIN): string {
+  const at = (path: string) => `${origin}${path}`;
   const disallow = ROBOTS_DISALLOW.map((p) => `Disallow: ${p}`);
   const named = [...disallow, "Allow: /"];
   return [
-    `# ${SITE_ORIGIN.replace("https://", "")}: the public pages are in the sitemap. Everything else is the app,`,
+    `# ${origin.replace(/^https?:\/\//, "")}: the public pages are in the sitemap. Everything else is the app,`,
     "# which answers with `X-Robots-Tag: noindex`; the paths below are its API, sign-in and token endpoints.",
-    `# Docs for people and agents: ${siteUrl(DOCS_HOME)} (an index for language models: ${siteUrl("/llms.txt")}).`,
+    `# Docs for people and agents: ${at(DOCS_HOME)} (an index for language models: ${at("/llms.txt")}).`,
     "# A crawler named in a group obeys only that group, so each group repeats the same rules.",
     "User-agent: *",
     ...disallow,
@@ -86,36 +89,43 @@ export function robotsTxt(training: "allow" | "disallow" = AI_TRAINING_CRAWLERS)
       ? "# AI training crawlers: ALLOWED, with the same rules as everyone (src/site.ts AI_TRAINING_CRAWLERS = \"allow\";\n# set it to \"disallow\" to keep them out of the whole site)."
       : "# AI training crawlers: NOT ALLOWED anywhere (src/site.ts AI_TRAINING_CRAWLERS = \"disallow\"; set it to \"allow\"\n# to let them read the public pages again). Search and assistants above are not affected.",
     ...TRAINING_CRAWLERS.flatMap((g) => [`# ${g.who}`, ...group(g.agents, training === "allow" ? named : ["Disallow: /"]), ""]),
-    `Sitemap: ${siteUrl("/sitemap.xml")}`,
+    `Sitemap: ${at("/sitemap.xml")}`,
     "",
   ].join("\n");
 }
 
-export function sitemapXml(): string {
-  const urls = SITE_PAGES.filter((p) => p.indexed).map((p) => `  <url><loc>${siteUrl(p.path)}</loc></url>`);
+export function sitemapXml(origin: string = SITE_ORIGIN): string {
+  const urls = SITE_PAGES.filter((p) => p.indexed).map((p) => `  <url><loc>${origin}${p.path}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
-/** The deployment's public host: PUBLIC_ORIGIN's (SITE_ORIGIN's without it). */
-function publicHost(env: Pick<Env, "PUBLIC_ORIGIN">): string {
+/** The deployment's public host: PUBLIC_ORIGIN's (SITE_ORIGIN's without it). A self-hosted instance with no
+ *  usable PUBLIC_ORIGIN has none (null): it answers on whatever host it is reached at, never trov.dev's. */
+function publicHost(env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">): string | null {
+  if (selfHosted(env)) {
+    const own = configuredOrigin(env);
+    return own ? new URL(own).host : null;
+  }
   try { if (env.PUBLIC_ORIGIN) return new URL(env.PUBLIC_ORIGIN).host; } catch { /* a malformed var: SITE_ORIGIN's */ }
   return new URL(SITE_ORIGIN).host;
 }
 /** Is this request on the deployment's own public host? A loopback host counts, so `wrangler dev`
  *  answers as production does. A Preview has PUBLIC_ORIGIN set to production's, so its own workers.dev
- *  address is not it. */
-export function isCanonicalHost(url: URL, env: Pick<Env, "PUBLIC_ORIGIN">): boolean {
-  return LOOPBACK.has(url.hostname) || url.host === publicHost(env);
+ *  address is not it. A self-hosted instance with no PUBLIC_ORIGIN: every host is its own. */
+export function isCanonicalHost(url: URL, env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">): boolean {
+  const host = publicHost(env);
+  return LOOPBACK.has(url.hostname) || host === null || url.host === host;
 }
 
 /** One address per page: a GET / HEAD on `www.` + the public host, or in plain http on it, is sent for
  *  good to the same path and query on https and the public host. Everything else: null. This covers what
  *  the Worker serves (`/` included); the static files on www or plain http are the zone's to redirect
  *  (a Redirect Rule and "Always Use HTTPS": the assets binding's `_redirects` takes relative rules only). */
-export function canonicalRedirect(request: Request, url: URL, env: Pick<Env, "PUBLIC_ORIGIN">): Response | null {
+export function canonicalRedirect(request: Request, url: URL, env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const host = publicHost(env);
+  if (host === null) return null; // no address to send anyone to
   if (url.host !== `www.${host}` && !(url.protocol === "http:" && url.host === host)) return null;
   return Response.redirect(`https://${host}${url.pathname}${url.search}`, 301);
 }
@@ -166,15 +176,16 @@ export async function sitePublic(request: Request, env: Env, url: URL): Promise<
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const canonical = isCanonicalHost(url, env);
   const tag = (res: Response) => (canonical ? res : noindex(res));
-  if (url.pathname === "/robots.txt") return tag(text(robotsTxt(), "text/plain; charset=utf-8", request.method));
-  if (url.pathname === "/sitemap.xml") return tag(text(sitemapXml(), "application/xml; charset=utf-8", request.method));
+  if (url.pathname === "/robots.txt") return tag(text(robotsTxt(AI_TRAINING_CRAWLERS, instanceOrigin(env, request.url)), "text/plain; charset=utf-8", request.method));
+  if (url.pathname === "/sitemap.xml") return tag(text(sitemapXml(instanceOrigin(env, request.url)), "application/xml; charset=utf-8", request.method));
   if (docsEntry(url)) {
     const res = new Response(null, { status: 302, headers: { Location: DOCS_HOME, "Cache-Control": "no-store" } });
     return canonical ? res : noindex(res);
   }
   // `/source` (AGPL-3.0 §13): the assets binding's `_redirects` sends it to the deployed commit before this
-  // Worker runs. Should that rule be missing, it still goes somewhere true — the repository.
-  if (url.pathname === SOURCE_PATH) return noindex(new Response(null, { status: 302, headers: { Location: sourceUrl(null), "Cache-Control": "no-store" } }));
+  // Worker runs. Should that rule be missing, it still goes somewhere true: the repository (`TROV_SOURCE_REPO` on
+  // an instance built from another one, src/instance.ts `sourceRepo`).
+  if (url.pathname === SOURCE_PATH) return noindex(new Response(null, { status: 302, headers: { Location: sourceRepo(env), "Cache-Control": "no-store" } }));
   if (url.pathname !== "/") return null;
   // Never the same HTML at two addresses: the shell is a different document (no landing, no canonical) and
   // is `noindex` here and at every other address it is served from.

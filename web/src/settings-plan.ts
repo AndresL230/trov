@@ -9,19 +9,19 @@
 //
 // Pure markup: nothing here reads the network, and a number that was not read is "—", never 0.
 
-import { LISTED_LIMIT_KEYS, LIMITS, PLANS, UPGRADE_PLAN, capReached, formatLimit, limitNoun, meterPct, type LimitKey, type OrgPlanView } from "@shared/plans";
+import { LIMITS, PLANS, UPGRADE_PLAN, capReached, formatLimit, limitNoun, meterPct, type LimitKey, type OrgPlanView } from "@shared/plans";
 import { PRICING, canPurchasePlan, formatPrice } from "@shared/pricing";
 import type { MyOrg, MyOrgsResponse, OrgRole } from "@shared/orgs";
 import { attr, esc } from "./ui";
 import { O_ERR, O_HEAD, goLink, quietBtn, type OrgSlice } from "./org-ui";
-import { planParts, initialOrgBillingUi, upgradeLine, type OrgBillingUi } from "./org-plan";
+import { planParts, initialOrgBillingUi, shownLimitKeys, upgradeLine, type OrgBillingUi } from "./org-plan";
 import { FREE_TAKEN_SENTENCE } from "./org-picker";
 import { orgHref } from "./org-context";
 import { orgTile } from "./org-logo";
 import { skBar, skBox, skLine, skList, skW, skeleton } from "./skeleton";
 
-const NOTE = "font-size:12.5px;line-height:1.55;color:var(--fg-55)";
-const FINE = "font-size:11.5px;line-height:1.5;color:var(--fg-40)";
+const NOTE = "font-size:13px;line-height:1.55;color:var(--fg-55)";
+const FINE = "font-size:12px;line-height:1.5;color:var(--fg-40)";
 const ROLE_WORD: Record<OrgRole, string> = { owner: "Owner", admin: "Admin", member: "Member" };
 
 /** The public pricing page (/pricing, a page of shared/site-pages.ts) — a static page, so it opens beside the app. */
@@ -81,7 +81,7 @@ export function settingsPlanTile(p: SettingsPlanProps): string {
   if (!v) {
     // The tile's own lines: whose plan, its name, its description, the sentence, the closing line.
     const body = p.plan.status === "error" ? failed("this organization's plan", "orgPlanReload")
-      : skeleton("set-plan", "Loading the plan&hellip;", `${skLine(96, 22, 1.25)}<div style="margin-top:4px">${skLine("70%", 12.5, 1.5)}</div><div style="margin-top:10px">${skLine("92%", 12.5, 1.55)}${skLine("64%", 12.5, 1.55)}</div><div style="margin-top:14px">${skBox(128, 32)}</div>`);
+      : skeleton("set-plan", "Loading the plan&hellip;", `${skLine(96, 24, 1.25)}<div style="margin-top:4px">${skLine("70%", 13, 1.5)}</div><div style="margin-top:10px">${skLine("92%", 13, 1.55)}${skLine("64%", 13, 1.55)}</div><div style="margin-top:14px">${skBox(128, 32)}</div>`);
     return `${open} data-set-plan="${p.plan.status === "error" ? "error" : "loading"}">${top}${whose}<div style="margin-top:10px">${body}</div></section>`;
   }
   const role = p.org.role;
@@ -99,13 +99,13 @@ export function settingsPlanTile(p: SettingsPlanProps): string {
     ${top}
     ${whose}
     <div style="display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;margin-top:10px">
-      <span data-plan-name style="font-size:22px;font-weight:600;letter-spacing:-0.015em;line-height:1.25">${esc(v.name)}</span>
+      <span data-plan-name style="font-size:24px;font-weight:600;letter-spacing:-0.015em;line-height:1.25">${esc(v.name)}</span>
       ${price ? `<span data-plan-price style="font-size:13px;color:var(--fg-55);font-variant-numeric:tabular-nums">${esc(price)}</span>` : ""}
       ${parts.chips ? `<span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-self:center">${parts.chips}</span>` : ""}
     </div>
     <div style="${NOTE};margin-top:2px">${esc(v.description)}</div>
     ${parts.gift}
-    ${line ? `<p data-plan-billing style="margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-70)">${esc(line)}${upsell ? ` <span data-plan-upsell>${esc(upsell)}</span>` : ""}</p>` : upsell ? `<p data-plan-upsell style="margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-70)">${esc(upsell)}</p>` : ""}
+    ${line ? `<p data-plan-billing style="margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--fg-70)">${esc(line)}${upsell ? ` <span data-plan-upsell>${esc(upsell)}</span>` : ""}</p>` : upsell ? `<p data-plan-upsell style="margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--fg-70)">${esc(upsell)}</p>` : ""}
     ${parts.actions ? `<div class="cnpy-plan-actions" data-plan-actions>${parts.actions}</div>` : ""}
     ${parts.terms}
     ${parts.actions && b.error ? `<div role="alert" style="${O_ERR}">${esc(b.error)}</div>` : ""}
@@ -142,29 +142,30 @@ function meterRow(v: OrgPlanView, key: LimitKey): string {
   const meter = pct === null
     ? `<div class="cnpy-meter" data-meter="none" aria-hidden="true"></div>`
     : `<div class="cnpy-meter" data-meter="${tone}" role="meter" aria-label="${attr(`${d.label}${scope ? `, ${scope}` : ""}`)}" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${used}" aria-valuetext="${attr(`${formatLimit(key, used)} of ${formatLimit(key, cap)}`)}"><span style="width:${pct}%"></span></div>`;
-  const note = over ? `<div data-limit-over style="font-size:11.5px;font-weight:500;color:var(--amber);margin-top:4px">Over the limit</div>`
+  const note = over ? `<div data-limit-over style="font-size:12px;font-weight:500;color:var(--amber);margin-top:4px">Over the limit</div>`
     : spent && d.atCap ? `<div data-limit-spent style="${FINE};margin-top:4px">${esc(d.atCap)}</div>` : "";
   return `<li class="cnpy-set-limit" data-limit="${key}"${over ? ' data-over="1"' : ""}${used === null ? ' data-unknown="1"' : ""}>
     <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
       <span style="min-width:0;font-size:13px;font-weight:500;color:var(--fg)">${esc(d.label)}${scope ? ` <span style="font-weight:400;color:var(--fg-40)">${scope}</span>` : ""}</span>
-      <span data-limit-use style="flex:none;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--fg-70)">${useWords(key, used, cap)}</span>
+      <span data-limit-use style="flex:none;font-size:13px;font-variant-numeric:tabular-nums;color:var(--fg-70)">${useWords(key, used, cap)}</span>
     </div>
     ${meter}
-    <div data-limit-counts style="${FINE};margin-top:5px">${esc(d.counts)}</div>${note}
+    <div data-limit-counts style="${FINE};margin-top:4px">${esc(d.counts)}</div>${note}
   </li>`;
 }
 
 /** Settings › Limits: every limit of the plan with the use of it — the org's, and (agent connections) mine. */
-export function settingsLimitsTile(p: SettingsPlanProps): string {
+export function settingsLimitsTile(p: SettingsPlanProps, o: { wide?: boolean } = {}): string {
   const top = head("Limits", "set-limits-t", p.org ? `<span style="${FINE};overflow-wrap:anywhere">${esc(p.org.name)}</span>` : "");
-  const open = `<section class="cnpy-tile cnpy-surface cnpy-set-limits" aria-labelledby="set-limits-t"`;
+  // `wide`: the row to itself, on someone's own instance, where there is no Plan tile beside it (render.ts).
+  const open = `<section class="cnpy-tile cnpy-surface cnpy-set-limits${o.wide ? " cnpy-set-limits-wide" : ""}" aria-labelledby="set-limits-t"`;
   const v = p.plan.data;
   if (!p.org) return `${open}>${top}<div style="${NOTE}">Open an organization to see its limits.</div></section>`;
   if (!v) {
     // One limit's row: its name and its use on a line, the meter under it — six of them.
-    const row = (i: number) => `<div class="cnpy-set-limit"><div style="display:flex;justify-content:space-between;gap:10px">${skLine(skW(i, [84, 112, 96, 124, 132, 92]), 13, 1.5)}${skLine(56, 12.5, 1.5)}</div>${skBar("100%", 4, "margin-top:7px")}<div style="margin-top:5px">${skLine(skW(i, ["62%", "48%", "70%"]), 11.5, 1.5)}</div></div>`;
+    const row = (i: number) => `<div class="cnpy-set-limit"><div style="display:flex;justify-content:space-between;gap:10px">${skLine(skW(i, [84, 112, 96, 124, 132, 92]), 13, 1.5)}${skLine(56, 13, 1.5)}</div>${skBar("100%", 4, "margin-top:8px")}<div style="margin-top:4px">${skLine(skW(i, ["62%", "48%", "70%"]), 12, 1.5)}</div></div>`;
     const body = p.plan.status === "error" ? failed("this organization's limits", "orgPlanReload")
-      : skeleton("set-limits", "Loading the limits&hellip;", `<div class="cnpy-set-limits-rows">${skList(LISTED_LIMIT_KEYS.length, row)}</div>`);
+      : skeleton("set-limits", "Loading the limits&hellip;", `<div class="cnpy-set-limits-rows">${skList(shownLimitKeys().length, row)}</div>`);
     return `${open}>${top}${body}</section>`;
   }
   const overNames = v.over.map(limitNoun);
@@ -177,7 +178,7 @@ export function settingsLimitsTile(p: SettingsPlanProps): string {
   return `${open}>
     ${top}
     ${note}
-    <ul class="cnpy-set-limits-rows">${LISTED_LIMIT_KEYS.map((k) => meterRow(v, k)).join("")}</ul>
+    <ul class="cnpy-set-limits-rows">${shownLimitKeys().map((k) => meterRow(v, k)).join("")}</ul>
   </section>`;
 }
 
@@ -206,10 +207,10 @@ function orgRow(o: MyOrg, here: boolean): string {
   return `<li><a href="${attr(orgHref(o.slug))}" class="cnpy-set-org" data-org="${attr(o.slug)}"${here ? ' aria-current="true"' : ""} style="border-radius:9px">
     ${orgTile(o.name, 30, o.logo_url ?? null, 8)}
     <span style="flex:1;min-width:0">
-      <span style="display:block;font-size:13.5px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span>
+      <span style="display:block;font-size:14px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.name)}</span>
       <span data-org-role style="display:block;${FINE};overflow-wrap:anywhere">${ROLE_WORD[o.role]}${here ? " &middot; open now" : ""}${pays ? ` &middot; ${pays}` : ""}</span>
     </span>
-    ${plan ? `<span data-org-plan="${plan.id}" style="flex:none;display:inline-flex;font-size:12.5px;font-weight:500;color:var(${o.paid ? "--accent" : "--fg-55"})">${esc(plan.name)}</span>` : ""}
+    ${plan ? `<span data-org-plan="${plan.id}" style="flex:none;display:inline-flex;font-size:13px;font-weight:500;color:var(${o.paid ? "--accent" : "--fg-55"})">${esc(plan.name)}</span>` : ""}
   </a></li>`;
 }
 
@@ -225,10 +226,10 @@ export function settingsOrgsTile(p: SettingsOrgsProps): string {
   const rows = list.length
     ? `<ul class="cnpy-set-orgs">${list.map((o) => orgRow(o, o.slug === p.current)).join("")}</ul>`
     : loading
-      ? skeleton("set-orgs", "Loading your organizations&hellip;", skList(2, (i) => `<div style="display:flex;align-items:center;gap:10px;padding:7px 8px">${skBox(30, 30)}<span class="cnpy-skcol">${skLine(skW(i, ["52%", "40%"]), 13.5, 1.4)}${skLine(skW(i, ["30%", "36%"]), 11.5, 1.5)}</span>${skBox(40, 18)}</div>`))
+      ? skeleton("set-orgs", "Loading your organizations&hellip;", skList(2, (i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 8px">${skBox(30, 30)}<span class="cnpy-skcol">${skLine(skW(i, ["52%", "40%"]), 14, 1.4)}${skLine(skW(i, ["30%", "36%"]), 12, 1.5)}</span>${skBox(40, 18)}</div>`))
       : `<div style="${NOTE}">You are not in an organization yet.</div>`;
   const invites = p.orgs?.invites.length ?? 0;
-  const invited = invites ? `<div data-orgs-invites style="${NOTE};color:var(--fg-70)">${invites === 1 ? "1 invitation is" : `${invites} invitations are`} waiting. <button type="button" data-act="orgsMenu" class="cnpy-mutelink" style="padding:0;font-size:12.5px;font-weight:500;color:var(--accent)">Answer ${invites === 1 ? "it" : "them"}</button></div>` : "";
+  const invited = invites ? `<div data-orgs-invites style="${NOTE};color:var(--fg-70)">${invites === 1 ? "1 invitation is" : `${invites} invitations are`} waiting. <button type="button" data-act="orgsMenu" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">Answer ${invites === 1 ? "it" : "them"}</button></div>` : "";
   let foot: string;
   if (!p.orgs) {
     foot = p.status === "error" ? failed("what you can create", "orgsReload") : "";

@@ -143,7 +143,8 @@ export function ftsBody(kind: ArtifactKind, content: string | null): string {
 // The types a `file` may KEEP (an allowlist; audit-1203 AUD-T4-03 — a denylist of "active" types missed
 // `text/x-javascript`, `text/jscript`, every unlisted `+xml` …). Anything else, however well-formed, is stored
 // and served as application/octet-stream. A `file` is only ever downloaded (always an attachment, nosniff), so
-// its type is a label, the download's extension (src/artifacts/raw.ts TYPE_EXT) and how Ask reads an attached
+// its type is a label, the download's extension (ARTIFACT_TYPE_EXT in shared/artifacts-core.ts — a type added here
+// gets its line there) and how Ask reads an attached
 // text file (`askAttachKind`) — never something a browser may run, style or render from Trov's origin. Add a
 // type only when it is inert: no script, no stylesheet, no markup (HTML, SVG, XML, anything `+xml`).
 const FILE_TYPES: ReadonlySet<string> = new Set([
@@ -322,7 +323,7 @@ async function resolveLinks(ctx: TenantContext, rows: ArtifactLinkRow[]): Promis
 
 /** THE visibility rule, bound by every read and write: org or the viewer's own, and not soft-deleted.
  *  Always beside `p.org_id = ?` — "org" visibility is the page's OWN org, never every org. */
-const VISIBLE_SQL = `((p.visibility = 'org' OR p.author_id = ? COLLATE NOCASE) AND p.deleted_at IS NULL)`;
+export const VISIBLE_SQL = `((p.visibility = 'org' OR p.author_id = ? COLLATE NOCASE) AND p.deleted_at IS NULL)`;
 
 /** The page, if `viewer` may see it; else the one not_found. `allowPending` lets a version-0 page through (upload paths only). */
 async function loadPage(ctx: TenantContext, slug: string, viewer: string, allowPending = false): Promise<ArtifactPageRow> {

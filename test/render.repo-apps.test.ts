@@ -76,7 +76,7 @@ const appsUi = (d: RepoAppsSetupDTO | null, over: Partial<RepoAppsUi> = {}): Rep
   ({ ...initialRepoAppsUi(), repo: REPO, setup: d ? { status: "ok", data: d } : { status: "loading", data: null }, ...over });
 const route = (view: OrgRepoRoute["view"], key?: string): OrgRepoRoute => ({ repo: REPO, view, ...(key ? { app: key } : {}) });
 const uiOf = (r: OrgRepoRoute, apps: RepoAppsUi): OrgUi => ({ ...initialOrgUi(), tab: "repos", slug: "acme", repoPage: r, apps });
-const page = (r: OrgRepoRoute, apps: RepoAppsUi, role: OrgRole = "owner"): string => orgSettingsView({ org: org(role), orgsStatus: "ok", me: "andres", ui: uiOf(r, apps) });
+const page = (r: OrgRepoRoute, apps: RepoAppsUi, role: OrgRole = "owner"): string => orgSettingsView({ org: org(role), orgsStatus: "ok", me: "anya", ui: uiOf(r, apps) });
 /** The page's words, tags and entities out. */
 const text = (html: string): string => html.replace(/<[^>]*>/g, "").replace(/&middot;/g, "·").replace(/\s+/g, " ");
 const noButtonInButton = (html: string) => expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/);
@@ -229,7 +229,7 @@ describe("Setup 2 · an app's page", () => {
     const removing = appRemoveCopy({ ...appsUi(d), removeParts: true }, "web")!;
     expect(removing.detail).toMatch(/is-on"[^>]*>Remove them too</);
     expect(removing.detail).toContain("deploy name goes back to unassigned");
-    const html = orgOverlays({ org: org(), orgsStatus: "ok", me: "andres", ui: { ...ui, confirm: { what: "app", arg: "web", busy: false } } });
+    const html = orgOverlays({ org: org(), orgsStatus: "ok", me: "anya", ui: { ...ui, confirm: { what: "app", arg: "web", busy: false } } });
     expect(html).toContain("data-confirm-dialog");
     expect(html).toContain("Remove web?");
     expect(html).toContain('data-act="orgAppsRemoveParts"');
@@ -273,7 +273,7 @@ describe("Setup 3 · the deploy-signal picker (GUARD: only signals seen in 30 da
     const html = repoAppsPage(route("app", "api"), appsUi(d), { open: dd.id, opening: false, closing: false });
     expect(html).toContain(`Now: Deployment “${stale}”, not seen in the last 30 days.`);
     // The page's dropdown list (what Org settings opens the menu from) is the same picker.
-    const list = orgDropdowns({ org: org(), orgsStatus: "ok", me: "andres", ui: uiOf(route("app", "api"), appsUi(d)) });
+    const list = orgDropdowns({ org: org(), orgsStatus: "ok", me: "anya", ui: uiOf(route("app", "api"), appsUi(d)) });
     expect(list.find((x) => x.id === dd.id)?.options.map((o) => o.value)).toEqual(dd.options.map((o) => o.value));
     // Nothing seen at all: nothing offered.
     const empty = signalDropdown(setup({ signals: [] }), d.apps[0], "production", null);
@@ -291,7 +291,7 @@ describe("Setup 3 · the deploy-signal picker (GUARD: only signals seen in 30 da
     // An app on a host has no release field on its page: the refusal is the page's own alert, never lost.
     const web = repoAppsPage(route("app", "web"), appsUi(d, { draft: { ...draftOf(d.apps.find((a) => a.key === "web")!), error: msg, errorField: "release_signal" } }), initialDropdownUi(), () => "");
     expect(web).not.toContain("data-apps-release");
-    expect(web).toContain(`role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:6px;margin:0 0 14px">release_signal must be`);
+    expect(web).toContain(`role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:6px;margin:0 0 14px">release_signal must be`);
   });
 
   it("a pick is staged in the draft until Save", () => {
@@ -359,7 +359,7 @@ describe("Setup 0 · What is it? — one service, pre-filled, confirmed in one s
   const connected = (): HostingSetupDTO => hostingScenario("live", "cloudflare_railway");
   const view = (d: RepoAppsSetupDTO, h: HostingSetupDTO | null, apps: Partial<RepoAppsUi> = {}): string => {
     const ui = uiOf(route("apps"), appsUi(d, apps));
-    return orgSettingsView({ org: org(), orgsStatus: "ok", me: "andres", ui: { ...ui, hosting: { ...ui.hosting, setup: h ? { status: "ok", data: h } : { status: "loading", data: null } } } });
+    return orgSettingsView({ org: org(), orgsStatus: "ok", me: "anya", ui: { ...ui, hosting: { ...ui.hosting, setup: h ? { status: "ok", data: h } : { status: "loading", data: null } } } });
   };
   const block = (html: string): string => html.slice(html.indexOf('data-apps-group="one-service"'), html.indexOf('data-apps-group="apps"'));
 
@@ -437,7 +437,7 @@ describe("Setup 0 · What is it? — one service, pre-filled, confirmed in one s
   });
 
   it("the host picker is a dropdown() the page draws (every host Trov reads, not GitHub deployments)", () => {
-    const list = orgDropdowns({ org: org(), orgsStatus: "ok", me: "andres", ui: uiOf(route("apps"), appsUi(one())) });
+    const list = orgDropdowns({ org: org(), orgsStatus: "ok", me: "anya", ui: uiOf(route("apps"), appsUi(one())) });
     const host = list.find((x) => x.id === "org-apps-one-host")!;
     expect(host.value).toBe("cloudflare");
     expect(host.options.map((o) => o.value)).toEqual(["cloudflare", "vercel", "render", "fly"]);

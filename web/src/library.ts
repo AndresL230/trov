@@ -85,9 +85,9 @@ const PLUS = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke
 const PENCIL = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"></path></svg>`;
 const ALERT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg>`;
 const accentBtn = (act: string, arg: string | null, label: string, icon = PLUS): string =>
-  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""} class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap">${icon}${esc(label)}</button>`;
+  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""} class="cnpy-accentbtn" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap">${icon}${esc(label)}</button>`;
 const outlineBtn = (act: string, arg: string | null, label: string, extra = ""): string =>
-  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""}${extra} class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap">${esc(label)}</button>`;
+  `<button type="button" data-act="${attr(act)}"${arg !== null ? ` data-arg="${attr(arg)}"` : ""}${extra} class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">${esc(label)}</button>`;
 const H2 = "font-size:14px;font-weight:500;letter-spacing:-0.005em;color:var(--fg);margin:0";
 const UPLOAD = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>`;
 /** A small borderless icon button for an action people take now and then: its words are its label and tooltip. It
@@ -102,7 +102,7 @@ const importBtn = (space: string | null): string => iconBtn("goImport", space ??
 /** A "By" cell: an 18px avatar and "Short name · when" (the design's), or "—" when nobody is known. */
 function byCell(persons: readonly PersonSummary[], handle: string | null, at: string | null): string {
   if (!handle) return `<span style="font-size:12px;color:var(--fg-40)">—</span>`;
-  return `<span style="display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:12px;color:var(--fg-55)">${personAvatarLink(findPerson(persons, handle), handle, 18)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(shortName(persons, handle))} · ${esc(libraryWhen(at))}</span></span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--fg-55)">${personAvatarLink(findPerson(persons, handle), handle, 18)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(shortName(persons, handle))} · ${esc(libraryWhen(at))}</span></span>`;
 }
 
 // ── Library home (`#library`) ────────────────────────────────────────────────
@@ -122,20 +122,20 @@ export interface LibraryHomeProps {
 const LIB_FRAME = "max-width:1120px;margin:0 auto;padding:28px 40px 90px";
 /** One space card as shapes: the tile, the name, two lines of description, the footer — the loading skeleton and
  *  the empty layout's hollow cards. */
-const spaceCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:center;gap:11px">${skBox(32, 32)}${skLine(skW(i, ["48%", "62%", "40%"]), 15, 1.3)}</div>
-    <div style="margin-top:12px">${skLine("92%", 12.5, 1.5)}${skLine(skW(i + 1, ["66%", "54%", "72%"]), 12.5, 1.5)}</div>
+const spaceCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:center;gap:12px">${skBox(32, 32)}${skLine(skW(i, ["48%", "62%", "40%"]), 16, 1.3)}</div>
+    <div style="margin-top:12px">${skLine("92%", 13, 1.5)}${skLine(skW(i + 1, ["66%", "54%", "72%"]), 13, 1.5)}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px">${skBox(18, 18)}${skBar(90, 9)}</div>`, "min-height:150px;padding:16px 18px;display:flex;flex-direction:column");
 const LIB_GRID = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px";
 /** One "Recently updated" row as shapes, in the row's own grid. */
 const recentRowShape = (i: number, first = false): string =>
-  `<div style="display:flex;align-items:flex-start;gap:11px;padding:11px 16px${first ? "" : ";border-top:1px solid var(--border)"}">${skBox(14, 14)}<div style="flex:1">${skLine(skW(i), 13.5, 1.3)}<div style="margin-top:6px">${skLine(skW(i + 2, ["34%", "28%", "40%"]), 12, 1.3)}</div></div></div>`;
+  `<div style="display:flex;align-items:flex-start;gap:12px;padding:12px 16px${first ? "" : ";border-top:1px solid var(--border)"}">${skBox(14, 14)}<div style="flex:1">${skLine(skW(i), 14, 1.3)}<div style="margin-top:6px">${skLine(skW(i + 2, ["34%", "28%", "40%"]), 12, 1.3)}</div></div></div>`;
 const recentRowsShape = (n: number): string => skCard(skList(n, (i) => recentRowShape(i, i === 0)), "padding:0;overflow:hidden");
 
 function libraryTitle(p: LibraryHomeProps): string {
   return `<div class="cnpy-lib-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap">
     <div style="min-width:0">
-      <div style="display:flex;align-items:center;gap:12px"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;margin:0;line-height:1.2">Library</h1>${titleActs(importBtn(null))}</div>
-      <p style="font-size:13.5px;line-height:1.5;color:var(--fg-70);max-width:560px;margin:6px 0 0">${esc(LIBRARY_SUBTITLE)}</p>
+      <div style="display:flex;align-items:center;gap:12px"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.2">Library</h1>${titleActs(importBtn(null))}</div>
+      <p style="font-size:14px;line-height:1.5;color:var(--fg-70);max-width:560px;margin:6px 0 0">${esc(LIBRARY_SUBTITLE)}</p>
     </div>
     ${p.admin ? `<div style="display:flex;gap:8px;flex:none">${accentBtn("libNew", null, "New space")}</div>` : ""}
   </div>`;
@@ -163,14 +163,14 @@ function cardMenu(sp: SpaceDTO, v: CardView): string {
 
 function spaceCard(sp: SpaceDTO, persons: readonly PersonSummary[], v?: CardView): string {
   const pages = sp.pages === 0 ? "No pages yet" : pagesWord(sp.pages);
-  const waiting = sp.waiting > 0 ? `<span style="color:var(--border-strong)">·</span><span style="display:inline-flex;align-items:center;gap:5px">${markShape("ring", "var(--amber)", 8)}${sp.waiting} waiting</span>` : "";
+  const waiting = sp.waiting > 0 ? `<span style="color:var(--border-strong)">·</span><span style="display:inline-flex;align-items:center;gap:4px">${markShape("ring", "var(--amber)", 8)}${sp.waiting} waiting</span>` : "";
   // The "…" is a control on the card (a sibling of the hit area, lifted above it), never inside a button.
   const more = v
     ? `<button type="button" class="cnpy-iconbtn cnpy-hitctl cnpy-lib-more" data-act="libCardMenu" data-arg="${attr(sp.slug)}" aria-label="${attr(`Options for ${sp.name}`)}" aria-haspopup="menu" aria-expanded="${v.open}">${DOTS}</button>${v.open ? cardMenu(sp, v) : ""}`
     : "";
   return `<div${surface("min-height:150px;padding:16px 18px;display:flex;flex-direction:column", { hover: true, cls: `${HITBOX} cnpy-lib-card${v?.hidden ? " is-hidden" : ""}${v?.open ? " has-menu" : ""}` })} data-space="${attr(sp.slug)}">
-    <div style="display:flex;align-items:center;gap:11px;min-width:0;padding-right:${v ? 26 : 0}px">${spaceTile(sp, 32)}<span style="font-size:15px;font-weight:500;letter-spacing:-0.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sp.name)}</span></div>
-    <p style="font-size:12.5px;line-height:1.5;margin:10px 0 0;color:${sp.description ? "var(--fg-55)" : "var(--fg-40)"}">${esc(sp.description || "No description yet.")}</p>
+    <div style="display:flex;align-items:center;gap:12px;min-width:0;padding-right:${v ? 26 : 0}px">${spaceTile(sp, 32)}<span style="font-size:16px;font-weight:500;letter-spacing:-0.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sp.name)}</span></div>
+    <p style="font-size:13px;line-height:1.5;margin:10px 0 0;color:${sp.description ? "var(--fg-55)" : "var(--fg-40)"}">${esc(sp.description || "No description yet.")}</p>
     <div style="display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px;font-size:12px;color:var(--fg-55);flex-wrap:wrap">${sp.owners.length ? avatarStack(sp.owners, persons as PersonSummary[], 18) : ""}<span>${esc(pages)}</span>${waiting}</div>
     ${more}
     ${hitArea("libOpenSpace", sp.slug, `Open ${sp.name}`)}
@@ -180,8 +180,8 @@ function spaceCard(sp: SpaceDTO, persons: readonly PersonSummary[], v?: CardView
 const newSpaceCard = (): string =>
   `<button type="button" data-act="libNew" class="cnpy-lib-newcard" style="min-height:150px;padding:16px 18px;border-radius:10px;border:1px dashed var(--border-strong);display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--fg-70)">
     <span style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55)">${PLUS}</span>
-    <span style="font-size:13.5px;font-weight:500;color:var(--fg);margin-top:12px">New space</span>
-    <span style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:4px">For a team or a topic. Only admins can create spaces.</span>
+    <span style="font-size:14px;font-weight:500;color:var(--fg);margin-top:12px">New space</span>
+    <span style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:4px">For a team or a topic. Only admins can create spaces.</span>
   </button>`;
 
 /** A page in a list (Library home's and a space's Recently updated, a space's list tabs): its icon or space tile,
@@ -189,11 +189,11 @@ const newSpaceCard = (): string =>
  *  `noPath`), then who changed it last and when. A list, not a table: no columns to line up. */
 function pageItem(pg: LibraryPageDTO, o: { persons: readonly PersonSummary[]; lead: string; path: string; first: boolean; indent?: number; bold?: boolean; noPath?: boolean }): string {
   const sep = `<span aria-hidden="true" style="color:var(--border-strong)">·</span>`;
-  return `<div class="cnpy-lib-item ${HITBOX}" style="display:flex;align-items:flex-start;gap:11px;padding:11px 16px 11px ${16 + (o.indent ?? 0)}px${o.first ? "" : ";border-top:1px solid var(--border)"}">
+  return `<div class="cnpy-lib-item ${HITBOX}" style="display:flex;align-items:flex-start;gap:12px;padding:12px 16px 12px ${16 + (o.indent ?? 0)}px${o.first ? "" : ";border-top:1px solid var(--border)"}">
     <span style="display:flex;flex:none;margin-top:2px">${o.lead}</span>
     <div style="flex:1;min-width:0">
-      <div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="font-size:13.5px;${o.bold ? "font-weight:500;" : ""}color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(pg.title)}</span>${pg.authority === "live" ? "" : `<span style="display:inline-flex;flex:none">${authorityMark(pg.authority, 12)}</span>`}</div>
-      <div style="display:flex;align-items:center;gap:7px;margin-top:4px;font-size:12px;color:var(--fg-55);min-width:0;flex-wrap:wrap">${o.noPath ? "" : `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(o.path)}</span>${sep}`}${byCell(o.persons, pg.updated_by, pg.updated_at)}</div>
+      <div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="font-size:14px;${o.bold ? "font-weight:500;" : ""}color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(pg.title)}</span>${pg.authority === "live" ? "" : `<span style="display:inline-flex;flex:none">${authorityMark(pg.authority, 12)}</span>`}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--fg-55);min-width:0;flex-wrap:wrap">${o.noPath ? "" : `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(o.path)}</span>${sep}`}${byCell(o.persons, pg.updated_by, pg.updated_at)}</div>
     </div>
     ${hitArea("libOpenDoc", pg.slug, `Open ${pg.title}`)}
   </div>`;
@@ -206,11 +206,11 @@ function archivedList(p: LibraryHomeProps, archived: SpaceDTO[]): string {
     return `<div style="display:flex;align-items:center;gap:12px;padding:10px 16px${i ? ";border-top:1px solid var(--border)" : ""}">
       ${spaceTile(sp, 14)}<span style="flex:1;min-width:0;font-size:13px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sp.name)}</span>
       <span style="font-size:12px;color:var(--fg-55);white-space:nowrap">${esc(pagesWord(sp.pages))}</span>
-      <button type="button" data-act="libRestore" data-arg="${attr(sp.slug)}" class="cnpy-outlinebtn"${busy ? " disabled aria-busy=\"true\"" : ""} style="padding:5px 11px;border-radius:7px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap">${busy ? "Restoring…" : "Restore"}</button>
+      <button type="button" data-act="libRestore" data-arg="${attr(sp.slug)}" class="cnpy-outlinebtn"${busy ? " disabled aria-busy=\"true\"" : ""} style="padding:4px 12px;border-radius:7px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap">${busy ? "Restoring…" : "Restore"}</button>
     </div>`;
   }).join("");
   return `<section style="margin-top:34px"><h2 style="${H2};margin-bottom:4px">Archived spaces</h2>
-    <p style="font-size:12.5px;color:var(--fg-55);margin:0 0 10px">Out of the sidebar and the Library. Their pages are kept; restore one to bring it back.</p>
+    <p style="font-size:13px;color:var(--fg-55);margin:0 0 10px">Out of the sidebar and the Library. Their pages are kept; restore one to bring it back.</p>
     <div${surface("padding:0;overflow:hidden")}>${rows}</div></section>`;
 }
 
@@ -236,7 +236,7 @@ export function libraryHomeView(p: LibraryHomeProps): string {
   }
   const byslug = new Map(data.spaces.map((s) => [s.slug, s]));
   const waiting = data.waiting > 0
-    ? `<button type="button" data-act="goReview" class="cnpy-lib-wait" style="display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:0;font-size:12.5px;color:var(--fg-70)">${markShape("ring", "var(--amber)", 8)}${esc(waitingWords(data.waiting))}</button>`
+    ? `<button type="button" data-act="goReview" class="cnpy-lib-wait" style="display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:0;font-size:13px;color:var(--fg-70)">${markShape("ring", "var(--amber)", 8)}${esc(waitingWords(data.waiting))}</button>`
     : "";
   // The reader's own view: pinned cards first, the rest in the Library's order, hidden ones under "Hidden".
   const { pinned, rest, hidden } = libraryCards(data.spaces, data.prefs);
@@ -246,14 +246,14 @@ export function libraryHomeView(p: LibraryHomeProps): string {
   });
   const grid = (html: string) => `<div class="cnpy-lib-grid cnpy-stagger" style="${LIB_GRID}">${html}</div>`;
   const spacesHead = (label: string, first: boolean) =>
-    `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:${first ? 26 : 30}px 0 10px"><h2 style="${H2}">${esc(label)}</h2>${first ? `<button type="button" data-act="libCustomize" data-confirm-trigger class="cnpy-link" style="padding:0;font-size:12.5px;font-weight:500;color:var(--fg-55)">Customize sidebar</button>` : ""}</div>`;
+    `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:${first ? 26 : 30}px 0 10px"><h2 style="${H2}">${esc(label)}</h2>${first ? `<button type="button" data-act="libCustomize" data-confirm-trigger class="cnpy-link" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-55)">Customize sidebar</button>` : ""}</div>`;
   const pinnedBlock = pinned.length ? `${spacesHead("Pinned", true)}${grid(pinned.map((sp) => spaceCard(sp, p.persons, view(sp, { pinned: true }))).join(""))}` : "";
   const restCards = rest.map((sp) => spaceCard(sp, p.persons, view(sp))).join("") + (p.admin ? newSpaceCard() : "");
   // Every card hidden (a member, so no New space card): the heading and Customize sidebar stay, with a line saying why.
   const restBlock = restCards ? `${spacesHead(pinned.length ? "All spaces" : "Spaces", !pinned.length)}${grid(restCards)}`
     : pinned.length ? "" : `${spacesHead("Spaces", true)}${emptyLayout("lib-all-hidden", { text: LIBRARY_ALL_HIDDEN, plain: true })}`;
   const hiddenBlock = hidden.length
-    ? `<div style="margin-top:16px"><button type="button" data-act="libHiddenToggle" class="cnpy-link cnpy-lib-hiddengo" aria-expanded="${p.showHidden === true}" style="padding:0;font-size:12.5px;font-weight:500;color:var(--fg-55)">${p.showHidden ? "Hide" : "Show"} hidden spaces · ${hidden.length}</button></div>${p.showHidden ? `<div style="margin-top:10px">${grid(hidden.map((sp) => spaceCard(sp, p.persons, view(sp, { hidden: true }))).join(""))}</div>` : ""}`
+    ? `<div style="margin-top:16px"><button type="button" data-act="libHiddenToggle" class="cnpy-link cnpy-lib-hiddengo" aria-expanded="${p.showHidden === true}" style="padding:0;font-size:13px;font-weight:500;color:var(--fg-55)">${p.showHidden ? "Hide" : "Show"} hidden spaces · ${hidden.length}</button></div>${p.showHidden ? `<div style="margin-top:10px">${grid(hidden.map((sp) => spaceCard(sp, p.persons, view(sp, { hidden: true }))).join(""))}</div>` : ""}`
     : "";
   const recent = data.recent.length
     ? `<div${surface("padding:0;overflow:hidden")}>${data.recent.map((pg, i) => {
@@ -314,22 +314,22 @@ function archivedPanel(p: SpaceHomeProps, d: SpaceHomeDTO): string {
   const rows = list.map((a, i) => {
     const busy = p.restoring === a.slug;
     const restore = d.can_archive
-      ? `<button type="button" data-act="libPageRestore" data-arg="${attr(a.slug)}" class="cnpy-outlinebtn"${busy ? ` disabled aria-busy="true"` : ""} style="position:relative;z-index:2;padding:5px 11px;border-radius:7px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap">${busy ? "Restoring…" : "Restore"}</button>`
+      ? `<button type="button" data-act="libPageRestore" data-arg="${attr(a.slug)}" class="cnpy-outlinebtn"${busy ? ` disabled aria-busy="true"` : ""} style="position:relative;z-index:2;padding:4px 12px;border-radius:7px;border:1px solid var(--border-strong);font-size:12px;font-weight:500;color:var(--fg-70);white-space:nowrap">${busy ? "Restoring…" : "Restore"}</button>`
       : "";
     return `<div class="cnpy-lib-row ${HITBOX}" data-archived-page="${attr(a.slug)}" style="grid-template-columns:${ARCHIVED_COLS};min-height:52px;padding:8px 16px${i ? ";border-top:1px solid var(--border)" : ""}">
-      <div style="display:flex;align-items:center;gap:10px;min-width:0">${pageIcon(14)}<span style="min-width:0;font-size:13.5px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">${pageIcon(14)}<span style="min-width:0;font-size:14px;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span></div>
       <div style="display:flex;align-items:center;min-width:0">${byCell(p.persons, a.archived_by, a.archived_at)}</div>
       <div style="display:flex;align-items:center;justify-content:flex-end">${restore}</div>
       ${hitArea("libOpenDoc", a.slug, `Open ${a.title}`)}
     </div>`;
   }).join("");
-  return `<p style="font-size:12.5px;color:var(--fg-55);margin:0 0 10px">${esc(ARCHIVED_PAGES_NOTE)}</p>
+  return `<p style="font-size:13px;color:var(--fg-55);margin:0 0 10px">${esc(ARCHIVED_PAGES_NOTE)}</p>
     <div${surface("padding:0;overflow:hidden")}><div class="cnpy-lib-row cnpy-lib-th" style="grid-template-columns:${ARCHIVED_COLS};min-height:34px;padding:0 16px;font-size:12px;color:var(--fg-55);border-bottom:1px solid var(--border)"><div>Page</div><div>Archived</div><div></div></div>${rows}</div>`;
 }
 const ARCHIVED_COLS = "1fr 220px 110px";
 
 /** A top-level page card as shapes (the loading skeleton and the empty layout's hollow cards). */
-const pageCardShape = (i: number): string => skCard(`${skLine(skW(i, ["44%", "52%", "38%"]), 11.5, 1.4)}<div style="margin-top:8px">${skLine(skW(i + 1), 14, 1.35)}</div><div style="margin-top:6px">${skLine("88%", 12.5, 1.5)}</div><div style="display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:12px">${skBox(16, 16)}${skBar(96, 8)}</div>`, "min-height:136px;padding:14px 16px;display:flex;flex-direction:column");
+const pageCardShape = (i: number): string => skCard(`${skLine(skW(i, ["44%", "52%", "38%"]), 12, 1.4)}<div style="margin-top:8px">${skLine(skW(i + 1), 14, 1.35)}</div><div style="margin-top:6px">${skLine("88%", 13, 1.5)}</div><div style="display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:12px">${skBox(16, 16)}${skBar(96, 8)}</div>`, "min-height:136px;padding:14px 16px;display:flex;flex-direction:column");
 const PAGE_GRID = "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px";
 
 function spaceHeaderSkeleton(): string {
@@ -347,11 +347,11 @@ const spaceBodyShapes = (): string =>
 function descriptionBlock(sp: SpaceDTO, canEdit: boolean, draft: string | null): string {
   if (canEdit && !sp.archived && draft !== null) {
     return `<div class="cnpy-lib-desc" style="max-width:600px;margin-top:6px">
-      <input data-act="libDescInput" data-field="lib-desc" data-lib-desc value="${attr(draft)}" maxlength="${SPACE_DESCRIPTION_MAX}" placeholder="What is this space for?" aria-label="Description" autocomplete="off" class="cnpy-input cnpy-lib-in" style="display:block;width:100%;box-sizing:border-box;height:31px;padding:0 10px;border:1px solid var(--accent);border-radius:7px;background:var(--surface);color:var(--fg);font-size:13.5px" />
-      <div style="display:flex;justify-content:space-between;gap:12px;margin-top:5px;font-size:11.5px;color:var(--fg-40)"><span>Enter to save · Esc to cancel</span><span style="font-variant-numeric:tabular-nums">${draft.length}/${SPACE_DESCRIPTION_MAX}</span></div>
+      <input data-act="libDescInput" data-field="lib-desc" data-lib-desc value="${attr(draft)}" maxlength="${SPACE_DESCRIPTION_MAX}" placeholder="What is this space for?" aria-label="Description" autocomplete="off" class="cnpy-input cnpy-lib-in" style="display:block;width:100%;box-sizing:border-box;height:31px;padding:0 10px;border:1px solid var(--accent);border-radius:7px;background:var(--surface);color:var(--fg);font-size:14px" />
+      <div style="display:flex;justify-content:space-between;gap:12px;margin-top:4px;font-size:12px;color:var(--fg-40)"><span>Enter to save · Esc to cancel</span><span style="font-variant-numeric:tabular-nums">${draft.length}/${SPACE_DESCRIPTION_MAX}</span></div>
     </div>`;
   }
-  return sp.description ? `<p style="font-size:13.5px;line-height:1.45;color:var(--fg-70);max-width:600px;margin:2px 0 0">${esc(sp.description)}</p>` : "";
+  return sp.description ? `<p style="font-size:14px;line-height:1.45;color:var(--fg-70);max-width:600px;margin:2px 0 0">${esc(sp.description)}</p>` : "";
 }
 
 /** A space's header keeps one button (New page); everything else it can do is in one "…" menu beside it, offered by
@@ -383,7 +383,7 @@ function spaceHeader(p: SpaceHomeProps, d: SpaceHomeDTO): string {
   const meta = [
     sp.owners.length ? `<span style="display:inline-flex;align-items:center;gap:8px">${avatarStack(sp.owners, p.persons as PersonSummary[], 20, true)}<span>${esc(ownedBy(names))}</span></span>` : `<span>No owner yet</span>`,
     `<span>${esc(pagesWord(d.pages.length))}</span>`,
-    ...(waiting > 0 ? [`<button type="button" data-act="goReview" class="cnpy-lib-wait" style="display:inline-flex;align-items:center;gap:6px;padding:0;font-size:12.5px;color:var(--fg-55)">${markShape("ring", "var(--amber)", 8)}${waiting} waiting for review</button>`] : []),
+    ...(waiting > 0 ? [`<button type="button" data-act="goReview" class="cnpy-lib-wait" style="display:inline-flex;align-items:center;gap:6px;padding:0;font-size:13px;color:var(--fg-55)">${markShape("ring", "var(--amber)", 8)}${waiting} waiting for review</button>`] : []),
   ].map((item) => `<span class="cnpy-lib-mi">${item}</span>`).join("");
   const actions = sp.archived
     ? (p.admin ? accentBtn("libRestore", sp.slug, "Restore space", "") : "")
@@ -393,7 +393,7 @@ function spaceHeader(p: SpaceHomeProps, d: SpaceHomeDTO): string {
   return `<div class="cnpy-lib-shead">
     <div class="cnpy-lib-shead-tile">${spaceTile(sp, 32)}</div>
     <div class="cnpy-lib-shead-text">
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:24px;font-weight:650;letter-spacing:-0.02em;line-height:32px;margin:0;overflow-wrap:anywhere">${esc(sp.name)}</h1>${sp.archived ? kindMark("Archived", "off", 12, ARCHIVED_TIP) : ""}</div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:32px;margin:0;overflow-wrap:anywhere">${esc(sp.name)}</h1>${sp.archived ? kindMark("Archived", "off", 12, ARCHIVED_TIP) : ""}</div>
       ${descriptionBlock(sp, d.can_edit, p.descDraft)}
       <div class="cnpy-lib-meta"><div class="cnpy-lib-meta-in">${meta}</div></div>
     </div>
@@ -403,11 +403,11 @@ function spaceHeader(p: SpaceHomeProps, d: SpaceHomeDTO): string {
 
 function topCard(pg: LibraryPageDTO, inside: number, persons: readonly PersonSummary[], summary = ""): string {
   return `<div${surface("min-height:136px;padding:14px 16px;display:flex;flex-direction:column", { hover: true, cls: HITBOX })}>
-    <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fg-40)">${pageIcon(13)}${esc(insideWords(inside))}</div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-40)">${pageIcon(13)}${esc(insideWords(inside))}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0"><span style="font-size:14px;font-weight:500;letter-spacing:-0.005em;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(pg.title)}</span></div>
     ${summary ? `<p class="cnpy-lib-sum">${esc(summary)}</p>` : ""}
-    ${pg.authority !== "live" ? `<div style="margin-top:6px">${authorityMark(pg.authority, 11.5)}</div>` : ""}
-    <div style="display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:12px;font-size:11.5px;color:var(--fg-40)">${pg.updated_by ? personChip(findPerson(persons, pg.updated_by), 16, pg.updated_by) : ""}<span>Updated ${esc(libraryWhen(pg.updated_at))}</span></div>
+    ${pg.authority !== "live" ? `<div style="margin-top:6px">${authorityMark(pg.authority, 12)}</div>` : ""}
+    <div style="display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:12px;font-size:12px;color:var(--fg-40)">${pg.updated_by ? personChip(findPerson(persons, pg.updated_by), 16, pg.updated_by) : ""}<span>Updated ${esc(libraryWhen(pg.updated_at))}</span></div>
     ${hitArea("libOpenDoc", pg.slug, `Open ${pg.title}`)}
   </div>`;
 }
@@ -424,7 +424,7 @@ function spacePanel(p: SpaceHomeProps, d: SpaceHomeDTO): string {
   if (p.tab === "overview") {
     const top = childrenOf(tree, null, d.space.slug);
     const inside = (slug: string): number => descendantsOf(tree, slug).length;
-    return `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px"><h2 style="${H2}">Top-level pages</h2><button type="button" data-act="libTab" data-arg="all" class="cnpy-link" style="padding:0;font-size:12.5px;color:var(--fg-55)">All pages ›</button></div>
+    return `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px"><h2 style="${H2}">Top-level pages</h2><button type="button" data-act="libTab" data-arg="all" class="cnpy-link" style="padding:0;font-size:13px;color:var(--fg-55)">All pages ›</button></div>
       <div class="cnpy-stagger" style="${PAGE_GRID}">${top.map((pg) => topCard(pg, inside(pg.slug), p.persons, d.summaries?.[pg.slug])).join("")}</div>
       <h2 style="${H2};margin:30px 0 12px">Recently updated</h2>
       <div${surface("padding:0;overflow:hidden")}>${[...pages].sort(byUpdated).slice(0, 5).map((pg, i) => row(pg, i)).join("")}</div>`;
@@ -446,7 +446,7 @@ function spacePanel(p: SpaceHomeProps, d: SpaceHomeDTO): string {
   const rows = sorted.map((pg, i) => {
     if (p.tab !== "az") return row(pg, i);
     const letter = letterOf(pg.title);
-    const label = letter !== last ? `<div class="cnpy-lib-letter" style="font-family:var(--label);font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--fg-40);padding:12px 16px 2px${i ? ";border-top:1px solid var(--border)" : ""}">${esc(letter)}</div>` : "";
+    const label = letter !== last ? `<div class="cnpy-lib-letter" style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--fg-40);padding:12px 16px 2px${i ? ";border-top:1px solid var(--border)" : ""}">${esc(letter)}</div>` : "";
     const first = letter !== last;
     last = letter;
     return label + row(pg, first ? 0 : i);
@@ -588,14 +588,14 @@ export function customizeSidebarDialog(c: NonNullable<LibraryUi["customize"]>, s
   const name = (sp: SpaceDTO) => `${spaceTile(sp, 18)}<span style="flex:1;min-width:0;font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sp.name)}</span>`;
   const pickedRows = picked.length
     ? picked.map((sp) => `<li class="cnpy-libc-row is-picked" data-cdrag="${attr(sp.slug)}" data-libc="${attr(sp.slug)}" data-morph-key="libc:${attr(sp.slug)}" tabindex="0" aria-label="${attr(`${sp.name}: drag, or press Alt+Up or Alt+Down, to move it`)}" style="${rowStyle}"><span class="cnpy-libc-grip" aria-hidden="true">${GRIP}</span>${name(sp)}${ib("libCustomizeRemove", sp.slug, `Remove ${sp.name} from the sidebar`, REMOVE, false)}</li>`).join("")
-    : `<li style="padding:8px;font-size:12.5px;color:var(--fg-55)">No spaces in your sidebar. Add one below.</li>`;
+    : `<li style="padding:8px;font-size:13px;color:var(--fg-55)">No spaces in your sidebar. Add one below.</li>`;
   const others = spaces.filter((s) => !c.list.includes(s.slug));
-  const otherRows = others.map((sp) => `<li class="cnpy-libc-row" data-libc="${attr(sp.slug)}" data-morph-key="libc:${attr(sp.slug)}" style="${rowStyle}">${name(sp)}<button type="button" class="cnpy-link" data-act="libCustomizeAdd" data-arg="${attr(sp.slug)}"${full || c.busy ? ` disabled${full ? ` data-mtip="${attr(`The sidebar holds ${SIDEBAR_SPACES_MAX} spaces. Remove one first.`)}"` : ""}` : ""} style="padding:0 6px;font-size:12.5px;font-weight:500;color:${full ? "var(--fg-40)" : "var(--accent)"}">Add</button></li>`).join("");
+  const otherRows = others.map((sp) => `<li class="cnpy-libc-row" data-libc="${attr(sp.slug)}" data-morph-key="libc:${attr(sp.slug)}" style="${rowStyle}">${name(sp)}<button type="button" class="cnpy-link" data-act="libCustomizeAdd" data-arg="${attr(sp.slug)}"${full || c.busy ? ` disabled${full ? ` data-mtip="${attr(`The sidebar holds ${SIDEBAR_SPACES_MAX} spaces. Remove one first.`)}"` : ""}` : ""} style="padding:0 6px;font-size:13px;font-weight:500;color:${full ? "var(--fg-40)" : "var(--accent)"}">Add</button></li>`).join("");
   const label = (t: string, n?: string) => `<div style="display:flex;justify-content:space-between;padding:0 8px;margin:14px 0 4px;font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40)"><span>${esc(t)}</span>${n ? `<span style="letter-spacing:0;font-variant-numeric:tabular-nums">${esc(n)}</span>` : ""}</div>`;
   const detail = `<div class="cnpy-libc cnpy-scroll" data-scroll-keep="lib-customize" style="max-height:min(420px, calc(70 * var(--vh)));overflow-y:auto">
     ${label("In your sidebar", `${picked.length} of ${SIDEBAR_SPACES_MAX}`)}<ol data-morph-list style="list-style:none;margin:0;padding:0">${pickedRows}</ol>
     ${others.length ? `${label("Other spaces")}<ul data-morph-list style="list-style:none;margin:0;padding:0">${otherRows}</ul>` : ""}
-    <div style="margin:12px 8px 2px"><button type="button" class="cnpy-link" data-act="libCustomizeReset"${c.dflt || c.busy ? " disabled" : ""} style="padding:0;font-size:12.5px;color:var(--fg-55)">Reset to the Library's order</button></div>
+    <div style="margin:12px 8px 2px"><button type="button" class="cnpy-link" data-act="libCustomizeReset"${c.dflt || c.busy ? " disabled" : ""} style="padding:0;font-size:13px;color:var(--fg-55)">Reset to the Library's order</button></div>
   </div>`;
   return confirmModal({
     id: "lib-customize", title: "Customize sidebar", body: CUSTOMIZE_BODY, detail,

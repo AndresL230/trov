@@ -9,7 +9,7 @@
 //   manual — it may use a SET of the person's organizations (`oauth_grant_orgs`) and acts in ONE at a
 //            time, its current organization (`oauth_grants.org_id`). The set is changed only by the
 //            person, signed in (consent, Settings); the current one also by the `switch_org` tool.
-//   repo   — it follows the repository each call names; `org_id` is '' and its `oauth_grant_orgs`
+//   repo   — it follows the repository each call names; `org_id` is NULL and its `oauth_grant_orgs`
 //            rows are the organizations it has been used in.
 // A code, an access token and a refresh token all get their reach through the grant row; which org a
 // request acts in is decided per call, in src/data/bearer.ts, behind a live membership check.
@@ -17,7 +17,7 @@ import { requirePlan } from "../plans/gate";
 import { type PlatformContext, all, first, run, stmt, batch } from "../data/platform-sql";
 import { type TenantContext, first as tenantFirst, run as tenantRun, stmt as tenantStmt, batch as tenantBatch } from "../data/sql";
 import { randomToken, sha256Hex, pkceChallenge } from "./crypto";
-import { MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT } from "@shared/error-hints";
+import { MCP_INVALID_TOKEN_HINT, MCP_UNAUTHORIZED_HINT, hintAt } from "@shared/error-hints";
 import type { OAuthGrantSummary } from "@shared/rows";
 import { orgActive } from "../data/archive";
 
@@ -209,9 +209,10 @@ export async function checkAuthorizeRequest(p: PlatformContext, q: URLSearchPara
 }
 
 export type GrantMode = "manual" | "repo";
-/** What a `repo` grant carries in `org_id`: it belongs to no organization. Never an org's id, so a
- *  reader that takes it for one (a Worker from before 0051) finds no membership and refuses. */
-export const NO_ORG = "";
+/** What a `repo` grant (and its code) carries in `org_id`: it belongs to no organization — NULL, which the
+ *  column's reference to orgs(id) allows (0097_no_tenant_defaults; before it, ''). Never an org's id, so a
+ *  reader that takes it for one finds no membership and refuses. */
+export const NO_ORG = null;
 
 /** Does `ctx`'s org already hold a row for this grant (it is allowed there / has been used there)? */
 const holdsGrant = async (ctx: TenantContext, grantId: number): Promise<boolean> =>
@@ -314,7 +315,7 @@ const GRANT_STANDING = `g.org_id, g.mode, g.revoked_at,
     ELSE EXISTS (SELECT 1 FROM oauth_grant_orgs a JOIN memberships m ON m.org_id = a.org_id AND m.user_id = g.person COLLATE NOCASE
                    JOIN orgs o ON o.id = a.org_id WHERE a.grant_id = g.id AND ${orgActive("o")})
   END AS reachable`;
-interface GrantStanding { org_id: string; mode: GrantMode; revoked_at: string | null; member: number; reachable: number }
+interface GrantStanding { org_id: string | null; mode: GrantMode; revoked_at: string | null; member: number; reachable: number }
 
 /** Why a grant may not mint tokens right now, or null. A grant whose person is no longer a member of
  *  ANY organization it can reach is REVOKED here — `removeMember` already does that in its own batch;
@@ -336,7 +337,7 @@ export async function exchangeAuthorizationCode(
   p: PlatformContext, r: { code: string; code_verifier: string; redirect_uri: string; client_id: string; resource: string | null },
   origin: string, nowMs: number,
 ): Promise<TokenResponse> {
-  const row = await first<{ org_id: string; client_id: string; grant_id: number; redirect_uri: string; code_challenge: string; resource: string | null }>(p,
+  const row = await first<{ org_id: string | null; client_id: string; grant_id: number; redirect_uri: string; code_challenge: string; resource: string | null }>(p,
     `UPDATE oauth_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?
      RETURNING org_id, client_id, grant_id, redirect_uri, code_challenge, resource`,
     iso(nowMs), await sha256Hex(r.code), iso(nowMs));
@@ -356,9 +357,9 @@ export async function exchangeAuthorizationCode(
  *  manual grant's CURRENT organization, NO_ORG for a `repo` grant — while unexpired and its grant
  *  unrevoked. ONE read; `last_used_at` is written at most once a minute so MCP traffic isn't a write
  *  per call. The caller still checks the LIVE membership (src/data/bearer.ts). */
-export async function resolveOAuthAccessToken(p: PlatformContext, raw: string, nowMs: number): Promise<{ handle: string; orgId: string; mode: GrantMode; grantId: number } | null> {
+export async function resolveOAuthAccessToken(p: PlatformContext, raw: string, nowMs: number): Promise<{ handle: string; orgId: string | null; mode: GrantMode; grantId: number } | null> {
   if (!isAccessToken(raw)) return null;
-  const row = await first<{ grant_id: number; person: string; org_id: string; mode: GrantMode; last_used_at: string | null }>(p,
+  const row = await first<{ grant_id: number; person: string; org_id: string | null; mode: GrantMode; last_used_at: string | null }>(p,
     `SELECT g.id AS grant_id, g.person, g.org_id, g.mode, g.last_used_at FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
      WHERE t.token_hash = ? AND t.kind = 'access' AND t.expires_at > ? AND g.revoked_at IS NULL`,
     await sha256Hex(raw), iso(nowMs));
@@ -426,7 +427,7 @@ export async function revokeOAuthToken(p: PlatformContext, raw: string, nowMs: n
  *  or has been used in (repo), and a manual one's current organization. Only organizations the person
  *  is a member of NOW and that are not suspended are named — what the connection can actually reach. */
 export async function listGrants(p: PlatformContext, handle: string): Promise<OAuthGrantSummary[]> {
-  const rows = await all<{ id: number; client_name: string; created_at: string; last_used_at: string | null; mode: GrantMode; org_id: string }>(p,
+  const rows = await all<{ id: number; client_name: string; created_at: string; last_used_at: string | null; mode: GrantMode; org_id: string | null }>(p,
     `SELECT g.id, g.client_name, g.created_at, g.last_used_at, g.mode, g.org_id FROM oauth_grants g
      WHERE g.person = ? COLLATE NOCASE AND g.revoked_at IS NULL ORDER BY g.created_at DESC, g.id DESC`, handle);
   const orgs = await all<{ grant_id: number; org_id: string; slug: string; name: string }>(p,
@@ -455,8 +456,8 @@ export class GrantScopeError extends Error {
 }
 
 /** One of `handle`'s own live grants (with how many organizations hold a row for it), or null. */
-async function ownGrant(p: PlatformContext, handle: string, id: number): Promise<{ id: number; mode: GrantMode; org_id: string; orgs: number } | null> {
-  const row = await first<{ id: number; mode: GrantMode; org_id: string; orgs: number }>(p,
+async function ownGrant(p: PlatformContext, handle: string, id: number): Promise<{ id: number; mode: GrantMode; org_id: string | null; orgs: number } | null> {
+  const row = await first<{ id: number; mode: GrantMode; org_id: string | null; orgs: number }>(p,
     `SELECT g.id, g.mode, g.org_id, (SELECT COUNT(*) FROM oauth_grant_orgs a WHERE a.grant_id = g.id) AS orgs
        FROM oauth_grants g WHERE g.id = ? AND g.person = ? COLLATE NOCASE AND g.revoked_at IS NULL`, id, handle);
   return row ? { ...row, mode: row.mode === "repo" ? "repo" : "manual" } : null;
@@ -557,9 +558,11 @@ export async function pruneOAuth(p: PlatformContext, nowMs: number): Promise<voi
 
 /** /mcp's 401: tells an MCP client where to start OAuth (RFC 9728 §5.1), and an agent reading the body
  *  what to do (`hint`, shared/error-hints.ts — the same words whether or not the token ever existed). */
-export function mcpUnauthorized(origin: string, invalidToken: boolean): Response {
+export function mcpUnauthorized(origin: string, invalidToken: boolean, hintOrigin?: string): Response {
   const meta = `${origin}/.well-known/oauth-protected-resource`;
-  return new Response(JSON.stringify({ error: "unauthorized", hint: invalidToken ? MCP_INVALID_TOKEN_HINT : MCP_UNAUTHORIZED_HINT }), {
+  const hint = invalidToken ? MCP_INVALID_TOKEN_HINT : MCP_UNAUTHORIZED_HINT;
+  // `hintOrigin`: the instance's public origin (src/instance.ts `publicOrigin`), which the hint's setup link names.
+  return new Response(JSON.stringify({ error: "unauthorized", hint: hintOrigin ? hintAt(hint, hintOrigin) : hint }), {
     status: 401,
     headers: {
       "content-type": "application/json",

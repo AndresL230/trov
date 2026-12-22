@@ -56,11 +56,11 @@ export const connectBlock: OverviewBlock = (f: RepoFacts, x: OverviewCtx): strin
   const c = connectCopy(f);
   if (!c) return "";
   const btn = x.admin
-    ? `<button type="button" data-act="orgGo" data-arg="hosting" class="cnpy-accentbtn" style="height:32px;padding:0 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:12.5px;font-weight:600;white-space:nowrap">${esc(c.action)}</button>`
+    ? `<button type="button" data-act="orgGo" data-arg="hosting" class="cnpy-accentbtn" style="height:32px;padding:0 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);border:1px solid transparent;font-size:13px;font-weight:600;white-space:nowrap">${esc(c.action)}</button>`
     : `<span data-connect-note style="font-size:12px;color:var(--fg-40);max-width:34ch;line-height:1.45">${esc(c.note)}</span>`;
   return `<div class="repo-connect" data-connect-need="${f.connect?.need ?? ""}">
     <div class="repo-connect-card" style="border-radius:11px">
-      <div style="flex:1 1 360px;min-width:0"><div style="font-size:13.5px;font-weight:600">${esc(c.title)}</div><div style="font-size:12.5px;color:var(--fg-55);margin-top:4px;line-height:1.55;max-width:72ch">${esc(c.text)}</div></div>
+      <div style="flex:1 1 360px;min-width:0"><div style="font-size:14px;font-weight:600">${esc(c.title)}</div><div style="font-size:13px;color:var(--fg-55);margin-top:4px;line-height:1.55;max-width:72ch">${esc(c.text)}</div></div>
       ${btn}
     </div>
   </div>`;

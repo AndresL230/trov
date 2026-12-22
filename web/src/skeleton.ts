@@ -87,7 +87,7 @@ export function skItemRow(i: number, o: { avatar?: number; pad?: string; border?
   const fs = o.fs ?? 14;
   return skRow({
     lead: o.avatar ? skBox(o.avatar, o.avatar) : "",
-    body: `${skLine(skW(i), fs, 1.4)}${skLine(skW(i + 2, ["38%", "46%", "30%", "42%"]), 12.5, 1.5)}`,
+    body: `${skLine(skW(i), fs, 1.4)}${skLine(skW(i + 2, ["38%", "46%", "30%", "42%"]), 13, 1.5)}`,
     trail: o.trail ? skBar(o.trail, 9, "margin-top:6px") : "",
     style: `padding:${o.pad ?? "10px 16px"}${o.border === false ? "" : ";border-top:1px solid var(--border)"}`,
   });
@@ -105,7 +105,7 @@ export function skRows(key: string, label: string, n = 3, o: { avatar?: number; 
 export function skRowsShape(n = 3, o: { avatar?: number; trail?: number; pad?: string } = {}): string {
   return skList(n, (i) => skRow({
     lead: o.avatar ? skBox(o.avatar, o.avatar) : "",
-    body: `${skLine(skW(i, ["38%", "52%", "30%", "46%"]), 13.5, 1.4)}${skLine(skW(i + 1, ["58%", "44%", "66%"]), 12, 1.5)}`,
+    body: `${skLine(skW(i, ["38%", "52%", "30%", "46%"]), 14, 1.4)}${skLine(skW(i + 1, ["58%", "44%", "66%"]), 12, 1.5)}`,
     trail: o.trail ? skBox(o.trail, 28) : "",
     align: "center",
     style: `padding:${o.pad ?? "12px 0"}${i ? ";border-top:1px solid var(--border)" : ""}`,
@@ -127,7 +127,7 @@ export function skTable(rows: number, cols: string, cells: number, o: { pad?: st
 
 /** A page of prose: a title, a byline, then paragraphs (a doc, an artifact, a ticket body). */
 export function skProse(paras = 3): string {
-  const para = (i: number) => `<div style="margin-top:${i ? 18 : 0}px">${skLines(["100%", "96%", "91%", skW(i, ["62%", "48%", "74%"])], 14.5, 1.75)}</div>`;
+  const para = (i: number) => `<div style="margin-top:${i ? 18 : 0}px">${skLines(["100%", "96%", "91%", skW(i, ["62%", "48%", "74%"])], 14, 1.75)}</div>`;
   return skList(paras, para);
 }
 
@@ -136,7 +136,7 @@ export function skProse(paras = 3): string {
  *  pages that open ONE thing (a handoff, a prompt, an artifact). */
 export function skDetail(o: { rail?: number; paras?: number; actions?: number } = {}): string {
   const head = `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px">
-      <div style="flex:1;min-width:0">${skLine("52%", 22, 1.3)}<div style="margin-top:8px">${skLine(240, 12.5, 1.5)}</div></div>
+      <div style="flex:1;min-width:0">${skLine("52%", 24, 1.3)}<div style="margin-top:8px">${skLine(240, 13, 1.5)}</div></div>
       <div style="display:flex;gap:8px;flex:none">${skList(o.actions ?? 2, (i) => skBox(i ? 96 : 118, 32))}</div>
     </div>`;
   const body = skCard(`${skBar(110, 8)}<div style="margin-top:18px">${skProse(o.paras ?? 3)}</div>`, "padding:22px 26px 26px;margin-top:24px");

@@ -28,14 +28,14 @@ function sfbar(html: string): string | null {
 }
 
 const persons = [
-  { handle: "AndresL230", name: "Andres", color: "moss" as const, avatar_url: null, role: null },
-  { handle: "Darkest-Teddy", name: "Jack", color: "plum" as const, avatar_url: null, role: null },
+  { handle: "AnyaL512", name: "Anya", color: "moss" as const, avatar_url: null, role: null },
+  { handle: "Dusky-Otter", name: "Jasper", color: "plum" as const, avatar_url: null, role: null },
 ];
 const h = (over: Partial<HandoffView> = {}): HandoffView => ({
-  id: 12, sender: "Darkest-Teddy", recipient: "AndresL230", status: "pending",
+  id: 12, sender: "Dusky-Otter", recipient: "AnyaL512", status: "pending",
   created_at: "2026-09-23T10:00:00Z", claimed_at: null, claimed_by: null, claimed_by_session: null,
   prompt: null, body: "Quiz agent still fails.\n\nMore detail.",
-  context: { repo: "SaplingLearn/sapling", branch: "fix/quiz", task: "Get failures under 1%", done: ["Parser"], next: ["Prompt", "Eval"], files: ["a.py"] },
+  context: { repo: "Mossgrove/mossgrove", branch: "fix/quiz", task: "Get failures under 1%", done: ["Parser"], next: ["Prompt", "Eval"], files: ["a.py"] },
   ...over,
 });
 
@@ -43,27 +43,27 @@ const ENGINEERING = { slug: "engineering", name: "Engineering", icon: "braces", 
 
 describe("handoffs — numeric ids", () => {
   it("list rows carry the numeric id as data-arg and render #12", () => {
-    const html = handoffsView({ status: "ok", handoffs: [h()], me: "AndresL230", persons });
+    const html = handoffsView({ status: "ok", handoffs: [h()], me: "AnyaL512", persons });
     expect(html).toContain('data-act="openHandoff" data-arg="12"');
     expect(html).toContain("#12");
   });
 
   // A one-line body: the rest would go through marked + DOMPurify, which needs a DOM.
   it("a pending handoff offers Claim, Promote to doc and Expire; a claimed one offers Copy instead", () => {
-    const pending = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AndresL230", persons, expireArm: false, promptView: "raw" });
+    const pending = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AnyaL512", persons, expireArm: false, promptView: "raw" });
     expect(pending).toContain('data-act="handoffClaim" data-arg="12"');
     expect(pending).toContain('data-act="handoffPromote" data-arg="12"');
     expect(pending).toContain('data-act="handoffExpire" data-arg="12"');
-    const claimed = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails.", status: "claimed", claimed_by: "AndresL230", claimed_at: "2026-09-23T11:00:00Z" }), me: "AndresL230", persons, expireArm: false, promptView: "raw" });
+    const claimed = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails.", status: "claimed", claimed_by: "AnyaL512", claimed_at: "2026-09-23T11:00:00Z" }), me: "AnyaL512", persons, expireArm: false, promptView: "raw" });
     expect(claimed).toContain('data-act="handoffCopy" data-arg="12"');
     expect(claimed).not.toContain('data-act="handoffClaim"');
     expect(claimed).not.toContain('data-act="handoffExpire"');
   });
 
   it("Claim and Send show busy (disabled) while their write is out — a second click is no second write", () => {
-    const claiming = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AndresL230", persons, expireArm: false, promptView: "raw", claiming: true });
+    const claiming = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AnyaL512", persons, expireArm: false, promptView: "raw", claiming: true });
     expect(claiming).toMatch(/data-act="handoffClaim" data-arg="12" class="cnpy-accentbtn" disabled aria-busy="true"[^>]*>Claiming…</);
-    const sending = newHandoffView({ draft: { ...blankHandoff(), body: "Pick up the quiz agent" }, me: "AndresL230", persons, busy: true });
+    const sending = newHandoffView({ draft: { ...blankHandoff(), body: "Pick up the quiz agent" }, me: "AnyaL512", persons, busy: true });
     expect(sending).toMatch(/data-act="nhSend" class="" disabled aria-busy="true"[^>]*>Sending…</);
     // main.ts: each of these writes holds its key from the click to the answer (beginWrite … finally endWrite).
     for (const [act, key] of [["ntSubmit", '"ntSubmit"'], ["nhSend", '"nhSend"'], ["edSave", '"edSave"'], ["nsCreate", '"nsCreate"'], ["handoffClaim", "key"], ["mwHandoffClaim", "key"], ["promptPublish", "key"]] as const) {
@@ -76,7 +76,7 @@ describe("handoffs — numeric ids", () => {
   });
 
   it("copy-as-prompt names the handoff #12", () => {
-    expect(handoffAsPrompt(h()).split("\n")[0]).toBe("HANDOFF #12 · from @Darkest-Teddy · to @AndresL230");
+    expect(handoffAsPrompt(h()).split("\n")[0]).toBe("HANDOFF #12 · from @Dusky-Otter · to @AnyaL512");
   });
 
   it("Promote to doc prefills the design's shape", () => {
@@ -101,8 +101,8 @@ describe("new doc — the FROM HANDOFF banner", () => {
 });
 
 describe("prompts", () => {
-  const detail: PromptDetail = { slug: "lint", title: "Lint", description: "", tags: ["ui"], author: "Darkest-Teddy", version: 3, status: "staged", updated_at: "2026-09-23T10:00:00Z", body: "Lint {{path}}.", use_count: 0, last_used_at: null };
-  const v = (version: number, status: PromptVersion["status"]): PromptVersion => ({ version, status, author: "Darkest-Teddy", created_at: "2026-09-20T10:00:00Z", summary: "s", body: "b" });
+  const detail: PromptDetail = { slug: "lint", title: "Lint", description: "", tags: ["ui"], author: "Dusky-Otter", version: 3, status: "staged", updated_at: "2026-09-23T10:00:00Z", body: "Lint {{path}}.", use_count: 0, last_used_at: null };
+  const v = (version: number, status: PromptVersion["status"]): PromptVersion => ({ version, status, author: "Dusky-Otter", created_at: "2026-09-20T10:00:00Z", summary: "s", body: "b" });
   const props = { status: "ok" as const, prompt: detail, persons, knownTags: [], diffVersion: null, tagMenu: false, tagDraft: "", promptView: "raw" as const, canDelete: false, deleteArm: false };
 
   it("offers Publish vN only while a staged version exists", () => {
@@ -120,7 +120,7 @@ describe("prompts", () => {
 
   it("shows its body in the SAME prompt box a handoff's prompt uses", () => {
     const page = promptDetailView({ ...props, versions: [v(3, "staged")] });
-    const handoff = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails.", prompt: { title: "Fix it", body: "Step 1." } }), me: "AndresL230", persons, expireArm: false, promptView: "raw" });
+    const handoff = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails.", prompt: { title: "Fix it", body: "Step 1." } }), me: "AnyaL512", persons, expireArm: false, promptView: "raw" });
     // One component: same class, same copy + expand icon buttons, same raw mono body.
     for (const html of [page, handoff]) {
       expect(html).toContain('class="cnpy-promptbox cnpy-surface"');
@@ -142,7 +142,7 @@ describe("prompts", () => {
     expect(raw).toContain('<button type="button" tabindex="-1" data-field="seg:prompt-view:rendered" class="cnpy-seg-btn" data-act="promptBoxView" data-arg="rendered" aria-pressed="false"');
     expect(raw).toContain('data-seg="prompt-view"');
     expect(raw).toContain("## Steps"); // the source, escaped, in the mono block
-    expect(handoffDetailView({ status: "ok", handoff: h({ body: "x", prompt: { title: "t", body } }), me: "AndresL230", persons, expireArm: false, promptView: "raw" }))
+    expect(handoffDetailView({ status: "ok", handoff: h({ body: "x", prompt: { title: "t", body } }), me: "AnyaL512", persons, expireArm: false, promptView: "raw" }))
       .toContain('data-act="promptBoxView" data-arg="rendered"');
   });
 
@@ -194,17 +194,17 @@ describe("surface cards — handoffs, prompts, new doc", () => {
   const summary = (slug: string): PromptSummary => ({ slug, title: slug, tags: [], author: "a", version: 1, status: "published", updated_at: "2026-09-01T00:00:00Z", excerpt: "x", use_count: 0, last_used_at: null });
 
   it("the handoff inbox's row container and the detail's Where-it-stands panel are surfaces", () => {
-    const list = handoffsView({ status: "ok", handoffs: [h()], me: "AndresL230", persons });
+    const list = handoffsView({ status: "ok", handoffs: [h()], me: "AnyaL512", persons });
     expect(list).toContain('class="cnpy-surface" style="overflow:hidden;margin-top:10px"');
     expect(list).not.toMatch(OLD_CARD);
-    const detail = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AndresL230", persons, expireArm: false, promptView: "raw" });
+    const detail = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AnyaL512", persons, expireArm: false, promptView: "raw" });
     expect(detail).toContain('class="cnpy-surface" style="flex:1 1 290px;min-width:0;padding:18px 20px"');
     expect(detail).not.toContain(OLD_TINT);
     expect(detail).not.toMatch(OLD_CARD);
   });
 
   it("the prompt box is a surface; its body keeps the faint text well inside", () => {
-    const detail = handoffDetailView({ status: "ok", handoff: h({ body: "x", prompt: { title: "t", body: "b" } }), me: "AndresL230", persons, expireArm: false, promptView: "raw" });
+    const detail = handoffDetailView({ status: "ok", handoff: h({ body: "x", prompt: { title: "t", body: "b" } }), me: "AnyaL512", persons, expireArm: false, promptView: "raw" });
     expect(detail).toMatch(/class="cnpy-promptbox cnpy-surface" style="position:relative;flex:1;display:flex;flex-direction:column;margin-top:0px;overflow:hidden"/);
     // The one remaining 2.5% tint is the scroll well under the header, not a card background.
     expect(detail.split(OLD_TINT).length - 1).toBe(1);
@@ -249,7 +249,7 @@ describe("surface cards — handoffs, prompts, new doc", () => {
   it("the form cards (prompt editor, new handoff) are surfaces; New page's details step names its template in a box", () => {
     const FORM = 'class="cnpy-surface" style="padding:26px 28px;display:flex;flex-direction:column;min-height:calc(100 * var(--vh) - 210px)"';
     const editor = promptEditorView({ draft: blankPromptDraft(), takenSlugs: [] });
-    const handoff = newHandoffView({ draft: blankHandoff(), me: "AndresL230", persons });
+    const handoff = newHandoffView({ draft: blankHandoff(), me: "AnyaL512", persons });
     const doc = newDocView({ draft: { ...blankDoc("engineering"), step: "details", from: 12 }, spaces: [ENGINEERING], pages: [], sections: ["reference"], dd: initialDropdownUi() });
     expect(doc).toContain('class="cnpy-nd-chosen"');
     expect(doc).not.toMatch(OLD_CARD);
@@ -259,21 +259,21 @@ describe("surface cards — handoffs, prompts, new doc", () => {
       expect(html).not.toContain(OLD_TINT);
     }
     // The FROM HANDOFF banner is a surface that keeps its accent edge.
-    expect(doc).toContain('class="cnpy-surface" style="border-left:2px solid var(--accent);padding:11px 15px;');
+    expect(doc).toContain('class="cnpy-surface" style="border-left:2px solid var(--accent);padding:12px 16px;');
   });
 });
 
 // ── Delete prompt (0035 PART C): author / admin only, an IN-APP confirm, an Undo toast ──
 describe("prompt delete", () => {
-  const detail: PromptDetail = { slug: "lint", title: "Lint", description: "", tags: [], author: "Darkest-Teddy", version: 2, status: "published", updated_at: "2026-09-23T10:00:00Z", body: "Lint.", use_count: 0, last_used_at: null };
-  const versions: PromptVersion[] = [2, 1].map((n) => ({ version: n, status: "published" as const, author: "Darkest-Teddy", created_at: "2026-09-20T10:00:00Z", summary: "s", body: "b" }));
+  const detail: PromptDetail = { slug: "lint", title: "Lint", description: "", tags: [], author: "Dusky-Otter", version: 2, status: "published", updated_at: "2026-09-23T10:00:00Z", body: "Lint.", use_count: 0, last_used_at: null };
+  const versions: PromptVersion[] = [2, 1].map((n) => ({ version: n, status: "published" as const, author: "Dusky-Otter", created_at: "2026-09-20T10:00:00Z", summary: "s", body: "b" }));
   const props = { status: "ok" as const, prompt: detail, versions, persons, knownTags: [], diffVersion: null, tagMenu: false, tagDraft: "", promptView: "raw" as const };
   // Admin = admin or owner of the org on screen (`orgSlug`); there is no person-level admin.
   const me = (handle: string, admin: boolean) => ({ handle, name: null, avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "acme", name: "Acme", role: admin ? "admin" as const : "member" as const }], superadmin: false, pending_invites: 0 });
 
   it("offers Delete prompt only to its author or an admin (canDeletePrompt, case-insensitive)", () => {
     const state = (m: ReturnType<typeof me>, orgSlug = "acme") => ({ me: m, orgSlug, myOrgs: { status: "idle" as const, data: null }, promptDetail: { status: "ok" as const, data: { prompt: detail, versions } } });
-    expect(canDeletePrompt(state(me("darkest-teddy", false)))).toBe(true);
+    expect(canDeletePrompt(state(me("dusky-otter", false)))).toBe(true);
     expect(canDeletePrompt(state(me("someone", true)))).toBe(true);
     expect(canDeletePrompt(state(me("someone", false)))).toBe(false);
     // An admin of ANOTHER org is not an admin here.
@@ -288,7 +288,7 @@ describe("prompt delete", () => {
 
   it("confirms in a MODAL at the app root — an alertdialog, Delete focused so Enter confirms — never window.confirm", () => {
     const at = (arm: boolean, busy = false, vs = versions) => render({
-      ...initialState(), view: "app", screen: "prompt", me: me("Darkest-Teddy", false),
+      ...initialState(), view: "app", screen: "prompt", me: me("Dusky-Otter", false),
       promptDetail: { status: "ok", data: { prompt: detail, versions: vs } }, promptDeleteArm: arm, promptDeleteBusy: busy,
     });
     expect(at(false)).not.toContain('role="alertdialog"'); // the modal opens only when armed
@@ -351,40 +351,40 @@ describe("prompt delete", () => {
 
 describe("handoffs and prompts — people open their person card", () => {
   it("an inbox row's other party is one photo + name chip over the row's hit area; Anyone stays plain", () => {
-    const html = handoffsView({ status: "ok", handoffs: [h(), h({ id: 13, sender: "AndresL230", recipient: "anyone" })], me: "AndresL230", persons });
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="Darkest-Teddy" class="cnpy-personchip"/);
+    const html = handoffsView({ status: "ok", handoffs: [h(), h({ id: 13, sender: "AnyaL512", recipient: "anyone" })], me: "AnyaL512", persons });
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="Dusky-Otter" class="cnpy-personchip"/);
     expect(html).toContain('<button data-act="openHandoff" data-arg="12" class="cnpy-hit" aria-label="#12 Quiz agent still fails."></button>');
     expect(html).not.toMatch(/<button[^>]*class="cnpy-trow/);
     expect(html).not.toContain('data-arg="anyone"');
   });
 
   it("the detail's sender → recipient and the claimer are name buttons (You opens your own card)", () => {
-    const html = handoffDetailView({ status: "ok", handoff: h({ body: "x", status: "claimed", claimed_by: "Darkest-Teddy", claimed_at: "2026-09-23T11:00:00Z" }), me: "AndresL230", persons, expireArm: false, promptView: "raw" });
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="Darkest-Teddy" class="cnpy-personlink"[^>]*>Jack<\/button> → <button data-act="openPerson" data-arg="AndresL230" class="cnpy-personlink"[^>]*>You<\/button>/);
-    expect(html).toMatch(/Claimed by <button data-act="openPerson" data-arg="Darkest-Teddy"/);
+    const html = handoffDetailView({ status: "ok", handoff: h({ body: "x", status: "claimed", claimed_by: "Dusky-Otter", claimed_at: "2026-09-23T11:00:00Z" }), me: "AnyaL512", persons, expireArm: false, promptView: "raw" });
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="Dusky-Otter" class="cnpy-personlink"[^>]*>Jasper<\/button> → <button data-act="openPerson" data-arg="AnyaL512" class="cnpy-personlink"[^>]*>You<\/button>/);
+    expect(html).toMatch(/Claimed by <button data-act="openPerson" data-arg="Dusky-Otter"/);
   });
 
   it("a prompt card's author and the prompt page's Author rail are chips; an unknown author is plain", () => {
     const card = (author: string): PromptSummary => ({ slug: "p", title: "P", tags: [], author, version: 1, status: "published", updated_at: "2026-09-01T00:00:00Z", excerpt: "x", use_count: 0, last_used_at: null });
-    const lib = promptLibraryView({ status: "ok", prompts: [card("Darkest-Teddy")], q: "", tag: null, sort: "updated_desc", persons, filterCat: "tag", fmOpening: null, filterOpen: false });
-    expect(lib).toMatch(/<button data-act="openPerson" data-arg="Darkest-Teddy" class="cnpy-personchip"/);
+    const lib = promptLibraryView({ status: "ok", prompts: [card("Dusky-Otter")], q: "", tag: null, sort: "updated_desc", persons, filterCat: "tag", fmOpening: null, filterOpen: false });
+    expect(lib).toMatch(/<button data-act="openPerson" data-arg="Dusky-Otter" class="cnpy-personchip"/);
     expect(lib).toContain('<button data-act="openPrompt" data-arg="p" class="cnpy-hit" aria-label="P"></button>');
     const stranger = promptLibraryView({ status: "ok", prompts: [card("ghost")], q: "", tag: null, sort: "updated_desc", persons, filterCat: "tag", fmOpening: null, filterOpen: false });
     expect(stranger).not.toContain('data-act="openPerson"');
-    const detail: PromptDetail = { slug: "p", title: "P", description: "", tags: [], author: "Darkest-Teddy", version: 1, status: "published", updated_at: "2026-09-23T10:00:00Z", body: "b", use_count: 0, last_used_at: null };
+    const detail: PromptDetail = { slug: "p", title: "P", description: "", tags: [], author: "Dusky-Otter", version: 1, status: "published", updated_at: "2026-09-23T10:00:00Z", body: "b", use_count: 0, last_used_at: null };
     const page = promptDetailView({ status: "ok", prompt: detail, versions: [], persons, knownTags: [], diffVersion: null, tagMenu: false, tagDraft: "", promptView: "raw", canDelete: false, deleteArm: false });
-    expect(page).toMatch(/<button data-act="openPerson" data-arg="Darkest-Teddy" class="cnpy-personchip"[^>]*>.*Jack<\/span>.*@Darkest-Teddy/s);
+    expect(page).toMatch(/<button data-act="openPerson" data-arg="Dusky-Otter" class="cnpy-personchip"[^>]*>.*Jasper<\/span>.*@Dusky-Otter/s);
   });
 });
 
 describe("the claim's reading list (#167)", () => {
   const items: HandoffReadingItem[] = [
-    { kind: "doc", id: "sapling-document-pipeline", title: "Document Pipeline (Upload, OCR & Streaming)", snippet: "OCR pages" },
+    { kind: "doc", id: "mossgrove-document-pipeline", title: "Document Pipeline (Upload, OCR & Streaming)", snippet: "OCR pages" },
     { kind: "decision", id: "6", title: "One Worker, one origin", snippet: "" },
     { kind: "feed", id: "14", title: "Streaks moved to Durable Objects", snippet: "" },
     { kind: "artifact", id: "ocr-notes", title: "OCR <notes>", snippet: "" },
   ];
-  const claimed = h({ body: "Quiz agent still fails.", status: "claimed", claimed_by: "AndresL230", claimed_at: "2026-09-23T11:00:00Z" });
+  const claimed = h({ body: "Quiz agent still fails.", status: "claimed", claimed_by: "AnyaL512", claimed_at: "2026-09-23T11:00:00Z" });
 
   it("e2e MO-13: the list rises in once when a claim on the page draws it; a repaint inside the rise joins it; none after replays it", () => {
     // The claim stamps when it drew the list; the page is rebuilt per repaint, so each repaint passes how long ago.
@@ -393,7 +393,7 @@ describe("the claim's reading list (#167)", () => {
     expect(readingListBlock(items, 28, 120)).toContain('class="cnpy-flash" style="margin-top:28px;animation-delay:-120ms"');
     expect(readingListBlock(items, 28, READING_RISE_MS)).not.toContain("cnpy-flash"); // after the rise: still
     expect(readingListBlock(items)).not.toContain("cnpy-flash"); // opened later (a reload, My Work's Claim & copy)
-    const view = (readingT: number | null) => handoffDetailView({ status: "ok", handoff: claimed, me: "AndresL230", persons, expireArm: false, promptView: "raw", reading: items, readingT });
+    const view = (readingT: number | null) => handoffDetailView({ status: "ok", handoff: claimed, me: "AnyaL512", persons, expireArm: false, promptView: "raw", reading: items, readingT });
     expect(view(40)).toContain('class="cnpy-flash"');
     expect(view(null)).not.toContain('class="cnpy-flash"');
   });
@@ -401,14 +401,14 @@ describe("the claim's reading list (#167)", () => {
   it("an empty or missing list draws nothing", () => {
     expect(readingListBlock([])).toBe("");
     expect(readingListBlock(null)).toBe("");
-    expect(handoffDetailView({ status: "ok", handoff: claimed, me: "AndresL230", persons, expireArm: false, promptView: "raw", reading: [] })).not.toContain("data-reading-list");
+    expect(handoffDetailView({ status: "ok", handoff: claimed, me: "AnyaL512", persons, expireArm: false, promptView: "raw", reading: [] })).not.toContain("data-reading-list");
   });
 
   it("a plain list under a heading that says it is not complete: the kind as a word, the title as a link", () => {
     const html = readingListBlock(items);
     expect(html).toContain("Read these first (not complete)");
     expect(html).toContain("not everything that bears on the task");
-    expect(html).toContain('data-act="openDocFrom" data-arg="sapling-document-pipeline"');
+    expect(html).toContain('data-act="openDocFrom" data-arg="mossgrove-document-pipeline"');
     expect(html).toContain('data-act="artOpen" data-arg="ocr-notes"');
     expect(html).toContain('data-act="goFeed"');
     expect(html).toContain("OCR &lt;notes&gt;"); // escaped
@@ -419,9 +419,9 @@ describe("the claim's reading list (#167)", () => {
   });
 
   it("shows on a claimed handoff's page, never on a pending one", () => {
-    const shown = handoffDetailView({ status: "ok", handoff: claimed, me: "AndresL230", persons, expireArm: false, promptView: "raw", reading: items });
+    const shown = handoffDetailView({ status: "ok", handoff: claimed, me: "AnyaL512", persons, expireArm: false, promptView: "raw", reading: items });
     expect(shown).toContain("data-reading-list");
-    const pending = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AndresL230", persons, expireArm: false, promptView: "raw", reading: items });
+    const pending = handoffDetailView({ status: "ok", handoff: h({ body: "Quiz agent still fails." }), me: "AnyaL512", persons, expireArm: false, promptView: "raw", reading: items });
     expect(pending).not.toContain("data-reading-list");
   });
 
@@ -429,7 +429,7 @@ describe("the claim's reading list (#167)", () => {
     const text = handoffAsPrompt(claimed, items);
     expect(text.endsWith([
       "## Read these first (not complete)",
-      "- Doc: Document Pipeline (Upload, OCR & Streaming) (sapling-document-pipeline)",
+      "- Doc: Document Pipeline (Upload, OCR & Streaming) (mossgrove-document-pipeline)",
       "- Decision: One Worker, one origin (#6)",
       "- Feed: Streaks moved to Durable Objects (#14)",
       "- Artifact: OCR <notes> (ocr-notes)",

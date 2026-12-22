@@ -15,7 +15,7 @@ import { briefVersions, latestBrief, markMyWorkOpened, storeBrief, BRIEF_VERSION
 import { getMyWork, storedBrief } from "../src/tools/mywork";
 import { recordFeedback } from "../src/data/ai";
 import { AI_STALE_DAYS, aiItemRef } from "@shared/ai";
-import { first, run } from "./helpers/db";
+import { first, run, runStatements } from "./helpers/db";
 import { ORG_A, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { cookieFor } from "./helpers/persons";
@@ -32,14 +32,14 @@ import { useAiKey } from "./helpers/ai-key";
 useAiKey();
 
 const REPO = "AndresL230/trov";
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 const dayOf = (msFromNow: number) => new Date(Date.now() + msFromNow).toISOString().slice(0, 10);
 const ctx = () => systemCtx(ORG_A);
 
-/** One pass of the real brief job, one tick after the person's scope went stale (SaplingLearn is Enterprise: 30 min). */
+/** One pass of the real brief job, one tick after the person's scope went stale (Mossgrove is Enterprise: 30 min). */
 async function briefPass(s: Stub, o: { env?: Env } = {}): Promise<void> {
   await runAiPass(o.env ?? keyedEnv(), newBudget(s.fetchImpl), { jobs: [briefJob], now: new Date(Date.now() + 31 * MIN) });
 }
@@ -58,7 +58,7 @@ async function seedWorld(): Promise<void> {
     VALUES (?, ?, 'gh:check:77:completed', 'check', 'feat/hosting', 'sha12', 77, 'failure', 'lint', NULL, '{}', 'webhook', ?, ?)`, ORG_A, REPO, iso(2 * 60 * MIN), iso(0));
   // Someone else's open PR: never theirs.
   await run(env.DB, `INSERT INTO repo_events (org_id, repo, semantic_key, kind, ref, sha, number, state, actor_login, title, url, raw, provenance, occurred_at, recorded_at)
-    VALUES (?, ?, 'gh:prs:13:opened', 'pr', 'feat/other', 'sha13', 13, 'review', 'Jose-Gael-Cruz-Lopez', 'Other work', NULL, '{}', 'webhook', ?, ?)`, ORG_A, REPO, iso(60 * MIN), iso(0));
+    VALUES (?, ?, 'gh:prs:13:opened', 'pr', 'feat/other', 'sha13', 13, 'review', 'Joel-Amaro-Ruiz-Lara', 'Other work', NULL, '{}', 'webhook', ?, ?)`, ORG_A, REPO, iso(60 * MIN), iso(0));
   // A PR merged 2 days ago, with its card.
   await run(env.DB, `INSERT INTO events (org_id, repo, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
     VALUES (?, ?, 'gh:pr:11:merged', 'pr_merged', 11, ?, ?, 'webhook', ?, ?, 'test')`, ORG_A, REPO, ME,
@@ -69,27 +69,27 @@ async function seedWorld(): Promise<void> {
   for (const [author, summary, ago] of [
     [ME, "Status: hosting screens half done, Netlify test failing", 60 * MIN],
     [ME, "Shipped: status marks across the app", 2 * DAY],
-    [ME, "AndresL230 left a handoff for anyone: #9 something", 3 * 60 * MIN],
-    ["Jose-Gael-Cruz-Lopez", "Status: not yours", 30 * MIN],
+    [ME, "AnyaL512 left a handoff for anyone: #9 something", 3 * 60 * MIN],
+    ["Joel-Amaro-Ruiz-Lara", "Status: not yours", 30 * MIN],
   ] as const) {
     await run(env.DB, `INSERT INTO feed (org_id, author, summary, brief, created_at) VALUES (?, ?, ?, NULL, ?)`, ORG_A, author, summary, iso(ago));
   }
   // Sprints: one overdue, one due in 3 days.
-  await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (901, ?, 'Hosting', ?, 'in_progress', ?, 'AndresL230')`, ORG_A, dayOf(-3 * DAY), iso(10 * DAY));
-  await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (902, ?, 'Polish', ?, 'in_progress', ?, 'AndresL230')`, ORG_A, dayOf(3 * DAY), iso(10 * DAY));
+  await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (901, ?, 'Hosting', ?, 'in_progress', ?, 'AnyaL512')`, ORG_A, dayOf(-3 * DAY), iso(10 * DAY));
+  await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (902, ?, 'Polish', ?, 'in_progress', ?, 'AnyaL512')`, ORG_A, dayOf(3 * DAY), iso(10 * DAY));
   // Tickets assigned to them: a plain one (#1), a due-soon one (#2), an overdue one (#3), and a closed one (#4).
   const ticket = async (n: number, title: string, status: string, sprint: number | null) => {
     await run(env.DB, `INSERT INTO tickets (id, org_id, number, title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
-      VALUES (?, ?, ?, ?, '', 'other', 'normal', ?, 'meilin', ?, ?, ?)`, n, ORG_A, n, title, status, sprint, iso(5 * DAY), iso(n * MIN));
+      VALUES (?, ?, ?, ?, '', 'other', 'normal', ?, 'melina', ?, ?, ?)`, n, ORG_A, n, title, status, sprint, iso(5 * DAY), iso(n * MIN));
     await run(env.DB, `INSERT INTO ticket_assignees (org_id, ticket_id, login) VALUES (?, ?, ?)`, ORG_A, n, ME);
   };
   await ticket(1, "Guided repository setup", "submitted", null);
   await ticket(2, "Polish the Hosting tab", "in_progress", 902);
   await ticket(3, "Netlify connect flow", "in_progress", 901);
   await ticket(4, "Already done", "done", 901);
-  // A handoff left for them by Jose; one for anyone; one expired.
+  // A handoff left for them by Joel; one for anyone; one expired.
   for (const [n, recipient, status, expires] of [[7, ME, "pending", 3 * DAY], [8, "anyone", "pending", 3 * DAY], [9, ME, "pending", -DAY]] as const) {
-    await run(env.DB, `INSERT INTO handoffs (org_id, number, sender, recipient, status, body, created_at, expires_at) VALUES (?, ?, 'Jose-Gael-Cruz-Lopez', ?, ?, ?, ?, ?)`,
+    await run(env.DB, `INSERT INTO handoffs (org_id, number, sender, recipient, status, body, created_at, expires_at) VALUES (?, ?, 'Joel-Amaro-Ruiz-Lara', ?, ?, ?, ?, ?)`,
       ORG_A, n, recipient, status, `Handoff ${n} first line\nmore`, iso(DAY + n * MIN), new Date(Date.now() + expires).toISOString());
   }
 }
@@ -126,7 +126,7 @@ afterEach(() => {
 describe("the input: what the server offers, in the server's order", () => {
   it("Now, Recently and Next come from this person's rows only; Next is overdue → blocked → waiting → due soon → assigned", async () => {
     const b = (await buildBriefInput(ctx(), ME))!;
-    expect(b.now.prs.map((p) => p.ref)).toEqual(["pr:12"]); // not Jose's #13
+    expect(b.now.prs.map((p) => p.ref)).toEqual(["pr:12"]); // not Joel's #13
     expect(b.now.prs[0].failing).toEqual([{ ref: "run:4812", name: "Netlify connect test" }]);
     expect(b.now.prs[0].redChecks).toEqual(["lint"]);
     expect(b.now.status?.summary).toBe("Status: hosting screens half done, Netlify test failing");
@@ -152,7 +152,7 @@ describe("the input: what the server offers, in the server's order", () => {
       run(env.DB, `INSERT INTO feed (org_id, author, summary, brief, created_at, origin, model, subject) VALUES (?, 'trov', ?, 'by Trov', ?, 'ai', 'claude-haiku-5-5', ?)`, ORG_A, summary, iso(ago), subject);
     await digest("Status: Netlify connect step waits on the token check", ME, 20 * MIN); // newer than their own Status
     await digest("Shipped: Hosting tab polish", ME, DAY);
-    await digest("Status: someone else's", "Jose-Gael-Cruz-Lopez", 5 * MIN);
+    await digest("Status: someone else's", "Joel-Amaro-Ruiz-Lara", 5 * MIN);
     await digest("Shipped: too old", ME, 9 * DAY);
     const b = (await buildBriefInput(ctx(), ME))!;
     expect(b.now.status?.summary).toBe("Status: Netlify connect step waits on the token check");
@@ -199,7 +199,7 @@ describe("the job: one Haiku call, only what the input says", () => {
     expect(b.next.items.map((i: { title: string }) => i.title)[0]).toBe("Netlify connect flow");
     expect(b.next.items.find((i: { ref: string }) => i.ref === "ticket:3").why).toBe("Its sprint has passed.");
     // No why from the model: the server's own plain sentence.
-    expect(b.next.items.find((i: { ref: string }) => i.ref === "handoff:7").why).toBe("Jose-Gael-Cruz-Lopez left it for you.");
+    expect(b.next.items.find((i: { ref: string }) => i.ref === "handoff:7").why).toBe("Joel-Amaro-Ruiz-Lara left it for you.");
     expect(b.next.items[0].cites[0]).toEqual({ ref: "ticket:3", label: "#3", href: "#tickets/3" });
     expect(b.now.cites.map((c: { ref: string }) => c.ref)).toEqual(["pr:12", "run:4812"]);
     expect(await dirtyRow(ORG_A, "person", ME)).toMatchObject({ attempts: 0 });
@@ -322,7 +322,7 @@ describe("only for people who opened My Work in 14 days, or who get the digest",
     await briefPass(s);
     expect(s.haiku).toBe(0);
     // …but a digest recipient (an address on file, not unsubscribed) gets one.
-    await run(env.DB, `UPDATE persons SET email = 'andres@example.com', email_unsubscribed = 0 WHERE handle = ?`, ME);
+    await run(env.DB, `UPDATE persons SET email = 'anya@example.com', email_unsubscribed = 0 WHERE handle = ?`, ME);
     await markMe();
     await briefPass(s);
     expect(s.haiku).toBe(1);
@@ -403,7 +403,7 @@ describe("GET /me/dashboard", () => {
   it("records that My Work was opened, carries the stored brief, and an `empty` one when there is none (Q24)", async () => {
     await run(env.DB, `UPDATE memberships SET mywork_opened_at = NULL WHERE org_id = ? AND user_id = ?`, ORG_A, ME);
     const cookie = await cookieFor(ME);
-    const get = async () => (await (await app.request("/api/o/saplinglearn/me/dashboard", { headers: { cookie } }, env)).json()) as Record<string, unknown>;
+    const get = async () => (await (await app.request("/api/o/mossgrove/me/dashboard", { headers: { cookie } }, env)).json()) as Record<string, unknown>;
     const none = await get();
     // None stored, under the read rule: the screen's read says `empty` (Q24 — the tile says when Trov writes it).
     expect(none.brief).toMatchObject({ state: "empty", generatedAt: null, now: null });
@@ -417,7 +417,7 @@ describe("GET /me/dashboard", () => {
 
 describe("the local dev seed (scripts/seed/brief-dev.mjs)", () => {
   it("stores a brief My Work reads as it is, whose Next is exactly what the server offers, in its order", async () => {
-    for (const stmt of [...buildSeedStatements({ tickets, handoffs, roadmap }), ...briefDevStatements()]) await env.DB.prepare(stmt).run();
+    await runStatements(env.DB, [...buildSeedStatements({ tickets, handoffs, roadmap }), ...briefDevStatements()]);
     const shown = (await getMyWork(ctx(), ME)).brief!;
     expect(shown).toMatchObject({ state: "ready", model: "claude-haiku-5-5" });
     const offered = (await buildBriefInput(ctx(), ME))!.next;

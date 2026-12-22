@@ -104,6 +104,91 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
+  // The redesign: the shell, Home, Review and the public site: #251.
+  {
+    version: "0.22",
+    date: "2026-12-22",
+    title: "One place to decide, and a calmer Trov",
+    headline: "Review now holds every verdict, and the sidebar and the public site are redrawn.",
+    highlights: [
+      "Review is one queue for doc changes, decisions, prompts and artifacts, and the buttons stay in view while you read a long change.",
+      "Home's count of what needs you now includes prompts to publish and artifacts to ratify, so nothing waits unseen.",
+      "The sidebar is grouped into Plan, Knowledge and Operate. Guide, What's new, the theme and reporting a bug are in one Help menu at its foot.",
+      "Quick search also opens Ask Trov, Projects, Relay, Holds and Sandboxes.",
+    ],
+    headsUp: [
+      "The bug and theme buttons left the top of each screen: both are in the Help menu at the foot of the sidebar.",
+      "My Work no longer repeats the repository and the review list. Those live on Repo and Review.",
+    ],
+    patches: {
+      added: [
+        "Help: one menu for the Guide, What's new, docs, reporting a bug and the theme (#251)",
+        "Landing page: the app itself on the first screen, and a picker with a real picture of twelve parts of it (#251)",
+        "Public pages: clearer titles for search, a Docs link in every footer, and an entry for the MCP registry (#243)",
+      ],
+      changed: [
+        "Review: doc changes, decisions, prompts and artifacts wait in one queue, with the verdict buttons pinned (#251)",
+        "Home: what needs you now counts prompts and artifacts waiting too (#251)",
+        "Sidebar: Monitor is now Operate, and the rows are regrouped (#251)",
+        "Landing page: a new headline, a shorter page, and running Trov yourself beside letting us run it (#251)",
+        "Public pages: one top bar and one footer on every page, and Questions in their own section (#251)",
+        "Pricing: every plan and limit on one screen, and a team size to see what each costs (#251)",
+        "Public pages: a shorter top bar, and the terms, docs and not-found pages match the landing page (#266)",
+      ],
+      fixed: [
+        "Org settings: the Archive card is full width again (#266)",
+        "Pricing on a phone: Pro's tax and renewal terms sit under its button (#266)",
+      ],
+      removed: [],
+    },
+    prs: [243, 251, 266],
+  },
+  // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md), artifact previews, self-hosting and the
+  // design cleanup: #245–#250, cut by #250.
+  {
+    version: "0.21",
+    date: "2026-12-21",
+    title: "Holds: agents stay off what another is using",
+    headline: "Agent sessions now tell each other what they are using, so two of them never run the heavy thing at once.",
+    highlights: [
+      "A session takes a short hold before a full test run, a build or a dev server on your machine, and other sessions of yours wait their turn instead of slowing everything down.",
+      "The same works for what the team shares, such as a staging database: every member's agents see who holds it, what for and until when.",
+      "A hold ends when the session releases it or its time runs out, so a session that stops never blocks anyone for long. A waiting session is told when there is room.",
+      "Relay \u203a Holds shows what is held right now. You can free a hold, let a resource take more than one at a time, and an admin can stop agents from taking holds at all.",
+    ],
+    headsUp: [
+      "Holds only work between sessions that use them. A session without the Trov plugin's new skill is not stopped by anything.",
+      "A hold on your own machine is kept per organization: sessions working in repositories of two different organizations do not see each other's.",
+    ],
+    ops: [
+      "Merging applies `0095_resource_holds`. Nothing changes for an existing organization: agents' holds start switched on, and nothing is held.",
+      "Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.",
+      "After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.",
+      "Merging applies `0096_instance_keys`: one new, empty table. trov.dev never reads or writes it (it is for self-hosted instances only).",
+      "Merging applies `0097_no_tenant_defaults`: 42 tables rebuilt with the same rows, with no default naming one org and every org_id a reference to its org. It removes the org older migrations seed only where nobody ever used it; trov.dev keeps its own.",
+    ],
+    patches: {
+      added: [
+        "Holds: an agent session takes a short lease on a machine or team resource, and others are told it is taken (#245)",
+        "Holds: a waiting session hears when the resource has room, and a session hears when its own hold ran out (#245)",
+        "Relay \u203a Holds: see what is held, free a hold, set how many a resource takes at once (#245)",
+        "Relay \u203a Holds: an admin's switch for whether agents take holds on their own (#245)",
+        "Trov plugin: a `holds` skill that checks for another session's hold before a heavy command (#245)",
+        "Artifacts: text, JSON, CSV, Excel and Word files show in the page instead of only a download, and office files download with their real extension (#246)",
+        "Self-hosting: run your own Trov on your own Cloudflare account with `pnpm run setup` (#248)",
+        "Self-hosting: an operator listed in TROV_ADMINS can paste the optional keys (AI, email, GitHub App, a second sign-in) in Platform \u203a Instance (#250)",
+      ],
+      changed: [
+        "Design cleanup: a warm light theme, a quieter sidebar tone, and one scale for text sizes and spacing across the app and the site (#249)",
+      ],
+      fixed: [
+        "Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard (#248)",
+        "Self-hosting: a new instance starts with no organization in it, instead of a demo one that had to be removed by hand (#263)",
+      ],
+      removed: [],
+    },
+    prs: [245, 246, 247, 248, 249, 250, 254, 263, 264],
+  },
   // The security audit's fixes: one PR (#235), two migrations.
   {
     version: "0.20",
@@ -132,12 +217,11 @@ export const RELEASES: Release[] = [
       ],
       changed: [
         "A linked coding session reads new notes on a link as it finishes a reply, not only at your next prompt (#238)",
-        "Search engines are told the site's name and publisher, and Trov has an entry for the MCP registry (#243)",
       ],
       fixed: [],
       removed: [],
     },
-    prs: [237, 238, 239, 240, 241, 243],
+    prs: [237, 238, 239, 240, 241],
   },
   {
     version: "0.19",
@@ -621,7 +705,7 @@ export const RELEASES: Release[] = [
     ],
     ops: [
       "No migration and no new secret. Before deploying, check no organization uses a newly reserved slug: `og`, `404`, `fonts`, `source`, `refunds`.",
-      "One-time in Cloudflare: Always Use HTTPS on, a www → apex redirect, and AI Crawl Control and the managed robots.txt off for the search and assistant crawlers (`HANDOFF.md` › 10).",
+      "One-time in Cloudflare: Always Use HTTPS on, a www → apex redirect, and AI Crawl Control and the managed robots.txt off for the search and assistant crawlers (`docs/deploying.md` › 10).",
       "Stripe dashboard, test and live: set the Terms, Privacy and refund policy URLs, cancel at the end of the period in the Customer Portal, and turn on payment receipts.",
       "After a dependency change, run `node scripts/licenses/notices.mjs` and commit `THIRD-PARTY-NOTICES.txt`.",
     ],

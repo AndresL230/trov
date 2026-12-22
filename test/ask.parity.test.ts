@@ -20,9 +20,10 @@ describe("the MCP parity", () => {
     expect(neither, "an MCP tool is neither wired into Ask nor in ASK_EXCLUDED_TOOLS").toEqual([]);
     expect(both).toEqual([]);
     // The design's exclusions, the one this build adds (a delete is a person's step), and `link_inbox`: an Ask thread
-    // is a side of an agent link, and reads its notes in its own turn (the other five link tools are wired).
+    // is a side of an agent link, and reads its notes in its own turn (the other five link tools are wired). And the
+    // four resource-hold tools (0095): a hold is taken around a command, and an Ask thread runs none.
     expect(Object.keys(ASK_EXCLUDED_TOOLS).sort()).toEqual([
-      "delete_sprint", "get_connection", "link_inbox", "record_session", "switch_org", "upload_asset",
+      "delete_sprint", "get_connection", "hold_check", "hold_resource", "link_inbox", "list_holds", "record_session", "release_hold", "switch_org", "upload_asset",
     ]);
     expect(ASK_EXCLUDED_TOOLS.link_inbox).toBe("Ask reads link notes in its own turn.");
     for (const n of ["request_link", "join_link", "send_link_note", "close_link", "list_links"]) expect(n in ASK_TOOLS, n).toBe(true);
@@ -93,17 +94,17 @@ describe("what each person and mode is offered", () => {
   });
 
   it("the link tools are offered with Ask's own words (the thread is the side, Confirm is the Send) and no session, kind or branch", async () => {
-    const offered = offeredTools(await tenantCtx("AndresL230"), "smart");
+    const offered = offeredTools(await tenantCtx("AnyaL512"), "smart");
     const req = offered.find((t) => t.name === "request_link")!;
     expect(req.description).toContain("THIS Ask thread");
     expect(req.description).toContain("never runs by itself, even in Auto");
     expect(Object.keys(req.input_schema.properties as Record<string, unknown>).sort()).toEqual(["reason", "target"]);
     expect(offered.map((t) => t.name)).not.toContain("link_inbox");
-    expect(offeredTools(await tenantCtx("AndresL230"), "fast").map((t) => t.name)).toContain("list_links");
+    expect(offeredTools(await tenantCtx("AnyaL512"), "fast").map((t) => t.name)).toContain("list_links");
   });
 
   it("Fast is offered only the index (search and list tools, stored cards); Smart and Thinking the full catalog", async () => {
-    const ctx = await tenantCtx("AndresL230");
+    const ctx = await tenantCtx("AnyaL512");
     const fast = offeredTools(ctx, "fast").map((t) => t.name);
     expect(fast.every((n) => INDEX_TOOLS.has(n))).toBe(true);
     expect(fast).not.toContain("create_ticket");

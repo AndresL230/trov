@@ -8,14 +8,18 @@ export function buildAuthorizeUrl(opts: {
   redirectUri: string;
   state: string;
   challenge: string;
+  /** Ask for `read:org` too: only while `TROV_SIGNUP_ALLOW` names a GitHub organization (src/auth/signup.ts), so a
+   *  PRIVATE member of it can be recognised. */
+  readOrg?: boolean;
 }): string {
   const u = new URL("https://github.com/login/oauth/authorize");
   u.searchParams.set("client_id", opts.clientId);
   u.searchParams.set("redirect_uri", opts.redirectUri);
   // user:email: the teammate email is seeded from GET /user/emails at first login
   // (canopy-email.md §7) — the profile email is unreliable (private / noreply). No
-  // `read:org`: sign-in is not tied to any GitHub org's membership (§5.1).
-  u.searchParams.set("scope", "read:user user:email");
+  // `read:org`: sign-in is not tied to any GitHub org's membership (§5.1), except on an instance whose sign-up
+  // is limited to a GitHub organization's members (`readOrg`).
+  u.searchParams.set("scope", opts.readOrg ? "read:user user:email read:org" : "read:user user:email");
   u.searchParams.set("state", opts.state);
   u.searchParams.set("code_challenge", opts.challenge);
   u.searchParams.set("code_challenge_method", "S256");
@@ -54,16 +58,18 @@ export async function exchangeCode(opts: {
   return data.access_token ?? null;
 }
 
-/** The authenticated user's login + name + avatar_url, and `id` — the account's immutable numeric id (as a
- *  string), which outlives a rename of the login (0042_organizations); null on failure. */
-export async function getUser(token: string, fetchImpl: typeof fetch = fetch): Promise<{ id: string | null; login: string; name: string | null; avatar_url: string | null } | null> {
+/** The authenticated user's login + name + avatar_url; `id`, the account's immutable numeric id (as a string),
+ *  which outlives a rename of the login (0042_organizations); and `created_at`, when the ACCOUNT was created (a
+ *  GitHub-login invitation counts for sign-up only on an older account, src/auth/signup.ts). null on failure. */
+export async function getUser(token: string, fetchImpl: typeof fetch = fetch): Promise<{ id: string | null; login: string; name: string | null; avatar_url: string | null; created_at: string | null } | null> {
   const res = await fetchImpl("https://api.github.com/user", {
     headers: { authorization: `Bearer ${token}`, accept: GH_API, "user-agent": USER_AGENT },
   });
   if (!res.ok) return null;
-  const data = (await res.json()) as { id?: number | string; login?: string; name?: string | null; avatar_url?: string | null };
+  const data = (await res.json()) as { id?: number | string; login?: string; name?: string | null; avatar_url?: string | null; created_at?: unknown };
   const id = typeof data.id === "number" || typeof data.id === "string" ? String(data.id) : null;
-  return data.login ? { id, login: data.login, name: data.name ?? null, avatar_url: data.avatar_url ?? null } : null;
+  const created_at = typeof data.created_at === "string" ? data.created_at : null;
+  return data.login ? { id, login: data.login, name: data.name ?? null, avatar_url: data.avatar_url ?? null, created_at } : null;
 }
 
 /**

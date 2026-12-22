@@ -44,8 +44,8 @@ export const weekBlock: OverviewBlock = (f: RepoFacts, _x: OverviewCtx): string 
     return `<div class="repo-week-tile" data-week="${attr(t.key)}">
       <div style="${LABEL}">${esc(t.label)}</div>
       <div style="display:flex;align-items:baseline;gap:6px 10px;margin-top:8px;flex-wrap:wrap">
-        <span${num} style="font-family:var(--label);font-size:27px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums${w.value === null ? ";color:var(--fg-40)" : ""}">${esc(t.value)}</span>
-        ${t.delta ? `<span style="font-family:var(--label);font-size:11.5px;font-weight:600;color:${t.tone}">${esc(t.delta)}</span>` : ""}
+        <span${num} style="font-family:var(--label);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums${w.value === null ? ";color:var(--fg-40)" : ""}">${esc(t.value)}</span>
+        ${t.delta ? `<span style="font-family:var(--label);font-size:12px;font-weight:600;color:${t.tone}">${esc(t.delta)}</span>` : ""}
         <span style="font-size:11px;color:var(--fg-40)">${esc(t.vs)}</span>
       </div>
     </div>`;

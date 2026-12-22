@@ -1,8 +1,9 @@
 // Trov's type, self-hosted (docs/architecture/web-ui.md › Fonts). Zod-free and value-only: the build
 // (web/site-build.ts), the Worker's own pages (src/auth/oauth-pages.ts) and the tests read it.
 //
-// The files live in web/src/fonts/ beside their licenses: Geist and Archivo Narrow, both SIL Open Font
-// License 1.1, as the variable woff2 subsets Google Fonts serves (Geist v5, Archivo Narrow v35). The SPA and
+// The files live in web/src/fonts/ beside their licenses: Geist and Geist Mono, both SIL Open Font License
+// 1.1. Geist is the variable woff2 subsets Google Fonts serves (v5); Geist Mono (the code face) is the
+// variable latin subset from the npm package @fontsource-variable/geist-mono 5.3.1. The SPA and
 // the prerendered pages reach them through trov.css's `@font-face` (Vite hashes them into /assets/); the
 // Worker renders a few pages itself and cannot know a hashed name, so the build ALSO writes each file, and
 // each license, at a stable path under FONTS_PATH. Nothing ever loads type from a third party.
@@ -16,7 +17,7 @@ export const LATIN_RANGE = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C
 export const LATIN_EXT_RANGE = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF";
 
 export interface FontFile {
-  family: "Geist" | "Archivo Narrow";
+  family: "Geist" | "Geist Mono";
   file: string;
   /** The variable font's weight axis. */
   weight: string;
@@ -26,11 +27,11 @@ export interface FontFile {
 export const FONT_FILES: readonly FontFile[] = [
   { family: "Geist", file: "geist-latin.woff2", weight: "100 900", range: LATIN_RANGE },
   { family: "Geist", file: "geist-latin-ext.woff2", weight: "100 900", range: LATIN_EXT_RANGE },
-  { family: "Archivo Narrow", file: "archivo-narrow-latin.woff2", weight: "400 700", range: LATIN_RANGE },
+  { family: "Geist Mono", file: "geist-mono-latin.woff2", weight: "100 900", range: LATIN_RANGE },
 ];
 
 /** The license of each family, written beside the files wherever they are served. */
-export const FONT_LICENSES: readonly string[] = ["Geist-OFL.txt", "ArchivoNarrow-OFL.txt"];
+export const FONT_LICENSES: readonly string[] = ["Geist-OFL.txt", "GeistMono-OFL.txt"];
 
 /** `@font-face` rules for a page the Worker renders: the stable copies, by absolute path (same origin, so
  *  its CSP needs only `font-src 'self'`). */

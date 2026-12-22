@@ -1,35 +1,67 @@
-# The full suite on every push and pull request (canopy-multitenancy.md §10.4). Hermetic: Vitest runs
-# against a real Miniflare D1 with every network client blanked (vitest.config.ts), so no secrets.
+# The full suite on every pull request and every push to main (docs/history/canopy-multitenancy.md §10.4).
+# Hermetic: Vitest runs against a real Miniflare D1 with every network client blanked (vitest.config.ts), so no
+# secrets. The suite runs as four parallel shards; typecheck, the web build and the generated-file checks run beside
+# them. A PR branch gets ONE run (pull_request), not two: push runs only on main.
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  test:
+  checks:
+    name: typecheck and build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Reads the pnpm version from package.json "packageManager".
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Typecheck (worker + web)
         run: pnpm run typecheck
-      - name: Test suite
-        run: pnpm test
       - name: Web build
         run: pnpm run build:web
       - name: Rollback script is up to date with 0042_organizations
         run: |
           python3 scripts/mt/build-rollback.py
           git diff --exit-code -- scripts/mt/rollback/
+
+  test:
+    name: test (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Test suite, shard ${{ matrix.shard }} of 4
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}/4
+
+  # One stable name for branch protection to require, whatever the shard count becomes.
+  test-result:
+    name: test
+    if: always()
+    needs: [checks, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All shards and checks passed
+        run: |
+          [ "${{ needs.checks.result }}" = "success" ] && [ "${{ needs.test.result }}" = "success" ]

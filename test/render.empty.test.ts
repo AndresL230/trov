@@ -253,7 +253,7 @@ interface Case {
   gone?: string[];
 }
 const CASES: Case[] = [
-  { name: "My Work", screen: "mywork", empty: ["mw-tickets", "mw-sessions", "mw-repo", "mw-review"], member: ["newTicket"], admin: ["newTicket", "orgGo"],
+  { name: "My Work", screen: "mywork", empty: ["mw-tickets", "mw-sessions"], member: ["newTicket"],
     withData: (s) => ({ ...s, mywork: { status: "ok", data: { ...s.mywork.data!, tickets: [{ id: 7, title: "A real ticket", body: "", category: "bug", priority: "normal", status: "submitted", source: "canopy", requester: "alice", sprint: null, updatedAt: T0, createdAt: T0 }], ticketsTotal: 1 } } }),
     data: "A real ticket", gone: ["mw-tickets"] },
   { name: "Tickets › Board", screen: "tickets", empty: ["tickets-board"], member: ["newTicket"],
@@ -341,7 +341,7 @@ describe("every screen — loading, empty and with data", () => {
     expect(artifacts).toContain('placeholder="Search by title, area, kind or ticket"');
     expect(artifacts).toContain("0 shown · 0 total");
     const review = body(render(emptyState("review")));
-    expect(review).toContain("Agent-produced changes waiting for a verdict.");
+    expect(review).toContain("Everything that waits for a verdict from a person.");
     expect(review).toContain('data-act="reviewFilter"');
   });
 
@@ -503,11 +503,13 @@ describe("preview — every screen, whatever the organization holds", () => {
   });
 
   it("keeps who is looking: the person, their organization and role decide the actions as they really would", () => {
-    const admin = body(render(full("mywork", { preview: "empty" })));
-    expect(acts(admin)).toEqual(["newTicket", "orgGo"]);
-    const member = full("mywork", { preview: "empty" });
+    // The Library's empty layout offers New space to an admin only (My Work, without its Repo tile, has no
+    // admin-only act any more).
+    const admin = body(render(full("library", { preview: "empty" })));
+    expect(acts(admin)).toEqual(["libNew"]);
+    const member = full("library", { preview: "empty" });
     member.me = { ...member.me!, orgs: [{ slug: "acme", name: "Acme", role: "member" }] } as AppState["me"];
-    expect(acts(body(render(member)))).toEqual(["newTicket"]);
+    expect(acts(body(render(member)))).toEqual([]);
     expect(render(full("mywork", { preview: "empty" }))).toContain("Alice");
   });
 

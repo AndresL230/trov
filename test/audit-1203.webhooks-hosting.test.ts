@@ -89,17 +89,17 @@ describe("AUD-T6 webhooks and hosting: findings, fixed (each asserts the secure 
       await run(env.DB, `UPDATE persons SET email = ? WHERE handle = ?`, "admin@aud-t6.example", FIXTURE_ADMIN);
 
       // 1. An invitation: the outcome is stored on the row and returned to the inviting admin.
-      const inv = await app.request("/api/o/saplinglearn/invites", jsonReq("POST", { email: "hire@aud-t6.example" }, admin), resendEnv);
+      const inv = await app.request("/api/o/mossgrove/invites", jsonReq("POST", { email: "hire@aud-t6.example" }, admin), resendEnv);
       must(inv.status === 201, `the invite is created (${inv.status})`);
       const invite = ((await inv.json()) as { invite: { mail_status: string | null; mail_error: string | null } }).invite;
       must(invite.mail_status === "failed" && (invite.mail_error ?? "").startsWith("resend 401"), `the invite records the refusal (${JSON.stringify(invite.mail_status)})`);
 
       // 2. A test send: the outcome is stored on the outbox row and returned to the admin, and listed by /outbox.
-      const sent = await app.request("/api/o/saplinglearn/notifications/test-send", jsonReq("POST", { cadence: "daily", sample: true }, admin), resendEnv);
+      const sent = await app.request("/api/o/mossgrove/notifications/test-send", jsonReq("POST", { cadence: "daily", sample: true }, admin), resendEnv);
       must(sent.status === 200, `the test send answers (${sent.status})`);
       const testSend = (await sent.json()) as { status: string; error: string | null };
       must(testSend.status === "failed" && (testSend.error ?? "").includes("resend 401"), `the test send records the refusal (${testSend.status})`);
-      const box = await app.request("/api/o/saplinglearn/notifications/outbox", { headers: { cookie: admin } }, resendEnv);
+      const box = await app.request("/api/o/mossgrove/notifications/outbox", { headers: { cookie: admin } }, resendEnv);
       must(box.status === 200, `the outbox read answers (${box.status})`);
       const outbox = ((await box.json()) as { rows: { error: string | null }[] }).rows.map((r) => r.error ?? "");
       must(outbox.some((x) => x.includes("resend 401")), "the outbox lists the failed row");
@@ -153,7 +153,7 @@ describe("AUD-T6 webhooks and hosting: properties verified and not pinned elsewh
     const KEY = "re_AUDT6_fake_1111111111111111111111";
     const resendEnv = { ...e, NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: KEY } as Env;
     const fetchImpl = (async () => new Response(JSON.stringify({ name: "validation_error", message: `API key ${KEY} is invalid` }), { status: 401 })) as typeof fetch;
-    const r = await sendWelcome(resendEnv, systemCtx(), { email: "new@aud-t6.example", name: "New", handle: "aud-t6-new", orgName: "SaplingLearn", orgSlug: "saplinglearn", origin: "https://trov.test", fetchImpl });
+    const r = await sendWelcome(resendEnv, systemCtx(), { email: "new@aud-t6.example", name: "New", handle: "aud-t6-new", orgName: "Mossgrove", orgSlug: "mossgrove", origin: "https://trov.test", fetchImpl });
     expect(r.status).toBe("failed");
     expect(r.error).toContain("resend 401");
     expect(r.error).not.toContain(KEY);

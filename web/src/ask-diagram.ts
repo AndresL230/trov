@@ -298,7 +298,7 @@ export function diagramFigure(v: Pick<AskView, "look">, d: AskDiagram): string {
     // since hidden is a plain node: no link, no mark (never its old state).
     const view = n.ref && isHiddenRef(v.look, n.ref) ? null : (n.ref ? viewOf(v.look, n.ref) : null) ?? n.view;
     const { kind, title } = nodeWords(n, view);
-    const st = statusOf(view, 11.5);
+    const st = statusOf(view, 12);
     const p = L.at.get(n.id)!;
     const pos = [
       `--lx:${r2((p.layer * (1 + DG.lrGap)) / wu * 100)}`, `--lw:${r2(100 / wu)}`, `--ly:${r2(p.lane * (H + DG.lrLaneGap))}`,

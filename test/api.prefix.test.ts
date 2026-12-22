@@ -213,7 +213,7 @@ describe("plans and grants (0044_plans)", () => {
 });
 
 describe("Sync GitHub (0046_sync_runs)", () => {
-  const RUN = { id: 9, repo: "acme/widgets", by: "andres", status: "running", batch: 1, batches: 3 };
+  const RUN = { id: 9, repo: "acme/widgets", by: "anya", status: "running", batch: 1, batches: 3 };
   it("the status is read under the org; the first batch STARTS a run, a later one names it", async () => {
     const sent: { method: string; url: string; body: string | null }[] = [];
     vi.stubGlobal("fetch", async (input: unknown, init?: RequestInit) => {
@@ -265,7 +265,8 @@ describe("the SPA sends nothing around the prefix", () => {
   it("only api.ts calls fetch — its sender, and the membership probe (and the public docs page's own pages)", () => {
     // docs-page.ts is the public docs page's script, not the SPA: its one call fetches another docs page's
     // prerendered HTML (`/docs/<page>`) to switch tabs in place — never an /api/ route.
-    const allowed: Record<string, number> = { "api.ts": 2, "docs-page.ts": 1 };
+    // instance.ts reads the public, unprefixed GET /api/instance once at boot, before any org is known.
+    const allowed: Record<string, number> = { "api.ts": 2, "docs-page.ts": 1, "instance.ts": 1 };
     for (const f of files) {
       // A call, not a declaration (`fetch(q: string, …)` in an interface is a dependency's name).
       const calls = f.src.match(/(?<![.\w])fetch\((?!\w+: )/g) ?? [];

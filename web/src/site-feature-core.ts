@@ -3,8 +3,29 @@
 // controller (and the DOM types) into a program that has none.
 
 /** The landing's product tour, in its order (landing.ts draws a card for each; the dialog steps through them). */
-export const TOUR_KEYS = ["docs", "feed", "tickets", "roadmap", "mywork", "handoffs", "links", "artifacts"] as const;
+export const TOUR_KEYS = ["review", "docs", "feed", "tickets", "roadmap", "handoffs", "links", "mywork", "artifacts"] as const;
 export type TourKey = (typeof TOUR_KEYS)[number];
+
+/** Modules the picker shows that have no dialog of their own: a sentence and a picture on the page. */
+export type PlainKey = "repo" | "ask" | "sandboxes";
+/** The module picker's entries on the page: ONE screen each. The dialog steps through the nine of `TOUR_KEYS`. */
+export const TOUR_TABS = [
+  { key: "review", label: "Review", feature: "review" },
+  { key: "ask", label: "Ask Trov", feature: "ask" },
+  { key: "tickets", label: "Tickets", feature: "tickets" },
+  { key: "roadmap", label: "Roadmap", feature: "roadmap" },
+  { key: "library", label: "Library", feature: "docs" },
+  { key: "feed", label: "Feed", feature: "feed" },
+  { key: "repo", label: "Repo", feature: "repo" },
+  { key: "handoffs", label: "Handoffs", feature: "handoffs" },
+  { key: "links", label: "Links", feature: "links" },
+  { key: "sandboxes", label: "Sandboxes", feature: "sandboxes" },
+  { key: "mywork", label: "My Work", feature: "mywork" },
+  { key: "artifacts", label: "Artifacts", feature: "artifacts" },
+] as const satisfies readonly { key: string; label: string; feature: TourKey | PlainKey }[];
+export type TourTab = (typeof TOUR_TABS)[number]["key"];
+/** The tab a name picks: itself when it is one, else the first. */
+export const tourTab = (v: string | null | undefined): TourTab => TOUR_TABS.find((t) => t.key === v)?.key ?? TOUR_TABS[0].key;
 
 export type FxMode = "vt" | "css" | "none";
 /** `dir`: how the feature on screen was reached — 0 opened, 1 next, -1 previous. */

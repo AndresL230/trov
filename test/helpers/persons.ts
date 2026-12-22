@@ -14,12 +14,12 @@ export interface SeedPersonOpts {
 }
 
 /** The suite's "an org admin" (§5.2): `seedPerson` / `cookieFor` give this handle the ADMIN role in
- *  SaplingLearn; every other seeded handle is a plain member (and `AndresL230`, from the reset seed, is
+ *  Mossgrove; every other seeded handle is a plain member (and `AnyaL512`, from the reset seed, is
  *  the owner). The role is the membership's — nothing reads the handle itself. */
 export const FIXTURE_ADMIN = "admin-user";
 
 /** Insert if missing (INSERT OR IGNORE; pass explicit UPDATEs for pre-seeded handles) a person, and by default its github identity = handle
- *  and its SaplingLearn membership (what 0042_organizations gave every person; `member: false` for a person in no org). Idempotent. */
+ *  and its Mossgrove membership (what 0042_organizations gave every person; `member: false` for a person in no org). Idempotent. */
 export async function seedPerson(handle: string, o: SeedPersonOpts = {}): Promise<void> {
   await run(env.DB, `INSERT OR IGNORE INTO persons (handle, name, color, avatar_url, email, email_unsubscribed, created_at, onboarded_at) VALUES (?, ?, ?, ?, ?, ?, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`,
     handle, o.name === undefined ? handle : o.name, o.color ?? "stone", o.avatar_url ?? null, o.email ?? null, o.unsubscribed ?? 0);

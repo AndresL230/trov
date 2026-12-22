@@ -10,6 +10,7 @@ import type { QueryResult, QueryPrimary, QueryPointer, SprintView, SprintDetail,
 import type { TicketListItem, TicketDetail, TicketSeg, TicketAssigneeFilter, TicketCategory } from "./api";
 import type { TicketPriority } from "@shared/tickets";
 import type { SidebarBadges } from "@shared/badges";
+import type { ReviewRequests } from "@shared/review";
 import { queueView, newTicketView, ticketDetailView, ticketDetailSkeleton, ticketDeleteModal, type StatusMenuAnchor, type QueueFilterCat, type QueueSource } from "./tickets";
 import { agentMark, aiMark, authorityMark, importanceMark, markShape, stateMark, tagWords } from "./marks";
 import { sprintCard, newSprintPanel, sprintScreen, sprintSkeleton, nextSprintId, rmRising } from "./sprints";
@@ -18,14 +19,16 @@ import { roadmapTimeline, timelineShapes } from "./timeline";
 import type { SprintUrgency, SprintDomain } from "@shared/sprints";
 import { initialOnboard, onboardView, personChip, personLink, personAvatarLink, handleTag, handleLink, swatches, type OnboardState } from "./people";
 import { skipLink } from "./site-chrome";
-import { LEGAL_LINKS, NOTICES_PATH, consentHtml } from "@shared/legal-core";
+import { LEGAL_LINKS, NOTICES_PATH, SOURCE_PATH, consentHtml } from "@shared/legal-core";
+import { contactAddress, getInstanceConfig, hasSandboxes, isSelfHosted, showsLegalPages, signInProviders } from "./instance";
+import { firstRunGuide } from "@shared/first-run-core";
 import { personCardModal } from "./profile";
 import { AVATAR_TYPES } from "@shared/people";
 import type { DashboardData, MyWorkTicket } from "@shared/dashboard";
 import type { FeedStats } from "@shared/feed-stats";
 import {
-  myWorkLayout, mwSpans, ticketsTile, reviewTile, sessionsTile, repoTile, libraryStrip, libraryTiles, handoffsForMe, briefTile,
-  type MwLoad, type MwSession, type MwHandoff, type MwLibrary, type MwRepoTab, type MwDue,
+  myWorkLayout, mwSpans, ticketsTile, sessionsTile, libraryStrip, libraryTiles, handoffsForMe, briefTile,
+  type MwLoad, type MwSession, type MwHandoff, type MwLibrary, type MwDue,
 } from "./mywork";
 import { homePage } from "./home";
 import { homeProps, initialHomeUi, type HomeUi } from "./home-view";
@@ -54,6 +57,8 @@ import { maintenanceView, maintenanceSkeleton, unplacedSpaceDropdown, effectiveP
 import type { IdentityProps } from "./identity";
 import { linksView, linkDetailView, linkCancelModal, NO_LINK_BOXES, type LinkBoxes, type LinkStart } from "./links";
 import { relayView } from "./relay";
+import { holdsView } from "./holds";
+import type { HoldsBoard } from "@shared/holds";
 import { brandBanner } from "./brand-banner";
 import type { AskState } from "@shared/ai-ask-core";
 import type { LinkDetail, LinkSideName } from "@shared/links";
@@ -87,7 +92,7 @@ import type { RepoDashboard, RepoScreenTab, RepoRange } from "@shared/repo";
 // Platform is its own chunk (platform-lazy.ts draws a skeleton until it is in); its state is platform-core.ts.
 import { platformView, platformOrgView, platformDialogs, platformPage } from "./platform-lazy";
 import { platformHeaderControls, platformCrumb, initialPlat, type PlatState } from "./platform-core";
-import { reviewItemsFromReads, reviewHeadsFromReads, ASSIGN_OPTIONS, unplacedFromRow, identityFromTask, discardedFromRow, peopleFromPersons } from "./triage-map";
+import { reviewQueueFromReads, reviewHeadsFromReads, ASSIGN_OPTIONS, unplacedFromRow, identityFromTask, discardedFromRow, peopleFromPersons } from "./triage-map";
 // Org settings (org-settings.ts / integrations.ts): the screen, its root overlays and its state.
 import { dropdown, dropdownMenu, initialDropdownUi, type DropdownProps, type DropdownUi } from "./dropdown";
 // Org settings is its own chunk (org-lazy.ts draws a skeleton until it is in); its state is org-core.ts.
@@ -97,10 +102,11 @@ import { settingsPlanTile, settingsLimitsTile, settingsOrgsTile } from "./settin
 import type { MyOrg, MyOrgsResponse, OrgMeResponse } from "@shared/orgs";
 // Organizations as a person meets them (org-picker.ts): the switcher, the picker, the create dialog.
 import { orgSwitcherButton, orgMenu, orgPickerView, createOrgModal, initialOrgsUi, type OrgsUi } from "./org-picker";
+import { helpMenu } from "./help-menu";
 import { billingDonePage, type BillingDoneUi } from "./billing";
 import { billingCheckoutPage, type BillingCheckoutUi } from "./billing-checkout";
 import { isOrgAdmin } from "./org-context";
-import { PLUGIN_INSTALL, browserConnectCommand, connectSteps, copyBox, mcpCode, mcpEndpoint, mcpStrong, otherClientsLink, CONNECTION_NOTE } from "./mcp-connect";
+import { PLUGIN_INSTALL, browserConnectCommand, connectSteps, connectsByHand, copyBox, mcpCode, mcpEndpoint, mcpStrong, otherClientsLink, CONNECTION_NOTE } from "./mcp-connect";
 import { welcomeView, welcomeOverlays, initialWelcomeUi, type WelcomeProps, type WelcomeUi } from "./welcome";
 import { initialSyncUi, syncOverlay, syncRepoLabel, syncSlot, type SyncProps, type SyncUi } from "./sync";
 import { previewBanner, previewState, type PreviewMode } from "./preview";
@@ -146,6 +152,8 @@ export type Screen =
   | "relay" | "handoffs" | "handoff" | "newhandoff"
   // Relay › Links (the screen's second tab, `#links`) and one agent link's page (`#links/<n>`, web/src/links.ts).
   | "links" | "link"
+  // Relay › Holds (`#holds`, web/src/holds.ts): what agent sessions hold right now (0095_resource_holds).
+  | "holds"
   // Prompt Library (Knowledge): the library, one prompt, the editor (new / edit / new version).
   | "prompts" | "prompt" | "promptedit"
   // The Docs Library: its home (`#library`), a space's home (`#library/<space>`); a doc (`#doc/<slug>`, the
@@ -181,7 +189,7 @@ export interface AppState {
   /** `nonmember` = a GitHub sign-in that was refused; `unverified` = a Google account whose address Google has not verified;
    *  `unreachable` = the boot's `/auth/me` did not answer (offline, a 5xx: nothing is known about the session, so it is
    *  not "signed out"); `failed` = opening the app threw (main.ts `showBootFailed`). */
-  authStep: "login" | "verifying" | "nonmember" | "unverified" | "onboard" | "unreachable" | "failed";
+  authStep: "login" | "verifying" | "nonmember" | "unverified" | "signupDenied" | "onboard" | "unreachable" | "failed";
   /** The landing page's sign-in dialog (authStep "login" only). */
   signInOpen: boolean;
   /** Which button opened it (landing.ts `SignInMode`): the dialog's title and foot follow. */
@@ -190,6 +198,8 @@ export interface AppState {
   signInPlan: "free" | "team";
   /** The landing tour's feature open in its dialog (web/src/site-feature.ts), or none. */
   siteFeature: import("./site-feature-core").FeatureState | null;
+  /** The landing tour's tab on show (site-feature-core.ts `TOUR_TABS`). */
+  siteTour: import("./site-feature-core").TourTab;
   /** The landing's menu, which its nav offers under 900px (web/src/site-menu.ts), is open. */
   siteMenu: boolean;
   /** Landing reveal keys that already played (landing-motion.ts records them). */
@@ -221,7 +231,6 @@ export interface AppState {
   /** Home's reads and its search-or-ask bar (home-view.ts). */
   home: HomeUi;
   /** My Work › Repo tile: which view is showing. Session-only. */
-  mwRepoTab: MwRepoTab;
   /** My Work list tiles the person expanded past MW_ROWS. Session-only. */
   mwExpanded: Record<string, boolean>;
   /** My Work › Your sessions: MY latest feed entries — its own read, never `feed`
@@ -343,6 +352,9 @@ export interface AppState {
   // list read; each surface's counts/props derive straight from these.
   proposals: Loadable<StagedProposal[]>;
   draftAdrs: Loadable<AdrRow[]>;
+  /** Review's other two kinds: prompts staged for publishing and the artifacts this person may ratify
+   *  (`GET /proposals/requests`). Rows that open the page where the verdict is given. */
+  reviewRequests: Loadable<ReviewRequests>;
   needsTriage: Loadable<NeedsTriageRow[]>;
   identityTasks: Loadable<IdentityTask[]>;
   /** Discarded logins Undo can still restore — rides the identity-tasks read. */
@@ -535,6 +547,10 @@ export interface AppState {
   // ── Relay › Links (web/src/links.ts) ──────────────────────────────────────
   /** The Links tab's four boxes (`GET /links?box=…`). */
   links: Loadable<LinkBoxes>;
+  /** Relay › Holds: `GET /holds` (the viewer's own machine resources, the org's shared ones, the switch). */
+  holds: Loadable<HoldsBoard | null>;
+  /** A release, a capacity change or the switch in flight: every Holds button waits. */
+  holdBusy: boolean;
   linkDetail: Loadable<LinkDetail | null>;
   linkId: number | null;
   /** The composer's unsent note, for the link it was typed on. */
@@ -604,6 +620,8 @@ export interface AppState {
   avatarBusy: "upload" | "remove" | null;
   /** Settings › Profile: the photo menu the avatar opens (upload / change / remove). */
   avatarMenu: boolean;
+  /** The Help menu at the foot of the sidebar is open (help-menu.ts). */
+  helpMenu: boolean;
   // ── Org settings (web/src/org-settings.ts) ─────────────────────────────────
   /** `GET /api/orgs`, loaded ONCE at boot (main.ts `loadMyOrgs`): my orgs (with my role in each), my
    *  invitations, whether I may create one, the superadmin flag. Org settings, the switcher, the
@@ -627,7 +645,7 @@ export function syncPropsOf(s: AppState, now: number = Date.now()): SyncProps {
 
 export function initialState(): AppState {
   return {
-    view: "auth", authStep: "login", signInOpen: false, signInMode: "signin", signInPlan: "free", siteFeature: null, siteMenu: false, landingSeen: new Set(), siteReturn: null,
+    view: "auth", authStep: "login", signInOpen: false, signInMode: "signin", signInPlan: "free", siteFeature: null, siteTour: "review", siteMenu: false, landingSeen: new Set(), siteReturn: null,
     deniedEmail: null,
     onboard: initialOnboard(),
     persons: { status: "idle", data: [] },
@@ -655,7 +673,6 @@ export function initialState(): AppState {
     feed: { status: "idle", data: [] },
     mywork: { status: "idle", data: null },
     home: initialHomeUi(),
-    mwRepoTab: "prs",
     mwExpanded: {},
     mwSessions: { status: "idle", data: [] },
     mwDocs: { status: "idle", data: [] },
@@ -687,6 +704,7 @@ export function initialState(): AppState {
     roadmapFeed: { status: "idle", data: [] },
     proposals: { status: "idle", data: [] },
     draftAdrs: { status: "idle", data: [] },
+    reviewRequests: { status: "idle", data: { prompts: [], artifacts: [] } },
     needsTriage: { status: "idle", data: [] },
     identityTasks: { status: "idle", data: [] },
     identityDiscarded: [], identityShowDiscarded: false,
@@ -748,6 +766,7 @@ export function initialState(): AppState {
     handoffId: null, handoffExpireArm: false, handoffPromptOpen: false, handoffReading: null,
     nh: blankHandoff(),
     links: { status: "idle", data: NO_LINK_BOXES },
+    holds: { status: "idle", data: null }, holdBusy: false,
     linkDetail: { status: "idle", data: null },
     linkId: null, linkNote: null, linkNoteSide: "requester", linkBusy: false, linkStart: null, linksPastAll: false, linkCancelId: null, linkCancelArm: false, linkCancelBusy: false,
     promptList: { status: "idle", data: [] },
@@ -769,6 +788,7 @@ export function initialState(): AppState {
     personDetail: { status: "idle", data: null },
     avatarBusy: null,
     avatarMenu: false,
+    helpMenu: false,
     myOrgs: { status: "idle", data: null },
     org: initialOrgUi(),
     preview: null,
@@ -783,7 +803,8 @@ export function reviewProps(s: AppState): ReviewProps {
   for (const [id, l] of Object.entries(s.reviewLeaving)) if (!l.gone) leaving[id] = l.verdict;
   return {
     // A card that has finished leaving is not in the list, even while the read still holds it.
-    items: reviewItemsFromReads(s.proposals.data, s.draftAdrs.data).filter((it) => !s.reviewLeaving[it.id]?.gone).map((it) => {
+    // In the order the queue draws them: doc changes, decisions, prompts, artifacts (triage-map.ts).
+    items: reviewQueueFromReads(s.proposals.data, s.draftAdrs.data, s.reviewRequests.data).filter((it) => !s.reviewLeaving[it.id]?.gone).map((it) => {
       const p = personFor(s, it.agent);
       return p ? { ...it, agentColor: p.color, agentAvatar: p.avatar_url, agentHandle: p.handle, agentName: p.name } : it;
     }),
@@ -859,7 +880,15 @@ function badgeCount<T>(s: Pick<AppState, "badges">, key: keyof SidebarBadges, li
 const length = <T>(rows: T[]): number => rows.length;
 export const stagedPrompts = (rows: readonly { status: string }[]): number => rows.filter((p) => p.status === "staged").length;
 
-/** The two triage counts: Review's two reads, and the Unplaced queue. They are the
+/** How many prompts wait to be published / artifacts this person may ratify: the newest count known (`s.badges`,
+ *  which `GET /badges` and every list that lands write — the prompt library's too), else Review's own read. */
+export function requestCounts(s: Pick<AppState, "badges" | "reviewRequests">): { prompts: number; artifacts: number } {
+  const own = s.reviewRequests.status === "ok" ? s.reviewRequests.data : null;
+  return { prompts: s.badges.prompts ?? own?.prompts.length ?? 0, artifacts: s.badges.artifacts ?? own?.artifacts.length ?? 0 };
+}
+
+/** The two triage counts: everything in Review's queue — doc changes, drafted decisions, prompts staged for
+ *  publishing and the artifacts this person may ratify — and the Unplaced queue. They are the
  *  counts on Review's To review / Unplaced switch (`triageSwitch`), and the sidebar's Review badge is their sum — the
  *  rail has no Unplaced row, so nothing waiting is hidden. Unmatched logins are NOT in it — they wait in Org settings. */
 export function triageCounts(s: AppState): { review: number; unplaced: number } {
@@ -867,8 +896,9 @@ export function triageCounts(s: AppState): { review: number; unplaced: number } 
   // not when the refetch lands. It is derived, never stored — a failed write deletes the entry in
   // `reviewLeaving` and the count is back; the refetch then replaces the reads it is derived from.
   const left = reviewHeadsFromReads(s.proposals.data, s.draftAdrs.data).filter((it) => s.reviewLeaving[it.id]).length;
+  const req = requestCounts(s);
   return {
-    review: badgeCount(s, "proposals", s.proposals, length) + badgeCount(s, "decisions", s.draftAdrs, length) - left,
+    review: badgeCount(s, "proposals", s.proposals, length) + badgeCount(s, "decisions", s.draftAdrs, length) - left + req.prompts + req.artifacts,
     // The same for Unplaced: an item placed or discarded drops from the badge with its card.
     unplaced: badgeCount(s, "unplaced", s.needsTriage, length) - s.needsTriage.data.filter((r) => s.unplacedLeaving[String(r.id)]).length,
   };
@@ -955,8 +985,8 @@ function feedArtifacts(json: string | null): { kind: string; label: string; href
 }
 /** A linked GitHub chip (issue / PR / commit / issue group). */
 function ghChip(c: { kind: string; label: string; href: string }): string {
-  if (!c.href) return `<span title="No repository is connected to this organization" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;color:var(--fg-55)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></span>`;
-  return `<a href="${c.href}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></a>`;
+  if (!c.href) return `<span title="No repository is connected to this organization" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;color:var(--fg-55)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></span>`;
+  return `<a href="${c.href}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(c.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(c.label)}</span></a>`;
 }
 /** GitHub links for a sprint's github_ref. The bare number IS the number of an
  *  issue GROUP on GitHub, hence the "group" chip kind and the URL below. */
@@ -978,8 +1008,10 @@ function notice(text: string): string {
 
 // ── auth states ──────────────────────────────────────────────────────────────
 function authView(s: AppState): string {
-  // Signed out → the landing page; its Sign in opens the provider dialog.
-  if (s.authStep === "login") return landingView({ dark: resolved(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, menuOpen: s.siteMenu });
+  // Signed out → the landing page; its Sign in opens the provider dialog. On someone's own instance
+  // (instance.ts) there is no trov.dev landing: the sign-in card, with the providers it has.
+  if (s.authStep === "login" && isSelfHosted()) return authWrap(selfHostedSignInCard());
+  if (s.authStep === "login") return landingView({ dark: resolved(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, tour: s.siteTour, menuOpen: s.siteMenu });
   // Onboarding is a form: `data-morph` patches it in place per keystroke (morph.ts `paint`) instead of
   // rebuilding the card and the backdrop behind it. The other auth cards have nothing to type in.
   // The page's main landmark (a div with the role: the onboarding card's backdrop is the app's own markup,
@@ -987,15 +1019,98 @@ function authView(s: AppState): string {
   return `<div role="main" class="cnpy-authwrap"${s.authStep === "onboard" ? ' data-morph="onboard"' : ""} style="min-height:calc(100 * var(--vh));display:flex;align-items:center;justify-content:center;padding:32px">
     ${s.authStep === "nonmember" ? nonmemberCard() : ""}
     ${s.authStep === "unverified" ? unverifiedCard(s.deniedEmail) : ""}
+    ${s.authStep === "signupDenied" ? signupDeniedCard() : ""}
     ${s.authStep === "verifying" ? verifyingCard() : ""}
     ${s.authStep === "unreachable" || s.authStep === "failed" ? bootFailedCard(s.authStep) : ""}
     ${s.authStep === "onboard" ? onboardView(s.onboard, firstRunBackdrop()) : ""}
   </div>`;
 }
 
+/** The page's main landmark around one auth card. */
+const authWrap = (card: string): string =>
+  `<div role="main" class="cnpy-authwrap" style="min-height:calc(100 * var(--vh));display:flex;align-items:center;justify-content:center;padding:32px">${card}</div>`;
+
+const AUTH_GH = `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.21 11.16.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.05-3.34.72-4.04-1.61-4.04-1.61-.55-1.38-1.34-1.75-1.34-1.75-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.83 2.81 1.3 3.49.99.11-.77.42-1.3.76-1.6-2.67-.3-5.47-1.32-5.47-5.87 0-1.3.47-2.36 1.23-3.19-.12-.3-.53-1.51.12-3.15 0 0 1.01-.32 3.3 1.22a11.5 11.5 0 0 1 6 0c2.29-1.54 3.3-1.22 3.3-1.22.65 1.64.24 2.85.12 3.15.77.83 1.23 1.89 1.23 3.19 0 4.56-2.81 5.57-5.49 5.86.43.37.81 1.1.81 2.22 0 1.6-.01 2.89-.01 3.29 0 .32.22.7.83.58A12.01 12.01 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z"></path></svg>`;
+const AUTH_GOOGLE = `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.5-1.5-.5-3.1 0-4.6V6.6H1.2c-1.6 3.3-1.6 7.3 0 10.6l4.1-2.9z"/><path fill="#EA4335" d="M12 4.7c1.7 0 3.3.6 4.5 1.7l3.4-3.4C17.9 1.1 15.1 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4.1 3.1c.9-2.9 3.6-5 6.7-5z"/></svg>`;
+
+/** Signed out on someone's own instance: its name, and a button per sign-in provider it has. No plans, no trov.dev
+ *  terms (this instance's operator is not TrovLabs), and the source link AGPL-3.0 asks for. */
+export function selfHostedSignInCard(): string {
+  const cfg = getInstanceConfig();
+  // No provider has both halves of its client: the steps to add one, not buttons that lead nowhere.
+  if (!cfg.signIn.github && !cfg.signIn.google) return firstRunCard();
+  const providers = signInProviders();
+  const btn = (p: "github" | "google", first: boolean): string => p === "github"
+    ? `<button data-act="signIn" data-signin-provider="github" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:9px;font-size:14px;font-weight:600">${AUTH_GH}Continue with GitHub</button>`
+    : `<button data-act="signInGoogle" data-signin-provider="google" class="${first ? "cnpy-accentbtn" : "cnpy-outlinebtn"}" style="${first ? "background:var(--accent);color:var(--accent-fg);" : "border:1px solid var(--border-strong);"}width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:9px;font-size:14px;font-weight:600">${AUTH_GOOGLE}Continue with Google</button>`;
+  const restricted = cfg.signup === "restricted"
+    ? `<p data-signup-restricted style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">New accounts need the operator's approval or an invitation.</p>` : "";
+  const by = cfg.legalEntity ? `Run by ${esc(cfg.legalEntity)} · ` : "";
+  return `<div style="width:380px;max-width:100%" data-selfhost-signin>
+    <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
+      <div style="display:flex;align-items:center;gap:12px;opacity:.95">${logo(28)}<span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div>
+        <h1 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">Sign in</h1>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Everything you and your coding agents need, in one place. Your first sign-in creates your account.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%">${providers.map((p, i) => btn(p, i === 0)).join("")}</div>
+      ${restricted}
+      <p style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-40)">${by}<a href="${SOURCE_PATH}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">Source code (AGPL-3.0)</a></p>
+    </div>
+  </div>`;
+}
+
+/** Signed out on someone's own instance that has no sign-in provider yet (shared/first-run-core.ts, the same steps
+ *  the Worker's first-run page shows at `/`): the callback URLs for this address, the secrets to set and how. The app
+ *  knows only which providers work (`GET /api/instance`), so this names no other secret. */
+export function firstRunCard(): string {
+  const cfg = getInstanceConfig();
+  const g = firstRunGuide({ origin: cfg.publicOrigin, sourceRepo: cfg.sourceRepo, noSignIn: true, required: [], recommended: [] });
+  const code = "font-family:var(--code);font-size:12px;color:var(--fg);overflow-wrap:anywhere";
+  const providers = g.providers.map((p) => `<li style="margin-top:8px"><span style="font-weight:600;color:var(--fg)">${esc(p.name)}</span>: create an OAuth client at <a href="${attr(p.createUrl)}" target="_blank" rel="noopener" style="color:var(--fg-70)">${esc(p.createUrl.replace(/^https:\/\//, ""))}</a> with this ${esc(p.callbackLabel.toLowerCase())}: <span data-callback="${attr(p.provider)}" style="${code}">${esc(p.callbackUrl)}</span></li>`).join("");
+  return `<div style="width:520px;max-width:100%" data-first-run>
+    <div${surface("padding:30px;display:flex;flex-direction:column;gap:16px;text-align:left", { cls: "cnpy-authcard" })}>
+      <div style="display:flex;align-items:center;gap:12px;opacity:.95">${logo(24)}<span style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div>
+        <h1 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">${esc(g.title)}</h1>
+        <p style="margin:8px 0 0;font-size:14px;color:var(--fg-55);line-height:1.55">${esc(g.intro)}</p>
+      </div>
+      <div style="font-size:13px;color:var(--fg-55);line-height:1.55">
+        <div style="font-weight:600;color:var(--fg-70)">A sign-in provider (one is enough)</div>
+        <ol style="margin:0;padding-left:20px">${providers}</ol>
+      </div>
+      <pre style="margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;overflow-x:auto;font-family:var(--code);font-size:12px;line-height:1.6;color:var(--fg)">${g.commands.map(esc).join("\n")}</pre>
+      <p style="margin:0;font-size:12px;color:var(--fg-55);line-height:1.55">${esc(g.dashboard)} Step by step: <a href="${attr(g.docsUrl)}" target="_blank" rel="noopener" style="color:var(--fg-70)">SELF_HOSTING.md, First run</a>.</p>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-40)"><a href="${SOURCE_PATH}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">Source code (AGPL-3.0)</a></p>
+    </div>
+  </div>`;
+}
+
+/** A new person this instance does not let in (TROV_SIGNUP_ALLOW; the Worker sends `/?denied=signup`). */
+function signupDeniedCard(): string {
+  const contact = contactAddress();
+  return `<div style="width:400px;max-width:100%" data-signup-denied>
+    <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
+      ${DENIED_SEAL}
+      <div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">This instance isn't open to new accounts.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">This Trov instance only lets in people its operator allows. If you were invited, sign in with the email address or GitHub account the invitation names. An older invitation may no longer count, so ask for a new one${contact ? `, or write to <a href="mailto:${attr(contact)}" style="color:var(--fg-70)">${esc(contact)}</a>` : ""}.</div>
+      </div>
+      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:12px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Back to sign in</button>
+    </div>
+  </div>`;
+}
+
 const DENIED_SEAL = `<div class="cnpy-seal" style="width:52px;height:52px;border-radius:50%;border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--fg-55)">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
       </div>`;
+
+/** Where people write, as a sentence's tail after "or": a mailto link to trov.dev's address or the instance's
+ *  (instance.ts `contactAddress`), or, on an instance that named no address, its operator in words. */
+const contactTail = (): string => {
+  const to = contactAddress();
+  return to ? `write to <a href="mailto:${attr(to)}" style="color:var(--fg-70)">${esc(to)}</a>` : "ask whoever runs this Trov";
+};
 
 /** A GitHub sign-in that was refused. Any GitHub account can sign in, so this is the one case left:
  *  the login belongs to a Trov account, but under a different GitHub account id (the login was
@@ -1005,10 +1120,10 @@ function nonmemberCard(): string {
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       ${DENIED_SEAL}
       <div>
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">That GitHub account couldn't sign in.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or write to <a href="mailto:hello@trov.dev" style="color:var(--fg-70)">hello@trov.dev</a>.</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">That GitHub account couldn't sign in.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Its login already belongs to a Trov account that was created from a different GitHub account, so Trov won't open it for this one. If you renamed your GitHub account, sign in with the one you used before, or ${contactTail()}.</div>
       </div>
-      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Back to sign in</button>
+      <button data-act="backToLogin" class="cnpy-outlinebtn" style="width:100%;padding:12px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Back to sign in</button>
     </div>
   </div>`;
 }
@@ -1020,18 +1135,18 @@ function unverifiedCard(email: string | null): string {
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
       ${DENIED_SEAL}
       <div>
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">Google hasn't verified this address yet.</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">Trov signs you in by the address Google confirms, and Google reports <span style="font-family:var(--label);font-size:12.5px;overflow-wrap:anywhere">${esc(email ?? "this address")}</span> as not verified. Verify it with Google and sign in again, or use another account.</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Google hasn't verified this address yet.</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">Trov signs you in by the address Google confirms, and Google reports <span style="font-family:var(--label);font-size:13px;overflow-wrap:anywhere">${esc(email ?? "this address")}</span> as not verified. Verify it with Google and sign in again, or use another account.</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;padding:9px 14px 9px 9px;border:1px solid var(--border);border-radius:999px;max-width:100%">
-        <div class="cnpy-av cnpy-av-anon" style="width:26px;height:26px;flex:none;border-radius:50%;${AVATAR};font-size:10px;font-weight:600;color:var(--fg-70)">${esc(initialsOf(email ?? "?"))}</div>
-        <div style="text-align:left;line-height:1.25;min-width:0"><div style="font-size:12.5px;font-weight:500">Signed in with Google as</div><div style="font-size:11.5px;color:var(--fg-55);font-family:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email ?? "unknown")}</div></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border:1px solid var(--border);border-radius:999px;max-width:100%">
+        <div class="cnpy-av cnpy-av-anon" style="width:26px;height:26px;flex:none;border-radius:50%;${AVATAR};font-size:11px;font-weight:600;color:var(--fg-70)">${esc(initialsOf(email ?? "?"))}</div>
+        <div style="text-align:left;line-height:1.25;min-width:0"><div style="font-size:13px;font-weight:500">Signed in with Google as</div><div style="font-size:12px;color:var(--fg-55);font-family:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email ?? "unknown")}</div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;width:100%">
-        <button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Sign in with GitHub</button>
-        <button data-act="signInGoogleSwitch" class="cnpy-outlinebtn" style="width:100%;padding:11px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:13.5px;font-weight:500">Try a different Google account</button>
+        ${signInProviders().includes("github") ? `<button data-act="signIn" class="cnpy-accentbtn" style="width:100%;padding:12px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600">Sign in with GitHub</button>` : ""}
+        <button data-act="signInGoogleSwitch" class="cnpy-outlinebtn" style="width:100%;padding:12px 16px;border-radius:9px;border:1px solid var(--border-strong);font-size:14px;font-weight:500">Try a different Google account</button>
       </div>
-      <p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>
+      ${!showsLegalPages() ? "" : `<p class="cnpy-consent" data-consent style="margin:0;font-size:12px;line-height:1.5;color:var(--fg-55)">${consentHtml()}</p>`}
     </div>
   </div>`;
 }
@@ -1041,26 +1156,26 @@ function unverifiedCard(email: string | null): string {
 export function bootFailedCard(step: "unreachable" | "failed"): string {
   const [title, body] = step === "unreachable"
     ? ["Trov couldn't be reached.", "Nothing answered just now, so Trov can't tell whether you're signed in. Check your connection and try again."]
-    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, write to <a href="mailto:hello@trov.dev" style="color:var(--fg-70)">hello@trov.dev</a>.`];
+    : ["Trov didn't open.", `Something went wrong while opening this page. Try again, and if it keeps happening, ${contactTail()}.`];
   return `<div style="width:400px;max-width:100%" role="alert" data-boot-failed="${step}">
     <div${surface("padding:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center", { cls: "cnpy-authcard" })}>
-      <div style="display:flex;align-items:center;gap:11px;opacity:.95">${logo(28)}<span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
+      <div style="display:flex;align-items:center;gap:12px;opacity:.95">${logo(28)}<span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span></div>
       <div>
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">${title}</div>
-        <div style="font-size:13.5px;color:var(--fg-55);margin-top:8px;line-height:1.55">${body}</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">${title}</div>
+        <div style="font-size:14px;color:var(--fg-55);margin-top:8px;line-height:1.55">${body}</div>
       </div>
-      <button data-act="bootRetry" class="cnpy-accentbtn" style="width:100%;padding:11px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Try again</button>
+      <button data-act="bootRetry" class="cnpy-accentbtn" style="width:100%;padding:12px 16px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600">Try again</button>
     </div>
   </div>`;
 }
 
 function verifyingCard(): string {
   return `<div style="display:flex;flex-direction:column;align-items:center;gap:22px">
-    <div style="display:flex;align-items:center;gap:11px;opacity:.95">
+    <div style="display:flex;align-items:center;gap:12px;opacity:.95">
       ${logo(28)}
-      <span style="font-size:23px;font-weight:600;letter-spacing:-0.02em">Trov</span>
+      <span style="font-size:24px;font-weight:600;letter-spacing:-0.02em">Trov</span>
     </div>
-    <div style="display:flex;align-items:center;gap:11px;color:var(--fg-55);font-size:13px">
+    <div style="display:flex;align-items:center;gap:12px;color:var(--fg-55);font-size:13px">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" style="animation:cnpy-spin .8s linear infinite"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"></path></svg>
       Signing you in&hellip;
     </div>
@@ -1092,6 +1207,7 @@ function sidebar(s: AppState): string {
     logo: logo(24),
     orgSwitcher: orgSwitcherButton({ org: viewerOrg(s), open: s.orgsUi.menu, invites: s.myOrgs.data?.invites.length ?? s.me?.pending_invites ?? 0, logins: identityCount(s), collapsed: railCollapsed(s) }),
     orgActive: s.screen === "org" || s.screen === "tag",
+    helpOpen: s.helpMenu,
   });
 }
 
@@ -1101,13 +1217,13 @@ function sidebar(s: AppState): string {
 function docTrail(s: AppState): string | null {
   const d = s.docDetail.data;
   if (!d || (s.docSlug !== null && d.doc.slug !== s.docSlug)) return null;
-  const sep = `<span aria-hidden="true" style="color:var(--fg-40);font-size:15px;flex:none">›</span>`;
+  const sep = `<span aria-hidden="true" style="color:var(--fg-40);font-size:16px;flex:none">›</span>`;
   const link = (act: string, arg: string, label: string) =>
-    `<button type="button" data-act="${act}" data-arg="${attr(arg)}" class="cnpy-hdr-crumb" style="font-size:15px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:220px">${esc(label)}</button>`;
+    `<button type="button" data-act="${act}" data-arg="${attr(arg)}" class="cnpy-hdr-crumb" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:220px">${esc(label)}</button>`;
   const parts = [
     link("libOpenSpace", d.doc.space, spaceName(s, d.doc.space)),
     ...(d.page?.ancestors ?? []).map((a) => link("openDoc", a.slug, a.title)),
-    `<span aria-current="page" style="font-size:15px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(d.doc.title)}</span>`,
+    `<span aria-current="page" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(d.doc.title)}</span>`,
   ];
   return `<nav aria-label="Breadcrumb" style="display:inline-flex;align-items:center;gap:10px;min-width:0">${sep}${parts.join(sep)}</nav>`;
 }
@@ -1119,6 +1235,7 @@ function headerCrumb(s: AppState): string {
   if (s.screen === "handoff") return s.handoffDetail.data ? firstLine(s.handoffDetail.data.body) : "";
   if (s.screen === "handoffs") return "Handoffs";
   if (s.screen === "links") return "Links";
+  if (s.screen === "holds") return "Holds";
   if (s.screen === "newhandoff") return "New handoff";
   if (s.screen === "link") {
     const l = s.linkDetail.data;
@@ -1165,6 +1282,9 @@ export function triageSwitch(s: AppState): string {
   });
 }
 
+/** The app header: the title (and a crumb on a child screen) on the left; on the right ONLY the screen's own controls,
+ *  its primary action and its view switch. Report a bug and the theme are in the sidebar's Help menu (help-menu.ts,
+ *  2026-12-21), so the header carries nothing that is the same on every screen. */
 function header(s: AppState): string {
   const titles: Record<Screen, string> = {
     home: "Home", mywork: "My Work", feed: "Feed", docs: "Library", library: "Library", space: "Library", roadmap: "Roadmap", review: "Review",
@@ -1175,7 +1295,7 @@ function header(s: AppState): string {
     repo: "Repo",
     artifacts: "Artifacts", artifactnew: "Artifacts", artifact: "Artifacts",
     // Relay is the landing page (relay.ts); Handoffs and Links are its pages, each the parent of its own items.
-    relay: "Relay", handoffs: "Relay", handoff: "Handoffs", newhandoff: "Handoffs", links: "Relay", link: "Links",
+    relay: "Relay", handoffs: "Relay", handoff: "Handoffs", newhandoff: "Handoffs", links: "Relay", link: "Links", holds: "Relay",
     prompts: "Prompt Library", prompt: "Prompt Library", promptedit: "Prompt Library",
     newdoc: "Library", import: "Library", imports: "Library",
     releases: "What's new",
@@ -1185,9 +1305,6 @@ function header(s: AppState): string {
     projects: "Projects", project: "Projects",
     sandboxes: "Sandboxes",
   };
-  // dark = "show the moon icon".
-  const dark = resolved(s) !== "light";
-
   // Feed chrome: ONE Filter menu (author · tag · time — the shared filter-menu, no
   // search box), then the For reading / For agents switch at the header's far right.
   const feedViewSwitch = s.screen === "feed" ? segmented({
@@ -1204,7 +1321,7 @@ function header(s: AppState): string {
   // `sizeAs`: another label the same slot shows on a sibling tab, laid invisibly in the same grid cell, so the button
   // is as wide as the longer one and the header's icons beside it stay put between Relay's two pages.
   const accentNew = (act: string, label: string, sizeAs?: string) =>
-    `<button data-act="${act}" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap;transition:filter .12s ease">${PLUS_ICON}${sizeAs
+    `<button data-act="${act}" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap;transition:filter .12s ease">${PLUS_ICON}${sizeAs
       ? `<span style="display:grid;justify-items:center"><span style="grid-area:1/1">${label}</span><span aria-hidden="true" style="grid-area:1/1;visibility:hidden">${sizeAs}</span></span>`
       : label}</button>`;
   const newControls = s.screen === "handoffs" ? accentNew("newHandoff", "New handoff", "Start a link") : s.screen === "links" ? accentNew("linkStartOpen", "Start a link", "New handoff") : s.screen === "prompts" ? accentNew("newPrompt", "New prompt") : s.screen === "projects" ? accentNew("projNew", "New project") : "";
@@ -1214,7 +1331,7 @@ function header(s: AppState): string {
   const roadmapControls = s.screen === "roadmap" ? accentNew("nsToggle", "New sprint") : "";
   // The import screen: its history is one step away here (the sidebar has no Imports row).
   const importControls = s.screen === "import"
-    ? `<button data-act="goImports" class="cnpy-outlinebtn" style="display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap">Imports history</button>`
+    ? `<button data-act="goImports" class="cnpy-outlinebtn" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap">Imports history</button>`
     : "";
 
   // Sync GitHub (web/src/sync.ts): the button that opens the Sync panel. On My Work for an admin
@@ -1231,7 +1348,7 @@ function header(s: AppState): string {
       { value: "table", label: "Table", act: "queueTable", arg: "", icon: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>` },
     ],
   })}
-    <button data-act="newTicket" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Submit a ticket</button>` : "";
+    <button data-act="newTicket" class="cnpy-accentbtn" style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;white-space:nowrap;transition:filter .12s ease"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"></path></svg>Submit a ticket</button>` : "";
 
   // Review: the To review / Unplaced switch, and — on the queue only — the Order menu (#160). Unplaced has no
   // risk to order by, so the menu is not drawn there; nor is it drawn until a loaded item actually carries a
@@ -1242,28 +1359,16 @@ function header(s: AppState): string {
     ? `${triageSwitch(s)}${reviewMenu ? `<div style="position:relative;display:flex;align-items:stretch;height:32px">${filterMenuBackdrop(reviewMenu)}${filterMenu(reviewMenu)}</div>` : ""}`
     : "";
 
-  const themeBtn = `<button data-act="cycleTheme" title="Toggle theme" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      ${dark
-        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>`
-        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>`}
-    </button>`;
-  // Report a bug: the theme toggle's twin, beside it on every screen the header shows on. It opens the
-  // support dialog on Bug (support.ts) over the screen on show; at phone width it takes the header's
-  // 40px icon-button size with the rest (`.cnpy-hdr-r > .cnpy-iconbtn`).
-  const bugBtn = `<button data-act="supportOpen" data-arg="bug" data-support-trigger="bug" title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog" class="cnpy-iconbtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--fg-55)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"></rect><path d="M12 12v7"></path><path d="M9.5 7.5a2.5 2.5 0 0 1 5 0"></path><path d="M4 13h4M16 13h4M5 7l3.2 2.6M19 7l-3.2 2.6M5 20l3.2-2.8M19 20l-3.2-2.8"></path></svg>
-    </button>`;
-
   // Breadcrumb (the design's titleBtnSt / crumbSt): on a CHILD screen the title
   // becomes a back button to its parent and a "›" crumb names the child.
   // `ticketsBack` resolves to Tickets, or Roadmap from a sprint (one act, like
   // the design's single `back` handler).
   const child = s.screen === "ticketdetail" || s.screen === "newticket" || s.screen === "sprint"
-    || s.screen === "handoffs" || s.screen === "links" || s.screen === "handoff" || s.screen === "newhandoff" || s.screen === "link" || s.screen === "prompt" || s.screen === "promptedit" || s.screen === "newdoc"
+    || s.screen === "handoffs" || s.screen === "links" || s.screen === "holds" || s.screen === "handoff" || s.screen === "newhandoff" || s.screen === "link" || s.screen === "prompt" || s.screen === "promptedit" || s.screen === "newdoc"
     || s.screen === "space" || s.screen === "docs" || s.screen === "import" || s.screen === "imports"
     || (s.screen === "releases" && s.releaseVersion !== null) || s.screen === "platformorg" || s.screen === "tag" || s.screen === "project";
   // The act the title's back button fires: each child screen returns to its own parent.
-  const backAct = s.screen === "handoffs" || s.screen === "links" ? "goRelay"
+  const backAct = s.screen === "handoffs" || s.screen === "links" || s.screen === "holds" ? "goRelay"
     : s.screen === "handoff" || s.screen === "newhandoff" ? "goHandoffs"
     : s.screen === "link" ? "goLinks"
     : s.screen === "prompt" ? "goPrompts"
@@ -1281,11 +1386,11 @@ function header(s: AppState): string {
   const crumb = s.screen === "repo" ? repoCrumb(repoProps(s)) : trail ? trail : crumbText
     // The crumb is set like the title before it (15px, semibold) — the page you are on, in full strength; the
     // title is the quieter link back.
-    ? `<span style="display:inline-flex;align-items:center;gap:10px;min-width:0"><span style="color:var(--fg-40);font-size:15px">›</span><span style="font-size:15px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(crumbText)}</span></span>`
+    ? `<span style="display:inline-flex;align-items:center;gap:10px;min-width:0"><span style="color:var(--fg-40);font-size:16px">›</span><span style="font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(crumbText)}</span></span>`
     : "";
   const title = child
-    ? `<h1 style="font-size:15px;font-weight:600;letter-spacing:-0.01em;margin:0;white-space:nowrap;flex:none"><button data-act="${backAct}" style="font-size:15px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);cursor:pointer">${titles[s.screen]}</button></h1>`
-    : `<h1 style="font-size:15px;font-weight:600;letter-spacing:-0.01em;margin:0">${titles[s.screen]}</h1>`;
+    ? `<h1 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:0;white-space:nowrap;flex:none"><button data-act="${backAct}" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;padding:0;color:var(--fg-55);cursor:pointer">${titles[s.screen]}</button></h1>`
+    : `<h1 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:0">${titles[s.screen]}</h1>`;
 
   // The Artifacts screens draw their own title + crumbs (a diff has two crumbs).
   const art = isArtScreen(s.screen) ? artifactsHeader(artProps(s, s.screen)) : null;
@@ -1305,7 +1410,7 @@ function header(s: AppState): string {
       ${ask ? ask.crumb : art ? art.crumb : crumb}
     </div>
     <div class="cnpy-hdr-r" style="display:flex;align-items:center;gap:8px;flex:none">
-      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}${bugBtn}${themeBtn}
+      ${askControls}${newControls}${feedControls}${roadmapControls}${importControls}${queueControls}${triageControls}${myworkControls}${s.screen === "repo" ? repoControls(repoProps(s)) : ""}${art ? art.controls : ""}${platformHeaderControls(s.plat, s.screen)}${s.screen === "sandboxes" && hasSandboxes() ? sandboxesHeaderControls(s.sandboxes) : ""}${feedSourceSwitch}${feedViewSwitch}
     </div>
   </header>`;
 }
@@ -1315,13 +1420,13 @@ function header(s: AppState): string {
  *  review — in the Roadmap Narrative's two columns (ui.ts `asideColumns`). */
 function wrapFeed(s: AppState, inner: string, history = true): string {
   return asideColumns(`${aiFilterLine("feed", s.aiFilter, s.ai)}${inner}
-    ${history ? `<div style="text-align:center;padding:18px 0;font-size:11.5px;color:var(--fg-40);font-family:var(--label)">&mdash; start of recorded history &mdash;</div>` : ""}`, feedAside(s), undefined, { frame: "var(--frame-feed)", cls: "cnpy-feed-page" });
+    ${history ? `<div style="text-align:center;padding:18px 0;font-size:12px;color:var(--fg-40);font-family:var(--label)">&mdash; start of recorded history &mdash;</div>` : ""}`, feedAside(s), undefined, { frame: "var(--frame-feed)", cls: "cnpy-feed-page" });
 }
 
 /** An aside box's rows while its read is out: a title line and a meta line per row,
  *  in the box's own row padding (so the rows land where the bars were). */
 const asideRowShapes = (n: number): string =>
-  skList(n, (i) => `<div style="padding:9px 18px;border-top:1px solid var(--border)">${skLine(skW(i), 13, 1.45)}<div style="margin-top:3px">${skLine(skW(i + 1, ["44%", "52%", "38%"]), 12, 1.5)}</div></div>`);
+  skList(n, (i) => `<div style="padding:8px 18px;border-top:1px solid var(--border)">${skLine(skW(i), 13, 1.45)}<div style="margin-top:3px">${skLine(skW(i + 1, ["44%", "52%", "38%"]), 12, 1.5)}</div></div>`);
 function asideRowsSkeleton(key: string, label: string, n: number): string {
   return skeleton(key, label, asideRowShapes(n));
 }
@@ -1335,7 +1440,7 @@ function asideEmpty(key: string, text: string, shapes: string): string {
  *  skeleton and the empty layout. */
 const feedCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:flex-start;gap:12px">
       ${skBox(30, 30, "margin-top:1px")}
-      <div style="flex:1;min-width:0">${skLine(skW(i), 14, 1.5)}<div style="margin-top:5px">${skLines(["100%", skW(i + 1, ["64%", "82%", "46%"])], 13.5, 1.6)}</div><div style="margin-top:12px">${skLine(170, 12, 1.5)}</div></div>
+      <div style="flex:1;min-width:0">${skLine(skW(i), 14, 1.5)}<div style="margin-top:4px">${skLines(["100%", skW(i + 1, ["64%", "82%", "46%"])], 14, 1.6)}</div><div style="margin-top:12px">${skLine(170, 12, 1.5)}</div></div>
     </div>`, "padding:16px 18px;margin-bottom:12px");
 /** The Feed's cards while its first read is out. */
 function feedSkeleton(): string {
@@ -1374,16 +1479,16 @@ function feedWeekBox(s: AppState): string {
   const d = st.data;
   const hasWeek = FEED_RANGES.some(([v]) => v === "7d");
   const head = asideHead("This week", hasWeek ? { act: "setRange", arg: "7d", label: "Everything this week" } : undefined);
-  const sub = `<div style="font-size:12.5px;color:var(--fg-40);padding:0 18px 10px;margin-top:-4px">Whole team, last 7 days</div>`;
+  const sub = `<div style="font-size:13px;color:var(--fg-40);padding:0 18px 10px;margin-top:-4px">Whole team, last 7 days</div>`;
   const wrap = (body: string) => `<section${surface(`${RM_CARD};overflow:hidden`, { cls: "cnpy-rise" })} data-screen-label="Feed · This week">${head}${sub}${body}</section>`;
   // The seven day bars as shapes — the loading skeleton's and the empty layout's.
-  const weekBars = `<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0 18px 14px">${skList(7, () => `<span style="display:flex;flex-direction:column;align-items:center;gap:5px">${skBox("100%", 36)}${skBar(8, 10)}</span>`)}</div>`;
+  const weekBars = `<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0 18px 14px">${skList(7, () => `<span style="display:flex;flex-direction:column;align-items:center;gap:4px">${skBox("100%", 36)}${skBar(8, 10)}</span>`)}</div>`;
   if (!d) {
     if (st.status === "error") return wrap(asideNote("Couldn't load this week's numbers."));
     // The figure, the seven day bars and one chip group — the box's own blocks.
     return wrap(skeleton("feed-week", "Loading&hellip;", `<div style="display:flex;align-items:center;gap:8px;padding:0 18px 12px">${skBox(34, 24)}${skBar(120, 9)}</div>
       ${weekBars}
-      <div style="padding:10px 18px 12px;border-top:1px solid var(--border)">${skBar(60, 8, "margin:4px 0 11px")}<div style="display:flex;gap:6px">${skBox(74, 24)}${skBox(58, 24)}${skBox(86, 24)}</div></div>`));
+      <div style="padding:10px 18px 12px;border-top:1px solid var(--border)">${skBar(60, 8, "margin:4px 0 12px")}<div style="display:flex;gap:6px">${skBox(74, 24)}${skBox(58, 24)}${skBox(86, 24)}</div></div>`));
   }
   // A true zero for the whole window: the seven day bars, drawn empty.
   if (d.total === 0) return wrap(asideEmpty("feed-week", "Nothing recorded in the last 7 days.", `<div style="padding-top:2px">${weekBars}</div>`));
@@ -1396,9 +1501,9 @@ function feedWeekBox(s: AppState): string {
     const fill = x.count > 0
       ? `<span style="display:block;width:100%;height:${Math.max(8, Math.round((x.count / max) * 100))}%;background:var(--accent);border-radius:2px"></span>`
       : "";
-    return `<span title="${attr(tip)}" data-day="${attr(x.date)}" data-n="${x.count}" style="display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0">
+    return `<span title="${attr(tip)}" data-day="${attr(x.date)}" data-n="${x.count}" style="display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0">
       <span style="display:flex;align-items:flex-end;height:36px;background:var(--hover);border-radius:2px;overflow:hidden">${fill}</span>
-      <span style="text-align:center;font-size:10.5px;line-height:1;color:${today ? "var(--fg-70)" : "var(--fg-40)"};font-weight:${today ? 600 : 400}">${WEEKDAY_1[at.getUTCDay()]}</span>
+      <span style="text-align:center;font-size:11px;line-height:1;color:${today ? "var(--fg-70)" : "var(--fg-40)"};font-weight:${today ? 600 : 400}">${WEEKDAY_1[at.getUTCDay()]}</span>
     </span>`;
   }).join("");
   const chart = `<div role="img" aria-label="${attr(`Entries per day, oldest first: ${d.days.map((x) => x.count).join(", ")}`)}" style="display:grid;grid-template-columns:repeat(${d.days.length},minmax(0,1fr));gap:6px;padding:0 18px 14px">${bars}</div>`;
@@ -1408,7 +1513,7 @@ function feedWeekBox(s: AppState): string {
   </div>`;
   const group = (label: string, chips: string) => chips
     ? `<div style="padding:10px 18px 12px;border-top:1px solid var(--border)">
-        <div style="font-size:11.5px;font-weight:500;color:var(--fg-40);margin-bottom:7px">${label}</div>
+        <div style="font-size:12px;font-weight:500;color:var(--fg-40);margin-bottom:8px">${label}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>
       </div>`
     : "";
@@ -1444,11 +1549,11 @@ function feedReviewBox(s: AppState): string {
   const split = [proposals ? plural(proposals, "proposal") : "", decisions ? plural(decisions, "decision") : ""].filter(Boolean).join(", ");
   const count = `<div style="font-size:13px;color:var(--fg-55);padding:0 18px 10px;margin-top:-2px"><span style="color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums">${items.length}</span> waiting · ${split}</div>`;
   // `hitArea` rows: the proposer's handle opens their person card, the rest the review item.
-  const rows = items.slice(0, FEED_REVIEW_LIMIT).map((it) => `<div class="mw-row ${HITBOX}" style="display:block;width:100%;text-align:left;padding:9px 18px;border-top:1px solid var(--border);font-size:13px">
+  const rows = items.slice(0, FEED_REVIEW_LIMIT).map((it) => `<div class="mw-row ${HITBOX}" style="display:block;width:100%;text-align:left;padding:8px 18px;border-top:1px solid var(--border);font-size:13px">
       <span style="display:block;color:var(--fg);font-weight:500;line-height:1.45;overflow-wrap:anywhere">${esc(it.title)}</span>
       <span style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px;color:var(--fg-40)">
         <span style="color:var(--fg-55)">${it.kind === "decision" ? "Decision" : "Proposal"}</span>
-        <span>·</span>${handleLink(personFor(s, it.agent), it.agent, 11.5)}
+        <span>·</span>${handleLink(personFor(s, it.agent), it.agent, 12)}
         <span>·</span><span style="white-space:nowrap">${esc(it.time)}</span>
       </span>
       ${hitArea("mwOpenReview", it.id, it.title)}
@@ -1573,7 +1678,7 @@ export function feedTagNames(s: Pick<AppState, "tags" | "feedTag">): string[] {
  *  written without one (older plugin, not yet backfilled) shows the title alone. */
 function feedBrief(brief: string | null): string {
   if (!brief || !brief.trim()) return "";
-  return `<div class="cnpy-feed-brief" style="font-size:13.5px;color:var(--fg-70);line-height:1.6;margin-top:5px">${esc(brief)}</div>`;
+  return `<div class="cnpy-feed-brief" style="font-size:14px;color:var(--fg-70);line-height:1.6;margin-top:4px">${esc(brief)}</div>`;
 }
 
 /** Sift's rating in a byline (`feed.importance`): a dot and the mark for notable or breaking; NOTHING for routine or an
@@ -1619,8 +1724,8 @@ export const FEED_NO_TROV = "No Trov entries in this view.";
 export const FEED_AI_NOTE = "Trov now writes entries from your commits, about 45 minutes after your last push. Your agents can stick to decisions and findings.";
 function feedAiNote(): string {
   return `<aside aria-label="New" class="cnpy-ai-note" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:10px;padding:12px 16px;margin-bottom:12px">
-      <p style="margin:0;flex:1 1 320px;font-size:13.5px;line-height:1.55">${esc(FEED_AI_NOTE)} <button type="button" data-act="orgGo" data-arg="ai" class="cnpy-mutelink" style="padding:0;font:inherit;font-weight:500;color:var(--accent)">AI settings</button></p>
-      <button type="button" data-act="aiNoteGotIt" class="cnpy-ghostbtn" style="font-size:13px;font-weight:500;border:1px solid var(--border-strong);background:var(--surface);border-radius:6px;padding:5px 12px;min-height:32px">Got it</button>
+      <p style="margin:0;flex:1 1 320px;font-size:14px;line-height:1.55">${esc(FEED_AI_NOTE)} <button type="button" data-act="orgGo" data-arg="ai" class="cnpy-mutelink" style="padding:0;font:inherit;font-weight:500;color:var(--accent)">AI settings</button></p>
+      <button type="button" data-act="aiNoteGotIt" class="cnpy-ghostbtn" style="font-size:13px;font-weight:500;border:1px solid var(--border-strong);background:var(--surface);border-radius:6px;padding:4px 12px;min-height:32px">Got it</button>
     </aside>`;
 }
 /** An entry Trov wrote: the AI mark as its avatar, "Trov" as the name, "for <subject>", and the
@@ -1643,8 +1748,8 @@ function feedTrovCard(s: AppState, e: FeedRow & { ai: NonNullable<FeedRow["ai"]>
             <span style="font-size:12px;color:var(--fg-40)">&middot;</span>
             <span style="font-size:12px;color:var(--fg-40)">${relTime(e.created_at)}</span>${feedImportance(s, e)}
           </div>
-          <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border);font-size:12.5px;color:var(--fg-55)">
-            ${from || "<span></span>"}${aiWrongBtn(aiFeedback("feed", aiItemRef.feed(e.id), "feed", a.model), 12.5)}
+          <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:var(--fg-55)">
+            ${from || "<span></span>"}${aiWrongBtn(aiFeedback("feed", aiItemRef.feed(e.id), "feed", a.model), 13)}
           </div>
         </div>
       </div>
@@ -1671,8 +1776,8 @@ function feedView(s: AppState): string {
     }
     const artifacts = feedArtifacts(e.artifacts);
     const artifactRow = artifacts.length
-      ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)">
-          ${artifacts.map((ar) => `<a href="${ar.href}" target="_blank" class="cnpy-issuechip" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(ar.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(ar.label)}</span></a>`).join("")}
+      ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          ${artifacts.map((ar) => `<a href="${ar.href}" target="_blank" class="cnpy-issuechip" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;text-decoration:none;color:var(--fg-70)"><span style="color:var(--fg-40)">${esc(ar.kind)}</span><span style="font-family:var(--label);font-weight:500">${esc(ar.label)}</span></a>`).join("")}
         </div>`
       : "";
     return `<div${surface("padding:16px 18px;margin-bottom:12px", { hover: true })}>
@@ -1885,9 +1990,9 @@ function roadmapEnriched(sprints: SprintView[], confirmedSprints: Record<string,
  */
 /** One sprint card as a shape (its title and badge, two lines about it, the progress bar) —
  *  the Roadmap's loading skeleton and its empty layout. */
-const sprintCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">${skLine(skW(i, ["46%", "58%", "38%"]), 15, 1.4)}${skBox(64, 20)}</div>
+const sprintCardShape = (i: number): string => skCard(`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">${skLine(skW(i, ["46%", "58%", "38%"]), 16, 1.4)}${skBox(64, 20)}</div>
       <div style="margin-top:6px">${skLines(["92%", skW(i, ["54%", "70%"])], 13, 1.55)}</div>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:11px">${skBar("100%", 5, "flex:1")}${skBar(46, 8)}</div>`, "padding:16px 18px;margin-bottom:10px");
+      <div style="display:flex;align-items:center;gap:10px;margin-top:12px">${skBar("100%", 5, "flex:1")}${skBar(46, 8)}</div>`, "padding:16px 18px;margin-bottom:10px");
 /** The Roadmap's empty sentences (the Guide › Roadmap and sprints). */
 export const ROADMAP_EMPTY = {
   sprints: "No sprints yet. A sprint gathers tickets toward a due date; its card here shows its lead, its due date and how many of its tickets are closed.",
@@ -1899,7 +2004,7 @@ function roadmapSprintGroups(s: AppState): string {
   // No sprint at all: the group a new sprint lands in (Upcoming — it is created unscheduled and
   // inactive), its heading in a neutral tone, and its cards drawn empty.
   if (sprints.length === 0) {
-    return `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40)">Sprints</span><div style="flex:1;height:1px;background:var(--border)"></div></div>${
+    return `<div style="display:flex;align-items:center;gap:8px;margin:28px 0 12px"><span style="font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40)">Sprints</span><div style="flex:1;height:1px;background:var(--border)"></div></div>${
       emptyLayout("roadmap-sprints", { text: ROADMAP_EMPTY.sprints, action: { label: "New sprint", act: "nsToggle" }, sayStyle: "margin-bottom:10px", shapes: skList(2, sprintCardShape) })}`;
   }
   const isDone = (sp: SprintView) => sp.status === "done" || !!s.confirmedSprints[String(sp.id)];
@@ -1911,7 +2016,7 @@ function roadmapSprintGroups(s: AppState): string {
   const nextId = nextSprintId(sprints, s.confirmedSprints, now);
 
   const sectionHeading = (label: string, color: string): string =>
-    `<div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px"><span style="width:7px;height:7px;border-radius:50%;flex:none;background:${color}"></span><span style="font-size:12.5px;font-weight:500;font-family:var(--label);color:${color}">${label}</span><div style="flex:1;height:1px;background:var(--border)"></div></div>`;
+    `<div style="display:flex;align-items:center;gap:8px;margin:28px 0 12px"><span style="width:7px;height:7px;border-radius:50%;flex:none;background:${color}"></span><span style="font-size:13px;font-weight:500;font-family:var(--label);color:${color}">${label}</span><div style="flex:1;height:1px;background:var(--border)"></div></div>`;
 
   const renderGroup = (items: SprintView[], heading: string, color: string): string =>
     items.length === 0
@@ -1966,10 +2071,10 @@ function roadmapSkeleton(s: AppState): string {
   </div>`;
   }
   const sprint = sprintCardShape;
-  const main = `${roadmapNewSprint(s)}${skeleton("roadmap", label, `${skCard(`${skLine(104, 12, 1.5)}<div style="margin-top:8px">${skLines(["100%", "94%", "62%"], 14.5, 1.7)}</div>`, `${RM_CARD};padding:18px 20px`)}
-      <div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px">${skBox(7, 7)}${skLine(84, 11, 1.5)}</div>${skList(2, sprint)}
-      <div style="display:flex;align-items:center;gap:9px;margin:28px 0 12px">${skBox(7, 7)}${skLine(70, 11, 1.5)}</div>${skList(2, (i) => sprint(i + 2))}`)}`;
-  const aside = `<section${surface(`${RM_CARD};padding:16px 18px`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Now">${skeleton("roadmap-now", label, `${skLine(40, 11.5, 1.5)}<div style="margin-top:6px">${skLine("62%", 15, 1.4)}</div><div style="margin-top:2px">${skLine("44%", 12.5, 1.5)}</div>${skBar("100%", 4, "margin-top:12px")}`)}</section>${roadmapHappenings(s)}`;
+  const main = `${roadmapNewSprint(s)}${skeleton("roadmap", label, `${skCard(`${skLine(104, 12, 1.5)}<div style="margin-top:8px">${skLines(["100%", "94%", "62%"], 14, 1.7)}</div>`, `${RM_CARD};padding:18px 20px`)}
+      <div style="display:flex;align-items:center;gap:8px;margin:28px 0 12px">${skBox(7, 7)}${skLine(84, 11, 1.5)}</div>${skList(2, sprint)}
+      <div style="display:flex;align-items:center;gap:8px;margin:28px 0 12px">${skBox(7, 7)}${skLine(70, 11, 1.5)}</div>${skList(2, (i) => sprint(i + 2))}`)}`;
+  const aside = `<section${surface(`${RM_CARD};padding:16px 18px`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Now">${skeleton("roadmap-now", label, `${skLine(40, 12, 1.5)}<div style="margin-top:6px">${skLine("62%", 16, 1.4)}</div><div style="margin-top:2px">${skLine("44%", 13, 1.5)}</div>${skBar("100%", 4, "margin-top:12px")}`)}</section>${roadmapHappenings(s)}`;
   return asideColumns(main, aside, { bar: roadmapTabBar(s), panel: tabPanelAttrs("roadmap-tab", s.roadmapTab) });
 }
 
@@ -2003,7 +2108,7 @@ export function planNarrativeBlock(narrative: string, markdownFn: (body: string)
     ? planNarrativeBox(parts, markdownFn, { cls: riseCls, attrs: riseStyle })
     : narrative.trim()
       ? `<div class="cnpy-md${riseCls}"${riseStyle}>${markdownFn(narrative)}</div>`
-      : emptyLayout("roadmap-narrative", { text: ROADMAP_EMPTY.narrative, plain: true, sayStyle: "margin-bottom:10px", shapes: skLines(["100%", "94%", "62%"], 14.5, 1.7) });
+      : emptyLayout("roadmap-narrative", { text: ROADMAP_EMPTY.narrative, plain: true, sayStyle: "margin-bottom:10px", shapes: skLines(["100%", "94%", "62%"], 14, 1.7) });
   return `<section${surface(`${RM_CARD};padding:18px 20px`, { cls: "cnpy-rise rm-narrative" })}>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;min-height:22px"><div style="font-size:12px;font-weight:500;color:var(--fg-40)">What's happening</div>${trov}</div>
     ${body}
@@ -2067,7 +2172,7 @@ function roadmapAside(s: AppState): string {
   // to the next upcoming goal when nothing is underway.
   const focus = inProgress[0] ?? list.find((m) => m.isNext) ?? list.find((m) => !m.done);
 
-  const nowLabel = `<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:500;color:var(--fg-40)"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none"></span>Now</div>`;
+  const nowLabel = `<div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--fg-40)"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none"></span>Now</div>`;
   const now = focus ? (() => {
     const barColor = focus.done ? "var(--green)" : focus.overdue ? "var(--red)" : "var(--accent)";
     const count = focus.total !== null && focus.closed !== null ? ` · ${focus.closed}/${focus.total} closed` : "";
@@ -2079,12 +2184,12 @@ function roadmapAside(s: AppState): string {
     // counts, beside the chips that link the issues themselves. Nothing renders
     // when the sprint has no cache row.
     const issueCount = focus.issues
-      ? `<span style="font-size:11.5px;color:var(--fg-55);font-family:var(--label);white-space:nowrap;flex:none">${focus.issues.closed}/${focus.issues.total} issues closed</span>`
+      ? `<span style="font-size:12px;color:var(--fg-55);font-family:var(--label);white-space:nowrap;flex:none">${focus.issues.closed}/${focus.issues.total} issues closed</span>`
       : "";
     return `<section${surface(`${RM_CARD};padding:16px 18px`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Now">
       ${nowLabel}
-      <button data-act="openSprint" data-arg="${focus.id}" class="mw-more" style="display:block;text-align:left;padding:0;font-size:15px;font-weight:500;margin-top:6px;letter-spacing:-0.01em;color:var(--fg)">${esc(focus.title)}</button>
-      <div style="font-size:12.5px;color:${focus.overdue ? "var(--red)" : "var(--fg-40)"};margin-top:2px">${esc(focus.dateLabel)}${count}</div>
+      <button data-act="openSprint" data-arg="${focus.id}" class="mw-more" style="display:block;text-align:left;padding:0;font-size:16px;font-weight:500;margin-top:6px;letter-spacing:-0.01em;color:var(--fg)">${esc(focus.title)}</button>
+      <div style="font-size:13px;color:${focus.overdue ? "var(--red)" : "var(--fg-40)"};margin-top:2px">${esc(focus.dateLabel)}${count}</div>
       ${bar}
       ${focus.about ? `<div class="cnpy-md rm-now-about">${renderMarkdown(focus.about)}</div>` : ""}
       ${chips.length || issueCount ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px">${chips.map(ghChip).join("")}${issueCount}</div>` : ""}
@@ -2098,7 +2203,7 @@ function roadmapAside(s: AppState): string {
  *  Its OWN unfiltered read (s.roadmapFeed), so a Feed-screen author/tag filter never narrows
  *  it, and a failed read says so instead of "no activity". */
 const happeningShapes = (n: number): string =>
-  skList(n, (i) => `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 18px;border-top:1px solid var(--border)">${skLine(26, 12, 1.6)}<span style="display:block;min-width:0">${skLines(["100%", skW(i, ["58%", "74%", "40%", "66%"])], 13, 1.5)}</span></div>`);
+  skList(n, (i) => `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 18px;border-top:1px solid var(--border)">${skLine(26, 12, 1.6)}<span style="display:block;min-width:0">${skLines(["100%", skW(i, ["58%", "74%", "40%", "66%"])], 13, 1.5)}</span></div>`);
 function roadmapHappenings(s: AppState): string {
   const feed = s.roadmapFeed;
   const entries = feed.data.slice(0, HAPPENINGS_LIMIT);
@@ -2109,11 +2214,11 @@ function roadmapHappenings(s: AppState): string {
     const shown = chips.slice(0, HAPPENINGS_CHIP_CAP);
     const rest = chips.slice(HAPPENINGS_CHIP_CAP);
     const more = rest.length
-      ? `<span title="${attr(rest.map((c) => `${c.kind} ${c.label}`).join(", "))}" style="display:inline-flex;align-items:center;font-size:11.5px;color:var(--fg-40);padding:3px 2px">+${rest.length}</span>`
+      ? `<span title="${attr(rest.map((c) => `${c.kind} ${c.label}`).join(", "))}" style="display:inline-flex;align-items:center;font-size:12px;color:var(--fg-40);padding:3px 2px">+${rest.length}</span>`
       : "";
-    return `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 18px;border-top:1px solid var(--border);font-size:13px">
+    return `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 18px;border-top:1px solid var(--border);font-size:13px">
       <span style="font-size:12px;color:var(--fg-40);padding-top:1px;white-space:nowrap">${relTime(e.created_at).replace(/ ago$/, "")}</span>
-      <span style="color:var(--fg-70);line-height:1.5;min-width:0;overflow-wrap:anywhere">${handleLink(personFor(s, e.author), e.author, 11.5)} <span class="cnpy-md-inline">${renderMarkdownInline(e.summary)}</span>${chips.length ? `<span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${shown.map(ghChip).join("")}${more}</span>` : ""}</span>
+      <span style="color:var(--fg-70);line-height:1.5;min-width:0;overflow-wrap:anywhere">${handleLink(personFor(s, e.author), e.author, 12)} <span class="cnpy-md-inline">${renderMarkdownInline(e.summary)}</span>${chips.length ? `<span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${shown.map(ghChip).join("")}${more}</span>` : ""}</span>
     </div>`;
   }).join("");
   const happenings = `<section${surface(`${RM_CARD};overflow:hidden`, { cls: "cnpy-rise" })} data-screen-label="Roadmap · Recent happenings">
@@ -2139,7 +2244,7 @@ const SEARCH_TYPE_LABEL: Record<string, string> = { doc: "Doc", feed: "Feed", de
 function searchTypeLabel(type: string): string {
   const label = SEARCH_TYPE_LABEL[type] ?? type;
   const icon = SEARCH_TYPE_ICON[type] ?? SEARCH_TYPE_ICON["doc"];
-  return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--fg-55);white-space:nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${icon}"></path></svg>${esc(label)}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--fg-55);white-space:nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${icon}"></path></svg>${esc(label)}</span>`;
 }
 
 // Highlight the active query term inside a body of text.
@@ -2166,8 +2271,8 @@ function searchOpenAttr(type: string, id: string): string | null {
 
 function primaryCard(r: QueryPrimary, sq: string): string {
   const preview = r.body.replace(/\s+/g, " ").trim().slice(0, 280);
-  const inner = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:7px;flex-wrap:wrap">${searchTypeLabel(r.type)}${authorityMark(r.authority)}</div>
-    <div style="font-size:14.5px;font-weight:500;letter-spacing:-0.01em;margin-bottom:6px">${esc(r.title)}</div>
+  const inner = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap">${searchTypeLabel(r.type)}${authorityMark(r.authority)}</div>
+    <div style="font-size:14px;font-weight:500;letter-spacing:-0.01em;margin-bottom:6px">${esc(r.title)}</div>
     <div style="font-size:13px;line-height:1.6;color:var(--fg-55)">${highlight(preview, sq)}${r.body.length > 280 ? "…" : ""}</div>`;
   const act = searchOpenAttr(r.type, r.id);
   return act
@@ -2177,11 +2282,11 @@ function primaryCard(r: QueryPrimary, sq: string): string {
 
 function pointerRow(r: QueryPointer, sq: string): string {
   const inner = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:500;letter-spacing:-0.01em">${esc(r.title)}</span>${searchTypeLabel(r.type)}${authorityMark(r.authority)}</div>
-    <div style="font-size:12.5px;line-height:1.55;color:var(--fg-55)">${highlight(r.snippet, sq)}</div>`;
+    <div style="font-size:13px;line-height:1.55;color:var(--fg-55)">${highlight(r.snippet, sq)}</div>`;
   const act = searchOpenAttr(r.type, r.id);
   return act
-    ? `<button ${act}${surface("display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;cursor:pointer", { hover: true })}>${inner}</button>`
-    : `<div${surface("display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px")}>${inner}</div>`;
+    ? `<button ${act}${surface("display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;cursor:pointer", { hover: true })}>${inner}</button>`
+    : `<div${surface("display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px")}>${inner}</div>`;
 }
 
 function searchView(s: AppState): string {
@@ -2197,7 +2302,7 @@ function searchView(s: AppState): string {
   // them would only ever show an empty list.
   const typeChips = [["all", "All"], ["doc", "Docs"], ["feed", "Feed"], ["decision", "Decisions"], ["artifact", "Artifacts"]].map(([k, label]) => {
     const sel = s.searchType === k;
-    const style = `padding:6px 13px;border-radius:8px;font-size:13px;font-weight:500;border:1px solid ${sel ? "var(--accent)" : "var(--border)"};color:${sel ? "var(--accent)" : "var(--fg-55)"};background:${sel ? "var(--accent-soft)" : "transparent"};transition:all .12s ease`;
+    const style = `padding:6px 12px;border-radius:8px;font-size:13px;font-weight:500;border:1px solid ${sel ? "var(--accent)" : "var(--border)"};color:${sel ? "var(--accent)" : "var(--fg-55)"};background:${sel ? "var(--accent-soft)" : "transparent"};transition:border-color .12s ease,color .12s ease,background-color .12s ease`;
     return `<button data-act="setSearchType" data-arg="${k}" style="${style}">${label}</button>`;
   }).join("");
 
@@ -2205,7 +2310,7 @@ function searchView(s: AppState): string {
   // A re-query (every keystroke is one) keeps the results on screen until the new ones
   // land; only a search with nothing to show yet gets the skeleton.
   if (s.searchResults.status === "loading" && primary.length === 0 && pointers.length === 0) {
-    body = skeleton("search", "Searching&hellip;", skList(4, (i) => skCard(`<div style="display:flex;align-items:center;gap:8px">${skBox(46, 18)}${skLine(skW(i, ["52%", "38%", "64%", "46%"]), 14.5, 1.5, "flex:1")}</div><div style="margin-top:8px">${skLines(["100%", skW(i + 1)], 13, 1.6)}</div>`, "padding:16px 18px;margin-bottom:12px")));
+    body = skeleton("search", "Searching&hellip;", skList(4, (i) => skCard(`<div style="display:flex;align-items:center;gap:8px">${skBox(46, 18)}${skLine(skW(i, ["52%", "38%", "64%", "46%"]), 14, 1.5, "flex:1")}</div><div style="margin-top:8px">${skLines(["100%", skW(i + 1)], 13, 1.6)}</div>`, "padding:16px 18px;margin-bottom:12px")));
   } else if (s.searchResults.status === "ok" && primary.length === 0 && pointers.length === 0) {
     body = notice("No results for that query.");
   } else {
@@ -2214,7 +2319,7 @@ function searchView(s: AppState): string {
       : "";
     const pointerBlock = pointers.length
       ? `<div style="margin-top:22px">
-           <div style="font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px">More pointers</div>
+           <div style="font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px">More pointers</div>
            ${pointers.map((r) => pointerRow(r, sq)).join("")}
          </div>`
       : "";
@@ -2223,14 +2328,14 @@ function searchView(s: AppState): string {
 
   const count = primary.length + pointers.length;
   return `<div style="max-width:780px;margin:0 auto;padding:32px 24px 100px">
-    <div style="display:flex;align-items:center;gap:11px;border:1px solid var(--border-strong);border-radius:12px;padding:0 16px;height:52px;margin-bottom:18px">
+    <div style="display:flex;align-items:center;gap:12px;border:1px solid var(--border-strong);border-radius:12px;padding:0 16px;height:52px;margin-bottom:18px">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;color:var(--fg-40)"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
       <input data-act="setSearch" data-field="search" value="${attr(s.searchQuery)}" placeholder="Search the store — feed, docs, decisions" style="flex:1;border:none;outline:none;background:transparent;color:var(--fg);font-size:16px" />
       <kbd style="font-family:var(--label);font-size:11px;color:var(--fg-40);border:1px solid var(--border);border-radius:5px;padding:2px 6px">⌘K</kbd>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px">
-      <div style="display:flex;align-items:center;gap:7px">${typeChips}</div>
-      <span style="font-size:12.5px;color:var(--fg-40);font-family:var(--label)">${count} results</span>
+      <div style="display:flex;align-items:center;gap:8px">${typeChips}</div>
+      <span style="font-size:13px;color:var(--fg-40);font-family:var(--label)">${count} results</span>
     </div>
     ${body}
   </div>`;
@@ -2240,7 +2345,7 @@ function searchView(s: AppState): string {
 /** What each Guide screenshot shows (web/public/guide/<name>-<theme>[-1720].webp), as its text alternative. Generic
  *  on purpose: the screen, not what one capture holds — the captures will be retaken. */
 export const GUIDE_ALT: Record<string, string> = {
-  mywork: "The My Work screen: your open tickets, what needs your review, and recent activity",
+  mywork: "The My Work screen: your open tickets, your sessions and your library",
   docs: "The Docs screen: the library tree beside an open document",
   feed: "The Feed: a timeline of what people and agents shipped",
   tickets: "The Tickets screen as a table, grouped by sprint",
@@ -2281,11 +2386,11 @@ function guideView(s: AppState): string {
   // pick the variant that matches the viewer's active theme so the figures never clash
   // with the surrounding page.
   const th = resolved(s);
-  const gP = "font-size:14.5px;line-height:1.8;color:var(--fg-70);margin:0 0 4px";
-  const gH2 = "font-size:22px;font-weight:600;letter-spacing:-0.02em;margin:8px 0 10px";
-  const gH3 = "font-size:17px;font-weight:600;letter-spacing:-0.01em;margin:34px 0 10px";
-  const gEyebrow = "font-family:var(--label);font-size:12.5px;font-weight:500;color:var(--fg-40);margin:52px 0 2px";
-  const gList = "font-size:14.5px;line-height:1.8;color:var(--fg-70);margin:10px 0 0;padding-left:22px";
+  const gP = "font-size:14px;line-height:1.8;color:var(--fg-70);margin:0 0 4px";
+  const gH2 = "font-size:24px;font-weight:600;letter-spacing:-0.02em;margin:8px 0 10px";
+  const gH3 = "font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:34px 0 10px";
+  const gEyebrow = "font-family:var(--label);font-size:13px;font-weight:500;color:var(--fg-40);margin:52px 0 2px";
+  const gList = "font-size:14px;line-height:1.8;color:var(--fg-70);margin:10px 0 0;padding-left:22px";
   const gStrong = (t: string) => `<strong style="color:var(--fg);font-weight:600">${t}</strong>`;
   const gEm = (t: string) => `<strong style="color:var(--fg-55)">${t}</strong>`;
   const gCode = (t: string) => `<code style="font-family:var(--code);font-size:13px">${t}</code>`;
@@ -2316,13 +2421,16 @@ function guideView(s: AppState): string {
     toc[toc.length - 1]?.subs.push({ id, label: title });
     return `<h3 id="${id}" class="cnpy-guide-anchor" style="${gH3}">${title}</h3>`;
   };
-  const gPre = (body: string) => `<pre style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0 0"><code style="font-family:var(--code);font-size:12.5px;line-height:1.6;color:var(--fg-70)">${body}</code></pre>`;
+  // Someone's own instance (instance.ts): no plugin (it names trov.dev) and no Free plan.
+  const byHand = connectsByHand();
+  const self = isSelfHosted();
+  const gPre = (body: string) => `<pre style="background:var(--bg-sunken);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0 0"><code style="font-family:var(--code);font-size:13px;line-height:1.6;color:var(--fg-70)">${body}</code></pre>`;
   const body = `<div style="flex:1;min-width:0;max-width:860px">
 
     <p style="${gP}">This page is the reference: the skills your agent uses every session, how a change goes from staged to settled, a tour of every screen, how accounts and agent connections work, and troubleshooting.</p>
     ${viewerOrg(s) ? `<div${surface("display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:14px 16px;margin:0 0 6px")} data-guide-setup>
-      <div style="flex:1 1 260px;min-width:0"><div style="font-size:13.5px;font-weight:600">Still setting up?</div><div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:1px">The guided setup takes ${esc(viewerOrg(s)!.name)} one step at a time${viewerIsAdmin(s) ? ": a repository, your coding agent, your team" : ": your coding agent, then where things live"}.</div></div>
-      <button type="button" data-act="welcomeOpen" data-field="guideWelcomeOpen" class="cnpy-ghostbtn" style="height:32px;padding:0 13px;border-radius:8px;font-size:12.5px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg);background:transparent">Open the guided setup</button>
+      <div style="flex:1 1 260px;min-width:0"><div style="font-size:14px;font-weight:600">Still setting up?</div><div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:1px">The guided setup takes ${esc(viewerOrg(s)!.name)} one step at a time${viewerIsAdmin(s) ? ": a repository, your coding agent, your team" : ": your coding agent, then where things live"}.</div></div>
+      <button type="button" data-act="welcomeOpen" data-field="guideWelcomeOpen" class="cnpy-ghostbtn" style="height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg);background:transparent">Open the guided setup</button>
     </div>` : ""}
 
     ${sec("Every session", "Orient, work, record", "The skills")}
@@ -2355,21 +2463,21 @@ function guideView(s: AppState): string {
     <p style="${gP}">When an agent proposes a doc change or drafts a decision (an ADR), it becomes a ${gStrong("staged")} version. The live doc stays untouched until a person promotes the change. Each proposal is labelled ${gStrong("new")}, ${gStrong("edit")}, or ${gStrong("rewrite")}, and an edit written against an out-of-date version is flagged. Sending the same content twice changes nothing, so re-running a session doesn't pile up noise. Docs can include images too: your agent uploads each image to Trov first and then references it, and a proposal that points at an image that isn't uploaded (or at one elsewhere on the web) is refused. Click any image to see it full size. No agent tool can promote, ratify, or reject anything. Those buttons only exist here, in the web app.</p>
 
     ${sub("Review: promote, ratify, or reject")}
-    <p style="${gP}">${gStrong("Review")} is one queue for everything awaiting a decision. A doc proposal shows as a diff against the live version (unified, side by side, or rendered). ${gStrong("Promote")} makes it live; ${gStrong("Reject")} sets it aside. A drafted decision shows the proposed record: ${gStrong("Ratify")} or ${gStrong("Reject")} it. Nothing is deleted either way, and Review's count in the sidebar shows what's waiting, Unplaced included.</p>
+    <p style="${gP}">${gStrong("Review")} is one queue for everything awaiting a decision, grouped by kind: doc changes, decisions, prompts and artifacts. A doc proposal shows as a diff against the live version (unified, side by side, or rendered). ${gStrong("Promote")} makes it live; ${gStrong("Reject")} sets it aside. A drafted decision shows the proposed record: ${gStrong("Ratify")} or ${gStrong("Reject")} it. The buttons stay at the bottom of the pane while you read. A prompt waiting to be published and an artifact waiting to be ratified are listed too: each opens its own page, where that button is. Nothing is deleted either way, and Review's count in the sidebar shows what's waiting, Unplaced included.</p>
     ${gFig("review", `${gEm("Review")}: the queue on the left and the selected proposal's diff on the right.`)}
     <p style="${gP};margin-top:14px">${gStrong("Unplaced")}, the other side of the switch at the top of Review, holds the few things an agent couldn't place (Trov now refuses or flags most of them instead), and empty is its normal state. Place an item where it belongs or ${gStrong("Discard")} it (you can undo a discard).</p>
     ${gFig("maintenance", `${gEm("Unplaced")}: the queue, waiting to be routed or discarded.`)}
     <p style="${gP};margin-top:14px">Running the organization itself is in one place: ${gStrong("Org settings")}, from the switcher at the top of the sidebar. ${gStrong("Members")} is the people directory. Admins also invite people there, set roles and titles, and match an unrecognized GitHub login to a person. ${gStrong("Notifications")} is where admins set the email digests: which exist, when they send, and what went out. Your own digest preferences stay in ${gStrong("Settings")}.</p>
 
     ${sec("Tour", "Every screen, top to bottom", "Tour")}
-    <p style="${gP}">The sidebar groups screens into ${gStrong("Workspace")}, ${gStrong("Monitor")}, ${gStrong("Knowledge")} (where Review sits, beside the Library it confirms changes to), and ${gStrong("Help")} (this guide and What's new). A chevron opens a screen's sub-pages, ${gStrong("Collapse")} folds the rail to icons, and every screen has its own address (${gCode("#tickets/7")}, ${gCode("#artifacts")}) you can send to a teammate. On a phone the sidebar opens as a drawer.</p>
+    <p style="${gP}">The sidebar starts with what you open every day: Home, My Work, ${gStrong("Review")} (what waits for a person's verdict), ${gStrong("Ask Trov")} and Projects. Under them it groups the rest into ${gStrong("Plan")} (Tickets, Roadmap), ${gStrong("Knowledge")} (the Library, Feed, Artifacts, Prompts) and ${gStrong("Operate")} (Repo, Relay${hasSandboxes() ? ", Sandboxes" : ""}). ${gStrong("Help")}, at the bottom, opens a menu: this guide, What's new, the public docs, Report a bug, the theme and the source code. A chevron opens a screen's sub-pages, ${gStrong("Collapse")} folds the rail to icons, and every screen has its own address (${gCode("#tickets/7")}, ${gCode("#artifacts")}) you can send to a teammate. On a phone the sidebar opens as a drawer.</p>
 
     ${sub("Home")}
-    <p style="${gP}">Trov opens here. The line under the greeting says what needs you; open it for ${gStrong("Needs attention")}: a failed deploy or red checks first, then Review, handoffs left for you and an overdue sprint, each with one button. The bar searches tickets, docs, decisions and people, or switches to ${gStrong("Ask Trov")} and answers right under it, with its sources. Below are your repositories, the sprints, what is assigned to you, the team's week (tickets done, handoffs claimed, docs promoted, sessions recorded) and what everyone is on. It keeps itself up to date while it is open.</p>
+    <p style="${gP}">Trov opens here. Under the greeting is what needs you, as a list: a failed deploy or red checks first, then what waits in Review, handoffs left for you, your tickets that are late or not started and an overdue sprint, each with one button. The bar searches tickets, docs, decisions and people, or switches to ${gStrong("Ask Trov")} and answers right under it, with its sources. Below are your repositories, the sprints, the team's week (tickets done, handoffs claimed, docs promoted, sessions recorded) and what everyone is on. It keeps itself up to date while it is open.</p>
 
     ${sub("My Work")}
-    <p style="${gP}">Your own page. ${gStrong("Tickets for you")}: your open tickets, with their sprint and when it is due. ${gStrong("Needs your review")}: what agents staged, with Promote, Ratify and Reject right there. ${gStrong("Your sessions")}: what you recorded lately and the handoffs waiting for you. ${gStrong("Repo")}: pull requests, CI and deploys at a glance. Under them, the docs you own, artifacts published this week, and handoffs queued for you, each with ${gStrong("Copy")} to paste it into a fresh session as a prompt. It reads only what Trov has already captured, so it loads instantly. Admins also get ${gStrong("Sync GitHub")} in the header: it opens a panel that says what a sync reads and writes, shows its progress pass by pass, and keeps the result until you dismiss it.</p>
-    ${gFig("mywork", `${gEm("My Work")}: your tickets, the review queue, your sessions, and the repo at a glance.`)}
+    <p style="${gP}">Your own page. ${gStrong("Tickets for you")}: your open tickets, with their sprint and when it is due. ${gStrong("Your sessions")}: what you recorded lately and the handoffs waiting for you. Under them, ${gStrong("Waiting in Review")} (how much waits for a verdict, one click from Review), the docs you own, artifacts published this week, and handoffs queued for you, each with ${gStrong("Copy")} to paste it into a fresh session as a prompt. It reads only what Trov has already captured, so it loads instantly. Admins also get ${gStrong("Sync GitHub")} in the header: it opens a panel that says what a sync reads and writes, shows its progress pass by pass, and keeps the result until you dismiss it.</p>
+    ${gFig("mywork", `${gEm("My Work")}: your tickets, your sessions and your library.`)}
 
     ${sub("Tickets")}
     <p style="${gP}">The team's request queue. Anyone can file a bug, request, question, or access ask with ${gStrong("Submit a ticket")}. The ${gStrong("Board")} is the default view, one column per status: ${gStrong("Triage")}, ${gStrong("In progress")}, ${gStrong("Testing")}, and ${gStrong("Done")}. Declined tickets are left out of ${gStrong("All")}; pick ${gStrong("Closed")} to see them in their own ${gStrong("Declined")} column. Drag a card to change its status or its place in a column. An open ticket can move to any column, and Testing is optional. ${gStrong("Table")} lists the same tickets grouped by sprint (no sprint means ${gStrong("Backlog")}). Both have a search box and a ${gStrong("Filter")} menu.</p>
@@ -2385,10 +2493,18 @@ function guideView(s: AppState): string {
     ${gFig("timeline", `${gEm("Roadmap › Timeline")}: sprints on the calendar, filled by their done tickets.`)}
     ${gFig("sprint", `${gEm("A sprint")}: its tickets, progress, properties, assignees, and resources.`)}
 
-    ${sub("Relay")}
-    <p style="${gP}">A handoff is a note from one session to the next: the task, what's done, what's next, the files that matter, and optionally a ready-to-run prompt. Your agent leaves one with the ${gStrong("handoff")} skill, addressed to you, a teammate, or anyone. At the start of your next session, load-context lists the ones waiting and claims only the one you pick. Unclaimed handoffs expire after 7 days. The sidebar count is what's waiting for you.</p>
-    <p style="${gP};margin-top:14px">${gStrong("Links")} let two sessions whose work overlaps leave each other short notes: two of yours (a coding agent, a web chat, an Ask thread), or yours and a teammate's. A link is one-to-one and short-lived. A person starts every link: one between your own sessions opens at once, and a teammate accepts or declines one you send. A note reaches the other side when it next checks: a Claude Code agent with the plugin at each prompt, after each commit or push, and as it finishes a reply, a chat when you ask. When the work lands, either side closes the link, and its thread stays readable. You can have at most ${LINK_LIVE_MAX} links sent or open at a time.</p>
-    ${gFig("handoffs", `${gEm("Relay")}: a landing page with a card for each half and the agents you have connected. Handoffs lists pending ones first, then claimed and expired history; Links lists requests waiting for you, open links, yours and closed ones.`)}
+    ${sub("Feed")}
+    <p style="${gP}">A timeline of everything that shipped, from people and agents alike. ${gStrong("For reading")} (the default) shows each entry's title and a short brief in plain words; ${gStrong("For agents")} shows the full record. Each entry links to its PR, commit, or issue and says whether an agent wrote it. Alongside: this week's activity and what's waiting on review. ${gStrong("Filter")} by author, tag, or time.</p>
+    ${gFig("feed", `${gEm("Feed")}: every change with its brief and its PR, commit, and issue links.`)}
+
+    ${sub("Artifacts")}
+    <p style="${gP}">An artifact is a page an agent or person made: an HTML design, a markdown report, an SVG or mermaid diagram, an image, a PDF, or a file. Trov stores every version and links it to the ticket or sprint it came from. ${gStrong("New artifact")} takes pasted source, an upload, or a URL. A new artifact starts as a ${gStrong("draft")}; ${gStrong("Published")} shares it; ${gStrong("Ratify")} is a person's sign-off on the latest version, and only a person can give it. ${gStrong("Compare versions")} diffs any two. Flip its ${gStrong("Org")} switch to ${gStrong("Private")} to keep one to yourself.</p>
+    ${gFig("artifacts", `${gEm("Artifacts")}: every page with a live preview, its author, and its area.`)}
+    ${gFig("artifact", `${gEm("An artifact")}: the latest version, ratified, with its status and version picker.`)}
+
+    ${sub("Prompt Library")}
+    <p style="${gP}">The team's reusable prompts, each with a slug, tags, and ${gCode("{{variables}}")} for the parts that change. Every save is a new version. When your agent saves one, it lands as ${gStrong("staged")}, and a person publishes it from the prompt's page. In the sidebar the screen is ${gStrong("Prompts")}. Ask your agent to "run the ${gCode("&lt;slug&gt;")} prompt" and the ${gStrong("prompts")} skill fills it in, asking you for anything it can't fill.</p>
+    ${gFig("prompts", `${gEm("Prompt Library")}: published, staged, and draft prompts with their tags and versions.`)}
 
     ${sub("Repo")}
     <p style="${gP}">A dashboard over the product repo in five tabs: ${gStrong("Overview")} (each environment's deploys, checks, health, and drift), ${gStrong("Code")}, ${gStrong("CI &amp; Deploys")}, ${gStrong("Usage")}, and ${gStrong("Team &amp; Planning")}. It reads only what Trov has captured from the GitHub webhook and scheduled polls. A section with nothing yet reads ${gStrong("not connected")} and names what it's waiting on, never a made-up zero. ${gStrong("Preview with sample data")} shows the full layout with labelled placeholder numbers. Admins also get ${gStrong("Poll now")}.</p>
@@ -2400,46 +2516,39 @@ function guideView(s: AppState): string {
       <li>${gStrong("What it cannot:")} tell the site from the API inside the one service, since one check stands for both; say more than that the address answers (a page that loads is "up", whatever it shows); or show a figure the host does not report, which reads "—" with the reason. Staging or preview environments are added in ${gStrong("Org settings › Environments")}.</li>
     </ul>
 
-    ${sub("Feed")}
-    <p style="${gP}">A timeline of everything that shipped, from people and agents alike. ${gStrong("For reading")} (the default) shows each entry's title and a short brief in plain words; ${gStrong("For agents")} shows the full record. Each entry links to its PR, commit, or issue and says whether an agent wrote it. Alongside: this week's activity and what's waiting on review. ${gStrong("Filter")} by author, tag, or time.</p>
-    ${gFig("feed", `${gEm("Feed")}: every change with its brief and its PR, commit, and issue links.`)}
-
-    ${sub("Artifacts")}
-    <p style="${gP}">An artifact is a page an agent or person made: an HTML design, a markdown report, an SVG or mermaid diagram, an image, a PDF, or a file. Trov stores every version and links it to the ticket or sprint it came from. ${gStrong("New artifact")} takes pasted source, an upload, or a URL. A new artifact starts as a ${gStrong("draft")}; ${gStrong("Published")} shares it; ${gStrong("Ratify")} is a person's sign-off on the latest version, and only a person can give it. ${gStrong("Compare versions")} diffs any two. Flip its ${gStrong("Org")} switch to ${gStrong("Private")} to keep one to yourself.</p>
-    ${gFig("artifacts", `${gEm("Artifacts")}: every page with a live preview, its author, and its area.`)}
-    ${gFig("artifact", `${gEm("An artifact")}: the latest version, ratified, with its status and version picker.`)}
-
-    ${sub("Prompt Library")}
-    <p style="${gP}">The team's reusable prompts, each with a slug, tags, and ${gCode("{{variables}}")} for the parts that change. Every save is a new version. When your agent saves one, it lands as ${gStrong("staged")}, and a person publishes it from the prompt's page. The sidebar count is the staged ones. Ask your agent to "run the ${gCode("&lt;slug&gt;")} prompt" and the ${gStrong("prompts")} skill fills it in, asking you for anything it can't fill.</p>
-    ${gFig("prompts", `${gEm("Prompt Library")}: published, staged, and draft prompts with their tags and versions.`)}
+    ${sub("Relay")}
+    <p style="${gP}">A handoff is a note from one session to the next: the task, what's done, what's next, the files that matter, and optionally a ready-to-run prompt. Your agent leaves one with the ${gStrong("handoff")} skill, addressed to you, a teammate, or anyone. At the start of your next session, load-context lists the ones waiting and claims only the one you pick. Unclaimed handoffs expire after 7 days. The sidebar count is what's waiting for you.</p>
+    <p style="${gP};margin-top:14px">${gStrong("Links")} let two sessions whose work overlaps leave each other short notes: two of yours (a coding agent, a web chat, an Ask thread), or yours and a teammate's. A link is one-to-one and short-lived. A person starts every link: one between your own sessions opens at once, and a teammate accepts or declines one you send. A note reaches the other side when it next checks: a Claude Code agent with the plugin at each prompt, after each commit or push, and as it finishes a reply, a chat when you ask. When the work lands, either side closes the link, and its thread stays readable. You can have at most ${LINK_LIVE_MAX} links sent or open at a time.</p>
+    ${gFig("handoffs", `${gEm("Relay")}: a landing page with a card for each half and the agents you have connected. Handoffs lists pending ones first, then claimed and expired history; Links lists requests waiting for you, open links, yours and closed ones.`)}
 
     ${sub("Settings")}
-    <p style="${gP}">Click your name at the bottom of the sidebar. ${gStrong("Profile")} sets your name, handle, and color. ${gStrong("Account")} links GitHub and Google. ${gStrong("MCP access")} is where agents connect: the browser sign-in steps and the apps you have connected. ${gStrong("Appearance")} switches between Light, Dark, and System. ${gStrong("Email notifications")} sets each digest (your work, the review queue, roadmap changes, the ticket queue) to daily, weekly, or off.</p>
+    <p style="${gP}">Click your name at the bottom of the sidebar. ${gStrong("Profile")} sets your name, handle, and color. ${gStrong("Account")} links GitHub and Google. ${gStrong("MCP access")} is where agents connect: the browser sign-in steps and the apps you have connected. ${gStrong("Appearance")} switches between Light, Dark, and System (the Help menu has the same switch). ${gStrong("Email notifications")} sets each digest (your work, the review queue, roadmap changes, the ticket queue) to daily, weekly, or off.</p>
 
     ${sub("What's new")}
-    <p style="${gP}">Every release of Trov, newest first. Open one for its notes, or switch to ${gStrong("Patch notes")} for the full list of changes with links to the pull requests.</p>
+    <p style="${gP}">In the Help menu. Every release of Trov, newest first. Open one for its notes, or switch to ${gStrong("Patch notes")} for the full list of changes with links to the pull requests.</p>
     ${gFig("releases", `${gEm("What's new")}: one card per release.`)}
 
     ${sec("Reference", "Accounts and organizations", "Accounts")}
     <ul style="${gList}">
       <li>${gStrong("One account, either sign-in.")} Signing in with GitHub or with Google creates your account the first time. ${gStrong("Settings › Account")} links the other one, and then either signs you in.</li>
       <li>${gStrong("Handle and color.")} You picked them when you signed up; both can be changed in ${gStrong("Settings › Profile")}. The handle is how work is attributed to you everywhere.</li>
-      <li>${gStrong("Organizations.")} Everything in Trov belongs to one. You join by accepting an invitation, or create a Free one of your own (one at a time). The switcher at the top of the sidebar shows the one you're in and takes you to the others; each has its own docs, tickets, roadmap and feed.</li>
+      <li>${gStrong("Organizations.")} Everything in Trov belongs to one. You join by accepting an invitation, or create ${self ? "one of your own" : "a Free one of your own (one at a time)"}. The switcher at the top of the sidebar shows the one you're in and takes you to the others; each has its own docs, tickets, roadmap and feed.</li>
       <li>${gStrong("A repository needs GitHub.")} Connecting one is approved on GitHub, so an owner or admin who signed up with Google links a GitHub account first (the guided setup offers it).</li>
     </ul>
 
     ${sec("Reference", "Connecting a coding agent", "Connect an agent")}
     <p style="${gP}">Your agent talks to Trov over the ${gStrong("Model Context Protocol")} (MCP). You connect it by signing in to Trov in your browser, once. It acts as you: it sees what you see, and what it writes is recorded as yours.</p>
 
-    ${sub("Claude Code: install the plugin")}
-    <p style="${gP}">The plugin wires up the MCP server and installs every skill below. Three steps, the same ones ${gStrong("Settings › MCP access")} shows:</p>
+    ${byHand ? sub("Claude Code: add the server") : sub("Claude Code: install the plugin")}
+    <p style="${gP}">${byHand ? "The Trov plugin connects to trov.dev, so on this instance you add the server by hand. Three steps, the same ones" : "The plugin wires up the MCP server and installs every skill below. Three steps, the same ones"} ${gStrong("Settings › MCP access")} shows:</p>
     <ol style="${gList}">
-      <li>In Claude Code, install the plugin:
-        ${gPre(PLUGIN_INSTALL)}</li>
+      ${byHand ? `<li>In Claude Code, add the server:
+        ${gPre(esc(browserConnectCommand()))}</li>` : `<li>In Claude Code, install the plugin:
+        ${gPre(PLUGIN_INSTALL)}</li>`}
       <li>Run ${gCode("/mcp")}, pick ${gStrong("trov")} and choose ${gStrong("Authenticate")}.</li>
       <li>Your browser opens Trov: sign in if asked, then click ${gStrong("Allow")}. The connection is listed in ${gStrong("Settings › MCP access")} under ${gStrong("Connected apps")}, where ${gStrong("Revoke")} disconnects it immediately.</li>
     </ol>
-    <p style="${gP}">Not using the plugin? Open ${gStrong("Set it up without the plugin")} in ${gStrong("Settings › MCP access")} for the command that adds the server by hand. Run it, then do steps 2 and 3. Don't do both, or you'll have two Trov servers.</p>
+    ${byHand ? "" : `<p style="${gP}">Not using the plugin? Open ${gStrong("Set it up without the plugin")} in ${gStrong("Settings › MCP access")} for the command that adds the server by hand. Run it, then do steps 2 and 3. Don't do both, or you'll have two Trov servers.</p>`}
 
     ${sub("Other agents")}
     <p style="${gP}">Any MCP client that can sign in through the browser (OAuth) connects to the same address, ${gCode(esc(mcpEndpoint()))}, and shows up under ${gStrong("Connected apps")} once you approve it. Trov no longer creates access tokens in Settings; a token you already set up (for Codex or CI) keeps working.</p>
@@ -2448,13 +2557,13 @@ function guideView(s: AppState): string {
 
     ${sec("Troubleshooting", "When something doesn't work", "Troubleshooting")}
     <ul style="${gList}">
-      <li>${gStrong("You signed in and see no organization.")} Ask an admin of your team's organization to invite your GitHub login or email from ${gStrong("Org settings › Members")}; the invitation appears the next time you open Trov. Or create a Free organization yourself: one you own at a time.</li>
+      <li>${gStrong("You signed in and see no organization.")} Ask an admin of your team's organization to invite your GitHub login or email from ${gStrong("Org settings › Members")}; the invitation appears the next time you open Trov. ${self ? "Or create an organization yourself." : "Or create a Free organization yourself: one you own at a time."}</li>
       <li>${gStrong("Google sign-in says the address isn't verified.")} Trov signs you in by the address Google confirms. Verify it with Google and sign in again, or sign in with GitHub.</li>
       <li>${gStrong("Trov shows as needing authentication in Claude Code.")} Run ${gCode("/mcp")}, pick ${gStrong("trov")} and choose ${gStrong("Authenticate")}. If the browser says Trov doesn't recognise the app, choose ${gStrong("Clear authentication")} first, then Authenticate again. A connection you revoked in Settings needs the same.</li>
       <li>${gStrong("An agent set up with an older access token (Codex, CI) gets 401 Unauthorized.")} The token is missing, mistyped, or revoked. Check that ${gCode("echo $TROV_MCP_TOKEN")} prints it in the terminal you launch the agent from; if you set it in one shell's profile (say ${gCode("~/.zshrc")}) but run another (say fish), that shell never sees it. Settings no longer creates tokens, so if the agent can sign in through the browser, reconnect it that way instead.</li>
-      <li>${gStrong("The Trov server doesn't appear in /mcp.")} Restart Claude Code after installing the plugin. Run ${gCode("/plugin")} to check that ${gCode("trov")} is installed and enabled.</li>
+      ${byHand ? `<li>${gStrong("The Trov server doesn't appear in /mcp.")} Run ${gCode("claude mcp list")} to check that ${gCode("trov")} is there with this instance's address, then restart Claude Code.</li>` : `<li>${gStrong("The Trov server doesn't appear in /mcp.")} Restart Claude Code after installing the plugin. Run ${gCode("/plugin")} to check that ${gCode("trov")} is installed and enabled.</li>
       <li>${gStrong("The plugin is out of date.")} Run ${gCode("/plugin marketplace update trov")}, then restart.</li>
-      <li>${gStrong("Your agent sees every tool twice.")} It's connected both through the plugin and through a manual setup. Remove one: ${gCode("claude mcp remove trov")} drops the manual one.</li>
+      <li>${gStrong("Your agent sees every tool twice.")} It's connected both through the plugin and through a manual setup. Remove one: ${gCode("claude mcp remove trov")} drops the manual one.</li>`}
       <li>${gStrong("Your agent can't change a ticket.")} Agents can only change tickets assigned to you. Assign yourself in the web app first.</li>
       <li>${gStrong("An agent's change isn't live.")} That's by design: it's waiting in ${gStrong("Review")} for a person to promote it.</li>
       <li>${gStrong("A Repo section reads not connected.")} Nothing has been captured for it yet. The section names what it's waiting on.</li>
@@ -2480,7 +2589,7 @@ function guideView(s: AppState): string {
 }
 
 // ── settings ─────────────────────────────────────────────────────────────────
-const SECTION_LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:14px";
+const SECTION_LABEL = "font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:14px";
 
 /** Handle-check status wording, shared with onboarding's STATUS map (people.ts) —
  *  "same" (draft equals the current handle) and "idle" both render blank. */
@@ -2510,16 +2619,16 @@ export function profileSection(s: AppState): string {
     return `<div style="margin-top:8px">
       <div style="display:flex;align-items:center;border:1px solid var(--border-strong);border-radius:9px;background:var(--bg);overflow:hidden;max-width:280px">
         <span style="font-family:var(--sans);font-size:13px;color:var(--fg-40);padding-left:10px">@</span>
-        <input data-act="handleDraft" data-field="handleDraft" value="${attr(s.handleDraft)}" autocomplete="off" spellcheck="false" maxlength="24" class="cnpy-input" style="flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--fg);font-size:13px;padding:9px 4px;font-family:var(--sans)" />
+        <input data-act="handleDraft" data-field="handleDraft" value="${attr(s.handleDraft)}" autocomplete="off" spellcheck="false" maxlength="24" class="cnpy-input" style="flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--fg);font-size:13px;padding:8px 4px;font-family:var(--sans)" />
         <span style="font-family:var(--label);font-size:11px;padding:0 10px;white-space:nowrap;color:${st.color}">${esc(st.text)}</span>
       </div>
-      <div style="font-size:11.5px;color:var(--fg-40);margin-top:8px;line-height:1.5">Every entry you've written is re-attributed to the new handle. Links to the old one stop working.</div>
+      <div style="font-size:12px;color:var(--fg-40);margin-top:8px;line-height:1.5">Every entry you've written is re-attributed to the new handle. Links to the old one stop working.</div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button data-act="handleSave" class="cnpy-accentbtn" ${canSave ? "" : "disabled "}style="padding:0 14px;height:32px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">Save</button>
-        <button data-act="handleCancel" class="cnpy-ghostbtn" style="padding:0 14px;height:32px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;color:var(--fg-55)">Cancel</button>
+        <button data-act="handleSave" class="cnpy-accentbtn" ${canSave ? "" : "disabled "}style="padding:0 14px;height:32px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;${canSave ? "" : "opacity:.45;cursor:default"}">Save</button>
+        <button data-act="handleCancel" class="cnpy-ghostbtn" style="padding:0 14px;height:32px;border-radius:8px;border:1px solid var(--border);font-size:13px;color:var(--fg-55)">Cancel</button>
       </div>
     </div>`;
-  })() : `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">Handle ${me ? handleTag({ handle, color: me.color }, handle, 12) : handleTag(null, handle, 12)} <button data-act="handleEdit" class="cnpy-mutelink" style="font-size:11.5px;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px;margin-left:6px">Change</button></div>`;
+  })() : `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">Handle ${me ? handleTag({ handle, color: me.color }, handle, 12) : handleTag(null, handle, 12)} <button data-act="handleEdit" class="cnpy-mutelink" style="font-size:12px;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px;margin-left:6px">Change</button></div>`;
   // The avatar spans the label + the 40px field exactly: 16px line + 8px gap + 40px = 64px.
   const FIELD_LABEL = "display:block;font-size:13px;line-height:16px;font-weight:500;margin-bottom:8px";
   // The photo: the avatar IS the control. It opens a small menu — Upload (Change, over an
@@ -2531,13 +2640,13 @@ export function profileSection(s: AppState): string {
   const busy = s.avatarBusy;
   const uploaded = isUploadedAvatar(me?.avatar_url);
   const open = s.avatarMenu && !busy;
-  const row = "display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap";
-  const menu = open ? `<div data-act="avatarMenuClose" style="position:fixed;inset:0;z-index:29"></div>
-      <div role="menu" aria-label="Profile photo" data-avatar-menu class="cnpy-avmenu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:212px;background:var(--bg);border:1px solid var(--border-strong);border-radius:11px;padding:5px;box-shadow:0 14px 38px rgba(0,0,0,.38)">
+  const row = "display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap";
+  const menu = open ? `<div data-act="avatarMenuClose" style="position:fixed;inset:0;z-index:calc(var(--z-dropdown) - 1)"></div>
+      <div role="menu" aria-label="Profile photo" data-avatar-menu class="cnpy-avmenu" style="position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown);width:212px;background:var(--bg-overlay);border:1px solid var(--border-strong);border-radius:11px;padding:4px;box-shadow:var(--menu-shadow)">
         <button role="menuitem" data-act="avatarPick" class="cnpy-menurow" style="${row};color:var(--fg-70)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5"></path><path d="M12 3v12"></path></svg>${uploaded ? "Change photo" : "Upload photo"}</button>
         ${uploaded ? `<button role="menuitem" data-act="avatarRemove" class="cnpy-menurow" style="${row};color:var(--red)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg>Remove photo</button>` : ""}
-        <div style="height:1px;background:var(--border);margin:5px 4px"></div>
-        <div style="padding:4px 10px 5px;font-size:11px;line-height:1.45;color:var(--fg-40)">Square crop · PNG, JPEG, WebP, GIF</div>
+        <div style="height:1px;background:var(--border);margin:4px 4px"></div>
+        <div style="padding:4px 10px 4px;font-size:11px;line-height:1.45;color:var(--fg-40)">Square crop · PNG, JPEG, WebP, GIF</div>
       </div>` : "";
   const camera = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>`;
   const spinner = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="animation:cnpy-spin .8s linear infinite"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"></path></svg>`;
@@ -2558,8 +2667,8 @@ export function profileSection(s: AppState): string {
       <div style="flex:1;min-width:0">
         <label style="${FIELD_LABEL}">Display name</label>
         <div class="cnpy-set-name" style="display:flex;gap:10px">
-          <input data-act="setDisplayName" data-field="displayName" value="${attr(s.displayName)}" class="cnpy-input" style="flex:1;min-width:0;height:40px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none" />
-          <button data-act="saveProfile" class="cnpy-accentbtn" style="padding:0 16px;height:40px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:13.5px;font-weight:600">Save</button>
+          <input data-act="setDisplayName" data-field="displayName" value="${attr(s.displayName)}" class="cnpy-input" style="flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);font-size:14px;outline:none" />
+          <button data-act="saveProfile" class="cnpy-accentbtn" style="padding:0 16px;height:40px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600">Save</button>
         </div>
         ${handleRow}
       </div>
@@ -2577,16 +2686,18 @@ export function accountSection(s: AppState): string {
   const last = (me?.identities.length ?? 0) <= 1;
   const provRow = (p: "github" | "google", label: string) => {
     const id = me?.identities.find((i) => i.provider === p);
+    // A provider this deployment has no credentials for (instance.ts) cannot be linked: no row for it.
+    if (!id && !signInProviders().includes(p)) return "";
     const btn = id
       ? `<button data-act="unlinkProvider" data-arg="${p}" class="cnpy-ghostbtn" ${last ? `disabled title="Link another sign-in method before unlinking this one" ` : ""}style="font-size:12px;color:var(--fg-40);padding:4px 10px;border-radius:6px;border:1px solid var(--border);${last ? "opacity:.45;cursor:default" : ""}">Unlink</button>`
       : `<button data-act="linkProvider" data-arg="${p}" class="cnpy-ghostbtn" style="font-size:12px;color:var(--fg-70);padding:4px 10px;border-radius:6px;border:1px solid var(--border-strong)">Link ${label}</button>`;
-    return `<div data-provider="${p}" style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)"><div style="line-height:1.25;min-width:0"><b style="font-size:13.5px;font-weight:600;display:block">${label}</b><span style="font-family:var(--label);font-size:11.5px;color:${id ? "var(--fg-55)" : "var(--fg-40)"};overflow-wrap:anywhere">${id ? esc(id.label) : "not linked"}</span></div>${btn}</div>`;
+    return `<div data-provider="${p}" style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)"><div style="line-height:1.25;min-width:0"><b style="font-size:14px;font-weight:600;display:block">${label}</b><span style="font-family:var(--label);font-size:12px;color:${id ? "var(--fg-55)" : "var(--fg-40)"};overflow-wrap:anywhere">${id ? esc(id.label) : "not linked"}</span></div>${btn}</div>`;
   };
   return `<section class="cnpy-tile cnpy-surface cnpy-set-account">
     <div style="${SECTION_LABEL}">Account</div>
     <div style="font-size:13px;font-weight:500;margin-bottom:8px">Sign-in methods <span style="font-weight:400;color:var(--fg-40)">· keep one linked</span></div>
     ${provRow("github", "GitHub")}${provRow("google", "Google")}
-    <div class="cnpy-tile-foot" style="padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;line-height:1.5;color:var(--fg-40)">${last ? "Your only way in. Link the other one before unlinking it." : "Either one signs you in to the same account."}</div>
+    <div class="cnpy-tile-foot" style="padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--fg-40)">${last ? "Your only way in. Link the other one before unlinking it." : "Either one signs you in to the same account."}</div>
   </section>`;
 }
 
@@ -2597,8 +2708,8 @@ export function helpSection(): string {
     <div style="${SECTION_LABEL}">Help</div>
     <div class="cnpy-set-who">
       <div style="flex:1 1 260px;min-width:0">
-        <div style="font-size:13.5px;font-weight:500;line-height:1.35">Contact support</div>
-        <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:3px">A question about your account, your organization or how Trov works, or feedback for us. We read every message and reply by email. To report something broken, use the bug button at the top right of any screen.</div>
+        <div style="font-size:14px;font-weight:500;line-height:1.35">Contact support</div>
+        <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:3px">A question about your account, your organization or how Trov works, or feedback for us. We read every message and reply by email. To report something broken, use Report a bug in the Help menu at the bottom of the sidebar.</div>
       </div>
       <button data-act="supportOpen" data-arg="question" data-support-trigger="question" data-field="supportOpen:question" aria-haspopup="dialog" class="cnpy-ghostbtn" style="flex:none;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:600;color:var(--fg)">Contact support</button>
     </div>
@@ -2609,7 +2720,9 @@ export function helpSection(): string {
 /** The legal pages, the source of the version running (AGPL-3.0 §13: `/source`, the deployed commit) and the
  *  third-party notices — in Settings › Help and on Help › What's new. Static pages, so they open beside the app. */
 export function legalLinksRow(): string {
-  const links = [...LEGAL_LINKS, { label: "Third-party notices", path: NOTICES_PATH }]
+  // A deployment trov.dev's terms do not cover (instance.ts `legalPages`): only the source and the notices.
+  const legal = showsLegalPages() ? LEGAL_LINKS : LEGAL_LINKS.filter((l) => l.path === SOURCE_PATH);
+  const links = [...legal, { label: "Third-party notices", path: NOTICES_PATH }]
     .map((l) => `<a href="${l.path}" target="_blank" rel="noopener" class="cnpy-mutelink" style="color:var(--fg-55)">${esc(l.label)}</a>`)
     .join(`<span aria-hidden="true"> · </span>`);
   return `<nav class="cnpy-legal-links" aria-label="Legal and source" data-legal-links style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;line-height:1.7;color:var(--fg-40)">${links}</nav>`;
@@ -2628,8 +2741,8 @@ export function sessionSection(s: AppState): string {
     <div style="${SECTION_LABEL}">Session</div>
     <div data-account-who class="cnpy-set-who">
       <div style="flex:1 1 150px;min-width:0">
-        <div style="font-size:13.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere">Signed in as ${me ? handleLink({ handle: me.handle, name: me.name, color: me.color }, me.handle, 13) : ""}</div>
-        <div style="display:flex;align-items:baseline;gap:6px;font-size:11.5px;line-height:1.4;color:var(--green);margin-top:4px"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:var(--green);transform:translateY(-1px)"></span><span style="min-width:0;overflow-wrap:anywhere">${esc(memberLine)}</span></div>
+        <div style="font-size:14px;font-weight:500;line-height:1.35;overflow-wrap:anywhere">Signed in as ${me ? handleLink({ handle: me.handle, name: me.name, color: me.color }, me.handle, 13) : ""}</div>
+        <div style="display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:1.4;color:var(--green);margin-top:4px"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:var(--green);transform:translateY(-1px)"></span><span style="min-width:0;overflow-wrap:anywhere">${esc(memberLine)}</span></div>
       </div>
       <button data-act="signOut" class="cnpy-signout" style="flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:600;color:var(--fg)">${icon}Sign out</button>
     </div>
@@ -2648,7 +2761,7 @@ const myOrgsOf = (s: Partial<Pick<AppState, "myOrgs" | "me">>): readonly MyOrg[]
 /** How a connection is scoped, as the chip beside its name: "Follows the repository", or a manual
  *  one's current organization (and how many more it may use). */
 export function grantScopeChip(gr: OAuthGrantSummary, orgSlug: string | null): string {
-  const chip = "flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;line-height:17px;padding:0 7px;border-radius:5px;border:1px solid var(--border)";
+  const chip = "flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;line-height:17px;padding:0 8px;border-radius:5px;border:1px solid var(--border)";
   if (gr.mode === "repo") {
     return `<span data-grant-mode="repo" title="It works in whichever of your organizations has the repository the agent is in connected" style="${chip};color:var(--fg-55)">Follows the repository</span>`;
   }
@@ -2698,8 +2811,8 @@ export function grantScopeDialog(s: Pick<AppState, "grants" | "grantScope"> & Pa
   const dd = s.dd ?? initialDropdownUi();
   const n = s.grantScopeNote ?? null;
   const busy = n?.kind === "saving";
-  const small = "font-size:12.5px;line-height:1.55;color:var(--fg-55)";
-  const label = "font-size:12.5px;font-weight:600;color:var(--fg-70)";
+  const small = "font-size:13px;line-height:1.55;color:var(--fg-55)";
+  const label = "font-size:13px;font-weight:600;color:var(--fg-70)";
   const mode = segmented({
     id: `grant-mode-${gr.id}`, ariaLabel: "How this connection picks an organization", value: gr.mode, act: "grantMode", size: "sm", inertOn: true, fill: true,
     options: [{ value: "repo", label: "Follow the repository", arg: `${gr.id}:repo` }, { value: "manual", label: "Manual", arg: `${gr.id}:manual` }],
@@ -2715,7 +2828,7 @@ export function grantScopeDialog(s: Pick<AppState, "grants" | "grantScope"> & Pa
     : `<div style="display:flex;flex-direction:column;gap:6px">
          <span id="grant-current-l-${gr.id}" style="${label}">Working in</span>
          ${gr.orgs.length ? dropdown({ ...grantCurrentDropdown(gr), fill: true, disabled: busy }, dd) : ""}
-         ${gr.org ? "" : `<span data-grant-noorg role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red)">The organization it was working in is no longer available to you, so it reads and writes nothing. Pick one.</span>`}
+         ${gr.org ? "" : `<span data-grant-noorg role="alert" style="font-size:13px;line-height:1.5;color:var(--red)">The organization it was working in is no longer available to you, so it reads and writes nothing. Pick one.</span>`}
        </div>
        <div style="display:flex;flex-direction:column;gap:8px">
          <span style="${label}">It may use</span>
@@ -2726,7 +2839,7 @@ export function grantScopeDialog(s: Pick<AppState, "grants" | "grantScope"> & Pa
          }).join("")}
        </div>`;
   const tone = n?.kind === "error" ? "var(--red)" : n?.kind === "saved" ? "var(--green)" : "var(--fg-55)";
-  const status = `<div data-grant-status="${n?.kind ?? "idle"}" role="status" aria-live="polite" style="flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:${tone}">${n && !(n.kind === "error" && n.org) ? esc(n.text) : n?.kind === "error" ? "That change was not saved." : "Changes save as you make them."}</div>`;
+  const status = `<div data-grant-status="${n?.kind ?? "idle"}" role="status" aria-live="polite" style="flex:1;min-width:0;font-size:13px;line-height:1.5;color:${tone}">${n && !(n.kind === "error" && n.org) ? esc(n.text) : n?.kind === "error" ? "That change was not saved." : "Changes save as you make them."}</div>`;
   const close = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
   return `<div data-overlay="grant-scope" class="cnpy-cmodal">
     <div data-act="grantScopeClose" class="cnpy-cmodal-back" aria-hidden="true"></div>
@@ -2752,7 +2865,7 @@ export function grantScopeDialog(s: Pick<AppState, "grants" | "grantScope"> & Pa
 export function grantListBody(s: Pick<AppState, "grants" | "grantRevokeArm"> & Partial<Pick<AppState, "grantsAll" | "orgSlug">>): string {
   const g = s.grants;
   const n = g.status === "error" ? 0 : g.data.length;
-  const count = n ? `<span style="flex:none;font-family:var(--label);font-size:11px;line-height:17px;color:var(--fg-55);background:var(--hover);border-radius:999px;padding:0 7px">${n}</span>` : "";
+  const count = n ? `<span style="flex:none;font-family:var(--label);font-size:11px;line-height:17px;color:var(--fg-55);background:var(--hover);border-radius:999px;padding:0 8px">${n}</span>` : "";
   const head = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:13px;font-weight:600">Connected apps</span>${count}</div>`;
   const wrap = (inner: string) => `<div class="cnpy-mcp-list" data-list="grants">${head}${inner}</div>`;
   if (!n && g.status !== "ok" && g.status !== "error") {
@@ -2763,7 +2876,7 @@ export function grantListBody(s: Pick<AppState, "grants" | "grantRevokeArm"> & P
     const note = g.status === "error" ? `Couldn't load connected apps${g.error ? ` &mdash; ${esc(g.error)}` : ""}.`
       : g.status !== "ok" ? "Loading connected apps&hellip;"
       : "No apps connected yet. Once you approve Claude Code in the browser, it shows up here with how it picks an organization. If you approved one and it isn't here, check which account the Allow page was signed in as.";
-    return wrap(`<div style="padding:10px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--fg-40)">${note}</div>`);
+    return wrap(`<div style="padding:10px 0;border-top:1px solid var(--border);font-size:13px;line-height:1.5;color:var(--fg-40)">${note}</div>`);
   }
   const btn = "flex:none;padding:4px 10px;border-radius:6px;font-size:12px";
   const all = !!s.grantsAll;
@@ -2777,15 +2890,15 @@ export function grantListBody(s: Pick<AppState, "grants" | "grantRevokeArm"> & P
     return `<div data-grant="${gr.id}" style="padding:8px 0;border-top:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
       <div style="flex:1 1 180px;min-width:0;line-height:1.35">
-        <span style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-size:13px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(gr.client_name)}</span>${grantScopeChip(gr, s.orgSlug ?? null)}</span>
-        <span style="display:block;font-size:11.5px;color:var(--fg-40)">${armed ? "The app is signed out the moment you disconnect it." : `Connected ${esc(relTime(gr.created_at))} &middot; ${gr.last_used_at ? `last used ${esc(relTime(gr.last_used_at))}` : "never used"}`}</span>
+        <span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:13px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(gr.client_name)}</span>${grantScopeChip(gr, s.orgSlug ?? null)}</span>
+        <span style="display:block;font-size:12px;color:var(--fg-40)">${armed ? "The app is signed out the moment you disconnect it." : `Connected ${esc(relTime(gr.created_at))} &middot; ${gr.last_used_at ? `last used ${esc(relTime(gr.last_used_at))}` : "never used"}`}</span>
       </div>
       ${actions}
       </div>
     </div>`;
   }).join("");
   const more = n > MCP_LIST_CAP
-    ? `<button data-act="mcpShowAll" aria-expanded="${all}" class="cnpy-mutelink" style="display:block;width:100%;text-align:left;padding:9px 0 1px;border-top:1px solid var(--border);font-size:12px;font-weight:500;color:var(--fg-55)">${all ? "Show fewer" : `Show all ${n}`}</button>`
+    ? `<button data-act="mcpShowAll" aria-expanded="${all}" class="cnpy-mutelink" style="display:block;width:100%;text-align:left;padding:8px 0 1px;border-top:1px solid var(--border);font-size:12px;font-weight:500;color:var(--fg-55)">${all ? "Show fewer" : `Show all ${n}`}</button>`
     : "";
   return wrap(rows + more);
 }
@@ -2799,7 +2912,7 @@ export function tokenListBody(s: Pick<AppState, "mcpTokens" | "tokenRevokeArm">,
   if (!rows.length) return "";
   const btn = "flex:none;padding:4px 10px;border-radius:6px;font-size:12px";
   return `<div class="cnpy-mcp-list" data-list="tokens" style="margin-top:16px">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:13px;font-weight:600;min-width:0;overflow-wrap:anywhere">Access tokens for ${esc(orgName || "this organization")}</span><span style="flex:none;font-family:var(--label);font-size:11px;line-height:17px;color:var(--fg-55);background:var(--hover);border-radius:999px;padding:0 7px">${rows.length}</span></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:13px;font-weight:600;min-width:0;overflow-wrap:anywhere">Access tokens for ${esc(orgName || "this organization")}</span><span style="flex:none;font-family:var(--label);font-size:11px;line-height:17px;color:var(--fg-55);background:var(--hover);border-radius:999px;padding:0 8px">${rows.length}</span></div>
     ${rows.map((t) => {
       const armed = s.tokenRevokeArm === t.id;
       const actions = armed
@@ -2809,12 +2922,12 @@ export function tokenListBody(s: Pick<AppState, "mcpTokens" | "tokenRevokeArm">,
       return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)">
         <div style="flex:1;min-width:0;line-height:1.35">
           <span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.hint ? `${esc(t.hint)}&hellip;` : "Access token"}</span>
-          <span style="display:block;font-size:11.5px;color:var(--fg-40)">${armed ? "Whatever uses this token stops working at once." : `Created ${esc(relTime(t.created_at))} &middot; ${t.last_used_at ? `last used ${esc(relTime(t.last_used_at))}` : "never used"}`}</span>
+          <span style="display:block;font-size:12px;color:var(--fg-40)">${armed ? "Whatever uses this token stops working at once." : `Created ${esc(relTime(t.created_at))} &middot; ${t.last_used_at ? `last used ${esc(relTime(t.last_used_at))}` : "never used"}`}</span>
         </div>
         ${actions}
       </div>`;
     }).join("")}
-    <div style="padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;line-height:1.5;color:var(--fg-40)">A token reaches this organization only. Trov no longer creates tokens here: connect through the browser instead.</div>
+    <div style="padding-top:8px;border-top:1px solid var(--border);font-size:12px;line-height:1.5;color:var(--fg-40)">A token reaches this organization only. Trov no longer creates tokens here: connect through the browser instead.</div>
   </div>`;
 }
 
@@ -2831,7 +2944,7 @@ export function mcpAccessSection(s: Pick<AppState, "grants" | "grantRevokeArm" |
   return `<section class="cnpy-tile cnpy-surface cnpy-set-mcp">
     <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:12px;row-gap:2px;margin-bottom:14px">
       <div style="${SECTION_LABEL};margin-bottom:0">MCP access</div>
-      <button data-act="mcpSetupOpen" data-mcp-setup-trigger aria-haspopup="dialog" class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--fg-55)">Set it up without the plugin &rarr;</button>
+      ${connectsByHand() ? "" : `<button data-act="mcpSetupOpen" data-mcp-setup-trigger aria-haspopup="dialog" class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--fg-55)">Set it up without the plugin &rarr;</button>`}
     </div>
     <div style="font-size:13px;line-height:1.5;color:var(--fg-55)">Sign Claude Code in with your browser; it acts as you, in one of your organizations at a time.${s.me?.handle ? ` <span data-mcp-account>Connections you approve as <strong style="font-weight:600;color:var(--fg-70)">@${esc(s.me.handle)}</strong> show up here.</span>` : ""}</div>
     <div class="cnpy-mcp-body">
@@ -2902,9 +3015,9 @@ function settingsView(s: AppState): string {
 
     ${accountSection(s)}
 
-    ${settingsPlanTile(plan)}
+    ${isSelfHosted() ? "" : settingsPlanTile(plan)}
 
-    ${settingsLimitsTile(plan)}
+    ${settingsLimitsTile(plan, { wide: isSelfHosted() })}
 
     ${settingsOrgsTile({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], status: s.myOrgs.status, current: s.orgSlug })}
 
@@ -2964,16 +3077,16 @@ function myWorkView(s: AppState): string {
   const degraded = d?.degraded ?? false;
   const me = (s.me?.handle ?? "").toLowerCase();
 
-  // Needs review: the Review screen's own queue, as one-line heads (no diff — the
-  // tile never shows one, and this runs on every paint). Each slice follows the
-  // mwLoad rule (data on hand = ok), so a refetch after a verdict never blanks the
-  // tile to "Loading…" or moves it; items on hand win over the other slice still
-  // loading, but a failed slice is never papered over.
-  const reviewItems = reviewHeadsFromReads(s.proposals.data, s.draftAdrs.data);
-  const pLoad = mwLoad(s.proposals.status, s.proposals.data.length > 0);
-  const aLoad = mwLoad(s.draftAdrs.status, s.draftAdrs.data.length > 0);
-  const reviewLoad: MwLoad = pLoad === "error" || aLoad === "error" ? "error"
-    : (pLoad === "ok" && aLoad === "ok") || reviewItems.length > 0 ? "ok" : "pending";
+  // Waiting in Review: ONE line with the queue's counts, by kind — the sidebar badge's own numbers (`GET /badges`,
+  // or a list that has landed since), so My Work reads no queue and repeats none of Review. Known once the badges
+  // read (or Review's lists) answered; a count is never a guessed 0.
+  const tc = triageCounts(s);
+  const rc = requestCounts(s);
+  const left = reviewHeadsFromReads(s.proposals.data, s.draftAdrs.data).filter((it) => s.reviewLeaving[it.id]);
+  const reviewKnown = (s.badges.proposals !== undefined || s.proposals.status === "ok") && (s.badges.decisions !== undefined || s.draftAdrs.status === "ok");
+  const reviewLoad: MwLoad = reviewKnown ? "ok" : s.proposals.status === "error" || s.draftAdrs.status === "error" ? "error" : "pending";
+  const docsWaiting = badgeCount(s, "proposals", s.proposals, length) - left.filter((it) => it.kind === "proposal").length;
+  const decisionsWaiting = badgeCount(s, "decisions", s.draftAdrs, length) - left.filter((it) => it.kind === "decision").length;
 
   // Your sessions: MY latest feed entries (My Work's own read), and the handoffs
   // waiting on me — the sidebar badge's definition, `handoffsForMe`.
@@ -3002,6 +3115,7 @@ function myWorkView(s: AppState): string {
   const published = (s.art.list.data ?? []).filter((a) => a.published_at !== null);
   const latestArt = [...published].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))[0] ?? null;
   const library: MwLibrary = {
+    review: { load: reviewLoad, docs: docsWaiting, decisions: decisionsWaiting, prompts: rc.prompts, artifacts: rc.artifacts, unplaced: tc.unplaced },
     docs: { load: mwLoad(s.mwDocs.status, s.mwDocs.data.length > 0), total: myDocs.length, stale: staleDocs },
     artifacts: { load: mwLoad(s.art.list.status, (s.art.list.data ?? []).length > 0), publishedThisWeek: published.filter((a) => ts(a.published_at) >= weekAgo).length, latest: latestArt ? { slug: latestArt.slug, title: latestArt.title, at: latestArt.published_at ?? latestArt.updated_at } : null },
     handoffs: { load: handoffLoad, count: waiting.length, newest: [...waiting].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null },
@@ -3025,47 +3139,42 @@ function myWorkView(s: AppState): string {
   const ticketsKnown = dLoad === "ok" && !degraded;
   const stat = [
     ticketsKnown && ticketsTotal ? `${ticketsTotal} ticket${ticketsTotal === 1 ? "" : "s"} open` : "",
-    reviewLoad === "ok" && reviewItems.length ? `${reviewItems.length} to review` : "",
+    reviewLoad === "ok" && tc.review ? `${tc.review} to review` : "",
     handoffLoad === "ok" && waiting.length ? `${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting` : "",
   ].filter(Boolean).join(", ")
     || (ticketsKnown && reviewLoad === "ok" && handoffLoad === "ok" ? "nothing is waiting on you" : "");
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
-  // The design's composition: Tickets and Needs your review lead at 7/5; Your sessions and
-  // Repo follow; the library closes. EVERY tile is always shown — one with nothing in it
-  // draws its rows empty (mywork.ts `tileEmpty`), so a new organization sees the whole
-  // screen, and a tile never appears or leaves when a count crosses zero. A CLEAR review
-  // queue (loaded, empty) steps out of the lead pair to sit beside Repo:
-  // Tickets 7 | Sessions 5, then Repo 7 | Needs your review 5.
+  // The composition: Tickets for you and Your sessions lead at 7/5; the strip closes (Waiting in Review, Docs you
+  // own, Artifacts, Queued handoffs). EVERY tile is always shown — one with nothing in it draws its rows empty
+  // (mywork.ts `tileEmpty`), so a new organization sees the whole screen, and a tile never appears or leaves when a
+  // count crosses zero. My Work does not repeat Home or Repo: there is no Repo tile, and the review queue is the
+  // strip's one line (it opens Review, where the verdicts are).
   // Your brief (written by Trov) is a tile of its own, ONLY when the dashboard carries one and this
   // person has not pressed "Wrong?" on it. With it the bento is laid out by AREA (trov.css
-  // `.mw-bento-brief`): Brief on the left beside Needs your review over Docs you own; Your sessions beside Tickets
-  // for you; Repo wide beside Queued handoffs.
-  const reviewClear = reviewLoad === "ok" && reviewItems.length === 0;
+  // `.mw-bento-brief`): Brief on the left beside Waiting in Review, Docs you own and Queued handoffs (three small
+  // tiles sharing its height); then Your sessions beside Tickets for you.
   // "Wrong?" on it: the tile leaves by the AI kit's one exit IN its slot (`aiLeaving`), and only then does the bento
   // take its other layout (ai-actions.ts fades that one in).
   const briefKey = d?.brief ? aiHiddenKey("brief", aiItemRef.brief(d.brief.generatedAt ?? "brief")) : "";
   const brief = d?.brief && (!s.ai.hidden.includes(briefKey) || aiLeavingT(s.ai, briefKey) !== null) ? d.brief : null;
   const strips = brief ? [] : ["library"];
   const order = brief
-    // In the visual order: Brief beside Needs your review over Docs you own (the owner, 2026-10-16: a short tile
-    // there keeps the brief its own height); Your sessions beside Tickets for you; Repo beside Queued handoffs.
-    // A phone reorders by CSS (trov.css `.mw-bento-brief` at 700px).
-    ? ["brief", "review", "docs", "sessions", "tickets", "repo", "handoffs"]
-    : reviewClear ? ["tickets", "sessions", "repo", "review"] : ["tickets", "review", "sessions", "repo"];
+    // In the visual order: Brief beside the three small tiles (short ones there keep the brief its own height, the
+    // owner, 2026-10-16); then Your sessions beside Tickets for you. A phone reorders by CSS (trov.css
+    // `.mw-bento-brief` at 700px).
+    ? ["brief", "review", "docs", "handoffs", "sessions", "tickets"]
+    : ["tickets", "sessions"];
   // With the brief, the areas place every tile; the spans only matter below the phone breakpoint (all 12).
   const span: Record<string, number> = brief
     ? Object.fromEntries(order.map((k) => [k, 12]))
-    : reviewClear
-      ? { tickets: 7, sessions: 5, repo: 7, review: 5, library: 12 }
-      : mwSpans(order, strips);
+    : mwSpans(order, strips);
   const libTiles = brief ? libraryTiles(library) : null;
   const tile: Record<string, () => string> = {
-    // Beside the brief, Needs your review and Tickets for you hold two rows each in fixed boxes (BR-OWNER-2).
+    // With the brief, Tickets for you holds two rows in fixed boxes (BR-OWNER-2).
     tickets: () => ticketsTile({ load: dLoad, rows: tickets, total: ticketsTotal, expanded: s.mwExpanded.tickets }, degraded, span.tickets, dueOf, !!brief),
-    review: () => reviewTile(reviewItems, reviewLoad, span.review, !!brief),
+    review: () => libTiles?.review ?? "",
     sessions: () => sessionsTile(sessions, feedLoad, waiting, span.sessions),
-    repo: () => repoTile(s.repo.data, mwLoad(s.repo.status, !!s.repo.data), s.mwRepoTab, span.repo, { noRepo: s.orgMe.status === "ok" && !s.orgMe.data?.repos.primary, admin: viewerIsAdmin(s) }),
     library: () => libraryStrip(library, span.library),
     docs: () => libTiles?.docs ?? "",
     handoffs: () => libTiles?.handoffs ?? "",
@@ -3267,8 +3376,9 @@ function screenBody(s: AppState): string {
     case "artifacts":
     case "artifactnew":
     case "artifact": return artifactsView(artProps(s, s.screen));
-    case "relay": return relayView({ me: s.me?.handle ?? "", orgSlug: s.orgSlug ?? "", handoffs: s.handoffs, links: s.links, grants: s.grants, tokens: s.mcpTokens, ask: s.relayAsk });
+    case "relay": return relayView({ me: s.me?.handle ?? "", orgSlug: s.orgSlug ?? "", handoffs: s.handoffs, links: s.links, holds: s.holds, grants: s.grants, tokens: s.mcpTokens, ask: s.relayAsk });
     case "handoffs": return handoffsView({ status: s.handoffs.status, handoffs: s.handoffs.data, me: s.me?.handle ?? "", persons: s.persons.data });
+    case "holds": return holdsView({ status: s.holds.status, board: s.holds.data, me: s.me?.handle ?? "", admin: orgRoleOf(s) === "admin" || orgRoleOf(s) === "owner", persons: s.persons.data, busy: s.holdBusy, now: Date.now() });
     case "links": return linksView({ status: s.links.status, boxes: s.links.data, me: s.me?.handle ?? "", persons: s.persons.data, start: s.linkStart, pastAll: s.linksPastAll, busy: s.linkBusy });
     case "link": return linkDetailView({
       status: s.linkDetail.status, link: s.linkDetail.data, me: s.me?.handle ?? "", persons: s.persons.data,
@@ -3298,10 +3408,14 @@ function screenBody(s: AppState): string {
     case "org": return orgSettingsView(orgProps(s));
     case "projects": return projectsListView(projectsListProps(s));
     case "project": return projectHomeView(projectHomeProps(s));
-    case "sandboxes": return sandboxesView({ ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h) });
+    // An instance with no sandbox runner (instance.ts `hasSandboxes`) lists no Sandboxes anywhere; an old link says so.
+    case "sandboxes": return hasSandboxes() ? sandboxesView({ ui: s.sandboxes, role: currentOrg(s)?.role ?? null, now: Date.now(), person: (h) => personFor(s, h) }) : SANDBOXES_OFF;
     default: return feedView(s);
   }
 }
+
+/** Monitor › Sandboxes on an instance with no sandbox runner: a plain line, nothing to set up. */
+const SANDBOXES_OFF = `<div data-sandboxes-off style="text-align:center;padding:60px;color:var(--fg-40);font-size:13px">Sandboxes aren't turned on for this instance.</div>`;
 
 /** Project the app state onto the guided setup's props (welcome.ts): Org settings' reads, and MY
  *  agent connections — the two reads Settings › MCP access makes. */
@@ -3453,16 +3567,17 @@ export function shownState(s: AppState): AppState {
 export function render(real: AppState): string {
   const s = shownState(real);
   return appRoot(s, `
-    ${s.billingCheckout ? billingCheckoutPage(s.billingCheckout, firstRunBackdrop()) : s.billingDone ? billingDonePage(s.billingDone, firstRunBackdrop()) : s.view === "auth" ? authView(s) : s.view === "orgs" ? orgPickerView({ backdrop: firstRunBackdrop(), me: s.me, mine: s.me?.orgs ?? [], orgs: s.myOrgs.data, status: s.myOrgs.status, ui: s.orgsUi, hash: typeof location !== "undefined" ? location.hash : "", superadmin: s.plat.superadmin === true }) : s.view === "platform" ? platformPage(s.plat, s.screen, s.me?.handle ?? null, s.dd) : s.screen === "site" ? landingView({ dark: resolved(s) !== "light", signInOpen: false, signedIn: true, seen: s.landingSeen, feature: s.siteFeature, menuOpen: s.siteMenu }) : s.screen === "welcome" ? welcomeView(welcomeProps(s)) : appView(s)}
+    ${s.billingCheckout ? billingCheckoutPage(s.billingCheckout, firstRunBackdrop()) : s.billingDone ? billingDonePage(s.billingDone, firstRunBackdrop()) : s.view === "auth" ? authView(s) : s.view === "orgs" ? orgPickerView({ backdrop: firstRunBackdrop(), me: s.me, mine: s.me?.orgs ?? [], orgs: s.myOrgs.data, status: s.myOrgs.status, ui: s.orgsUi, hash: typeof location !== "undefined" ? location.hash : "", superadmin: s.plat.superadmin === true }) : s.view === "platform" ? platformPage(s.plat, s.screen, s.me?.handle ?? null, s.dd) : s.screen === "site" ? landingView({ dark: resolved(s) !== "light", signInOpen: false, signedIn: true, seen: s.landingSeen, feature: s.siteFeature, tour: s.siteTour, menuOpen: s.siteMenu }) : s.screen === "welcome" ? welcomeView(welcomeProps(s)) : appView(s)}
     ${s.toast ? toastBlock(s.toast, Math.max(0, Date.now() - s.toastAt), s.toastMs, s.toastAction) : ""}
     ${s.view === "app" ? syncOverlay(syncPropsOf(s)) : ""}
     ${askOverlays(s)}
-    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}${s.view === "app" && (s.screen === "sandboxes" || s.screen === "org") ? sandboxesOverlays(s.sandboxes) : ""}
+    ${s.view === "app" && s.dd.open ? dropdownMenu(actionDropdowns(s), s.dd) : ""}${s.view === "app" && (s.screen === "projects" || s.screen === "project") ? projectsOverlays(s) : ""}${s.view === "app" && hasSandboxes() && (s.screen === "sandboxes" || s.screen === "org") ? sandboxesOverlays(s.sandboxes) : ""}
     ${s.view === "app" && isArtScreen(s.screen) ? artifactsDialogs(artProps(s, s.screen)) : ""}
     ${s.view === "app" && s.screen === "handoff" && s.handoffPromptOpen && s.handoffDetail.data ? handoffPromptModal(s.handoffDetail.data) : ""}
     ${s.view === "app" && s.personCard ? personCardFor(s, s.personCard) : ""}
     ${s.view === "app" || s.view === "platform" ? platformDialogs(s.plat, s.screen, s.dd) : ""}
     ${s.view === "app" ? orgMenu({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], current: s.orgSlug, status: s.myOrgs.status, ui: s.orgsUi, superadmin: s.plat.superadmin === true, logins: identityCount(s) }) : ""}
+    ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme }) : ""}
     ${s.view !== "auth" && s.orgsUi.create ? createOrgModal(s.orgsUi.create) : ""}
     ${supportDialog(s.support)}
     ${s.view === "app" && s.screen === "settings" && s.mcpSetup ? mcpSetupModal() : ""}

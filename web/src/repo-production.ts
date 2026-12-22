@@ -13,12 +13,12 @@ import { LABEL_SM, agoWords, bareUrl, byName, deployMark, httpsUrl, outLink, sha
 
 const TOP = "border-top:1px solid var(--border)";
 const META = "font-size:12px;color:var(--fg-55);white-space:nowrap";
-const LINE = "font-size:12.5px;line-height:1.5;color:var(--fg-70)";
+const LINE = "font-size:13px;line-height:1.5;color:var(--fg-70)";
 
 /** A label column and its value, the card's one row shape. */
 const row = (label: string, body: string, pad = "11px 0"): string =>
-  `<div class="repo-prod-row" style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:${pad};${TOP}"><span style="${LABEL_SM};padding-top:4px">${label}</span><div style="display:flex;flex-direction:column;gap:5px;min-width:0">${body}</div></div>`;
-const flex = (inner: string): string => `<div style="display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;min-height:22px">${inner}</div>`;
+  `<div class="repo-prod-row" style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:${pad};${TOP}"><span style="${LABEL_SM};padding-top:4px">${label}</span><div style="display:flex;flex-direction:column;gap:4px;min-width:0">${body}</div></div>`;
+const flex = (inner: string): string => `<div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;min-height:22px">${inner}</div>`;
 
 /** When a deploy happened: ready, else created. */
 const whenOf = (d: FactsDeploy): string => d.readyAt ?? d.createdAt;
@@ -75,7 +75,7 @@ export function stripText(ds: readonly FactsDeploy[]): string {
 function strip(p: FactsPart, now: number): string {
   const ds = stripOf(p);
   if (!ds.length) {
-    return `<div style="${LABEL_SM};margin-bottom:10px">Deploys</div><div style="font-size:12.5px;color:var(--fg-40)">No deploy seen yet.</div>`;
+    return `<div style="${LABEL_SM};margin-bottom:10px">Deploys</div><div style="font-size:13px;color:var(--fg-40)">No deploy seen yet.</div>`;
   }
   const squares = ds.map((d, i) => {
     const k = stripKey(d);
@@ -83,10 +83,10 @@ function strip(p: FactsPart, now: number): string {
     return `<span role="listitem" aria-label="${attr(tip)}" data-mtip="${attr(tip)}" class="repo-prod-sq${k === "building" ? " is-building" : ""}${i === ds.length - 1 ? " is-last" : ""}" style="width:14px;height:14px;border-radius:3px;background:${STRIP[k].color};flex:none"></span>`;
   }).join("");
   return `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-      <span style="${LABEL_SM}">Deploys</span><span data-strip-text style="font-size:11.5px;color:var(--fg-40)">${esc(stripText(ds))}</span>
+      <span style="${LABEL_SM}">Deploys</span><span data-strip-text style="font-size:12px;color:var(--fg-40)">${esc(stripText(ds))}</span>
     </div>
-    <div role="list" aria-label="Last ${ds.length} deploys, oldest first" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">${squares}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10.5px;color:var(--fg-40)"><span>oldest</span><span>latest</span></div>`;
+    <div role="list" aria-label="Last ${ds.length} deploys, oldest first" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${squares}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--fg-40)"><span>oldest</span><span>latest</span></div>`;
 }
 
 // ── the card ─────────────────────────────────────────────────────────────────
@@ -123,7 +123,7 @@ function lastDeploy(p: FactsPart, x: OverviewCtx): string {
   const word = `${d.sha ? d.sha.slice(0, 7) : "A deploy with no commit"} ${d.state === "error" ? "failed" : "was cancelled"} ${ago(whenOf(d), x.now)} ago`;
   const still = p.serving ? `${p.serving.sha ? p.serving.sha.slice(0, 7) : "The last deploy"} is still serving.` : "Nothing is serving.";
   const why = d.reason ? `${d.reason.replace(/\.?\s*$/, ".")} ${still}` : still;
-  return row("Last deploy", `${flex(`${deployMark(key, 12.5, word)}${d.by ? `<span style="${META}">by ${byName(d.by, x)}</span>` : ""}${httpsUrl(d.logUrl) && !x.sample ? outLink(d.logUrl, "Build log", x) : ""}`)}
+  return row("Last deploy", `${flex(`${deployMark(key, 13, word)}${d.by ? `<span style="${META}">by ${byName(d.by, x)}</span>` : ""}${httpsUrl(d.logUrl) && !x.sample ? outLink(d.logUrl, "Build log", x) : ""}`)}
     <span data-failed-why style="${LINE};color:var(--fg-55)">${esc(why)}</span>`);
 }
 
@@ -151,9 +151,9 @@ export const productionBlock: OverviewBlock = (f, x) => {
   const ci = ciLine(f.ci.find((c) => c.env === env.key));
   return `<section class="repo-prod" data-block="production" style="padding:20px 22px 14px">
     <div style="display:flex;align-items:center;gap:6px 10px;margin-bottom:12px;flex-wrap:wrap">
-      <span style="font-size:16.5px;font-weight:600;letter-spacing:-0.01em">${esc(env.name)}</span>
-      <span style="font-size:12px;color:var(--fg-40)">${env.branch ? `from <span style="font-family:var(--label);font-size:11.5px;color:var(--fg-55)">${esc(env.branch)}</span> · ` : ""}${esc(app.label)} · ${esc(app.kind)} on ${esc(host(p))}</span>
-      <span style="margin-left:auto">${stateMark(v.word, v.tone, v.shape, 12.5, v.tip)}</span>
+      <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">${esc(env.name)}</span>
+      <span style="font-size:12px;color:var(--fg-40)">${env.branch ? `from <span style="font-family:var(--label);font-size:12px;color:var(--fg-55)">${esc(env.branch)}</span> · ` : ""}${esc(app.label)} · ${esc(app.kind)} on ${esc(host(p))}</span>
+      <span style="margin-left:auto">${stateMark(v.word, v.tone, v.shape, 13, v.tip)}</span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:0 40px">
       <div style="min-width:0">
@@ -161,9 +161,9 @@ export const productionBlock: OverviewBlock = (f, x) => {
         ${lastDeploy(p, x)}
         ${next(p, x)}
         ${url(p, x)}
-        ${row("CI on head", `<span data-ci style="${LINE};color:${ci.tone};display:flex;gap:7px;align-items:center">${ci.glyph ? `<span style="font-weight:600">${ci.glyph}</span>` : ""}<span>${esc(ci.text)}</span></span>`, "11px 0 4px")}
+        ${row("CI on head", `<span data-ci style="${LINE};color:${ci.tone};display:flex;gap:8px;align-items:center">${ci.glyph ? `<span style="font-weight:600">${ci.glyph}</span>` : ""}<span>${esc(ci.text)}</span></span>`, "11px 0 4px")}
       </div>
-      <div style="min-width:0;padding:11px 0;${TOP}">${strip(p, x.now)}</div>
+      <div style="min-width:0;padding:12px 0;${TOP}">${strip(p, x.now)}</div>
     </div>
   </section>`;
 };

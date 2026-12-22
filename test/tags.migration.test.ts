@@ -36,9 +36,9 @@ async function wipe(): Promise<void> {
 }
 
 const SEED = [
-  `INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_saplinglearn', 'saplinglearn', 'SaplingLearn', 't', 'migration')`,
+  `INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_saplinglearn', 'mossgrove', 'Mossgrove', 't', 'migration')`,
   `INSERT INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_two', 'two', 'Two', 't', 'migration')`,
-  `INSERT INTO feed (org_id, author, summary, body, created_at) VALUES ('org_saplinglearn', 'andres', 'one', 'b', 't'), ('org_two', 'bea', 'two', 'b', 't')`,
+  `INSERT INTO feed (org_id, author, summary, body, created_at) VALUES ('org_saplinglearn', 'anya', 'one', 'b', 't'), ('org_two', 'bea', 'two', 'b', 't')`,
   `INSERT INTO entry_tags (org_id, tag, entry_type, entry_id) VALUES ('org_saplinglearn', 'auth', 'feed', '1'), ('org_saplinglearn', 'ui', 'feed', '1'), ('org_two', 'data', 'feed', '2')`,
 ];
 

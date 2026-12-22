@@ -24,7 +24,7 @@ const unassign = (n: number, login: string) =>
   run(env.DB, `DELETE FROM ticket_assignees WHERE org_id = ? AND login = ? AND ticket_id = (SELECT id FROM tickets WHERE org_id = ? AND number = ?)`, ORG_A, login, ORG_A, n);
 const titleOf = async (n: number) => (await first<{ title: string }>(env.DB, `SELECT title FROM tickets WHERE org_id = ? AND number = ?`, ORG_A, n))?.title;
 async function ticketFor(title: string, assignees: string[]): Promise<number> {
-  return create_ticket(await tenantCtx("AndresL230"), { title, body: "b", category: "other", priority: "normal", assignees }, "AndresL230");
+  return create_ticket(await tenantCtx("AnyaL512"), { title, body: "b", category: "other", priority: "normal", assignees }, "AnyaL512");
 }
 /** One card from one scripted tool call, made by `cookie`. */
 async function cardFrom(cookie: string, tool: string, input: unknown) {
@@ -96,7 +96,7 @@ describe("Q57: Confirm re-checks the confirmer's rights NOW — a card never car
   it("the admin exception (set_ticket_sprint off the lane) is the role held at Confirm, not at the card", async () => {
     const cookie = await cookieFor(FIXTURE_ADMIN);
     const n = await ticketFor("Sprint at confirm", []);
-    await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (5701, ?, 'Q57 sprint', '2026-11-20', 'upcoming', '2026-10-01T00:00:00Z', 'AndresL230')`, ORG_A);
+    await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (5701, ?, 'Q57 sprint', '2026-11-20', 'upcoming', '2026-10-01T00:00:00Z', 'AnyaL512')`, ORG_A);
     const { card } = await cardFrom(cookie, "set_ticket_sprint", { id: n, sprint_id: 5701 });
     expect(card).toMatchObject({ tool: "set_ticket_sprint", state: "proposed" });
     await setRole(FIXTURE_ADMIN, "member");
@@ -153,7 +153,7 @@ describe("Q53: a panel thread's context_ref is the first item the person can SEE
     const cookie = await cookieFor(ME);
     const n = await ticketFor("Visible context", []);
     // Another person's PRIVATE artifact: hidden from ME.
-    const priv = await createPage(await tenantCtx("AndresL230"), { title: "Private notes", kind: "markdown", area: "data", repo: "", visibility: "private", content: "# x", summary: "s" }, "AndresL230");
+    const priv = await createPage(await tenantCtx("AnyaL512"), { title: "Private notes", kind: "markdown", area: "data", repo: "", visibility: "private", content: "# x", summary: "s" }, "AnyaL512");
     const model = fakeModel([answer()]);
     const r = await withAsk({ fetchImpl: model.fetchImpl }, () => ask(cookie, { text: "about these", origin: "panel", context: [`artifact:${priv.slug}`, `ticket:${n}`] }));
     const th = eventsOf(r.events, "thread")[0];
@@ -168,7 +168,7 @@ describe("Q53: a panel thread's context_ref is the first item the person can SEE
 
   it("only hidden items: no context_ref at all", async () => {
     const cookie = await cookieFor(ME);
-    const priv = await createPage(await tenantCtx("AndresL230"), { title: "Private 2", kind: "markdown", area: "data", repo: "", visibility: "private", content: "# y", summary: "s" }, "AndresL230");
+    const priv = await createPage(await tenantCtx("AnyaL512"), { title: "Private 2", kind: "markdown", area: "data", repo: "", visibility: "private", content: "# y", summary: "s" }, "AnyaL512");
     const r = await withAsk({ fetchImpl: fakeModel([answer()]).fetchImpl }, () => ask(cookie, { text: "about it", origin: "panel", context: [`artifact:${priv.slug}`] }));
     expect(eventsOf(r.events, "thread")[0].contextRef).toBeNull();
   });

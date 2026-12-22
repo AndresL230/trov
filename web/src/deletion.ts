@@ -28,8 +28,8 @@ export interface DeleteUi<P> {
 }
 export const initialDeleteUi = <P>(): DeleteUi<P> => ({ preview: { status: "idle", data: null }, open: false, typed: "", busy: false, error: null });
 
-const LABEL = "font-size:12.5px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px";
-const TEXT = "font-size:12.5px;line-height:1.55;color:var(--fg-55)";
+const LABEL = "font-size:13px;font-weight:500;font-family:var(--label);color:var(--fg-40);margin-bottom:10px";
+const TEXT = "font-size:13px;line-height:1.55;color:var(--fg-55)";
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 const names = (xs: { name: string }[]): string => {
   const n = xs.map((x) => `<strong>${esc(x.name)}</strong>`);
@@ -51,11 +51,11 @@ export function accountDeleteTile(ui: DeleteUi<AccountDeletionPreview>): string 
   const p = ui.preview.data;
   const blocked = !!p && p.blockers.length > 0;
   const status = ui.preview.status === "error"
-    ? `<div role="alert" style="${TEXT};margin-top:8px">Trov couldn't check what deleting your account involves. <button type="button" data-act="acctDelLoad" class="cnpy-mutelink" style="padding:0;font-size:12.5px;font-weight:500;color:var(--accent)">Try again</button></div>`
+    ? `<div role="alert" style="${TEXT};margin-top:8px">Trov couldn't check what deleting your account involves. <button type="button" data-act="acctDelLoad" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">Try again</button></div>`
     : blocked ? `<div style="${TEXT};margin-top:8px">Before you can delete your account:</div>${blockerList("acct-delete-blockers", p!.blockers)}`
     : "";
   const button = blocked
-    ? `<button type="button" disabled aria-describedby="acct-delete-blockers" class="cnpy-dangerbtn" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-40);white-space:nowrap;opacity:.7">Delete my account…</button>`
+    ? `<button type="button" disabled aria-describedby="acct-delete-blockers" class="cnpy-dangerbtn" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-40);white-space:nowrap;opacity:.7">Delete my account…</button>`
     : dangerTrigger({ label: "Delete my account…", act: "acctDelArm", armed: ui.open, controls: ACCOUNT_DELETE_ID });
   return `<section class="cnpy-tile cnpy-surface cnpy-set-delete" aria-labelledby="acct-delete-h">
     <div id="acct-delete-h" style="${LABEL}">Delete account</div>
@@ -167,9 +167,9 @@ export function personDeleteSection(handle: string, ui: DeleteUi<AccountDeletion
       : `<div style="${TEXT};margin-top:10px">@${esc(p.handle)} is in ${plural(p.leaves.length + p.deletes.length, "organization", "organizations")}${p.deletes.length ? `; ${names(p.deletes)} ${p.deletes.length === 1 ? "has" : "have"} nobody else in ${p.deletes.length === 1 ? "it and goes" : "them and go"} with the account` : ""}.</div>
          <div style="margin-top:6px">${dangerLink("Delete account…", "platPersonDelArm", { label: `Delete @${p.handle}'s account` }).replace("<button ", `<button data-confirm-trigger aria-expanded="${ui.open}" aria-controls="${PERSON_DELETE_ID}" `)}</div>`)
     : "";
-  return `<label for="plat-person-delete" style="font-size:12.5px;font-weight:600;color:var(--fg-70)">Delete a person's account</label>
+  return `<label for="plat-person-delete" style="font-size:13px;font-weight:600;color:var(--fg-70)">Delete a person's account</label>
     <div class="plat-inline">
-      <input id="plat-person-delete" data-act="platPersonDraft" data-field="${attr(field)}" data-enter="platPersonCheck" value="${attr(handle)}" placeholder="Their Trov handle" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="plat-person-delete-h" class="cnpy-input" style="height:34px;padding:0 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:13.5px;outline:none;flex:1;min-width:0" />
+      <input id="plat-person-delete" data-act="platPersonDraft" data-field="${attr(field)}" data-enter="platPersonCheck" value="${attr(handle)}" placeholder="Their Trov handle" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="plat-person-delete-h" class="cnpy-input" style="height:34px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--fg);font-size:14px;outline:none;flex:1;min-width:0" />
       <button type="button" data-act="platPersonCheck" class="cnpy-outlinebtn"${handle.trim() ? "" : " disabled"} style="height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70)">Check</button>
     </div>
     <div id="plat-person-delete-h" style="${TEXT};margin-top:8px">The same deletion the person can do in their Settings: what they wrote stays, credited to “Deleted user”. A superadmin's account, and your own, aren't deleted here.</div>

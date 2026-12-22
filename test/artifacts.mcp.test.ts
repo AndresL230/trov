@@ -399,7 +399,7 @@ describe("query — the artifact type", () => {
     await call(ME, "artifact_update", { slug: "heron-plan", content: "heron 2", summary: "v2" }); // published, still private
     await call(ME, "upload_asset", textArgs({ title: "Heron draft", content: "heron draft" })); // org, draft
     const search = async (who: string) => {
-      const res = await app.request("/api/o/saplinglearn/search?q=heron&types=artifact", { headers: { cookie: await cookieFor(who) } }, env);
+      const res = await app.request("/api/o/mossgrove/search?q=heron&types=artifact", { headers: { cookie: await cookieFor(who) } }, env);
       expect(res.status).toBe(200);
       return ((await res.json()) as { result: { primary: { id: string }[]; pointers: { id: string }[] } }).result;
     };
@@ -442,7 +442,7 @@ describe("artifact_links on the session batch", () => {
 
   it("record_session links AFTER the batch, as the principal, reporting linked / not_found / error per link", async () => {
     const tid = await seedTicket();
-    await call(ME, "upload_asset", textArgs({ title: "Session output", repo: "SaplingLearn/sapling" }));
+    await call(ME, "upload_asset", textArgs({ title: "Session output", repo: "Mossgrove/mossgrove" }));
     await call(YOU, "upload_asset", textArgs({ title: "Their secret", visibility: "private" }));
     const r = await call(ME, "record_session", {
       ...payload(crypto.randomUUID(), [
@@ -461,7 +461,7 @@ describe("artifact_links on the session batch", () => {
     const links = await all<{ target_type: string; target_ref: string; created_by: string }>(env.DB,
       `SELECT l.target_type, l.target_ref, l.created_by FROM artifact_links l JOIN artifact_pages p ON p.id = l.page_id ORDER BY l.target_type`);
     expect(links).toEqual([
-      { target_type: "pr", target_ref: "SaplingLearn/sapling#42", created_by: ME },
+      { target_type: "pr", target_ref: "Mossgrove/mossgrove#42", created_by: ME },
       { target_type: "ticket", target_ref: String(tid), created_by: ME },
     ]);
     // the ticket read now surfaces it
@@ -484,7 +484,7 @@ describe("artifact_links on the session batch", () => {
     const tid = await seedTicket();
     await call(ME, "upload_asset", textArgs({ title: "Ingest link" }));
     await call(ME, "upload_asset", textArgs({ title: "Mine only", visibility: "private" }));
-    const res = await app.request("/api/o/saplinglearn/ingest", {
+    const res = await app.request("/api/o/mossgrove/ingest", {
       method: "POST",
       headers: { "content-type": "application/json", cookie: await cookieFor(YOU) },
       body: JSON.stringify(payload(crypto.randomUUID(), [

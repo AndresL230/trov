@@ -46,6 +46,9 @@ export interface TabBarProps {
    *  carries none, so re-pressing it replays nothing. */
   act: string;
   tabs: TabItem[];
+  /** The bar is drawn as a column where there is room (the landing's module picker): ↑/↓ move as ←/→ do. The
+   *  caller's CSS lays it out and hides the underline, which only slides sideways. */
+  vertical?: boolean;
 }
 
 const tabId = (bar: string, value: string) => `${bar}-${value}`;
@@ -59,7 +62,7 @@ export function tabBar(p: TabBarProps): string {
       : esc(t.label);
     return `<button type="button" role="tab" id="${attr(tabId(p.id, t.value))}" class="cnpy-tab${on ? " is-on" : ""}"${on ? "" : ` data-act="${attr(p.act)}" data-arg="${attr(t.value)}"`} aria-selected="${on}" aria-controls="${attr(panelId(p.id))}" tabindex="${on ? 0 : -1}" data-field="tab:${attr(p.id)}:${attr(t.value)}"${t.short ? ` aria-label="${attr(t.label)}"` : ""}>${label}${t.trail ?? ""}</button>`;
   }).join("");
-  return `<div class="cnpy-tabs" data-tabs="${attr(p.id)}" data-morph-key="tabs:${attr(p.id)}" role="tablist" aria-label="${attr(p.ariaLabel)}"><span class="cnpy-tabs-ind" aria-hidden="true" data-keep></span>${tabs}</div>`;
+  return `<div class="cnpy-tabs" data-tabs="${attr(p.id)}" data-morph-key="tabs:${attr(p.id)}" role="tablist" aria-label="${attr(p.ariaLabel)}"${p.vertical ? ' data-vertical' : ""}><span class="cnpy-tabs-ind" aria-hidden="true" data-keep></span>${tabs}</div>`;
 }
 
 /** The attributes of the element the bar controls: the tab panel, labelled by the picked tab.
@@ -87,7 +90,8 @@ export function onTabBarKey(e: KeyboardEvent): void {
   const bar = tab?.parentElement;
   if (!tab || !bar) return;
   const tabs = Array.from(bar.querySelectorAll<HTMLElement>(':scope > [role="tab"]'));
-  const to = tabKeyTarget(e.key, tabs.indexOf(tab), tabs.length);
+  const key = !bar.hasAttribute("data-vertical") ? e.key : e.key === "ArrowDown" ? "ArrowRight" : e.key === "ArrowUp" ? "ArrowLeft" : e.key;
+  const to = tabKeyTarget(key, tabs.indexOf(tab), tabs.length);
   if (to === null) return;
   e.preventDefault();
   if (tabs[to] === tab) return;

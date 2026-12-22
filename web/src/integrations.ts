@@ -1,4 +1,4 @@
-// Org settings › Integrations — the org's credentials (canopy-multitenancy.md §8.7).
+// Org settings › Integrations — the org's credentials (docs/history/canopy-multitenancy.md §8.7).
 //
 // Every integration the org is EXPECTED to have is listed, set or not: GitHub (the App, or
 // the token and one webhook secret per repository) and every non-hosting integration. A
@@ -149,7 +149,7 @@ export function groupIntegrations(all: IntegrationDTO[]): IntegrationGroup[] {
 
 const OK_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5"></path></svg>`;
 const FAIL_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
-const box = (tone: string) => `margin-top:10px;border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:9px 11px;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--fg-70)`;
+const box = (tone: string) => `margin-top:10px;border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--fg-70)`;
 
 const WAIT_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>`;
 /** A test's answer. A webhook secret has nothing to call: its "test" reports the last delivery
@@ -189,12 +189,12 @@ export function integrationRow(i: IntegrationDTO, o: RowOpts): string {
   const hook = i.kind !== "github_webhook" || !i.webhook_url ? ""
     : WEBHOOKS_LIVE
     ? `<div data-org-hookurl style="margin-top:10px">
-        <span style="${O_LABEL};font-size:11.5px">Webhook URL</span>
+        <span style="${O_LABEL};font-size:12px">Webhook URL</span>
         <code class="cnpy-org-code">${esc(i.webhook_url)}</code>
         <span style="display:block;font-size:12px;color:var(--fg-40)">${i.configured ? "The Payload URL of this repository's webhook on GitHub. Every delivery must be signed with this secret; anything else is rejected." : "Set the secret first, then add a webhook on GitHub with this Payload URL and the same secret. Until then deliveries to it are rejected."}</span>
       </div>`
     : `<div style="margin-top:10px">
-        <span style="${O_LABEL};font-size:11.5px">Webhook URL &middot; available soon</span>
+        <span style="${O_LABEL};font-size:12px">Webhook URL &middot; available soon</span>
         <code class="cnpy-org-code">${esc(i.webhook_url)}</code>
         <span style="display:block;font-size:12px;color:var(--fg-40)">Per-repository webhooks are not live yet. You can save the secret now; leave your GitHub webhook as it is.</span>
       </div>`;
@@ -313,11 +313,11 @@ function auditRow(ui: OrgUi): string {
   const shown = ui.auditOpen ? rows : rows.slice(0, AUDIT_SHORT);
   const body = note ? note
     : rows.length === 0 ? `<div style="color:var(--fg-40)">Nothing yet. Every secret set, rotated or deleted is recorded here.</div>`
-    : `<ol class="cnpy-org-audit" style="list-style:none;margin:0;padding:0">${shown.map((a) => `<li style="display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border)">
+    : `<ol class="cnpy-org-audit" style="list-style:none;margin:0;padding:0">${shown.map((a) => `<li style="display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)">
         <div style="flex:1 1 260px;min-width:0;color:var(--fg-70);overflow-wrap:anywhere"><strong style="font-weight:600;color:var(--fg)">${esc(a.actor)}</strong> ${esc(auditSentence(a, list))}</div>
         <time datetime="${attr(a.at)}" title="${attr(a.at)}" style="flex:none;font-size:12px;color:var(--fg-40)">${esc(relTime(a.at))}</time>
       </li>`).join("")}</ol>
-      ${rows.length > AUDIT_SHORT ? `<button type="button" data-act="orgAuditToggle" data-field="orgAuditToggle" aria-expanded="${ui.auditOpen}" class="cnpy-mutelink" style="margin-top:8px;padding:4px 0;font-size:12.5px;font-weight:500;color:var(--fg-55)">${ui.auditOpen ? "Show fewer" : `Show all ${rows.length}`}</button>` : ""}`;
+      ${rows.length > AUDIT_SHORT ? `<button type="button" data-act="orgAuditToggle" data-field="orgAuditToggle" aria-expanded="${ui.auditOpen}" class="cnpy-mutelink" style="margin-top:8px;padding:4px 0;font-size:13px;font-weight:500;color:var(--fg-55)">${ui.auditOpen ? "Show fewer" : `Show all ${rows.length}`}</button>` : ""}`;
   return openRow({
     key: "history", open: ui.openRows.includes("history"), act: "orgRowToggle", label: `History, ${rows.length} ${rows.length === 1 ? "change" : "changes"}`,
     head: `<span>History</span>`, meta: rows.length ? `${rows.length}${rows.length >= 50 ? "+" : ""} ${rows.length === 1 ? "change" : "changes"} &middot; last ${esc(relTime(rows[0].at))}` : "Nothing yet",
@@ -363,7 +363,7 @@ function githubGroup(org: MyOrg, ui: OrgUi, rows: IntegrationDTO[], app: GithubA
     action: offered ? goLink("Connect in Repositories", "orgTab", "repos") : "",
     body: offered
       ? `<div style="max-width:680px">Install the Trov App on the GitHub account that owns your repositories and pick which ones Trov may read. GitHub then issues Trov short-lived tokens and delivers events itself, so the token and the webhook secrets below are not needed.</div>
-         <div style="margin-top:8px;font-size:12.5px;color:var(--fg-55)">Already installed it on GitHub? ${existingLink(org.slug, "Link the existing installation")}</div>`
+         <div style="margin-top:8px;font-size:13px;color:var(--fg-55)">Already installed it on GitHub? ${existingLink(org.slug, "Link the existing installation")}</div>`
       : `<div style="max-width:680px">${esc(NOT_CONFIGURED_LINE)} Whoever runs this Trov can set it up; nothing here needs to change when they do.</div>`,
     attrs: ` data-org-github-app="${offered ? "none" : "off"}"`,
   });
@@ -405,7 +405,7 @@ export function integrationsTab(org: MyOrg, ui: OrgUi): string {
   const sections = groups.map((g) => {
     const done = g.rows.filter((i) => i.configured).length;
     const extra = g.key === "github" && noRepo
-      ? `<li class="cnpy-org-row" style="align-items:center"><div style="flex:1 1 260px;min-width:0;font-size:12.5px;color:var(--fg-55)">Each repository gets its own webhook secret. None is connected yet.</div><div class="cnpy-org-actions">${goLink("Connect a repository", "orgTab", "repos")}</div></li>` : "";
+      ? `<li class="cnpy-org-row" style="align-items:center"><div style="flex:1 1 260px;min-width:0;font-size:13px;color:var(--fg-55)">Each repository gets its own webhook secret. None is connected yet.</div><div class="cnpy-org-actions">${goLink("Connect a repository", "orgTab", "repos")}</div></li>` : "";
     if (g.key === "github") return githubGroup(org, ui, g.rows, app, extra);
     return `<section aria-labelledby="org-int-${attr(g.key)}" data-org-group="${attr(g.key)}">
       ${orgHead(g.title, g.key === "orphans" ? "can only be deleted" : `${done} of ${g.rows.length} set`, null, `org-int-${g.key}`)}
@@ -414,7 +414,7 @@ export function integrationsTab(org: MyOrg, ui: OrgUi): string {
   }).join("");
   // Hosting's credentials live with the providers that use them, an app's metrics token with its part (the part editor,
   // opened from Org settings › Repositories › a repo › Apps): one line, and the way there.
-  const elsewhere = `<p data-org-int-hosting style="margin:24px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-55)">Hosting credentials (Cloudflare, Railway, Vercel and the rest) are set on Hosting. An app's metrics token is set in its part's editor, under Repositories › a repository › Apps. ${goLink("Open Hosting", "orgTab", "hosting")}</p>`;
+  const elsewhere = `<p data-org-int-hosting style="margin:24px 0 0;font-size:13px;line-height:1.55;color:var(--fg-55)">Hosting credentials (Cloudflare, Railway, Vercel and the rest) are set on Hosting. An app's metrics token is set in its part's editor, under Repositories › a repository › Apps. ${goLink("Open Hosting", "orgTab", "hosting")}</p>`;
   return `${banner}${lead}${sections}${elsewhere}
     <section aria-labelledby="org-int-safe" data-org-group="safe">
       ${orgHead("Key and history", "", null, "org-int-safe")}
@@ -428,7 +428,7 @@ export function integrationsTab(org: MyOrg, ui: OrgUi): string {
 /** A how-to, readable: each line its own block — consecutive "1. …" lines a numbered list (the steps), any other
  *  line a short paragraph (the notes after them). `code` in backticks. Text with no line breaks is one paragraph. */
 export function howToHtml(text: string): string {
-  const inline = (s: string): string => esc(s).replace(/`([^`]+)`/g, `<code style="font-family:var(--code);font-size:11.5px;color:var(--fg)">$1</code>`);
+  const inline = (s: string): string => esc(s).replace(/`([^`]+)`/g, `<code style="font-family:var(--code);font-size:12px;color:var(--fg)">$1</code>`);
   const out: string[] = [];
   let steps: string[] = [];
   const flush = (): void => {
@@ -478,7 +478,7 @@ export function secretFormModal(i: IntegrationDTO, f: SecretFormState): string {
         <label for="org-secret-value" style="${O_LABEL}">${f.mode === "rotate" ? `New ${word.toLowerCase()}` : word}</label>
         ${canGenerate ? `<button type="button" data-act="orgSecretGenerate" data-field="orgSecretGenerate"${f.saving ? " disabled" : ""} class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:600;color:var(--accent)">${f.generated ? "Generate another" : "Generate"}</button>` : ""}
       </div>
-      ${anchoredField(`<input id="org-secret-value" data-org-secret-input data-act="orgSecretInput" data-field="orgSecretValue" data-enter="orgSecretSave" type="${f.reveal && f.generated ? "text" : "password"}" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${f.saving ? " disabled" : ""}${secretErr ? ' aria-invalid="true"' : ""} aria-describedby="org-secret-h${secretErr ? " org-secret-e" : ""}" placeholder="${canGenerate ? "Paste a value, or generate one" : "Paste it here"}" class="cnpy-input" style="${O_FIELD};margin-top:7px;font-family:var(--code);font-size:12.5px;${secretErr ? "border-color:var(--red);" : ""}" />`, secretErr ? fieldError("org-secret-e", secretErr) : "")}
+      ${anchoredField(`<input id="org-secret-value" data-org-secret-input data-act="orgSecretInput" data-field="orgSecretValue" data-enter="orgSecretSave" type="${f.reveal && f.generated ? "text" : "password"}" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"${f.saving ? " disabled" : ""}${secretErr ? ' aria-invalid="true"' : ""} aria-describedby="org-secret-h${secretErr ? " org-secret-e" : ""}" placeholder="${canGenerate ? "Paste a value, or generate one" : "Paste it here"}" class="cnpy-input" style="${O_FIELD};margin-top:8px;font-family:var(--code);font-size:13px;${secretErr ? "border-color:var(--red);" : ""}" />`, secretErr ? fieldError("org-secret-e", secretErr) : "")}
       <div id="org-secret-h" style="${O_HELP}">${f.mode === "rotate" ? `It replaces the current value${i.hint_last4 ? ` (ends in ${esc(i.hint_last4)})` : ""} the moment you save. ` : ""}Spaces around a pasted value are removed. It is encrypted before it is stored, and Trov only ever shows its last four characters.</div>
       ${generated}
     </div>`;
@@ -497,7 +497,7 @@ export function secretFormModal(i: IntegrationDTO, f: SecretFormState): string {
   const how = `<aside class="cnpy-org-how" aria-labelledby="org-secret-how">
       <div id="org-secret-how" style="${O_LABEL}">${f.mode === "config" ? "About these settings" : "Where to get it"}</div>
       ${soon}
-      <div style="margin:8px 0 0;font-size:12.5px;line-height:1.6;color:var(--fg-70);overflow-wrap:anywhere">${howToHtml(i.how_to)}</div>
+      <div style="margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--fg-70);overflow-wrap:anywhere">${howToHtml(i.how_to)}</div>
     </aside>`;
 
   return `<div data-overlay="org-secret" class="cnpy-cmodal">

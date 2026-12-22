@@ -25,7 +25,7 @@ async function send<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, 
 
 const one = (id: string) => `${SANDBOXES_ROUTE}/${encodeURIComponent(id)}`;
 
-/** `GET /sandboxes` — the Monitor screen, from D1 only. */
+/** `GET /sandboxes` — the Sandboxes screen, from D1 only. */
 export const getSandboxesPage = (): Promise<SandboxesPage> => send("GET", SANDBOXES_ROUTE);
 
 /** `POST /sandboxes/refresh` — the explicit Refresh. A runner that cannot answer is a 503 whose body still says so

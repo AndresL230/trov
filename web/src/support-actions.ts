@@ -1,5 +1,5 @@
 // The support form's controller (web/src/support.ts holds the view). Every `support…` act main.ts
-// dispatches lands here — from the app (the header's bug button, Settings › Contact support, the org
+// dispatches lands here — from the app (the Help menu's Report a bug, Settings › Contact support, the org
 // picker's link) and, signed out, from the site's footer (Contact): the same dialog in its anonymous
 // setting, sent to the public route.
 //
@@ -16,6 +16,7 @@ import { morph } from "./morph";
 import { syncSegments } from "./segmented";
 import { initialSupport, supportDialog, supportProblem, type SupportContext, type SupportDraft } from "./support";
 import { SUPPORT_FALLBACK_EMAIL, SUPPORT_HONEYPOT, isSupportKind, type SupportKind } from "@shared/support-core";
+import { contactAddress, isSelfHosted } from "./instance";
 
 export interface SupportHost {
   state: { support: SupportDraft };
@@ -28,14 +29,21 @@ export interface SupportHost {
   context(): SupportContext;
 }
 
+/** Where to write instead: trov.dev's address, or someone's own instance's (instance.ts `contactAddress`), or null on
+ *  an instance that named none (its config would fall back to trov.dev's, which does not run it). */
+const fallbackEmail = (): string | null => (isSelfHosted() ? contactAddress() : SUPPORT_FALLBACK_EMAIL);
+
 /** What a failed send says. What the person wrote is never touched: only this sentence changes. */
 export function supportFailure(e: unknown, anonymous = false): string {
   const code = e instanceof ApiError ? e.message : "";
   // The day's cap on signed-out reports is spent: the form cannot take it, the address can.
-  if (code === "support_closed") return `We can't take messages through this form right now. Email ${SUPPORT_FALLBACK_EMAIL} instead. What you wrote is still here to copy.`;
+  const to = fallbackEmail();
+  if (code === "support_closed") return to
+    ? `We can't take messages through this form right now. Email ${to} instead. What you wrote is still here to copy.`
+    : "We can't take messages through this form right now. Try again tomorrow, or tell whoever runs this Trov. What you wrote is still here to copy.";
   if (code === "too_fast") return "That was quick. Give it a moment, then send again.";
   const limited = rateLimitText(e);
-  if (limited) return anonymous ? `${limited.replace("for this", "for messages from this form")} Or email ${SUPPORT_FALLBACK_EMAIL}.` : limited.replace("for this", "for messages to support");
+  if (limited) return anonymous ? `${limited.replace("for this", "for messages from this form")}${to ? ` Or email ${to}.` : ""}` : limited.replace("for this", "for messages to support");
   if (e instanceof ApiError && e.status === 400) return anonymous ? "That couldn't be accepted. Check the email address, shorten the message if it is long, and try again." : "That message couldn't be accepted. Shorten it and try again.";
   return "Your message wasn't sent. Check your connection and try again. What you wrote is still here.";
 }

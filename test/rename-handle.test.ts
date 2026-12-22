@@ -4,6 +4,7 @@ import { platformCtx, systemCtx, mintTokenFor, ORG_A } from "./helpers/tenant";
 import { app } from "../src/routes";
 import { all, first, run, nowIso } from "./helpers/db";
 import { renamePerson, HANDLE_COLUMNS, getPerson } from "../src/auth/persons";
+import { saveInstanceKeys } from "../src/data/instance-keys";
 import { seedPerson, cookieFor } from "./helpers/persons";
 import { createSession } from "../src/auth/session";
 import { consume, ingestEvent, ingestFeedEntry } from "../src/consumer";
@@ -20,8 +21,8 @@ import { addOrgRepo } from "./helpers/org-config";
 import { narr } from "./helpers/plan";
 
 // A bare issue ref (`#214`) resolves against the ORG's primary repository — there is no default one —
-// so the suite's org has SaplingLearn's connected, as 0042_organizations seeds it in production.
-beforeEach(async () => { await addOrgRepo("SaplingLearn/sapling"); });
+// so the suite's org has Mossgrove's connected, as 0042_organizations seeds it in production.
+beforeEach(async () => { await addOrgRepo("Mossgrove/mossgrove"); });
 
 const post = (path: string, c: string, body: unknown) =>
   app.request(path, { method: "POST", headers: { cookie: c, "content-type": "application/json" }, body: JSON.stringify(body) }, env);
@@ -91,11 +92,13 @@ async function seedEveryHandleColumn(handle: string): Promise<void> {
     handle
   );
   await add_ticket_comment(systemCtx(), ticketId, "looking into it", handle);
-  await run(env.DB, `INSERT INTO notification_policy (kind, default_cadence, enabled, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)`,
+  await run(env.DB, `INSERT INTO notification_policy (org_id, kind, default_cadence, enabled, updated_at, updated_by) VALUES ('org_saplinglearn', ?, ?, ?, ?, ?)`,
     "rename_test_kind", "off", 1, nowIso(), handle); // notification_policy.updated_by
-  await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES (?, ?, ?, ?)`,
+  // instance_keys.updated_by (0096_instance_keys), through the real writer: a superadmin's saved key.
+  await saveInstanceKeys(platformCtx(handle), "ai", [{ name: "ANTHROPIC_API_KEY", value: "sk-ant-rename-test-value", hint: "" }]);
+  await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', ?, ?, ?, ?)`,
     handle, "rename_test_kind", "off", nowIso()); // notification_prefs.user_id
-  await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', ?, ?, ?, ?, ?, ?, ?)`,
     `${handle}:daily:w1`, handle, "daily", "w1", "[]", "pending", nowIso()); // notification_outbox.user_id
   // Artifacts (0030), through the REAL writers (src/tools/artifacts.ts): the create
   // covers artifact_pages.author_id + artifact_versions.created_by + (with a link)
@@ -121,17 +124,17 @@ async function seedEveryHandleColumn(handle: string): Promise<void> {
   // Handoffs + Prompt Library (0028): direct inserts for sender / recipient /
   // claimed_by and the prompt's author plus its version's (the real writers
   // take the principal from auth, which this seed does not have).
-  await run(env.DB, `INSERT INTO handoffs (sender, recipient, status, body, created_at, claimed_at, claimed_by, expires_at) VALUES (?, ?, 'claimed', 'b', ?, ?, ?, ?)`,
+  await run(env.DB, `INSERT INTO handoffs (org_id, sender, recipient, status, body, created_at, claimed_at, claimed_by, expires_at) VALUES ('org_saplinglearn', ?, ?, 'claimed', 'b', ?, ?, ?, ?)`,
     handle, handle, nowIso(), nowIso(), handle, nowIso());
-  await run(env.DB, `INSERT INTO prompts (slug, title, author, current_version, created_at, updated_at) VALUES (?, 'T', ?, 1, ?, ?)`, "rename-test", handle, nowIso(), nowIso());
-  await run(env.DB, `INSERT INTO prompt_versions (slug, version, status, author, body, created_at) VALUES (?, 1, 'published', ?, 'b', ?)`, "rename-test", handle, nowIso());
+  await run(env.DB, `INSERT INTO prompts (org_id, slug, title, author, current_version, created_at, updated_at) VALUES ('org_saplinglearn', ?, 'T', ?, 1, ?, ?)`, "rename-test", handle, nowIso(), nowIso());
+  await run(env.DB, `INSERT INTO prompt_versions (org_id, slug, version, status, author, body, created_at) VALUES ('org_saplinglearn', ?, 1, 'published', ?, 'b', ?)`, "rename-test", handle, nowIso());
   // prompts.deleted_by (0035 PART C): a second prompt, soft-deleted by the person.
-  await run(env.DB, `INSERT INTO prompts (slug, title, author, current_version, created_at, updated_at, deleted_at, deleted_by) VALUES (?, 'T', ?, 1, ?, ?, ?, ?)`, "rename-test-deleted", handle, nowIso(), nowIso(), nowIso(), handle);
+  await run(env.DB, `INSERT INTO prompts (org_id, slug, title, author, current_version, created_at, updated_at, deleted_at, deleted_by) VALUES ('org_saplinglearn', ?, 'T', ?, 1, ?, ?, ?, ?)`, "rename-test-deleted", handle, nowIso(), nowIso(), nowIso(), handle);
   // oauth_grants.person + oauth_codes.person (0029) — direct inserts; the writer
   // (issueAuthorization) needs a registered client, seeded here too.
   await run(env.DB, `INSERT OR IGNORE INTO oauth_clients (client_id, client_name, redirect_uris, created_at) VALUES ('rename-client', 'C', '["http://localhost/cb"]', ?)`, nowIso());
-  const grant = await run(env.DB, `INSERT INTO oauth_grants (person, client_id, client_name, created_at) VALUES (?, 'rename-client', 'C', ?)`, handle, nowIso());
-  await run(env.DB, `INSERT INTO oauth_codes (code_hash, client_id, person, grant_id, redirect_uri, code_challenge, created_at, expires_at) VALUES (?, 'rename-client', ?, ?, 'http://localhost/cb', 'x', ?, ?)`,
+  const grant = await run(env.DB, `INSERT INTO oauth_grants (org_id, person, client_id, client_name, created_at) VALUES ('org_saplinglearn', ?, 'rename-client', 'C', ?)`, handle, nowIso());
+  await run(env.DB, `INSERT INTO oauth_codes (org_id, code_hash, client_id, person, grant_id, redirect_uri, code_challenge, created_at, expires_at) VALUES ('org_saplinglearn', ?, 'rename-client', ?, ?, 'http://localhost/cb', 'x', ?, ?)`,
     `rename-code-${handle}`, handle, grant.meta.last_row_id, nowIso(), nowIso());
   // oauth_grant_orgs.person (0051): the org that connection may use.
   await run(env.DB, `INSERT INTO oauth_grant_orgs (grant_id, org_id, person, added_at) VALUES (?, 'org_saplinglearn', ?, ?)`, grant.meta.last_row_id, handle, nowIso());
@@ -216,6 +219,10 @@ async function seedEveryHandleColumn(handle: string): Promise<void> {
     VALUES (?, 'closed', 'person', ?, 'r', ?, ?, ?, ?, ?, ?)`, org, handle, handle, handle, nowIso(), nowIso(), nowIso(), handle);
   await run(env.DB, `INSERT INTO agent_link_notes (org_id, link_number, side, author, author_kind, body, created_at)
     SELECT org_id, number, 'requester', ?, 'person', 'hi', ? FROM agent_links WHERE org_id = ? AND requester = ?`, handle, nowIso(), org, handle);
+  // 0095_resource_holds: a hold the person took and released, and a personal capacity they raised.
+  await run(env.DB, `INSERT INTO resource_holds (org_id, id, scope, resource, holder, agent_session, state, created_at, expires_at, ended_at, ended_by)
+    VALUES (?, ?, 'personal', 'mbp/heavy-job', ?, 's-rename', 'released', ?, ?, ?, ?)`, org, `hold-${handle}`.toLowerCase(), handle, nowIso(), nowIso(), nowIso(), handle);
+  await run(env.DB, `INSERT INTO resource_capacities (org_id, scope, owner, resource, capacity, set_by, set_at) VALUES (?, 'personal', ?, 'mbp/heavy-job', 2, ?, ?)`, org, handle, handle, nowIso());
   // 0086_projects: a project the person owns and archived, one they are a member of (added by them), a pin they made.
   const project = Number((await run(env.DB, `INSERT INTO projects (org_id, slug, name, icon, color, visibility, owner, archived_at, archived_by, created_at, updated_at)
     VALUES (?, ?, 'Rename', 'book', '#525cc3', 'members', ?, ?, ?, ?, ?)`, org, `rename-${handle}`, handle, nowIso(), handle, nowIso(), nowIso())).meta.last_row_id);
@@ -301,13 +308,13 @@ describe("renamePerson", () => {
   });
 
   it("is case-insensitive: a same-value-different-case target is rejected as 'same', a genuinely different value renames", async () => {
-    // The default seeded person (test/helpers seed) is "AndresL230" — check the
+    // The default seeded person (test/helpers seed) is "AnyaL512" — check the
     // case-insensitive "same" rejection against it before mutating it.
-    expect(await renamePerson(platformCtx(), "andresl230", "AndresL230")).toEqual({ ok: false, reason: "same" });
+    expect(await renamePerson(platformCtx(), "anyal512", "AnyaL512")).toEqual({ ok: false, reason: "same" });
 
-    expect(await renamePerson(platformCtx(), "AndresL230", "andres")).toEqual({ ok: true });
-    expect(await getPerson(platformCtx(), "andres")).not.toBeNull();
-    expect(await getPerson(platformCtx(), "AndresL230")).toBeNull();
+    expect(await renamePerson(platformCtx(), "AnyaL512", "anya")).toEqual({ ok: true });
+    expect(await getPerson(platformCtx(), "anya")).not.toBeNull();
+    expect(await getPerson(platformCtx(), "AnyaL512")).toBeNull();
   });
 
   it("refuses: taken, invalid, reserved, not_found", async () => {
@@ -339,9 +346,9 @@ describe("POST /auth/me/handle", () => {
     expect(same.status).toBe(400);
     expect(await same.json()).toEqual({ error: "handle_same" });
 
-    // "andresl230" is a validly-formatted (lowercase) handle that case-insensitively
-    // collides with the default seeded "AndresL230" — a "taken" refusal, not "invalid".
-    const taken = await post("/auth/me/handle", cookie, { handle: "andresl230" });
+    // "anyal512" is a validly-formatted (lowercase) handle that case-insensitively
+    // collides with the default seeded "AnyaL512" — a "taken" refusal, not "invalid".
+    const taken = await post("/auth/me/handle", cookie, { handle: "anyal512" });
     expect(taken.status).toBe(409);
     expect(await taken.json()).toEqual({ error: "handle_taken" });
 
@@ -367,7 +374,7 @@ describe("POST /auth/me/handle — an admin's rename", () => {
     expect(await res.json()).toEqual({ ok: true, handle: "someone" });
     expect(await getPerson(platformCtx(), "admin-user")).toBeNull();
     expect(await first(env.DB, `SELECT user_id, role FROM memberships WHERE org_id = ? AND user_id = 'someone'`, ORG_A)).toEqual({ user_id: "someone", role: "admin" });
-    expect((await app.request("/api/o/saplinglearn/invites", { headers: { cookie } }, env)).status).toBe(200); // an admin-only route, same session
+    expect((await app.request("/api/o/mossgrove/invites", { headers: { cookie } }, env)).status).toBe(200); // an admin-only route, same session
   });
 
   it("an admin re-submitting their own handle gets 400 handle_same", async () => {

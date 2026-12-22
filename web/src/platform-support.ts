@@ -55,16 +55,16 @@ const STATUS_LABEL: Record<SupportStatusFilter, string> = { open: "Open", resolv
 export const isSupportStatusFilter = (v: unknown): v is SupportStatusFilter => (SUPPORT_STATUS_FILTERS as readonly unknown[]).includes(v);
 export const isSupportKindFilter = (v: unknown): v is SupportKindFilter => v === "all" || (SUPPORT_KINDS as readonly unknown[]).includes(v);
 
-const QUIET = "font-size:11.5px;color:var(--fg-40)";
-const BTN = "height:32px;padding:0 13px;border-radius:8px;font-size:12.5px;white-space:nowrap";
+const QUIET = "font-size:12px;color:var(--fg-40)";
+const BTN = "height:32px;padding:0 12px;border-radius:8px;font-size:13px;white-space:nowrap";
 /** A report's kind is a fact: its word, plain. Its status is a mark (marks.ts `kindMark`). */
-const kindChip = (k: SupportKind): string => `<span style="font-size:12.5px;color:var(--fg-70);white-space:nowrap">${esc(SUPPORT_KIND_LABEL[k])}</span>`;
+const kindChip = (k: SupportKind): string => `<span style="font-size:13px;color:var(--fg-70);white-space:nowrap">${esc(SUPPORT_KIND_LABEL[k])}</span>`;
 const statusChip = (s: SupportReport["status"]): string => (s === "open" ? kindMark("Open", "waiting", 12, "Nobody has resolved it yet.") : kindMark("Resolved", "done"));
 const dateTitle = (iso: string | null): string => (iso ? ` title="${attr(new Date(iso).toLocaleString("en-US"))}"` : "");
 const retry = (what: string): string =>
   `<div role="alert" style="font-size:13px;color:var(--fg-70);padding:10px 0">Couldn't load ${esc(what)}. <button type="button" data-act="platReload" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">Try again</button></div>`;
 const dashed = (title: string, sub: string): string =>
-  `<div data-support-empty style="border:1px dashed var(--border-strong);border-radius:11px;padding:22px 24px;text-align:center"><div style="font-size:13.5px;font-weight:600;color:var(--fg-70)">${esc(title)}</div><div style="font-size:12.5px;color:var(--fg-40);margin-top:4px;line-height:1.5">${esc(sub)}</div></div>`;
+  `<div data-support-empty style="border:1px dashed var(--border-strong);border-radius:11px;padding:22px 24px;text-align:center"><div style="font-size:14px;font-weight:600;color:var(--fg-70)">${esc(title)}</div><div style="font-size:13px;color:var(--fg-40);margin-top:4px;line-height:1.5">${esc(sub)}</div></div>`;
 
 /** The tab's count: every open report. Hidden at zero, and while it is not known. */
 export function supportTabBadge(open: number | null): string {
@@ -98,11 +98,11 @@ function reportRow(r: SupportReport): string {
   const done = r.status === "resolved";
   return `<button type="button" data-act="platSupportOpen" data-arg="${r.id}" data-field="platSupportRow:${r.id}" class="plat-row ${GRID}" aria-label="${attr(`${SUPPORT_KIND_LABEL[r.kind]}: ${r.subject}, from ${r.reporter ? `@${r.reporter.handle}` : "a signed-out visitor"}, ${done ? "resolved" : "open"} — open`)}" style="width:100%;text-align:left;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
     ${cell("Kind", kindChip(r.kind))}
-    <div class="plat-c plat-c-name" style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:600;color:${done ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.subject)}</span></div>
+    <div class="plat-c plat-c-name" style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;color:${done ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.subject)}</span></div>
     ${cell("From", r.reporter
-      ? `<span style="display:block;font-size:12.5px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.reporter.name ?? r.reporter.handle)} <span style="color:var(--fg-40)">@${esc(r.reporter.handle)}</span></span>`
-      : `<span data-support-anon style="display:flex;align-items:center;gap:7px;min-width:0">${anonChip()}<span style="font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.contact_email ?? "")}</span></span>`, "plat-c-wide")}
-    ${cell("Organization", r.org ? `<span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.org.slug)}</span>` : `<span style="font-size:12.5px;color:var(--fg-40)">&mdash;</span>`, "plat-c-wide")}
+      ? `<span style="display:block;font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.reporter.name ?? r.reporter.handle)} <span style="color:var(--fg-40)">@${esc(r.reporter.handle)}</span></span>`
+      : `<span data-support-anon style="display:flex;align-items:center;gap:8px;min-width:0">${anonChip()}<span style="font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.contact_email ?? "")}</span></span>`, "plat-c-wide")}
+    ${cell("Organization", r.org ? `<span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.org.slug)}</span>` : `<span style="font-size:13px;color:var(--fg-40)">&mdash;</span>`, "plat-c-wide")}
     ${cell("When", `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap"${dateTitle(r.created_at)}>${esc(relTime(r.created_at))}</span>`)}
     ${cell("Status", statusChip(r.status))}
   </button>`;
@@ -130,16 +130,16 @@ function listView(s: SupportTabState, dd: DropdownUi): string {
       : dashed(`No${filtered} reports yet`, "When someone reports a bug or contacts support, signed in or from the site, it appears here.");
   } else {
     const more = s.next === null ? ""
-      : `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><button type="button" data-act="platSupportMore" data-field="platSupportMore"${s.more === "loading" ? ' disabled aria-busy="true"' : ""} class="cnpy-outlinebtn" style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">${s.more === "loading" ? "Loading…" : "Show older reports"}</button>${s.more === "error" ? `<span role="alert" style="font-size:12.5px;color:var(--red)">Couldn't load more. Try again.</span>` : ""}</div>`;
+      : `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><button type="button" data-act="platSupportMore" data-field="platSupportMore"${s.more === "loading" ? ' disabled aria-busy="true"' : ""} class="cnpy-outlinebtn" style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">${s.more === "loading" ? "Loading…" : "Show older reports"}</button>${s.more === "error" ? `<span role="alert" style="font-size:13px;color:var(--red)">Couldn't load more. Try again.</span>` : ""}</div>`;
     body = `<div${surface("overflow:hidden", { cls: `plat-table${s.list.status === "loading" ? " plat-busy" : ""}` })}>
-        <div class="plat-thead ${GRID}" aria-hidden="true" style="padding:12px 20px 9px;border-bottom:1px solid var(--border)"><span>Kind</span><span>Subject</span><span>From</span><span>Organization</span><span>When</span><span>Status</span></div>
+        <div class="plat-thead ${GRID}" aria-hidden="true" style="padding:12px 20px 8px;border-bottom:1px solid var(--border)"><span>Kind</span><span>Subject</span><span>From</span><span>Organization</span><span>When</span><span>Status</span></div>
         ${rows.map(reportRow).join("")}
       </div>${more}`;
   }
   return `${lead(s, dd)}${body}`;
 }
 
-const BACK = `<button type="button" data-act="platSupportBack" data-field="platSupportBack" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:0;font-size:12.5px;font-weight:500;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>All reports</button>`;
+const BACK = `<button type="button" data-act="platSupportBack" data-field="platSupportBack" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:0;font-size:13px;font-weight:500;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>All reports</button>`;
 
 /** What became of the mail to the operator, in words. */
 export function supportMailLine(m: SupportReport["mail"]): string {
@@ -177,12 +177,12 @@ function detailView(s: SupportTabState): string {
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
         <div style="min-width:0;flex:1 1 320px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${kindChip(r.kind)}${statusChip(r.status)}${r.reporter ? "" : anonChip()}<span style="${QUIET}">Report #${r.id}</span></div>
-          <h2 style="margin:8px 0 0;font-size:19px;font-weight:600;letter-spacing:-0.01em;line-height:1.3;overflow-wrap:anywhere">${esc(r.subject)}</h2>
-          <div style="margin-top:4px;font-size:12.5px;color:var(--fg-55);line-height:1.5;overflow-wrap:anywhere">${who} &middot; <span${dateTitle(r.created_at)}>${esc(relTime(r.created_at))}</span>${done && r.resolved_by ? ` &middot; resolved by @${esc(r.resolved_by)}${r.resolved_at ? ` <span${dateTitle(r.resolved_at)}>${esc(relTime(r.resolved_at))}</span>` : ""}` : ""}</div>
+          <h2 style="margin:8px 0 0;font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.3;overflow-wrap:anywhere">${esc(r.subject)}</h2>
+          <div style="margin-top:4px;font-size:13px;color:var(--fg-55);line-height:1.5;overflow-wrap:anywhere">${who} &middot; <span${dateTitle(r.created_at)}>${esc(relTime(r.created_at))}</span>${done && r.resolved_by ? ` &middot; resolved by @${esc(r.resolved_by)}${r.resolved_at ? ` <span${dateTitle(r.resolved_at)}>${esc(relTime(r.resolved_at))}</span>` : ""}` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${replyLink}${act}</div>
       </div>
-      ${s.actionError ? `<div role="alert" style="font-size:12.5px;line-height:1.5;color:var(--red);margin-top:12px">${esc(s.actionError)}</div>` : ""}
+      ${s.actionError ? `<div role="alert" style="font-size:13px;line-height:1.5;color:var(--red);margin-top:12px">${esc(s.actionError)}</div>` : ""}
       <div data-support-message style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:14px;line-height:1.65;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.message)}</div>
     </div>
     <div class="cnpy-sechead"><h2 style="${O_HEAD};margin:0">Sent with the message</h2></div>

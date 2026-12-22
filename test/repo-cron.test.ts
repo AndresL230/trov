@@ -13,7 +13,7 @@ import type { LegacyEnv } from "./helpers/org-config";
 import { env } from "cloudflare:test";
 import { ORG_A, systemCtx } from "./helpers/tenant";
 import { addPart, deployRow } from "./helpers/dashboard-hosting";
-import wranglerToml from "../wrangler.toml?raw";
+import wranglerToml from "../wrangler.trov-dev.toml?raw";
 import { all, run, nowIso } from "./helpers/db";
 import { ingestRepoEvent } from "../src/consumer";
 import { pingHealth } from "../src/repo/poll";
@@ -43,8 +43,8 @@ const ok = <T>(s: { status: string; data?: T }): T => { expect(s.status).toBe("o
 
 /** A sprint whose github_ref is a one-issue array — what recomputeAllProgress reads. */
 async function seedSprint(): Promise<void> {
-  await run(env.DB, `INSERT INTO sprints (title, target_date, status, github_ref, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)`,
-    "M", "2026-10-01", "in_progress", "[1]", nowIso(), "andres");
+  await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES ('org_saplinglearn', ?, ?, ?, ?, ?, ?)`,
+    "M", "2026-10-01", "in_progress", "[1]", nowIso(), "anya");
 }
 
 const base = { raw: "{}", provenance: "webhook" as const };
@@ -55,8 +55,8 @@ const deploy = (id: number, state: string, mins: number): RepoEvent =>
 describe("pingHealth", () => {
   it("records up/ms per target in a 10-minute bucket, and a throw as down", async () => {
     const fetchImpl = (async (u: RequestInfo | URL) => {
-      if (String(u) === "https://api.saplinglearn.com/api/health") throw new Error("connect timeout");
-      return new Response("ok", { status: String(u).includes("staging.sapling") ? 200 : 503 });
+      if (String(u) === "https://api.mossgrove.example.com/api/health") throw new Error("connect timeout");
+      return new Response("ok", { status: String(u).includes("staging.mossgrove") ? 200 : 503 });
     }) as typeof fetch;
     await pingHealth(systemCtx(), ENVS, T, fetchImpl);
     await pingHealth(systemCtx(), ENVS, T + 60_000, fetchImpl); // same bucket → no second row
@@ -97,7 +97,7 @@ describe("pingHealth", () => {
 
   it("DOWN outranks a failed deploy and a failing check", async () => {
     await put([
-      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AndresL230", count: 1, occurred_at: new Date(T - 40 * 60_000).toISOString() },
+      { ...base, semantic_key: "gh:push:abc:main", kind: "push", ref: "main", sha: "abc", actor_login: "AnyaL512", count: 1, occurred_at: new Date(T - 40 * 60_000).toISOString() },
       deploy(1, "failure", 30),
       { ...base, semantic_key: "gh:check:9:completed", kind: "check", number: 9, name: "e2e", state: "failure", sha: "abc", ref: "main", occurred_at: new Date(T - 20 * 60_000).toISOString() },
     ]);
@@ -150,10 +150,10 @@ describe("pingHealth", () => {
 });
 
 describe("handleRepoCron", () => {
-  // M8: `src/index.ts` dispatches on exact string equality, so a wrangler.toml
+  // M8: `src/index.ts` dispatches on exact string equality, so a wrangler.trov-dev.toml
   // that drifted from REPO_CRON would silently stop the health pings AND the
   // progress backstop. Assert the declaration, not just the constant.
-  it("is the cron expression wrangler.toml declares", () => {
+  it("is the cron expression wrangler.trov-dev.toml declares", () => {
     expect(REPO_CRON).toBe("*/10 * * * *");
     expect(wranglerToml).toContain(`"${REPO_CRON}"`);
   });
@@ -162,7 +162,7 @@ describe("handleRepoCron", () => {
   // front door and goes to the zone's origin — trov.dev has none behind the Worker, so the ping of Trov's own
   // deployment always failed and its Repo dashboard read production as Down while trov.dev was up. Workerd
   // here has no zones, so only the declaration (and its reason, beside it) can be pinned.
-  it("pings through the public front door: wrangler.toml sets global_fetch_strictly_public, with its reason", () => {
+  it("pings through the public front door: wrangler.trov-dev.toml sets global_fetch_strictly_public, with its reason", () => {
     const flags = /^compatibility_flags\s*=\s*\[([^\]]*)\]/m.exec(wranglerToml)?.[1] ?? "";
     expect(flags.split(",").map((f) => f.trim())).toEqual(expect.arrayContaining(['"nodejs_compat"', '"global_fetch_strictly_public"']));
     expect(wranglerToml).toMatch(/# `global_fetch_strictly_public`: .*front door/);
@@ -187,13 +187,13 @@ describe("handleRepoCron", () => {
   });
 
   // The hourly slot's one poller (a host's usage is the hosting providers' `:40` job —
-  // test/hosting.cron.test.ts). Sapling's active users run at minute 0 ONLY, and only
+  // test/hosting.cron.test.ts). Mossgrove's active users run at minute 0 ONLY, and only
   // when `SAPLING_METRICS_TOKEN` is set (and not empty).
-  describe("the hourly Sapling active-users poll", () => {
+  describe("the hourly Mossgrove active-users poll", () => {
     const METRICS_PATH = "/api/internal/metrics";
     const spEnv = (over: Partial<LegacyEnv> = {}): Env =>
       ghEnv({ REPO_ENVIRONMENTS: JSON.stringify(ENVS), SAPLING_METRICS_TOKEN: "s3cret", ...over });
-    /** Health pings answer 200; Sapling answers its three windows; `broken` URLs throw. */
+    /** Health pings answer 200; Mossgrove answers its three windows; `broken` URLs throw. */
     const recorder = (broken: string[] = []) => {
       const calls: string[] = [];
       const auth: (string | null)[] = [];
@@ -214,10 +214,10 @@ describe("handleRepoCron", () => {
       const r = recorder();
       await handleRepoCron(spEnv(), HOURLY, r.fetchImpl);
       expect(r.sapling()).toEqual([
-        "https://api.staging.saplinglearn.com/api/internal/metrics", "https://api.saplinglearn.com/api/internal/metrics",
+        "https://api.staging.mossgrove.example.com/api/internal/metrics", "https://api.mossgrove.example.com/api/internal/metrics",
       ]);
       expect(r.auth).toEqual(["Bearer s3cret", "Bearer s3cret"]);
-      expect(r.calls).toHaveLength(6); // 4 health pings + 2 Sapling requests
+      expect(r.calls).toHaveLength(6); // 4 health pings + 2 Mossgrove requests
       const at = "2026-09-20T12:00:00.000Z";
       expect(await spRows()).toEqual([
         { env: "production", metric: "active_users_24h", value: 74, at }, { env: "production", metric: "active_users_30d", value: 318, at },
@@ -228,7 +228,7 @@ describe("handleRepoCron", () => {
       expect(await snapshots()).toHaveLength(0); // still nothing ELSE on this tick
     });
 
-    it("the full slot: health 2N + Sapling N = 3N requests — the legacy Cloudflare secrets add none", async () => {
+    it("the full slot: health 2N + Mossgrove N = 3N requests — the legacy Cloudflare secrets add none", async () => {
       const r = recorder();
       await handleRepoCron(spEnv({ CF_ANALYTICS_TOKEN: "cf-token", CF_ANALYTICS_ACCOUNT_ID: "acct" }), HOURLY, r.fetchImpl);
       expect(r.calls).toHaveLength(6);
@@ -250,8 +250,8 @@ describe("handleRepoCron", () => {
       expect(await spRows()).toEqual([]);
     });
 
-    it("a Sapling endpoint that throws never costs the tick", async () => {
-      const r = recorder(["https://api.staging.saplinglearn.com/api/internal/metrics", "https://api.saplinglearn.com/api/internal/metrics"]);
+    it("a Mossgrove endpoint that throws never costs the tick", async () => {
+      const r = recorder(["https://api.staging.mossgrove.example.com/api/internal/metrics", "https://api.mossgrove.example.com/api/internal/metrics"]);
       await expect(handleRepoCron(spEnv(), HOURLY, r.fetchImpl)).resolves.toBeUndefined();
       expect((await all(env.DB, `SELECT 1 FROM repo_metrics WHERE metric = 'health_up'`)).length).toBe(4);
       expect(await spRows()).toEqual([]);
@@ -271,8 +271,8 @@ describe("handleRepoCron", () => {
     await seedSprint();
     const gh = fakeGithub({
       "/pulls?state=open": [], "/pulls?state=closed": [],
-      "/commits?sha=main&per_page=1": [{ sha: "mainhead0000001", commit: { message: "ship it", committer: { date: "2026-09-20T10:00:00Z" } }, author: { login: "AndresL230" } }],
-      "/commits?sha=production&per_page=1": [{ sha: "prodhead1234567", commit: { message: "release cut", committer: { date: "2026-09-19T10:00:00Z" } }, author: { login: "AndresL230" } }],
+      "/commits?sha=main&per_page=1": [{ sha: "mainhead0000001", commit: { message: "ship it", committer: { date: "2026-09-20T10:00:00Z" } }, author: { login: "AnyaL512" } }],
+      "/commits?sha=production&per_page=1": [{ sha: "prodhead1234567", commit: { message: "release cut", committer: { date: "2026-09-19T10:00:00Z" } }, author: { login: "AnyaL512" } }],
     });
     await handleRepoCron(ghEnv(), RECONCILE_TICK, gh.fetchImpl);
     // The end-to-end cover the admin route can never have (it has no fetchImpl seam).
@@ -320,8 +320,8 @@ describe("handleRepoCron", () => {
     it("deletes an old spent code alongside the repo prune", async () => {
       await env.DB.prepare(`INSERT INTO oauth_clients (client_id, client_name, redirect_uris, created_at) VALUES ('c', 'C', '[]', '2026-01-01T00:00:00.000Z')`).run();
       await env.DB.prepare(`INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('p', 'P', 'stone', 't', 't')`).run();
-      await env.DB.prepare(`INSERT INTO oauth_grants (id, person, client_id, client_name, created_at) VALUES (1, 'p', 'c', 'C', 't')`).run();
-      await env.DB.prepare(`INSERT INTO oauth_codes (code_hash, client_id, person, grant_id, redirect_uri, code_challenge, created_at, expires_at, used_at) VALUES ('h', 'c', 'p', 1, 'r', 'x', '2026-01-01T00:00:00.000Z', '2026-01-01T00:01:00.000Z', '2026-01-01T00:00:30.000Z')`).run();
+      await env.DB.prepare(`INSERT INTO oauth_grants (org_id, id, person, client_id, client_name, created_at) VALUES ('org_saplinglearn', 1, 'p', 'c', 'C', 't')`).run();
+      await env.DB.prepare(`INSERT INTO oauth_codes (org_id, code_hash, client_id, person, grant_id, redirect_uri, code_challenge, created_at, expires_at, used_at) VALUES ('org_saplinglearn', 'h', 'c', 'p', 1, 'r', 'x', '2026-01-01T00:00:00.000Z', '2026-01-01T00:01:00.000Z', '2026-01-01T00:00:30.000Z')`).run();
       const ok = (async () => new Response("ok", { status: 200 })) as typeof fetch;
       await handleRepoCron(env as unknown as Env, Date.parse("2026-09-24T06:30:00.000Z"), ok);
       expect(await env.DB.prepare(`SELECT 1 AS x FROM oauth_codes`).first()).toBeNull();

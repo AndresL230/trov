@@ -59,9 +59,9 @@ const nameOf = (persons: PersonSummary[], h: string): string => personOf(persons
 
 /** Inline `code` → a monospace span; everything else escaped (a branch topic reads "branch `feat/x`"). */
 const inlineCode = (t: string): string => esc(t).replace(/`([^`]+)`/g, '<span style="font-family:var(--code);font-size:.92em">$1</span>');
-/** "with Luke" → "With Luke" (a row's title). */
+/** "with Leah" → "With Leah" (a row's title). */
 const capFirst = (t: string): string => (t ? t[0].toUpperCase() + t.slice(1) : t);
-/** The topic as markup: `PR #180`, branch `feat/x`, ticket #12, @jose. */
+/** The topic as markup: `PR #180`, branch `feat/x`, ticket #12, @joel. */
 export const linkTopicHtml = (l: Pick<LinkView, "topic">): string => inlineCode(linkTopicLabel(l.topic.kind, l.topic.ref));
 
 /** The Ask thread a side's session names (`ask-thread-<id>`), or null. */
@@ -84,9 +84,9 @@ export function linkSessionHtml(side: LinkSideView, mine: boolean): string {
   return "waiting for a session";
 }
 
-/** Who wrote a note: "@jose's agent", "@jose's Ask thread", or "@jose" when the person wrote it on this page. */
+/** Who wrote a note: "@joel's agent", "@joel's Ask thread", or "@joel" when the person wrote it on this page. */
 export function noteAuthorHtml(n: Pick<LinkNoteView, "author" | "author_kind">, persons: PersonSummary[]): string {
-  const who = handleLink(personOf(persons, n.author), n.author, 12.5);
+  const who = handleLink(personOf(persons, n.author), n.author, 13);
   if (n.author_kind === "agent") return `${who}<span>'s agent</span>`;
   if (n.author_kind === "ask") return `${who}<span>'s Ask thread</span>`;
   return who;
@@ -137,11 +137,11 @@ export function linkGlyph(spec: LineSpec): string {
 }
 
 const sectionHead = (label: string, count: number, top = false): string =>
-  `<div style="${top ? "" : "margin-top:36px"}"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px"><div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--fg-55);white-space:nowrap">${esc(label)}</div><div style="font-family:var(--label);font-size:10.5px;font-weight:600;color:var(--fg-40);white-space:nowrap">${count}</div></div></div>`;
+  `<div style="${top ? "" : "margin-top:36px"}"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px"><div style="font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--fg-55);white-space:nowrap">${esc(label)}</div><div style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);white-space:nowrap">${count}</div></div></div>`;
 const table = (rows: string): string =>
   `<div${surface("overflow:hidden;margin-top:10px")}><div class="cnpy-stagger" style="margin-bottom:-1px">${rows}</div></div>`;
 const emptyLine = (text: string): string =>
-  `<div data-links-empty style="text-align:center;padding:24px 28px;color:var(--fg-40);font-size:12.5px;line-height:1.55;max-width:560px;margin:0 auto">${esc(text)}</div>`;
+  `<div data-links-empty style="text-align:center;padding:24px 28px;color:var(--fg-40);font-size:13px;line-height:1.55;max-width:560px;margin:0 auto">${esc(text)}</div>`;
 
 /** Each section's empty sentence, in plain words. */
 export const LINKS_EMPTY = {
@@ -149,8 +149,8 @@ export const LINKS_EMPTY = {
 } as const;
 
 function linkRowsShape(n: number, off = 0): string {
-  const row = (i: number) => `<div class="cnpy-lrow" style="display:grid;${ROW_COLS};gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border)">
-      ${skBox(34, 14)}<span>${skLine(skW(i), 13.5, 1.5)}${skLine("50%", 12, 1.5)}</span><span style="display:flex;align-items:center;gap:7px">${skBox(20, 20)}${skBar("60%", 9)}</span>${skBox(60, 20)}${skLine(34, 11.5, 1.5, "justify-content:flex-end")}
+  const row = (i: number) => `<div class="cnpy-lrow" style="display:grid;${ROW_COLS};gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)">
+      ${skBox(34, 14)}<span>${skLine(skW(i), 14, 1.5)}${skLine("50%", 12, 1.5)}</span><span style="display:flex;align-items:center;gap:8px">${skBox(20, 20)}${skBar("60%", 9)}</span>${skBox(60, 20)}${skLine(34, 12, 1.5, "justify-content:flex-end")}
     </div>`;
   return `<div${surface("overflow:hidden;margin-top:10px")}><div style="margin-bottom:-1px">${skList(n, (i) => row(i + off))}</div></div>`;
 }
@@ -258,8 +258,8 @@ function joinRows(id: number): string {
   const row = (icon: string, words: string, btn: string) =>
     `<div style="display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span class="cnpy-lh-ico" style="border-radius:50%;width:26px;color:var(--accent)">${icon}</span><div style="flex:1 1 240px;min-width:0;font-size:13px;line-height:1.5;color:var(--fg-70)">${words}</div>${btn}</div>`;
   return `<div data-link-start-join style="margin-top:6px">
-      ${row(clientIcon("code"), `<b style="font-weight:600;color:var(--fg)">Claude Code, or a chat</b> (claude.ai, Desktop, Cursor): say <span style="font-family:var(--code);font-size:12.5px;color:var(--fg)">${esc(phrase)}</span>`,
-        `<button type="button" data-act="linkJoinCopy" data-arg="${id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;${OUTLINE}">${COPY_ICON}Copy</button>`)}
+      ${row(clientIcon("code"), `<b style="font-weight:600;color:var(--fg)">Claude Code, or a chat</b> (claude.ai, Desktop, Cursor): say <span style="font-family:var(--code);font-size:13px;color:var(--fg)">${esc(phrase)}</span>`,
+        `<button type="button" data-act="linkJoinCopy" data-arg="${id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;${OUTLINE}">${COPY_ICON}Copy</button>`)}
       ${row(clientIcon("ask"), `<b style="font-weight:600;color:var(--fg)">An Ask thread</b>: a new thread with it typed for you`,
         `<button type="button" data-act="linkJoinAsk" data-arg="${id}" class="cnpy-outlinebtn" style="${OUTLINE}">Open in Ask</button>`)}
     </div>`;
@@ -281,7 +281,7 @@ export function linkStartCard(p: LinkStartProps): string {
   const them = startThem(d, p);
   const spec = linkStartSpec(d, p.me);
   const sideWords = (name: string, sub: string, right: boolean, muted: boolean) =>
-    `<div style="min-width:0;text-align:${right ? "right" : "left"}"><div style="font-size:13.5px;font-weight:600;color:${muted ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</div><div style="font-size:12px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</div></div>`;
+    `<div style="min-width:0;text-align:${right ? "right" : "left"}"><div style="font-size:14px;font-weight:600;color:${muted ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</div><div style="font-size:12px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</div></div>`;
   const leftWords = mine
     ? sideWords(d.phase === "sent" ? "Your first session" : "One session of yours", d.phase === "sent" ? "not joined yet" : "a coding agent, a chat, an Ask thread", false, false)
     : sideWords("You", d.phase === "sent" ? "your agent joins once it is open" : "starting it from here", false, false);
@@ -299,10 +299,10 @@ export function linkStartCard(p: LinkStartProps): string {
     const body = l.self
       ? `<p data-link-start-sent role="status" style="margin:0 0 4px;font-size:13px;line-height:1.6;color:var(--fg-70)">Link #${l.id} is open: both sides are yours. Join it from two sessions:</p>${joinRows(l.id)}`
       : `<p data-link-start-sent role="status" style="margin:0;font-size:13px;line-height:1.6;color:var(--fg-70)">${l.state === "open"
-        ? `Link #${l.id} is open. Tell your agent: <span style="font-family:var(--code);font-size:12.5px">${esc(linkJoinPhrase(l.id))}</span>`
-        : `Sent to ${esc(nameOf(p.persons, l.recipient.handle))}. They accept it in Relay; the request lasts 24 hours. Once it is open, tell your agent: <span style="font-family:var(--code);font-size:12.5px">${esc(linkJoinPhrase(l.id))}</span>`}</p>`;
+        ? `Link #${l.id} is open. Tell your agent: <span style="font-family:var(--code);font-size:13px">${esc(linkJoinPhrase(l.id))}</span>`
+        : `Sent to ${esc(nameOf(p.persons, l.recipient.handle))}. They accept it in Relay; the request lasts 24 hours. Once it is open, tell your agent: <span style="font-family:var(--code);font-size:13px">${esc(linkJoinPhrase(l.id))}</span>`}</p>`;
     return `<section data-link-start data-phase="sent"${surface("padding:20px 22px 18px;margin-bottom:26px")} aria-labelledby="link-start-h">
-      <h3 id="link-start-h" style="margin:0;font-size:15px;font-weight:600;letter-spacing:-0.01em">${l.state === "open" ? `Link #${l.id} opened` : "Link request sent"}</h3>
+      <h3 id="link-start-h" style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em">${l.state === "open" ? `Link #${l.id} opened` : "Link request sent"}</h3>
       ${line}
       <div data-morph-key="ls-sent" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
         ${body}
@@ -317,7 +317,7 @@ export function linkStartCard(p: LinkStartProps): string {
   const others = p.persons.filter((x) => !same(x.handle, p.me));
   const chip = (h: string, label: string, av: string) => {
     const on = same(d.person, h);
-    return `<button type="button" data-act="linkStartPerson" data-arg="${attr(h)}" data-field="ls-person:${attr(h)}" class="cnpy-pickchip${on ? " is-on" : ""}" aria-pressed="${on}" style="white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:all .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}">${av}${esc(label)}</button>`;
+    return `<button type="button" data-act="linkStartPerson" data-arg="${attr(h)}" data-field="ls-person:${attr(h)}" class="cnpy-pickchip${on ? " is-on" : ""}" aria-pressed="${on}" style="white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}">${av}${esc(label)}</button>`;
   };
   const value = d.kind === "person"
     ? `<div role="group" aria-label="Who the link is with" style="display:flex;gap:6px;flex-wrap:wrap;max-height:132px;overflow-y:auto">${others.map((x) => chip(x.handle, x.name || x.handle, personChip(x, 20, x.handle))).join("")}</div>`
@@ -349,7 +349,7 @@ export function linkStartCard(p: LinkStartProps): string {
       </div>` : `<div data-morph-key="ls-self"></div>`;
   return `<section data-link-start data-phase="${d.phase}" data-mode="${d.mode}"${surface("padding:20px 22px 18px;margin-bottom:26px")} aria-labelledby="link-start-h">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap">
-        <h3 id="link-start-h" style="margin:0;font-size:15px;font-weight:600;letter-spacing:-0.01em">Start a link</h3>
+        <h3 id="link-start-h" style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em">Start a link</h3>
         ${segmented({
           id: "link-start-mode", ariaLabel: "Who the link is between", act: "linkStartMode", value: d.mode, size: "sm", inertOn: true,
           options: [{ value: "self", label: "Between my sessions" }, { value: "team", label: "With a teammate" }],
@@ -359,13 +359,13 @@ export function linkStartCard(p: LinkStartProps): string {
       <div data-morph-key="ls-form" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr);gap:16px">
         ${team}
         <div style="display:flex;gap:10px 14px;flex-wrap:wrap;align-items:flex-start">
-          ${label("Why", "link-start-reason", ";width:52px;flex:none;padding-top:9px")}
+          ${label("Why", "link-start-reason", ";width:52px;flex:none;padding-top:8px")}
           <div style="flex:1 1 280px;min-width:0">
-            <textarea id="link-start-reason" data-act="linkStartField" data-arg="reason" data-field="ls-reason" maxlength="${LINK_REASON_MAX}" aria-describedby="link-start-count" placeholder="${d.mode === "self" ? "What the two sessions share: one fixes the OCR queue while the other plans its copy…" : "What your work and theirs both touch: the session store, the auth routes…"}" class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:64px;padding:9px 12px;${START_FIELD};font-size:13.5px;line-height:1.55;resize:vertical;font-family:inherit">${esc(d.reason)}</textarea>
+            <textarea id="link-start-reason" data-act="linkStartField" data-arg="reason" data-field="ls-reason" maxlength="${LINK_REASON_MAX}" aria-describedby="link-start-count" placeholder="${d.mode === "self" ? "What the two sessions share: one fixes the OCR queue while the other plans its copy…" : "What your work and theirs both touch: the session store, the auth routes…"}" class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:64px;padding:8px 12px;${START_FIELD};font-size:14px;line-height:1.55;resize:vertical;font-family:inherit">${esc(d.reason)}</textarea>
             <div id="link-start-count" data-link-start-count style="font-family:var(--label);font-size:11px;margin-top:6px;color:${over ? "var(--red)" : "var(--fg-40)"}">Optional · ${n.toLocaleString("en-US")} / ${LINK_REASON_MAX}</div>
           </div>
         </div>
-        <div data-link-start-error role="alert"${refused ? "" : " hidden"} style="font-size:12.5px;line-height:1.55;color:var(--red)">${refused ? esc(d.error ?? "") : ""}</div>
+        <div data-link-start-error role="alert"${refused ? "" : " hidden"} style="font-size:13px;line-height:1.55;color:var(--red)">${refused ? esc(d.error ?? "") : ""}</div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;padding-top:2px">
           <span data-link-start-hint style="font-size:12px;color:var(--fg-40);flex:1 1 260px">${esc(hint)}</span>
           <div style="display:flex;gap:8px;flex:none">
@@ -535,7 +535,7 @@ export function heroCanvasData(m: HeroModel, me: string): { orbs: HeroOrb[]; seg
   return { orbs, segs };
 }
 
-/** How a link reads from the viewer's side: "with Luke" for a link about a person, "between your sessions" for a
+/** How a link reads from the viewer's side: "with Leah" for a link about a person, "between your sessions" for a
  *  self-link about you, else its topic ("PR #180", branch `feat/x`, ticket #12). Markup. */
 export function linkAboutHtml(l: Pick<LinkView, "topic" | "self" | "requester" | "recipient">, me: string, persons: PersonSummary[]): string {
   if (l.topic.kind !== "person") return linkTopicHtml(l);
@@ -585,11 +585,11 @@ export function linksHero(p: LinksHeroProps): string {
       ? `${word}${k.sessions[0].branch ? ` on ${k.sessions[0].branch}` : ""}: ${linkBits(k.kind, k.sessions[0])}.`
       : `${word}, ${n} sessions: ${k.sessions.map((s) => `${what(s)} (${linkBits(k.kind, s)})`).join("; ")}.`;
     const sub = k.kind === "code" && n === 1 && k.sessions[0].branch ? `<span class="cnpy-lh-sub" aria-hidden="true">${esc(k.sessions[0].branch)}</span>` : "";
-    const rows = k.sessions.map((s) => `<div style="margin-top:6px"><div style="font-size:12px;color:var(--fg)">${k.kind === "code" && s.branch ? `<span style="font-family:var(--code);font-size:11.5px">${esc(s.branch)}</span>` : esc(k.kind === "ask" ? "An Ask thread" : "A web chat")}</div>${s.links.map((l) => `<div style="font-size:12px;color:var(--fg-55);margin-top:2px"><span style="font-family:var(--label);font-size:10.5px;font-weight:600;color:var(--fg-40)">#${l.id}</span> with ${esc(otherEnd(k.kind, s.session, l))}</div>`).join("")}</div>`).join("");
+    const rows = k.sessions.map((s) => `<div style="margin-top:6px"><div style="font-size:12px;color:var(--fg)">${k.kind === "code" && s.branch ? `<span style="font-family:var(--code);font-size:12px">${esc(s.branch)}</span>` : esc(k.kind === "ask" ? "An Ask thread" : "A web chat")}</div>${s.links.map((l) => `<div style="font-size:12px;color:var(--fg-55);margin-top:2px"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">#${l.id}</span> with ${esc(otherEnd(k.kind, s.session, l))}</div>`).join("")}</div>`).join("");
     return `<div class="cnpy-lh-node is-kind" data-lh-kind="${k.kind}" data-sessions="${n}" style="${at(k.x, k.y, KIND_ORB)}">
         <a class="cnpy-lh-hit" href="${href}" aria-label="${attr(label)}"><span class="cnpy-lh-ico" style="border-radius:50%">${clientIcon(k.kind)}</span></a>
         <span class="cnpy-lh-name" aria-hidden="true">${esc(word)}${n > 1 ? `<span class="cnpy-lh-count"> · ${n}</span>` : ""}</span>${sub}
-        ${card(k.x, false, `<div style="font-size:12.5px;font-weight:600;color:var(--fg)">${esc(word)}${n > 1 ? ` <span style="font-weight:400;color:var(--fg-40)">${n} sessions</span>` : ""}</div>${rows}`)}
+        ${card(k.x, false, `<div style="font-size:13px;font-weight:600;color:var(--fg)">${esc(word)}${n > 1 ? ` <span style="font-weight:400;color:var(--fg-40)">${n} sessions</span>` : ""}</div>${rows}`)}
       </div>`;
   }).join("");
 
@@ -600,7 +600,7 @@ export function linksHero(p: LinksHeroProps): string {
     return `<div class="cnpy-lh-node is-person${asking ? " is-asking" : ""}" data-lh-person="${attr(q.handle)}" style="${at(q.x, q.y, PERSON_ORB)}">
         <a class="cnpy-lh-hit" href="#links/${q.links[0].id}" aria-label="${attr(label)}">${personChip(personOf(p.persons, q.handle), 22, q.handle)}</a>
         <span class="cnpy-lh-name" aria-hidden="true">${esc(name.split(" ")[0])}</span>
-        ${card(q.x, true, `<div style="font-size:12.5px;font-weight:600;color:var(--fg)">${esc(name)}</div>${q.links.map((l) => `<div style="margin-top:4px;font-size:12px;color:var(--fg-70)"><span style="font-family:var(--label);font-size:10.5px;font-weight:600;color:var(--fg-40)">#${l.id}</span> ${linkAboutHtml(l, p.me, p.persons)}. ${esc(heroStateWords(l, p.me))}</div>`).join("")}`)}
+        ${card(q.x, true, `<div style="font-size:13px;font-weight:600;color:var(--fg)">${esc(name)}</div>${q.links.map((l) => `<div style="margin-top:4px;font-size:12px;color:var(--fg-70)"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">#${l.id}</span> ${linkAboutHtml(l, p.me, p.persons)}. ${esc(heroStateWords(l, p.me))}</div>`).join("")}`)}
       </div>`;
   }).join("");
 
@@ -662,7 +662,7 @@ function sideAsClient(l: LinkView, side: LinkSideName, me: string, persons: Pers
   return { face: personChip(personOf(persons, s.handle), 16, s.handle), html: `${esc(first)}<span style="color:var(--fg-40)">, ${esc(client)}</span>`, text: `${first}, ${client}` };
 }
 
-/** Who wrote a note, in a few words: "Jose's agent", "your Ask thread", "you". */
+/** Who wrote a note, in a few words: "Joel's agent", "your Ask thread", "you". */
 function noteWho(last: NonNullable<LinkPreview["last"]>, me: string, persons: PersonSummary[]): string {
   const mine = same(last.author, me);
   const who = mine ? "your" : `${nameOf(persons, last.author).split(" ")[0]}'s`;
@@ -693,7 +693,7 @@ export function linkCard(l: LinkView, p: LinkCardProps): string {
     : l.topic.kind === "person" ? capFirst(linkAboutHtml(l, p.me, p.persons)) : linkTopicHtml(l);
   const pv = l.preview;
   const note = pv?.last
-    ? `<span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:var(--fg-55);font-weight:500">${esc(noteWho(pv.last, p.me, p.persons))}</span> <span style="color:var(--fg-70)">${esc(pv.last.excerpt)}</span></span><span style="flex:none;color:var(--fg-40);font-family:var(--label);font-size:11px">${esc(relTime(pv.last.created_at))}</span>${pv.waiting > 0 ? `<span data-link-card-waiting style="flex:none;color:var(--accent);font-weight:600;font-size:11.5px">${pv.waiting} new</span>` : ""}`
+    ? `<span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:var(--fg-55);font-weight:500">${esc(noteWho(pv.last, p.me, p.persons))}</span> <span style="color:var(--fg-70)">${esc(pv.last.excerpt)}</span></span><span style="flex:none;color:var(--fg-40);font-family:var(--label);font-size:11px">${esc(relTime(pv.last.created_at))}</span>${pv.waiting > 0 ? `<span data-link-card-waiting style="flex:none;color:var(--accent);font-weight:600;font-size:12px">${pv.waiting} new</span>` : ""}`
     : `<span data-link-card-placeholder style="color:var(--fg-40)">${esc(l.state === "open" ? "No notes yet" : "Notes start once it's open")}</span>`;
   const dis = p.busy ? " disabled" : "";
   const sm = ";padding:4px 10px;font-size:12px";
@@ -711,12 +711,12 @@ export function linkCard(l: LinkView, p: LinkCardProps): string {
   const iconBtn = (act: string, label: string, icon: string) =>
     `<button type="button" data-act="${act}" data-arg="${l.id}" title="${attr(label)}" aria-label="${attr(label)}" class="cnpy-iconbtn" style="width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--fg-55);flex:none">${icon}</button>`;
   const join = linkNeedsJoin(l, p.me)
-    ? `<span data-link-card-join style="display:inline-flex;align-items:center;gap:2px;min-width:0" title="${attr(`A side of yours has no session: tell one "${linkJoinPhrase(l.id)}"`)}"><span style="font-family:var(--code);font-size:11.5px;color:var(--fg-55);white-space:nowrap;margin-right:4px">join #${l.id}</span>${iconBtn("linkJoinCopy", `Copy "${linkJoinPhrase(l.id)}"`, COPY_ICON)}${iconBtn("linkJoinAsk", `Open Ask with "${linkJoinPhrase(l.id)}"`, clientIcon("ask"))}</span>`
+    ? `<span data-link-card-join style="display:inline-flex;align-items:center;gap:2px;min-width:0" title="${attr(`A side of yours has no session: tell one "${linkJoinPhrase(l.id)}"`)}"><span style="font-family:var(--code);font-size:12px;color:var(--fg-55);white-space:nowrap;margin-right:4px">join #${l.id}</span>${iconBtn("linkJoinCopy", `Copy "${linkJoinPhrase(l.id)}"`, COPY_ICON)}${iconBtn("linkJoinAsk", `Open Ask with "${linkJoinPhrase(l.id)}"`, clientIcon("ask"))}</span>`
     : "";
   const label = `Link #${l.id}: ${asking ? `${from} asks to link with you` : aboutText(l, p.me, p.persons)}`;
   return `<article data-link-card="${l.id}" data-state="${l.state}"${surface("", { cls: `cnpy-lcard ${HITBOX}${asking ? " is-asking" : ""}` })}>
       <div class="cnpy-lcard-strip" data-row="strip" title="${attr(`${left.text} ⟷ ${right.text}`)}"><span class="cnpy-lcard-side">${left.face}<span class="cnpy-lcard-txt">${left.html}</span></span>${strip(l.state === "open")}<span class="cnpy-lcard-side">${right.face}<span class="cnpy-lcard-txt">${right.html}</span></span></div>
-      <div class="cnpy-lcard-title" data-row="title"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${l.id}</span><span data-link-card-title style="min-width:0;flex:1;font-size:13.5px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="flex:none">${linkMark(l.state)}</span><span style="flex:none;font-size:11px;color:var(--fg-40);font-family:var(--label);white-space:nowrap">${esc(relTime(lastAt(l)))}</span></div>
+      <div class="cnpy-lcard-title" data-row="title"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${l.id}</span><span data-link-card-title style="min-width:0;flex:1;font-size:14px;font-weight:600;letter-spacing:-0.005em;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span><span style="flex:none">${linkMark(l.state)}</span><span style="flex:none;font-size:11px;color:var(--fg-40);font-family:var(--label);white-space:nowrap">${esc(relTime(lastAt(l)))}</span></div>
       <div class="cnpy-lcard-why" data-row="why">${l.reason ? esc(l.reason) : `<span data-link-card-noreason style="color:var(--fg-40)">No reason given</span>`}</div>
       <div class="cnpy-lcard-note" data-row="note" data-link-card-note>${note}</div>
       <div class="cnpy-lcard-foot cnpy-lcard-acts" data-row="foot">${join}<span style="display:flex;gap:6px;margin-left:auto;flex:none">${steps}</span></div>
@@ -741,7 +741,7 @@ export function linkEndWords(l: LinkView, me: string, persons: PersonSummary[]):
   }
 }
 
-/** Who or which clients a past link was between: "with Jose", "Claude Code and web chat", "your sessions". */
+/** Who or which clients a past link was between: "with Joel", "Claude Code and web chat", "your sessions". */
 function pastBetween(l: LinkView, me: string, persons: PersonSummary[]): string {
   if (!l.self) return `with ${nameOf(persons, same(l.requester.handle, me) ? l.recipient.handle : l.requester.handle)}`;
   const k = [l.requester.kind, l.recipient.kind].filter((x): x is LinkSideKind => !!x).map((x) => CLIENT_IN_TEXT[x as ClientKind]);
@@ -755,11 +755,11 @@ function pastRow(l: LinkView, p: LinkCardProps): string {
   // Under the topic: who it was between (when the topic doesn't already say) and the reason, if one was given.
   const between = l.topic.kind === "person" && !l.self ? "" : `<span style="color:var(--fg-55)">${esc(capFirst(pastBetween(l, p.me, p.persons)))}</span>`;
   const sub = between && l.reason ? `${between}: ${esc(l.reason)}` : between || esc(l.reason);
-  return `<div class="cnpy-trow cnpy-lrow ${HITBOX}" data-link-row="${l.id}" data-past style="display:grid;grid-template-columns:34px minmax(0,2fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 16px;border-bottom:1px solid var(--border)">
+  return `<div class="cnpy-trow cnpy-lrow ${HITBOX}" data-link-row="${l.id}" data-past style="display:grid;grid-template-columns:34px minmax(0,2fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 16px;border-bottom:1px solid var(--border)">
       <span class="cnpy-lrow-glyph" style="display:flex;color:var(--accent);opacity:.55">${linkGlyph({ ...linkLineState(l), flow: "stopped" })}</span>
-      <div style="min-width:0"><div style="display:flex;align-items:baseline;gap:7px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${l.id}</span><span style="min-width:0;font-size:13.5px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.topic.kind === "person" ? capFirst(linkAboutHtml(l, p.me, p.persons)) : linkTopicHtml(l)}</span></div>${sub ? `<div style="font-size:12px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sub}</div>` : ""}</div>
-      <div data-link-end class="cnpy-lrow-who" style="min-width:0;font-size:12.5px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(linkEndWords(l, p.me, p.persons))}</div>
-      <div class="cnpy-lrow-when" style="font-size:11.5px;color:var(--fg-40);text-align:right;font-family:var(--label);white-space:nowrap">${esc(relTime(lastAt(l)))}${n !== undefined ? `<div style="margin-top:2px">${n} ${n === 1 ? "note" : "notes"}</div>` : ""}</div>
+      <div style="min-width:0"><div style="display:flex;align-items:baseline;gap:8px;min-width:0"><span style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40);flex:none">#${l.id}</span><span style="min-width:0;font-size:14px;font-weight:500;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.topic.kind === "person" ? capFirst(linkAboutHtml(l, p.me, p.persons)) : linkTopicHtml(l)}</span></div>${sub ? `<div style="font-size:12px;color:var(--fg-40);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sub}</div>` : ""}</div>
+      <div data-link-end class="cnpy-lrow-who" style="min-width:0;font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(linkEndWords(l, p.me, p.persons))}</div>
+      <div class="cnpy-lrow-when" style="font-size:12px;color:var(--fg-40);text-align:right;font-family:var(--label);white-space:nowrap">${esc(relTime(lastAt(l)))}${n !== undefined ? `<div style="margin-top:2px">${n} ${n === 1 ? "note" : "notes"}</div>` : ""}</div>
       ${hitArea("openLink", String(l.id), `Link #${l.id}, ${linkEndWords(l, p.me, p.persons)}`)}
     </div>`;
 }
@@ -771,7 +771,7 @@ export function linksView(p: LinksListProps): string {
   const b = p.boxes;
   // With no live link the diagram's own empty block says this, beside its button: said once, not twice.
   const heroEmpty = (p.status === "ok" || p.status === "error") && liveLinks(b).length === 0;
-  const intro = heroEmpty ? "" : `<div data-links-intro style="font-size:12.5px;color:var(--fg-55);margin:18px auto 30px;max-width:620px;line-height:1.55;text-align:center">${esc(LINKS_LEAD)}</div>`;
+  const intro = heroEmpty ? "" : `<div data-links-intro style="font-size:13px;color:var(--fg-55);margin:18px auto 30px;max-width:620px;line-height:1.55;text-align:center">${esc(LINKS_LEAD)}</div>`;
   const total = b.waiting.length + b.open.length + b.mine.length + b.closed.length;
   let body: string;
   if ((p.status === "idle" || p.status === "loading") && total === 0) {
@@ -785,7 +785,7 @@ export function linksView(p: LinksListProps): string {
     const past = [...b.closed].sort((x, y) => (Date.parse(lastAt(y)) || 0) - (Date.parse(lastAt(x)) || 0) || y.id - x.id);
     const shown = p.pastAll ? past : past.slice(0, LINKS_PAST_SHOWN);
     const more = past.length > LINKS_PAST_SHOWN
-      ? `<div style="text-align:center;margin-top:10px"><button type="button" data-act="linksPastAll" aria-expanded="${!!p.pastAll}" class="cnpy-mutelink" style="font-size:12.5px;font-weight:500;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">${p.pastAll ? "Show the latest" : `Show all ${past.length}`}</button></div>`
+      ? `<div style="text-align:center;margin-top:10px"><button type="button" data-act="linksPastAll" aria-expanded="${!!p.pastAll}" class="cnpy-mutelink" style="font-size:13px;font-weight:500;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">${p.pastAll ? "Show the latest" : `Show all ${past.length}`}</button></div>`
       : "";
     body = live
       + `${sectionHead("PAST", past.length, !live)}${past.length ? table(shown.map((l) => pastRow(l, cp)).join("")) : emptyLine(LINKS_EMPTY.past)}${more}`;
@@ -811,8 +811,8 @@ export interface LinkDetailProps {
   busy: boolean;
 }
 
-const OUTLINE = "padding:7px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px;font-weight:500;color:var(--fg-70);white-space:nowrap";
-const ACCENT = "background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:8px 18px;font-size:12.5px;font-weight:600;white-space:nowrap";
+const OUTLINE = "padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;font-weight:500;color:var(--fg-70);white-space:nowrap";
+const ACCENT = "background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:8px 18px;font-size:13px;font-weight:600;white-space:nowrap";
 const EYEBROW = "font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);white-space:nowrap";
 
 /** The step buttons. Accept, Decline, Send, a draft's Cancel and Close act at once; Cancel on a SENT request asks
@@ -842,13 +842,13 @@ function sideWords(l: LinkDetail, side: LinkSideName, p: LinkDetailProps): strin
   const right = side === "recipient";
   // A self-link's two sides are one person's two sessions: the words say which session, not who.
   const label = l.self ? (side === "requester" ? "Your first session" : "Your second session") : side === "requester" ? "From" : "To";
-  const who = personLink(personOf(p.persons, s.handle), s.handle, 24, mine ? `${nameOf(p.persons, s.handle)} (you)` : nameOf(p.persons, s.handle), "min-width:0;font-size:13.5px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap", 8);
-  const seen = s.seen_at ? `<div style="font-size:11.5px;color:var(--fg-40);margin-top:3px">Checked for notes ${esc(relTime(s.seen_at))}</div>` : "";
-  const chat = s.kind === "chat" ? `<div style="font-size:11.5px;line-height:1.5;color:var(--fg-40);margin-top:3px">A web chat checks for notes when you ask it to.</div>` : "";
+  const who = personLink(personOf(p.persons, s.handle), s.handle, 24, mine ? `${nameOf(p.persons, s.handle)} (you)` : nameOf(p.persons, s.handle), "min-width:0;font-size:14px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap", 8);
+  const seen = s.seen_at ? `<div style="font-size:12px;color:var(--fg-40);margin-top:3px">Checked for notes ${esc(relTime(s.seen_at))}</div>` : "";
+  const chat = s.kind === "chat" ? `<div style="font-size:12px;line-height:1.5;color:var(--fg-40);margin-top:3px">A web chat checks for notes when you ask it to.</div>` : "";
   return `<div data-link-side="${side}" data-session-kind="${s.kind ?? "none"}" style="min-width:0;text-align:${right ? "right" : "left"}">
       <div style="${EYEBROW}">${label}</div>
       <div style="display:flex;align-items:center;justify-content:${right ? "flex-end" : "flex-start"};min-width:0;margin-top:8px">${who}</div>
-      <div data-link-session="${side}" style="font-size:12.5px;color:${s.kind ? "var(--fg-70)" : "var(--fg-40)"};margin-top:6px">${linkSessionHtml(s, mine)}</div>
+      <div data-link-session="${side}" style="font-size:13px;color:${s.kind ? "var(--fg-70)" : "var(--fg-40)"};margin-top:6px">${linkSessionHtml(s, mine)}</div>
       ${chat}${seen}
     </div>`;
 }
@@ -870,24 +870,24 @@ function joinHint(l: LinkView): string {
   const phrase = linkJoinPhrase(l.id);
   return `<div data-link-join${surface("margin-top:18px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap")}>
       <div style="flex:1 1 320px;min-width:0">
-        <div style="font-size:13px;font-weight:500;color:var(--fg)">Your side has no session yet. Tell your agent: <span style="font-family:var(--code);font-size:12.5px">${esc(phrase)}</span></div>
+        <div style="font-size:13px;font-weight:500;color:var(--fg)">Your side has no session yet. Tell your agent: <span style="font-family:var(--code);font-size:13px">${esc(phrase)}</span></div>
         <div style="font-size:12px;line-height:1.55;color:var(--fg-55);margin-top:4px">A coding session with the Trov plugin then gets new notes at each prompt, at each commit, and as it finishes a reply. A web chat, such as claude.ai, checks for notes when you ask it to.</div>
       </div>
-      <div style="display:flex;gap:8px;flex:none"><button type="button" data-act="linkJoinCopy" data-arg="${l.id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:7px;${OUTLINE}">${COPY_ICON}Copy</button><button type="button" data-act="linkJoinAsk" data-arg="${l.id}" class="cnpy-outlinebtn" style="${OUTLINE}">Open in Ask</button></div>
+      <div style="display:flex;gap:8px;flex:none"><button type="button" data-act="linkJoinCopy" data-arg="${l.id}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;gap:8px;${OUTLINE}">${COPY_ICON}Copy</button><button type="button" data-act="linkJoinAsk" data-arg="${l.id}" class="cnpy-outlinebtn" style="${OUTLINE}">Open in Ask</button></div>
     </div>`;
 }
 
 function noteRow(n: LinkNoteView, persons: PersonSummary[]): string {
   return `<div data-link-note="${n.id}" data-author-kind="${n.author_kind}" style="padding:12px 0;border-top:1px solid var(--border)">
-      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-55)"><span data-note-author style="display:inline-flex;align-items:baseline">${noteAuthorHtml(n, persons)}</span><span style="color:var(--fg-40);font-size:11.5px">${esc(relTime(n.created_at))}</span></div>
-      <div style="font-size:13.5px;line-height:1.6;color:var(--fg-70);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.body)}</div>
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--fg-55)"><span data-note-author style="display:inline-flex;align-items:baseline">${noteAuthorHtml(n, persons)}</span><span style="color:var(--fg-40);font-size:12px">${esc(relTime(n.created_at))}</span></div>
+      <div style="font-size:14px;line-height:1.6;color:var(--fg-70);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.body)}</div>
     </div>`;
 }
 
 function composer(l: LinkView, draft: string, busy: boolean, noteSide: LinkSideName): string {
   const n = draft.length;
   // A self-link: both sides are the viewer's, so they say which session the note is FROM (it reaches the other).
-  const from = l.self ? `<div data-link-note-side style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:12.5px;color:var(--fg-55)">Write as</span>${segmented({
+  const from = l.self ? `<div data-link-note-side style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:13px;color:var(--fg-55)">Write as</span>${segmented({
     id: "link-note-side", ariaLabel: "Which of your sessions the note is from", act: "linkNoteSide", value: noteSide, size: "sm", inertOn: true,
     options: [{ value: "requester", label: "Your first session" }, { value: "recipient", label: "Your second session" }],
   })}<span style="font-size:12px;color:var(--fg-40)">It reaches the other one.</span></div>` : "";
@@ -896,7 +896,7 @@ function composer(l: LinkView, draft: string, busy: boolean, noteSide: LinkSideN
   return `<div data-link-composer style="margin-top:16px">
       <label for="link-note" style="display:block;font-size:13px;font-weight:500;margin-bottom:8px">Leave a note <span style="font-weight:400;color:var(--fg-40)">— it goes to the other side</span></label>
       ${from}
-      <textarea id="link-note" data-act="linkNoteField" data-arg="${l.id}" data-field="link-note" maxlength="${LINK_NOTE_MAX}" aria-describedby="link-note-count" placeholder="What you are changing, and when. Not instructions for their work." class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:88px;padding:10px 13px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);outline:none;font-size:13.5px;line-height:1.6;resize:vertical;font-family:inherit">${esc(draft)}</textarea>
+      <textarea id="link-note" data-act="linkNoteField" data-arg="${l.id}" data-field="link-note" maxlength="${LINK_NOTE_MAX}" aria-describedby="link-note-count" placeholder="What you are changing, and when. Not instructions for their work." class="cnpy-input" style="display:block;width:100%;box-sizing:border-box;min-height:88px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:9px;background:transparent;color:var(--fg);outline:none;font-size:14px;line-height:1.6;resize:vertical;font-family:inherit">${esc(draft)}</textarea>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px">
         <span id="link-note-count" data-link-note-count style="font-family:var(--label);font-size:11px;color:${over ? "var(--red)" : "var(--fg-40)"}">${n.toLocaleString("en-US")} / ${LINK_NOTE_MAX.toLocaleString("en-US")}</span>
         <button type="button" data-act="linkNoteSend" data-arg="${l.id}" class="${can ? "cnpy-accentbtn" : ""}" style="${can ? ACCENT : `${OUTLINE};color:var(--fg-40);cursor:default`}"${can ? "" : " disabled"}>Send note</button>
@@ -929,15 +929,15 @@ export function linkDetailView(p: LinkDetailProps): string {
   }
   const notes = l.notes.length
     ? l.notes.map((n) => noteRow(n, p.persons)).join("")
-    : `<div data-link-notes-empty style="padding:14px 0;border-top:1px solid var(--border);font-size:12.5px;color:var(--fg-40)">${l.state === "open" ? "No notes yet." : l.state === "draft" || l.state === "requested" ? "Notes start once the link is open." : "No notes were left."}</div>`;
+    : `<div data-link-notes-empty style="padding:14px 0;border-top:1px solid var(--border);font-size:13px;color:var(--fg-40)">${l.state === "open" ? "No notes yet." : l.state === "draft" || l.state === "requested" ? "Notes start once the link is open." : "No notes were left."}</div>`;
   return shell(`
     <div class="cnpy-dhead" style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--border);flex-wrap:wrap">
       <div style="flex:1 1 360px;min-width:0">
         <h2 style="margin:0;max-width:680px;font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.28;text-wrap:pretty">Link ${l.topic.kind === "person" ? linkAboutHtml(l, p.me, p.persons) : `about ${linkTopicHtml(l)}`}</h2>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--fg-55)">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--fg-55)">
           ${linkMark(l.state)}
-          <span style="font-family:var(--label);font-size:11.5px;font-weight:600;color:var(--fg-40)">#${l.id}</span>
-          ${l.repo ? `<span style="font-family:var(--label);font-size:11.5px;color:var(--fg-40);white-space:nowrap">${esc(l.repo)}</span>` : ""}
+          <span style="font-family:var(--label);font-size:12px;font-weight:600;color:var(--fg-40)">#${l.id}</span>
+          ${l.repo ? `<span style="font-family:var(--label);font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(l.repo)}</span>` : ""}
           <span style="color:var(--fg-40);white-space:nowrap">· ${esc(relTime(l.created_at))}</span>
         </div>
         ${l.reason ? `<p data-link-reason style="margin:14px 0 0;max-width:680px;font-size:14px;line-height:1.65;color:var(--fg-70);overflow-wrap:anywhere">${esc(l.reason)}</p>` : ""}
@@ -950,7 +950,7 @@ export function linkDetailView(p: LinkDetailProps): string {
     ${linkNeedsJoin(l, p.me) ? joinHint(l) : ""}
 
     <div style="margin-top:30px">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:8px"><div style="${EYEBROW}">Notes</div><div style="font-family:var(--label);font-size:10.5px;font-weight:600;color:var(--fg-40)">${l.notes.length}</div></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:8px"><div style="${EYEBROW}">Notes</div><div style="font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-40)">${l.notes.length}</div></div>
       <div data-link-notes>${notes}</div>
       ${linkCanWrite(l, p.me) ? composer(l, p.draft, p.busy, p.noteSide ?? "requester") : ""}
     </div>

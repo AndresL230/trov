@@ -89,7 +89,7 @@ function stateWithPlan(plan: PlanView, tab: "narrative" | "timeline"): ReturnTyp
     view: "app",
     screen: "roadmap",
     roadmapTab: tab,
-    me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+    me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
     roadmap: { status: "ok", data: plan },
   };
 }
@@ -478,7 +478,7 @@ describe("render() — Roadmap: the tab bar heading the page body, not a header 
 function feedRow(overrides: Partial<FeedRow> = {}): FeedRow {
   return {
     id: 1,
-    author: "AndresL230",
+    author: "AnyaL512",
     summary: "shipped a thing",
     brief: null,
     body: null,
@@ -495,7 +495,7 @@ function stateWithFeed(artifacts: string): ReturnType<typeof initialState> {
 
 describe("render() — Recent happenings GitHub chips", () => {
   // A bare number or sha belongs to the org's PRIMARY repository (github.ts, set from `GET /api/o/:slug/me`).
-  beforeEach(() => setPrimaryRepo("SaplingLearn/sapling"));
+  beforeEach(() => setPrimaryRepo("Mossgrove/mossgrove"));
   afterEach(() => setPrimaryRepo(null));
 
   it("with NO repository connected a bare PR / issue / commit is a plain chip, never a link to someone else's repo", () => {
@@ -507,7 +507,7 @@ describe("render() — Recent happenings GitHub chips", () => {
     expect(html).toContain("No repository is connected to this organization");
     expect(html).not.toContain("/pull/14");
     expect(html).not.toContain("/issues/292");
-    expect(html).not.toContain("SaplingLearn");
+    expect(html).not.toContain("Mossgrove");
     // A full URL names its own repository, so it still links.
     expect(render(stateWithFeed(JSON.stringify({ prs: ["https://github.com/acme/web/pull/9"], commits: [], issues: [] })))).toContain('href="https://github.com/acme/web/pull/9"');
   });
@@ -521,12 +521,12 @@ describe("render() — Recent happenings GitHub chips", () => {
 
   it("renders a PR given as a full pull URL as #<number>, not the URL", () => {
     const html = render(stateWithFeed(
-      JSON.stringify({ prs: ["https://github.com/SaplingLearn/Sapling/pull/321"], commits: [], issues: [] }),
+      JSON.stringify({ prs: ["https://github.com/Mossgrove/Mossgrove/pull/321"], commits: [], issues: [] }),
     ));
     expect(html).toContain(">#321<");           // clean label
     expect(html).not.toContain(">#https://");    // never the URL as the label
     // href still points at the real (possibly cross-repo) PR
-    expect(html).toContain("https://github.com/SaplingLearn/Sapling/pull/321");
+    expect(html).toContain("https://github.com/Mossgrove/Mossgrove/pull/321");
   });
 
   it("keeps the correct href for a cross-repo PR URL (not rewritten to REPO_URL)", () => {
@@ -565,7 +565,7 @@ describe("search results — sprint hits navigate via goRoadmap", () => {
       ...s,
       view: "app",
       screen: "search",
-      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
       searchResults: {
         status: "ok",
         data: {
@@ -590,7 +590,7 @@ describe("search results — sprint hits navigate via goRoadmap", () => {
       ...s,
       view: "app",
       screen: "search",
-      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 },
+      me: { handle: "alice", name: "Alice", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 },
       searchResults: {
         status: "ok",
         data: {
@@ -622,12 +622,12 @@ describe("render() — Recent happenings reads its own slice, not the Feed scree
   it("ignores a filtered Feed-screen slice entirely", () => {
     const html = render({
       ...base(),
-      feedAuthor: "meilin", feedTag: "infra",
-      feed: { status: "ok", data: [feedRow({ id: 9, summary: "only meilin's infra entry" })] },
+      feedAuthor: "melina", feedTag: "infra",
+      feed: { status: "ok", data: [feedRow({ id: 9, summary: "only melina's infra entry" })] },
       roadmapFeed: { status: "ok", data: [feedRow({ id: 1, summary: "the newest entry, any author" })] },
     });
     expect(html).toContain("the newest entry, any author");
-    expect(html).not.toContain("only meilin's infra entry");
+    expect(html).not.toContain("only melina's infra entry");
   });
 
   it("a failed read says so — never 'No recent activity yet.'", () => {
@@ -737,8 +737,8 @@ describe("render() — Recent happenings caps each row's GitHub chips", () => {
 describe("render() — Recent happenings authors open their person card", () => {
   it("a known author's @handle is a button; an unknown one stays plain", () => {
     const s = stateWithFeed("");
-    const known = render({ ...s, persons: { status: "ok", data: [{ handle: "AndresL230", name: "Andres", color: "moss", avatar_url: null, role: null }] } });
-    expect(known).toMatch(/<button data-act="openPerson" data-arg="AndresL230" class="cnpy-personlink"[^>]*><span[^>]*>@AndresL230<\/span><\/button>/);
-    expect(render(s)).not.toContain('data-act="openPerson" data-arg="AndresL230"');
+    const known = render({ ...s, persons: { status: "ok", data: [{ handle: "AnyaL512", name: "Anya", color: "moss", avatar_url: null, role: null }] } });
+    expect(known).toMatch(/<button data-act="openPerson" data-arg="AnyaL512" class="cnpy-personlink"[^>]*><span[^>]*>@AnyaL512<\/span><\/button>/);
+    expect(render(s)).not.toContain('data-act="openPerson" data-arg="AnyaL512"');
   });
 });

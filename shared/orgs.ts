@@ -1,4 +1,4 @@
-// Orgs, memberships, invites and the superadmin surface (canopy-multitenancy.md §5.3, §5.4) — the ONE
+// Orgs, memberships, invites and the superadmin surface (docs/history/canopy-multitenancy.md §5.3, §5.4) — the ONE
 // contract the Worker and the SPA share. Zod-free: the SPA imports the slug rule and these types as-is.
 import type { PersonColor } from "./rows";
 import type { AiKindRate, AiUsage } from "./ai-core";
@@ -96,6 +96,9 @@ export const ORG_AUDIT_ACTIONS = [
   // An admin removed a provider's leftover per-environment tokens (repo-setups Phase 0, src/hosting/connections.ts).
   "hosting.leftovers_removed",
   "platform.org_limit", "platform.admin.grant", "platform.admin.revoke",
+  // A self-hosted instance's keys saved, cleared or re-encrypted after a TROV_KEK rotation in Platform › Instance
+  // (0096_instance_keys): the group (or `instance_keys`) as target, the key NAMES in detail, never a value.
+  "instance.key.set", "instance.key.clear", "instance.key.rewrap",
   // Plans and grants (0044_plans, src/plans): an org's plan / limits / status changed; a grant made, revoked, used.
   "plan.change", "plan.overrides", "plan.status", "grant.create", "grant.revoke", "grant.use",
   // A plan given for free until a date (0048_plan_gifts, src/plans/gifts.ts): given or extended; ended —
@@ -124,6 +127,8 @@ export const ORG_AUDIT_ACTIONS = [
   "repo.settings",
   // Sandboxes (0090_sandbox_monitor, Org settings › Sandboxes): the org's rules changed; a profile saved or deleted.
   "sandbox.rules", "sandbox.profile_set", "sandbox.profile_delete",
+  // Resource holds (0095_resource_holds, Relay › Holds): an admin let agents take holds by themselves, or stopped it.
+  "org.agent_holds",
 ] as const;
 export type OrgAuditAction = (typeof ORG_AUDIT_ACTIONS)[number];
 

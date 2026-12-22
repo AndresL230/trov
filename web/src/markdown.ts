@@ -21,7 +21,7 @@ function bodyKey(text: string): string {
 
 const blockPending = (body: string): string => {
   markdownMissed();
-  return skeleton(bodyKey(body ?? ""), "Loading…", skLines(["100%", "94%", "62%"], 14.5, 1.7));
+  return skeleton(bodyKey(body ?? ""), "Loading…", skLines(["100%", "94%", "62%"], 14, 1.7));
 };
 
 // Memoized (web-ui.md › Markdown is rendered once per body): every paint rebuilds the whole app's

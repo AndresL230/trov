@@ -27,7 +27,7 @@ const FRI = new Date("2026-09-11T12:00:00.000Z"); // Friday 08:00 ET
 const MON = new Date("2026-09-14T12:00:00.000Z"); // Monday 08:00 ET
 
 // seedPerson is INSERT OR IGNORE — for the four persons the global reset
-// already seeds (e.g. AndresL230), it would leave email/unsubscribed
+// already seeds (e.g. AnyaL512), it would leave email/unsubscribed
 // untouched. This helper always seeds AND forces email/unsubscribed to the
 // requested value, so eligibility (`email IS NOT NULL ... AND email_unsubscribed = 0`)
 // is exactly what each test asks for regardless of pre-seeding.
@@ -78,14 +78,14 @@ describe("resolveCadence — three layers, first match wins", () => {
   });
   it("a user pref beats the policy default", async () => {
     await seedNotificationPolicy(systemCtx());
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u', 'my_work', 'weekly', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u', 'my_work', 'weekly', 'now')`);
     expect(await resolveCadence(systemCtx(), "u", "my_work")).toBe("weekly");
     expect(await resolveCadence(systemCtx(), "someone-else", "my_work")).toBe("daily");
   });
   it("policy enabled = 0 short-circuits to off before the user layer is consulted", async () => {
     await seedNotificationPolicy(systemCtx());
     await run(env.DB, `UPDATE notification_policy SET enabled = 0 WHERE kind = 'my_work'`);
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u', 'my_work', 'daily', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u', 'my_work', 'daily', 'now')`);
     expect(await resolveCadence(systemCtx(), "u", "my_work")).toBe("off");
   });
   it("an unknown kind resolves to off", async () => {
@@ -117,15 +117,15 @@ describe("runDigest (local mode)", () => {
   const delivery = () => localDelivery(systemCtx());
 
   it("running the same window twice yields exactly one outbox row per eligible user", async () => {
-    await user("AndresL230", "andres@example.com");
-    await user("lpcooper-arch", "luke@example.com");
+    await user("AnyaL512", "anya@example.com");
+    await user("lmhart-dev", "leah@example.com");
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
 
     const r1 = await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
     const r2 = await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
     const rows = await outbox();
     expect(rows).toHaveLength(2);
-    expect(rows.map((r) => r.idempotency_key).sort()).toEqual(["org_saplinglearn:AndresL230:daily:2026-09-11", "org_saplinglearn:lpcooper-arch:daily:2026-09-11"]);
+    expect(rows.map((r) => r.idempotency_key).sort()).toEqual(["org_saplinglearn:AnyaL512:daily:2026-09-11", "org_saplinglearn:lmhart-dev:daily:2026-09-11"]);
     expect(rows.every((r) => r.status === "sent")).toBe(true);
     expect(r1.sent).toBe(2);
     expect(r2.alreadyRan).toBe(2);
@@ -135,21 +135,21 @@ describe("runDigest (local mode)", () => {
   // The claim is the org-prefixed key (`org:user:cadence:window`): another window, or another ORG's digest
   // for the same person, is a separate send.
   it("the claim is per org and per window: the same person's digest in another org, or another window, is its own send", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
 
     expect(await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() })).toMatchObject({ eligible: 1, alreadyRan: 0 });
     expect(await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() })).toMatchObject({ alreadyRan: 1, sent: 0 });
 
     expect((await runDigest(systemCtx(), platformCtx(), "daily", MON, { delivery: delivery() })).alreadyRan).toBe(0);
-    await ensureMember("AndresL230", "member", ORG_B);
+    await ensureMember("AnyaL512", "member", ORG_B);
     const b = await runDigest(systemCtx(ORG_B), platformCtx(), "daily", FRI, { delivery: localDelivery(systemCtx(ORG_B)) });
     expect(b).toMatchObject({ eligible: 1, alreadyRan: 0 });
-    expect((await outbox()).map((o) => o.idempotency_key)).toContain("org_b:AndresL230:daily:2026-09-11");
+    expect((await outbox()).map((o) => o.idempotency_key)).toContain("org_b:AnyaL512:daily:2026-09-11");
   });
 
   it("a user whose renderers all return null gets a skipped row and no body", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
     const rows = await outbox();
     expect(rows).toHaveLength(1);
@@ -158,9 +158,9 @@ describe("runDigest (local mode)", () => {
   });
 
   it("an unsubscribed user and a user with no address get no row at all", async () => {
-    await user("AndresL230", "andres@example.com", 1);
-    await user("lpcooper-arch", null);
-    await user("Darkest-Teddy", "");
+    await user("AnyaL512", "anya@example.com", 1);
+    await user("lmhart-dev", null);
+    await user("Dusky-Otter", "");
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
     expect(await outbox()).toHaveLength(0);
@@ -168,12 +168,12 @@ describe("runDigest (local mode)", () => {
   });
 
   it("a policy-disabled kind is never rendered regardless of the user's pref", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     await seedNotificationPolicy(systemCtx());
     await run(env.DB, `UPDATE notification_policy SET enabled = 0 WHERE kind = 'review_queue'`);
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('AndresL230', 'review_queue', 'daily', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AnyaL512', 'review_queue', 'daily', 'now')`);
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
-    await assigned("Issue 1", "AndresL230");
+    await assigned("Issue 1", "AnyaL512");
 
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
     const [row] = await outbox();
@@ -185,9 +185,9 @@ describe("runDigest (local mode)", () => {
   });
 
   it("a weekly pref on my_work excludes it from the daily run and includes it in the weekly run", async () => {
-    await user("AndresL230", "andres@example.com");
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('AndresL230', 'my_work', 'weekly', 'now')`);
-    await assigned("Issue 1", "AndresL230");
+    await user("AnyaL512", "anya@example.com");
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AnyaL512', 'my_work', 'weekly', 'now')`);
+    await assigned("Issue 1", "AnyaL512");
 
     await runDigest(systemCtx(), platformCtx(), "daily", MON, { delivery: delivery() });
     await runDigest(systemCtx(), platformCtx(), "weekly", MON, { delivery: delivery() });
@@ -203,17 +203,17 @@ describe("runDigest (local mode)", () => {
   });
 
   it("assembles one message per user with the spec subject, all sections, and absolute deep links", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
-    await assigned("Issue 1", "AndresL230");
+    await assigned("Issue 1", "AnyaL512");
 
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery(), origin: "https://trov.example" });
     const [row] = await outbox();
-    expect(row).toMatchObject({ status: "sent", user_id: "AndresL230", window_id: "2026-09-11" });
+    expect(row).toMatchObject({ status: "sent", user_id: "AnyaL512", window_id: "2026-09-11" });
     expect(kindsOf(row)).toEqual(["my_work", "review_queue", "ticketq"]);
     expect(row.sent_at).not.toBeNull();
     const [body] = await bodies();
-    expect(body.to_address).toBe("andres@example.com");
+    expect(body.to_address).toBe("anya@example.com");
     expect(body.subject).toBe("Issue 1"); // Phase E: no brief (none stored) → the first assigned item names the mail
     expect(body.html).toContain("Your brief");
     expect(body.html).toContain("Review:</span> 1 waiting");
@@ -223,16 +223,16 @@ describe("runDigest (local mode)", () => {
   });
 
   it("weekly subject names the work week", async () => {
-    await user("AndresL230", "andres@example.com");
-    await assigned("Issue 1", "AndresL230");
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('AndresL230', 'my_work', 'weekly', 'now')`);
+    await user("AnyaL512", "anya@example.com");
+    await assigned("Issue 1", "AnyaL512");
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AnyaL512', 'my_work', 'weekly', 'now')`);
     await runDigest(systemCtx(), platformCtx(), "weekly", MON, { delivery: delivery() });
     const [body] = await bodies();
     expect(body.subject).toBe("Trov weekly, Sep 7 to 11");
   });
 
   it("a renderer that throws marks the row failed with the error and sends nothing", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     const boom: NotificationKind<TenantContext> = {
       id: "boom", label: "Boom", description: "x", defaultCadence: "daily", allowedCadences: ["daily", "off"],
       render: async () => { throw new Error("renderer exploded"); },
@@ -245,7 +245,7 @@ describe("runDigest (local mode)", () => {
   });
 
   it("a delivery failure marks the row failed with the error", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: { send: async () => { throw new Error("smtp down"); } } });
     const [row] = await outbox();
@@ -254,7 +254,7 @@ describe("runDigest (local mode)", () => {
   });
 
   it("never sends to the same user twice even if the first run failed (retry is a separate job)", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: { send: async () => { throw new Error("smtp down"); } } });
     const r = await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: delivery() });
@@ -267,19 +267,19 @@ describe("runDigest (local mode)", () => {
 
 describe("assembled message follows the designed template", () => {
   it("carries a preheader, the section sublines, the footer unsubscribe link, and the text layout", async () => {
-    await user("AndresL230", "andres@example.com");
+    await user("AnyaL512", "anya@example.com");
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
-    await assigned("Issue 1", "AndresL230");
+    await assigned("Issue 1", "AnyaL512");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, {
       delivery: localDelivery(systemCtx()), origin: "https://trov.example",
       unsubscribeUrl: async (login) => `https://trov.example/u/${login}.sig`,
     });
     const [b] = await bodies();
     expect(b.html).toContain(`max-height:0px;overflow:hidden;">Issue 1 · Review: 1 waiting · Tickets: 1 assigned to you.</div>`); // the preheader
-    expect(b.html).toContain(`href="https://trov.example/u/AndresL230.sig"`); // footer
-    expect(b.html).toContain("daily Trov digest for AndresL230");
+    expect(b.html).toContain(`href="https://trov.example/u/AnyaL512.sig"`); // footer
+    expect(b.html).toContain("daily Trov digest for AnyaL512");
     expect(b.text).toContain("TROV DAILY — SEP 11");
-    expect(b.text).toContain("Unsubscribe: https://trov.example/u/AndresL230.sig");
+    expect(b.text).toContain("Unsubscribe: https://trov.example/u/AnyaL512.sig");
     expect(b.text).toMatch(/ASSIGNED TO YOU\n  - Issue 1 <https:\/\/trov\.example\/#tickets\/1>\n    Not started/);
   });
 });
@@ -289,32 +289,32 @@ describe("\"Only when something needs me\" (0067, Phase E)", () => {
   const pending = () => ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
 
   it("with nothing next and nothing notable, a queue line alone is not enough: the row is skipped and nothing is sent — someone without the option still gets it", async () => {
-    await user("AndresL230", "andres@example.com");
-    await user("lpcooper-arch", "luke@example.com");
-    await needed("AndresL230");
+    await user("AnyaL512", "anya@example.com");
+    await user("lmhart-dev", "leah@example.com");
+    await needed("AnyaL512");
     await pending();
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: localDelivery(systemCtx()) });
     const rows = await outbox();
-    expect(rows.map((r) => [r.user_id, r.status, kindsOf(r)])).toEqual([["AndresL230", "skipped", []], ["lpcooper-arch", "sent", ["review_queue"]]]);
-    expect((await bodies()).map((b) => b.to_address)).toEqual(["luke@example.com"]);
+    expect(rows.map((r) => [r.user_id, r.status, kindsOf(r)])).toEqual([["AnyaL512", "skipped", []], ["lmhart-dev", "sent", ["review_queue"]]]);
+    expect((await bodies()).map((b) => b.to_address)).toEqual(["leah@example.com"]);
   });
 
   // Q46 (owner ruling 2026-10-16): the daily only — the weekly always goes.
   it("does not hold back the weekly: with nothing that needs them, the weekly is still sent", async () => {
-    await user("AndresL230", "andres@example.com");
-    await needed("AndresL230");
+    await user("AnyaL512", "anya@example.com");
+    await needed("AnyaL512");
     await pending();
-    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AndresL230', 'review_queue', 'weekly', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AnyaL512', 'review_queue', 'weekly', 'now')`);
     await runDigest(systemCtx(), platformCtx(), "weekly", MON, { delivery: localDelivery(systemCtx()) });
-    const rows = (await outbox()).filter((r) => r.user_id === "AndresL230");
+    const rows = (await outbox()).filter((r) => r.user_id === "AnyaL512");
     expect(rows.map((r) => [r.cadence, r.status])).toEqual([["weekly", "sent"]]);
   });
 
   it("a Next item (with no brief: an assigned ticket) sends the whole digest", async () => {
-    await user("AndresL230", "andres@example.com");
-    await needed("AndresL230");
+    await user("AnyaL512", "anya@example.com");
+    await needed("AnyaL512");
     await pending();
-    await assigned("Issue 1", "AndresL230");
+    await assigned("Issue 1", "AnyaL512");
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: localDelivery(systemCtx()) });
     const [row] = await outbox();
     expect(row.status).toBe("sent");
@@ -322,14 +322,14 @@ describe("\"Only when something needs me\" (0067, Phase E)", () => {
   });
 
   it("something notable that touched their work in the window sends it, even with nothing next", async () => {
-    await user("AndresL230", "andres@example.com");
-    await needed("AndresL230");
+    await user("AnyaL512", "anya@example.com");
+    await needed("AnyaL512");
     // Q43: an entry that names a pull request THEY authored touches their work (being its author alone does not).
     await ingestEvent(systemCtx(), platformCtx(), {
-      semantic_key: "gh:pr:5:merged", event_type: "pr_merged", ref_number: 5, subject_login: "AndresL230", provenance: "webhook", occurred_at: "2026-09-01T00:00:00Z",
-      raw: JSON.stringify({ pr: { number: 5, title: "Poll", body: "", html_url: "https://github.com/o/r/pull/5", merged: true, user: { login: "AndresL230" }, base: { ref: "main" } } }),
+      semantic_key: "gh:pr:5:merged", event_type: "pr_merged", ref_number: 5, subject_login: "AnyaL512", provenance: "webhook", occurred_at: "2026-09-01T00:00:00Z",
+      raw: JSON.stringify({ pr: { number: 5, title: "Poll", body: "", html_url: "https://github.com/o/r/pull/5", merged: true, user: { login: "AnyaL512" }, base: { ref: "main" } } }),
     } as CapturedEvent, "github-webhook");
-    await run(env.DB, `INSERT INTO feed (org_id, author, summary, artifacts, created_at, importance) VALUES ('org_saplinglearn', 'lpcooper-arch', 'Hosting deploys now poll every hour', '{"prs":["#5"],"commits":[],"issues":[]}', '2026-09-11T03:00:00Z', 'notable')`);
+    await run(env.DB, `INSERT INTO feed (org_id, author, summary, artifacts, created_at, importance) VALUES ('org_saplinglearn', 'lmhart-dev', 'Hosting deploys now poll every hour', '{"prs":["#5"],"commits":[],"issues":[]}', '2026-09-11T03:00:00Z', 'notable')`);
     await runDigest(systemCtx(), platformCtx(), "daily", FRI, { delivery: localDelivery(systemCtx()) });
     const [row] = await outbox();
     expect(row.status).toBe("sent");

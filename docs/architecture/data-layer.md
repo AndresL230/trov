@@ -1,8 +1,8 @@
 # Data layer — tenant and platform contexts
 
-Spec: `canopy-multitenancy.md` §4–§8. Code: `src/data/`, `src/routes.ts`. Phases 3–5 are complete: every statement in `src/` runs
+Spec: `docs/history/canopy-multitenancy.md` §4–§8. Code: `src/data/`, `src/routes.ts`. Phases 3–5 are complete: every statement in `src/` runs
 through a context, every tenant statement names its org, and `test/data-layer.static.test.ts` enforces both.
-The Phase 7 cleanup is done: no code names an org, and nothing answers an org route outside `/api/o/:slug` ("Routes and gates" below). The deploy runbook: `HANDOFF.md`. Rate limits and mail: `abuse-limits.md`.
+The Phase 7 cleanup is done: no code names an org, and nothing answers an org route outside `/api/o/:slug` ("Routes and gates" below). The deploy runbook: `docs/deploying.md`. Rate limits and mail: `abuse-limits.md`.
 The flow a human operator follows — add an org, name its admin, set it up, invite the team: `organizations.md`.
 
 ## The two contexts
@@ -111,7 +111,7 @@ current org `current_org`, not the last one `last_org`), `…/current { org }` (
 
 **Grants from before 0051** are `manual` with exactly one `oauth_grant_orgs` row — the org already on them
 (the migration's backfill) — so they resolve, and stop resolving, exactly as they did. Rows from before
-org-scoping carry `org_saplinglearn` (0042's column default); every writer names the org.
+org-scoping carry `org_saplinglearn` (the first org, which 0042 copied them into); every writer names the org.
 
 **Standing at the token endpoint** (`GRANT_STANDING`): code exchange and refresh re-read whether the grant's
 person is still a member of ANY org it can reach (none → refused AND revoked, `member_removed`) and whether
@@ -188,7 +188,61 @@ of them is also in `ORG_TABLES` (`src/deletion/tables.ts`), what an organization
   and `org_grants`, `platform_outbox_bodies` (0044_plans — a grant is about a person before any org exists;
   its `used_org` is deliberately not named `org_id`), and `support_reports` (0049 — a person's report to the
   operator; the org it was sent from is `from_org`, for the same reason: `support.md`), and `sandbox_account_daily`
-  (0091 — the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`). An org's plan is columns on `orgs` (`plans.md`).
+  (0091: the whole Daytona account's sandbox bill per day: the account runs sandboxes no org owns; `sandboxes.md`),
+  and `instance_keys` (0096: a self-hosted instance's optional Worker keys a superadmin saved in Platform ›
+  Instance; below). An org's plan is columns on `orgs` (`plans.md`).
+
+### Instance keys (`instance_keys`, 0096; `src/data/instance-keys.ts`)
+
+The only platform-level encrypted store. A row stands in for ONE Worker name (`ANTHROPIC_API_KEY`, `RESEND_API_KEY`,
+`MAIL_FROM`, the four `GITHUB_APP_*`, `GITHUB_CLIENT_ID` / `_SECRET`, `GOOGLE_CLIENT_ID` / `_SECRET`;
+`shared/instance-keys-core.ts` `INSTANCE_KEY_NAMES`). It belongs to no org, so it has no org data key: each row carries
+its own data key, made fresh on every save and wrapped by `TROV_KEK` with the same envelope as `org_keys`
+(`sealInstanceKey` / `openInstanceKey` in `src/data/secrets.ts`, still the only module that encrypts or decrypts; the
+KEK reaches it through `kekOf(p)`, which now takes a platform context too). Both AADs name the row, so a ciphertext
+moved to another name does not open. `updated_by` is a handle (`HANDLE_COLUMNS`).
+
+The ONE reader is `withInstanceKeys(env)`, called by `src/index.ts` at the top of `fetch` (after the canonical
+redirect) and of `scheduled`. It returns the Env every later line uses: each listed name the Worker leaves empty
+(unset or blank after trimming) is filled from the store, and a stored Resend key also sets `NOTIFICATIONS_MODE =
+"resend"` when that var is empty. A Worker value that is set always wins. Not self-hosted, it returns the SAME Env
+object and runs no statement, so trov.dev is unchanged. One `SELECT … WHERE name IN (…)` (only the names the Worker
+leaves empty, none at all when it sets every one) and a decrypt per row, and what they gave is kept per isolate for
+60 s (`INSTANCE_KEYS_CACHE_MS`; a `WeakMap` on the `DB` binding, keyed by the missing names and the KEKs; an empty
+store too). `saveInstanceKeys`, `clearInstanceKeys` and `rewrapInstanceKeys` drop it in their isolate; others see a
+change within 60 s; `{ fresh: true }` skips it (the Keys routes). The test harness drops it before each test with the
+table reset (`test/apply-migrations.ts`). A failed read (the table missing, D1 down) is logged once per isolate, not
+cached, and flagged on the returned Env (`instanceKeysUnread`), which then holds the Worker's own values; a row that
+does not open is logged once per isolate by NAME, skipped, and named on the Env (`unreadableInstanceKeys`): never a
+500. `rawEnvOf(env)` gives back the Worker's Env behind a merged one, which is how Platform tells a key set in
+Cloudflare from a stored one; a stored name the merged Env does not hold is `unreadable`, never `stored`.
+`rewrapInstanceKeys(p)` re-seals every row whose `kek_fingerprint` is not the current KEK's (opened with
+`TROV_KEK_PREVIOUS`), each update guarded on the `wrapped_key` it read, in one batch with an `instance.key.rewrap`
+audit row. Because the merge happens at the entry, every reader of
+these names (the AI client and eligibility, `aiKeySet`, the mail senders, the App's JWT and webhook HMAC, the OAuth
+login and callback, `GET /api/instance`) reads the stored value with no change of its own. `src/mcp.ts` never imports
+this module (it imports `./secrets`); the MCP endpoint gets the merged Env from `src/index.ts`, as it always got the
+Worker's.
+
+### No tenant in the schema (`0097_no_tenant_defaults`)
+
+Trov is multi-tenant and self-hostable, so nothing in the schema names one tenant. 0042_organizations, written for
+trov.dev's first org, had given 41 tenant tables `org_id … DEFAULT 'org_saplinglearn'` and the four captured tables
+`repo … DEFAULT 'SaplingLearn/sapling'` (an INSERT that forgot either landed in that org or its repository: a real
+bug, #248), and seeded the org itself into every new database. 0097 rebuilt those 41 tables with the defaults gone
+(0042 §3's rebuild: rows, rowids, AUTOINCREMENT counters, indexes and triggers kept), and made EVERY `org_id` a
+`REFERENCES orgs(id)` — the ~20 that came from ALTER TABLE … ADD COLUMN (and `handoff_upload_tokens`, rebuilt for that
+alone; 42 tables in all) had none. A connection that FOLLOWS THE REPOSITORY (`oauth_grants.mode = 'repo'`) and its
+authorization code belong to no org: their `org_id` is NULL (`NO_ORG` in `src/auth/oauth.ts`; it was `''`, which the
+rebuild turned into NULL), so `oauth_grants.org_id` and `oauth_codes.org_id` are the two nullable tenant columns (with
+`org_admin_audit`'s instance-wide lines). It also removed the seeded org where it was provably untouched — no member, no invite, every counter still 0, no row in any org table but the ten the
+migrations seed — which is a fresh install. On trov.dev that org is a real one and stays. A new self-hosted database
+therefore has no organization until its first owner creates one (`SELF_HOSTING.md`).
+
+`test/schema.no-tenant.test.ts` holds it: after every migration, no column DEFAULT anywhere is an `'org_…'` id or an
+`'owner/repo'` literal (an IANA time zone is the one shape allowed); every table's `org_id` REFERENCES orgs(id), and
+only those three may be NULL. A test or a seed names its org: the test seed's
+org is still `org_saplinglearn` (named Mossgrove, `scripts/seed/reset.mjs` makes it, test/helpers/tenant.ts `ORG_A`).
 
 ## Writing a statement
 
@@ -197,6 +251,9 @@ of them is also in `ORG_TABLES` (`src/deletion/tables.ts`), what an organization
 - The predicate is in the STATEMENT TEXT, not in a `clauses` array:
   `` `… WHERE t.org_id = ?${clauses.map((c) => ` AND ${c}`).join("")}` ``.
 - Every `INSERT INTO <org-keyed table>` lists `org_id`; an upsert target names it (`ON CONFLICT(org_id, …)`).
+- A captured row (`events`, `pr_summaries`, `issue_summaries`, `repo_events`) also lists `repo`: the delivery's, else
+  the org's primary, else `''` (`captureRepo`, `src/repo/config.ts`). Neither column has a default to fall back on
+  (below), so a writer that forgets one fails with NOT NULL instead of filing the row under someone else.
 - A lookup by a global id is `WHERE id = ? AND org_id = ?` — another org's id reads as not found.
 - FTS: `org_id` is the LAST column; every `MATCH` adds `AND <fts>.org_id = ?` in the `WHERE` that carries the `LIMIT`.
 - ``fanOut(ctx, ids, (ph) => `… WHERE org_id = ? AND id IN (${ph})`, [ctx.orgId])`` — the org goes in `leading`.
@@ -234,7 +291,7 @@ so the isolation tests (and the §10.3 mutation check) remain the behavioural ha
 | `src/platform/jobs.ts` `listPartUnits` (`org_environment_parts`) | the `hosting` job's units (0057): env / part keys and a provider id — the part's settings are re-read by the unit as its org's tenant |
 | `src/auth/tokens.ts` `resolveToken`; `src/auth/oauth.ts` `resolveOAuthAccessToken`, `exchangeAuthorizationCode`, `refreshAccessToken`, `revokeOAuthToken`, `grantRefusal`, `GRANT_STANDING` | credential lookup by HASH before any org is known (the row names the grant), its standing over the orgs it can reach, and the revoke of the one grant just found |
 | `src/auth/oauth.ts` `listGrants`, `revokeGrant`, `ownGrant`, `setGrantMode` | Connected apps is user-level: a person's own grants across their orgs, keyed by id AND person |
-| `src/auth/oauth.ts` `issueRepoAuthorization` | a grant that follows the repository is the person's and no org's: written with `org_id` '' |
+| `src/auth/oauth.ts` `issueRepoAuthorization` | a grant that follows the repository is the person's and no org's: written with `org_id` NULL (it was '' until 0097_no_tenant_defaults) |
 | `src/artifacts/upload.ts` `uploadTokenOrg` | upload-token lookup by hash (doc-image, handoff and artifact tokens), returning only its `org_id` |
 | `src/platform/usage.ts` (whole file); `src/platform/repo.ts` `listAudit` (`org_audit`) | the superadmin's cross-org counts and merged audit trail — no content, no secret |
 | `src/platform/sandbox-costs.ts` (whole file) | Platform › Sandboxes: what each org's sandboxes cost — figures and a sandbox's name, creator and profile key (`sandboxes.md` › Costs) |
@@ -463,6 +520,6 @@ assertion in `test/isolation.*.test.ts`: write through `systemCtx(ORG_B)`, read 
 registered on the app with no entry in `TENANT` / `LEGACY_ONLY` / `PLATFORM` fails the suite. Add the entry — a
 body that would succeed against org A — with the route (and its prefix to `NO_ALIAS` if it has no old-path
 twin). `seedPerson("admin-user")` is the suite's org ADMIN
-(`FIXTURE_ADMIN`); `AndresL230` is SaplingLearn's owner; `seedPerson(h, { email, verified: true })` records the
+(`FIXTURE_ADMIN`); `AnyaL512` is the seed org's (`org_saplinglearn`, named Mossgrove) owner; `seedPerson(h, { email, verified: true })` records the
 address as provider-verified. Role gates: `test/role-gates.http.test.ts`; sign-in: `test/signin.multitenant.test.ts`;
 limits and mail: `test/abuse-limits.test.ts`.

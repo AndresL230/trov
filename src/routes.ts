@@ -23,6 +23,7 @@ import { ingestDocProposal, recordBatch } from "./consumer";
 import { runSyncBatch, syncStatus } from "./sync/runs";
 import { doc_slug_taken, get_doc_page, get_doc_version, list_doc_tree, list_doc_meta, get_feed, query, list_needs_triage, list_adrs, list_proposals, list_identity_tasks, list_discarded_identities, list_tickets, get_ticket, ticket_badge } from "./tools/reads";
 import { sidebarBadges } from "./tools/badges";
+import { listReviewRequests } from "./tools/review-requests";
 import {
   create_ticket, edit_ticket, transition_ticket, move_ticket, toggle_assignee, add_ticket_link, remove_ticket_link, delete_ticket,
   set_ticket_sprint, set_ticket_parent, add_ticket_comment,
@@ -47,6 +48,7 @@ import {
   LinkError, LINK_ERROR_STATUS, type LinkCloseInput, type LinkNoteInput, type LinkWebRequestInput,
 } from "./tools/links";
 import { LINK_BOXES, type LinkBox, type LinkView } from "@shared/links";
+import { HoldError, HOLD_ERROR_STATUS, holdsBoard, releaseHoldById, setAgentHolds, setHoldCapacity, type HoldCapacityInput } from "./tools/holds";
 import { listPrompts, getPrompt, recordPromptUse, listPromptVersions, savePrompt, setPromptTags, publishPrompt, deletePrompt, restorePrompt, PromptSaveInput, PromptError, PROMPT_ERROR_STATUS } from "./tools/prompts";
 import { isSection } from "@shared/vocabulary";
 import { HANDOFF_BOXES, type HandoffBox, type HandoffClaimResult } from "@shared/handoffs";
@@ -67,6 +69,9 @@ import { hasRole } from "./data/context";
 import { platformApp } from "./platform/routes";
 import { supportApp } from "./platform/support-routes";
 import { billingApp, orgBillingApp } from "./billing/routes";
+import { billingConfig } from "./billing/config";
+import { instanceConfig } from "./instance";
+import { INSTANCE_CONFIG_PATH } from "@shared/instance-config";
 import { PlanFeatureError, PlanLimitError, PLAN_LIMIT_STATUS } from "./plans/state";
 import { listPersons, PersonError } from "./auth/persons";
 import { readDocImage } from "./tools/doc-images";
@@ -115,7 +120,7 @@ app.onError((err, c) => {
   throw err;
 });
 
-// ── The tenant routes (canopy-multitenancy.md §6.3) ──────────────────────────
+// ── The tenant routes (docs/history/canopy-multitenancy.md §6.3) ──────────────────────────
 // Every route that reads or writes an org's data is defined on `tenant` and mounted ONCE at the bottom of
 // this file, under `/api/o/:org` (behind `tenantGate` — the org the path names, 404 for a non-member).
 // A handler reads its tenant from `c.var.ctx` and never from the path. It takes no `use("*")`.
@@ -234,6 +239,10 @@ app.route("/hosting", hostingCallbackApp);
 app.route("/api/support", supportApp);
 // Billing (docs/architecture/billing.md): the purchase link, what the pricing page asks, the waiting room's poll.
 app.route("/", billingApp);
+// What this deployment is (src/instance.ts; docs/architecture/env.md › This instance): PUBLIC, booleans and public
+// values only, so the signed-out sign-in screen can draw only the providers that work.
+app.get(INSTANCE_CONFIG_PATH, (c) =>
+  c.json(instanceConfig(c.env, { billing: billingConfig(c.env) !== null, requestOrigin: new URL(c.req.url).origin }), 200, { "cache-control": "no-store" }));
 
 // Artifacts (issue #52) and the email notification prefs / policy / settings / outbox: tenant sub-apps,
 // `/api/o/:slug/artifacts…` ↔ `/api/artifacts…`, `/api/o/:slug/notifications…` ↔ `/api/notifications…`.
@@ -434,6 +443,17 @@ tenant.get("/adrs", async (c) => {
   return c.json({ adrs, askFlags: await askFlagsFor(c.var.ctx, adrs.map((a) => `decision:${a.id}`)) });
 });
 
+// Review's other two kinds (src/tools/review-requests.ts): prompts staged for publishing and the artifacts THIS
+// person may ratify. A read only: the verdicts stay on their own cookie routes (`/prompts/:slug/publish`,
+// `/artifacts/:slug/ratify`). A failed read degrades (503 `{ error }`), never a 500.
+tenant.get("/proposals/requests", async (c) => {
+  try { return c.json(await listReviewRequests(c.var.ctx, c.get("principal").handle)); }
+  catch (e) {
+    console.error("review requests failed", e instanceof Error ? e.message : String(e));
+    return c.json({ error: "review requests unavailable" }, 503);
+  }
+});
+
 // ── Review group (session-cookie only, NEVER MCP): Proposals (staged doc
 // versions) + Decisions (ADR drafts) — GET /proposals, GET /adrs, and their
 // promote/ratify/reject resolves. Agent produces, human confirms. ──────────
@@ -596,6 +616,47 @@ tenant.post("/links/:id/notes", async (c) => {
   } catch (e) { return linkFail(c, e); }
 });
 
+// ── Resource holds (0095_resource_holds; docs/architecture/handoffs-prompts.md › Resource holds) — the PERSON side ──
+// An agent takes and releases its own holds over MCP. Here a person SEES what is held (their own machine's
+// resources and the organization's shared ones), frees a hold a session left behind, sets how many holds a
+// resource takes at once, and — an admin — turns agents' holds on or off for the organization. None of these has
+// an MCP tool. Every rule is src/tools/holds.ts's; a route only names the actor (always the session's person) and
+// maps a HoldError to `{ error: <code>, message }` with its status. Anything else is a 503, never a 500.
+const holdFail = (c: Context<AppEnv>, e: unknown): Response => {
+  if (e instanceof HoldError) return c.json({ error: e.code, message: e.message }, HOLD_ERROR_STATUS[e.code]);
+  console.error("holds failed", e instanceof Error ? e.message : String(e));
+  return c.json({ error: "holds unavailable", degraded: true }, 503);
+};
+const holdsOr503 = async (c: Context<AppEnv>): Promise<Response> => {
+  try { return c.json(await holdsBoard(c.var.ctx, c.get("principal").handle)); }
+  catch (e) { return holdFail(c, e); }
+};
+tenant.get("/holds", holdsOr503);
+// Free one hold or wait by its id: your own, or (a shared one) as an admin. Answers the refreshed board.
+tenant.post("/holds/:id/release", async (c) => {
+  const id = c.req.param("id");
+  if (!/^[0-9a-f]{1,64}$/.test(id)) return c.json({ error: "not_found" }, 404);
+  try { await releaseHoldById(c.var.ctx, c.get("principal").handle, id); }
+  catch (e) { return holdFail(c, e); }
+  return holdsOr503(c);
+});
+// `{ scope, resource, capacity }`: your own for a personal resource, an admin's for a shared one.
+tenant.put("/holds/capacity", async (c) => {
+  const b = await linkBody(c);
+  try { await setHoldCapacity(c.var.ctx, c.get("principal").handle, { scope: b.scope, resource: b.resource, capacity: b.capacity } as HoldCapacityInput); }
+  catch (e) { return holdFail(c, e); }
+  return holdsOr503(c);
+});
+// `{ agents: true | false }`, admin+: may an agent take a hold by itself here (`orgs.agent_holds`, audited).
+tenant.put("/holds/settings", async (c) => {
+  if (!hasRole(c.var.ctx, "admin")) return c.json({ error: "forbidden" }, 403);
+  const b = await linkBody(c);
+  if (typeof b.agents !== "boolean") return c.json({ error: "bad_request", message: "Send { agents: true | false }." }, 400);
+  try { await setAgentHolds(c.var.ctx, b.agents); }
+  catch (e) { return holdFail(c, e); }
+  return holdsOr503(c);
+});
+
 tenant.get("/prompts", async (c) => {
   const tags = (c.req.query("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean);
   const want = c.req.query("sort");
@@ -703,7 +764,7 @@ tenant.post("/docs/propose", async (c) => {
 // Human confirmation (session-gated): promote a staged doc version into the live doc. 409 `archived` (the page is
 // archived) or `stale` (the version is not newer than the live one: approving it would roll the page back).
 tenant.post("/doc/:slug/promote", async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<{ version?: unknown }>().catch(() => null);
   const version = Number(body?.version);
   if (!Number.isInteger(version)) return c.json({ error: "version (integer) required" }, 400);
   try {
@@ -750,7 +811,7 @@ for (const [path, write] of [["/doc/:slug/archive", archiveDoc], ["/doc/:slug/re
 // Human write-back (session-gated): reject a staged doc version. Soft status flip
 // to 'rejected' so it leaves the proposals queue; the row + body remain.
 tenant.post("/doc/:slug/reject", async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<{ version?: unknown }>().catch(() => null);
   const version = Number(body?.version);
   if (!Number.isInteger(version)) return c.json({ error: "version (integer) required" }, 400);
   try {

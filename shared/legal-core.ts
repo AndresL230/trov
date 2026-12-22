@@ -54,9 +54,10 @@ export function sourceUrl(commit?: string | null): string {
   return commit && COMMIT_RE.test(commit) ? `${TROV_SOURCE_REPO}/tree/${commit.toLowerCase()}` : TROV_SOURCE_REPO;
 }
 
-/** "© 2026 TrovLabs, Inc. · New Jersey" — the footer's line (the year is the render's). */
-export function copyrightLine(year: number = new Date().getUTCFullYear()): string {
-  return `© ${year} ${LEGAL_ENTITY} · ${LEGAL_STATE}`;
+/** "© 2026 TrovLabs, Inc. · New Jersey" — the footer's line (the year is the render's). Another `entity` (a
+ *  self-hosted instance's `LEGAL_ENTITY`, src/instance.ts) is named alone, with no state. */
+export function copyrightLine(year: number = new Date().getUTCFullYear(), entity: string = LEGAL_ENTITY): string {
+  return entity === LEGAL_ENTITY ? `© ${year} ${LEGAL_ENTITY} · ${LEGAL_STATE}` : `© ${year} ${entity}`;
 }
 
 /** The consent sentence, as plain text (an aria description, a test). */

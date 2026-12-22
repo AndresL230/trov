@@ -23,7 +23,7 @@ export interface IdentityGroup {
 /** A login discarded as not-a-person (an outside contributor); Restore puts it back. */
 export interface DiscardedLogin {
   login: string;
-  meta: string;        // e.g. "discarded 2h ago by andres"
+  meta: string;        // e.g. "discarded 2h ago by anya"
 }
 
 /** Everything the section needs (render.ts `orgProps` builds it for an admin; null otherwise). */
@@ -43,12 +43,12 @@ export interface IdentityProps {
 export function personPicker(groupId: string, people: Person[], pick: string | null, confirming: boolean): string {
   const chips = people.map((pp) => {
     const on = pick === pp.id;
-    const st = `white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:7px;font-size:12.5px;font-weight:500;transition:all .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
+    const st = `white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:7px;font-size:13px;font-weight:500;transition:border-color .12s ease,color .12s ease,background-color .12s ease;border:1px solid ${on ? "var(--accent)" : "var(--border)"};color:${on ? "var(--accent)" : "var(--fg-55)"};background:${on ? "var(--accent-soft)" : "transparent"}`;
     return `<button data-act="identityPick" data-arg="${attr(`${groupId}:${pp.id}`)}" class="cnpy-pickchip" style="${st}">${chipOf(pp, 18, pp.id)}${esc(pp.name)}</button>`;
   }).join("");
   const pickedName = pick !== null ? (people.find((x) => x.id === pick)?.name ?? pick) : null;
   const confirmNote = confirming && pickedName !== null
-    ? `<div style="border:1px solid var(--amber);border-radius:8px;padding:9px 11px;margin-top:12px;font-size:12px;line-height:1.5;color:var(--fg-70)">${esc(groupId)}'s activity will show as ${esc(pickedName)}'s, past and future.</div>`
+    ? `<div style="border:1px solid var(--amber);border-radius:8px;padding:8px 12px;margin-top:12px;font-size:12px;line-height:1.5;color:var(--fg-70)">${esc(groupId)}'s activity will show as ${esc(pickedName)}'s, past and future.</div>`
     : "";
   return `<div style="${EYEBROW};margin-bottom:8px">Who is this?</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${chips}</div>
@@ -57,7 +57,7 @@ export function personPicker(groupId: string, people: Person[], pick: string | n
       ${primaryBtn(confirming && pick !== null ? "Confirm mapping" : "Map login", pick !== null, "identityMap", groupId, "padding:8px 16px")}
       ${confirming && pick !== null ? `<button data-act="identityCancel" data-arg="${attr(groupId)}" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-55)">Cancel</button>` : ""}
       <span style="flex:1"></span>
-      <button data-act="identityDiscard" data-arg="${attr(groupId)}" class="cnpy-mutelink" title="Not on the team — stop listing this login" style="font-size:12.5px;font-weight:500;white-space:nowrap;color:var(--fg-55)">Discard</button>
+      <button data-act="identityDiscard" data-arg="${attr(groupId)}" class="cnpy-mutelink" title="Not on the team — stop listing this login" style="font-size:13px;font-weight:500;white-space:nowrap;color:var(--fg-55)">Discard</button>
     </div>`;
 }
 
@@ -65,9 +65,9 @@ export function personPicker(groupId: string, people: Person[], pick: string | n
 export function discardedLogins(items: DiscardedLogin[], open: boolean): string {
   if (items.length === 0) return "";
   const rows = open
-    ? `<div${surface("overflow:hidden;margin-top:10px")}>${items.map((d) => `<div style="display:flex;align-items:baseline;gap:10px;padding:11px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px">
+    ? `<div${surface("overflow:hidden;margin-top:10px")}>${items.map((d) => `<div style="display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px">
         <span style="font-family:var(--label);font-size:13px;font-weight:600;color:var(--fg-70);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(d.login)}</span>
-        <span style="flex:1;font-size:11.5px;color:var(--fg-40);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.meta)}</span>
+        <span style="flex:1;font-size:12px;color:var(--fg-40);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.meta)}</span>
         <button data-act="identityRestore" data-arg="${attr(d.login)}" class="cnpy-mutelink" style="font-size:12px;font-weight:500;white-space:nowrap;color:var(--fg-55)">Restore</button>
       </div>`).join("")}</div>`
     : "";
@@ -79,10 +79,10 @@ export function discardedLogins(items: DiscardedLogin[], open: boolean): string 
 
 /** One unmatched login: the activity sample that identifies the person, beside the picker. */
 export function identityCard(g: IdentityGroup, people: Person[], pick: string | null, confirming: boolean): string {
-  const sample = g.sample.map((ev) => `<div style="display:flex;align-items:baseline;gap:9px;min-width:0"><span style="font-size:12px;color:var(--fg-40);flex:none">${esc(ev.kind)}</span><span style="font-size:12.5px;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ev.text)}</span><span style="font-size:11px;color:var(--fg-40);flex:none;white-space:nowrap">${esc(ev.when)}</span></div>`).join("");
+  const sample = g.sample.map((ev) => `<div style="display:flex;align-items:baseline;gap:8px;min-width:0"><span style="font-size:12px;color:var(--fg-40);flex:none">${esc(ev.kind)}</span><span style="font-size:13px;color:var(--fg-70);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ev.text)}</span><span style="font-size:11px;color:var(--fg-40);flex:none;white-space:nowrap">${esc(ev.when)}</span></div>`).join("");
   return `<div style="display:flex;flex-wrap:wrap;gap:14px 32px;padding:14px 16px 16px;border-bottom:1px solid var(--border);margin-bottom:-1px">
     <div style="flex:1 1 280px;min-width:0">
-      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><div style="font-size:13.5px;font-weight:600;color:var(--fg);white-space:nowrap">${esc(g.login)}</div><div style="font-size:11.5px;color:var(--fg-40);white-space:nowrap">${esc(g.meta)}</div></div>
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><div style="font-size:14px;font-weight:600;color:var(--fg);white-space:nowrap">${esc(g.login)}</div><div style="font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(g.meta)}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${sample}</div>
     </div>
     <div style="flex:1 1 380px;min-width:0">${personPicker(g.id, people, pick, confirming)}</div>
@@ -97,6 +97,6 @@ export function identitySection(p: IdentityProps): string {
   const discarded = discardedLogins(p.discarded, p.showDiscarded);
   if (p.groups.length === 0) return discarded;
   return `<div${surface("overflow:hidden")}>${p.groups.map((g) => identityCard(g, p.people, p.mapPicks[g.id] ?? null, p.mapConfirm === g.id)).join("")}</div>
-    <div style="font-size:11.5px;color:var(--fg-40);margin-top:12px">${esc(IDENTITY_EFFECT)}</div>
+    <div style="font-size:12px;color:var(--fg-40);margin-top:12px">${esc(IDENTITY_EFFECT)}</div>
     ${discarded}`;
 }

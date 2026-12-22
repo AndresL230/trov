@@ -27,8 +27,8 @@ const e = env as unknown as Env;
 const REDIRECT = "http://localhost:4444/callback";
 /** A deployed origin: not loopback, https. */
 const DEPLOYED = "https://trov.dev";
-/** The seed's owner of SaplingLearn AND the seed's one superadmin (scripts/seed/reset.mjs). */
-const SEEDED_SUPERADMIN = "AndresL230";
+/** The seed's owner of Mossgrove AND the seed's one superadmin (scripts/seed/reset.mjs). */
+const SEEDED_SUPERADMIN = "AnyaL512";
 /** A Worker that (by mistake) holds DEV_LOGIN while deployed and holding a live Stripe key: the two things
  *  `devSignInAllowed` refuses on. */
 const misconfigured = (): Env => ({ ...e, DEV_LOGIN: SEEDED_SUPERADMIN, STRIPE_SECRET_KEY: "sk_live_abc" });
@@ -48,7 +48,7 @@ function ready<T>(got: T | null): T {
 
 const form = (o: Record<string, string>) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
 const csrfOf = (html: string) => /name="csrf" value="([^"]+)"/.exec(html)?.[1] ?? "";
-const lastGrant = () => env.DB.prepare(`SELECT id, person, org_id FROM oauth_grants ORDER BY id DESC LIMIT 1`).first<{ id: number; person: string; org_id: string }>();
+const lastGrant = () => env.DB.prepare(`SELECT id, person, org_id FROM oauth_grants ORDER BY id DESC LIMIT 1`).first<{ id: number; person: string; org_id: string | null }>();
 
 async function registered() {
   const c = await registerClient(platformCtx(), { client_name: "Audit client", redirect_uris: [REDIRECT] }, Date.now());
@@ -111,23 +111,23 @@ describe("AUD-T2 findings, fixed (each asserts the secure behaviour)", () => {
 
   it("AUD-T2-02: every invariant 2 act refuses a request that carries an Authorization header (cookieOnly), not only some of them", async () => {
     const got = ready(await arrange(async () => {
-      const cookie = await cookieFor("aud2-pat"); // a plain member of SaplingLearn
+      const cookie = await cookieFor("aud2-pat"); // a plain member of Mossgrove
       const made = await authorize("https://trov.test", { cookie }, e, [["mode", "repo"]]);
       must(made.token, `a connection for the probe (${made.stoppedAt})`);
       const grant = await lastGrant();
-      must(grant && grant.person === "aud2-pat" && grant.org_id === "", "the probe's connection follows the repository");
+      must(grant && grant.person === "aud2-pat" && grant.org_id === null, "the probe's connection follows the repository");
       const headers = { cookie, authorization: `Bearer ${made.token}`, "content-type": "application/json" };
       // Control: a route that carries the guard answers 403 to exactly these headers.
-      const guarded = await app.request("/api/o/saplinglearn/doc/aud2-nope/promote", { method: "POST", headers, body: "{}" }, env);
+      const guarded = await app.request("/api/o/mossgrove/doc/aud2-nope/promote", { method: "POST", headers, body: "{}" }, env);
       must(guarded.status === 403, `the guarded promote route refuses these headers (${guarded.status})`);
       return { headers, id: grant!.id };
     }));
-    const T = "/api/o/saplinglearn";
+    const T = "/api/o/mossgrove";
     const probes: [string, unknown][] = [
       // "which orgs a connection may use" (invariant 2), and dropping a connection
-      [`/auth/oauth-grants/${got.id}/mode`, { mode: "manual", org: "saplinglearn" }],
-      [`/auth/oauth-grants/${got.id}/orgs`, { org: "saplinglearn", on: true }],
-      [`/auth/oauth-grants/${got.id}/current`, { org: "saplinglearn" }],
+      [`/auth/oauth-grants/${got.id}/mode`, { mode: "manual", org: "mossgrove" }],
+      [`/auth/oauth-grants/${got.id}/orgs`, { org: "mossgrove", on: true }],
+      [`/auth/oauth-grants/${got.id}/current`, { org: "mossgrove" }],
       // "triage assign & discard"
       [`${T}/needs-triage/999999/discard`, {}],
       [`${T}/needs-triage/999999/assign`, {}],
@@ -184,17 +184,17 @@ describe("AUD-T2-01 fixed: DEV_LOGIN is still the local sign-in, and only that",
   };
 
   it("devLogin answers the handle only when devSignInAllowed holds: DEV_LOGIN set, a loopback http origin, no live Stripe key", () => {
-    expect(devLogin({ DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, `${LOCAL}/auth/me`)).toBe("AndresL230");
-    expect(devLogin({ DEV_LOGIN: " AndresL230 ", STRIPE_SECRET_KEY: "sk_test_x" }, "http://127.0.0.1:8787/")).toBe("AndresL230");
+    expect(devLogin({ DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, `${LOCAL}/auth/me`)).toBe("AnyaL512");
+    expect(devLogin({ DEV_LOGIN: " AnyaL512 ", STRIPE_SECRET_KEY: "sk_test_x" }, "http://127.0.0.1:8787/")).toBe("AnyaL512");
     for (const [what, vars, url] of [
       ["unset", { STRIPE_SECRET_KEY: "" }, `${LOCAL}/auth/me`],
       ["blank", { DEV_LOGIN: "  ", STRIPE_SECRET_KEY: "" }, `${LOCAL}/auth/me`],
-      ["a deployed origin", { DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, `${DEPLOYED}/auth/me`],
-      ["a preview's workers.dev address", { DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, "https://trov-preview.example.workers.dev/auth/me"],
-      ["https on a loopback host", { DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, "https://localhost/auth/me"],
-      ["http on a host that only starts with localhost", { DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "" }, "http://localhost.trov.dev/auth/me"],
-      ["a live Stripe key on loopback", { DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "sk_live_abc" }, `${LOCAL}/auth/me`],
-      ["a restricted live key on loopback", { DEV_LOGIN: "AndresL230", STRIPE_SECRET_KEY: "rk_live_abc" }, `${LOCAL}/auth/me`],
+      ["a deployed origin", { DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, `${DEPLOYED}/auth/me`],
+      ["a preview's workers.dev address", { DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, "https://trov-preview.example.workers.dev/auth/me"],
+      ["https on a loopback host", { DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, "https://localhost/auth/me"],
+      ["http on a host that only starts with localhost", { DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "" }, "http://localhost.trov.dev/auth/me"],
+      ["a live Stripe key on loopback", { DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "sk_live_abc" }, `${LOCAL}/auth/me`],
+      ["a restricted live key on loopback", { DEV_LOGIN: "AnyaL512", STRIPE_SECRET_KEY: "rk_live_abc" }, `${LOCAL}/auth/me`],
     ] as const) expect(devLogin(vars, url), what).toBeNull();
   });
 
@@ -204,7 +204,7 @@ describe("AUD-T2-01 fixed: DEV_LOGIN is still the local sign-in, and only that",
       expect(await handleAt(`${LOCAL}/auth/me`, withEnv)).toBe(SEEDED_SUPERADMIN);
       expect(await handleAt("http://127.0.0.1:8787/auth/me", withEnv)).toBe(SEEDED_SUPERADMIN);
       expect((await app.request(`${LOCAL}/api/platform/orgs`, {}, withEnv)).status).toBe(200);
-      expect((await app.request(`${LOCAL}/api/o/saplinglearn/docs`, {}, withEnv)).status).toBe(200);
+      expect((await app.request(`${LOCAL}/api/o/mossgrove/docs`, {}, withEnv)).status).toBe(200);
       // 2. a route that reads the session itself
       expect(await whoAt(LOCAL, withEnv)).toEqual({ handle: SEEDED_SUPERADMIN });
       // 4. `/` is the app shell, never the landing page
@@ -230,7 +230,7 @@ describe("AUD-T2-01 fixed: DEV_LOGIN is still the local sign-in, and only that",
     const live = local({ STRIPE_SECRET_KEY: "sk_live_abc" });
     expect(await handleAt(`${LOCAL}/auth/me`, live)).toBe(401);
     expect((await app.request(`${LOCAL}/api/platform/orgs`, {}, live)).status).toBe(401);
-    expect((await app.request(`${LOCAL}/api/o/saplinglearn/docs`, {}, live)).status).toBe(401);
+    expect((await app.request(`${LOCAL}/api/o/mossgrove/docs`, {}, live)).status).toBe(401);
     expect(await whoAt(LOCAL, live)).toBeNull();
     expect(carriesSession(new Request(`${LOCAL}/`), live)).toBe(false);
     const res = await authorize(LOCAL, {}, live, [["mode", "repo"]]);
@@ -258,12 +258,12 @@ describe("AUD-T2-01 fixed: DEV_LOGIN is still the local sign-in, and only that",
 });
 
 describe("AUD-T2-02 fixed: the newly guarded acts are still a signed-in person's", () => {
-  const T = "/api/o/saplinglearn";
+  const T = "/api/o/mossgrove";
   const post = (path: string, headers: Record<string, string>, body: unknown = {}) =>
     app.request(path, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) }, env);
 
   it("each one works with a session cookie and no Authorization header", async () => {
-    const ME = "aud2-cora"; // a plain member of SaplingLearn
+    const ME = "aud2-cora"; // a plain member of Mossgrove
     const h = { cookie: await cookieFor(ME) };
     const ok = async (what: string, res: Response) => {
       expect(res.status, `${what}: ${await res.clone().text()}`).toBe(200);
@@ -275,9 +275,9 @@ describe("AUD-T2-02 fixed: the newly guarded acts are still a signed-in person's
     expect(made.stoppedAt).toBe("");
     const grant = (await lastGrant())!;
     expect(grant.person).toBe(ME);
-    await ok("oauth-grants mode", await post(`/auth/oauth-grants/${grant.id}/mode`, h, { mode: "manual", org: "saplinglearn" }));
-    await ok("oauth-grants orgs", await post(`/auth/oauth-grants/${grant.id}/orgs`, h, { org: "saplinglearn", on: true }));
-    await ok("oauth-grants current", await post(`/auth/oauth-grants/${grant.id}/current`, h, { org: "saplinglearn" }));
+    await ok("oauth-grants mode", await post(`/auth/oauth-grants/${grant.id}/mode`, h, { mode: "manual", org: "mossgrove" }));
+    await ok("oauth-grants orgs", await post(`/auth/oauth-grants/${grant.id}/orgs`, h, { org: "mossgrove", on: true }));
+    await ok("oauth-grants current", await post(`/auth/oauth-grants/${grant.id}/current`, h, { org: "mossgrove" }));
     await ok("oauth-grants revoke", await post(`/auth/oauth-grants/${grant.id}/revoke`, h));
     expect((await env.DB.prepare(`SELECT revoked_at FROM oauth_grants WHERE id = ?`).bind(grant.id).first<{ revoked_at: string | null }>())?.revoked_at).not.toBeNull();
 

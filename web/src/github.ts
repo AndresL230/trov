@@ -1,5 +1,5 @@
 // The GitHub repository the org on screen tracks — its PRIMARY repo, from `GET /api/o/:slug/me`
-// (`repos.primary`, canopy-multitenancy.md §9). It is what a bare `#214`, a PR number or a commit
+// (`repos.primary`, docs/history/canopy-multitenancy.md §9). It is what a bare `#214`, a PR number or a commit
 // sha in a feed entry links to. One module-level value, set once by main.ts when the org's read
 // lands: the markdown renderer's `#123` extension runs outside any state, so it reads it here.
 // Null until then — and for an org with no repository connected — and then a bare reference is

@@ -6,28 +6,28 @@
 //   cd <the folder wrangler dev serves from> && node scripts/seed/ask-sharing.mjs [--print]
 //   then sign in as anyone below:  npm run dev:as -- test-collab
 //
-// RUN IT AFTER `npm run seed` (it needs SaplingLearn, Northwind and Day One). IDEMPOTENT: every run first deletes what
+// RUN IT AFTER `npm run seed` (it needs Mossgrove, Northwind and Day One). IDEMPOTENT: every run first deletes what
 // it owns — the `test-` people below with their memberships, every Ask row of a thread a `test-` person owns or one in
 // its id block (97000–97999), every artifact a `test-` person authored, their "Wrong?" rows — then writes it again.
 //
 // THE PEOPLE (all `test-`, all @example.com):
-//   test-owner          SaplingLearn member — owns every SaplingLearn fixture thread
-//   test-collab         SaplingLearn member — named "Can continue" on several
-//   test-reader         SaplingLearn member — named "Can read"
-//   test-member         SaplingLearn member — named nowhere: sees what is shared with the org only
-//   test-p01…test-p50   SaplingLearn members — the 50 people of `test-at-cap` (the most one thread may name)
+//   test-owner          Mossgrove member — owns every Mossgrove fixture thread
+//   test-collab         Mossgrove member — named "Can continue" on several
+//   test-reader         Mossgrove member — named "Can read"
+//   test-member         Mossgrove member — named nowhere: sees what is shared with the org only
+//   test-p01…test-p50   Mossgrove members — the 50 people of `test-at-cap` (the most one thread may name)
 //   test-outsider       Northwind member only — owns a Northwind thread shared with Northwind
-//   test-removed-owner  a person whose SaplingLearn membership is gone — owns a thread still marked shared
+//   test-removed-owner  a person whose Mossgrove membership is gone — owns a thread still marked shared
 //   test-empty          Day One member only — nothing anywhere
 //
 // THE FIXTURES (threads, by title):
 //   test-private            test-owner's, shared with nobody
-//   test-org-only           shared with SaplingLearn; the owner's file (private) and a proposed card
+//   test-org-only           shared with Mossgrove; the owner's file (private) and a proposed card
 //   test-people-only        test-collab Can continue, test-reader Can read; the owner's turn, then test-collab's
 //                           (with test-collab's own file and proposed card) — the last turn is test-collab's
-//   test-both               SaplingLearn + test-reader read + test-collab continue; test-collab's turn, then the
+//   test-both               Mossgrove + test-reader read + test-collab continue; test-collab's turn, then the
 //                           owner's (with a proposed card) — the last turn is the owner's
-//   test-removed-owner      test-removed-owner's, shared with SaplingLearn and test-collab continue → nobody reaches it
+//   test-removed-owner      test-removed-owner's, shared with Mossgrove and test-collab continue → nobody reaches it
 //   test-unicode 🚀 …       a long unicode title and question, test-collab continue
 //   test-<img …>            HTML in the title and the question (an onerror that would log XSS-FIRED), shared with the org
 //   test-at-cap             named test-p01…test-p50, Can read (ASK_SHARE_PEOPLE_MAX)

@@ -40,13 +40,13 @@ const ARROW_L = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" str
 function indexSkeleton(): string {
   const row = (i: number) => `<li class="cnpy-reltl-item">
       <div class="cnpy-reltl-rail" style="align-items:flex-end">${skLine(48, 13, 1.4)}${skLine(80, 12, 1.4)}</div>
-      <div class="cnpy-reltl-card">${skLine(skW(i, ["52%", "40%", "60%"]), 16.5, 1.35)}<div style="margin-top:8px">${skLines(["92%", skW(i, ["58%", "44%", "66%"])], 13.5, 1.6)}</div></div>
+      <div class="cnpy-reltl-card">${skLine(skW(i, ["52%", "40%", "60%"]), 16, 1.35)}<div style="margin-top:8px">${skLines(["92%", skW(i, ["58%", "44%", "66%"])], 14, 1.6)}</div></div>
     </li>`;
   return `<div class="cnpy-relidx">
     ${brandBanner({ title: "What's new in Trov" })}
     ${skeleton("releases", "Loading releases…", `<div${surface("", { cls: "cnpy-relfeat" })}>
-        ${skLine(160, 12.5, 1.5)}<div style="margin-top:14px">${skLine("54%", 26, 1.25)}</div><div style="margin-top:10px">${skLines(["86%", "60%"], 15, 1.6)}</div>
-        <div class="cnpy-relfeat-hl">${skList(4, (i) => `<div>${skLines(["100%", skW(i, ["70%", "52%", "80%", "60%"])], 13.5, 1.6)}</div>`)}</div>
+        ${skLine(160, 13, 1.5)}<div style="margin-top:14px">${skLine("54%", 24, 1.25)}</div><div style="margin-top:10px">${skLines(["86%", "60%"], 16, 1.6)}</div>
+        <div class="cnpy-relfeat-hl">${skList(4, (i) => `<div>${skLines(["100%", skW(i, ["70%", "52%", "80%", "60%"])], 14, 1.6)}</div>`)}</div>
       </div>
       <div class="cnpy-reltl"><ol class="cnpy-reltl-list">${skList(4, row)}</ol></div>`)}
   </div>`;
@@ -56,9 +56,9 @@ function indexSkeleton(): string {
 function pageSkeleton(): string {
   return `<div class="cnpy-reldoc">
     <a href="#releases" class="cnpy-rel-back">${ARROW_L}All releases</a>
-    ${skeleton("release-page", "Loading the release…", `<div class="cnpy-reldoc-head">${skLine(120, 12.5, 1.5)}<div style="margin-top:10px">${skLine("48%", 32, 1.2)}</div><div style="margin-top:12px">${skLines(["70%", "46%"], 16, 1.6)}</div></div>
+    ${skeleton("release-page", "Loading the release…", `<div class="cnpy-reldoc-head">${skLine(120, 13, 1.5)}<div style="margin-top:10px">${skLine("48%", 32, 1.2)}</div><div style="margin-top:12px">${skLines(["70%", "46%"], 16, 1.6)}</div></div>
       <div style="margin-top:30px">${skLine(220, 14, 1.5)}</div>
-      <div class="cnpy-relhl-list" style="margin-top:28px">${skList(4, (i) => `<div style="padding:18px 0;border-top:1px solid var(--border)">${skLines(["94%", skW(i, ["72%", "56%", "80%", "64%"])], 15, 1.65)}</div>`)}</div>`)}
+      <div class="cnpy-relhl-list" style="margin-top:28px">${skList(4, (i) => `<div style="padding:18px 0;border-top:1px solid var(--border)">${skLines(["94%", skW(i, ["72%", "56%", "80%", "64%"])], 16, 1.65)}</div>`)}</div>`)}
   </div>`;
 }
 

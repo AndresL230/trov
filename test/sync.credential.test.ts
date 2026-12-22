@@ -72,7 +72,7 @@ const runsB = () => all<{ status: string; failures: string }>(env.DB, `SELECT st
 
 describe("where the credential would come from — githubCredentialSource, the order resolveGithubCredential resolves in", () => {
   it("installation → stored token → none, and it agrees with the real resolve at every step", async () => {
-    await addOrgRepo("SaplingLearn/sapling", ORG_A);
+    await addOrgRepo("Mossgrove/mossgrove", ORG_A);
     await addOrgRepo(REPO_B, ORG_B);
     const gh = github();
     const withLegacy = { ...e, GITHUB_SERVICE_TOKEN: LEGACY } as Env;
@@ -81,10 +81,10 @@ describe("where the credential would come from — githubCredentialSource, the o
       return [await githubCredentialSource(ctx, envOver, { repo }), (await resolveGithubCredential(ctx, envOver, { repo, fetchImpl: gh.fetchImpl, now: NOW }))?.source ?? null];
     };
     // Nothing: no org has a credential it did not store — the Worker's old GITHUB_SERVICE_TOKEN is read for none,
-    // SaplingLearn included.
+    // Mossgrove included.
     expect(await both(ORG_B, withLegacy, REPO_B)).toEqual([null, null]);
-    expect(await both(ORG_A, withLegacy, "SaplingLearn/sapling")).toEqual([null, null]);
-    expect(await both(ORG_A, e, "SaplingLearn/sapling")).toEqual([null, null]);
+    expect(await both(ORG_A, withLegacy, "Mossgrove/mossgrove")).toEqual([null, null]);
+    expect(await both(ORG_A, e, "Mossgrove/mossgrove")).toEqual([null, null]);
     // A stored token.
     await setSecret(await adminB(), "github_token", "", TOKEN_B);
     expect(await both(ORG_B, e, REPO_B)).toEqual(["token", "token"]);

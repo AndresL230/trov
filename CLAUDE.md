@@ -34,9 +34,10 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
 - `pnpm run typecheck` — `tsc` over worker + web. NOT part of `pnpm test`; run it too.
 - `pnpm run dev` — build web, `wrangler dev`, and a `vite build --watch` beside it: a web change is live on a
   plain reload. Never run `build:web` (which empties `web/dist`) under a running `wrangler dev`.
-- `pnpm run build:web`, `pnpm run deploy`; `pnpm run db:create` / `db:migrate:local` / `db:migrate:remote`.
+- `pnpm run build:web`, `pnpm run deploy:trov-dev`; `pnpm run db:create` / `db:migrate:local` / `db:migrate:remote`.
+  trov.dev's config is `wrangler.trov-dev.toml` (owner scripts pass `-c`); root `wrangler.toml` must equal it for now.
 - A merge to `main` deploys to production (Workers Builds). A change to `[triggers] crons` also needs
-  `wrangler triggers deploy` after the merge. The deploy runbook is `HANDOFF.md`.
+  `pnpm run triggers:trov-dev` after the merge. The deploy runbook is `docs/deploying.md`.
 
 ## Layout
 
@@ -112,7 +113,9 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
 12. **Credentials go through their one resolver; secrets never reach logs or responses.** A GitHub read
     uses `resolveGithubCredential`, any other integration `resolveCredential` — never a Worker secret or
     var directly. Scrub (`scrubbedMessage` / `scrubbedLog`) BEFORE any cut. Nothing reachable from
-    `src/mcp.ts` may import `src/github-app/`.
+    `src/mcp.ts` may import `src/github-app/`. A self-hosted instance's saved keys are read only through
+    `withInstanceKeys` at the Worker's entry (`fetch` and `scheduled`); a new entry point must call it too, and
+    only an operator matched by `TROV_ADMINS` may write them.
 13. **A per-org limit goes in `PLANS` and is enforced with `requirePlan`** (402 `plan_limit`) — never an
     ad-hoc check.
 14. **A model is called only from five places**, all through `src/ai/client.ts`: the AI pass, the summary seams
@@ -128,7 +131,7 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
   every org begins with. A feed entry's tags are checked against the ORG's own list (`org_tags`), never `TAGS`.
 - **Tests** use real Miniflare D1; `scripts/seed/reset.mjs` truncates data tables before each test and is
   the canonical seed: two orgs (`org_saplinglearn` with six persons — four GitHub engineers + Google-only
-  `meilin` / `sanaok` — and an empty `org_b`). **Add every new table there.** GitHub I/O, the model client (Anthropic) and other
+  `melina` / `sanneo` — and an empty `org_b`). **Add every new table there.** GitHub I/O, the model client (Anthropic) and other
   network clients are dependency-injected (`fetchImpl`, `summarizer`) — stub at the `Response` level, never
   hit the network. `vitest.config.ts` blanks every network secret from `.dev.vars`; a test that needs one
   passes its own env.
@@ -154,7 +157,7 @@ Trust `live`; scrutinize `staged_pending` / `unpromoted` / `draft` — not settl
 - **Deferred seams — do NOT activate:** Cloudflare Queue, Vectorize (`// SEAM:` comments only).
 - The product was renamed Canopy → Trov, but stored identifiers keep the old name on purpose: issued
   `canopy_mcp_` / `canopy_oat_` tokens (new: `trov_…`) and the `canopy/*` status contexts. Don't rename them.
-- `REPO_CRON` in `src/repo/cron.ts` must equal the expression in `wrangler.toml` (pinned by a test);
+- `REPO_CRON` in `src/repo/cron.ts` must equal the expression in `wrangler.trov-dev.toml` (pinned by a test);
   Cloudflare cron weekdays are 1–7 or SUN–SAT, never 0.
 
 ## Where the detail lives — read before changing the area

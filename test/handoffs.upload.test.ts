@@ -19,7 +19,7 @@ import { cookieFor } from "./helpers/persons";
 import { ORG_A, ORG_B, bearerCtx, ensureMember, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 import { ask, eventsOf, fakeModel, withAsk, type StreamBlock } from "./helpers/ask";
 
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const ORIGIN = "https://trov.test"; // PUBLIC_ORIGIN in vitest.config.ts
 const ctx = { waitUntil() {}, passThroughException() {} } as unknown as ExecutionContext;
 type ToolRes = { content: Array<{ type: string; text: string }>; isError?: boolean };
@@ -167,9 +167,12 @@ describe("send_handoff's upload form", () => {
     expect(await consumeHandoffUploadToken(systemCtx(ORG_A), raw, new Response(PROMPT).body, null)).toBeNull();
     expect(await counts(ORG_A)).toEqual(beforeA);
     expect((await first<{ used_at: string | null }>(env.DB, `SELECT used_at FROM handoff_upload_tokens WHERE used_at IS NULL`))).not.toBeNull();
-    // A token whose org is not there (or is suspended) is the unknown-token 404 at the route.
-    await run(env.DB, `UPDATE handoff_upload_tokens SET org_id = ? WHERE used_at IS NULL`, "org_missing");
+    // A token whose org is suspended is the unknown-token 404 at the route. (One whose org is not there cannot exist:
+    // its org_id REFERENCES orgs(id) since 0097_no_tenant_defaults.)
+    await expect(run(env.DB, `UPDATE handoff_upload_tokens SET org_id = ? WHERE used_at IS NULL`, "org_missing")).rejects.toThrow(/FOREIGN KEY/);
+    await run(env.DB, `UPDATE orgs SET suspended_at = '2026-01-01T00:00:00Z' WHERE id = ?`, ORG_B);
     expect((await put(r2.body.upload_url, PROMPT)).status).toBe(404);
+    await run(env.DB, `UPDATE orgs SET suspended_at = NULL WHERE id = ?`, ORG_B);
     expect(await counts(ORG_A)).toEqual(beforeA);
     expect((await counts(ORG_B)).handoffs).toBe(1);
   });

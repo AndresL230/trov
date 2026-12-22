@@ -50,7 +50,7 @@ export class TicketError extends Error {
 
 export const TICKET_ERROR_STATUS = { not_found: 404, conflict: 409, bad_request: 400, forbidden: 403 } as const;
 
-// ── a ticket's two ids (canopy-multitenancy.md §12 Q2) ───────────────────────
+// ── a ticket's two ids (docs/history/canopy-multitenancy.md §12 Q2) ───────────────────────
 // `tickets.number` is the per-org number — what a person or an agent SEES and TYPES: every route
 // param and body field, every MCP argument and result, `#12` in the app, a link, an e-mail. The
 // wire's `id` IS that number. `tickets.id` is the global row id: it is what `parent_id`,

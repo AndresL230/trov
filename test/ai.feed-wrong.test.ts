@@ -19,8 +19,8 @@ import { ORG_A, bearerCtx, systemCtx } from "./helpers/tenant";
 import { cookieFor } from "./helpers/persons";
 import { ensureTrovPerson } from "./helpers/ai-roadmap";
 
-const ME = "AndresL230";
-const OTHER = "jose-a";
+const ME = "AnyaL512";
+const OTHER = "joel-a";
 const ctx = () => systemCtx(ORG_A);
 const e = env as unknown as Env;
 
@@ -42,7 +42,7 @@ async function seed(): Promise<{ older: number; old: number; trov: number }> {
 }
 
 async function webFeed(handle: string, q: string): Promise<number[]> {
-  const res = await app.request(`/api/o/saplinglearn/feed${q}`, { headers: { cookie: await cookieFor(handle) } }, e);
+  const res = await app.request(`/api/o/mossgrove/feed${q}`, { headers: { cookie: await cookieFor(handle) } }, e);
   expect(res.status).toBe(200);
   return ((await res.json()) as { feed: FeedRow[] }).feed.map((r) => r.id);
 }

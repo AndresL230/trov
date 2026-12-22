@@ -13,7 +13,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildTrovMcpServer } from "../src/mcp";
 import type { Env } from "../src/env";
 import { app } from "../src/routes";
-import { all, first, run } from "./helpers/db";
+import { all, first, run, runStatements } from "./helpers/db";
 import { write_plan } from "../src/tools/plan";
 import { create_sprint, list_sprints } from "../src/tools/sprints";
 import type { SprintRow } from "@shared/rows";
@@ -49,9 +49,9 @@ async function callTool(handle: string, name: string, args: Record<string, unkno
 }
 
 const postSprint = async (body: unknown) =>
-  app.request("/api/o/saplinglearn/sprints", {
+  app.request("/api/o/mossgrove/sprints", {
     method: "POST",
-    headers: { cookie: await cookieFor("andres"), "content-type": "application/json" },
+    headers: { cookie: await cookieFor("anya"), "content-type": "application/json" },
     body: JSON.stringify(body),
   }, env);
 
@@ -112,7 +112,7 @@ describe("the ONE sprint-date validator (shared/sprints-core)", () => {
 
 describe("POST /api/o/:slug/sprints — start/due validated, nothing written on a refusal", () => {
   it("stores a valid start and due and reads them back as start / due", async () => {
-    await seedPerson("andres");
+    await seedPerson("anya");
     const res = await postSprint({ label: "Dated", start: "2026-10-06", due: "2026-10-17" });
     expect(res.status).toBe(200);
     const { sprint } = (await res.json()) as { sprint: SprintView };
@@ -124,7 +124,7 @@ describe("POST /api/o/:slug/sprints — start/due validated, nothing written on 
   });
 
   it("a blank start / due is unset (start null, due '' → null)", async () => {
-    await seedPerson("andres");
+    await seedPerson("anya");
     const res = await postSprint({ label: "Blank", start: "", due: "" });
     expect(res.status).toBe(200);
     const { sprint } = (await res.json()) as { sprint: SprintView };
@@ -133,7 +133,7 @@ describe("POST /api/o/:slug/sprints — start/due validated, nothing written on 
   });
 
   it("400s a typed 'Oct 17', a Feb 30 and a start after due — with the rule's message — and writes nothing", async () => {
-    await seedPerson("andres");
+    await seedPerson("anya");
     const cases: [Record<string, unknown>, RegExp][] = [
       [{ label: "S", due: "Oct 17" }, /^due must be a real calendar date written YYYY-MM-DD \(got "Oct 17"\)/],
       [{ label: "S", due: "2026-02-30" }, /^due must be a real calendar date/],
@@ -149,7 +149,7 @@ describe("POST /api/o/:slug/sprints — start/due validated, nothing written on 
   });
 
   it("the writer re-checks too (a caller that skipped the schema) — bad_request, nothing written", async () => {
-    await expect(create_sprint(systemCtx(), { label: "S", urgency: "normal", start: "2026-10-20", due: "2026-10-17" }, "andres"))
+    await expect(create_sprint(systemCtx(), { label: "S", urgency: "normal", start: "2026-10-20", due: "2026-10-17" }, "anya"))
       .rejects.toMatchObject({ code: "bad_request" });
     expect(await sprintCount()).toBe(0);
   });
@@ -222,11 +222,11 @@ describe("update_plan / write_plan — the same rule, before the first write", (
 
 describe("a legacy non-ISO due stored before the rule", () => {
   it("still reads back as stored, through the list and the roadmap route", async () => {
-    await seedPerson("andres");
-    await run(env.DB, `INSERT INTO sprints (title, target_date, status, created_at, created_by) VALUES ('Legacy', 'Oct 17', 'upcoming', '2026-09-01T00:00:00Z', 'andres')`);
+    await seedPerson("anya");
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', 'Legacy', 'Oct 17', 'upcoming', '2026-09-01T00:00:00Z', 'anya')`);
     const [sp] = await list_sprints(systemCtx());
     expect(sp).toMatchObject({ label: "Legacy", due: "Oct 17", start: null });
-    const res = await app.request("/api/o/saplinglearn/roadmap", { headers: { cookie: await cookieFor("andres") } }, env);
+    const res = await app.request("/api/o/mossgrove/roadmap", { headers: { cookie: await cookieFor("anya") } }, env);
     expect(res.status).toBe(200);
     expect(((await res.json()) as { sprints: SprintView[] }).sprints[0].due).toBe("Oct 17");
   });
@@ -239,7 +239,7 @@ async function runBackfill(): Promise<void> {
   const body = migration.replace(/^--.*$/gm, "");
   const statements = body.split(/;\s*$/m).map((s) => s.trim()).filter((s) => /^(UPDATE|WITH)\b/.test(s));
   expect(statements.length).toBe(2);
-  for (const st of statements) await env.DB.prepare(st).run();
+  await runStatements(env.DB, statements);
 }
 
 describe("0035 PART B backfill — start_date from the dates label, conservatively", () => {
@@ -261,7 +261,7 @@ describe("0035 PART B backfill — start_date from the dates label, conservative
       ["Jan 5 – Dec 30", "2025-12-30", "2025-01-05"],
     ];
     for (const [dates, due] of rows) {
-      await run(env.DB, `INSERT INTO sprints (title, dates, target_date, status, created_at, created_by) VALUES (?, ?, ?, 'upcoming', '2026-09-01T00:00:00Z', 'andres')`, `S ${dates}`, dates, due);
+      await run(env.DB, `INSERT INTO sprints (org_id, title, dates, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', ?, ?, ?, 'upcoming', '2026-09-01T00:00:00Z', 'anya')`, `S ${dates}`, dates, due);
     }
     await runBackfill();
     const got = await all<{ dates: string | null; target_date: string; start_date: string | null }>(env.DB, `SELECT dates, target_date, start_date FROM sprints ORDER BY id`);
@@ -269,7 +269,7 @@ describe("0035 PART B backfill — start_date from the dates label, conservative
   });
 
   it("never overwrites a start that is already set, and never touches target_date", async () => {
-    await run(env.DB, `INSERT INTO sprints (title, dates, start_date, target_date, status, created_at, created_by) VALUES ('Set', 'Sep 8 – 19', '2026-09-10', '2026-09-19', 'upcoming', '2026-09-01T00:00:00Z', 'andres')`);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, dates, start_date, target_date, status, created_at, created_by) VALUES ('org_saplinglearn', 'Set', 'Sep 8 – 19', '2026-09-10', '2026-09-19', 'upcoming', '2026-09-01T00:00:00Z', 'anya')`);
     await runBackfill();
     const row = await first<SprintRow>(env.DB, `SELECT * FROM sprints`);
     expect(row).toMatchObject({ start_date: "2026-09-10", target_date: "2026-09-19", dates: "Sep 8 – 19" });

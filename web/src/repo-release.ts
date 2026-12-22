@@ -11,7 +11,7 @@ import { LABEL, agoWords, andList, byName, outLink } from "./repo-block-kit";
 
 const DAY = 86_400_000;
 const TOP = "border-top:1px solid var(--border)";
-const BIG = "font-family:var(--label);font-size:27px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums";
+const BIG = "font-family:var(--label);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums";
 
 /** "5 Oct" — and the year when it is not this one (UTC, so a fixed `now` draws the same date everywhere). */
 export function shortDate(iso: string, now: number): string {
@@ -53,7 +53,7 @@ function cadence(r: FactsRelease, now: number): string {
   const marks = ticks.map((t) => {
     const left = Math.min(100, Math.max(0, 100 - (ageDays(t.at) / span) * 100)).toFixed(2);
     return `<div class="repo-rel-tick${t.last ? " is-last" : ""}" data-tag="${attr(t.tag)}" style="position:absolute;top:0;left:${left}%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px">
-      <span style="font-family:var(--label);font-size:10.5px;white-space:nowrap;color:${t.last ? "var(--fg)" : "var(--fg-55)"};font-weight:${t.last ? 600 : 400}">${esc(t.tag)}</span>
+      <span style="font-family:var(--label);font-size:11px;white-space:nowrap;color:${t.last ? "var(--fg)" : "var(--fg-55)"};font-weight:${t.last ? 600 : 400}">${esc(t.tag)}</span>
       <span aria-hidden="true" style="width:${t.last ? 3 : 2}px;height:${t.last ? 16 : 12}px;margin-top:${t.last ? 0 : 2}px;background:${t.last ? "var(--accent)" : "var(--fg-40)"}"></span>
     </div>`;
   }).join("");
@@ -62,16 +62,16 @@ function cadence(r: FactsRelease, now: number): string {
       <div style="position:absolute;left:0;right:0;top:22px;height:1px;background:var(--border-strong)"></div>
       ${marks}
       <div style="position:absolute;right:0;top:15px;width:1px;height:15px;background:var(--fg-40)"></div>
-      <div style="position:absolute;left:0;right:0;top:44px;display:flex;justify-content:space-between;font-size:10.5px;color:var(--fg-40)"><span>${esc(from)}</span><span>today</span></div>
+      <div style="position:absolute;left:0;right:0;top:44px;display:flex;justify-content:space-between;font-size:11px;color:var(--fg-40)"><span>${esc(from)}</span><span>today</span></div>
     </div>
-    <p data-gaps style="margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-70)">${esc(r.tag)} shipped ${esc(agoWords(r.at, now))} ago. ${esc(gapsSentence(r))}</p>`;
+    <p data-gaps style="margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--fg-70)">${esc(r.tag)} shipped ${esc(agoWords(r.at, now))} ago. ${esc(gapsSentence(r))}</p>`;
 }
 
 function waitingRow(w: FactsRelease["waiting"][number], x: OverviewCtx): string {
   return `<div class="repo-rel-pr" data-pr="${w.pr}" style="display:flex;align-items:center;gap:10px;padding:8px 0;${TOP}">
     ${glyph("done", "var(--accent)", 13, "Merged", "Merged. Not in a release yet.")}
     <span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:${w.feature ? 600 : 500}">${esc(w.title)} <span style="font-family:var(--label);font-size:11px;font-weight:400;color:var(--fg-40)">#${w.pr}${w.by ? ` · ${byName(w.by, x)}` : ""}${w.feature ? " · feature" : ""}</span></span>
-    <span style="font-size:11.5px;color:var(--fg-40);white-space:nowrap">merged ${esc(ago(w.mergedAt, x.now))} ago</span>
+    <span style="font-size:12px;color:var(--fg-40);white-space:nowrap">merged ${esc(ago(w.mergedAt, x.now))} ago</span>
   </div>`;
 }
 
@@ -94,20 +94,20 @@ export const releaseBlock: OverviewBlock = (f, x) => {
         <span style="margin-left:auto;display:flex;gap:14px">${outLink(`${gh}/releases/tag/${encodeURIComponent(r.tag)}`, "Release notes", x)}${outLink(`${gh}/releases`, "All releases", x)}</span>
       </div>
       <div style="display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-top:8px">
-        <span style="font-family:var(--label);font-size:26px;font-weight:600;letter-spacing:-0.02em">${esc(r.tag)}</span>
-        <span style="font-size:12.5px;color:var(--fg-55);white-space:nowrap">${esc(agoWords(r.at, x.now))} ago · ${esc(shortDate(r.at, x.now))}${r.by ? ` · by ${byName(r.by, x)}` : ""}</span>
+        <span style="font-family:var(--label);font-size:24px;font-weight:600;letter-spacing:-0.02em">${esc(r.tag)}</span>
+        <span style="font-size:13px;color:var(--fg-55);white-space:nowrap">${esc(agoWords(r.at, x.now))} ago · ${esc(shortDate(r.at, x.now))}${r.by ? ` · by ${byName(r.by, x)}` : ""}</span>
       </div>
-      ${r.notes ? `<p style="margin:10px 0 0;max-width:74ch;font-size:13.5px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${esc(r.notes)}</p>` : ""}
+      ${r.notes ? `<p style="margin:10px 0 0;max-width:74ch;font-size:14px;line-height:1.6;color:var(--fg-70);text-wrap:pretty">${esc(r.notes)}</p>` : ""}
     </div>
     <div style="overflow:hidden;${TOP}">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));margin:-1px 0 0 -1px">
         <div style="padding:16px 22px 10px;min-width:0;border-left:1px solid var(--border);${TOP}">
           <div style="${LABEL}">Since ${esc(r.tag)}</div>
           <div data-since style="display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap">
-            <span style="${BIG}">${num(r.since.commits)}</span><span style="font-size:12.5px;color:var(--fg-55)">${r.since.commits === 1 ? "commit" : "commits"}</span>
-            <span style="${BIG};margin-left:10px">${num(r.since.prs)}</span><span style="font-size:12.5px;color:var(--fg-55)">${r.since.prs === 1 ? "pull request" : "pull requests"}</span>
+            <span style="${BIG}">${num(r.since.commits)}</span><span style="font-size:13px;color:var(--fg-55)">${r.since.commits === 1 ? "commit" : "commits"}</span>
+            <span style="${BIG};margin-left:10px">${num(r.since.prs)}</span><span style="font-size:13px;color:var(--fg-55)">${r.since.prs === 1 ? "pull request" : "pull requests"}</span>
           </div>
-          ${feat ? `<div data-feat style="font-size:12.5px;color:var(--fg-70);margin:10px 0 6px">${esc(feat)}</div>` : ""}
+          ${feat ? `<div data-feat style="font-size:13px;color:var(--fg-70);margin:10px 0 6px">${esc(feat)}</div>` : ""}
           ${r.waiting.map((w) => waitingRow(w, x)).join("")}
         </div>
         <div style="padding:16px 22px 18px;min-width:0;border-left:1px solid var(--border);${TOP}">${cadence(r, x.now)}</div>

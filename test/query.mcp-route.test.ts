@@ -33,7 +33,7 @@ async function callQuery(args: Record<string, unknown>): Promise<QueryResult> {
 
 async function searchRoute(qs: string): Promise<QueryResult> {
   const cookie = await authedCookie("human");
-  const res = await app.request(`/api/o/saplinglearn/search?${qs}`, { headers: { cookie } }, env);
+  const res = await app.request(`/api/o/mossgrove/search?${qs}`, { headers: { cookie } }, env);
   expect(res.status).toBe(200);
   const body = (await res.json()) as { result: QueryResult };
   return body.result;
@@ -81,7 +81,7 @@ describe("registered MCP query tool + live GET /search route", () => {
   it("/search honors the types csv filter", async () => {
     await propose_doc_update(systemCtx(), { slug: "owl-doc", section: "reference", title: "Owl Doc", body: "owl content", change_summary: "s", confidence: "high" }, AUTHOR);
     await promote_doc(systemCtx(), "owl-doc", 1, AUTHOR);
-    await env.DB.prepare(`INSERT INTO feed (author, summary, body, artifacts, created_at) VALUES (?, 'owl feed', 'owl content', NULL, ?)`)
+    await env.DB.prepare(`INSERT INTO feed (org_id, author, summary, body, artifacts, created_at) VALUES ('org_saplinglearn', ?, 'owl feed', 'owl content', NULL, ?)`)
       .bind(AUTHOR, "2026-01-01T00:00:00Z").run();
 
     const docsOnly = await searchRoute("q=owl&types=doc");
@@ -126,7 +126,7 @@ describe("registered MCP query tool + live GET /search route", () => {
   });
 
   it("/search requires a session (401 without a cookie)", async () => {
-    const res = await app.request("/api/o/saplinglearn/search?q=anything", {}, env);
+    const res = await app.request("/api/o/mossgrove/search?q=anything", {}, env);
     expect(res.status).toBe(401);
   });
 });

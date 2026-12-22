@@ -1,7 +1,7 @@
 /**
  * Trov's type and its diagram renderer come from Trov's own origin (docs/architecture/web-ui.md › Fonts):
- * no page, stylesheet or Worker-rendered page asks Google Fonts or a CDN for anything. Geist and Archivo
- * Narrow are vendored in web/src/fonts/ with their OFL licenses; trov.css declares them (Vite hashes them),
+ * no page, stylesheet or Worker-rendered page asks Google Fonts or a CDN for anything. Geist and Geist
+ * Mono are vendored in web/src/fonts/ with their OFL licenses; trov.css declares them (Vite hashes them),
  * every built page preloads Geist latin, and a metric-matched fallback keeps the swap from moving prerendered
  * text. Mermaid is an exact-pinned dependency loaded by a dynamic import(), never a CDN URL.
  */
@@ -16,7 +16,7 @@ import oauthRoutesSrc from "../src/auth/oauth-routes.ts?raw";
 // Mermaid's loader and post-paint pass live in artifacts-state.ts (the Artifacts screens are their own chunk).
 import artifactsSrc from "../web/src/artifacts-state.ts?raw";
 import geistLicense from "../web/src/fonts/Geist-OFL.txt?raw";
-import archivoLicense from "../web/src/fonts/ArchivoNarrow-OFL.txt?raw";
+import monoLicense from "../web/src/fonts/GeistMono-OFL.txt?raw";
 import pkg from "../package.json";
 
 const THIRD_PARTY = /fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com/;
@@ -53,7 +53,8 @@ describe("fonts — self-hosted, preloaded, with a metric-matched fallback", () 
       expect(face).toContain("font-display:swap");
       expect(face).toContain(`unicode-range:${f.range}`);
     }
-    expect(FONT_FILES.find((f) => f.file === "geist-latin.woff2")?.weight).toBe("100 900"); // 640 is a real weight
+    expect(FONT_FILES.find((f) => f.file === "geist-latin.woff2")?.weight).toBe("100 900"); // the whole axis, one file
+    expect(FONT_FILES.map((f) => f.family)).toEqual(["Geist", "Geist", "Geist Mono"]);
     expect(new Set(FONT_FILES.map((f) => f.range))).toEqual(new Set([LATIN_RANGE, LATIN_EXT_RANGE]));
   });
 
@@ -75,8 +76,24 @@ describe("fonts — self-hosted, preloaded, with a metric-matched fallback", () 
     const vendored = Object.keys(import.meta.glob("../web/src/fonts/*")).map((k) => k.replace("../web/src/fonts/", ""));
     for (const f of [...FONT_FILES.map((x) => x.file), ...FONT_LICENSES]) expect(vendored).toContain(f);
     expect(geistLicense).toContain("Copyright 2024 The Geist Project Authors");
-    expect(archivoLicense).toContain("Copyright 2019 The Archivo Narrow Project Authors");
-    for (const l of [geistLicense, archivoLicense]) expect(l).toContain("SIL Open Font License, Version 1.1");
+    expect(monoLicense).toContain("Copyright 2024 The Geist Project Authors");
+    for (const l of [geistLicense, monoLicense]) expect(l).toContain("SIL Open Font License, Version 1.1");
+  });
+
+  it("Geist Mono is the code face in both themes, ahead of the system monospace stack, and is never preloaded", () => {
+    const stacks = [...stripped.matchAll(/--code:([^;]+);/g)].map((m) => m[1]);
+    expect(stacks).toEqual(["'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace", "'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"]);
+    expect(FONT_PRELOAD).not.toContain("mono");
+    // The rail's counts and its key are the only things restyled in it, with tabular figures.
+    expect(stripped).toContain(".cnpy-aside :is(.cnpy-badge, .cnpy-sub-badge, .cnpy-kbd) { font-family:var(--code); font-variant-numeric:tabular-nums; }");
+  });
+
+  it("Archivo Narrow is gone: no file, no face, no stack names it", () => {
+    const vendored = Object.keys(import.meta.glob("../web/src/fonts/*"));
+    expect(vendored.join(" ")).not.toMatch(/archivo/i);
+    expect(css).not.toMatch(/Archivo/);
+    for (const [file, src] of Object.entries(webSources)) expect(src, file).not.toMatch(/Archivo/);
+    expect(shell("Sign in", "<p>x</p>")).not.toMatch(/Archivo/);
   });
 
   it("the Worker's own pages (OAuth, billing notices) load the stable copies from Trov's origin only", () => {

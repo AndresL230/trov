@@ -17,16 +17,16 @@ import handoffs from "../fixtures/dev/handoffs.json";
 import { createHandoff, readingTerms, readingListAsMarkdown } from "../src/tools/handoffs";
 import { createPage, patchPage } from "../src/tools/artifacts";
 import { cookieFor } from "./helpers/persons";
-import { run } from "./helpers/db";
+import { run, runStatements } from "./helpers/db";
 import { systemCtx, bearerCtx, ORG_B } from "./helpers/tenant";
 import { HANDOFF_READING_HEADING, HANDOFF_READING_MAX, type HandoffClaimResult, type HandoffView } from "../shared/handoffs";
 
 beforeEach(async () => {
-  for (const stmt of buildSeedStatements({ docs, feed, adrs, handoffs })) await env.DB.prepare(stmt).run();
+  await runStatements(env.DB, buildSeedStatements({ docs, feed, adrs, handoffs }));
 });
 
-const claim = async (id: number, who = "AndresL230"): Promise<Response> =>
-  app.request(`/api/o/saplinglearn/handoffs/${id}/claim`, {
+const claim = async (id: number, who = "AnyaL512"): Promise<Response> =>
+  app.request(`/api/o/mossgrove/handoffs/${id}/claim`, {
     method: "POST", headers: { cookie: await cookieFor(who), "content-type": "application/json" }, body: JSON.stringify({ session: "sess-read" }),
   }, env);
 
@@ -52,11 +52,11 @@ const ZEPHYR = {
   context: { task: "Make the zephyr ledger checksum stable across compaction", next: ["Pin the segment order"], files: ["src/zephyr/ledger.ts"] },
 };
 const ZEPHYR_TEXT = "The zephyr ledger checksum covers every segment; compaction must keep segment order so the checksum holds.";
-const sendZephyr = async (): Promise<number> => (await createHandoff(systemCtx(), "Darkest-Teddy", ZEPHYR)).handoff.id;
+const sendZephyr = async (): Promise<number> => (await createHandoff(systemCtx(), "Dusky-Otter", ZEPHYR)).handoff.id;
 async function insertDoc(slug: string, title: string, body: string, opts: { org?: string; version?: number } = {}): Promise<void> {
   const org = opts.org ?? "org_saplinglearn";
   await run(env.DB, `INSERT INTO docs (org_id, slug, section, space, title, body, current_version, updated_at, updated_by, owner)
-                     VALUES (?, ?, 'Architecture', 'technical', ?, ?, ?, '2026-10-01T00:00:00Z', 'AndresL230', 'AndresL230')`,
+                     VALUES (?, ?, 'Architecture', 'technical', ?, ?, ?, '2026-10-01T00:00:00Z', 'AnyaL512', 'AnyaL512')`,
     org, slug, title, body, opts.version ?? 1);
 }
 const ids = (r: HandoffClaimResult) => r.reading_list!.map((x) => `${x.kind}:${x.id}`);
@@ -84,25 +84,25 @@ describe("POST /api/o/:slug/handoffs/:id/claim — the reading list (dev seed sa
     expect(body.handoff.status).toBe("claimed");
     expect(body.reading_list!.length).toBeGreaterThan(0);
     expect(body.reading_list!.length).toBeLessThanOrEqual(HANDOFF_READING_MAX);
-    expect(body.reading_list![0]).toMatchObject({ kind: "doc", id: "sapling-document-pipeline", title: "Document Pipeline (Upload, OCR & Streaming)" });
+    expect(body.reading_list![0]).toMatchObject({ kind: "doc", id: "mossgrove-document-pipeline", title: "Document Pipeline (Upload, OCR & Streaming)" });
     expect(body.reading_list![0].snippet).toMatch(/OCR/);
     for (const it of body.reading_list!) expect(Object.keys(it).sort()).toEqual(["id", "kind", "snippet", "title"]);
   });
 
   it("#16 (interrupted SSE streams) and #17 (quiz agent) each get a list too", async () => {
     const sse = (await (await claim(16)).json()) as HandoffClaimResult;
-    expect(ids(sse)).toEqual(expect.arrayContaining(["doc:sapling-document-pipeline", "doc:sapling-adr-durable-execution"]));
+    expect(ids(sse)).toEqual(expect.arrayContaining(["doc:mossgrove-document-pipeline", "doc:mossgrove-adr-durable-execution"]));
     const quiz = (await (await claim(17)).json()) as HandoffClaimResult;
     expect(quiz.reading_list!.length).toBeGreaterThan(0);
   });
 
   it("a failed claim carries no list (and no 200)", async () => {
     expect((await claim(14)).status).toBe(409); // already claimed
-    expect((await claim(13, "lpcooper-arch")).status).toBe(403); // not theirs
+    expect((await claim(13, "lmhart-dev")).status).toBe(403); // not theirs
   });
 
   it("a handoff whose words match nothing gets an empty list", async () => {
-    const id = (await createHandoff(systemCtx(), "Darkest-Teddy", { body: "Qwxyzzy plover frobnicate" })).handoff.id;
+    const id = (await createHandoff(systemCtx(), "Dusky-Otter", { body: "Qwxyzzy plover frobnicate" })).handoff.id;
     const r = (await (await claim(id)).json()) as HandoffClaimResult;
     expect(r.reading_list).toEqual([]);
   });
@@ -124,9 +124,9 @@ describe("the reading list — scope", () => {
       await patchPage(ctx, a.slug, { status: "published" }, author);
       return a.slug;
     };
-    const mine = await mk("Zephyr ledger notes (mine)", "AndresL230", "private");
-    const theirs = await mk("Zephyr ledger notes (theirs)", "lpcooper-arch", "private");
-    const shared = await mk("Zephyr ledger notes (team)", "lpcooper-arch", "org");
+    const mine = await mk("Zephyr ledger notes (mine)", "AnyaL512", "private");
+    const theirs = await mk("Zephyr ledger notes (theirs)", "lmhart-dev", "private");
+    const shared = await mk("Zephyr ledger notes (team)", "lmhart-dev", "org");
     const r = (await (await claim(await sendZephyr())).json()) as HandoffClaimResult;
     expect(ids(r)).toEqual(expect.arrayContaining([`artifact:${mine}`, `artifact:${shared}`]));
     expect(ids(r)).not.toContain(`artifact:${theirs}`);
@@ -134,9 +134,9 @@ describe("the reading list — scope", () => {
 
   it("settled content only: no unpromoted doc, no draft decision, no draft artifact", async () => {
     await insertDoc("zephyr-unpromoted", "Zephyr ledger checksum draft", ZEPHYR_TEXT, { version: 0 });
-    await run(env.DB, `INSERT INTO adrs (title, context, decision, rationale, status, confidence, created_at, created_by)
-                       VALUES ('Zephyr ledger checksum', ?, 'Keep segment order', 'checksum', 'draft', 'high', '2026-10-01T00:00:00Z', 'AndresL230')`, ZEPHYR_TEXT);
-    const draft = await createPage(systemCtx(), { title: "Zephyr ledger checksum sketch", kind: "markdown", content: ZEPHYR_TEXT, area: "data" }, "AndresL230");
+    await run(env.DB, `INSERT INTO adrs (org_id, title, context, decision, rationale, status, confidence, created_at, created_by)
+                       VALUES ('org_saplinglearn', 'Zephyr ledger checksum', ?, 'Keep segment order', 'checksum', 'draft', 'high', '2026-10-01T00:00:00Z', 'AnyaL512')`, ZEPHYR_TEXT);
+    const draft = await createPage(systemCtx(), { title: "Zephyr ledger checksum sketch", kind: "markdown", content: ZEPHYR_TEXT, area: "data" }, "AnyaL512");
     await insertDoc("zephyr-live", "Zephyr ledger", ZEPHYR_TEXT);
     const r = (await (await claim(await sendZephyr())).json()) as HandoffClaimResult;
     expect(ids(r)).toContain("doc:zephyr-live");
@@ -155,18 +155,18 @@ describe("the reading list — scope", () => {
 
 describe("MCP claim_handoff — the section", () => {
   it("ends with '## Read these first (not complete)', each item with how to open it", async () => {
-    const r = await mcpClaim("AndresL230", 15);
+    const r = await mcpClaim("AnyaL512", 15);
     expect(r.isError).toBeFalsy();
     const at = r.text.indexOf(`## ${HANDOFF_READING_HEADING}`);
     expect(at).toBeGreaterThan(r.text.indexOf("## Context"));
     const section = r.text.slice(at);
     expect(section).toContain("not everything that bears on the task");
-    expect(section).toContain("- Doc: Document Pipeline (Upload, OCR & Streaming) (get_doc slug `sapling-document-pipeline`)");
+    expect(section).toContain("- Doc: Document Pipeline (Upload, OCR & Streaming) (get_doc slug `mossgrove-document-pipeline`)");
   });
 
   it("an empty list draws no section; a list that could not be built says so", async () => {
-    const id = (await createHandoff(systemCtx(), "Darkest-Teddy", { body: "Qwxyzzy plover frobnicate" })).handoff.id;
-    const r = await mcpClaim("AndresL230", id);
+    const id = (await createHandoff(systemCtx(), "Dusky-Otter", { body: "Qwxyzzy plover frobnicate" })).handoff.id;
+    const r = await mcpClaim("AnyaL512", id);
     expect(r.text).not.toContain(HANDOFF_READING_HEADING);
     expect(readingListAsMarkdown([])).toBe("");
     expect(readingListAsMarkdown(null)).toContain("Couldn't build the reading list");

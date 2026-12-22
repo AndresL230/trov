@@ -3,6 +3,7 @@
 // routes via ./api. Wiring proceeds screen by screen (Phase 2); unwired screens
 // still render their Phase-1 mock until their task lands.
 
+import { copyToClipboard } from "./clipboard";
 import "./trov.css";
 import "./zoom-boot";      // first: the big-screen zoom (zoom.ts) is set before anything measures
 import { installMarkTips } from "./tip";
@@ -14,7 +15,7 @@ import { createImportController } from "./import-actions";
 import { installImportDrop, mainDropTarget } from "./import-drop";
 import { syncTabBars, onTabBarKey } from "./tabs";
 import { syncFavicon } from "./favicon";
-import { MW_REPO_TABS, handoffsForMe, type MwRepoTab } from "./mywork";
+import { handoffsForMe } from "./mywork";
 import type { SidebarBadges } from "@shared/badges";
 import { isFeedImportanceFilter, isFeedOrder, isReviewOrder } from "@shared/ai-core";
 import {
@@ -36,19 +37,21 @@ import {
   listPersons, updateMe, unlinkIdentity, renameHandle,
   getPersonProfile, uploadAvatar, removeAvatar,
   getMyOrgs, getOrgMe, listMcpTokens, revokeMcpToken, setApiOrg, setOrgLostHandler, tenantHref,
-  listTickets, getTicket, getTicketBadge, getBadges, createTicket, transitionTicket, moveTicket, toggleTicketAssignee,
+  listTickets, getTicket, getTicketBadge, getBadges, getReviewRequests, createTicket, transitionTicket, moveTicket, toggleTicketAssignee,
   addTicketLink, editTicket, removeTicketLink, deleteTicket, setTicketSprint, setTicketParent, addTicketComment, listSprints,
   getSprint, createSprint, setSprintActive, addSprintResource,
   type TicketDetail, type TicketListItem,
   listArtifacts, getArtifact, getArtifactDiff, createArtifact, patchArtifact, ratifyArtifact, deleteArtifact, restoreArtifact, addArtifactLink, addArtifactVersion, fetchArtifactUrl,
   listHandoffs, getHandoff, listPrompts, getPrompt, getPromptVersions,
   listLinks, getLink, linkStep, closeLinkWeb, addLinkNote, startLink,
+  getHolds, releaseHoldApi, setHoldCapacityApi, setHoldAgentsApi,
   createHandoff, claimHandoff, expireHandoff, savePrompt, setPromptTags, publishPrompt, deletePrompt, restorePrompt,
   Unauthorized, NotFound, ApiError,
 } from "./api";
 import { handoffAsPrompt, blankHandoff, docDraftFromHandoff, type NewHandoffDraft } from "./handoffs";
 import { linkJoinPhrase, blankLinkStart, linkStartTarget, linkStartReady, linkStartRefusal, type LinkStartKind } from "./links";
 import { LINK_NOTE_MAX, type LinkView } from "@shared/links";
+import type { HoldsBoard } from "@shared/holds";
 import { normalizeTags, type HandoffView } from "@shared/handoffs";
 import { selectedUnplacedId, effectivePicks, UNPLACED_EXIT_MS, type UnplacedVerdict } from "./maintenance";
 import { ASSIGN_OPTIONS } from "./triage-map";
@@ -73,7 +76,7 @@ import {
   TICKET_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS_LABEL, TICKET_STATUSES, canTransition, placeInColumn,
   type TicketCategory, type TicketPriority, type TicketStatus,
 } from "@shared/tickets-core";
-import { decodeReviewId, reviewItemsFromReads } from "./triage-map";
+import { decodeReviewId, decodeRequestId, reviewItemsFromReads } from "./triage-map";
 import { QUEUE_FILTER_CATS, QUEUE_SOURCES, declinedLeavers, type QueueFilterCat, type QueueSource } from "./tickets";
 import { AI_EXIT_MS } from "./ai-ui";
 import { initialOnboard, markAvatarFailed, AVATAR_IMG_CLASS } from "./people";
@@ -109,6 +112,7 @@ import {
   renderPendingMermaid, renderPendingPdfThumbs, setArtFrameHeight, detailKey, diffKey, initialArtCreate, ART_ROUTE_NONE, ART_FILTER_KEYS,
   type ArtScreen, type ArtRoute, type ArtFilterKey, type ArtFile,
 } from "./artifacts-state";
+import { renderPendingFilePreviews } from "./file-preview";
 import type { ArtEffect, ArtWrite } from "./artifacts";
 import { artifactsChunk } from "./artifacts-lazy";
 import { kindForFilename, isBinaryKind } from "@shared/artifacts-core";
@@ -120,6 +124,7 @@ import { createAiFilterController } from "./ai-filter-actions";
 import type { AiFilterSnapshot } from "./ai-filter";
 import type { AiFilterByScreen, AiFilterScreen, ArtifactsAiFilter, FeedAiFilter, TicketsAiFilter } from "@shared/ai-filter-core";
 import { createOrgsController } from "./org-picker-actions";
+import { createHelpMenu } from "./help-menu-actions";
 import { createSupport } from "./support-actions";
 import { createDeletion, DELETED_PARAM, DELETED_SENTENCE } from "./deletion-actions";
 import { LATEST_RELEASE } from "./release-latest";
@@ -148,6 +153,7 @@ import { createPaintQueue } from "./paint-queue";
 import { onMarkdownLib, prefetchMarkdownLib } from "./markdown-load";
 import { pointOf, rectOf } from "./zoom";
 import { boardCardId, boardDropArg } from "./board-drop";
+import { hasSandboxes, isSelfHosted, loadInstanceConfig, showsLegalPages } from "./instance";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("Trov: #app mount point missing");
@@ -161,6 +167,9 @@ const state: AppState = initialState();
 // paints `fn` asks for into one, made before it returns (the boot, a screen's loaders).
 const paints = createPaintQueue(() => paintApp());
 function rerender(): void { paints.now(); }
+/** Platform's after-paint (platform-keys-actions.ts), once its chunk has made the controller. Declared up here so a
+ *  paint never reaches a binding that is not initialised yet. */
+let platformAfterPaint: (() => void) | null = null;
 function rerenderSoon(): void { paints.soon(); }
 function batchRender<T>(fn: () => T): T { return paints.batch(fn); }
 // marked + DOMPurify are their own chunk (markdown-load.ts): a body drawn before it is in is a
@@ -402,6 +411,8 @@ function applyAiFilter<S extends AiFilterScreen>(screen: S, filter: AiFilterBySc
   state.art.q = f.text ?? "";
   state.art.f = { area: f.area ?? "all", kind: f.kind ?? "all", author: f.author ?? "all", status: f.status ?? "all", sprint: f.sprint ?? "all" };
 }
+// The Help menu at the foot of the sidebar (web/src/help-menu-actions.ts): its place over the Help row and its keys.
+const helpCtl = createHelpMenu({ state, mount, rerender: () => rerender() });
 // Organizations as a person meets them (web/src/org-picker-actions.ts): the switcher's menu, the
 // picker, the create dialog — every `orgs…` act. Opening an org is a page load.
 const orgsCtl = createOrgsController({
@@ -653,7 +664,8 @@ function paintApp(): void {
   if (state.view === "app" && state.screen === "releases") withChunk(releasesChunk);
   // The landing is its own chunk in the app (the signed-out page `/` boots it alone, landing-page.ts):
   // a signed-out paint, or the landing reopened by the sidebar logo, starts the load.
-  if (state.view === "auth" ? state.authStep === "login" : state.view === "app" && state.screen === "site") withChunk(landingChunk);
+  // Someone's own instance has no landing (instance.ts): its signed-out paint is the sign-in card, no chunk.
+  if (state.view === "auth" ? state.authStep === "login" && !isSelfHosted() : state.view === "app" && state.screen === "site") withChunk(landingChunk);
   // Org settings is its own chunk: painting it without it starts the load.
   if (state.view === "app" && state.screen === "org") withChunk(orgChunk);
   // The Repo screen is its own chunk: painting it without it starts the load.
@@ -728,14 +740,16 @@ function paintApp(): void {
   dropdowns.afterPaint();
   welcomeCtl.afterPaint();
   syncCtl.afterPaint();
+  helpCtl.afterPaint();   // the Help menu follows its row (help-menu-actions.ts)
   askCtl.afterPaint();
   projCtl.afterPaint();
-  sbxCtl.afterPaint();
+  platformAfterPaint?.(); // Platform › Instance › Keys: what was typed back into its fields (platform-keys-actions.ts)
+  if (hasSandboxes()) sbxCtl.afterPaint(); // no runner here (instance.ts): nothing to read
   if (pendingFlash) {
     for (const el of Array.from(mount.querySelectorAll(pendingFlash))) el.classList.add("cnpy-flash");
     pendingFlash = null;
   }
-  const onLanding = state.view === "auth" ? state.authStep === "login" : state.screen === "site";
+  const onLanding = state.view === "auth" ? state.authStep === "login" && !isSelfHosted() : state.screen === "site";
   if (onLanding && landingChunk.get()) mountLandingMotion(mount, state.landingSeen);
   else unmountLandingMotion();
   if (field) {
@@ -757,6 +771,7 @@ function paintApp(): void {
   updateGuideToc();
   renderPendingMermaid(mount);
   renderPendingPdfThumbs(mount);
+  renderPendingFilePreviews(mount);
   // Reflect the current route in the URL hash so a reload restores it. The ticket
   // and sprint screens carry an id, so this is hashForRoute, not `#${screen}`.
   if (state.view === "app" || state.view === "platform") {
@@ -945,6 +960,7 @@ function leaveScreen(): void {
   state.mcpSetup = false;
   state.grantRevokeArm = null; state.grantScope = null; state.grantScopeNote = null;
   state.avatarMenu = false;
+  state.helpMenu = false;
   state.handoffPromptOpen = false;
   state.promptExpanded = false;
   state.home.attnOpen = false;
@@ -1030,12 +1046,13 @@ function startScreenLoads(screen: Screen): void {
     case "space": libCtl.openSpace(state.spaceSlug); break;
     case "roadmap": loadRoadmapIfNeeded(); loadRoadmapFeed(); break;
     // Review reads both its views' queues, so the header's To review / Unplaced switch is one paint with nothing to load.
-    case "review": loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;
+    case "review": loadReviewRequests(); loadProposalsIfNeeded(); loadDraftAdrsIfNeeded(); loadNeedsTriageIfNeeded(); break;
     case "relay": loadRelay(); break;
     case "handoffs": loadHandoffs(); break;
     case "handoff": if (state.handoffId) openHandoff(state.handoffId); else rerender(); break;
     case "newhandoff": state.nh = blankHandoff(primaryRepoName()); loadPersons(); break;
     case "links": loadLinks(); break;
+    case "holds": loadHolds(); break;
     case "link": if (state.linkId) openLinkPage(state.linkId); else rerender(); break;
     case "prompts": loadPrompts(); break;
     case "prompt": if (state.promptSlug) openPrompt(state.promptSlug); else rerender(); break;
@@ -1058,7 +1075,7 @@ function startScreenLoads(screen: Screen): void {
     case "welcome": welcomeCtl.enter(); break;
     case "ask": askCtl.enter(askRoute); askRoute = null; break;
     case "projects": projCtl.loadList(); rerender(); break;
-    case "sandboxes": sbxCtl.loadPage(); rerender(); break;
+    case "sandboxes": if (hasSandboxes()) sbxCtl.loadPage(); rerender(); break;
     case "project": if (state.projects.slug) projCtl.open(state.projects.slug); else rerender(); break;
     // The queue's sprint group headers and the form/rail menus all read `sprints`.
     case "tickets": loadSprintsIfNeeded(); loadTicketsIfNeeded(); break;
@@ -1117,6 +1134,29 @@ function loadLinks(): void {
       rerenderSoon();
     })
     .catch((e) => { if (e instanceof Unauthorized) { unauth(e); return; } state.links = { status: "error", data: state.links.data, error: String(e) }; rerender(); });
+}
+// ── Relay › Holds ─────────────────────────────────────────────────────────
+/** The Holds page's one read (`GET /holds`); what is on screen stays while a fresh read is out. */
+function loadHolds(): void {
+  state.holds = { status: "loading", data: state.holds.data };
+  rerender();
+  getHolds()
+    .then((b) => { state.holds = { status: "ok", data: b }; rerenderSoon(); })
+    .catch((e) => { if (e instanceof Unauthorized) { unauth(e); return; } state.holds = { status: "error", data: state.holds.data, error: String(e) }; rerender(); });
+}
+/** A person's write on the Holds page (release, capacity, the switch): each answers the refreshed board. A refusal
+ *  usually means the hold already ended, so the page is re-read either way. */
+function runHoldWrite(write: () => Promise<HoldsBoard>, done: string, fallback: string): void {
+  if (state.holdBusy) return;
+  state.holdBusy = true;
+  rerender();
+  write()
+    .then((b) => { state.holdBusy = false; state.holds = { status: "ok", data: b }; flash(done); })
+    .catch((e) => {
+      state.holdBusy = false;
+      linkErr(e, fallback);
+      if (!(e instanceof Unauthorized)) loadHolds();
+    });
 }
 function openLinkPage(id: number): void {
   if (state.linkId !== id) { state.linkCancelArm = false; state.linkCancelBusy = false; state.linkNoteSide = "requester"; }
@@ -1599,7 +1639,7 @@ function refreshHome(): void {
     }, HOME_HEAD_WAIT_MS);
   }
   loadHomeData(); loadHomeFeed(); loadHomeGithub();
-  loadMyWork(); loadProposals(); loadDraftAdrs(); loadNeedsTriage();
+  loadMyWork(); loadProposals(); loadDraftAdrs(); loadReviewRequests(); loadNeedsTriage();
   loadSprints(); loadHandoffs(); loadRepo(); loadBadges();
   if (state.relayAsk.status === "idle") loadRelayAsk();
 }
@@ -1680,11 +1720,10 @@ function homeFocusInput(): void {
 function loadMyWorkIfNeeded(): void {
   syncCtl.load(); // "Last synced …", and a sync in progress
   if (state.mywork.status === "idle") loadMyWork();
-  loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
+  // "Waiting in Review" is the badge's counts: no queue is read here (Review reads its own).
   loadSprintsIfNeeded(); // a ticket's due date is its sprint's
   if (state.mwSessions.status === "idle") loadMwSessions();
   if (state.handoffs.status === "idle") loadHandoffs();
-  if (state.repo.status === "idle") loadRepo();
   if (state.mwDocs.status === "idle") loadMwDocs();
   loadArtifactList();
   rerender();
@@ -1884,6 +1923,7 @@ function loadMcpTokens(): void {
 function loadRelay(): void {
   loadHandoffs();
   loadLinks();
+  loadHolds();
   loadGrants();
   loadMcpTokens();
   loadRelayAsk();
@@ -2098,6 +2138,29 @@ function loadProposals(after?: () => void): void {
 function loadFeedReview(): void {
   if (state.proposals.status === "idle") loadProposals();
   if (state.draftAdrs.status === "idle") loadDraftAdrs();
+}
+/** Review's other two kinds (prompts to publish, artifacts to ratify). Read on every entry to Review and Home, and
+ *  after a write that can change it (an artifact's); it keeps what it had on screen while it reads, and its counts
+ *  become the Review badge's (`listed`). */
+let reviewRequestsSeq = 0;
+function loadReviewRequests(): void {
+  const seq = ++reviewRequestsSeq;
+  state.reviewRequests = { status: state.reviewRequests.status === "ok" ? "ok" : "loading", data: state.reviewRequests.data };
+  getReviewRequests()
+    .then((data) => {
+      if (seq !== reviewRequestsSeq) return;
+      state.reviewRequests = { status: "ok", data };
+      listed("prompts", data.prompts.length); listed("artifacts", data.artifacts.length);
+      // A request picked in Review that is gone (published or ratified on its page) is no longer selected.
+      if (state.reviewSel && decodeRequestId(state.reviewSel) && !reviewProps(state).items.some((it) => it.id === state.reviewSel)) state.reviewSel = null;
+      rerenderSoon();
+    })
+    .catch((e) => {
+      if (e instanceof Unauthorized) { toSignedOut(); return; }
+      if (seq !== reviewRequestsSeq) return;
+      state.reviewRequests = { status: "error", data: state.reviewRequests.data, error: e instanceof Error ? e.message : String(e) };
+      rerenderSoon();
+    });
 }
 function loadProposalsIfNeeded(): void {
   if (state.proposals.status === "idle" || state.proposals.status === "error") loadProposals();
@@ -2871,6 +2934,7 @@ function refreshArt(slug: string): void {
   for (const k of Object.keys(state.art.details)) if (k.startsWith(`${slug}@`) && k !== keep) delete state.art.details[k];
   for (const k of Object.keys(state.art.diffs)) if (k.startsWith(`${slug}:`)) delete state.art.diffs[k];
   state.art.ticketArts = {};
+  loadReviewRequests(); // a ratify, a new version or a status change moves it in or out of Review's queue (and its badge)
   if (state.art.list.status !== "idle") loadArtifactList(true);
   if (state.screen === "artifact" && r.slug === slug) loadArtifactsIfNeeded(true);
   else rerender();
@@ -3107,41 +3171,13 @@ const platform = {
         // On the standalone page there is no My Work to fall back to: the picker.
         leave: () => { if (state.view === "platform") { showPicker(null); return; } state.screen = "home"; loadForScreen("home"); },
       });
+      platformAfterPaint = platformCtl.afterPaint;
       fn(platformCtl);
     });
   },
   load(): void { platform.run((c) => c.load()); },
   act(act: string, arg: string | null, value: string | null): void { platform.run((c) => c.act(act, arg, value)); },
 };
-
-
-// Copy text to the clipboard. Prefers the async Clipboard API (available on
-// localhost + https); falls back to a hidden-textarea execCommand for older or
-// non-secure contexts. Resolves to whether the copy succeeded.
-function copyToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard?.writeText) {
-    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
-  }
-  return Promise.resolve(fallbackCopy(text));
-}
-
-function fallbackCopy(text: string): boolean {
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.top = "-1000px";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return ok;
-  } catch {
-    return false;
-  }
-}
 
 // ── onboarding: debounced, sequence-guarded handle availability check ────────
 let handleCheckTimer: number | null = null;
@@ -3186,6 +3222,11 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
   // The landing page's acts — Sign in, the tour, the menu, the jumps (landing-actions.ts, shared with the
   // signed-out page's own boot, landing-page.ts).
   if (landingCtl.act(act, arg)) return;
+  // The Help menu (help-menu-actions.ts): its row and its backdrop. Any other act closes it first (a row of it was
+  // picked, or a shortcut led elsewhere), and the phone drawer it was opened from with it; except the theme switch
+  // inside it, which is tried with the menu open.
+  if (helpCtl.act(act)) return;
+  if (state.helpMenu && act !== "setTheme") { state.helpMenu = false; state.drawer = false; }
   switch (act) {
     // The state preview's banner: switch to the other state, or close it ("" = off). The flag
     // lives in the address bar, so it is rewritten there; nothing is loaded or sent.
@@ -3223,7 +3264,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     }
     case "onbSubmit": {
       const o = state.onboard;
-      if (o.check !== "available" || o.submitting || (!o.edit && !o.agreed)) return;
+      if (o.check !== "available" || o.submitting || (!o.edit && !o.agreed && showsLegalPages())) return;
       o.submitting = true; o.error = null; rerender();
       if (o.edit) {
         // Save what changed (the same writes Settings › Profile makes), then on to the welcome card.
@@ -3391,11 +3432,6 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
         return;
       }
       state.screen = "mywork"; loadMyWorkIfNeeded(); return;
-    case "mwRepoTab":
-      if (!(MW_REPO_TABS as readonly string[]).includes(arg ?? "") || arg === state.mwRepoTab) return;
-      state.mwRepoTab = arg as MwRepoTab;
-      pendingFlash = ".mw-repo-swap";
-      break;
     // Tickets for you › "N more in the queue": the queue, filtered to my tickets.
     case "mwAllTickets":
       state.screen = "tickets"; state.ticketId = null;
@@ -3410,7 +3446,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       if (!arg) return;
       state.reviewSel = arg;
       state.screen = "review";
-      loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
+      loadReviewRequests(); loadProposalsIfNeeded(); loadDraftAdrsIfNeeded();
       return;
     case "goArtifacts": goArt("artifacts"); return;
     // One artifact by slug, from a tag's page (#166) — the same route the library's own rows use.
@@ -3632,7 +3668,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     // ── Tickets: navigation ──────────────────────────────────────────────────
     case "goAsk": state.screen = "ask"; askCtl.enter(null); return;
     case "goProjects": state.screen = "projects"; state.projects.rowMenu = null; projCtl.loadList(); rerender(); return;
-    case "goSandboxes": state.screen = "sandboxes"; sbxCtl.loadPage(); rerender(); return;
+    case "goSandboxes": state.screen = "sandboxes"; if (hasSandboxes()) sbxCtl.loadPage(); rerender(); return;
     case "goTickets": state.screen = "tickets"; state.ticketId = null; loadSprintsIfNeeded(); loadTicketsIfNeeded(); return;
     case "newTicket":
       state.screen = "newticket";
@@ -4286,6 +4322,14 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       confirmOut(() => { state.reviewGroupReject = null; reviewGroupVerdict(r.id, false); });
       return;
     }
+    // A prompt's or an artifact's row: the verdict is on its own page (Publish, Ratify), so the button opens it.
+    case "reviewOpenRequest": {
+      const r = arg ? decodeRequestId(arg) : null;
+      if (!r) return;
+      if (r.open === "prompt") dispatch("openPrompt", r.slug, null);
+      else dispatch("artOpen", r.slug, null);
+      return;
+    }
     case "reviewDiffView":
       if (arg === "unified" || arg === "split" || arg === "rendered") state.reviewDiffView = arg;
       break;
@@ -4364,6 +4408,18 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     // ── Handoffs ─────────────────────────────────────────────────────────────
     case "goRelay": state.screen = "relay"; state.handoffId = null; state.linkId = null; loadRelay(); return;
     case "goHandoffs": state.screen = "handoffs"; state.handoffId = null; loadHandoffs(); return;
+    // ── Relay › Holds (holds.ts): free a hold, a resource's capacity, the org's switch ──
+    case "goHolds": state.screen = "holds"; state.handoffId = null; state.linkId = null; loadHolds(); return;
+    case "holdRelease": { const id = arg ?? ""; if (/^[0-9a-f]{1,64}$/.test(id)) runHoldWrite(() => releaseHoldApi(id), "Released", "Couldn't release this hold"); return; }
+    case "holdCapacity": {
+      let b: { scope?: unknown; resource?: unknown; capacity?: unknown };
+      try { b = JSON.parse(arg ?? "") as typeof b; } catch { return; }
+      if ((b.scope !== "personal" && b.scope !== "shared") || typeof b.resource !== "string" || typeof b.capacity !== "number") return;
+      const body: { scope: "personal" | "shared"; resource: string; capacity: number } = { scope: b.scope, resource: b.resource, capacity: b.capacity };
+      runHoldWrite(() => setHoldCapacityApi(body), `${body.resource}: ${body.capacity} at a time`, "Couldn't change the capacity");
+      return;
+    }
+    case "holdsAgents": if (arg === "on" || arg === "off") runHoldWrite(() => setHoldAgentsApi(arg === "on"), arg === "on" ? "Agents can take holds" : "Agents' holds are off", "Couldn't change the setting"); return;
     // ── Relay › Links ─────────────────────────────────────────────────────
     case "goLinks": state.screen = "links"; state.linkId = null; loadLinks(); return;
     case "openLink": {
@@ -5460,7 +5516,7 @@ mount.addEventListener("click", (e) => {
   if (!state.drawer) return;
   const el = (e.target as Element).closest<HTMLElement>(".cnpy-aside [data-act]");
   const act = el?.dataset.act;
-  if (!act || act === "navToggle" || act === "sideSearchFocus" || act === "sideSearch" || act === "orgsMenu") return;
+  if (!act || act === "navToggle" || act === "sideSearchFocus" || act === "sideSearch" || act === "orgsMenu" || act === "helpMenu") return;
   state.drawer = false;
   rerender();
 });
@@ -6111,6 +6167,9 @@ const billingCheckoutHost: BillingCheckoutHost = {
 
 // ── boot: detect session via /auth/me ────────────────────────────────────────
 const params = new URLSearchParams(location.search);
+// What this deployment is (instance.ts): asked once, beside /auth/me. The signed-out screen waits for it, so an
+// instance's sign-in card never shows a provider it does not have; on any failure it is trov.dev's, as before.
+const instanceReady = loadInstanceConfig();
 if (params.get("denied") === "1") {
   // A GitHub sign-in that was refused (/auth/callback): the login belongs to another GitHub account.
   state.view = "auth";
@@ -6122,6 +6181,15 @@ if (params.get("denied") === "1") {
   state.authStep = "unverified";
   state.deniedEmail = params.get("email");
   rerender();
+} else if (params.get("denied") === "signup") {
+  // A new person this instance does not let in (TROV_SIGNUP_ALLOW): /auth/…/callback redirected here.
+  state.view = "auth";
+  state.authStep = "signupDenied";
+  rerender();
+  void instanceReady.then(() => rerender());
+} else if (isSelfHosted() && (location.pathname === BILLING_CHECKOUT_PATH || location.pathname === BILLING_DONE_PATH)) {
+  // Someone's own instance sells nothing: a stale link to a payment page goes home.
+  location.replace("/");
 } else if (location.pathname === BILLING_CHECKOUT_PATH) {
   // Embedded checkout (billing-checkout.ts): Stripe's form in Trov's own card. The page asks the Worker for
   // its session, which answers the signed-in buyer only; a URL that names no plan Trov sells is the plans.
@@ -6213,7 +6281,7 @@ if (params.get("denied") === "1") {
     }, (e: unknown) => {
       // No session (401) → the landing page. Anything else — offline, a 5xx — says nothing about the session, so it
       // is never taken for a sign-out (never guess): the page says Trov could not be reached.
-      if (e instanceof Unauthorized) showSignedOut(); else showBootFailed("unreachable", e);
+      if (e instanceof Unauthorized) void instanceReady.then(showSignedOut); else showBootFailed("unreachable", e);
     })
     // A throw while opening what the answer named (an org, the picker, Platform) is the app's own failure, not a sign-out.
     .catch((e: unknown) => showBootFailed("failed", e));

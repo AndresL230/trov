@@ -1,5 +1,5 @@
 // Org settings › Integrations, Repositories, Environments — mounted at `/api/o/:slug`
-// (canopy-multitenancy.md §8.7.3, §8.7.4, D14, D16, D18).
+// (docs/history/canopy-multitenancy.md §8.7.3, §8.7.4, D14, D16, D18).
 //
 //   /integrations   WRITE-ONLY secrets. Every route is admin+ (rotate-key: owner). A secret is accepted,
 //                   encrypted and never returned, logged, audited or echoed in a validation error.
@@ -11,6 +11,7 @@
 // sessionGate (401) → tenantGate (404 for an unknown org AND for a non-member) → the Authorization
 // refusal (403) → the role (403). The first two are the app's (src/routes.ts mounts `tenantGate` ONCE
 // on `/api/o/:slug/*`, which also meters the request); this sub-app adds only the last two.
+import { linkOrigin } from "../instance";
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { isIntegrationKind, type IntegrationKind } from "@shared/integrations";
@@ -29,7 +30,7 @@ import { SettingsError, addRepo, deleteEnvironment, listEnvironments, listRepos,
 
 type C = Context<AppEnv>;
 
-const originOf = (c: C): string => c.env.PUBLIC_ORIGIN ?? new URL(c.req.url).origin;
+const originOf = (c: C): string => linkOrigin(c.env, c.req.url);
 
 const personOnly: MiddlewareHandler<AppEnv> = async (c, next) =>
   c.req.header("authorization")

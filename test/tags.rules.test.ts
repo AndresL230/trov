@@ -18,7 +18,7 @@ import { call } from "./helpers/orgs";
 import { cookieFor, FIXTURE_ADMIN } from "./helpers/persons";
 import { ORG_A, ORG_B, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 
-const OWNER = "AndresL230";
+const OWNER = "AnyaL512";
 const MEMBER = "casey";
 const artifacts = { prs: [], commits: [], issues: [] };
 const entry = (summary: string, tags: string[]) => ({ summary, body: "b", tags, artifacts });
@@ -296,7 +296,7 @@ describe("a tag's page and an item's tags", () => {
 });
 
 describe("cookie routes", () => {
-  const BASE = "/api/o/saplinglearn";
+  const BASE = "/api/o/mossgrove";
 
   it("any member reads the list and a tag's page; only an admin gets the suggestions", async () => {
     await ingestFeedEntry(systemCtx(), entry("s", ["wanted"]), OWNER);

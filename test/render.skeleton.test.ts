@@ -25,7 +25,7 @@ import { render, initialState } from "../web/src/render";
 import type { Screen } from "../web/src/render";
 import { skeleton, skBar, skBox, skLine, skLines, skRow, skList, skCard, skRows, skForm, skTable, skProse, skDetail, skKey, skW, SKEL_DELAY_MS } from "../web/src/skeleton";
 import { loadingNote } from "../web/src/org-ui";
-import { ticketsTile, reviewTile, sessionsTile, repoTile, libraryStrip } from "../web/src/mywork";
+import { ticketsTile, sessionsTile, libraryStrip } from "../web/src/mywork";
 import { loadWebChunks } from "./helpers/web-chunks";
 
 // The lazy screens (web-ui.md › The app's bundles) render themselves, not their skeletons.
@@ -261,7 +261,7 @@ describe("Review, Unplaced, Search — loading", () => {
     const html = body(render(app("review", { proposals: { status: "loading", data: [] }, draftAdrs: { status: "loading", data: [] } })));
     expect(keys(html)).toEqual(["review-list", "review-detail"]);
     // The frame: the one line under the header's title (the page has no heading of its own) and the filter.
-    expect(html).toContain("Agent-produced changes waiting for a verdict.");
+    expect(html).toContain("Everything that waits for a verdict from a person.");
     expect(html).not.toContain("<h1");
     expect(html).toContain('data-seg="review-filter"');
     expect(html).not.toContain("Nothing to review");
@@ -294,24 +294,27 @@ describe("My Work — each tile fills on its own read", () => {
     expect(tickets).toContain("Tickets for you");
     expect(tickets).toContain('data-skel="mw-tickets" aria-busy="true"');
     expect(count(tickets, "padding:10px 16px;border-top:1px solid var(--border)")).toBe(3);
-    expect(reviewTile([], "pending", 5)).toContain('data-skel="mw-review"');
     expect(sessionsTile([], "pending", [], 5)).toContain('data-skel="mw-sessions"');
-    expect(repoTile(null, "pending", "prs", 7)).toContain('data-skel="mw-repo"');
-    const lib = libraryStrip({ docs: { load: "pending", total: 0, stale: [] }, artifacts: { load: "pending", publishedThisWeek: 0, latest: null }, handoffs: { load: "pending", count: 0, newest: null } }, 12);
-    expect(keys(lib)).toEqual(["mw-lib-docs", "mw-lib-arts", "mw-lib-handoffs"]);
+    const review = { load: "pending" as const, docs: 0, decisions: 0, prompts: 0, artifacts: 0, unplaced: 0 };
+    const lib = libraryStrip({ review, docs: { load: "pending", total: 0, stale: [] }, artifacts: { load: "pending", publishedThisWeek: 0, latest: null }, handoffs: { load: "pending", count: 0, newest: null } }, 12);
+    expect(keys(lib)).toEqual(["mw-lib-review", "mw-lib-docs", "mw-lib-arts", "mw-lib-handoffs"]);
   });
   it("empty and failed tiles say so instead", () => {
     expect(ticketsTile({ load: "ok", rows: [] }, false, 7)).not.toContain("data-skel");
-    expect(reviewTile([], "error", 5)).toContain("Couldn't load the review queue.");
-    expect(reviewTile([], "error", 5)).not.toContain("data-skel");
-    expect(repoTile(null, "error", "prs", 7)).toContain("Couldn't load the Repo dashboard.");
+    const review = { load: "error" as const, docs: 0, decisions: 0, prompts: 0, artifacts: 0, unplaced: 0 };
+    const failed = libraryStrip({ review, docs: { load: "ok", total: 0, stale: [] }, artifacts: { load: "ok", publishedThisWeek: 0, latest: null }, handoffs: { load: "ok", count: 0, newest: null } }, 12);
+    expect(failed).toContain("Couldn't load the review queue.");
+    expect(failed).not.toContain("data-skel");
     expect(sessionsTile([], "ok", [], 5)).not.toContain("data-skel");
   });
   it("the whole page: every region has its own key, so regions fill without moving each other", () => {
     const html = body(render(app("mywork")));
     const k = keys(html);
     expect(new Set(k).size).toBe(k.length);
-    expect(k).toEqual(expect.arrayContaining(["mw-tickets", "mw-sessions", "mw-repo"]));
+    expect(k).toEqual(expect.arrayContaining(["mw-tickets", "mw-sessions"]));
+    // My Work repeats neither Repo nor Review: no Repo tile, no review list.
+    expect(k).not.toContain("mw-repo");
+    expect(html).not.toContain('data-mw="repo"');
     expect(html).toContain('class="mw-bento cnpy-stagger"');
   });
 });

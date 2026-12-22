@@ -110,7 +110,7 @@ describe("Org settings › Tags", () => {
     const headRow = html.slice(html.indexOf(`class="cnpy-tagrow cnpy-taghead"`), html.indexOf("cnpy-tagrow-wrap"));
     expect(headRow).toMatch(/<div data-col="acts" class="cnpy-tagrow-acts"><button type="button" data-act="tagNew" data-field="tagNew" aria-haspopup="dialog"/);
     expect(headRow).not.toMatch(/class="cnpy-tagrow cnpy-taghead" aria-hidden/);   // the button stays reachable
-    expect(css).toMatch(/\.cnpy-taghead \{ min-height:52px; font-size:12\.5px; font-weight:600;/);
+    expect(css).toMatch(/\.cnpy-taghead \{ min-height:52px; font-size:13px; font-weight:600;/);
     expect(tab("member")).not.toContain(`data-act="tagNew"`);
     expect(html).not.toContain(`data-act="tagNameDraft"`);
     const modal = tagAddModal({ ...initialTagsUi(), addOpen: true, nameDraft: "billing", addColor: "rust" }, list());
@@ -277,7 +277,7 @@ describe("Org settings › Tags", () => {
   it("the whole app renders the tab, morphed in place (typing in its fields never rebuilds the page)", () => {
     const s: AppState = initialState();
     s.view = "app"; s.screen = "org"; s.orgSlug = "acme"; s.org.tab = "tags";
-    s.me = { handle: "andres", name: "Andres", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
+    s.me = { handle: "anya", name: "Anya", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
     s.tags = { status: "ok", data: list() };
     const html = render(s);
     expect(html).toContain(`data-morph="org"`);
@@ -526,7 +526,7 @@ describe("one tag's page", () => {
   it("the tag page is morphed in place, by tag — so a To review row can play its exit and numbers tick, never rebuilt", () => {
     const st: AppState = initialState();
     st.view = "app"; st.screen = "tag"; st.tagName = "auth"; st.orgSlug = "acme";
-    st.me = { handle: "andres", name: "Andres", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
+    st.me = { handle: "anya", name: "Anya", color: "moss", avatar_url: null, orgs: [org("owner")], pending_invites: 0 } as unknown as AppState["me"];
     st.tagPage = { status: "ok", data: page() };
     expect(render(st)).toContain(`<main data-morph="tag:auth"`);
   });
@@ -723,7 +723,7 @@ describe("the confirmation's Undo run — a refusal ends it (tags-actions.ts `ru
     try {
       const s = initialState();
       s.view = "app"; s.orgSlug = "acme";
-      (s as { me: unknown }).me = { handle: "andres", name: "Andres", avatar_url: null, color: "moss", identities: [], orgs: [org("owner")], superadmin: false, pending_invites: 0 };
+      (s as { me: unknown }).me = { handle: "anya", name: "Anya", avatar_url: null, color: "moss", identities: [], orgs: [org("owner")], superadmin: false, pending_invites: 0 };
       s.tagsUi = { ...initialTagsUi(), confirm: { what: "undoRun", name: "auth", busy: false } };
       const flashes: string[] = [];
       const ctl = createTagsController({

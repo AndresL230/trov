@@ -8,13 +8,13 @@ import { cookieFor, seedPerson } from "./helpers/persons";
 import { addOrgRepo } from "./helpers/org-config";
 
 // A bare issue ref (`#214`) resolves against the ORG's primary repository — there is no default one —
-// so the suite's org has SaplingLearn's connected, as 0042_organizations seeds it in production.
-beforeEach(async () => { await addOrgRepo("SaplingLearn/sapling"); });
+// so the suite's org has Mossgrove's connected, as 0042_organizations seeds it in production.
+beforeEach(async () => { await addOrgRepo("Mossgrove/mossgrove"); });
 
 // ── harness ──────────────────────────────────────────────────────────────────
 
-/** Every ticket route is an org route: SaplingLearn's prefix, the org every cookie here belongs to. */
-const ORG = "/api/o/saplinglearn";
+/** Every ticket route is an org route: Mossgrove's prefix, the org every cookie here belongs to. */
+const ORG = "/api/o/mossgrove";
 
 const post = (path: string, cookie: string, body?: unknown) =>
   app.request(
@@ -39,7 +39,7 @@ async function seedSprint(title: string): Promise<number> {
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, '2026-09-01', 'in_progress', ?, 'andres', ?)`,
+    `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES ('org_saplinglearn', ?, '2026-09-01', 'in_progress', ?, 'anya', ?)`,
     title, now, now
   );
   return res.meta.last_row_id as number;
@@ -59,7 +59,7 @@ const forceStatus = (id: number, status: TicketStatus) =>
 
 describe("POST /tickets", () => {
   it("creates a ticket with the defaults, the opening event row, and requester = the principal", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "Gradebook export is empty" });
 
     expect(t.title).toBe("Gradebook export is empty");
@@ -67,7 +67,7 @@ describe("POST /tickets", () => {
     expect(t.category).toBe("other");
     expect(t.priority).toBe("normal");
     expect(t.status).toBe("submitted");
-    expect(t.requester).toBe("andres");
+    expect(t.requester).toBe("anya");
     expect(t.parent_id).toBeNull();
     expect(t.sprint_id).toBeNull();
     expect(t.assignees).toEqual([]);
@@ -79,20 +79,20 @@ describe("POST /tickets", () => {
 
     // The OPENING history row: from_status NULL → 'submitted' ("opened this ticket").
     expect(t.events.length).toBe(1);
-    expect(t.events[0]).toMatchObject({ actor: "andres", from_status: null, to_status: "submitted" });
+    expect(t.events[0]).toMatchObject({ actor: "anya", from_status: null, to_status: "submitted" });
   });
 
   it("IGNORES a client-supplied requester — the author is always the authenticated principal", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await seedPerson("someone-else");
     const t = await createTicket(cookie, { title: "Spoofed", requester: "someone-else", author: "someone-else" });
-    expect(t.requester).toBe("andres");
-    expect(t.events[0].actor).toBe("andres");
+    expect(t.requester).toBe("anya");
+    expect(t.events[0].actor).toBe("anya");
   });
 
   it("stores body, category, priority, assignees, sprint and a parsed link", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
     const sprint = await seedSprint("Token rotation");
 
     const t = await createTicket(cookie, {
@@ -100,7 +100,7 @@ describe("POST /tickets", () => {
       body: "Teachers keep planning lessons that run long.",
       category: "request",
       priority: "high",
-      assignees: ["meilin", "andres"],
+      assignees: ["melina", "anya"],
       sprint_id: sprint,
       link: "#214",
     });
@@ -108,21 +108,21 @@ describe("POST /tickets", () => {
     expect(t.body).toBe("Teachers keep planning lessons that run long.");
     expect(t.category).toBe("request");
     expect(t.priority).toBe("high");
-    expect(t.assignees).toEqual(["andres", "meilin"]); // sorted by handle
+    expect(t.assignees).toEqual(["anya", "melina"]); // sorted by handle
     expect(t.sprint).toEqual({ id: sprint, label: "Token rotation" });
     // The bare issue ref went through the SHARED parser, not a second copy of it.
     expect(t.links.length).toBe(1);
     expect(t.links[0]).toMatchObject({
-      url: "https://github.com/SaplingLearn/sapling/issues/214",
+      url: "https://github.com/Mossgrove/mossgrove/issues/214",
       kind: "github",
-      label: "sapling #214",
+      label: "mossgrove #214",
       meta: "GITHUB · ISSUE",
-      created_by: "andres",
+      created_by: "anya",
     });
   });
 
   it("400s on a missing/empty title and writes nothing", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     for (const body of [{}, { title: "" }, { title: "ok", category: "not-a-category" }]) {
       const res = await post("/tickets", cookie, body);
       expect(res.status).toBe(400);
@@ -132,7 +132,7 @@ describe("POST /tickets", () => {
   });
 
   it("400s on an unknown assignee handle and 404s on an unknown sprint — no half-built ticket", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
 
     const badAsg = await post("/tickets", cookie, { title: "T", assignees: ["ghost"] });
     expect(badAsg.status).toBe(400);
@@ -145,7 +145,7 @@ describe("POST /tickets", () => {
   });
 
   it("400s on a link that must never be dereferenced (javascript:) and writes nothing", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const res = await post("/tickets", cookie, { title: "T", link: "javascript:alert(1)" });
     expect(res.status).toBe(400);
     expect((await all(env.DB, `SELECT id FROM tickets`)).length).toBe(0);
@@ -157,13 +157,13 @@ describe("POST /tickets", () => {
 describe("GET /tickets", () => {
   /** Five tickets spanning every status, category and assignment shape. */
   async function seedQueue(cookie: string) {
-    await seedPerson("meilin");
+    await seedPerson("melina");
     const sprint = await seedSprint("Structured summaries");
 
     const submittedUnassigned = await createTicket(cookie, { title: "Report builder times out", category: "bug" });
-    const inProgressMine = await createTicket(cookie, { title: "SSO login loops", category: "bug", assignees: ["andres"], sprint_id: sprint });
-    const inProgressOther = await createTicket(cookie, { title: "Lesson duration field", category: "request", assignees: ["meilin"] });
-    const done = await createTicket(cookie, { title: "Digest arrived twice", category: "question", assignees: ["meilin"] });
+    const inProgressMine = await createTicket(cookie, { title: "SSO login loops", category: "bug", assignees: ["anya"], sprint_id: sprint });
+    const inProgressOther = await createTicket(cookie, { title: "Lesson duration field", category: "request", assignees: ["melina"] });
+    const done = await createTicket(cookie, { title: "Digest arrived twice", category: "question", assignees: ["melina"] });
     const declined = await createTicket(cookie, { title: "Bulk-archive classrooms", category: "request" });
 
     await forceStatus(inProgressMine.id, "in_progress");
@@ -177,7 +177,7 @@ describe("GET /tickets", () => {
     (await json<{ tickets: TicketListItem[] }>(await get(`/tickets${qs}`, cookie))).tickets;
 
   it("seg: open = submitted + in_progress, closed = done + declined, all = everything", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const q = await seedQueue(cookie);
 
     const open = await list(cookie, "?seg=open");
@@ -192,7 +192,7 @@ describe("GET /tickets", () => {
   });
 
   it("assignee: me resolves to the principal; unassigned means zero assignees; anyone is everything", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const q = await seedQueue(cookie);
 
     const mine = await list(cookie, "?seg=all&assignee=me");
@@ -204,13 +204,13 @@ describe("GET /tickets", () => {
     expect((await list(cookie, "?seg=all&assignee=anyone")).length).toBe(5);
 
     // `me` is the SIGNED-IN person, not a query arg: a different principal sees their own.
-    const otherCookie = await cookieFor("meilin");
+    const otherCookie = await cookieFor("melina");
     const hers = await list(otherCookie, "?seg=all&assignee=me");
     expect(new Set(hers.map((t) => t.id))).toEqual(new Set([q.inProgressOther.id, q.done.id]));
   });
 
   it("category filters; 'all' and absent do not", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await seedQueue(cookie);
     expect((await list(cookie, "?seg=all&category=bug")).every((t) => t.category === "bug")).toBe(true);
     expect((await list(cookie, "?seg=all&category=bug")).length).toBe(2);
@@ -219,18 +219,18 @@ describe("GET /tickets", () => {
   });
 
   it("400s an out-of-vocab seg / assignee / category rather than silently ignoring it", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     expect((await get("/tickets?seg=sideways", cookie)).status).toBe(400);
     expect((await get("/tickets?assignee=everyone", cookie)).status).toBe(400);
     expect((await get("/tickets?category=urgent", cookie)).status).toBe(400);
   });
 
   it("sorts updated_at DESC and carries assignees / link_count / sub_count / sprint_label per row", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
     const sprint = await seedSprint("Roadmap reads itself");
 
-    const parent = await createTicket(cookie, { title: "Parent ticket", sprint_id: sprint, assignees: ["meilin"], link: "#1" });
+    const parent = await createTicket(cookie, { title: "Parent ticket", sprint_id: sprint, assignees: ["melina"], link: "#1" });
     const child = await createTicket(cookie, { title: "Child ticket" });
     const lonely = await createTicket(cookie, { title: "Lonely ticket" });
 
@@ -247,7 +247,7 @@ describe("GET /tickets", () => {
     expect(rows.map((t) => t.id)).toEqual([parent.id, child.id, lonely.id]);
 
     const p = rows.find((t) => t.id === parent.id)!;
-    expect(p.assignees).toEqual(["meilin"]);
+    expect(p.assignees).toEqual(["melina"]);
     expect(p.link_count).toBe(2);
     expect(p.sub_count).toBe(1);
     expect(p.sprint_label).toBe("Roadmap reads itself");
@@ -260,7 +260,7 @@ describe("GET /tickets", () => {
   });
 
   it("returns an empty list (not an error) when nothing matches", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     expect(await list(cookie, "?seg=all")).toEqual([]);
   });
 });
@@ -269,11 +269,11 @@ describe("GET /tickets", () => {
 
 describe("GET /tickets/:id", () => {
   it("returns the full detail DTO: assignees, links, comments, events, parent, children, sprint", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
     const sprint = await seedSprint("Token rotation");
 
-    const parent = await createTicket(cookie, { title: "Planner work", sprint_id: sprint, assignees: ["meilin"], link: "#214" });
+    const parent = await createTicket(cookie, { title: "Planner work", sprint_id: sprint, assignees: ["melina"], link: "#214" });
     const child = await createTicket(cookie, { title: "Staging access" });
     await post(`/tickets/${parent.id}/parent`, cookie, { child_id: child.id });
     await post(`/tickets/${parent.id}/comment`, cookie, { body: "Started on this." });
@@ -285,9 +285,9 @@ describe("GET /tickets/:id", () => {
 
     expect(t.id).toBe(parent.id);
     expect(t.status).toBe("in_progress");
-    expect(t.assignees).toEqual(["meilin"]);
-    expect(t.links.map((l) => l.label)).toEqual(["sapling #214"]);
-    expect(t.comments.map((cm) => ({ author: cm.author, body: cm.body }))).toEqual([{ author: "andres", body: "Started on this." }]);
+    expect(t.assignees).toEqual(["melina"]);
+    expect(t.links.map((l) => l.label)).toEqual(["mossgrove #214"]);
+    expect(t.comments.map((cm) => ({ author: cm.author, body: cm.body }))).toEqual([{ author: "anya", body: "Started on this." }]);
     expect(t.events.map((e) => [e.from_status, e.to_status])).toEqual([[null, "submitted"], ["submitted", "in_progress"]]);
     expect(t.parent).toBeNull();
     expect(t.children).toEqual([{ id: child.id, title: "Staging access", status: "submitted" }]);
@@ -300,7 +300,7 @@ describe("GET /tickets/:id", () => {
   });
 
   it("404s an unknown id, 400s a non-numeric one", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     expect((await get("/tickets/9999", cookie)).status).toBe(404);
     expect((await get("/tickets/not-a-number", cookie)).status).toBe(400);
   });
@@ -308,15 +308,15 @@ describe("GET /tickets/:id", () => {
 
 describe("GET /tickets/badge", () => {
   it("counts native unassigned tickets still in Triage (UNPICKED_TICKET_SQL), and is routed before /tickets/:id", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
 
     const badge = async () => (await json<{ count: number }>(await get("/tickets/badge", cookie))).count;
     expect(await badge()).toBe(0);
 
     const a = await createTicket(cookie, { title: "Unassigned submitted" });
     const b = await createTicket(cookie, { title: "Unassigned, will be in progress" });
-    const assigned = await createTicket(cookie, { title: "Assigned submitted", assignees: ["meilin"] });
+    const assigned = await createTicket(cookie, { title: "Assigned submitted", assignees: ["melina"] });
     const willClose = await createTicket(cookie, { title: "Unassigned, will be declined" });
     expect(await badge()).toBe(3); // a + b + willClose; `assigned` has an assignee
 
@@ -326,10 +326,10 @@ describe("GET /tickets/badge", () => {
     await post(`/tickets/${willClose.id}/status`, cookie, { to: "declined" });
     expect(await badge(), "declined leaves the badge").toBe(1);
 
-    await post(`/tickets/${a.id}/assignees`, cookie, { login: "meilin", on: true });
+    await post(`/tickets/${a.id}/assignees`, cookie, { login: "melina", on: true });
     expect(await badge(), "assigning leaves the badge").toBe(0);
 
-    await post(`/tickets/${assigned.id}/assignees`, cookie, { login: "meilin", on: false });
+    await post(`/tickets/${assigned.id}/assignees`, cookie, { login: "melina", on: false });
     expect(await badge(), "unassigning brings it back").toBe(1);
   });
 });
@@ -344,7 +344,7 @@ const columnOrder = async (cookie: string, status: TicketStatus): Promise<number
 
 describe("POST /tickets/:id/move", () => {
   it("moves Triage straight to Testing at the dropped spot, and records the history row", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const a = await createTicket(cookie, { title: "A" });
     const b = await createTicket(cookie, { title: "B" });
     const c = await createTicket(cookie, { title: "C" });
@@ -354,11 +354,11 @@ describe("POST /tickets/:id/move", () => {
     expect(res.status, await res.clone().text()).toBe(200);
     expect((await json<WriteEnvelope>(res)).ticket.status).toBe("testing");
     expect(await columnOrder(cookie, "testing")).toEqual([a.id, c.id, b.id]);
-    expect((await eventsOf(c.id)).at(-1)).toEqual({ actor: "andres", from_status: "submitted", to_status: "testing" });
+    expect((await eventsOf(c.id)).at(-1)).toEqual({ actor: "anya", from_status: "submitted", to_status: "testing" });
   });
 
   it("reorders within a column without a history row", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const a = await createTicket(cookie, { title: "A" });
     const b = await createTicket(cookie, { title: "B" });
     // Unpositioned: newest first → [b, a]. Drop b after a.
@@ -369,7 +369,7 @@ describe("POST /tickets/:id/move", () => {
   });
 
   it("moves a resolved ticket back out of Done, with a history row", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "Closed" });
     await forceStatus(t.id, "done");
     const res = await post(`/tickets/${t.id}/move`, cookie, { to: "testing", after_id: null });
@@ -377,11 +377,11 @@ describe("POST /tickets/:id/move", () => {
     const row = await first<{ status: string }>(env.DB, `SELECT status FROM tickets WHERE id = ?`, t.id);
     expect(row).toEqual({ status: "testing" });
     const events = await eventsOf(t.id);
-    expect(events[events.length - 1]).toEqual({ actor: "andres", from_status: "done", to_status: "testing" });
+    expect(events[events.length - 1]).toEqual({ actor: "anya", from_status: "done", to_status: "testing" });
   });
 
   it("a status-menu move clears the saved position — the card goes to the top of its new column", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const a = await createTicket(cookie, { title: "A" });
     const b = await createTicket(cookie, { title: "B" });
     await post(`/tickets/${a.id}/move`, cookie, { to: "in_progress", after_id: null });
@@ -393,7 +393,7 @@ describe("POST /tickets/:id/move", () => {
   });
 
   it("rejects a malformed body with 400", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "X" });
     expect((await post(`/tickets/${t.id}/move`, cookie, { to: "limbo", after_id: null })).status).toBe(400);
     expect((await post(`/tickets/${t.id}/move`, cookie, { to: "testing" })).status).toBe(400);
@@ -404,7 +404,7 @@ describe("POST /tickets/:id/move", () => {
 
 describe("POST /tickets/:id/status", () => {
   it("drives EVERY legal move: 200, a history row, and updated_at bumped", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
 
     const legal: Array<[TicketStatus, TicketStatus]> = [];
     for (const from of TICKET_STATUSES) for (const to of TICKET_TRANSITIONS[from]) legal.push([from, to]);
@@ -427,12 +427,12 @@ describe("POST /tickets/:id/status", () => {
 
       const events = await eventsOf(t.id);
       expect(events.length).toBe(eventsBefore + 1);
-      expect(events[events.length - 1]).toEqual({ actor: "andres", from_status: from, to_status: to });
+      expect(events[events.length - 1]).toEqual({ actor: "anya", from_status: from, to_status: to });
     }
   });
 
   it("409s EVERY illegal move (at least one per status) and writes NOTHING", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
 
     const illegal: Array<[TicketStatus, TicketStatus]> = [];
     for (const from of TICKET_STATUSES) {
@@ -462,7 +462,7 @@ describe("POST /tickets/:id/status", () => {
   });
 
   it("400s an out-of-vocab target, 404s an unknown ticket", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "T" });
     expect((await post(`/tickets/${t.id}/status`, cookie, { to: "archived" })).status).toBe(400);
     expect((await post(`/tickets/${t.id}/status`, cookie, {})).status).toBe(400);
@@ -474,12 +474,12 @@ describe("POST /tickets/:id/status", () => {
 
 describe("POST /tickets/:id/assignees", () => {
   it("is idempotent: on twice → one row, off twice → zero rows", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
     const t = await createTicket(cookie, { title: "Toggle me" });
 
     const rows = () => all<{ login: string }>(env.DB, `SELECT login FROM ticket_assignees WHERE ticket_id = ?`, t.id);
-    const toggle = (on: boolean) => post(`/tickets/${t.id}/assignees`, cookie, { login: "meilin", on });
+    const toggle = (on: boolean) => post(`/tickets/${t.id}/assignees`, cookie, { login: "melina", on });
 
     expect((await rows()).length).toBe(0);
 
@@ -495,21 +495,21 @@ describe("POST /tickets/:id/assignees", () => {
   });
 
   it("returns the fresh detail, bumps updated_at, and supports many assignees per ticket", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
     const t = await createTicket(cookie, { title: "Many hands" });
     const before = (await first<{ updated_at: string }>(env.DB, `SELECT updated_at FROM tickets WHERE id = ?`, t.id))!.updated_at;
 
-    await post(`/tickets/${t.id}/assignees`, cookie, { login: "meilin", on: true });
-    const res = await post(`/tickets/${t.id}/assignees`, cookie, { login: "andres", on: true });
-    expect((await json<WriteEnvelope>(res)).ticket.assignees).toEqual(["andres", "meilin"]);
+    await post(`/tickets/${t.id}/assignees`, cookie, { login: "melina", on: true });
+    const res = await post(`/tickets/${t.id}/assignees`, cookie, { login: "anya", on: true });
+    expect((await json<WriteEnvelope>(res)).ticket.assignees).toEqual(["anya", "melina"]);
 
     const after = (await first<{ updated_at: string }>(env.DB, `SELECT updated_at FROM tickets WHERE id = ?`, t.id))!.updated_at;
     expect(after >= before).toBe(true);
   });
 
   it("400s a login that is not an existing person, 404s an unknown ticket, 400s a bad body", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "T" });
 
     const ghost = await post(`/tickets/${t.id}/assignees`, cookie, { login: "ghost", on: true });
@@ -517,8 +517,8 @@ describe("POST /tickets/:id/assignees", () => {
     expect((await json<{ error: string }>(ghost)).error).toContain("no such person");
     expect((await all(env.DB, `SELECT * FROM ticket_assignees`)).length).toBe(0);
 
-    expect((await post(`/tickets/${t.id}/assignees`, cookie, { login: "andres" })).status).toBe(400);
-    expect((await post(`/tickets/9999/assignees`, cookie, { login: "andres", on: true })).status).toBe(404);
+    expect((await post(`/tickets/${t.id}/assignees`, cookie, { login: "anya" })).status).toBe(400);
+    expect((await post(`/tickets/9999/assignees`, cookie, { login: "anya", on: true })).status).toBe(404);
   });
 });
 
@@ -526,12 +526,12 @@ describe("POST /tickets/:id/assignees", () => {
 
 describe("POST /tickets/:id/links", () => {
   it("parses each link shape through the shared parser and stores url/kind/label/meta", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "Linked work" });
 
     const cases: Array<[string, { url: string; kind: string; label: string; meta: string }]> = [
-      ["#214", { url: "https://github.com/SaplingLearn/sapling/issues/214", kind: "github", label: "sapling #214", meta: "GITHUB · ISSUE" }],
-      ["https://github.com/SaplingLearn/sapling/pull/158", { url: "https://github.com/SaplingLearn/sapling/pull/158", kind: "github", label: "sapling #158", meta: "GITHUB · PULL REQUEST" }],
+      ["#214", { url: "https://github.com/Mossgrove/mossgrove/issues/214", kind: "github", label: "mossgrove #214", meta: "GITHUB · ISSUE" }],
+      ["https://github.com/Mossgrove/mossgrove/pull/158", { url: "https://github.com/Mossgrove/mossgrove/pull/158", kind: "github", label: "mossgrove #158", meta: "GITHUB · PULL REQUEST" }],
       ["https://www.figma.com/design/planner-duration", { url: "https://www.figma.com/design/planner-duration", kind: "figma", label: "Planner duration", meta: "FIGMA · DESIGN" }],
       ["https://ai.google.dev/gemini-api/docs", { url: "https://ai.google.dev/gemini-api/docs", kind: "plain", label: "ai.google.dev", meta: "LINK" }],
     ];
@@ -540,13 +540,13 @@ describe("POST /tickets/:id/links", () => {
       const res = await post(`/tickets/${t.id}/links`, cookie, { raw });
       expect(res.status, raw).toBe(200);
       const links = (await json<WriteEnvelope>(res)).ticket.links;
-      expect(links[links.length - 1]).toMatchObject({ ...expected, created_by: "andres" });
+      expect(links[links.length - 1]).toMatchObject({ ...expected, created_by: "anya" });
     }
     expect((await json<WriteEnvelope>(await post(`/tickets/${t.id}/links`, cookie, { raw: "#1" }))).ticket.links.length).toBe(5);
   });
 
   it("400s an unusable link, 400s an empty raw, 404s an unknown ticket — nothing stored", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "T" });
 
     expect((await post(`/tickets/${t.id}/links`, cookie, { raw: "javascript:alert(1)" })).status).toBe(400);
@@ -560,7 +560,7 @@ describe("POST /tickets/:id/links", () => {
 
 describe("POST /tickets/:id/links/:linkId/remove", () => {
   it("deletes that one link, keeps the others, and bumps updated_at", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "Linked work" });
     await post(`/tickets/${t.id}/links`, cookie, { raw: "#214" });
     const both = (await json<WriteEnvelope>(await post(`/tickets/${t.id}/links`, cookie, { raw: "#215" }))).ticket;
@@ -575,7 +575,7 @@ describe("POST /tickets/:id/links/:linkId/remove", () => {
   });
 
   it("404s an unknown link, another ticket's link and an unknown ticket; 400s a non-integer id — nothing deleted", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const a = await createTicket(cookie, { title: "A" });
     const b = await createTicket(cookie, { title: "B" });
     const onB = (await json<WriteEnvelope>(await post(`/tickets/${b.id}/links`, cookie, { raw: "#214" }))).ticket.links[0];
@@ -592,7 +592,7 @@ describe("POST /tickets/:id/links/:linkId/remove", () => {
 
 describe("POST /tickets/:id/sprint", () => {
   it("sets a sprint, moves between sprints, and unsets back to the backlog", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const one = await seedSprint("Sprint one");
     const two = await seedSprint("Sprint two");
     const t = await createTicket(cookie, { title: "Movable" });
@@ -610,7 +610,7 @@ describe("POST /tickets/:id/sprint", () => {
   });
 
   it("404s an unknown sprint id (the column is a soft ref — the route is the check) and leaves the ticket alone", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const sprint = await seedSprint("Real sprint");
     const t = await createTicket(cookie, { title: "Movable", sprint_id: sprint });
 
@@ -627,7 +627,7 @@ describe("POST /tickets/:id/sprint", () => {
 
 describe("POST /tickets/:id/parent", () => {
   it("nests a child under a parent and both sides of the DTO see it", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const parent = await createTicket(cookie, { title: "Parent" });
     const child = await createTicket(cookie, { title: "Child" });
 
@@ -641,7 +641,7 @@ describe("POST /tickets/:id/parent", () => {
   });
 
   it("refuses each of the four nesting rules individually with 409, leaving the DB untouched", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
 
     // A snapshot of every parent_id in the store, to prove a rejection wrote nothing.
     const parentIds = () => all<{ id: number; parent_id: number | null; updated_at: string }>(
@@ -695,7 +695,7 @@ describe("POST /tickets/:id/parent", () => {
   });
 
   it("404s an unknown parent or child, 400s a bad body", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "T" });
     expect((await post(`/tickets/9999/parent`, cookie, { child_id: t.id })).status).toBe(404);
     expect((await post(`/tickets/${t.id}/parent`, cookie, { child_id: 9999 })).status).toBe(404);
@@ -708,7 +708,7 @@ describe("POST /tickets/:id/parent", () => {
 
 describe("POST /tickets/:id/comment", () => {
   it("appends a trimmed comment authored by the principal and bumps updated_at", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "Talk to me" });
     const before = (await first<{ updated_at: string }>(env.DB, `SELECT updated_at FROM tickets WHERE id = ?`, t.id))!.updated_at;
 
@@ -717,7 +717,7 @@ describe("POST /tickets/:id/comment", () => {
     const detail = (await json<WriteEnvelope>(res)).ticket;
     expect(detail.comments.length).toBe(1);
     expect(detail.comments[0].body).toBe("Reproduced — fix in progress.");
-    expect(detail.comments[0].author, "the author is the principal, never the body").toBe("andres");
+    expect(detail.comments[0].author, "the author is the principal, never the body").toBe("anya");
 
     const after = (await first<{ updated_at: string }>(env.DB, `SELECT updated_at FROM tickets WHERE id = ?`, t.id))!.updated_at;
     expect(after >= before).toBe(true);
@@ -729,7 +729,7 @@ describe("POST /tickets/:id/comment", () => {
   });
 
   it("400s an empty or whitespace-only body, 404s an unknown ticket, and stores nothing", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "T" });
     expect((await post(`/tickets/${t.id}/comment`, cookie, { body: "" })).status).toBe(400);
     expect((await post(`/tickets/${t.id}/comment`, cookie, { body: "   " })).status).toBe(400);
@@ -743,8 +743,8 @@ describe("POST /tickets/:id/comment", () => {
 
 describe("tickets never write to the feed", () => {
   it("create + transition + comment (and the rest of the writes) leave `feed` empty", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
     const sprintId = await seedSprint("Ticket queue");
 
     expect((await all(env.DB, `SELECT id FROM feed`)).length, "feed starts empty").toBe(0);
@@ -753,9 +753,9 @@ describe("tickets never write to the feed", () => {
     const t = await createTicket(cookie, { title: "Gradebook export is empty", body: "It downloads 0 rows." });
     expect((await post(`/tickets/${t.id}/status`, cookie, { to: "in_progress" })).status).toBe(200);
     expect((await post(`/tickets/${t.id}/comment`, cookie, { body: "Reproduced." })).status).toBe(200);
-    expect((await post(`/tickets/${t.id}/assignees`, cookie, { login: "meilin", on: true })).status).toBe(200);
+    expect((await post(`/tickets/${t.id}/assignees`, cookie, { login: "melina", on: true })).status).toBe(200);
     expect((await post(`/tickets/${t.id}/sprint`, cookie, { sprint_id: sprintId })).status).toBe(200);
-    expect((await post(`/tickets/${t.id}/links`, cookie, { raw: "https://github.com/SaplingLearn/sapling/issues/7" })).status).toBe(200);
+    expect((await post(`/tickets/${t.id}/links`, cookie, { raw: "https://github.com/Mossgrove/mossgrove/issues/7" })).status).toBe(200);
     const child = await createTicket(cookie, { title: "Sub" });
     expect((await post(`/tickets/${t.id}/parent`, cookie, { child_id: child.id })).status).toBe(200);
     expect((await post(`/tickets/${t.id}/status`, cookie, { to: "done" })).status).toBe(200);
@@ -769,7 +769,7 @@ describe("tickets never write to the feed", () => {
   });
 
   it("creating a sprint and flipping it active writes no feed row either", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const res = await post("/sprints", cookie, { label: "Sprint 12", dates: "SEP 8 – 19" });
     expect(res.status, await res.clone().text()).toBe(200);
     const id = (await json<{ sprint: { id: number } }>(res)).sprint.id;
@@ -782,7 +782,7 @@ describe("tickets never write to the feed", () => {
 
 describe("tickets: 401 without a session cookie", () => {
   it("every one of the eleven routes fails closed", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     const t = await createTicket(cookie, { title: "Exists" });
 
     const unauthed: Array<[string, RequestInit]> = [
@@ -791,7 +791,7 @@ describe("tickets: 401 without a session cookie", () => {
       ["/tickets/badge", {}],
       [`/tickets/${t.id}`, {}],
       [`/tickets/${t.id}/status`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ to: "in_progress" }) }],
-      [`/tickets/${t.id}/assignees`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ login: "andres", on: true }) }],
+      [`/tickets/${t.id}/assignees`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ login: "anya", on: true }) }],
       [`/tickets/${t.id}/links`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ raw: "#1" }) }],
       [`/tickets/${t.id}/links/1/remove`, { method: "POST" }],
       [`/tickets/${t.id}/sprint`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sprint_id: null }) }],
@@ -818,8 +818,8 @@ describe("tickets: 401 without a session cookie", () => {
 /** Seed `n` tickets in ONE D1 batch — 130 sequential inserts is too slow to be a test. */
 async function seedBulkTickets(n: number, sprintId: number | null = null): Promise<number[]> {
   const now = "2026-05-01T00:00:00Z";
-  const sql = `INSERT INTO tickets (title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
-               VALUES (?, '', 'other', 'normal', 'submitted', 'andres', ?, ?, ?)`;
+  const sql = `INSERT INTO tickets (org_id, title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
+               VALUES ('org_saplinglearn', ?, '', 'other', 'normal', 'submitted', 'anya', ?, ?, ?)`;
   await env.DB.batch(
     Array.from({ length: n }, (_, i) => env.DB.prepare(sql).bind(`Bulk ticket ${i}`, sprintId, now, now))
   );
@@ -833,8 +833,8 @@ describe("GET /tickets past 100 rows", () => {
   // single `IN (?, ?, …)` takes the whole surface down with
   // `D1_ERROR: too many SQL variables` the moment the org files its 101st ticket.
   it("returns all 130 rows, with the per-row aggregates right on a row past the first chunk", async () => {
-    const cookie = await cookieFor("andres");
-    await seedPerson("meilin");
+    const cookie = await cookieFor("anya");
+    await seedPerson("melina");
     const sprintId = await seedSprint("Ticket queue");
     const ids = await seedBulkTickets(130);
     expect(ids).toHaveLength(130);
@@ -843,7 +843,7 @@ describe("GET /tickets past 100 rows", () => {
     // puts the LOWEST id last: `marked` is row 130 of 130, deep past chunk one.
     const marked = ids[0];
     const child = ids[1];
-    expect((await post(`/tickets/${marked}/assignees`, cookie, { login: "meilin", on: true })).status).toBe(200);
+    expect((await post(`/tickets/${marked}/assignees`, cookie, { login: "melina", on: true })).status).toBe(200);
     expect((await post(`/tickets/${marked}/links`, cookie, { raw: "#214" })).status).toBe(200);
     expect((await post(`/tickets/${marked}/parent`, cookie, { child_id: child })).status).toBe(200);
     expect((await post(`/tickets/${marked}/sprint`, cookie, { sprint_id: sprintId })).status).toBe(200);
@@ -858,7 +858,7 @@ describe("GET /tickets past 100 rows", () => {
 
     const last = rows[rows.length - 1];
     expect(last.id).toBe(marked);                 // it really is past the first chunk
-    expect(last.assignees).toEqual(["meilin"]);
+    expect(last.assignees).toEqual(["melina"]);
     expect(last.link_count).toBe(1);
     expect(last.sub_count).toBe(1);
     expect(last.sprint_label).toBe("Ticket queue");
@@ -869,7 +869,7 @@ describe("GET /tickets past 100 rows", () => {
   });
 
   it("holds for a filtered segment too — `seg=open` hits the same fan-out", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await seedBulkTickets(130);
     const res = await get("/tickets?seg=open", cookie);
     expect(res.status, await res.clone().text()).toBe(200);

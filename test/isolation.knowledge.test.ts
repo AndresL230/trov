@@ -1,4 +1,4 @@
-// Cross-tenant isolation for the Knowledge modules (canopy-multitenancy.md §10.2): docs, feed, search
+// Cross-tenant isolation for the Knowledge modules (docs/history/canopy-multitenancy.md §10.2): docs, feed, search
 // (FTS and quick search), triage, ADRs / proposals, tickets as reads.ts lists them, and the ingest
 // gate's ledger and dedupe. Content written under one org is invisible and unmodifiable from the
 // other; a write in B neither dedupes against nor touches A's rows.
@@ -309,8 +309,8 @@ describe("captured events, summaries and identity tasks", () => {
   });
 
   it("PR / issue summaries and repo events are written in the caller's org", async () => {
-    await ingestEvent(A, P, event("AndresL230"), "github-webhook");
-    await ingestEvent(B, P, event("AndresL230"), "github-webhook");
+    await ingestEvent(A, P, event("AnyaL512"), "github-webhook");
+    await ingestEvent(B, P, event("AnyaL512"), "github-webhook");
     await storePrSummary(B, null, { semantic_key: "gh:pr:900:merged", pr_number: 900, title: "PR 900", body: "b" });
     await storeIssueSummary(B, null, { issue_number: 901, title: "Issue 901", body: "b" });
     expect(await all(env.DB, `SELECT org_id FROM pr_summaries WHERE semantic_key = 'gh:pr:900:merged'`)).toEqual([{ org_id: ORG_B }]);
@@ -348,7 +348,7 @@ describe("over HTTP: a member of B only", () => {
     expect(await (await get("/search?q=wombat")).json()).toMatchObject({ result: { primary: [], pointers: [] } });
     expect(await (await get("/search/quick?q=wombat")).json()).toMatchObject({ result: { groups: [] } });
     // …and A's own slug is the plain 404 for someone who is not its member.
-    expect((await app.request("/api/o/saplinglearn/docs", { headers: { cookie } }, env)).status).toBe(404);
+    expect((await app.request("/api/o/mossgrove/docs", { headers: { cookie } }, env)).status).toBe(404);
 
     expect((await post("/doc/http-doc/promote", { version: 1 })).status).toBeGreaterThanOrEqual(400);
     expect((await post(`/adr/${adrId}/ratify`)).status).toBeGreaterThanOrEqual(400);

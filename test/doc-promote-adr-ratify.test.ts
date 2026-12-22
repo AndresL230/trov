@@ -11,16 +11,16 @@ const base = { slug: "architecture", section: "reference", title: "Architecture"
 
 describe("promote_doc", () => {
   it("flips the version to promoted, copies body into docs, bumps current_version, keeps prior versions", async () => {
-    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "andres");
-    await propose_doc_update(systemCtx(), { ...base, body: "# v2", change_summary: "second" }, "andres");
+    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "anya");
+    await propose_doc_update(systemCtx(), { ...base, body: "# v2", change_summary: "second" }, "anya");
 
-    const out = await promote_doc(systemCtx(), "architecture", 2, "andres");
+    const out = await promote_doc(systemCtx(), "architecture", 2, "anya");
     expect(out).toEqual({ slug: "architecture", version: 2, status: "promoted" });
 
     const doc = await first<DocRow>(env.DB, `SELECT * FROM docs WHERE slug = ?`, "architecture");
     expect(doc?.current_version).toBe(2);
     expect(doc?.body).toBe("# v2");
-    expect(doc?.updated_by).toBe("andres");
+    expect(doc?.updated_by).toBe("anya");
 
     const v1 = await first<DocVersionRow>(env.DB, `SELECT * FROM doc_versions WHERE slug = ? AND version = 1`, "architecture");
     const v2 = await first<DocVersionRow>(env.DB, `SELECT * FROM doc_versions WHERE slug = ? AND version = 2`, "architecture");
@@ -30,20 +30,20 @@ describe("promote_doc", () => {
   });
 
   it("rejects a version that does not exist", async () => {
-    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "andres");
-    await expect(promote_doc(systemCtx(), "architecture", 99, "andres")).rejects.toThrow();
+    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "anya");
+    await expect(promote_doc(systemCtx(), "architecture", 99, "anya")).rejects.toThrow();
   });
 
   it("rejects promoting an already-promoted (non-staged) version", async () => {
-    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "andres");
-    await promote_doc(systemCtx(), "architecture", 1, "andres");
-    await expect(promote_doc(systemCtx(), "architecture", 1, "andres")).rejects.toThrow();
+    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "anya");
+    await promote_doc(systemCtx(), "architecture", 1, "anya");
+    await expect(promote_doc(systemCtx(), "architecture", 1, "anya")).rejects.toThrow();
   });
 });
 
 describe("ratify_adr", () => {
   it("flips a draft to ratified", async () => {
-    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "andres");
+    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "anya");
     const out = await ratify_adr(systemCtx(), id);
     expect(out).toEqual({ id, status: "ratified" });
     const adr = await first<AdrRow>(env.DB, `SELECT * FROM adrs WHERE id = ?`, id);
@@ -55,7 +55,7 @@ describe("ratify_adr", () => {
   });
 
   it("rejects an already-ratified adr", async () => {
-    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "andres");
+    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "anya");
     await ratify_adr(systemCtx(), id);
     await expect(ratify_adr(systemCtx(), id)).rejects.toThrow();
   });
@@ -63,10 +63,10 @@ describe("ratify_adr", () => {
 
 describe("promote/ratify HTTP routes (session-gated)", () => {
   it("POST /doc/:slug/promote promotes for an authenticated principal", async () => {
-    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "andres");
-    const cookie = await cookieFor("andres");
+    await propose_doc_update(systemCtx(), { ...base, body: "# v1", change_summary: "first" }, "anya");
+    const cookie = await cookieFor("anya");
     const res = await app.request(
-      "/api/o/saplinglearn/doc/architecture/promote",
+      "/api/o/mossgrove/doc/architecture/promote",
       { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ version: 1 }) },
       env
     );
@@ -76,17 +76,17 @@ describe("promote/ratify HTTP routes (session-gated)", () => {
   });
 
   it("POST /adr/:id/ratify is rejected with 401 without a session", async () => {
-    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "andres");
-    const res = await app.request(`/api/o/saplinglearn/adr/${id}/ratify`, { method: "POST" }, env);
+    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "anya");
+    const res = await app.request(`/api/o/mossgrove/adr/${id}/ratify`, { method: "POST" }, env);
     expect(res.status).toBe(401);
     const adr = await first<AdrRow>(env.DB, `SELECT * FROM adrs WHERE id = ?`, id);
     expect(adr?.status).toBe("draft"); // unchanged
   });
 
   it("POST /adr/:id/ratify ratifies for an authenticated principal", async () => {
-    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "andres");
-    const cookie = await cookieFor("andres");
-    const res = await app.request(`/api/o/saplinglearn/adr/${id}/ratify`, { method: "POST", headers: { cookie } }, env);
+    const id = await stage_adr(systemCtx(), { title: "t", context: "c", decision: "d", rationale: "r", confidence: "high" }, "anya");
+    const cookie = await cookieFor("anya");
+    const res = await app.request(`/api/o/mossgrove/adr/${id}/ratify`, { method: "POST", headers: { cookie } }, env);
     expect(res.status).toBe(200);
     const adr = await first<AdrRow>(env.DB, `SELECT * FROM adrs WHERE id = ?`, id);
     expect(adr?.status).toBe("ratified");

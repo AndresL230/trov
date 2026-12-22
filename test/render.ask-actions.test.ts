@@ -29,9 +29,9 @@ const NOW = new Date("2026-10-15T12:00:00Z");
 vi.useFakeTimers({ toFake: ["Date"] });
 vi.setSystemTime(NOW);
 afterAll(() => { vi.useRealTimers(); });
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 const PERSONS = [
-  { handle: "andres", name: "Andres Lopez", color: "moss" as const, avatar_url: null, role: null },
+  { handle: "anya", name: "Anya Lowe", color: "moss" as const, avatar_url: null, role: null },
   { handle: "maya", name: "Maya Chen", color: "sky" as const, avatar_url: null, role: null },
   { handle: "priya", name: "Priya Raman", color: "rose" as const, avatar_url: null, role: null },
 ];
@@ -49,7 +49,7 @@ function convoOf(scenario: AskScenario): AskConvo {
 
 function app(scenario: AskScenario | null): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.persons = { status: "ok", data: PERSONS } as AppState["persons"];
   s.ask.state = { status: "ok", data: askStateFixture("pro", NOW) };
@@ -93,9 +93,9 @@ describe("actions-ask — draft cards for a ticket, a handoff and a doc edit", (
   it("each card: its eyebrow, the draft mark, the body per kind, Cancel and Confirm — nothing runs before Confirm", () => {
     expect(text(ticket)).toMatch(/^New ticket Draft, not created yet/);
     expect(ticket).toContain("Reconnect expired hosting tokens from Org settings");
-    expect(text(ticket)).toMatch(/Category bug Priority High Assignee AL Andres Lopez Sprint Hosting Cancel Confirm$/);
+    expect(text(ticket)).toMatch(/Category bug Priority High Assignee AL Anya Lowe Sprint Hosting Cancel Confirm$/);
     expect(text(handoff)).toMatch(/^New handoff Draft, not created yet Fix the Netlify connect test on main/);
-    expect(text(handoff)).toMatch(/AL Andres Lopez to Anyone Any agent session can claim it Cancel Confirm$/);
+    expect(text(handoff)).toMatch(/AL Anya Lowe to Anyone Any agent session can claim it Cancel Confirm$/);
     expect(text(handoff)).toMatch(/Done .*Traced the failure.* Next .*Update the test to assert on the new marks/);
     expect(handoff).toContain("test/netlify-connect.test.ts");
     expect(text(doc)).toMatch(/^Doc edit Draft, not created yet Hosting connections v4 → v5 Goes to Review before it is live ## Tokens/);
@@ -128,7 +128,7 @@ describe("actions-ask — draft cards for a ticket, a handoff and a doc edit", (
     expect(ticket).toMatch(/<button type="button" class="ask-act-txt ask-act-title" data-act="askAcText" data-arg="31\|title" data-field="askAcT31-title"[^>]*>Reconnect expired hosting tokens from Org settings<\/button>/);
     expect(ticket).toMatch(/class="ask-act-cyc[^"]*" data-act="askAcField" data-arg="31\|category\|request" aria-label="Category: bug\. Change to request"/);
     expect(ticket).toMatch(/class="ask-act-cyc[^"]*" data-act="askAcField" data-arg="31\|priority\|normal" aria-label="Priority: High\. Change to Normal"/);
-    expect(ticket).toMatch(/<span class="ask-act-pick" data-morph-key="asg"><button type="button" id="ask-ac-asg-31"[^>]*class="cnpy-dd is-sm"[^>]*aria-label="Assignee: Andres Lopez"/);
+    expect(ticket).toMatch(/<span class="ask-act-pick" data-morph-key="asg"><button type="button" id="ask-ac-asg-31"[^>]*class="cnpy-dd is-sm"[^>]*aria-label="Assignee: Anya Lowe"/);
     expect(ticket).not.toContain("<select");
     expect(ticket).not.toContain("cnpy-seg");
     expect(handoff).toMatch(/data-act="askAcText" data-arg="32\|task"[^>]*>Fix the Netlify connect test on main</);
@@ -512,7 +512,7 @@ describe("artifact / artifact-saved — the Save form, then its saved line", () 
     const saveThread = vi.fn(async (_t: number, body: { title?: string; visibility?: "private" | "org" }) => ({ slug: "hosting-oct", title: body.title!, visibility: body.visibility!, url: "#artifacts/hosting-oct" }));
     const { ctx, flashes } = ctxOf(s, { saveThread });
     actionsPart.act!(ctx, "askAcSaveVis", "a1|0|org", null);
-    expect(text(formOf(s).html)).toContain("Everyone in SaplingLearn can open it from Artifacts.");
+    expect(text(formOf(s).html)).toContain("Everyone in Mossgrove can open it from Artifacts.");
     actionsPart.act!(ctx, "askAcSaveTitle", "a1|0", "Hosting, Oct 15");
     actionsPart.act!(ctx, "askAcSave", "a1|0", null);
     await flush();
@@ -718,8 +718,8 @@ describe("assignment cards — the item, the people, the change", () => {
   }
 
   it("an add beside someone: the ticket (number, title, status mark, a click opens it), \"Adds\" the person, who stays", () => {
-    const [h] = cards(withCards([asg(70, 87, "maya", true, ["andres"])]));
-    expect(text(h)).toMatch(/^Assignment Draft, not done yet #87 Fix the Railway deploy In progress Adds MC Maya Chen Andres Lopez stays on it Cancel Confirm$/);
+    const [h] = cards(withCards([asg(70, 87, "maya", true, ["anya"])]));
+    expect(text(h)).toMatch(/^Assignment Draft, not done yet #87 Fix the Railway deploy In progress Adds MC Maya Chen Anya Lowe stays on it Cancel Confirm$/);
     expect(h).toContain('data-act="askShOpen" data-arg="ticket:87"');
     expect(h).toContain('data-mtip="Someone is on it."');          // the status is a mark with its meaning, not a pill
     expect(h).not.toMatch(/<select|text-transform:uppercase/);
@@ -730,7 +730,7 @@ describe("assignment cards — the item, the people, the change", () => {
     const [rm] = cards(withCards([asg(72, 7, "maya", false, ["maya"])]));
     expect(text(rm)).toContain("MC Maya Chen to Unassigned");
     expect(rm).not.toContain("askAcEdit");
-    expect(text(cards(withCards([asg(73, 7, "maya", false, ["maya", "andres"])]))[0])).toContain("Removes MC Maya Chen Andres Lopez stays on it");
+    expect(text(cards(withCards([asg(73, 7, "maya", false, ["maya", "anya"])]))[0])).toContain("Removes MC Maya Chen Anya Lowe stays on it");
   });
 
   it("a replacement (a group of two writes on one ticket) is ONE card: from → to, one Confirm", () => {
@@ -743,7 +743,7 @@ describe("assignment cards — the item, the people, the change", () => {
   });
 
   it("the person is the app's dropdown in place (avatars, names; never a native select, no Edit); its menu's props are the trigger's (actionDropdowns)", () => {
-    const s = withCards([asg(76, 87, "maya", true, ["andres"])]);
+    const s = withCards([asg(76, 87, "maya", true, ["anya"])]);
     const [h] = cards(s);
     expect(h).not.toContain("askAcEdit");
     expect(h).toContain('id="ask-ac-asg-76"');
@@ -752,14 +752,14 @@ describe("assignment cards — the item, the people, the change", () => {
     expect(h).not.toContain("<select");
     const [dd] = actionDropdowns(s);
     expect(dd).toMatchObject({ id: "ask-ac-asg-76", act: "askAcPick", arg: "76|login", value: "maya" });
-    // Everyone who could take it — not Andres, already on it.
+    // Everyone who could take it — not Anya, already on it.
     expect(dd.options.map((o) => o.label)).toEqual(["Maya Chen", "Priya Raman"]);
     expect(dd.options[0].icon).toContain("MC");
   });
 
   it("a pick changes the person; Confirm sends { login } alone and the line names who it went to, with Undo", async () => {
-    const s = withCards([asg(77, 87, "maya", true, ["andres"])]);
-    const confirmAction = vi.fn(async (id: number) => ({ results: [result(id, "confirmed", "ticket:87", { assignees: ["andres", "priya"] })] } satisfies AskActionAnswer));
+    const s = withCards([asg(77, 87, "maya", true, ["anya"])]);
+    const confirmAction = vi.fn(async (id: number) => ({ results: [result(id, "confirmed", "ticket:87", { assignees: ["anya", "priya"] })] } satisfies AskActionAnswer));
     const { ctx, flashes } = ctxOf(s, { confirmAction });
     actionsPart.act!(ctx, "askAcPick", "77|login", "priya");
     expect(text(cards(s)[0])).toContain("Adds PR Priya Raman");
@@ -794,8 +794,8 @@ describe("assignment cards — the item, the people, the change", () => {
   it("a handoff's claim is drawn as an assignment: the handoff, its sender → you", () => {
     const vm: AskActionVm = { id: 80, groupId: null, tool: "claim_handoff", kind: "handoff", state: "proposed", fields: {}, editable: [], note: null, result: null, ref: null, undo: false, at: NOW.toISOString(),
       preview: { title: "Claim handoff #17", lines: [{ label: "From", value: "@maya" }], item: { ref: "handoff:17", type: "handoff", num: 17, title: "Quiz agent fails validation", href: "#handoffs/17",
-        status: { mark: "ring", tone: "blue", word: "Pending", tip: "Waiting for a session to claim it." }, extra: { from: "maya", to: "andres" } } } };
-    expect(text(cards(withCards([vm]))[0])).toMatch(/^Claim handoff Draft, not done yet #17 Quiz agent fails validation Pending MC Maya Chen to AL Andres Lopez No one else can claim it after Cancel Confirm$/);
+        status: { mark: "ring", tone: "blue", word: "Pending", tip: "Waiting for a session to claim it." }, extra: { from: "maya", to: "anya" } } } };
+    expect(text(cards(withCards([vm]))[0])).toMatch(/^Claim handoff Draft, not done yet #17 Quiz agent fails validation Pending MC Maya Chen to AL Anya Lowe No one else can claim it after Cancel Confirm$/);
   });
 
   // E2E A-14 (docs/testing/agent-links-test-log.md): a link card's "What it does" — what Confirm does — was dropped.

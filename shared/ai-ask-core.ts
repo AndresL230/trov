@@ -4,7 +4,7 @@
 //
 // The decided design: docs/superpowers/specs/2026-10-15-server-ai-build.md › Phase F, AMENDED by Trov handoff
 // #12 section 2 (the delta the finished design needs) — where they disagree, #12 wins. The frontend is built
-// from Andres's Claude Design file against this contract; `shared/ai-fixtures.ts` › Ask Trov holds a recorded
+// from the Claude Design file against this contract; `shared/ai-fixtures.ts` › Ask Trov holds a recorded
 // SSE transcript per design scenario, and the dev-only replay route streams them.
 
 import type { AiEligibility } from "./ai-core";
@@ -112,7 +112,7 @@ export function askAttachKind(filename: string, contentType: string): AskAttachK
 
 // ── Refs and ref views (#12 §2.5, §2.6) ──────────────────────────────────────
 // An answer is markdown with ref tokens: `[[ticket:14]]`, `[[pr:173]]`, `[[doc:auth-flow]]`, `[[decision:7]]`,
-// `[[feed:107]]`, `[[sprint:3]]`, `[[handoff:3]]`, `[[artifact:threat-model]]`, `[[person:meilin]]`,
+// `[[feed:107]]`, `[[sprint:3]]`, `[[handoff:3]]`, `[[artifact:threat-model]]`, `[[person:melina]]`,
 // `[[prompt:release-notes]]`, `[[repo:owner/name]]`, `[[link:12]]` (an agent link, `#links/12`, only for its two
 // people). `[[ticket:14|status]]` draws that item's live status mark
 // and word instead (a table's Status column). A token is LINKED only when a tool returned that item in this
@@ -397,7 +397,7 @@ export interface AskRequest {
   mode: AskMode;
   /** The thread's Ask before changes / Auto switch, as the composer shows it. */
   auto: boolean;
-  /** Context chips (`ticket:14`, `person:meilin`): shown to the model and linkable. */
+  /** Context chips (`ticket:14`, `person:melina`): shown to the model and linkable. */
   context: string[];
   /** Attachment ids from `POST /ask/attachments` (this thread's, not sent yet). */
   attachments: number[];
@@ -475,7 +475,7 @@ export interface AskThreadSummary {
 /** A thread's project, as the thread list and the crumb draw it. */
 export interface AskThreadProject { slug: string; name: string; icon: string; color: string }
 
-/** One open link with notes waiting for a thread: "Link #12 with @jose: 2 new notes". */
+/** One open link with notes waiting for a thread: "Link #12 with @joel: 2 new notes". */
 export interface AskThreadLink {
   /** The link's per-org number. */
   id: number;
@@ -606,6 +606,12 @@ export const ASK_EXCLUDED_TOOLS: Record<string, string> = {
   // Agent links (0078): an Ask thread is a side — request_link / join_link / send_link_note / close_link are its
   // Confirm-only cards and list_links a read (src/ai/ask/actions.ts, tools.ts). Its notes reach it in the turn.
   link_inbox: "Ask reads link notes in its own turn.",
+  // Resource holds (0095): a lease on a machine's or the team's resource while an agent runs something. An Ask
+  // thread runs nothing, so it is not a side; people see and release holds in Relay › Holds.
+  hold_resource: "Ask runs no commands, so it has nothing to hold",
+  release_hold: "Ask holds nothing to release",
+  list_holds: "holds are on the web, in Relay › Holds",
+  hold_check: "a coding session's pre-command hook asks it",
 };
 
 /** Ask's own tools, on top of the MCP catalog. */

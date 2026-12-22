@@ -2,7 +2,7 @@
  * Render tests — the support form and where it is read (docs/architecture/support.md):
  *   • web/src/support.ts: the dialog (one, with a kind switch), what it says is attached, its sending /
  *     failed / sent states, and that its structure is stable while the form is up;
- *   • the ways in, signed in: the header's bug button, Settings › Contact support, the org picker's
+ *   • the ways in, signed in: the Help menu's Report a bug, Settings › Contact support, the org picker's
  *     link — and nothing in the sidebar; signed out: the site footer's Contact and the anonymous form;
  *   • web/src/platform-support.ts: the Support tab (count on the tab, filters, table, skeleton, error,
  *     empty) and one report (message, attached context, mail outcome, Resolve / Reopen, Reply by email);
@@ -191,26 +191,24 @@ describe("the ways in — signed in", () => {
   const app = (over: Partial<AppState> = {}): AppState => ({ ...initialState(), view: "app", screen: "feed", me: ME, ...over });
   const header = (html: string) => html.slice(html.indexOf('<header class="cnpy-hdr"'), html.indexOf("</header>"));
 
-  it("Report a bug is an icon button in the header, beside the theme toggle and its twin, on every screen the header shows on", () => {
-    for (const screen of ["mywork", "feed", "tickets", "roadmap", "docs", "repo", "review", "settings", "guide", "releases", "handoffs", "prompts", "artifacts", "org", "search"] as const) {
+  it("the header carries neither Report a bug nor the theme toggle on any screen: both are in the sidebar's Help menu", () => {
+    for (const screen of ["home", "mywork", "feed", "tickets", "roadmap", "docs", "repo", "review", "settings", "guide", "releases", "handoffs", "prompts", "artifacts", "org", "search", "ask", "projects"] as const) {
       const h = header(render(app({ screen })));
-      expect(h.match(/data-act="supportOpen"/g), screen).toHaveLength(1);
-      const bug = h.match(/<button data-act="supportOpen" data-arg="bug"[^>]*>/)?.[0] ?? "";
-      const theme = h.match(/<button data-act="cycleTheme"[^>]*>/)?.[0] ?? "";
-      expect(bug, screen).toContain(`title="Report a bug" aria-label="Report a bug" aria-haspopup="dialog"`);
-      expect(bug).toContain(`data-support-trigger="bug"`);
-      // The same icon button: class and box, to the letter.
-      expect(bug.match(/class="[^"]*" style="[^"]*"/)?.[0]).toBe(theme.match(/class="[^"]*" style="[^"]*"/)?.[0]);
-      // Directly before the theme toggle, last but one in the right-hand cluster.
-      expect(h.slice(h.indexOf(bug) + bug.length)).toMatch(/^\s*<svg[^>]*aria-hidden="true">[\s\S]*?<\/svg>\s*<\/button><button data-act="cycleTheme"/);
-      // An icon only: no words in the button, and no button inside it.
-      const inner = h.slice(h.indexOf(bug) + bug.length, h.indexOf("</button>", h.indexOf(bug)));
-      expect(inner.replace(/<svg[\s\S]*<\/svg>/, "").trim()).toBe("");
-      expect(inner).not.toContain("<button");
+      expect(h, screen).not.toContain("supportOpen");
+      expect(h, screen).not.toContain("cycleTheme");
+      expect(h, screen).not.toContain("Report a bug");
+      expect(h, screen).not.toContain("Toggle theme");
+      // The right-hand cluster is still there for the screen's own controls.
+      expect(h, screen).toContain('<div class="cnpy-hdr-r"');
     }
-    // At phone width it is one of the header's 40px icon buttons (a direct child of the cluster).
-    expect(css).toContain(`[data-phone="1"] .cnpy-hdr-r > .cnpy-iconbtn`);
-    expect(header(render(app()))).toMatch(/<div class="cnpy-hdr-r"[^>]*>[\s\S]*<button data-act="supportOpen" data-arg="bug"/);
+    // A screen with nothing of its own leaves the cluster empty apart from the Sync slot and the Ask button.
+    const right = (screen: "guide" | "settings") => { const h = header(render(app({ screen }))); return h.slice(h.indexOf('<div class="cnpy-hdr-r"')); };
+    for (const screen of ["guide", "settings"] as const) expect(right(screen), screen).not.toContain("cnpy-iconbtn");
+    // The Help menu's row opens the same dialog on Bug, with the same hook for the focus to come back to.
+    const html = render(app({ helpMenu: true }));
+    expect(html.match(/data-act="supportOpen" data-arg="bug"/g)).toHaveLength(1);
+    expect(html).toMatch(/<button type="button" data-act="supportOpen" data-arg="bug" data-support-trigger="bug" data-help-item aria-haspopup="dialog" class="cnpy-menurow"[^>]*>[\s\S]*?Report a bug<\/span><\/button>/);
+    expect(render(app())).not.toContain('data-act="supportOpen" data-arg="bug"');
   });
 
   it("Contact support is a tile in personal Settings, with a button that opens the dialog on Question", () => {
@@ -225,15 +223,19 @@ describe("the ways in — signed in", () => {
     expect(css).toContain(".cnpy-set-help { grid-column:1 / -1; }");
   });
 
-  it("the sidebar has neither: its Help section is Guide and What's new, as before", () => {
+  it("the sidebar's Help row holds Report a bug behind its menu; Contact support stays in Settings", () => {
     const html = sidebarView({
       screen: "feed", collapsed: false, navOpen: NAV_CLOSED, qView: "board", roadmapTab: "narrative", librarySpace: null, spaces: [], spacesLoaded: false, canAdmin: false,
       counts: { review: 0, tickets: 0, handoffs: 0, prompts: 0 }, me: { handle: "maya", name: "Maya", color: "moss" }, displayName: "Maya", logo: "",
     } as Parameters<typeof sidebarView>[0]);
-    expect(html).not.toContain("supportOpen");
+    expect(html).not.toContain("supportOpen");   // the rail itself opens no dialog: its Help row opens the menu
     expect(html).not.toContain("Report a bug");
     expect(html).not.toContain("Contact support");
-    expect(html.match(/class="cnpy-navrow /g)).toHaveLength(16);   // 13 + Workspace › Trov (Ask, #178) + Workspace › Projects + Monitor › Sandboxes
+    expect(html).toContain('data-act="helpMenu"');
+    expect(html.match(/class="cnpy-navrow /g)).toHaveLength(15);   // 14 screens (Sandboxes included) + the Help row
+    // Settings' tile says where the bug report is now.
+    expect(helpSection()).toContain("use Report a bug in the Help menu at the bottom of the sidebar");
+    expect(helpSection()).not.toContain("bug button");
     // …and the rail's short-window steps are the ones it had.
     expect(css).not.toContain("@media (max-height: 1000px)");
     expect(css).toContain(`[data-phone="0"][data-collapsed="0"] .cnpy-sec { height:25px; padding-top:6px; }`);
@@ -394,7 +396,7 @@ describe("Platform › Support — the list", () => {
     // The count shows on every tab, not only its own.
     const other = platformView({ ...plat({ open: 2 }), tab: "orgs", orgs: { status: "ok", data: [] } });
     expect(other).toMatch(/id="plat-tab-support"[^>]*>Support<span class="cnpy-badge" data-n="2"/);
-    expect(platformPage(plat(), "platform", "andres")).toContain(`data-morph="platform"`);
+    expect(platformPage(plat(), "platform", "anya")).toContain(`data-morph="platform"`);
   });
 
   it("loading is a skeleton of the table — never the empty state early", () => {
@@ -495,9 +497,9 @@ describe("Platform › Support — one report", () => {
     const o = open();
     expect(o).toMatch(/data-act="platSupportResolve"[^>]*class="cnpy-accentbtn"[^>]*>Resolve</);
     expect(o).not.toContain("platSupportReopen");
-    const done = open({ status: "resolved", resolved_by: "andres", resolved_at: "2026-10-09T11:00:00.000Z" });
+    const done = open({ status: "resolved", resolved_by: "anya", resolved_at: "2026-10-09T11:00:00.000Z" });
     expect(done).toMatch(/data-act="platSupportReopen"[^>]*>Reopen</);
-    expect(done).toContain("resolved by @andres");
+    expect(done).toContain("resolved by @anya");
     expect(done).toContain(">Resolved</span>");
     expect(open({}, { busy: true })).toMatch(/data-act="platSupportResolve"[^>]* disabled aria-busy="true"[^>]*>Resolving…</);
     expect(open({}, { actionError: "The report wasn't resolved. Check your connection and try again." })).toContain(`role="alert"`);

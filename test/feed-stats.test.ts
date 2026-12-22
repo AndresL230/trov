@@ -23,10 +23,10 @@ async function cookieFor(login: string): Promise<string> {
 let nextId = 1;
 async function entry(author: string, createdAt: string, tags: string[] = []): Promise<number> {
   const id = nextId++;
-  await env.DB.prepare(`INSERT INTO feed (id, author, summary, created_at) VALUES (?, ?, ?, ?)`)
+  await env.DB.prepare(`INSERT INTO feed (org_id, id, author, summary, created_at) VALUES ('org_saplinglearn', ?, ?, ?, ?)`)
     .bind(id, author, `entry ${id}`, createdAt).run();
   for (const t of tags) {
-    await env.DB.prepare(`INSERT INTO entry_tags (tag, entry_type, entry_id) VALUES (?, 'feed', ?)`).bind(t, String(id)).run();
+    await env.DB.prepare(`INSERT INTO entry_tags (org_id, tag, entry_type, entry_id) VALUES ('org_saplinglearn', ?, 'feed', ?)`).bind(t, String(id)).run();
   }
   return id;
 }
@@ -94,7 +94,7 @@ describe("feedStats", () => {
     await entry("kai", "2026-09-25T12:00:00.000Z", ["ui", "infra", "auth"]);
     await entry("kai", "2026-09-10T12:00:00.000Z", ["architecture", "auth"]); // out of window
     // A doc tag with the same id is not a feed tag.
-    await env.DB.prepare(`INSERT INTO entry_tags (tag, entry_type, entry_id) VALUES ('architecture', 'doc', '1')`).run();
+    await env.DB.prepare(`INSERT INTO entry_tags (org_id, tag, entry_type, entry_id) VALUES ('org_saplinglearn', 'architecture', 'doc', '1')`).run();
     const s = await feedStats(systemCtx(), { days: 7, now: NOW });
     expect(s.topTags).toEqual([
       { tag: "ui", count: 3 }, { tag: "api", count: 1 }, { tag: "auth", count: 1 }, { tag: "data", count: 1 },
@@ -111,13 +111,13 @@ describe("feedStats", () => {
 
 describe("GET /api/o/:slug/feed/stats", () => {
   it("needs a session", async () => {
-    const res = await app.request("/api/o/saplinglearn/feed/stats", {}, env);
+    const res = await app.request("/api/o/mossgrove/feed/stats", {}, env);
     expect(res.status).toBe(401);
   });
 
   it("defaults to 7 days and returns the stats shape", async () => {
     await entry("kai", new Date().toISOString(), ["ui"]);
-    const res = await app.request("/api/o/saplinglearn/feed/stats", { headers: { cookie: await cookieFor("kai") } }, env);
+    const res = await app.request("/api/o/mossgrove/feed/stats", { headers: { cookie: await cookieFor("kai") } }, env);
     expect(res.status).toBe(200);
     const body = await res.json() as FeedStats;
     expect(body.days).toHaveLength(7);
@@ -128,7 +128,7 @@ describe("GET /api/o/:slug/feed/stats", () => {
   it("honours days (1 and 30 are the bounds) and tz", async () => {
     const cookie = await cookieFor("kai");
     for (const days of [1, 30]) {
-      const res = await app.request(`/api/o/saplinglearn/feed/stats?days=${days}&tz=-300`, { headers: { cookie } }, env);
+      const res = await app.request(`/api/o/mossgrove/feed/stats?days=${days}&tz=-300`, { headers: { cookie } }, env);
       expect(res.status).toBe(200);
       expect(((await res.json()) as FeedStats).days).toHaveLength(days);
     }
@@ -137,7 +137,7 @@ describe("GET /api/o/:slug/feed/stats", () => {
   it("refuses a bad days or tz with a 400 { error }", async () => {
     const cookie = await cookieFor("kai");
     for (const q of ["days=0", "days=31", "days=7.5", "days=-1", "days=abc", "days=", "tz=900", "tz=1.5", "tz=x", "tz=-841"]) {
-      const res = await app.request(`/api/o/saplinglearn/feed/stats?${q}`, { headers: { cookie } }, env);
+      const res = await app.request(`/api/o/mossgrove/feed/stats?${q}`, { headers: { cookie } }, env);
       expect(res.status, q).toBe(400);
       expect(((await res.json()) as { error: string }).error).toBeTruthy();
     }
@@ -159,7 +159,7 @@ describe("GET /api/o/:slug/feed/stats", () => {
         return typeof v === "function" ? v.bind(target) : v;
       },
     });
-    const res = await app.request("/api/o/saplinglearn/feed/stats", { headers: { cookie } }, { ...env, DB });
+    const res = await app.request("/api/o/mossgrove/feed/stats", { headers: { cookie } }, { ...env, DB });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "Couldn't read the feed stats" });
   });

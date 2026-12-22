@@ -15,8 +15,8 @@ import { call } from "./helpers/orgs";
 import { cookieFor } from "./helpers/persons";
 import { ORG_A, systemCtx, tenantCtx } from "./helpers/tenant";
 
-const OWNER = "AndresL230";
-const BASE = "/api/o/saplinglearn";
+const OWNER = "AnyaL512";
+const BASE = "/api/o/mossgrove";
 const A = () => systemCtx(ORG_A);
 const doc = (slug: string, body: string, o: { parent?: string; space?: string } = {}) => ({
   slug, section: "reference", title: `${slug} title`, body, change_summary: "s", confidence: "high" as const,
@@ -181,10 +181,10 @@ describe("an empty never-approved page", () => {
     expect((await list_docs(A())).map((d) => d.slug)).not.toContain("shell");
     expect(await doc_slug_taken(A(), "shell")).toBeNull();
 
-    const cookie = await cookieFor("meilin");
+    const cookie = await cookieFor("melina");
     const res = await call<{ ok: boolean; slug: string }>("POST", `${BASE}/docs/propose`, cookie, { slug: "shell", title: "Shell again", section: "context", space: "product", body: "second try" });
     expect(res.status).toBe(200);
-    expect(await docOf("shell")).toMatchObject({ space: "product", section: "context", title: "Shell again", owner: "meilin", current_version: 0 });
+    expect(await docOf("shell")).toMatchObject({ space: "product", section: "context", title: "Shell again", owner: "melina", current_version: 0 });
     expect((await versionsOf("shell")).map((v) => [v.version, v.status])).toEqual([[1, "rejected"], [2, "staged"]]);
     expect((await libraryPages(A())).find((p) => p.slug === "shell")?.authority).toBe("unpromoted");
   });

@@ -35,7 +35,7 @@
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import type { AppEnv } from "../auth/principal";
-import { ARTIFACT_TEXT_EXT, isTextKind, parseSlugVersion, type ArtifactKind } from "@shared/artifacts";
+import { ARTIFACT_TEXT_EXT, extForContentType, isTextKind, parseSlugVersion, type ArtifactKind } from "@shared/artifacts";
 import { ArtifactError, ARTIFACT_NOT_FOUND, readRaw, type ArtifactRaw } from "../tools/artifacts";
 import { artifactErrorResponse } from "./http";
 
@@ -75,15 +75,11 @@ export function injectHeightScript(html: string): string {
   return last < 0 ? html + HEIGHT_SCRIPT : html.slice(0, last) + HEIGHT_SCRIPT + html.slice(last);
 }
 
-const TYPE_EXT: Record<string, string> = {
-  "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "application/pdf": "pdf",
-  "text/plain": "txt", "text/csv": "csv", "application/json": "json", "application/zip": "zip",
-};
-
-/** The download extension: the text kind's, else the content type's, else the stored filename's, else `bin`. */
+/** The download extension: the text kind's, else the content type's (`extForContentType`), else the stored
+ *  filename's, else `bin`. */
 export function rawExtension(r: Pick<ArtifactRaw, "kind" | "content_type" | "filename">): string {
   if (isTextKind(r.kind)) return ARTIFACT_TEXT_EXT[r.kind];
-  const byType = TYPE_EXT[r.content_type.split(";")[0].trim().toLowerCase()];
+  const byType = extForContentType(r.content_type);
   if (byType) return byType;
   const name = r.filename ?? "";
   const ext = name.includes(".") ? (name.split(".").pop() ?? "").toLowerCase() : "";

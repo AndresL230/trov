@@ -6,7 +6,23 @@
 
 Anyone with a GitHub account, or a Google account whose address Google has verified, can sign in and so
 create an account (no org gate since multitenancy, no invitation gate on Google since open sign-up — what
-that person can then do is `abuse-limits.md` and `organizations.md`). Three auth classes, kept separate:
+that person can then do is `abuse-limits.md` and `organizations.md`), unless the deployment limits sign-up
+(`TROV_SIGNUP_ALLOW`, below). A provider is offered only when both its client id and secret are set
+(`signInProviders`, `src/instance.ts`): otherwise its `/auth/…/login` answers 503 `signin_unavailable`, the MCP
+sign-in page hides its button and `GET /api/instance` says so to the SPA (`env.md` › Sign-in and sessions). On a
+self-hosted instance either half may instead be saved by an operator (a superadmin matched by `TROV_ADMINS`,
+`isEnvAdminPerson`, on a session issued in the last 15 minutes, `sessionIssuedWithin`) in Platform › Instance › Keys
+(`env.md` › Keys saved in the app; `organizations.md` › 6d): the Worker's Env is merged with the store once per request in `src/index.ts`, so the login, the
+callback's token exchange, Google's id-token audience check and `signInProviders` all read the saved value with no code
+of their own; a set Worker secret wins. Before a pair is saved it is checked with the provider (`src/auth/client-check.ts`:
+a dummy-code exchange that must fail on the code, not the client; any failure refuses the save). The panel refuses to
+clear the only provider that works, judged by what resolves (a stored row that does not open does not count). The first provider
+must be a Worker secret (nobody can sign in to save one). A provider's identities are pinned by the account's own id
+(GitHub `provider_uid`, Google `sub`), not by the client, so replacing a client keeps every person's sign-in. On a
+self-hosted instance with NO provider configured (by the Worker or saved), `src/index.ts` answers `/` (signed out) and
+both login routes with the first-run page before the app runs (`src/first-run.ts`; `env.md` › This instance), and the
+SPA's signed-out card is the same steps (`firstRunCard`); trov.dev keeps the 503 JSON. Still three auth classes, kept
+separate (the panel is a cookie route behind the Platform gate):
 
 - **Session cookie** (humans, the Hono app): signed cookie; every route except the public auth paths
   passes `sessionGate`. The principal is `{ handle }`. Two providers feed ONE fork (`src/auth/onboard.ts`
@@ -49,6 +65,9 @@ that person can then do is `abuse-limits.md` and `organizations.md`). Three auth
   characters of the random part), and `POST …/mcp-tokens/:id/revoke` soft-revokes the caller's OWN token —
   someone else's id is the same 404 as an unknown one (`src/auth/token-routes.ts`). All three are session-cookie routes, never MCP tools;
   the two acts (mint, revoke) also refuse any request carrying an `Authorization` header (`cookieOnly`, 403).
+  On a self-hosted instance (`connectsByHand`, `web/src/mcp-connect.ts`) the plugin's `.mcp.json` names trov.dev, so
+  the three steps (Settings › MCP access, the guided setup, the Guide) start with that `claude mcp add` command and
+  this instance's address instead of the plugin, and the "without the plugin" link, modal and fold are not drawn.
   Settings › MCP access shows the list-and-revoke half only: "Access tokens for <org>" (`tokenListBody`), drawn
   when the person still has a live token there, with a two-click Revoke and a line saying Trov no longer
   creates tokens. Settings › MCP access (`mcpAccessSection` in `web/src/render.ts`) has, beside its heading, a quiet
@@ -154,6 +173,81 @@ that person can then do is `abuse-limits.md` and `organizations.md`). Three auth
   `resolveGithubCredential` — the org's installation token, then its stored `github_token` — never with a bare `resolveCredential(…, "github_token", …)`. The App's ONE
   webhook is `POST /webhook/github/app` (`GITHUB_APP_WEBHOOK_SECRET`; the same bare 401). Nothing reachable
   from `src/mcp.ts` may import `src/github-app/` (`test/secrets.mcp.test.ts`).
+
+## Who may sign up (`TROV_SIGNUP_ALLOW`; `src/auth/signup.ts`)
+
+Unset (trov.dev): anyone, as above, and nothing below runs. Set, it is a comma-separated list of `@domain.com` and
+`github-org:<org>`, and the fork's third branch (a NEW person) asks it before any onboarding cookie is sealed
+(`completeSignIn`'s `mayCreate`). A new person gets in on any one of:
+
+- **A verified email at exactly a listed domain.** `profile.email` is the provider-VERIFIED address or null
+  (GitHub: the primary AND verified one from `GET /user/emails`, never a secondary or the profile email; Google: the
+  ID token's address, and a sign-in whose `email_verified` is not true is refused before the list is asked). The
+  domain is the part after the LAST `@`, lowercased A-Z only (`src/auth/ascii.ts`), compared for equality; an address
+  with any character outside ASCII has no domain and never matches (Unicode folding would turn a Kelvin sign U+212A
+  into `k`). No subdomain (`eu.acme.com`), no longer
+  name that ends in it (`evilacme.com`), no name that starts with it (`acme.com.evil.io`). An entry is only
+  `@` + a hostname; no wildcard form is accepted.
+- **Active membership of a listed GitHub organization**, asked with the person's own sign-in token:
+  `GET /user/memberships/orgs/{org}` first, which shows a PRIVATE membership when the token can read it, and only
+  `state: "active"` for that same org counts (an invitation to the GitHub org that was not accepted does not). An
+  OAuth App's token can read it with `read:org`, which `/auth/login` asks for while an org is listed. A GitHub App's
+  user token ignores scopes: it needs the App's "Members: read" organization permission and the App installed on that
+  org. If that call does not say yes, `GET /orgs/{org}/public_members/{login}` (204 = a PUBLIC member) is asked. Both
+  calls are made with `redirect: "manual"`; an error, a 403, a redirect or a network failure is "no" (a 403 is logged,
+  since it usually means the token cannot see the org). The check fails closed.
+- **A recent invitation** (`org_invites`): pending, from an org that is working (`orgActive`: not suspended, not
+  archived; a deleted org's rows are gone) and not a Sample workspace, and created within
+  `TROV_INVITE_MAX_AGE_DAYS` (default 14, a whole number from 0 to 3650; `0` means invitations never admit; a bad
+  value is logged and reads as 14). An email invitation counts for the sign-in whose verified email is that address,
+  case ignored. A GitHub-login invitation counts only for a GitHub account created BEFORE the invitation
+  (`GET /user` `created_at`; none given means no): a login nobody held when it was invited, or a typo, cannot be
+  registered afterwards and used to get in. What it cannot stop without a migration (the invitation stores no account
+  id): an OLDER account renamed into the invited login inside the window. Inviting by email avoids that. This age
+  limit is only this check: the invitation itself stays acceptable in the app (org picker) as on trov.dev, where
+  invitations never expire (`organizations.md` › 2).
+
+Anyone else is sent to `/?denied=signup` and nothing is written. The first two branches (a known identity, a verified
+email already on a person) never ask it: an existing person always signs in. An entry of neither form is ignored and
+logged; so is an entry with a character outside ASCII (entries are lowercased A-Z only). A set list with no usable
+entry lets nobody new in (never reads as open).
+
+What the list does NOT control: once in, a person on a self-hosted instance (`TROV_SELF_HOSTED`) may create
+organizations and invite anyone, and each invitation they send admits one more new person for its window. The list
+controls first entry, not who an admitted person can bring in. A verified address can also be stale (GitHub never
+re-verifies one; a Google account made on a work address keeps `email_verified` after the person leaves), so a domain
+entry trusts the provider's word as of that sign-in.
+
+## Superadmins from config (`TROV_ADMINS`; `src/auth/admins.ts`)
+
+The superadmin role is the `platform_admins` table (Platform › Admins grants and revokes it). A fresh database has
+no row, so a deployment names its first operators in `TROV_ADMINS`, a comma-separated list of identities that cannot
+change hands:
+
+- `github:<numeric id>`: the GitHub account with that immutable id (`GET /user` `id`, held as `profile.uid`; the same
+  id `identities.provider_uid` binds);
+- `google:<sub>`: the Google account with that `sub` (the Google identity's `subject`), exact;
+- an email address: the sign-in's provider-VERIFIED email (as above), case ignored for A-Z only
+  (`src/auth/ascii.ts`). An entry with any character outside ASCII is refused and logged, and a profile address with
+  one never matches, so no Unicode case folding can make two addresses equal.
+
+A bare GitHub login (with or without `@`) is REFUSED: it is ignored and logged with how to fix it (once per isolate,
+`envAdmins` returns it in `ignored`). A login can be renamed away and re-registered, and one nobody holds yet can be
+registered by anyone, who would then onboard and get Platform. `pnpm run setup` converts a login it is given into
+`github:<id>` through GitHub's public `GET /users/<login>` at setup time, and `self-host:upgrade` converts one left in an
+older config (`scripts/setup/core.mjs` `resolveAdmins`). Never by Trov handle either, which anyone picks at onboarding.
+
+After every sign-in that resolves to a person (`finish` in `src/auth/routes.ts`) and after onboarding creates one
+(`POST /auth/onboard`, whose sealed payload carries `uid`), `ensureEnvAdmin` inserts the person when the sign-in
+matches. `INSERT OR IGNORE`, audited `platform.admin.grant` with actor `TROV_ADMINS` only when it wrote, and logged. It
+never removes anyone: take an entry off the list and revoke them in Platform; an admin revoked in Platform while still
+listed is granted again at their next sign-in. A failure is logged and the sign-in carries on.
+
+**Operators.** On a self-hosted instance the list also decides who may change the instance's keys (Platform ›
+Instance › Keys, `organizations.md` › 6d, › 7): `isEnvAdminPerson(p, env, handle)` matches the list against what
+`identities` holds for the person (a GitHub identity's bound `provider_uid`, a Google `subject`, a `verified_email`),
+by the same `matchesEnvAdmins` rule. A superadmin granted only in Platform › Admins is not an operator; an identity
+whose `provider_uid` is not bound yet (never signed in since 0042) matches by email only.
 
 ## Identity — persons, not logins
 

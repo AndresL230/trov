@@ -23,7 +23,7 @@ import { ORG_A, platformCtx, systemCtx, tenantCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 import { narr } from "./helpers/plan";
 
-const ME = "AndresL230", J = "Jose-Gael-Cruz-Lopez";
+const ME = "AnyaL512", J = "Joel-Amaro-Ruiz-Lara";
 const e = env as unknown as Env;
 
 /** An Env whose D1 runs `hook` once, right before the FIRST batch (or, with `on: "run"`, the first statement whose SQL
@@ -68,14 +68,14 @@ const events = async (n: number) => (await all<{ from_status: string | null; to_
 
 describe("create_ticket: ONE batch", () => {
   it("writes the ticket, its assignees, its opening history row and its link together, and answers the per-org number", async () => {
-    await addOrgRepo("SaplingLearn/sapling");
-    const a = await create_ticket(systemCtx(), ticketInput({ title: "First", assignees: [J, "meilin"], link: "#214" }), ME);
+    await addOrgRepo("Mossgrove/mossgrove");
+    const a = await create_ticket(systemCtx(), ticketInput({ title: "First", assignees: [J, "melina"], link: "#214" }), ME);
     const b = await create_ticket(systemCtx(), ticketInput({ title: "Second" }), ME);
     expect(b).toBe(a + 1);
     const t = (await ticketRow(a))!;
     expect(await events(a)).toEqual([{ from_status: null, to_status: "submitted", actor: ME }]);
-    expect((await all<{ login: string }>(env.DB, `SELECT login FROM ticket_assignees WHERE ticket_id = ? ORDER BY login`, t.id)).map((r) => r.login)).toEqual([J, "meilin"]);
-    expect(await all(env.DB, `SELECT url FROM ticket_links WHERE ticket_id = ?`, t.id)).toEqual([{ url: "https://github.com/SaplingLearn/sapling/issues/214" }]);
+    expect((await all<{ login: string }>(env.DB, `SELECT login FROM ticket_assignees WHERE ticket_id = ? ORDER BY login`, t.id)).map((r) => r.login)).toEqual([J, "melina"]);
+    expect(await all(env.DB, `SELECT url FROM ticket_links WHERE ticket_id = ?`, t.id)).toEqual([{ url: "https://github.com/Mossgrove/mossgrove/issues/214" }]);
     // The second ticket took none of the first one's children.
     const t2 = (await ticketRow(b))!;
     expect(await all(env.DB, `SELECT * FROM ticket_assignees WHERE ticket_id = ?`, t2.id)).toEqual([]);
@@ -129,7 +129,7 @@ describe("the status writers are compare-and-set", () => {
   });
 
   it("the mirror's forced status re-reads after a person's move lands first, and records the status the ticket really left", async () => {
-    const REPO = "SaplingLearn/sapling";
+    const REPO = "Mossgrove/mossgrove";
     await addOrgRepo(REPO);
     const issue = (action: string, state: string, updated: string) => ({
       action, repository: { full_name: REPO },

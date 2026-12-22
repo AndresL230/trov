@@ -1,5 +1,8 @@
-// Scheduled pulls for the repo dashboard — health pings, and Sapling's active
-// users and product metrics (ONE request answers both). Each writes
+// Scheduled pulls for the repo dashboard: health pings, and an app's own METRICS
+// ENDPOINT: its active users and product metrics (ONE request answers both). The
+// endpoint's contract was first written for SaplingLearn's backend
+// (docs/superpowers/specs/2026-09-20-sapling-metrics-endpoint.md); any app that
+// serves it works. Each writes
 // repo_metrics; none may throw — a dead target or a bad token costs one data
 // point, never the cron tick. A HOST's usage (Cloudflare, Railway, Vercel, …)
 // is not read here: that is the hosting providers' `:40` job (src/hosting/poll.ts).
@@ -13,7 +16,7 @@ import type { RepoMetric } from "./types";
 
 export type { PollOutcome };
 
-/** What the HOURLY poller below (`pollSaplingMetrics`) hands back — one entry per configured
+/** What the HOURLY poller below (`pollMetricsEndpoint`) hands back — one entry per configured
  *  environment each CONSIDERED, in config order — so an admin's on-demand run
  *  (`POST /admin/poll-usage`) can show what the cron only logs. `written` is
  *  NEW `repo_metrics` rows (`putMetric` says whether it wrote one): `0` on an
@@ -116,31 +119,31 @@ export async function pingHealth(ctx: TenantContext, envs: RepoEnvConfig[], now:
 const HOUR = 3_600_000;
 const record = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 
-// ── Sapling active users (source M) ──────────────────────────────────────────
-const SAPLING_METRICS_PATH = "/api/internal/metrics";
-const SAPLING_RANGES = ["24h", "7d", "30d"] as const;
+// ── the metrics endpoint's active users (source M) ─────────────────────────────────────────
+const METRICS_ENDPOINT_PATH = "/api/internal/metrics";
+const METRICS_RANGES = ["24h", "7d", "30d"] as const;
 /** A sanity ceiling, far past any plausible user count — `repo_metrics` is
  *  append-only, so an absurd number written once would be permanent. */
-const SAPLING_MAX_USERS = 10_000_000;
-const SAPLING_BODY_LOG_CHARS = 80;
+const METRICS_MAX_USERS = 10_000_000;
+const METRICS_BODY_LOG_CHARS = 80;
 
 /**
- * The three windows of a Sapling metrics body, or the reason it is refused.
+ * The three windows of a metrics endpoint's body, or the reason it is refused.
  * THE WHOLE RESPONSE OR NOTHING: each of `24h` / `7d` / `30d` must be a JSON
- * number that is a non-negative INTEGER ≤ `SAPLING_MAX_USERS` (a string, a
+ * number that is a non-negative INTEGER ≤ `METRICS_MAX_USERS` (a string, a
  * float, a negative, null and a missing key are all refused), AND the windows
  * must nest — `24h ≤ 7d ≤ 30d`, which distinct-users-in-a-trailing-window
  * guarantees by construction. Numbers that contradict each other are not
  * evidence, so one bad window refuses the other two as well. Pure.
  */
-function saplingActiveUsers(body: unknown): { values: number[] } | { refused: string } {
+function endpointActiveUsers(body: unknown): { values: number[] } | { refused: string } {
   const users = record(body).active_users;
   if (!users || typeof users !== "object" || Array.isArray(users)) return { refused: "no active_users object" };
   const values: number[] = [];
-  for (const range of SAPLING_RANGES) {
+  for (const range of METRICS_RANGES) {
     const v = (users as Record<string, unknown>)[range];
-    if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > SAPLING_MAX_USERS) {
-      return { refused: `active_users.${range} is not an integer in 0–${SAPLING_MAX_USERS} (${v === null ? "null" : typeof v})` };
+    if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > METRICS_MAX_USERS) {
+      return { refused: `active_users.${range} is not an integer in 0–${METRICS_MAX_USERS} (${v === null ? "null" : typeof v})` };
     }
     values.push(v);
   }
@@ -148,7 +151,7 @@ function saplingActiveUsers(body: unknown): { values: number[] } | { refused: st
   return { values };
 }
 
-// ── Sapling product metrics (contract v2) ────────────────────────────────────
+// ── the metrics endpoint's product metrics (contract v2) ───────────────────────────────────
 // docs/superpowers/specs/2026-09-21-sapling-product-metrics.md §3. The same
 // response may ALSO carry `counts` (windowed) and `totals` (point-in-time).
 const PRODUCT_KEY = /^[a-z][a-z0-9_]{0,39}$/;
@@ -161,7 +164,7 @@ const PRODUCT_DROPPED_NAMES = 20;
 const PRODUCT_NAME_CHARS = 40;
 
 export interface ProductWindows { h24: number; d7: number; d30: number }
-export interface SaplingProductMetrics {
+export interface EndpointProductMetrics {
   counts: Record<string, ProductWindows>;
   totals: Record<string, number>;
   /** What was refused, BY NAME — `counts.<key>` / `totals.<key>`, or `counts.*` /
@@ -183,9 +186,9 @@ const productInt = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= PRODUCT_MAX_VALUE;
 
 /**
- * The `counts` / `totals` of a Sapling metrics body, validated PER KEY — one bad
+ * The `counts` / `totals` of a metrics endpoint's body, validated PER KEY — one bad
  * key never costs the others, and nothing here depends on `active_users`
- * (which `saplingActiveUsers` judges on its own). A section that is absent is
+ * (which `endpointActiveUsers` judges on its own). A section that is absent is
  * simply empty; one that is present but not a JSON object, or that holds more
  * than 48 / 24 keys (a runaway producer is not evidence), is ignored WHOLE. A
  * key must match `^[a-z][a-z0-9_]{0,39}$`; a `totals` value must be an integer
@@ -203,7 +206,7 @@ const productInt = (v: unknown): v is number =>
  * a scrub matches a WHOLE secret, so cutting first would hand the caller 40
  * characters of a 64-character token that no later scrub could recognise.
  */
-export function saplingProductMetrics(body: unknown, clean: (s: string) => string = (s) => s): SaplingProductMetrics {
+export function endpointProductMetrics(body: unknown, clean: (s: string) => string = (s) => s): EndpointProductMetrics {
   const counts = Object.create(null) as Record<string, ProductWindows>;
   const totals = Object.create(null) as Record<string, number>;
   const dropped: string[] = [];
@@ -229,8 +232,8 @@ export function saplingProductMetrics(body: unknown, clean: (s: string) => strin
     if (!v || typeof v !== "object" || Array.isArray(v)) return false;
     const entry = v as Record<string, unknown>;
     const own = Object.keys(entry);
-    if (own.length !== SAPLING_RANGES.length || !SAPLING_RANGES.every((r) => Object.hasOwn(entry, r))) return false;
-    const [h24, d7, d30] = SAPLING_RANGES.map((r) => entry[r]);
+    if (own.length !== METRICS_RANGES.length || !METRICS_RANGES.every((r) => Object.hasOwn(entry, r))) return false;
+    const [h24, d7, d30] = METRICS_RANGES.map((r) => entry[r]);
     if (!productInt(h24) || !productInt(d7) || !productInt(d30) || h24 > d7 || d7 > d30) return false;
     counts[key] = { h24, d7, d30 };
     return true;
@@ -329,8 +332,8 @@ export function appMetricsV3(body: unknown, clean: (s: string) => string = (s) =
         const v = mo.values;
         const entry = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
         const own = entry ? Object.keys(entry) : [];
-        const [h24, d7, d30] = SAPLING_RANGES.map((r) => entry?.[r]);
-        if (!entry || own.length !== 3 || !SAPLING_RANGES.every((r) => Object.hasOwn(entry, r)) || !productInt(h24) || !productInt(d7) || !productInt(d30)
+        const [h24, d7, d30] = METRICS_RANGES.map((r) => entry?.[r]);
+        if (!entry || own.length !== 3 || !METRICS_RANGES.every((r) => Object.hasOwn(entry, r)) || !productInt(h24) || !productInt(d7) || !productInt(d30)
           || h24 > d7 || d7 > d30 || nCounts >= PRODUCT_MAX_COUNTS) { drop(mname); continue; }
         counts[key] = { h24, d7, d30 };
         nCounts++;
@@ -352,7 +355,7 @@ export function appMetricsV3(body: unknown, clean: (s: string) => string = (s) =
 
 /**
  * Hourly `active_users_24h` / `_7d` / `_30d` per environment, `env` = the
- * config key, `part` = "". Trov cannot compute these — only Sapling's
+ * config key, `part` = "". Trov cannot compute these — only the app's own
  * database knows who signed in — so each environment's BACKEND is asked:
  * `GET {apiUrl}/api/internal/metrics`, `Authorization: Bearer <token>`, and a
  * `200` carrying `{ "active_users": { "24h": n, "7d": n, "30d": n } }` (the
@@ -379,16 +382,16 @@ export function appMetricsV3(body: unknown, clean: (s: string) => string = (s) =
  * `apiUrl` is `skipped` (still logged, never fetched), every other refusal is
  * `failed`. One request per environment, sequentially (2 today). Anything
  * but a valid 200 — a non-200, a thrown fetch, a body that is not JSON or fails
- * `saplingActiveUsers` — is logged and writes NO `active_users_*` row for that
+ * `endpointActiveUsers` — is logged and writes NO `active_users_*` row for that
  * environment this tick; the loop moves on, and Active users reads "not
  * connected" — or, once a reading HAS landed and is over 3 hours old, "no
  * recent reading" (src/tools/repo.ts's `seen`).
  *
  * PRODUCT METRICS (contract v2) ride the SAME response: whatever valid
- * `counts` / `totals` keys it carries (`saplingProductMetrics`, judged per
+ * `counts` / `totals` keys it carries (`endpointProductMetrics`, judged per
  * key) are stored as `sap_c_<key>_<24h|7d|30d>` / `sap_t_<key>` gauges — same
  * `env`, `part` = "", same hour-floor `at`, first write of the hour wins — so
- * Sapling can add a metric with no change here. The two halves never cost each
+ * the app can add a metric with no change here. The two halves never cost each
  * other: a v1 body (no `counts` / `totals`) is a plain success, and a body
  * whose `active_users` is REFUSED still has its valid product keys stored —
  * the environment then reads `failed` (the contract's core half failed; the
@@ -399,14 +402,14 @@ export function appMetricsV3(body: unknown, clean: (s: string) => string = (s) =
  * and, appended to the refusal, a `failed`'s. A name is scrubbed BEFORE it is
  * cut (the validator takes this poller's `scrub`).
  */
-export async function pollSaplingMetrics(
+export async function pollMetricsEndpoint(
   ctx: TenantContext, token: string, envs: RepoEnvConfig[], now: number, fetchImpl: typeof fetch = fetch
 ): Promise<PollOutcome[]> {
   const at = new Date(Math.floor(now / HOUR) * HOUR).toISOString();
   const outcomes: PollOutcome[] = [];
   // Scrubbed BEFORE it is cut: cutting first could leave half a token behind.
   const scrub = (s: string) => (token ? s.split(token).join("[redacted]") : s);
-  const excerpt = (s: string) => scrub(s).slice(0, SAPLING_BODY_LOG_CHARS);
+  const excerpt = (s: string) => scrub(s).slice(0, METRICS_BODY_LOG_CHARS);
   for (const cfg of envs) {
     let fetched = false;
     let written = 0; // NEW rows this environment's one batch wrote — reported even when the poll reads failed
@@ -416,7 +419,7 @@ export async function pollSaplingMetrics(
       try { protocol = new URL(base).protocol; } catch { /* not a URL: refused below */ }
       if (protocol !== "https:") throw new Error("apiUrl is not an https URL — not fetched");
       fetched = true;
-      const res = await fetchImpl(base + SAPLING_METRICS_PATH, {
+      const res = await fetchImpl(base + METRICS_ENDPOINT_PATH, {
         method: "GET",
         redirect: "manual",
         signal: AbortSignal.timeout(PING_TIMEOUT_MS),
@@ -434,15 +437,15 @@ export async function pollSaplingMetrics(
       // exactly as before — and `groups` describe themselves (`appMetricsV3`). A v1 / v2 body has no `version`.
       const isV3 = record(body).version === 3;
       const usersAbsent = isV3 && !Object.hasOwn(record(body), "active_users");
-      const parsed = usersAbsent ? null : saplingActiveUsers(body);
-      const product = saplingProductMetrics(body, scrub); // the scrub goes IN: a name is scrubbed before it is cut
+      const parsed = usersAbsent ? null : endpointActiveUsers(body);
+      const product = endpointProductMetrics(body, scrub); // the scrub goes IN: a name is scrubbed before it is cut
       const v3 = isV3 ? appMetricsV3(body, scrub, {
         counts: Object.keys(product.counts).length, totals: Object.keys(product.totals).length,
         keys: new Set([...Object.keys(product.counts), ...Object.keys(product.totals)]),
       }) : null;
       const rows: RepoMetric[] = [];
       const gauge = (metric: string, value: number) => rows.push({ metric, env: cfg.key, part: "", value, at });
-      if (parsed && !("refused" in parsed)) for (const [i, range] of SAPLING_RANGES.entries()) gauge(`active_users_${range}`, parsed.values[i]);
+      if (parsed && !("refused" in parsed)) for (const [i, range] of METRICS_RANGES.entries()) gauge(`active_users_${range}`, parsed.values[i]);
       const allCounts = { ...product.counts, ...(v3?.counts ?? {}) };
       const allTotals = { ...product.totals, ...(v3?.totals ?? {}) };
       for (const key of Object.keys(allCounts)) {
@@ -474,12 +477,12 @@ export async function pollSaplingMetrics(
       // outcome from this message alone, so a note left out here is never seen.
       if (parsed && "refused" in parsed) throw new Error(`${parsed.refused}${droppedNote ? ` · ${droppedNote}` : ""}: ${excerpt(text)}`);
       // Logged once per environment (the refusal above logs it as part of its own line).
-      if (droppedNote) console.error("pollSaplingMetrics", cfg.key, droppedNote);
+      if (droppedNote) console.error("pollMetricsEndpoint", cfg.key, droppedNote);
       outcomes.push(okOutcome(cfg.key, written, droppedNote));
     } catch (e) {
       // The message only — never the error object, the request init or a header.
       const message = scrub(e instanceof Error ? e.message : String(e)).slice(0, 200);
-      console.error("pollSaplingMetrics", cfg.key, message);
+      console.error("pollMetricsEndpoint", cfg.key, message);
       // Refused BEFORE any request (the only throw above `fetched`) is a
       // configuration gap, not a failed poll.
       outcomes.push(fetched ? failedOutcome(cfg.key, message, written) : skippedOutcome(cfg.key, "apiUrl is not https"));

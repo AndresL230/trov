@@ -35,7 +35,7 @@ export interface RepoAiProps {
   repo: string;
 }
 
-const HEAD = "margin:0;font-size:13.5px;font-weight:600;font-family:var(--label);color:var(--fg-55)";
+const HEAD = "margin:0;font-size:14px;font-weight:600;font-family:var(--label);color:var(--fg-55)";
 const CARD = "padding:20px 22px;display:flex;flex-direction:column;gap:18px;margin-bottom:16px;min-width:0";
 
 // ── Summary › State ──────────────────────────────────────────────────────────
@@ -92,7 +92,7 @@ export function repoStateSection(st: AiRepoState, p: RepoAiProps, now = Date.now
   if (st.state === "empty") body = aiEmpty(AI_EMPTY.state);
   else if (st.state === "capped") {
     const clause = st.generatedAt ? `this state is from ${aiDay(st.generatedAt)} and resumes ${aiDay(st.resumesOn)}` : `the state resumes ${aiDay(st.resumesOn)}`;
-    body = `<div style="display:flex;flex-direction:column;gap:8px">${st.headline ? `<p class="repo-state-hl" style="margin:0;font-size:18px;font-weight:500;line-height:1.4;letter-spacing:-0.005em;max-width:64ch">${esc(st.headline)}</p>` : ""}${aiCapped(st, clause)}</div>`;
+    body = `<div style="display:flex;flex-direction:column;gap:8px">${st.headline ? `<p class="repo-state-hl" style="margin:0;font-size:20px;font-weight:500;line-height:1.4;letter-spacing:-0.005em;max-width:64ch">${esc(st.headline)}</p>` : ""}${aiCapped(st, clause)}</div>`;
   } else {
     const cols = COLUMNS.map((c) => {
       const lines = st[c.key];
@@ -108,8 +108,8 @@ export function repoStateSection(st: AiRepoState, p: RepoAiProps, now = Date.now
     // Its age, plainly (owner ruling Q25): an old state stays — a fact under the headline, in the byline's quiet
     // ink, never a warning. The server counts the days (`ageDays`).
     const age = st.ageDays !== undefined && st.ageDays >= AI_STALE_DAYS
-      ? `<p class="repo-state-age" style="margin:0;font-size:12.5px;line-height:1.5;color:var(--fg-55)">Written ${st.ageDays} days ago.</p>` : "";
-    const headline = st.headline ? `<p class="repo-state-hl" style="margin:0;font-size:18px;font-weight:500;line-height:1.4;letter-spacing:-0.005em;max-width:64ch">${esc(st.headline)}</p>` : "";
+      ? `<p class="repo-state-age" style="margin:0;font-size:13px;line-height:1.5;color:var(--fg-55)">Written ${st.ageDays} days ago.</p>` : "";
+    const headline = st.headline ? `<p class="repo-state-hl" style="margin:0;font-size:20px;font-weight:500;line-height:1.4;letter-spacing:-0.005em;max-width:64ch">${esc(st.headline)}</p>` : "";
     body = `<div style="display:flex;flex-direction:column;gap:18px">
         ${age ? `<div style="display:flex;flex-direction:column;gap:4px">${headline}${age}</div>` : headline}
         ${strip}
@@ -124,10 +124,10 @@ export function repoStateSection(st: AiRepoState, p: RepoAiProps, now = Date.now
 /** The Summary tab while the dashboard's first read is out (a deep link, a reload): the State card's own shape —
  *  heading and byline, headline, three columns — so the written state lands where the bars were. */
 export function repoStateSkeleton(): string {
-  const col = (c: number): string => `<div style="display:flex;flex-direction:column;gap:10px;min-width:0">${skLine("46%", 13)}${skList(3, (i) => skLine(skW(c * 3 + i), 13.5, 1.55))}</div>`;
+  const col = (c: number): string => `<div style="display:flex;flex-direction:column;gap:10px;min-width:0">${skLine("46%", 13)}${skList(3, (i) => skLine(skW(c * 3 + i), 14, 1.55))}</div>`;
   return `<section${surface(CARD, { cls: "repo-ai cnpy-rise" })} data-ai="repo_state" data-ai-state="loading" aria-label="State">${skeleton("repo-summary", "Loading&hellip;", `<div style="display:flex;flex-direction:column;gap:18px">
-      <div style="display:flex;justify-content:space-between;gap:8px">${skLine(52, 13.5)}${skLine(150, 12)}</div>
-      ${skLine("58%", 18, 1.4)}
+      <div style="display:flex;justify-content:space-between;gap:8px">${skLine(52, 14)}${skLine(150, 12)}</div>
+      ${skLine("58%", 20, 1.4)}
       <div class="repo-state-cols">${[0, 1, 2].map(col).join("")}</div>
     </div>`)}</section>`;
 }
@@ -163,8 +163,8 @@ function chart(t: AiThemes, picked: AiThemeLane | null): string {
       const h = bandHeight(l.counts[i] ?? 0, max);
       return `<span style="display:flex;align-items:center;justify-content:center;height:40px">${h === null ? "" : `<span class="repo-band" style="display:block;width:100%;height:${h}px;border-radius:4px;background:var(--p-${l.colorKey})"></span>`}</span>`;
     }).join("");
-    return `<button type="button" data-act="aiThemesLane" data-arg="${attr(l.id)}" aria-pressed="${on}" aria-label="${attr(`${l.name}: ${total} merged pull ${total === 1 ? "request" : "requests"}${l.status === "proposed" ? ", proposed" : ""}`)}" data-field="aiThemesLane:${attr(l.id)}" class="repo-lane" data-on="${on ? "1" : "0"}" style="display:grid;${cols};gap:6px;align-items:center;width:100%;text-align:left;border-radius:8px;padding:6px 4px;min-height:52px;${on ? "background:var(--hover)" : "opacity:.55"}">
-        <span style="display:flex;align-items:center;gap:8px;padding-left:6px;font-weight:500;font-size:13.5px;min-width:0"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0">${chip(l)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.name)}</span></span></span>${cells}
+    return `<button type="button" data-act="aiThemesLane" data-arg="${attr(l.id)}" aria-pressed="${on}" aria-label="${attr(`${l.name}: ${total} merged pull ${total === 1 ? "request" : "requests"}${l.status === "proposed" ? ", proposed" : ""}`)}" data-field="aiThemesLane:${attr(l.id)}" class="repo-lane" data-on="${on ? "1" : "0"}" style="display:grid;${cols};gap:6px;align-items:center;width:100%;text-align:left;border-radius:8px;padding:6px 4px;min-height:52px;${on ? "background:var(--fill-active)" : "opacity:.55"}">
+        <span style="display:flex;align-items:center;gap:8px;padding-left:6px;font-weight:500;font-size:14px;min-width:0"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0">${chip(l)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.name)}</span></span></span>${cells}
       </button>`;
   }).join("");
   return `<div class="repo-themes-scroll" style="overflow-x:auto">
@@ -176,7 +176,7 @@ function laneDetail(l: AiThemeLane): string {
   return `<div class="repo-lane-detail" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:16px" aria-live="polite">
       <h3 style="margin:0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px">${chip(l)}${esc(l.name)}</h3>
       <p style="margin:0;color:var(--fg-70);line-height:1.55">${esc(l.description)}</p>
-      ${l.prs.length ? `<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13.5px">${l.prs.map((c) => `<li>${aiCite(c)}</li>`).join("")}</ul>` : ""}
+      ${l.prs.length ? `<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px">${l.prs.map((c) => `<li>${aiCite(c)}</li>`).join("")}</ul>` : ""}
     </div>`;
 }
 
@@ -190,11 +190,11 @@ function proposals(lanes: AiThemeLane[], p: RepoAiProps): string {
     const rename = renaming
       ? `<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
           <label for="ai-rename-${id}" class="cnpy-sr">New name for ${esc(l.name)}</label>
-          <input id="ai-rename-${id}" data-act="aiRenameDraft" data-arg="${id}" data-field="aiRename:${id}" data-enter="aiRenameSave" value="${attr(ui.rename?.draft ?? "")}" maxlength="${AI_THEME_NAME_MAX}" autocomplete="off" class="cnpy-input" style="height:26px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--fg);font-size:12.5px;width:180px;max-width:100%" />
-          <button type="button" data-act="aiRenameSave" data-arg="${id}" class="cnpy-ghostbtn" style="font-size:12px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:2px 9px;min-height:26px">Save</button>
+          <input id="ai-rename-${id}" data-act="aiRenameDraft" data-arg="${id}" data-field="aiRename:${id}" data-enter="aiRenameSave" value="${attr(ui.rename?.draft ?? "")}" maxlength="${AI_THEME_NAME_MAX}" autocomplete="off" class="cnpy-input" style="height:26px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--fg);font-size:13px;width:180px;max-width:100%" />
+          <button type="button" data-act="aiRenameSave" data-arg="${id}" class="cnpy-ghostbtn" style="font-size:12px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:2px 8px;min-height:26px">Save</button>
           <button type="button" data-act="aiRenameCancel" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-55);padding:2px 6px;min-height:26px">Cancel</button>
         </span>`
-      : `<button type="button" data-act="aiRenameOpen" data-arg="${id}" data-field="aiRenameOpen:${id}" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-70);border-radius:6px;padding:2px 9px;min-height:26px;white-space:nowrap">Rename</button>`;
+      : `<button type="button" data-act="aiRenameOpen" data-arg="${id}" data-field="aiRenameOpen:${id}" class="cnpy-mutelink" style="font-size:12px;font-weight:500;color:var(--fg-70);border-radius:6px;padding:2px 8px;min-height:26px;white-space:nowrap">Rename</button>`;
     // Accept / Rename / Remove: it leaves by the kit's one exit, then the dashboard is read again (ai-ui.ts › Leaving).
     return `<li style="min-width:0">${aiLeaving(ui, aiSuggestionKey(id), aiSuggestionChip(
       { key: `theme-${id}`, id, label: l.name, reason: l.description, cites: l.prs.slice(0, 3) },
@@ -204,7 +204,7 @@ function proposals(lanes: AiThemeLane[], p: RepoAiProps): string {
   return `<div id="repo-themes-proposed" class="repo-themes-proposed" tabindex="-1" style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px">
         <h3 style="margin:0;font-size:14px;font-weight:600">Trov suggests these themes</h3>
-        ${p.admin ? "" : `<span style="font-size:12.5px;color:var(--fg-55)">Waiting for an admin to accept themes</span>`}
+        ${p.admin ? "" : `<span style="font-size:13px;color:var(--fg-55)">Waiting for an admin to accept themes</span>`}
       </div>
       <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">${items}</ul>
     </div>`;
@@ -236,7 +236,7 @@ export function themesSection(all: Partial<Record<AiThemeRange, AiThemes>>, p: R
     if (!AI_THEME_RANGES.some((r) => r !== range && shownRange(r))) return "";
     return `<section${surface(CARD, { cls: "repo-ai cnpy-rise" })} data-ai="themes" data-ai-state="wrong" aria-labelledby="repo-themes-h">
       <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px">
-        <h2 id="repo-themes-h" style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">Where the work went</h2>
+        <h2 id="repo-themes-h" style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">Where the work went</h2>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${switcher}</div>
       </div>
       <p style="margin:0;font-size:13px;color:var(--fg-55)">You marked this range wrong, so it is hidden for you until Trov writes it again.</p>
@@ -245,7 +245,7 @@ export function themesSection(all: Partial<Record<AiThemeRange, AiThemes>>, p: R
   const ref = aiItemRef.themes(p.repo, range, t.generatedAt ?? "themes");
   const proposed = t.lanes.filter((l) => l.status === "proposed");
   const edit = p.admin && t.state !== "empty"
-    ? `<button type="button" data-act="aiThemesEdit" class="cnpy-ghostbtn" style="font-size:13px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:5px 12px;min-height:32px;white-space:nowrap">Edit themes</button>` : "";
+    ? `<button type="button" data-act="aiThemesEdit" class="cnpy-ghostbtn" style="font-size:13px;font-weight:500;border:1px solid var(--border-strong);border-radius:6px;padding:4px 12px;min-height:32px;white-space:nowrap">Edit themes</button>` : "";
   const written = t.caption ? "Themes and caption written by Trov" : "Themes written by Trov";
   const count = t.state === "empty" ? "" : aiByline(t.generatedAt, AI_TIP.themes, {
     // Never a misleading zero (Q-S4): no count in the byline when it counts no pull request (or does not know).
@@ -258,7 +258,7 @@ export function themesSection(all: Partial<Record<AiThemeRange, AiThemes>>, p: R
         ${count}`;
   const head = `<div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px">
       <div style="display:flex;flex-direction:column;gap:6px;flex:1 1 420px;min-width:0">
-        <h2 id="repo-themes-h" style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">Where the work went</h2>
+        <h2 id="repo-themes-h" style="margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em">Where the work went</h2>
         ${stays && writ.trim() ? aiLeave(`<div style="display:flex;flex-direction:column;gap:6px">${writ}</div>`, leavingT) : writ}
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${switcher}${stays ? "" : edit}</div>

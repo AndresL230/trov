@@ -37,7 +37,7 @@ describe("verifyGoogleIdToken", () => {
     const keys = await makeGoogleKeys();
     const tok = await signIdToken(keys, CLAIMS);
     const p = await verifyGoogleIdToken(tok, { clientId: "test-google-client-id", fetchImpl: googleFetch(keys).fetchImpl, now: NOW });
-    expect(p).toEqual({ sub: "g-123", email: "priya.n@gmail.com", email_verified: true, name: "Priya Natarajan", picture: "https://lh3/p.png" });
+    expect(p).toEqual({ sub: "g-123", email: "priya.n@example.net", email_verified: true, name: "Priya Natarajan", picture: "https://lh3/p.png" });
   });
   it.each([
     ["bad iss", { iss: "https://evil.example" }],

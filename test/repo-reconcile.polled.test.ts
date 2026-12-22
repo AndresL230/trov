@@ -28,8 +28,11 @@ import type { Env } from "../src/env";
 
 const NOW = Date.parse("2026-09-20T12:00:00Z");
 const HEAD = "becdbac09eaf5d7c73b9f27019c0e43c4444dd7b";
-const headCommit = { sha: HEAD, commit: { message: "head", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AndresL230" } };
+const headCommit = { sha: HEAD, commit: { message: "head", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AnyaL512" } };
 const OPTS = (fetchImpl: typeof fetch, token = "t") => ({ token, repo: "o/r", fetchImpl });
+/** A reconcile of the hook's own repository (Mossgrove's, as `deliver` below names it): what production always runs
+ *  (the cron and Sync pass the org's primary), so a polled row and a delivered one share a repo and dedupe. */
+const HOOK_OPTS = (fetchImpl: typeof fetch) => ({ ...OPTS(fetchImpl), repo: "Mossgrove/mossgrove" });
 
 const status = (context: string, description: string | null, at: string, over: Record<string, unknown> = {}) =>
   ({ id: 1, context, description, state: "success", created_at: at, updated_at: at, target_url: null, ...over });
@@ -38,8 +41,8 @@ const metrics = () => all<{ metric: string; value: number; at: string }>(env.DB,
 
 const reviewNode = (over: Record<string, unknown> = {}) => ({
   databaseId: 3001, state: "APPROVED", submittedAt: "2026-09-20T10:00:00Z",
-  url: "https://github.com/SaplingLearn/sapling/pull/480#pullrequestreview-3001",
-  author: { login: "Darkest-Teddy", __typename: "User" }, ...over,
+  url: "https://github.com/Mossgrove/mossgrove/pull/480#pullrequestreview-3001",
+  author: { login: "Dusky-Otter", __typename: "User" }, ...over,
 });
 const reviews = (...prs: { number: number; nodes: unknown[] }[]) =>
   ({ data: { repository: { pullRequests: { nodes: prs.map((p) => ({ number: p.number, reviews: { nodes: p.nodes } })) } } } });
@@ -56,9 +59,9 @@ const quietly = async <T>(fn: () => Promise<T>): Promise<{ out: T; logged: strin
 
 // GitHub's own signing recipe — a correctly-signed `status` / review delivery.
 const SECRET = "test-webhook-secret"; // matches vitest.config.ts binding
-// A delivery names the hook's repository (src/github-hook.ts) — SaplingLearn's, the pool's GITHUB_REPO.
+// A delivery names the hook's repository (src/github-hook.ts) — Mossgrove's, the pool's GITHUB_REPO.
 async function deliver(eventName: string, payload: object, e: Env): Promise<Response> {
-  const named = "repository" in payload ? payload : { ...payload, repository: { full_name: "SaplingLearn/sapling" } };
+  const named = "repository" in payload ? payload : { ...payload, repository: { full_name: "Mossgrove/mossgrove" } };
   const body = JSON.stringify(named);
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
@@ -74,7 +77,7 @@ describe("reconcileRepo — the statuses arm (coverage / bundle / TODO)", () => 
     const gh = fakeGithub({
       "/commits?sha=main&per_page=1": [headCommit],
       "/statuses": [
-        status("Sapling - sapling", "Success - api.staging.saplinglearn.com", "2026-09-20T09:09:00Z"),
+        status("Mossgrove - mossgrove", "Success - api.staging.mossgrove.example.com", "2026-09-20T09:09:00Z"),
         status("canopy/coverage", "82.3", "2026-09-20T09:08:00Z"),
         status("canopy/bundle-kb", "412", "2026-09-20T09:07:30Z"),
         status("CodeRabbit", "Review completed", "2026-09-20T09:07:10Z"),
@@ -214,7 +217,7 @@ describe("reconcileRepo — the reviews arm", () => {
     expect(fromWebhook.semantic_key).toBe("gh:review:3001:submitted");
 
     const gh = fakeGithub({ reviewsGraphql: reviews({ number: 480, nodes: [reviewNode()] }) });
-    const res = await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
+    const res = await reconcileRepo(systemCtx(), HOOK_OPTS(gh.fetchImpl), ENVS, NOW);
     expect(res.failed).toEqual([]);
     expect(await reviewRows()).toEqual([{
       semantic_key: fromWebhook.semantic_key, number: fromWebhook.number, state: fromWebhook.state,
@@ -232,7 +235,7 @@ describe("reconcileRepo — the reviews arm", () => {
     await deliver("pull_request_review", reviewFixture, withEnvs);
     const gh = fakeGithub({ reviewsGraphql: reviews({ number: 480, nodes: [reviewNode()] }) });
     const before = (await reviewRows())[0];
-    const res = await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
+    const res = await reconcileRepo(systemCtx(), HOOK_OPTS(gh.fetchImpl), ENVS, NOW);
     expect(res.written).toBe(0);
     expect(await reviewRows()).toEqual([before]); // still the webhook's row, provenance and all
     expect(before.provenance).toBe("webhook");
@@ -252,8 +255,8 @@ describe("reconcileRepo — the reviews arm", () => {
     const gh = fakeGithub({ reviewsGraphql: reviews(
       { number: 658, nodes: [
         reviewNode({ databaseId: 5264246626, state: "COMMENTED", submittedAt: "2026-09-20T07:58:05Z", url: "https://github.com/o/r/pull/658#pullrequestreview-5264246626", author: { login: "github-code-quality", __typename: "Bot" } }),
-        reviewNode({ databaseId: 11, state: "CHANGES_REQUESTED", author: { login: "meilin", __typename: "User" } }),
-        reviewNode({ databaseId: 12, state: "DISMISSED", author: { login: "AndresL230", __typename: "User" } }),
+        reviewNode({ databaseId: 11, state: "CHANGES_REQUESTED", author: { login: "melina", __typename: "User" } }),
+        reviewNode({ databaseId: 12, state: "DISMISSED", author: { login: "AnyaL512", __typename: "User" } }),
         reviewNode({ databaseId: 13, state: "PENDING" }), // a draft review — never submitted
         reviewNode({ databaseId: 14, submittedAt: null }),
         reviewNode({ databaseId: 15, author: null }), // a deleted account
@@ -265,13 +268,13 @@ describe("reconcileRepo — the reviews arm", () => {
     const res = await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
     expect(res.failed).toEqual([]);
     expect((await reviewRows()).map((r) => [r.semantic_key, r.number, r.state, r.actor_login])).toEqual([
-      ["gh:review:11:submitted", 658, "changes_requested", "meilin"],
-      ["gh:review:12:dismissed", 658, "dismissed", "AndresL230"],
+      ["gh:review:11:submitted", 658, "changes_requested", "melina"],
+      ["gh:review:12:dismissed", 658, "dismissed", "AnyaL512"],
       ["gh:review:16:submitted", 659, "approved", "already[bot]"],
       ["gh:review:5264246626:submitted", 658, "commented", "github-code-quality[bot]"],
     ]);
     // The dismissal's key is the one the webhook's `dismissed` delivery writes.
-    const [dismissed] = repoEventsFromDelivery("pull_request_review", { action: "dismissed", review: { id: 12, state: "dismissed", submitted_at: "2026-09-20T10:00:00Z", user: { login: "AndresL230" } }, pull_request: { number: 658 } });
+    const [dismissed] = repoEventsFromDelivery("pull_request_review", { action: "dismissed", review: { id: 12, state: "dismissed", submitted_at: "2026-09-20T10:00:00Z", user: { login: "AnyaL512" } }, pull_request: { number: 658 } });
     expect(dismissed.semantic_key).toBe("gh:review:12:dismissed");
   });
 
@@ -292,22 +295,22 @@ describe("reconcileRepo — the reviews arm", () => {
 
   it("polled-only reviews: captured, but `R` stays null for EVERYONE — never a hard 0 off an incomplete source", async () => {
     await aPush("alice"); // reviewed a PR that was merged before the poll — the arm can never see it
-    await aPush("Darkest-Teddy");
+    await aPush("Dusky-Otter");
     const gh = fakeGithub({ reviewsGraphql: reviews({ number: 480, nodes: [reviewNode()] }) });
     await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
     expect(await hasCaptured(systemCtx(), "review")).toBe(true);
     expect(await hasCaptured(systemCtx(), "review", "backfill")).toBe(true);
     expect(await hasCaptured(systemCtx(), "review", "webhook")).toBe(false);
-    expect(await contributors()).toEqual([["alice", null], ["Darkest-Teddy", null]]);
+    expect(await contributors()).toEqual([["alice", null], ["Dusky-Otter", null]]);
   });
 
   it("one WEBHOOK review row opens the gate — and the numbers then include the polled rows", async () => {
     await aPush("alice");
     const gh = fakeGithub({ reviewsGraphql: reviews({ number: 480, nodes: [
       reviewNode(),
-      reviewNode({ databaseId: 3002, state: "COMMENTED", author: { login: "meilin", __typename: "User" } }),
+      reviewNode({ databaseId: 3002, state: "COMMENTED", author: { login: "melina", __typename: "User" } }),
     ] }) });
-    await reconcileRepo(systemCtx(), OPTS(gh.fetchImpl), ENVS, NOW);
+    await reconcileRepo(systemCtx(), HOOK_OPTS(gh.fetchImpl), ENVS, NOW);
     // Gate closed: a hidden tally neither orders the list nor adds a row for
     // someone known only by a polled review.
     expect(await contributors()).toEqual([["alice", null]]);
@@ -319,13 +322,13 @@ describe("reconcileRepo — the reviews arm", () => {
     // …a NEW review's delivery does.
     await deliver("pull_request_review", { ...reviewFixture, review: { ...reviewFixture.review, id: 3003, user: { login: "alice" } } }, withEnvs);
     expect(await hasCaptured(systemCtx(), "review", "webhook")).toBe(true);
-    expect(await contributors()).toEqual([["alice", 1], ["Darkest-Teddy", 1], ["meilin", 1]]); // two of them polled rows
+    expect(await contributors()).toEqual([["alice", 1], ["Dusky-Otter", 1], ["melina", 1]]); // two of them polled rows
   });
 
   // "Awaiting review" and APPROVED are NOT gated: they are about OPEN PRs, the
   // set the arm reads, and they act on an approval that EXISTS.
   it("Awaiting review reacts to a polled approval at once", async () => {
-    const pr = (number: number) => ({ number, title: `PR ${number}`, html_url: `https://github.com/o/r/pull/${number}`, state: "open", draft: false, merged_at: null, updated_at: "2026-09-20T09:10:00Z", user: { login: "lpcooper-arch" }, head: { ref: `b${number}`, sha: `s${number}` }, base: { ref: "main" } });
+    const pr = (number: number) => ({ number, title: `PR ${number}`, html_url: `https://github.com/o/r/pull/${number}`, state: "open", draft: false, merged_at: null, updated_at: "2026-09-20T09:10:00Z", user: { login: "lmhart-dev" }, head: { ref: `b${number}`, sha: `s${number}` }, base: { ref: "main" } });
     const awaiting = async () => {
       const d = await getRepoDashboard(systemCtx(), "o/r", NOW, ENVS);
       return (d.stats as { data: { label: string; value: number }[] }).data.find((t) => t.label === "Awaiting review")?.value;

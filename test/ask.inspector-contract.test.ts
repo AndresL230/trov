@@ -12,7 +12,7 @@ import { cookieFor } from "./helpers/persons";
 import { tenantCtx } from "./helpers/tenant";
 import { BASE, call } from "./helpers/ask";
 
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const item = async (ref: string) => call("GET", `${BASE}/ask/item/${encodeURIComponent(ref)}`, await cookieFor(ME));
 
 describe("GET /ask/item — what the inspector reads", () => {

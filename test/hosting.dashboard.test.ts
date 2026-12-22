@@ -158,7 +158,7 @@ describe("a stored part — deploys, Vercel's absent traffic, the console link",
     const p = await partOf("web");
     expect(p.deploys.map((d) => d.id)).toEqual(["dpl_11", "dpl_10", "dpl_9", "dpl_8", "dpl_7", "dpl_6", "dpl_5", "dpl_4", "dpl_3", "dpl_2"]);
     expect(p.deploys[0]).toEqual({
-      id: "dpl_11", state: "building", target: "production", sha: "abc1234", branch: "main", message: "msg dpl_11", by: "jose-a",
+      id: "dpl_11", state: "building", target: "production", sha: "abc1234", branch: "main", message: "msg dpl_11", by: "joel-a",
       at: ago(HOUR), ready_at: null, url: "https://x.example", inspect_url: "https://x.example/i",
     });
     expect(p).toMatchObject({

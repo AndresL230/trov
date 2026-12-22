@@ -13,6 +13,9 @@ import { buildGoogleAuthorizeUrl, exchangeGoogleCode, verifyGoogleIdToken } from
 import { devSignIn, devSignOut } from "./dev-signin";
 import { createSession, setSessionCookie, readSessionCookie, deleteSession, clearSessionCookie } from "./session";
 import { getPerson, listIdentities, findIdentity, handleAvailable, createPersonWithIdentity, HandleTakenError, IdentityTakenError, unlinkIdentity, updateProfile, renamePerson } from "./persons";
+import { signInProviders } from "../instance";
+import { signupAllowed, signupRules } from "./signup";
+import { ensureEnvAdmin } from "./admins";
 import { completeSignIn, linkSignIn, sealOnboard, openOnboard, ONBOARD_COOKIE, ONBOARD_TTL_S, type ProviderProfile, type ForkResult } from "./onboard";
 import { takeOAuthPending } from "./oauth-routes";
 import { listGrants, revokeGrant, setGrantOrg, setGrantCurrent, setGrantMode, requireOwnGrant, GrantScopeError, type GrantScopeCode } from "./oauth";
@@ -28,6 +31,15 @@ import { confirmMismatch, deletionRefusal } from "../deletion/org";
 import { confirms } from "@shared/deletion-core";
 
 export interface AuthDeps { fetchImpl?: typeof fetch; now?: () => number }
+
+/** Where a NEW person `TROV_SIGNUP_ALLOW` refuses is sent (src/auth/signup.ts): the app draws the card. */
+export const SIGNUP_DENIED = "/?denied=signup";
+
+const PROVIDER_NAME = { github: "GitHub", google: "Google" } as const;
+/** A sign-in provider this deployment has not configured (no client id or secret: src/instance.ts
+ *  `signInProviders`): a clear 503, never a redirect to the provider with an empty client id. */
+const signInUnavailable = (c: Context<AppEnv>, provider: keyof typeof PROVIDER_NAME) =>
+  c.json({ error: "signin_unavailable", provider, message: `${PROVIDER_NAME[provider]} sign-in is not configured on this Trov instance.` }, 503);
 export { callbackUrl }; // the transaction's own helpers live in ./tx.ts
 
 export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
@@ -37,8 +49,10 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
   authApp.use("*", platformContext);
   const f = deps.fetchImpl;
 
-  /** Common tail after a provider profile is in hand. */
-  async function finish(c: Context<AppEnv>, mode: TxMode, profile: ProviderProfile, denied: string) {
+  /** Common tail after a provider profile is in hand. `github` is a GitHub sign-in's own token, what a
+   *  `github-org:` entry of `TROV_SIGNUP_ALLOW` asks GitHub with, and its account's `created_at`, which a
+   *  GitHub-login invitation is checked against (src/auth/signup.ts). */
+  async function finish(c: Context<AppEnv>, mode: TxMode, profile: ProviderProfile, denied: string, github: { token: string; createdAt: string | null } | null = null) {
     if (mode === "link") {
       const me = await resolveSessionPrincipal(c);
       if (!me) return c.json({ error: "unauthorized" }, 403);
@@ -50,12 +64,16 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
       // the right message instead of one generic "conflict".
       return c.redirect(r === "provider_already_linked" ? "/?link=already#settings" : "/?link=conflict#settings", 302);
     }
-    const r: ForkResult = await completeSignIn(c.var.p, profile);
-    if (r.kind === "denied") return c.redirect(denied, 302);
+    const rules = signupRules(c.env);
+    const r: ForkResult = await completeSignIn(c.var.p, profile, rules ? {
+      mayCreate: (pr) => signupAllowed(c.var.p, rules, pr, { githubToken: github?.token ?? null, githubCreatedAt: github?.createdAt ?? null, fetchImpl: f, now: deps.now }),
+    } : {});
+    if (r.kind === "denied") return c.redirect(r.reason === "signup" ? SIGNUP_DENIED : denied, 302);
     if (r.kind === "onboard") {
       setCookie(c, ONBOARD_COOKIE, await sealOnboard(r.payload, c.env.COOKIE_SECRET), { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: ONBOARD_TTL_S });
       return c.redirect("/#onboard", 302);
     }
+    await ensureEnvAdmin(c.var.p, c.env, r.handle, profile); // `TROV_ADMINS` (src/auth/admins.ts); never throws
     const { id } = await createSession(c.var.p, r.handle);
     await setSessionCookie(c, id, c.env.COOKIE_SECRET);
     // Signed in from an MCP client's authorize link: go back to the consent screen.
@@ -76,9 +94,11 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
 
   // ── GitHub ──
   authApp.get("/login", async (c) => {
+    if (!signInProviders(c.env).github) return signInUnavailable(c, "github");
     const mode: TxMode = c.req.query("link") === "1" && (await resolveSessionPrincipal(c)) ? "link" : "signin";
     const { state, challenge } = await beginTx(c, mode);
-    return c.redirect(buildAuthorizeUrl({ clientId: c.env.GITHUB_CLIENT_ID, redirectUri: callbackUrl(c.req.url), state, challenge }), 302);
+    const readOrg = (signupRules(c.env)?.githubOrgs.length ?? 0) > 0;
+    return c.redirect(buildAuthorizeUrl({ clientId: c.env.GITHUB_CLIENT_ID ?? "", redirectUri: callbackUrl(c.req.url), state, challenge, readOrg }), 302);
   });
   authApp.get("/callback", async (c) => {
     // The GitHub App's INSTALL return (`installation_id` / `setup_action` — docs/architecture/github-app.md):
@@ -100,16 +120,16 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
     if (!gh) return c.json({ error: "identity_failed" }, 401);
     // No org gate (§5.1): any GitHub account signs in. `email` is the primary VERIFIED address or null.
     const profile: ProviderProfile = { provider: "github", subject: gh.login, label: gh.login, email: await getPrimaryEmail(token, f), name: gh.name, avatar_url: gh.avatar_url, uid: gh.id };
-    return finish(c, tx.mode, profile, "/?denied=1");
+    return finish(c, tx.mode, profile, "/?denied=1", { token, createdAt: gh.created_at });
   });
 
   // ── Google ──
   authApp.get("/google/login", async (c) => {
-    if (!c.env.GOOGLE_CLIENT_ID) return c.json({ error: "google sign-in is not configured" }, 503);
+    if (!signInProviders(c.env).google) return signInUnavailable(c, "google");
     const mode: TxMode = c.req.query("link") === "1" && (await resolveSessionPrincipal(c)) ? "link" : "signin";
     const { state, challenge } = await beginTx(c, mode);
     return c.redirect(buildGoogleAuthorizeUrl({
-      clientId: c.env.GOOGLE_CLIENT_ID, redirectUri: callbackUrl(c.req.url, "google"), state, challenge,
+      clientId: c.env.GOOGLE_CLIENT_ID ?? "", redirectUri: callbackUrl(c.req.url, "google"), state, challenge,
       loginHint: c.req.query("login_hint") || undefined, prompt: c.req.query("prompt") || undefined,
     }), 302);
   });
@@ -186,6 +206,7 @@ export function buildAuthApp(deps: AuthDeps = {}): Hono<AppEnv> {
     // real org comes from an invite (`/api/invites`) or creating one (`/api/orgs`); the welcome mail goes out then
     // (src/orgs/mail.ts `welcomeFirstJoin`) — never for the sample.
     await createSampleOrgSafely(platform(c.env, parsed.data.handle), parsed.data.handle);
+    await ensureEnvAdmin(c.var.p, c.env, parsed.data.handle, p); // `TROV_ADMINS` (src/auth/admins.ts); never throws
     deleteCookie(c, ONBOARD_COOKIE, { path: "/" });
     const { id } = await createSession(c.var.p, parsed.data.handle);
     await setSessionCookie(c, id, c.env.COOKIE_SECRET);

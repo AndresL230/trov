@@ -6,6 +6,8 @@
 //     (what waits for me first), then New handoff / Start a link at the left and "Open … →" at the right. The whole
 //     card opens its page (a `hitArea`; the New button sits above the hit). Relay has no tab bar (the owner's call):
 //     these cards are the way in, and Handoffs and Links each have a back button to Relay in the header;
+//   • Holds: one quiet row under the cards (what agent sessions are using right now, how many are held, the way in
+//     to `#holds`, holds.ts) — not a third card, since a person starts no hold;
 //   • Your connections: the agents that can send, pick up and join — the person's OAuth connections that act in this
 //     organization (Claude Code, Claude.ai…), their access tokens for it, and Ask Trov (built in, on or off for the
 //     org). Each says when it was last used; with none, "Connect an agent" opens Settings › MCP access.
@@ -16,6 +18,8 @@ import type { OAuthGrantSummary, McpTokenSummary } from "@shared/rows";
 import type { AskState } from "@shared/ai-ask-core";
 import { handoffsForMe } from "./mywork";
 import { clientIcon, liveLinks, type LinkBoxes } from "./links";
+import { holdsLiveCount } from "./holds";
+import type { HoldsBoard } from "@shared/holds";
 import { esc, hitArea, HITBOX, relTime, surface } from "./ui";
 
 type Load<T> = { status: "idle" | "loading" | "ok" | "error"; data: T };
@@ -25,6 +29,8 @@ export interface RelayProps {
   orgSlug: string;
   handoffs: Load<HandoffView[]>;
   links: Load<LinkBoxes>;
+  /** `GET /holds`, or null while it is read: only its count of live holds is shown here. */
+  holds: Load<HoldsBoard | null>;
   grants: Load<OAuthGrantSummary[]>;
   tokens: Load<McpTokenSummary[]>;
   /** Ask's `GET /ask/state` (enabled, eligibility), or null while it is read. */
@@ -121,6 +127,17 @@ export function connectionsBlock(p: Pick<RelayProps, "grants" | "tokens" | "ask"
     </section>`;
 }
 
+/** Holds, the third thing Relay does, as one quiet row under the two cards: what it is, how many are live now
+ *  ("—" while unread), and the way in. Not a third card: a hold is taken by agents, so a person has nothing to start. */
+function holdsBlock(p: RelayProps): string {
+  const n = settled(p.holds) ? holdsLiveCount(p.holds.data) : null;
+  const count = n === null ? "—" : n === 0 ? "Nothing is held right now." : `${n} held right now.`;
+  return `<section class="cnpy-relay-conns" data-relay-holds aria-labelledby="relay-holds-h">
+      <div class="cnpy-relay-ch"><h2 id="relay-holds-h">Holds</h2><button type="button" data-act="goHolds" class="cnpy-link cnpy-relay-manage">Open holds</button></div>
+      <p class="cnpy-relay-note">Agent sessions tell each other what they are using — a full test run on your machine, a port, the team's staging database — so they stay off it. ${esc(count)}</p>
+    </section>`;
+}
+
 export function relayView(p: RelayProps): string {
   const c = relayCounts(p);
   const cards = `<div class="cnpy-relay-cards">
@@ -134,6 +151,7 @@ export function relayView(p: RelayProps): string {
   return `<div data-screen-label="Relay" class="cnpy-relay-shell"><div class="cnpy-relay">
       <p class="cnpy-relay-lead">${esc(RELAY_LEAD)}</p>
       ${cards}
+      ${holdsBlock(p)}
       ${connectionsBlock(p)}
     </div></div>`;
 }

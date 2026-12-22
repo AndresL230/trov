@@ -132,7 +132,7 @@ describe("billingCheckoutPage — the same bannered first-run card as the confir
     const rules = css.split("\n").filter((l) => /^\.cnpy-billco|^\[data-billco-phase/.test(l)).join("\n");
     expect(rules).not.toMatch(/overflow\s*:\s*(auto|scroll)|max-height|[^-]height\s*:\s*\d/);
     // No font size of an existing screen is touched: the page's own rules set only the wait line's.
-    expect(rules.match(/font-size:[^;]+/g)).toEqual(["font-size:12.5px"]);
+    expect(rules.match(/font-size:[^;]+/g)).toEqual(["font-size:13px"]);
   });
 
   it("render(): the payment page is what the app draws while its state is set, on the real-app backdrop", () => {

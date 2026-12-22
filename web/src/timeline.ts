@@ -284,7 +284,7 @@ function buildAxis(from: number, to: number): Axis {
 
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 
-const LABEL_FACE = "font-family:var(--label);font-size:11.5px;font-weight:500";
+const LABEL_FACE = "font-family:var(--label);font-size:12px;font-weight:500";
 
 function personOf(persons: PersonSummary[], handle: string): PersonSummary | null {
   return persons.find((p) => p.handle.toLowerCase() === handle.toLowerCase()) ?? null;
@@ -314,11 +314,11 @@ function popover(p: Placed, persons: PersonSummary[], center: number, up: boolea
   const counted = sp.progress.total > 0;
   const n = days(p.start, p.end) + 1;
   const progress = counted
-    ? `<div style="display:flex;align-items:center;gap:8px;margin-top:9px">
+    ? `<div style="display:flex;align-items:center;gap:8px;margin-top:8px">
         <div style="flex:1;height:4px;border-radius:2px;background:var(--hover);overflow:hidden"><div style="height:100%;width:${sp.progress.pct}%;background:${c}"></div></div>
-        <span style="font-size:11.5px;color:var(--fg-70);white-space:nowrap">${sp.progress.closed}/${sp.progress.total} tickets done · ${sp.progress.pct}%</span>
+        <span style="font-size:12px;color:var(--fg-70);white-space:nowrap">${sp.progress.closed}/${sp.progress.total} tickets done · ${sp.progress.pct}%</span>
       </div>`
-    : `<div style="font-size:11.5px;color:var(--fg-40);margin-top:9px">No tickets in this sprint yet</div>`;
+    : `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">No tickets in this sprint yet</div>`;
   const facts: [string, string][] = [];
   if (sp.lead) facts.push(["Lead", nameOf(persons, sp.lead)]);
   if (sp.members.length) facts.push(["People", `${sp.members.length} with tickets here`]);
@@ -330,15 +330,15 @@ function popover(p: Placed, persons: PersonSummary[], center: number, up: boolea
   const range = p.estimated ? `Due ${dayLabel(p.end, true)} · start not set` : `${rangeLabel(p.start, p.end)} · ${n} day${n === 1 ? "" : "s"}`;
   return `<div class="tl-pop" id="tl-pop-${sp.id}" role="tooltip" style="border-radius:8px;${side};left:clamp(0px, calc(${pct(center)} - 140px), calc(100% - 280px))">
     <div style="display:flex;align-items:flex-start;gap:8px">
-      <span style="flex:1;min-width:0;font-size:13.5px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);overflow-wrap:anywhere">${esc(sp.label)}</span>
+      <span style="flex:1;min-width:0;font-size:14px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);overflow-wrap:anywhere">${esc(sp.label)}</span>
       ${stateTag(state, STATE_LABEL[state])}
     </div>
-    <div style="font-size:11.5px;color:var(--fg-55);margin-top:3px;font-family:var(--label)">${esc(range)}${when ? ` · <span style="color:${state === "overdue" ? "var(--red)" : "var(--fg-70)"}">${esc(when)}</span>` : ""}</div>
+    <div style="font-size:12px;color:var(--fg-55);margin-top:3px;font-family:var(--label)">${esc(range)}${when ? ` · <span style="color:${state === "overdue" ? "var(--red)" : "var(--fg-70)"}">${esc(when)}</span>` : ""}</div>
     ${progress}
-    <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin-top:10px;font-size:11.5px">
+    <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin-top:10px;font-size:12px">
       ${facts.map(([k, v]) => `<span style="color:var(--fg-40)">${esc(k)}</span><span style="color:var(--fg-70);overflow-wrap:anywhere">${esc(v)}</span>`).join("")}
     </div>
-    ${about ? `<p style="font-size:12px;line-height:1.5;color:var(--fg-70);margin:9px 0 0;padding-top:9px;border-top:1px solid var(--border)">${esc(about)}</p>` : ""}
+    ${about ? `<p style="font-size:12px;line-height:1.5;color:var(--fg-70);margin:8px 0 0;padding-top:8px;border-top:1px solid var(--border)">${esc(about)}</p>` : ""}
     <div style="font-size:11px;color:var(--fg-40);margin-top:8px">Click to open the sprint</div>
   </div>`;
 }
@@ -364,8 +364,8 @@ function row(p: Placed, axis: Axis, persons: PersonSummary[], now: number, up: b
     <div class="tl-lab">
       ${lead}
       <span style="display:flex;flex-direction:column;gap:3px;min-width:0">
-        <span style="display:flex;align-items:center;gap:6px;min-width:0">${stateTag(state)}${when ? `<span style="font-size:11.5px;font-weight:500;color:${state === "overdue" ? "var(--red)" : "var(--fg-70)"};white-space:nowrap">${esc(when)}</span>` : ""}</span>
-        <span style="font-size:10.5px;color:var(--fg-40);font-family:var(--label);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dates)}</span>
+        <span style="display:flex;align-items:center;gap:6px;min-width:0">${stateTag(state)}${when ? `<span style="font-size:12px;font-weight:500;color:${state === "overdue" ? "var(--red)" : "var(--fg-70)"};white-space:nowrap">${esc(when)}</span>` : ""}</span>
+        <span style="font-size:11px;color:var(--fg-40);font-family:var(--label);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dates)}</span>
       </span>
     </div>
     <div class="tl-track">
@@ -384,7 +384,7 @@ function row(p: Placed, axis: Axis, persons: PersonSummary[], now: number, up: b
 function legend(): string {
   const item = (state: TlState, text: string) =>
     `<span style="display:inline-flex;align-items:center;gap:6px">${dot(STATE_COLOR[state])}${esc(text)}</span>`;
-  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:11.5px;color:var(--fg-55)">
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;color:var(--fg-55)">
     ${item("done", "Done")}${item("active", "In progress")}${item("upcoming", "Upcoming")}${item("overdue", "Overdue")}
     <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:2px;height:11px;background:var(--red);flex:none"></span>Today</span>
   </div>`;
@@ -392,7 +392,7 @@ function legend(): string {
 
 function summaryStrip(sum: TimelineSummary): string {
   const cell = (n: number, label: string, color: string) =>
-    `<div style="min-width:0"><div style="font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.1;color:${color}">${n}</div><div style="${LABEL_FACE};font-size:11px;line-height:1.3;color:var(--fg-40);margin-top:4px">${esc(label)}</div></div>`;
+    `<div style="min-width:0"><div style="font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.1;color:${color}">${n}</div><div style="${LABEL_FACE};font-size:11px;line-height:1.3;color:var(--fg-40);margin-top:4px">${esc(label)}</div></div>`;
   const counts = `<div class="tl-sum-cell">
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
         ${cell(sum.inProgress, "In progress", "var(--fg)")}
@@ -400,18 +400,18 @@ function summaryStrip(sum: TimelineSummary): string {
         ${cell(sum.done, "Done", "var(--fg)")}
         ${cell(sum.overdue, "Overdue", sum.overdue > 0 ? "var(--red)" : "var(--fg-40)")}
       </div>
-      ${sum.unscheduled ? `<div style="font-size:11.5px;color:var(--fg-40);margin-top:8px">+ ${sum.unscheduled} unscheduled</div>` : ""}
+      ${sum.unscheduled ? `<div style="font-size:12px;color:var(--fg-40);margin-top:8px">+ ${sum.unscheduled} unscheduled</div>` : ""}
     </div>`;
   const nextBody = sum.next
     ? `<button data-act="openSprint" data-arg="${sum.next.id}" class="mw-more" style="display:block;text-align:left;padding:0;min-width:0;max-width:100%">
-        <div style="font-size:18px;font-weight:600;letter-spacing:-0.015em;color:var(--fg)">${esc(dayLabel(sum.next.due))} <span style="font-size:12.5px;font-weight:500;color:var(--fg-55)">${sum.next.inDays === 0 ? "today" : `in ${sum.next.inDays}d`}</span></div>
-        <div style="font-size:12.5px;color:var(--fg-70);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sum.next.label)}</div>
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.015em;color:var(--fg)">${esc(dayLabel(sum.next.due))} <span style="font-size:13px;font-weight:500;color:var(--fg-55)">${sum.next.inDays === 0 ? "today" : `in ${sum.next.inDays}d`}</span></div>
+        <div style="font-size:13px;color:var(--fg-70);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sum.next.label)}</div>
       </button>`
     : `<div style="font-size:13px;color:var(--fg-40);margin-top:2px">Nothing due ahead</div>`;
   const next = `<div class="tl-sum-cell"><div style="${LABEL_FACE};font-size:11px;color:var(--fg-40);margin-bottom:6px">Next due</div>${nextBody}</div>`;
   const t = sum.tickets;
   const ticketBody = t.total > 0
-    ? `<div style="font-size:18px;font-weight:600;letter-spacing:-0.015em;color:var(--fg)">${t.closed}/${t.total} <span style="font-size:12.5px;font-weight:500;color:var(--fg-55)">${t.pct}%</span></div>
+    ? `<div style="font-size:20px;font-weight:600;letter-spacing:-0.015em;color:var(--fg)">${t.closed}/${t.total} <span style="font-size:13px;font-weight:500;color:var(--fg-55)">${t.pct}%</span></div>
        <div style="height:4px;border-radius:2px;background:var(--hover);overflow:hidden;margin-top:8px"><div class="tl-sumfill" style="height:100%;width:${t.pct}%;background:var(--accent)"></div></div>`
     : `<div style="font-size:13px;color:var(--fg-40);margin-top:2px">No tickets in a scheduled sprint yet</div>`;
   const tickets = `<div class="tl-sum-cell"><div style="${LABEL_FACE};font-size:11px;color:var(--fg-40);margin-bottom:6px">Tickets done · scheduled sprints</div>${ticketBody}</div>`;
@@ -423,7 +423,7 @@ function unscheduledList(items: SprintView[], confirmed: Record<string, boolean>
   const chips = items.map((sp) => {
     const state = stateOf(sp, confirmed, now);
     const count = sp.progress.total > 0 ? `<span style="font-size:11px;color:var(--fg-40);font-family:var(--label)">${sp.progress.closed}/${sp.progress.total}</span>` : "";
-    return `<button class="tl-unsched" data-act="openSprint" data-arg="${sp.id}" style="display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:12.5px;color:var(--fg-70)">${dot(STATE_COLOR[state])}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(sp.label)}</span>${count}</button>`;
+    return `<button class="tl-unsched" data-act="openSprint" data-arg="${sp.id}" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:4px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:13px;color:var(--fg-70)">${dot(STATE_COLOR[state])}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(sp.label)}</span>${count}</button>`;
   }).join("");
   return `<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
     <div style="${LABEL_FACE};color:var(--fg-40);margin-bottom:8px">Unscheduled · no due date</div>
@@ -451,8 +451,8 @@ export function roadmapTimeline(p: TimelineProps): string {
 
   const header = `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:16px">
       <div style="min-width:0">
-        <div style="font-size:11.5px;font-weight:500;color:var(--fg-40)">Timeline</div>
-        <h1 style="font-size:18px;font-weight:500;letter-spacing:-0.015em;margin:4px 0 4px">Sprints on the calendar</h1>
+        <div style="font-size:12px;font-weight:500;color:var(--fg-40)">Timeline</div>
+        <h1 style="font-size:20px;font-weight:500;letter-spacing:-0.015em;margin:4px 0 4px">Sprints on the calendar</h1>
         <div style="font-size:13px;line-height:1.55;color:var(--fg-55)">Each bar runs from a sprint's start to its due date, filled by its done tickets. Hover for detail, click to open.</div>
       </div>
       ${placed.length ? legend() : ""}

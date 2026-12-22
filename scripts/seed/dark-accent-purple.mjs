@@ -32,13 +32,13 @@ const PEOPLE = [
 export const LOST_SLUG = "test-dark-gone";
 
 export const FIXTURES = [
-  { name: "org-team", what: "SaplingLearn (the dev seed's `team` scenario): every screen populated; AndresL230 is its owner (colour moss)",
-    check: [`SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${ORG}' AND user_id = 'AndresL230' AND role = 'owner'`, 1] },
-  { name: "person-owner-moss", what: "AndresL230, owner of SaplingLearn, colour moss (the old dark accent's hex); session test-session-AndresL230",
-    check: ["SELECT COUNT(*) AS n FROM sessions WHERE id = 'test-session-AndresL230'", 1] },
-  { name: "person-member", what: "test-dark-member, a member of SaplingLearn, colour plum; session test-session-test-dark-member",
+  { name: "org-team", what: "Mossgrove (the dev seed's `team` scenario): every screen populated; AnyaL512 is its owner (colour moss)",
+    check: [`SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${ORG}' AND user_id = 'AnyaL512' AND role = 'owner'`, 1] },
+  { name: "person-owner-moss", what: "AnyaL512, owner of Mossgrove, colour moss (the old dark accent's hex); session test-session-AnyaL512",
+    check: ["SELECT COUNT(*) AS n FROM sessions WHERE id = 'test-session-AnyaL512'", 1] },
+  { name: "person-member", what: "test-dark-member, a member of Mossgrove, colour plum; session test-session-test-dark-member",
     check: [`SELECT COUNT(*) AS n FROM memberships WHERE org_id = '${ORG}' AND user_id = 'test-dark-member' AND role = 'member'`, 1] },
-  { name: "person-member-moss", what: "test-dark-moss, a member of SaplingLearn whose colour is moss",
+  { name: "person-member-moss", what: "test-dark-moss, a member of Mossgrove whose colour is moss",
     check: ["SELECT COUNT(*) AS n FROM persons WHERE handle = 'test-dark-moss' AND color = 'moss'", 1] },
   { name: "person-no-org", what: "test-dark-noorg, signed in, a member of no org: the org picker's bannered card",
     check: ["SELECT COUNT(*) AS n FROM memberships WHERE user_id = 'test-dark-noorg'", 0] },
@@ -53,8 +53,8 @@ export function statements(now = new Date()) {
   const handles = [...PEOPLE.map((p) => p.handle)];
   const list = handles.map(q).join(", ");
   const s = [
-    // Every session of its own people (a sign-in through /auth/dev/as makes one too), and only its own of AndresL230's.
-    `DELETE FROM sessions WHERE person IN (${list}) OR (id LIKE 'test-session-%' AND person = 'AndresL230')`,
+    // Every session of its own people (a sign-in through /auth/dev/as makes one too), and only its own of AnyaL512's.
+    `DELETE FROM sessions WHERE person IN (${list}) OR (id LIKE 'test-session-%' AND person = 'AnyaL512')`,
     `DELETE FROM memberships WHERE user_id IN (${list})`,
     `DELETE FROM identities WHERE person IN (${list})`,
     `DELETE FROM persons WHERE handle IN (${list})`,
@@ -65,7 +65,7 @@ export function statements(now = new Date()) {
     s.push(insert("identities", { provider: "google", subject: `google-sub-${p.handle}`, label: `${p.handle}@example.com`, person: p.handle, linked_at: iso, linked_by: "seed", verified_email: `${p.handle}@example.com` }));
     if (p.role) s.push(insert("memberships", { org_id: ORG, user_id: p.handle, role: p.role, title: null, responsibilities: null, created_at: iso, created_by: "seed" }));
   }
-  for (const h of [...handles, "AndresL230"]) s.push(insert("sessions", { id: `test-session-${h}`, person: h, created_at: iso, expires_at: ahead }));
+  for (const h of [...handles, "AnyaL512"]) s.push(insert("sessions", { id: `test-session-${h}`, person: h, created_at: iso, expires_at: ahead }));
   return s;
 }
 

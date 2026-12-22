@@ -19,7 +19,7 @@ export async function makeGoogleKeys(kid = "kid-1"): Promise<GoogleKeys> {
 }
 
 export const CLAIMS = {
-  iss: "https://accounts.google.com", aud: "test-google-client-id", sub: "g-123", email: "priya.n@gmail.com", email_verified: true,
+  iss: "https://accounts.google.com", aud: "test-google-client-id", sub: "g-123", email: "priya.n@example.net", email_verified: true,
   name: "Priya Natarajan", picture: "https://lh3/p.png", iat: 1_800_000_000, exp: 1_800_003_600,
 };
 

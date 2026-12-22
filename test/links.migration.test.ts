@@ -39,20 +39,20 @@ async function wipe(): Promise<void> {
 
 const T = "2026-10-17T00:00:00.000Z";
 const ticket = (org: string, title: string) =>
-  exec(`INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, ?, 'andres', ?, ?)`, org, title, T, T);
+  exec(`INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES (?, ?, 'anya', ?, ?)`, org, title, T, T);
 const handoff = (org: string, body: string) =>
-  exec(`INSERT INTO handoffs (org_id, sender, recipient, body, created_at, expires_at) VALUES (?, 'andres', 'anyone', ?, ?, ?)`, org, body, T, T);
+  exec(`INSERT INTO handoffs (org_id, sender, recipient, body, created_at, expires_at) VALUES (?, 'anya', 'anyone', ?, ?, ?)`, org, body, T, T);
 const link = (org: string) =>
   exec(`INSERT INTO agent_links (org_id, state, topic_kind, topic_ref, reason, requester, recipient, created_at, expires_at)
-        VALUES (?, 'draft', 'person', 'bea', 'r', 'andres', 'bea', ?, ?)`, org, T, T);
+        VALUES (?, 'draft', 'person', 'bea', 'r', 'anya', 'bea', ?, ?)`, org, T, T);
 const counters = () => q<{ org_id: string; name: string; value: number }>(`SELECT org_id, name, value FROM org_counters ORDER BY org_id, name`);
 
 beforeEach(async () => {
   await wipe();
   await applyD1Migrations(db(), before());
-  await exec(`INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_saplinglearn', 'saplinglearn', 'SaplingLearn', 't', 'migration')`);
+  await exec(`INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_saplinglearn', 'mossgrove', 'Mossgrove', 't', 'migration')`);
   await exec(`INSERT INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_two', 'two', 'Two', 't', 'migration')`);
-  await exec(`INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('andres', 'Andres', 'moss', 't', 't')`);
+  await exec(`INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('anya', 'Anya', 'moss', 't', 't')`);
   for (const t of ["a", "b", "c"]) await ticket("org_saplinglearn", t);
   await exec(`DELETE FROM tickets WHERE org_id = 'org_saplinglearn' AND number = 3`); // the counter stays at 3
   await ticket("org_two", "x");
@@ -114,12 +114,12 @@ describe("0078_agent_links", () => {
     await applyD1Migrations(db(), own());
     await link("org_two");
     const note = (org: string, n: number) => exec(`INSERT INTO agent_link_notes (org_id, link_number, side, author, author_kind, author_agent_session, body, created_at)
-      VALUES (?, ?, 'requester', 'andres', 'agent', 's', 'hi', ?)`, org, n, T);
+      VALUES (?, ?, 'requester', 'anya', 'agent', 's', 'hi', ?)`, org, n, T);
     await note("org_two", 1);
     await expect(note("org_saplinglearn", 1)).rejects.toThrow(/FOREIGN KEY/i);
     await expect(exec(`INSERT INTO agent_link_notes (org_id, link_number, side, author, author_kind, author_agent_session, body, created_at)
-      VALUES ('org_two', 1, 'requester', 'andres', 'person', 's', 'hi', ?)`, T)).rejects.toThrow(/CHECK/i); // a person's note has no session
+      VALUES ('org_two', 1, 'requester', 'anya', 'person', 's', 'hi', ?)`, T)).rejects.toThrow(/CHECK/i); // a person's note has no session
     await expect(exec(`INSERT INTO agent_link_notes (org_id, link_number, side, author, author_kind, author_agent_session, body, created_at)
-      VALUES ('org_two', 1, 'requester', 'andres', 'agent', 's', ?, ?)`, "x".repeat(1001), T)).rejects.toThrow(/CHECK/i);
+      VALUES ('org_two', 1, 'requester', 'anya', 'agent', 's', ?, ?)`, "x".repeat(1001), T)).rejects.toThrow(/CHECK/i);
   });
 });

@@ -27,12 +27,12 @@ async function insertTicket(fields: Partial<{
   const f = {
     title: "Printer offline", body: "The floor printer stopped responding.",
     category: "other", priority: "normal", status: "submitted",
-    requester: "meilin", parent_id: null, ...fields,
+    requester: "melina", parent_id: null, ...fields,
   };
   await seedPerson(f.requester);
   const res = await run(env.DB,
-    `INSERT INTO tickets (title, body, category, priority, status, requester, parent_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO tickets (org_id, title, body, category, priority, status, requester, parent_id, created_at, updated_at)
+     VALUES ('org_saplinglearn', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     f.title, f.body, f.category, f.priority, f.status, f.requester, f.parent_id, now, now);
   return res.meta.last_row_id as number;
 }
@@ -45,9 +45,9 @@ describe("0024_tickets — tables and constraints", () => {
   });
 
   it("applies the column defaults the brief specifies", async () => {
-    await seedPerson("meilin");
+    await seedPerson("melina");
     const now = nowIso();
-    await run(env.DB, `INSERT INTO tickets (title, requester, created_at, updated_at) VALUES ('Bare ticket', 'meilin', ?, ?)`, now, now);
+    await run(env.DB, `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES ('org_saplinglearn', 'Bare ticket', 'melina', ?, ?)`, now, now);
     const row = await all<{ body: string; category: string; priority: string; status: string; parent_id: number | null; sprint_id: number | null }>(
       env.DB, `SELECT body, category, priority, status, parent_id, sprint_id FROM tickets WHERE title = 'Bare ticket'`);
     expect(row[0]).toEqual({ body: "", category: "other", priority: "normal", status: "submitted", parent_id: null, sprint_id: null });
@@ -70,12 +70,12 @@ describe("0024_tickets — tables and constraints", () => {
     const id = await insertTicket();
     const now = nowIso();
     const link = (kind: string) => run(env.DB,
-      `INSERT INTO ticket_links (ticket_id, url, kind, label, meta, created_by, created_at) VALUES (?, 'https://example.com', ?, 'l', 'LINK', 'meilin', ?)`, id, kind, now);
+      `INSERT INTO ticket_links (org_id, ticket_id, url, kind, label, meta, created_by, created_at) VALUES ('org_saplinglearn', ?, 'https://example.com', ?, 'l', 'LINK', 'melina', ?)`, id, kind, now);
     await expect(link("slack")).rejects.toThrow();
     await expect(link("figma")).resolves.toBeTruthy();
 
     const ev = (from: string | null, to: string) => run(env.DB,
-      `INSERT INTO ticket_events (ticket_id, actor, from_status, to_status, created_at) VALUES (?, 'meilin', ?, ?, ?)`, id, from, to, now);
+      `INSERT INTO ticket_events (org_id, ticket_id, actor, from_status, to_status, created_at) VALUES ('org_saplinglearn', ?, 'melina', ?, ?, ?)`, id, from, to, now);
     await expect(ev(null, "submitted")).resolves.toBeTruthy();   // the opening row
     await expect(ev("submitted", "in_progress")).resolves.toBeTruthy();
     await expect(ev("submitted", "archived")).rejects.toThrow();
@@ -84,10 +84,10 @@ describe("0024_tickets — tables and constraints", () => {
 
   it("ticket_assignees is keyed (ticket_id, login) — the same assignee cannot land twice", async () => {
     const id = await insertTicket();
-    await run(env.DB, `INSERT INTO ticket_assignees (ticket_id, login) VALUES (?, 'AndresL230')`, id);
-    await expect(run(env.DB, `INSERT INTO ticket_assignees (ticket_id, login) VALUES (?, 'AndresL230')`, id)).rejects.toThrow();
+    await run(env.DB, `INSERT INTO ticket_assignees (org_id, ticket_id, login) VALUES ('org_saplinglearn', ?, 'AnyaL512')`, id);
+    await expect(run(env.DB, `INSERT INTO ticket_assignees (org_id, ticket_id, login) VALUES ('org_saplinglearn', ?, 'AnyaL512')`, id)).rejects.toThrow();
     // INSERT OR IGNORE is what makes the Phase 2 toggle idempotent.
-    await run(env.DB, `INSERT OR IGNORE INTO ticket_assignees (ticket_id, login) VALUES (?, 'AndresL230')`, id);
+    await run(env.DB, `INSERT OR IGNORE INTO ticket_assignees (org_id, ticket_id, login) VALUES ('org_saplinglearn', ?, 'AnyaL512')`, id);
     expect(await count(`SELECT COUNT(*) AS n FROM ticket_assignees WHERE ticket_id = ?`, id)).toBe(1);
   });
 
@@ -98,16 +98,17 @@ describe("0024_tickets — tables and constraints", () => {
     // SQLite resolves a table's FKs when it PREPARES a statement against it, so a
     // real `REFERENCES sprints(id)` here makes every `DELETE FROM tickets` throw
     // `no such table: main.sprints` until 0025 has run. See 0024_tickets.sql.
-    expect(pairs).toEqual(["parent_id→tickets.id", "requester→persons.handle"]);
+    // org_id → orgs.id is 0097_no_tenant_defaults' (every org_id references its org).
+    expect(pairs).toEqual(["org_id→orgs.id", "parent_id→tickets.id", "requester→persons.handle"]);
     // …and the column itself is still there, nullable (NULL = backlog).
-    await seedPerson("meilin");
+    await seedPerson("melina");
     const now = nowIso();
-    await run(env.DB, `INSERT INTO tickets (title, requester, sprint_id, created_at, updated_at) VALUES ('In a sprint', 'meilin', 41, ?, ?)`, now, now);
+    await run(env.DB, `INSERT INTO tickets (org_id, title, requester, sprint_id, created_at, updated_at) VALUES ('org_saplinglearn', 'In a sprint', 'melina', 41, ?, ?)`, now, now);
     expect(await count(`SELECT COUNT(*) AS n FROM tickets WHERE sprint_id = 41`)).toBe(1);
 
     for (const t of ["ticket_assignees", "ticket_links", "ticket_comments", "ticket_events"]) {
       const child = await all<{ table: string; from: string }>(env.DB, `PRAGMA foreign_key_list(${t})`);
-      expect(child.map((f) => `${f.from}→${f.table}`)).toEqual(["ticket_id→tickets"]);
+      expect(child.map((f) => `${f.from}→${f.table}`).sort()).toEqual(["org_id→orgs", "ticket_id→tickets"]);
     }
   });
 
@@ -161,10 +162,10 @@ describe("0024_tickets — tickets_fts index and triggers", () => {
 
   it("the harness truncation statement cascades into tickets_fts (no leaked rows)", async () => {
     const id = await insertTicket({ title: "Zebraword projector", body: "b" });
-    await run(env.DB, `INSERT INTO ticket_assignees (ticket_id, login) VALUES (?, 'AndresL230')`, id);
-    await run(env.DB, `INSERT INTO ticket_links (ticket_id, url, kind, label, meta, created_by, created_at) VALUES (?, 'https://example.com', 'plain', 'example.com', 'LINK', 'meilin', ?)`, id, nowIso());
-    await run(env.DB, `INSERT INTO ticket_comments (ticket_id, author, body, created_at) VALUES (?, 'meilin', 'c', ?)`, id, nowIso());
-    await run(env.DB, `INSERT INTO ticket_events (ticket_id, actor, from_status, to_status, created_at) VALUES (?, 'meilin', NULL, 'submitted', ?)`, id, nowIso());
+    await run(env.DB, `INSERT INTO ticket_assignees (org_id, ticket_id, login) VALUES ('org_saplinglearn', ?, 'AnyaL512')`, id);
+    await run(env.DB, `INSERT INTO ticket_links (org_id, ticket_id, url, kind, label, meta, created_by, created_at) VALUES ('org_saplinglearn', ?, 'https://example.com', 'plain', 'example.com', 'LINK', 'melina', ?)`, id, nowIso());
+    await run(env.DB, `INSERT INTO ticket_comments (org_id, ticket_id, author, body, created_at) VALUES ('org_saplinglearn', ?, 'melina', 'c', ?)`, id, nowIso());
+    await run(env.DB, `INSERT INTO ticket_events (org_id, ticket_id, actor, from_status, to_status, created_at) VALUES ('org_saplinglearn', ?, 'melina', NULL, 'submitted', ?)`, id, nowIso());
     expect(await ftsCount()).toBe(1);
 
     // Run the EXACT statement test/apply-migrations.ts runs beforeEach.

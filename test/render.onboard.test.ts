@@ -3,7 +3,7 @@ import { initialOnboard, onboardView, swatches, personChip, feedPreviewRow } fro
 
 describe("onboardView", () => {
   it("renders handle input, ten swatches with the selected one marked, the preview, and a disabled submit until available", () => {
-    const s = { ...initialOnboard(), prefill: { provider: "google" as const, label: "priya.n@gmail.com", email: "priya.n@gmail.com", name: "Priya Natarajan", avatar_url: null, suggested_handle: "priya-n" }, handle: "priya-n", name: "Priya Natarajan", color: "plum" as const, check: "idle" as const };
+    const s = { ...initialOnboard(), prefill: { provider: "google" as const, label: "priya.n@example.net", email: "priya.n@example.net", name: "Priya Natarajan", avatar_url: null, suggested_handle: "priya-n" }, handle: "priya-n", name: "Priya Natarajan", color: "plum" as const, check: "idle" as const };
     const html = onboardView(s);
     expect(html).toContain('data-act="onbHandle"');
     expect(html).toContain('value="priya-n"');

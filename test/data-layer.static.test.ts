@@ -1,4 +1,4 @@
-// The Phase 3 exit criteria, enforced over the SOURCE TEXT of src/ (canopy-multitenancy.md §4.4).
+// The Phase 3 exit criteria, enforced over the SOURCE TEXT of src/ (docs/history/canopy-multitenancy.md §4.4).
 //
 //   1. D1 is reached only inside src/data/ — no `.prepare(` / `.batch(` / `.exec(` / `D1Database` /
 //      `env.DB` anywhere else. No allowlist.
@@ -65,6 +65,8 @@ const PLATFORM_ALLOW: Allow[] = [
   { file: "src/platform/sweeps.ts", fn: "pruneRepoCapture", tables: ["repo_events", "repo_metrics", "hosting_deploys", "commit_paths", "pr_files", "pr_file_reads"], why: "retention sweep, cross-org and write-only" },
   { file: "src/platform/sweeps.ts", fn: "expireDueHandoffs", tables: ["handoffs"], why: "retention sweep, cross-org and write-only (§4.4)" },
   { file: "src/platform/sweeps.ts", fn: "expireDueLinks", tables: ["agent_links"], why: "expiry sweep, cross-org and write-only, like the handoffs' (0078_agent_links)" },
+  { file: "src/platform/sweeps.ts", fn: "expireDueHolds", tables: ["resource_holds"], why: "expiry sweep, cross-org and write-only, like the links' (0095_resource_holds)" },
+  { file: "src/platform/sweeps.ts", fn: "pruneEndedHolds", tables: ["resource_holds"], why: "retention sweep, cross-org and write-only: ended holds past 7 days (0095_resource_holds)" },
   { file: "src/platform/sweeps.ts", fn: "pruneHandoffUploadTokens", tables: ["handoff_upload_tokens"], why: "retention sweep, cross-org and write-only: handoff upload tokens past their 5 minutes" },
   // Profile boots (0090_sandbox_monitor, src/sandboxes/boot.ts): which sandboxes wait for their boot — ids only; each is
   // then claimed and booted as its own org's system tenant.
@@ -335,7 +337,7 @@ describe("data layer — static enforcement (§4.4)", () => {
     const named: string[] = [];
     for (const [file, src] of Object.entries(SOURCES)) {
       const code = scanSource(file, src).code;
-      if (/org_saplinglearn|\bSAPLINGLEARN_ORG_ID\b|\b(isLegacyOrg|liveLegacyInvite|consumeLegacyInvite|soleTenantGate)\b/.test(code)) named.push(file);
+      if (/org_saplinglearn|\bMOSSGROVE_ORG_ID\b|\b(isLegacyOrg|liveLegacyInvite|consumeLegacyInvite|soleTenantGate)\b/.test(code)) named.push(file);
     }
     expect(named).toEqual([]);
   });

@@ -1,5 +1,5 @@
 /**
- * Tenant isolation — MCP is bound to (user, org) (Multitenancy Phase 5a; canopy-multitenancy.md §7, §10.2).
+ * Tenant isolation — MCP is bound to (user, org) (Multitenancy Phase 5a; docs/history/canopy-multitenancy.md §7, §10.2).
  *
  * `dana` is a member of BOTH orgs and holds one token per org; `bob` is in org B only. Every tool the
  * server registers is called under a token bound to ONE org with the OTHER org's ids, slugs and handles:
@@ -36,13 +36,13 @@ import { ORG_A, ORG_B, ensureMember, mintTokenFor, platformCtx, systemCtx, tenan
 import { narr } from "./helpers/plan";
 
 const e = env as unknown as Env;
-const SLUG = { [ORG_A]: "saplinglearn", [ORG_B]: "acme" } as const;
+const SLUG = { [ORG_A]: "mossgrove", [ORG_B]: "acme" } as const;
 type Org = typeof ORG_A | typeof ORG_B;
 type Tag = "A" | "B";
 const TAG: Record<Org, Tag> = { [ORG_A]: "A", [ORG_B]: "B" };
 const other = (org: Org): Org => (org === ORG_A ? ORG_B : ORG_A);
-/** A person who is a member of that org and of no other (`meilin` is one of SaplingLearn's seeded six). */
-const ONLY: Record<Org, string> = { [ORG_A]: "meilin", [ORG_B]: "bob" };
+/** A person who is a member of that org and of no other (`melina` is one of Mossgrove's seeded six). */
+const ONLY: Record<Org, string> = { [ORG_A]: "melina", [ORG_B]: "bob" };
 
 // ── driving the real server under a real token ───────────────────────────────
 
@@ -93,6 +93,8 @@ interface Fixture {
   doc: string; prompt: string;
   /** An OPEN agent link dana → ONLY[org], dana's side bound to `linkSession`, with an undelivered note to it. */
   link: number; linkSession: string;
+  /** dana's session holding the SHARED `staging-db` and her own `mbp/heavy-job` in this org, each note a canary. */
+  holdSession: string;
 }
 
 const canary = (tag: Tag, what: string) => `CANARY_${tag}_${what}`;
@@ -147,6 +149,9 @@ async function seedOrg(org: Org): Promise<Fixture> {
     const artifact = (await ok<{ slug: string }>("upload_asset", { title: c("artifact"), kind: "markdown", area: "api", repo: "", visibility: "org", content: c("artifact_body"), summary: c("artifact_summary"), links: [{ target_type: "ticket", target_ref: String(ticket) }] })).slug;
     await ok("update_plan", { ...narr(c("narrative")), sprints: [] });
     const link = (await ok<{ id: number }>("request_link", { target: { person: ONLY[org] }, reason: c("link_reason"), session: `iso-link-${tag}` })).id;
+    // Resource holds (0095): the same two keys in both orgs — each org's are its own.
+    await ok("hold_resource", { resource: "staging-db", scope: "shared", session: `iso-hold-${tag}`, note: c("hold_shared"), minutes: 60 });
+    await ok("hold_resource", { resource: "mbp/heavy-job", session: `iso-hold-${tag}`, note: c("hold_personal"), minutes: 60 });
     return { sprint, ticket, child, handoff, artifact, link };
   });
   // The person steps have no tool: sent, accepted and joined through the domain layer; ONLY[org]'s note waits for dana.
@@ -155,7 +160,7 @@ async function seedOrg(org: Org): Promise<Fixture> {
   await acceptLink(await as(ONLY[org]), ONLY[org], ids.link);
   await joinLink(await as(ONLY[org]), ONLY[org], { id: ids.link, session: `iso-only-${tag}` }, "mcp");
   await sendLinkNote(await as(ONLY[org]), platformCtx(), ONLY[org], { id: ids.link, session: `iso-only-${tag}`, body: c("link_note") }, "mcp");
-  return { org, tag, token, ...ids, linkSession: `iso-link-${tag}`, doc: `only-${tag.toLowerCase()}-doc`, prompt: `only-${tag.toLowerCase()}-prompt` };
+  return { org, tag, token, ...ids, linkSession: `iso-link-${tag}`, holdSession: `iso-hold-${tag}`, doc: `only-${tag.toLowerCase()}-doc`, prompt: `only-${tag.toLowerCase()}-prompt` };
 }
 
 let FX: Record<Org, Fixture>;
@@ -289,6 +294,19 @@ const MATRIX: Record<string, Entry> = {
   close_link: (o) => [refused({ id: o.link, session: o.linkSession })],
   list_links: () => [read()],
   link_inbox: (o) => [{ args: { session: o.linkSession }, expect: "inert" }, { args: { session: o.linkSession, event: "UserPromptSubmit" }, expect: "inert" }],
+  // resource holds (0095): a key is each org's own. With the other org's session the caller holds nothing here, so
+  // the key is simply taken (by this org's own holder, whose note is this org's); a wait is written in the caller's
+  // org only; the other org's session releases nothing; and `hold_check` looks only where the token can reach.
+  hold_resource: (o) => [
+    { args: { resource: "staging-db", scope: "shared", session: o.holdSession }, expect: "inert" },
+    { args: { resource: "staging-db", scope: "shared", session: "iso-session", wait: true }, expect: "own" },
+  ],
+  release_hold: (o) => [
+    { args: { resource: "staging-db", scope: "shared", session: o.holdSession }, expect: "inert" },
+    { args: { resource: "mbp/heavy-job", session: o.holdSession }, expect: "inert" },
+  ],
+  list_holds: () => [read()],
+  hold_check: (o) => [{ args: { session: o.holdSession }, expect: "inert" }, { args: { session: o.holdSession, event: "PreToolUse" }, expect: "inert" }],
   // The connection's own tools (0051): a token is bound to ONE org — it can be told where it is, and
   // can neither be asked about nor moved to the other one.
   get_connection: (o) => [{ args: {}, expect: "inert" }, { args: { org: SLUG[o.org] }, expect: "inert" }, { args: { repo: `canary-${o.tag.toLowerCase()}/${canary(o.tag, "repo")}` }, expect: "inert" }],
@@ -485,7 +503,7 @@ describe("membership lifecycle over a bearer", () => {
     for (const raw of [FX[ORG_A].token, FX[ORG_B].token, oauthA.access_token, oauthB.access_token]) expect((await mcpStatus(raw))[0]).toBe(200);
 
     // An admin of A removes dana (src/orgs/repo.ts) — the production path, which also revokes in its batch.
-    await removeMember(platformCtx("AndresL230"), await tenantCtx("AndresL230"), "dana");
+    await removeMember(platformCtx("AnyaL512"), await tenantCtx("AnyaL512"), "dana");
 
     for (const raw of [FX[ORG_A].token, oauthA.access_token]) {
       const [status, challenge] = await mcpStatus(raw);
@@ -534,31 +552,33 @@ describe("membership lifecycle over a bearer", () => {
     expect((await refresh(oauthA)).status).toBe(200); // the refresh token was not rotated by the refused attempt
   });
 
-  it("a token whose org no longer exists is a 401, like any other unknown credential", async () => {
+  it("a token for an org that does not exist cannot be stored (0097: every org_id REFERENCES orgs(id)); one for an org its person is not in is a 401", async () => {
     const raw = "trov_mcp_for-an-org-that-is-gone";
-    await env.DB.prepare(`PRAGMA foreign_keys = OFF`).run();
+    await expect(env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_gone', 'dana', ?, '2026-01-01T00:00:00Z')`).bind(await sha256Hex(raw)).run()).rejects.toThrow(/FOREIGN KEY/);
+    await env.DB.prepare(`INSERT INTO orgs (id, slug, name, created_at, created_by) VALUES ('org_gone', 'gone', 'Gone', '2026-01-01T00:00:00Z', 'test')`).run();
     await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_gone', 'dana', ?, '2026-01-01T00:00:00Z')`).bind(await sha256Hex(raw)).run();
     expect(await resolveBearerTenant(e, bearerReq(raw))).toEqual({ ok: false, reason: "unauthorized" });
     await env.DB.prepare(`DELETE FROM mcp_tokens WHERE org_id = 'org_gone'`).run();
+    await env.DB.prepare(`DELETE FROM orgs WHERE id = 'org_gone'`).run();
   });
 
-  it("a token row written before tokens were org-scoped (no org_id given) is SaplingLearn's, and works as it always did", async () => {
+  it("a token row written before tokens were org-scoped (no org_id given) is Mossgrove's, and works as it always did", async () => {
     const legacy = "canopy_mcp_minted-before-multitenancy-0123456789";
-    await env.DB.prepare(`INSERT INTO mcp_tokens (person, token_hash, created_at) VALUES ('meilin', ?, '2026-09-01T00:00:00.000Z')`).bind(await sha256Hex(legacy)).run();
-    expect(await resolveBearerTenant(e, bearerReq(legacy))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "meilin", role: "member", via: "bearer" } });
+    await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_saplinglearn', 'melina', ?, '2026-09-01T00:00:00.000Z')`).bind(await sha256Hex(legacy)).run();
+    expect(await resolveBearerTenant(e, bearerReq(legacy))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "melina", role: "member", via: "bearer" } });
     expect((await mcpStatus(legacy))[0]).toBe(200);
     // The same for a pre-multitenancy OAuth grant: the column default is its org.
     const c = await registerClient(platformCtx(), { client_name: "Old client", redirect_uris: [REDIRECT] }, Date.now());
-    const g = await env.DB.prepare(`INSERT INTO oauth_grants (person, client_id, client_name, created_at) VALUES ('meilin', ?, 'Old client', '2026-09-01T00:00:00.000Z')`).bind(c.client_id).run();
+    const g = await env.DB.prepare(`INSERT INTO oauth_grants (org_id, person, client_id, client_name, created_at) VALUES ('org_saplinglearn', 'melina', ?, 'Old client', '2026-09-01T00:00:00.000Z')`).bind(c.client_id).run();
     // …and 0051's backfill (its own statement, run again here over a row written the old way) gives that
     // grant exactly ONE organization: the one already on it. Nothing wider.
     await env.DB.prepare(MIGRATION_0051_BACKFILL).run();
-    expect((await env.DB.prepare(`SELECT org_id, person FROM oauth_grant_orgs WHERE grant_id = ?`).bind(g.meta.last_row_id).all()).results).toEqual([{ org_id: ORG_A, person: "meilin" }]);
+    expect((await env.DB.prepare(`SELECT org_id, person FROM oauth_grant_orgs WHERE grant_id = ?`).bind(g.meta.last_row_id).all()).results).toEqual([{ org_id: ORG_A, person: "melina" }]);
     expect(await env.DB.prepare(`SELECT mode, org_id FROM oauth_grants WHERE id = ?`).bind(g.meta.last_row_id).first()).toEqual({ mode: "manual", org_id: ORG_A });
     const oat = "canopy_oat_issued-before-multitenancy-0123456789";
     await env.DB.prepare(`INSERT INTO oauth_tokens (token_hash, grant_id, kind, created_at, expires_at) VALUES (?, ?, 'access', ?, ?)`)
       .bind(await sha256Hex(oat), g.meta.last_row_id, new Date().toISOString(), new Date(Date.now() + ACCESS_TTL_MS).toISOString()).run();
-    expect(await resolveBearerTenant(e, bearerReq(oat))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "meilin" } });
+    expect(await resolveBearerTenant(e, bearerReq(oat))).toMatchObject({ ok: true, ctx: { orgId: ORG_A, userId: "melina" } });
   });
 
   it("a role change takes effect on the next request: update_plan appears and disappears with the admin role, per org", async () => {
@@ -610,7 +630,7 @@ describe("/api/o/:slug/mcp-tokens — a member's own tokens for this org", () =>
     expect(await resolveBearerTenant(e, bearerReq(token))).toMatchObject({ ok: true, ctx: { orgId: ORG_B, userId: "dana", role: "admin" } });
 
     const inB = await tokensOf("acme", dana);
-    const inA = await tokensOf("saplinglearn", dana);
+    const inA = await tokensOf("mossgrove", dana);
     expect(inB).toHaveLength(2); // the fixture's and this one
     expect(inA).toHaveLength(1);
     expect(Object.keys(inB[0]).sort()).toEqual(["created_at", "hint", "id", "last_used_at"]);
@@ -619,7 +639,7 @@ describe("/api/o/:slug/mcp-tokens — a member's own tokens for this org", () =>
 
     // B's token id through A's path, another member's id, and junk are the same 404 — and revoke nothing.
     const mine = inB.find((t) => t.hint === token.slice(9, 13))!;
-    expect((await req("POST", `/api/o/saplinglearn/mcp-tokens/${mine.id}/revoke`, dana)).status).toBe(404);
+    expect((await req("POST", `/api/o/mossgrove/mcp-tokens/${mine.id}/revoke`, dana)).status).toBe(404);
     expect((await req("POST", `/api/o/acme/mcp-tokens/${mine.id}/revoke`, await cookieFor("bob", { member: false }))).status).toBe(404);
     expect((await req("POST", "/api/o/acme/mcp-tokens/nope/revoke", dana)).status).toBe(404);
     expect((await resolveBearerTenant(e, bearerReq(token))).ok).toBe(true);
@@ -634,7 +654,7 @@ describe("/api/o/:slug/mcp-tokens — a member's own tokens for this org", () =>
   it("a non-member (and an unknown slug, and a signed-out caller) cannot mint, list or revoke", async () => {
     const bob = await cookieFor("bob", { member: false });
     const before = await env.DB.prepare(`SELECT COUNT(*) AS n FROM mcp_tokens`).first<{ n: number }>();
-    for (const slug of ["saplinglearn", "no-such-org"]) {
+    for (const slug of ["mossgrove", "no-such-org"]) {
       expect((await req("POST", `/api/o/${slug}/mcp-tokens`, bob)).status, slug).toBe(404);
       expect((await req("GET", `/api/o/${slug}/mcp-tokens`, bob)).status, slug).toBe(404);
       expect((await req("POST", `/api/o/${slug}/mcp-tokens/1/revoke`, bob)).status, slug).toBe(404);
@@ -672,7 +692,7 @@ describe("OAuth consent — the org picker", () => {
     expect(html).not.toContain("<form");
     expect(html).not.toContain(`name="org"`);
     expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
-    expect((await postConsentWith(qs, cookie, "forged", { org: "saplinglearn" })).status).toBe(403);
+    expect((await postConsentWith(qs, cookie, "forged", { org: "mossgrove" })).status).toBe(403);
     expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM oauth_grants WHERE person = 'drifter'`).first<{ n: number }>()).toEqual({ n: 0 });
   });
 
@@ -697,11 +717,11 @@ describe("OAuth consent — the org picker", () => {
     const cookie = await cookieFor("dana", { member: false });
     const { qs } = await registered();
     const html = await (await consentPageFor(qs, cookie)).text();
-    expect([...html.matchAll(/<input type="checkbox" name="org" value="([^"]+)" form="consent" checked>/g)].map((m) => m[1])).toEqual(["acme", "saplinglearn"]); // few orgs: all ticked
-    expect([...html.matchAll(/<input type="radio" name="current" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["acme", true], ["saplinglearn", false]]);
+    expect([...html.matchAll(/<input type="checkbox" name="org" value="([^"]+)" form="consent" checked>/g)].map((m) => m[1])).toEqual(["acme", "mossgrove"]); // few orgs: all ticked
+    expect([...html.matchAll(/<input type="radio" name="current" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["acme", true], ["mossgrove", false]]);
     expect(html).toContain(`<input type="radio" name="mode" value="repo" form="consent" checked>`); // several orgs: follow the repository is the default
     expect(html).not.toContain(`type="hidden" name="org"`);
-    expect(html).toContain("SaplingLearn");
+    expect(html).toContain("Mossgrove");
     expect(html).toContain("Acme");
     expect(html).toContain(`<form id="consent" method="post" action="/oauth/authorize">`);
     expect(html).toContain(`value="deny" formnovalidate`); // Deny never needs a choice
@@ -715,8 +735,8 @@ describe("OAuth consent — the org picker", () => {
     await env.DB.prepare(`UPDATE orgs SET suspended_at = '2026-10-06T00:00:00Z' WHERE id = ?`).bind(ORG_A).run();
     const narrowed = await (await consentPageFor(qs, cookie)).text();
     expect(narrowed).toContain(`<input type="hidden" name="org" value="acme">`); // one live org left: no picker
-    expect(narrowed).not.toContain("SaplingLearn");
-    expect((await postConsent(qs, cookie, { org: "saplinglearn" })).status).toBe(403); // …and it cannot be forced
+    expect(narrowed).not.toContain("Mossgrove");
+    expect((await postConsent(qs, cookie, { org: "mossgrove" })).status).toBe(403); // …and it cannot be forced
   });
 
   it("the chosen org is carried code → token → refresh, and Connected apps names it", async () => {
@@ -731,11 +751,11 @@ describe("OAuth consent — the org picker", () => {
 
     const cookie = await cookieFor("dana", { member: false });
     const { grants } = (await (await app.request("/auth/oauth-grants", { headers: { cookie } }, env)).json()) as { grants: { id: number; client_name: string; org: { slug: string; name: string } }[] };
-    expect(grants.map((g) => g.org)).toEqual([{ slug: "acme", name: "Acme" }, { slug: "saplinglearn", name: "SaplingLearn" }]); // newest first
+    expect(grants.map((g) => g.org)).toEqual([{ slug: "acme", name: "Acme" }, { slug: "mossgrove", name: "Mossgrove" }]); // newest first
     expect(Object.keys(grants[0]).sort()).toEqual(["client_name", "created_at", "id", "last_used_at", "mode", "org", "orgs"]);
-    expect(grants.map((g) => [(g as unknown as { mode: string }).mode, (g as unknown as { orgs: unknown }).orgs])).toEqual([["manual", [{ slug: "acme", name: "Acme" }]], ["manual", [{ slug: "saplinglearn", name: "SaplingLearn" }]]]);
+    expect(grants.map((g) => [(g as unknown as { mode: string }).mode, (g as unknown as { orgs: unknown }).orgs])).toEqual([["manual", [{ slug: "acme", name: "Acme" }]], ["manual", [{ slug: "mossgrove", name: "Mossgrove" }]]]);
     // Revoking is user-level: it works from /auth for either org, and ends that org's connection only.
-    const a = grants.find((g) => g.org.slug === "saplinglearn")!;
+    const a = grants.find((g) => g.org.slug === "mossgrove")!;
     expect((await app.request(`/auth/oauth-grants/${a.id}/revoke`, { method: "POST", headers: { cookie } }, env)).status).toBe(200);
     expect((await resolveBearerTenant(e, bearerReq(pairA.access_token))).ok).toBe(false);
     expect((await resolveBearerTenant(e, bearerReq(pairB.access_token))).ok).toBe(true);
@@ -743,7 +763,7 @@ describe("OAuth consent — the org picker", () => {
 
   it("a forged `org` — an org the person is not in, an unknown slug, an org id — is refused, and no grant or code is written", async () => {
     const bob = await cookieFor("bob", { member: false });
-    for (const org of ["saplinglearn", "no-such-org", ORG_A, "acme' OR '1'='1"]) {
+    for (const org of ["mossgrove", "no-such-org", ORG_A, "acme' OR '1'='1"]) {
       const { qs } = await registered();
       const res = await postConsent(qs, bob, { org });
       expect(res.status, org).toBe(403);
@@ -758,7 +778,7 @@ describe("OAuth consent — the org picker", () => {
     const { qs } = await registered();
     const csrf = csrfOf(await (await consentPageFor(qs, cookie)).text());
     await env.DB.prepare(`DELETE FROM memberships WHERE org_id = ? AND user_id = 'dana'`).bind(ORG_A).run();
-    expect((await postConsentWith(qs, cookie, csrf, { org: "saplinglearn" })).status).toBe(403);
+    expect((await postConsentWith(qs, cookie, csrf, { org: "mossgrove" })).status).toBe(403);
     expect((await postConsentWith(qs, cookie, csrf, { org: "acme" })).status).toBe(302);
     expect((await env.DB.prepare(`SELECT org_id FROM oauth_grants`).all<{ org_id: string }>()).results).toEqual([{ org_id: ORG_B }]);
   });

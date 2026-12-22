@@ -16,8 +16,8 @@ import { cookieFor, seedPerson } from "./helpers/persons";
 import { bearerCtx, systemCtx } from "./helpers/tenant";
 import { narr, narrText } from "./helpers/plan";
 
-/** Every org route answers only under its slug; the suite's people are in SaplingLearn. */
-const BASE = "/api/o/saplinglearn";
+/** Every org route answers only under its slug; the suite's people are in Mossgrove. */
+const BASE = "/api/o/mossgrove";
 
 /** A TicketCreate with the schema's defaults filled in (these tests bypass the route's parse). */
 const ticket = (o: Partial<TicketCreate> & { title: string }): TicketCreate => ({
@@ -29,7 +29,7 @@ async function seedSprint(title: string, status: SprintRow["status"], targetDate
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, ?, ?, ?, 'andres', ?)`,
+    `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES ('org_saplinglearn', ?, ?, ?, ?, 'anya', ?)`,
     title,
     targetDate,
     status,
@@ -114,14 +114,14 @@ describe("roadmap HTTP routes (session-gated)", () => {
     const { sprints } = await write_plan(
       systemCtx(),
       { ...narr("Q3 push"), sprints: [{ label: "GA", due: "2026-09-01", status: "upcoming", github_ref: 3 }] },
-      "andres"
+      "anya"
     );
     await upsertProgress(systemCtx(), sprints[0].id, 4, 6, "event");
 
     const unauth = await app.request(BASE + "/roadmap", {}, env);
     expect(unauth.status).toBe(401);
 
-    const res = await app.request(BASE + "/roadmap", { headers: { cookie: await cookieFor("andres") } }, env);
+    const res = await app.request(BASE + "/roadmap", { headers: { cookie: await cookieFor("anya") } }, env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as Awaited<ReturnType<typeof get_plan>>;
     expect(body.narrative).toBe(narrText("Q3 push"));
@@ -143,7 +143,7 @@ describe("roadmap HTTP routes (session-gated)", () => {
     await seedSprint("Later", "upcoming", "2026-12-01");
     await seedSprint("Sooner", "upcoming", "2026-10-01");
 
-    const res = await app.request(BASE + "/roadmap", { headers: { cookie: await cookieFor("andres") } }, env);
+    const res = await app.request(BASE + "/roadmap", { headers: { cookie: await cookieFor("anya") } }, env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as Awaited<ReturnType<typeof get_plan>>;
     expect(body.sprints.map((s) => s.label)).toEqual(["Sooner", "Later", "Unscheduled"]);
@@ -152,7 +152,7 @@ describe("roadmap HTTP routes (session-gated)", () => {
 
   it("POST /sprints/:id/complete flips status for an authenticated principal", async () => {
     const id = await seedSprint("GA", "in_progress");
-    const res = await app.request(`${BASE}/sprints/${id}/complete`, { method: "POST", headers: { cookie: await cookieFor("andres") } }, env);
+    const res = await app.request(`${BASE}/sprints/${id}/complete`, { method: "POST", headers: { cookie: await cookieFor("anya") } }, env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: true; sprint: SprintRow };
     expect(body.sprint.status).toBe("done");
@@ -169,22 +169,22 @@ describe("roadmap HTTP routes (session-gated)", () => {
   });
 
   it("POST /sprints/:id/complete 400s on an unknown sprint", async () => {
-    const res = await app.request(`${BASE}/sprints/9999/complete`, { method: "POST", headers: { cookie: await cookieFor("andres") } }, env);
+    const res = await app.request(`${BASE}/sprints/9999/complete`, { method: "POST", headers: { cookie: await cookieFor("anya") } }, env);
     expect(res.status).toBe(400);
     expect((await res.json() as { error: string }).error).toContain("no such sprint");
   });
 
   it("GET /roadmap renders a LEGACY-shaped row (title/target_date/status, never touched by the plan write) with its active flag, TICKETS-ONLY progress and separate issues", async () => {
-    const cookie = await cookieFor("andres");
+    const cookie = await cookieFor("anya");
     await seedPerson("beatrix");
     // The pre-0025 row shape: no summary/dates/urgency/lead/domain, no
     // plan_versions entry — exactly what a migrated row looks like.
     const id = await seedSprint("Legacy row", "in_progress", "2026-09-01");
     await upsertProgress(systemCtx(), id, 2, 3, "event");          // the GitHub half (cache)
-    const a = await create_ticket(systemCtx(), ticket({ title: "shipped", sprint_id: id, assignees: ["beatrix"] }), "andres");
-    await create_ticket(systemCtx(), ticket({ title: "still open", sprint_id: id }), "andres");
-    await transition_ticket(systemCtx(), a, "in_progress", "andres");
-    await transition_ticket(systemCtx(), a, "done", "andres");
+    const a = await create_ticket(systemCtx(), ticket({ title: "shipped", sprint_id: id, assignees: ["beatrix"] }), "anya");
+    await create_ticket(systemCtx(), ticket({ title: "still open", sprint_id: id }), "anya");
+    await transition_ticket(systemCtx(), a, "in_progress", "anya");
+    await transition_ticket(systemCtx(), a, "done", "anya");
 
     const res = await app.request(BASE + "/roadmap", { headers: { cookie } }, env);
     expect(res.status).toBe(200);
@@ -209,11 +209,11 @@ describe("registered MCP get_roadmap tool", () => {
     const { sprints } = await write_plan(
       systemCtx(),
       { ...narr("MCP view"), sprints: [{ label: "GA", due: "2026-09-01", status: "in_progress", github_ref: 3 }] },
-      "andres"
+      "anya"
     );
     await upsertProgress(systemCtx(), sprints[0].id, 4, 6, "event");
 
-    const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("andres"));
+    const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("anya"));
     const client = new Client({ name: "test", version: "1.0.0" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
@@ -238,16 +238,16 @@ describe("registered MCP get_roadmap tool", () => {
   });
 
   it("counts ONLY the sprint's TICKETS into progress, reports issues separately, and lists its members, on a legacy-shaped row", async () => {
-    await seedPerson("andres");
+    await seedPerson("anya");
     await seedPerson("beatrix");
     const id = await seedSprint("Legacy row", "in_progress", "2026-09-01");
     await upsertProgress(systemCtx(), id, 2, 3, "event");
-    const a = await create_ticket(systemCtx(), ticket({ title: "shipped", sprint_id: id, assignees: ["beatrix"] }), "andres");
-    await create_ticket(systemCtx(), ticket({ title: "still open", sprint_id: id }), "andres");
-    await transition_ticket(systemCtx(), a, "in_progress", "andres");
-    await transition_ticket(systemCtx(), a, "done", "andres");
+    const a = await create_ticket(systemCtx(), ticket({ title: "shipped", sprint_id: id, assignees: ["beatrix"] }), "anya");
+    await create_ticket(systemCtx(), ticket({ title: "still open", sprint_id: id }), "anya");
+    await transition_ticket(systemCtx(), a, "in_progress", "anya");
+    await transition_ticket(systemCtx(), a, "done", "anya");
 
-    const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("andres"));
+    const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("anya"));
     const client = new Client({ name: "test", version: "1.0.0" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
@@ -273,7 +273,7 @@ describe("registered MCP get_roadmap tool", () => {
   });
 
   it("MCP registers no agent-PROPOSED sprint tool — sprints are authored, never staged", async () => {
-    const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("andres"));
+    const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx("anya"));
     const client = new Client({ name: "test", version: "1.0.0" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);

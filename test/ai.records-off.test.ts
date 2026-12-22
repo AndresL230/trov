@@ -20,7 +20,7 @@ import { withoutAiKey, useAiKey } from "./helpers/ai-key";
 
 useAiKey();
 
-const ME = "AndresL230";
+const ME = "AnyaL512";
 const ctx = () => systemCtx(ORG_A);
 
 async function seed(): Promise<{ trov: number; rated: number }> {
@@ -31,16 +31,16 @@ async function seed(): Promise<{ trov: number; rated: number }> {
   await run(env.DB, `UPDATE feed SET importance = 'breaking' WHERE id = ?`, rated);
   // A merged pull request of theirs that Sift rated breaking — what the daily's "Also" lists (Q43: their own PRs).
   const at = new Date(Date.now() - 10 * 60_000).toISOString();
-  await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-    VALUES (?, 'gh:pr:4711:merged', 'pr_merged', 4711, ?, ?, 'webhook', ?, ?, 'github-webhook')`,
+  await run(env.DB, `INSERT INTO events (repo, org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+    VALUES ('', ?, 'gh:pr:4711:merged', 'pr_merged', 4711, ?, ?, 'webhook', ?, ?, 'github-webhook')`,
   ORG_A, ME, JSON.stringify({ pr: { number: 4711, title: "Fix deploys", html_url: "https://github.com/AndresL230/trov/pull/4711", base: { ref: "main" } } }), at, at);
-  await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what, why, impact, importance)
-    VALUES (?, 'gh:pr:4711:merged', 4711, 'claude-haiku-5-5', ?, 'Deploys fixed', 'what', 'why', 'impact', 'breaking')`, ORG_A, at);
+  await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at, title, what, why, impact, importance)
+    VALUES ('', ?, 'gh:pr:4711:merged', 4711, 'claude-haiku-5-5', ?, 'Deploys fixed', 'what', 'why', 'impact', 'breaking')`, ORG_A, at);
   return { trov, rated };
 }
 
 async function webFeed(): Promise<FeedRow[]> {
-  const res = await app.request("/api/o/saplinglearn/feed", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
+  const res = await app.request("/api/o/mossgrove/feed", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
   expect(res.status).toBe(200);
   return ((await res.json()) as { feed: FeedRow[] }).feed;
 }
@@ -66,14 +66,14 @@ describe("records stay records with AI off (Q29 / Q32)", () => {
   it("the org's switch off: the same — and `GET /ai/settings` says off, for the web's one-time note", async () => {
     await run(env.DB, `UPDATE orgs SET ai_automation = 0 WHERE id = ?`, ORG_A);
     await check();
-    const res = await app.request("/api/o/saplinglearn/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
+    const res = await app.request("/api/o/mossgrove/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
     expect(await res.json()).toMatchObject({ enabled: false, eligibility: "off" });
   });
 
   it("no Anthropic key: the same — and `GET /ai/settings` says no_key", async () => {
     await withoutAiKey(async () => {
       await check();
-      const res = await app.request("/api/o/saplinglearn/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
+      const res = await app.request("/api/o/mossgrove/ai/settings", { headers: { cookie: await cookieFor(ME) } }, env as unknown as Env);
       expect(await res.json()).toMatchObject({ enabled: true, eligibility: "no_key" });
     });
   });

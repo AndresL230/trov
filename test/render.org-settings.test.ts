@@ -49,21 +49,21 @@ function integ(kind: IntegrationKind, o: Partial<IntegrationDTO> = {}): Integrat
   };
 }
 const set = (kind: IntegrationKind, last4: string, o: Partial<IntegrationDTO> = {}): IntegrationDTO =>
-  integ(kind, { configured: true, hint_last4: last4, created_by: "andres", created_at: "2026-10-01T10:00:00.000Z", last_used_at: "2026-10-05T10:00:00.000Z", ...o });
+  integ(kind, { configured: true, hint_last4: last4, created_by: "anya", created_at: "2026-10-01T10:00:00.000Z", last_used_at: "2026-10-05T10:00:00.000Z", ...o });
 const repo = (o: Partial<OrgRepoDTO> = {}): OrgRepoDTO => ({
   id: HOOK, repo_full_name: "acme/web", is_primary: true, webhook_url: `https://trov.dev/webhook/github/${HOOK}`,
-  webhook_secret_configured: false, connection: "manual", access_lost: false, created_at: "2026-10-01T10:00:00.000Z", created_by: "andres", ...o,
+  webhook_secret_configured: false, connection: "manual", access_lost: false, created_at: "2026-10-01T10:00:00.000Z", created_by: "anya", ...o,
 });
 const env = (key: string, position: number, o: Partial<OrgEnvironmentDTO> = {}): OrgEnvironmentDTO => ({
   key, position, label: key[0].toUpperCase() + key.slice(1), note: null, branch: key === "staging" ? "main" : key,
   frontend_url: `https://${key}.acme.dev`, api_url: `https://api.${key}.acme.dev`, health_path: "/api/health",
-  created_at: "2026-10-01T10:00:00.000Z", updated_at: "2026-10-01T10:00:00.000Z", updated_by: "andres", ...o,
+  created_at: "2026-10-01T10:00:00.000Z", updated_at: "2026-10-01T10:00:00.000Z", updated_by: "anya", ...o,
 });
 const member = (handle: string, role: OrgRole, o: Partial<OrgMember> = {}): OrgMember => ({
   handle, name: handle[0].toUpperCase() + handle.slice(1), color: "moss", avatar_url: null, role, title: null, joined_at: "2026-10-01T10:00:00.000Z", ...o,
 });
 const invite = (o: Partial<OrgInvite> = {}): OrgInvite => ({
-  id: 7, github_login: "octocat", email: null, role: "member", status: "pending", invited_by: "andres", created_at: "2026-10-05T10:00:00.000Z", responded_at: null, responded_by: null, name: null, mail_status: null, mail_at: null, mail_error: null, ...o,
+  id: 7, github_login: "octocat", email: null, role: "member", status: "pending", invited_by: "anya", created_at: "2026-10-05T10:00:00.000Z", responded_at: null, responded_by: null, name: null, mail_status: null, mail_at: null, mail_error: null, ...o,
 });
 const ok = <T,>(data: T) => ({ status: "ok" as const, data });
 
@@ -71,8 +71,8 @@ const ok = <T,>(data: T) => ({ status: "ok" as const, data });
 function emptyUi(over: Partial<OrgUi> = {}): OrgUi {
   return {
     ...initialOrgUi(), slug: "acme",
-    settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "andres" }, can_edit: true }),
-    members: ok([member("andres", "owner")]), invites: ok([]), repos: ok([]), envs: ok([]),
+    settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "anya" }, can_edit: true }),
+    members: ok([member("anya", "owner")]), invites: ok([]), repos: ok([]), envs: ok([]),
     integrations: ok({ integrations: [integ("github_token")], secrets_available: true, key_version: null }),
     // The GitHub App is NOT configured on this deployment (the state every org was in before 0.19):
     // repositories are connected by name. The App's own states are test/render.github-app.test.ts.
@@ -83,7 +83,7 @@ function emptyUi(over: Partial<OrgUi> = {}): OrgUi {
 /** The same org, set up. */
 function fullUi(over: Partial<OrgUi> = {}): OrgUi {
   return emptyUi({
-    members: ok([member("andres", "owner"), member("mira", "admin", { title: "Platform engineer", responsibilities: "Owns deploys." }), member("jonas", "member")]),
+    members: ok([member("anya", "owner"), member("mira", "admin", { title: "Platform engineer", responsibilities: "Owns deploys." }), member("jonas", "member")]),
     invites: ok([invite(), invite({ id: 8, github_login: null, email: "sam@acme.dev", role: "admin" })]),
     repos: ok([repo({ webhook_secret_configured: true }), repo({ id: "hook_b", repo_full_name: "acme/api", is_primary: false, webhook_url: "https://trov.dev/webhook/github/hook_b" })]),
     envs: ok([env("staging", 0), env("production", 1)]),
@@ -97,15 +97,15 @@ function fullUi(over: Partial<OrgUi> = {}): OrgUi {
       secrets_available: true, key_version: 2,
     }),
     audit: ok<OrgAuditDTO[]>([
-      { id: "s3", actor: "andres", action: "key.rotate", target: "org_keys", detail: { key_version: 2, from_version: 1, secrets: 5 }, at: "2026-10-05T12:00:00.000Z" },
+      { id: "s3", actor: "anya", action: "key.rotate", target: "org_keys", detail: { key_version: 2, from_version: 1, secrets: 5 }, at: "2026-10-05T12:00:00.000Z" },
       { id: "s2", actor: "mira", action: "secret.rotate", target: "github_token:", detail: { hint_last4: "1a2b", key_version: 1 }, at: "2026-10-05T11:00:00.000Z" },
-      { id: "s1", actor: "andres", action: "secret.set", target: "github_token:", detail: { hint_last4: "0000", key_version: 1 }, at: "2026-10-05T10:00:00.000Z" },
+      { id: "s1", actor: "anya", action: "secret.set", target: "github_token:", detail: { hint_last4: "0000", key_version: 1 }, at: "2026-10-05T10:00:00.000Z" },
     ]),
     ai: ok<AiSettings>({ enabled: true, canEdit: true, eligibility: "ok", allowances: aiSettingsFixture("ready", new Date()).allowances, chatAuto: true, chatGithub: false, keys: { anthropic: true, typesafe: true }, planEnded: null, sends: [...AI_SENDS], neverSent: AI_NEVER_SENT }),
     ...over,
   });
 }
-const props = (ui: OrgUi, role: OrgRole = "owner", me = "andres"): OrgSettingsProps => ({ org: org(role), orgsStatus: "ok", me, ui });
+const props = (ui: OrgUi, role: OrgRole = "owner", me = "anya"): OrgSettingsProps => ({ org: org(role), orgsStatus: "ok", me, ui });
 const view = (ui: OrgUi, role: OrgRole = "owner") => orgSettingsView(props(ui, role));
 const tabView = (ui: OrgUi, tab: OrgUi["tab"], role: OrgRole = "owner") => view({ ...ui, tab }, role);
 const form = (o: Partial<SecretFormState> = {}): SecretFormState => ({
@@ -178,7 +178,7 @@ describe("who sees what — admin vs member", () => {
     const ui = fullUi({
       repos: ok([repo({ id: null, webhook_url: null, webhook_secret_configured: false })]),
       invites: { status: "idle", data: [] }, integrations: { status: "idle", data: null }, audit: { status: "idle", data: [] },
-      settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "andres" }, can_edit: false }),
+      settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "anya" }, can_edit: false }),
     });
     const all = (["integrations", "repos", "environments", "members", "notifications", "general"] as const).map((t) => tabView(ui, t, "member")).join("\n");
     expect(all).not.toContain('id="org-tab-integrations"');
@@ -204,7 +204,7 @@ describe("who sees what — admin vs member", () => {
     const html = tabView(fullUi(), "integrations", "admin");
     expect(html).toContain("Only an owner can rotate it.");
     expect(html).not.toContain('data-arg="key:"');
-    const ed = tabView(fullUi({ memberEdit: { handle: "andres", role: "owner", title: "", responsibilities: "", saving: false, error: null } }), "members", "admin");
+    const ed = tabView(fullUi({ memberEdit: { handle: "anya", role: "owner", title: "", responsibilities: "", saving: false, error: null } }), "members", "admin");
     expect(ed).toContain("Only an owner can change an owner's role.");
     expect(ed).toMatch(/<button type="button" id="org-member-role"[^>]* disabled/);
   });
@@ -302,7 +302,7 @@ describe("Integrations — the states of the page", () => {
     expect(html).toContain('data-org-integration="github_token:" data-state="set"');
     expect(html).toContain(`<span>GitHub token</span>${kindMark("Set", "good")}`);
     expect(html).toContain("ends in 1a2b");
-    expect(html).toContain("Set by andres");
+    expect(html).toContain("Set by anya");
     expect(html).toContain("last used");
     expect(html).toContain('aria-label="Test the GitHub token"');
     expect(html).toContain('aria-label="Rotate the GitHub token"');
@@ -420,7 +420,7 @@ describe("Integrations — the states of the page", () => {
   });
 
   it("the history names a removed integration without printing a hook id", () => {
-    const a = (o: Partial<OrgAuditDTO>): OrgAuditDTO => ({ id: "s1", actor: "andres", action: "secret.delete", target: `github_webhook:${HOOK}`, detail: { hint_last4: "9f3a", reason: "repo_removed" }, at: "2026-10-05T10:00:00.000Z", ...o });
+    const a = (o: Partial<OrgAuditDTO>): OrgAuditDTO => ({ id: "s1", actor: "anya", action: "secret.delete", target: `github_webhook:${HOOK}`, detail: { hint_last4: "9f3a", reason: "repo_removed" }, at: "2026-10-05T10:00:00.000Z", ...o });
     expect(auditSentence(a({}), [])).toBe("deleted the GitHub webhook secret of a removed repository (ends in 9f3a) when its repository was removed");
     expect(auditSentence(a({ target: "metrics_endpoint:staging", detail: { hint_last4: "27bc", reason: "api_url_changed" } }), [])).toBe("deleted the App metrics endpoint for staging (ends in 27bc) when the environment's API URL moved to another host");
     expect(auditSentence(a({ action: "integration.config", target: "cloudflare_analytics:", detail: { keys: ["account_id"] } }), [])).toBe("changed the settings of the Cloudflare token");
@@ -443,7 +443,7 @@ describe("the secret form", () => {
     // The instructions sit beside it, with `code` runs marked up.
     expect(html).toContain("Where to get it");
     expect(html).toContain("Open Settings › Tokens and run <code");
-    expect(howToHtml("a <b> `x`")).toContain('<p style="margin:0">a &lt;b&gt; <code style="font-family:var(--code);font-size:11.5px;color:var(--fg)">x</code></p>');
+    expect(howToHtml("a <b> `x`")).toContain('<p style="margin:0">a &lt;b&gt; <code style="font-family:var(--code);font-size:12px;color:var(--fg)">x</code></p>');
     // Steps are a numbered list; the lines after them, paragraphs.
     const steps = howToHtml("1. Open it\n2. Copy `it`\nOnly sent to x.");
     expect(steps).toMatch(/<ol data-howto-steps[^>]*><li[^>]*>Open it<\/li><li[^>]*>Copy <code[^>]*>it<\/code><\/li><\/ol><p style="margin:0">Only sent to x\.<\/p>/);
@@ -524,7 +524,7 @@ describe("a secret's value is never in the markup", () => {
     const saved = fullUi({
       secretForm: null,
       integrations: ok({ ...d, integrations: d.integrations.map((i) => (i.kind === "github_token" ? set("github_token", SECRET.slice(-4)) : i)) }),
-      audit: ok<OrgAuditDTO[]>([{ id: "s9", actor: "andres", action: "secret.set", target: "github_token:", detail: { hint_last4: SECRET.slice(-4), key_version: 2 }, at: "2026-10-06T10:00:00.000Z" }]),
+      audit: ok<OrgAuditDTO[]>([{ id: "s9", actor: "anya", action: "secret.set", target: "github_token:", detail: { hint_last4: SECRET.slice(-4), key_version: 2 }, at: "2026-10-06T10:00:00.000Z" }]),
     });
     const s: AppState = {
       ...initialState(), view: "app", screen: "org", orgSlug: "acme", toast: "Saved the GitHub token", toastAt: Date.now(), toastMs: 2200,
@@ -685,13 +685,13 @@ describe("Members and invites", () => {
     expect(memberRoleDropdown({ role: "admin" }, edit, "admin").options.map((o) => o.value)).toEqual(["admin", "member"]);
   });
   it("surfaces the last-owner rule as a sentence, before and after the server says it", () => {
-    const edit = { handle: "andres", role: "owner" as const, title: "", responsibilities: "", saving: false, error: null };
+    const edit = { handle: "anya", role: "owner" as const, title: "", responsibilities: "", saving: false, error: null };
     const html = tabView(fullUi({ memberEdit: edit }), "members");
-    expect(html).toContain("Andres is the only owner. Make someone else an owner before changing this.");
-    expect(html).toMatch(/data-field="orgConfirm:member:andres"[^>]* disabled/);
-    const refused = tabView(fullUi({ memberEdit: { ...edit, role: "admin", error: lastOwnerSentence("Andres") } }), "members");
+    expect(html).toContain("Anya is the only owner. Make someone else an owner before changing this.");
+    expect(html).toMatch(/data-field="orgConfirm:member:anya"[^>]* disabled/);
+    const refused = tabView(fullUi({ memberEdit: { ...edit, role: "admin", error: lastOwnerSentence("Anya") } }), "members");
     expect(refused).toContain('role="alert"');
-    expect(refused).toContain("Andres is the only owner. Make someone else an owner first, then try again.");
+    expect(refused).toContain("Anya is the only owner. Make someone else an owner first, then try again.");
   });
   it("is the one place people are managed: nothing points to Maintenance any more", () => {
     for (const role of ["owner", "member"] as const) {
@@ -718,7 +718,7 @@ describe("General", () => {
   // ── Archive / Restore (org-archive.ts, src/orgs/archive.ts) ──
   const archivedUi = (over: Partial<OrgUi> = {}): OrgUi => fullUi({
     settings: ok({
-      org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "andres", archived_at: "2026-12-01T10:00:00.000Z", archived_by: "andres" },
+      org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "anya", archived_at: "2026-12-01T10:00:00.000Z", archived_by: "anya" },
       can_edit: true,
     }),
     ...over,
@@ -749,7 +749,7 @@ describe("General", () => {
     const owner = view({ ...archivedUi(), tab: "general" }, "owner");
     expect(owner).toContain("data-org-archived");
     expect(owner).toContain("This organization is archived");
-    expect(owner).toContain("@andres");
+    expect(owner).toContain("@anya");
     expect(owner).toContain('data-act="orgArchRestore"');
     expect(owner).not.toContain('data-act="orgArchArm"');
     // Deleting it is still an owner's to do.
@@ -938,7 +938,7 @@ describe("the hierarchy every tab keeps (org-ui.ts)", () => {
     expect(tiles(page("general", "member"))).toEqual(["cnpy-org-gen-id", "cnpy-org-gen-slug", "cnpy-org-gen-limits"]);
     expect(page("general")).toContain('<div class="cnpy-org-gen-wrap"><div class="cnpy-org-gen">');
     // Read-only has no field or button to make the first tile tall: its own arrangement.
-    const readOnly = fullUi({ settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "andres" }, can_edit: false }) });
+    const readOnly = fullUi({ settings: ok({ org: { slug: "acme", name: "Acme Robotics", created_at: "2026-10-01T10:00:00.000Z", created_by: "anya" }, can_edit: false }) });
     expect(tabView(readOnly, "general", "member")).toContain('<div class="cnpy-org-gen-wrap"><div class="cnpy-org-gen cnpy-org-gen--read">');
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
     // It folds by the room the TAB has (a container query), like Settings' bento.

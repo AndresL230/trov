@@ -16,7 +16,7 @@ describe("repoEventsFromDelivery — push", () => {
     expect(rest).toEqual([]);
     expect(ev).toMatchObject({
       semantic_key: "gh:push:becdbac09eaf5d7c73b9f27019c0e43c4444dd7b:main", kind: "push", ref: "main",
-      sha: "becdbac09eaf5d7c73b9f27019c0e43c4444dd7b", actor_login: "AndresL230", count: 2,
+      sha: "becdbac09eaf5d7c73b9f27019c0e43c4444dd7b", actor_login: "AnyaL512", count: 2,
       title: "fix window math", provenance: "webhook",
       // repository.pushed_at (1789895090 unix seconds) converts to this instant —
       // NOT the head commit's own (earlier-authored) 09:04:41Z timestamp. A
@@ -55,7 +55,7 @@ describe("repoEventsFromDelivery — pull_request", () => {
     const [ev] = repoEventsFromDelivery("pull_request", prOpened);
     expect(ev).toMatchObject({
       semantic_key: "gh:prs:482:opened:2026-09-20T09:10:00Z", kind: "pr", number: 482, ref: "feature/usage-rollup",
-      sha: "c91d2aec91d2aec91d2aec91d2aec91d2aec91d2", actor_login: "lpcooper-arch", title: "Batch D1 reads in usage rollup",
+      sha: "c91d2aec91d2aec91d2aec91d2aec91d2aec91d2", actor_login: "lmhart-dev", title: "Batch D1 reads in usage rollup",
     });
   });
 
@@ -90,20 +90,20 @@ describe("repoEventsFromDelivery — GitHub deploy signals (untagged)", () => {
   it("captures a deployment status as an UNTAGGED deploy signal: creator, environment name, state, sha, ref, links", () => {
     const [ev] = repoEventsFromDelivery("deployment_status", deployStatus);
     expect(ev).toMatchObject({
-      semantic_key: "gh:deploy:7001:success", kind: "deploy", number: 7001, state: "success", name: "Sapling / staging",
+      semantic_key: "gh:deploy:7001:success", kind: "deploy", number: 7001, state: "success", name: "Mossgrove / staging",
       sha: "becdbac09eaf5d7c73b9f27019c0e43c4444dd7b", ref: "becdbac09eaf5d7c73b9f27019c0e43c4444dd7b",
       actor_login: "railway-app[bot]", url: "https://railway.com/project/3f90b930/logs", occurred_at: "2026-09-20T09:05:34Z",
     });
     expect(ev.env ?? null).toBeNull();
     expect(ev.part ?? null).toBeNull();
-    expect(JSON.parse(ev.raw)).toMatchObject({ signal: "deployment", environment: "Sapling / staging", environment_url: "https://railway.com/project/3f90b930", workflow: null, status_id: 9001 });
+    expect(JSON.parse(ev.raw)).toMatchObject({ signal: "deployment", environment: "Mossgrove / staging", environment_url: "https://railway.com/project/3f90b930", workflow: null, status_id: 9001 });
   });
 
   it("keeps the workflow file of a GitHub Actions deployment, and a deployment before any status as `created`", () => {
     const actions = { ...deployStatus, workflow: { path: ".github/workflows/deploy-jobs.yml" }, workflow_run: { id: 42 } };
     expect(JSON.parse(repoEventsFromDelivery("deployment_status", actions)[0].raw)).toMatchObject({ workflow: ".github/workflows/deploy-jobs.yml", run_id: 42 });
     const [created] = repoEventsFromDelivery("deployment", { action: "created", deployment: deployStatus.deployment });
-    expect(created).toMatchObject({ semantic_key: "gh:deploy:7001:created", kind: "deploy", state: "created", name: "Sapling / staging", occurred_at: "2026-09-20T09:04:47Z" });
+    expect(created).toMatchObject({ semantic_key: "gh:deploy:7001:created", kind: "deploy", state: "created", name: "Mossgrove / staging", occurred_at: "2026-09-20T09:04:47Z" });
     expect(repoEventsFromDelivery("deployment", { action: "deleted", deployment: deployStatus.deployment })).toEqual([]);
   });
 
@@ -142,7 +142,7 @@ describe("repoEventsFromDelivery — check_run", () => {
 describe("repoEventsFromDelivery — workflow_run and pull_request_review", () => {
   it("captures only completed runs, keyed by run + attempt", () => {
     expect(repoEventsFromDelivery("workflow_run", workflowRun)[0]).toMatchObject({
-      semantic_key: "gh:run:35501310333:1", kind: "run", number: 35501310333, name: "e2e (browser lane)", ref: "main", state: "failure", count: 1, actor_login: "AndresL230",
+      semantic_key: "gh:run:35501310333:1", kind: "run", number: 35501310333, name: "e2e (browser lane)", ref: "main", state: "failure", count: 1, actor_login: "AnyaL512",
     });
     expect(repoEventsFromDelivery("workflow_run", { ...workflowRun, action: "requested" })).toEqual([]);
   });
@@ -155,7 +155,7 @@ describe("repoEventsFromDelivery — workflow_run and pull_request_review", () =
 
   it("captures a submitted review", () => {
     expect(repoEventsFromDelivery("pull_request_review", prReview)[0]).toMatchObject({
-      semantic_key: "gh:review:3001:submitted", kind: "review", number: 480, state: "approved", actor_login: "Darkest-Teddy",
+      semantic_key: "gh:review:3001:submitted", kind: "review", number: 480, state: "approved", actor_login: "Dusky-Otter",
     });
   });
 });
@@ -171,7 +171,7 @@ describe("metricsFromStatus", () => {
   });
 
   it("ignores an unrelated context silently (no drop reason — it costs nothing)", () => {
-    expect(metricsFromStatus(status("Sapling - sapling", "Success"), ENVS)).toEqual({ metrics: [], dropped: null });
+    expect(metricsFromStatus(status("Mossgrove - mossgrove", "Success"), ENVS)).toEqual({ metrics: [], dropped: null });
   });
 
   it("drops a status on another branch, with a drop reason naming the context", () => {

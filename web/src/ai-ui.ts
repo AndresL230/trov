@@ -174,7 +174,7 @@ export function aiFromLine(sources: AiCite[], more: number): string {
 /** The mark and "Written by Trov, 12m ago" (`from` adds "from 6 events" before the time), with
  *  `tip` as the tooltip on the whole line. With nothing written yet it is the mark and "Trov". */
 export function aiByline(generatedAt: string | null, tip: string, o: { from?: string; size?: number; lead?: string } = {}): string {
-  const size = o.size ?? 12.5;
+  const size = o.size ?? 13;
   const when = generatedAt ? relTime(generatedAt) : "";
   const words = generatedAt
     ? `${esc(o.lead ?? "Written by Trov")}${o.from ? ` from ${esc(o.from)}` : ""}${when ? `, ${esc(when)}` : ""}`
@@ -243,7 +243,7 @@ export interface AiChipOpts {
   body?: string;
 }
 
-const CHIP_BTN = "font-size:12px;font-weight:500;border-radius:6px;padding:2px 9px;min-height:26px;white-space:nowrap";
+const CHIP_BTN = "font-size:12px;font-weight:500;border-radius:6px;padding:2px 8px;min-height:26px;white-space:nowrap";
 /** A value Trov proposes: the Trov mark and "Trov suggests" before what it proposes, a "Why?" disclosure (the reason
  *  and its sources), then Accept (or what accepting does, `acceptLabel`) and Dismiss; what it would write sits inside
  *  the box (`body`). Never styled like a value a person set: a box lightly tinted with the accent and its quiet edge

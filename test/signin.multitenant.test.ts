@@ -1,8 +1,8 @@
-// Sign-in and onboarding once sign-in is tied to no GitHub org (canopy-multitenancy.md §5.1, C-2):
+// Sign-in and onboarding once sign-in is tied to no GitHub org (docs/history/canopy-multitenancy.md §5.1, C-2):
 //   • any GitHub account reaches onboarding; a Google account only with a pending invite for its VERIFIED email
-//     (an `org_invites` row of any live org, or a legacy SaplingLearn invite);
+//     (an `org_invites` row of any live org, or a legacy Mossgrove invite);
 //   • onboarding creates a PERSON, never a membership — except that a legacy invite is consumed as a
-//     SaplingLearn membership, as it always was;
+//     Mossgrove membership, as it always was;
 //   • a person in no org reaches nothing tenant-scoped; `/auth/me` tells the SPA which orgs and how many
 //     pending invites they have;
 //   • nothing a person (or an org's admin) can type into `persons.email` signs anyone in as someone else.
@@ -59,29 +59,29 @@ const meNow = async (session: string): Promise<Record<string, unknown>> => {
   return j.orgs ? { ...j, orgs: j.orgs.filter((o) => !o.sample) } : j;
 };
 const orgInvite = (o: { org?: string; email?: string; github_login?: string; role?: string }) =>
-  run(env.DB, `INSERT INTO org_invites (org_id, github_login, email, role, invited_by, status, created_at) VALUES (?, ?, ?, ?, 'AndresL230', 'pending', '2026-10-06T00:00:00Z')`,
+  run(env.DB, `INSERT INTO org_invites (org_id, github_login, email, role, invited_by, status, created_at) VALUES (?, ?, ?, ?, 'AnyaL512', 'pending', '2026-10-06T00:00:00Z')`,
     o.org ?? ORG_B, o.github_login ?? null, o.email ?? null, o.role ?? "member").then((r) => r.meta.last_row_id as number);
 const VERIFIED = (email: string) => [{ email, primary: true, verified: true }];
 
-describe("an existing SaplingLearn member", () => {
+describe("an existing Mossgrove member", () => {
   it("signs in as before; /auth/me carries `orgs`, `superadmin`, `pending_invites`", async () => {
-    const res = await github("AndresL230", VERIFIED("andres@saplinglearn.org"));
+    const res = await github("AnyaL512", VERIFIED("anya@mossgrove.example.org"));
     expect([res.status, res.headers.get("location")]).toEqual([302, "/"]);
     const session = cookieOf(res, "session")!;
     const me = await json("GET", "/auth/me", session);
     expect(me.json).toMatchObject({
-      handle: "AndresL230", superadmin: true, pending_invites: 0,
-      orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" }],
+      handle: "AnyaL512", superadmin: true, pending_invites: 0,
+      orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" }],
     });
     // The provider-verified address is recorded on the identity at every sign-in (Q1).
-    expect(await first(env.DB, `SELECT verified_email FROM identities WHERE provider = 'github' AND subject = 'AndresL230'`)).toEqual({ verified_email: "andres@saplinglearn.org" });
-    expect((await json("GET", "/api/o/saplinglearn/docs", session)).status).toBe(200);
+    expect(await first(env.DB, `SELECT verified_email FROM identities WHERE provider = 'github' AND subject = 'AnyaL512'`)).toEqual({ verified_email: "anya@mossgrove.example.org" });
+    expect((await json("GET", "/api/o/mossgrove/docs", session)).status).toBe(200);
     expect((await json("GET", "/docs", session)).status).toBe(404); // no org route answers without its org
   });
 
   it("a plain member: the same one org, as a member", async () => {
     const me = await json("GET", "/auth/me", await cookieFor("casey"));
-    expect(me.json).toMatchObject({ superadmin: false, orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" }] });
+    expect(me.json).toMatchObject({ superadmin: false, orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" }] });
   });
 
   it("in two orgs: `orgs` lists both, each with the caller's role", async () => {
@@ -92,7 +92,7 @@ describe("an existing SaplingLearn member", () => {
     expect(me.json).not.toHaveProperty("admin");
     expect(me.json.orgs).toEqual([
       { slug: "acme", name: "Acme", role: "owner", logo_url: null, plan: "enterprise", paid: false },
-      { slug: "saplinglearn", name: "SaplingLearn", role: "member", logo_url: null, plan: "enterprise", paid: false },
+      { slug: "mossgrove", name: "Mossgrove", role: "member", logo_url: null, plan: "enterprise", paid: false },
     ]);
   });
 });
@@ -107,9 +107,9 @@ describe("a new GitHub account", () => {
     expect((await meNow(session))).toMatchObject({ handle: "stranger", superadmin: false, orgs: [], pending_invites: 0 });
 
     for (const path of ["/docs", "/api/prompts", "/raw/a/anything"]) expect((await json("GET", path, session)).status, path).toBe(404); // no org route outside /api/o
-    expect((await json("GET", "/api/o/saplinglearn/docs", session)).status).toBe(404);
-    expect((await json("GET", "/api/o/saplinglearn/me", session)).status).toBe(404);
-    expect((await json("POST", "/api/o/saplinglearn/mcp-tokens", session)).status).toBe(404);
+    expect((await json("GET", "/api/o/mossgrove/docs", session)).status).toBe(404);
+    expect((await json("GET", "/api/o/mossgrove/me", session)).status).toBe(404);
+    expect((await json("POST", "/api/o/mossgrove/mcp-tokens", session)).status).toBe(404);
     // No welcome mail: mail goes out as an org, and they are in none.
     expect(await first(env.DB, `SELECT 1 AS x FROM notification_outbox_bodies`)).toBeNull();
 
@@ -119,10 +119,10 @@ describe("a new GitHub account", () => {
     expect((await meNow(session))).toMatchObject({ orgs: [{ slug: "stranger-co", name: "Stranger Co", role: "owner" }] });
     expect((await json("GET", "/api/o/stranger-co/docs", session)).json).toEqual({ docs: [] });
     expect((await json("GET", "/api/o/stranger-co/persons", session)).json).toEqual({ persons: [expect.objectContaining({ handle: "stranger" })] });
-    expect((await json("GET", "/api/o/saplinglearn/docs", session)).status).toBe(404);
+    expect((await json("GET", "/api/o/mossgrove/docs", session)).status).toBe(404);
     // …not a second one; a grant from the superadmin (0044_plans `org_grants`) is how they get more.
     expect((await json("POST", "/api/orgs", session, { slug: "stranger-two", name: "Stranger Two" })).json).toMatchObject({ error: "free_org_limit" });
-    await env.DB.prepare(`INSERT INTO org_grants (person, plan, granted_by, created_at) VALUES ('stranger', 'team', 'AndresL230', '2026-10-06T00:00:00.000Z')`).run();
+    await env.DB.prepare(`INSERT INTO org_grants (person, plan, granted_by, created_at) VALUES ('stranger', 'team', 'AnyaL512', '2026-10-06T00:00:00.000Z')`).run();
     expect((await json("POST", "/api/orgs", session, { slug: "stranger-two", name: "Stranger Two" })).status).toBe(201);
     expect(await first(env.DB, `SELECT plan FROM orgs WHERE slug = 'stranger-two'`)).toEqual({ plan: "team" });
   });
@@ -134,11 +134,11 @@ describe("a new GitHub account", () => {
       const r = await json("POST", "/auth/onboard", c, { handle, name: null, color: "sky" });
       expect([r.status, r.json.error], handle).toEqual([400, "handle_reserved"]);
     }
-    expect((await json("POST", "/auth/onboard", c, { handle: "andresl230", name: null, color: "sky" })).json).toEqual({ error: "handle_taken" });
+    expect((await json("POST", "/auth/onboard", c, { handle: "anyal512", name: null, color: "sky" })).json).toEqual({ error: "handle_taken" });
     expect(await first(env.DB, `SELECT 1 AS x FROM identities WHERE subject = 'stranger'`)).toBeNull();
   });
 
-  it("a pending pre-organization invite is not consumed at sign-in: it waits on the picker, and grants SaplingLearn when accepted", async () => {
+  it("a pending pre-organization invite is not consumed at sign-in: it waits on the picker, and grants Mossgrove when accepted", async () => {
     // 0042_organizations copied every old invite into `org_invites`; that row is all there is.
     const id = await orgInvite({ org: ORG_A, email: "new.hire@example.com" });
     const session = await onboard(await github("newhire", VERIFIED("new.hire@example.com")), "newhire");
@@ -173,16 +173,16 @@ describe("a new Google account", () => {
   });
 
   it("someone else's invites give a new Google account nothing; an unverified address is refused even with its own", async () => {
-    await orgInvite({ email: "someone.else@gmail.com" });
+    await orgInvite({ email: "someone.else@example.net" });
     await orgInvite({ github_login: "priya-n" });
     await run(env.DB, `INSERT INTO orgs (id, slug, name, created_at, created_by, suspended_at) VALUES ('org_c', 'cedar', 'Cedar', 't', 'test', 't')`);
-    await orgInvite({ org: "org_c", email: "priya.n@gmail.com" });
+    await orgInvite({ org: "org_c", email: "priya.n@example.net" });
     // An unverified claim never gets as far as onboarding, even with a matching invite.
-    await orgInvite({ email: "priya.n@gmail.com" });
+    await orgInvite({ email: "priya.n@example.net" });
     const refused = await google({ email_verified: false });
-    expect(refused.headers.get("location")).toBe("/?denied=unverified&email=priya.n%40gmail.com");
+    expect(refused.headers.get("location")).toBe("/?denied=unverified&email=priya.n%40example.net");
     expect(cookieOf(refused, "onboard")).toBeNull();
-    await run(env.DB, `UPDATE org_invites SET status = 'revoked' WHERE org_id = ? AND email = 'priya.n@gmail.com'`, ORG_B);
+    await run(env.DB, `UPDATE org_invites SET status = 'revoked' WHERE org_id = ? AND email = 'priya.n@example.net'`, ORG_B);
     // Verified: an account, a member of nothing — the other address's, the login's and the suspended org's invites are not theirs.
     const session = await onboard(await google(), "priya");
     expect(await memberships("priya")).toEqual([]);
@@ -190,10 +190,10 @@ describe("a new Google account", () => {
   });
 
   it("with an org invite for its verified email: onboards into NO org, then accepts", async () => {
-    const id = await orgInvite({ email: "Priya.N@gmail.com" });
+    const id = await orgInvite({ email: "Priya.N@example.net" });
     const session = await onboard(await google(), "priya");
     expect(await memberships("priya")).toEqual([]);
-    expect(await first(env.DB, `SELECT verified_email FROM identities WHERE provider = 'google' AND subject = 'g-123'`)).toEqual({ verified_email: "priya.n@gmail.com" });
+    expect(await first(env.DB, `SELECT verified_email FROM identities WHERE provider = 'google' AND subject = 'g-123'`)).toEqual({ verified_email: "priya.n@example.net" });
     expect((await meNow(session))).toMatchObject({ orgs: [], pending_invites: 1 });
     expect((await json("GET", "/api/o/acme/me", session)).status).toBe(404);
     expect((await json("POST", `/api/invites/${id}/accept`, session)).status).toBe(200);
@@ -201,7 +201,7 @@ describe("a new Google account", () => {
   });
 
   it("an invite revoked while onboarding is open: the account is still created, in no org", async () => {
-    const id = await orgInvite({ email: "priya.n@gmail.com" });
+    const id = await orgInvite({ email: "priya.n@example.net" });
     const callback = await google();
     expect(callback.headers.get("location")).toBe("/#onboard");
     await run(env.DB, `UPDATE org_invites SET status = 'revoked' WHERE id = ?`, id);
@@ -217,30 +217,30 @@ describe("an editable address is never a way into someone else's account", () =>
     // `squatter` (any signed-in person with an org) types the victim's address into their own profile…
     await ensureMember("squatter", "owner", ORG_B);
     const squatter = await cookieFor("squatter", { member: false });
-    expect((await json("PUT", "/api/o/acme/notifications/prefs", squatter, { email: "priya.n@gmail.com" })).status).toBe(200);
+    expect((await json("PUT", "/api/o/acme/notifications/prefs", squatter, { email: "priya.n@example.net" })).status).toBe(200);
     // …the victim is later invited and signs in with Google: a NEW person, not the squatter's.
-    await orgInvite({ email: "priya.n@gmail.com" });
+    await orgInvite({ email: "priya.n@example.net" });
     const session = await onboard(await google(), "priya");
     expect((await meNow(session)).handle).toBe("priya");
     expect(await first(env.DB, `SELECT person FROM identities WHERE subject = 'g-123'`)).toEqual({ person: "priya" });
   });
 
   it("an org admin cannot point a person's sign-in at an address they control", async () => {
-    // `victim` signed in with GitHub (verified address on file) and is in SaplingLearn; `boss` owns another org.
+    // `victim` signed in with GitHub (verified address on file) and is in Mossgrove; `boss` owns another org.
     await seedPerson("victim", { email: "victim@example.com", verified: true });
     await ensureMember("boss", "owner", ORG_B);
     const boss = await cookieFor("boss", { member: false });
     // Not a member of boss's org: the same 404 as an unknown handle.
-    expect(await json("PUT", "/api/o/acme/notifications/persons/victim", boss, { email: "priya.n@gmail.com" }).then((r) => [r.status, r.json])).toEqual([404, { error: "no such person" }]);
+    expect(await json("PUT", "/api/o/acme/notifications/persons/victim", boss, { email: "priya.n@example.net" }).then((r) => [r.status, r.json])).toEqual([404, { error: "no such person" }]);
     // Even once victim JOINS boss's org, their address is theirs: they are in another org too.
     await ensureMember("victim", "member", ORG_B);
-    expect(await json("PUT", "/api/o/acme/notifications/persons/victim", boss, { email: "priya.n@gmail.com" }).then((r) => [r.status, r.json])).toEqual([409, { error: "email_not_yours_to_set" }]);
+    expect(await json("PUT", "/api/o/acme/notifications/persons/victim", boss, { email: "priya.n@example.net" }).then((r) => [r.status, r.json])).toEqual([409, { error: "email_not_yours_to_set" }]);
     expect(await first(env.DB, `SELECT email FROM persons WHERE handle = 'victim'`)).toEqual({ email: "victim@example.com" });
 
     // And if `persons.email` DID say so (written directly here), a Google sign-in with that address still
     // links nothing and opens no session as victim: only an address a provider verified for the person
     // does. It is offered a NEW account of its own.
-    await run(env.DB, `UPDATE persons SET email = 'priya.n@gmail.com' WHERE handle = 'victim'`);
+    await run(env.DB, `UPDATE persons SET email = 'priya.n@example.net' WHERE handle = 'victim'`);
     const stranger = await google();
     expect(stranger.headers.get("location")).toBe("/#onboard");
     expect(cookieOf(stranger, "session")).toBeNull();
@@ -248,10 +248,10 @@ describe("an editable address is never a way into someone else's account", () =>
   });
 
   it("the legitimate link still works: a second provider with the SAME verified address joins the existing person", async () => {
-    await seedPerson("priya", { email: "priya.n@gmail.com", verified: true });
+    await seedPerson("priya", { email: "priya.n@example.net", verified: true });
     const res = await google();
     expect([res.status, res.headers.get("location")]).toEqual([302, "/"]);
-    expect(await first(env.DB, `SELECT person, verified_email FROM identities WHERE subject = 'g-123'`)).toEqual({ person: "priya", verified_email: "priya.n@gmail.com" });
+    expect(await first(env.DB, `SELECT person, verified_email FROM identities WHERE subject = 'g-123'`)).toEqual({ person: "priya", verified_email: "priya.n@example.net" });
   });
 });
 
@@ -261,18 +261,18 @@ describe("a GitHub login that changed hands", () => {
   const uidOf = (login: string) => first<{ provider_uid: string | null }>(env.DB, `SELECT provider_uid FROM identities WHERE provider = 'github' AND subject = ?`, login);
 
   it("an existing identity is bound to its account at the next sign-in; another account with the same login is refused", async () => {
-    expect(await uidOf("AndresL230")).toEqual({ provider_uid: null }); // pre-0042_organizations row
-    expect((await github("AndresL230", [], 1001)).headers.get("location")).toBe("/");
-    expect(await uidOf("AndresL230")).toEqual({ provider_uid: "1001" });
+    expect(await uidOf("AnyaL512")).toEqual({ provider_uid: null }); // pre-0042_organizations row
+    expect((await github("AnyaL512", [], 1001)).headers.get("location")).toBe("/");
+    expect(await uidOf("AnyaL512")).toEqual({ provider_uid: "1001" });
 
     // Someone else now holds the login (a different numeric id): no session, the binding stands.
-    const stolen = await github("AndresL230", [], 2002);
+    const stolen = await github("AnyaL512", [], 2002);
     expect([stolen.status, stolen.headers.get("location")]).toEqual([302, "/?denied=1"]);
     expect(cookieOf(stolen, "session")).toBeNull();
     expect(cookieOf(stolen, "onboard")).toBeNull();
-    expect(await uidOf("AndresL230")).toEqual({ provider_uid: "1001" });
+    expect(await uidOf("AnyaL512")).toEqual({ provider_uid: "1001" });
     // The real account still signs in.
-    expect(cookieOf(await github("AndresL230", [], 1001), "session")).not.toBeNull();
+    expect(cookieOf(await github("AnyaL512", [], 1001), "session")).not.toBeNull();
   });
 
   it("a new person's identity is bound from the start", async () => {

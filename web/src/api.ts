@@ -6,7 +6,10 @@ import type { HomeData } from "@shared/home-core";
 // @shared rows. All requests carry the session cookie (credentials:"same-origin");
 // the MCP bearer is for /mcp only and never appears here.
 import { SANDBOX_COSTS_ROUTE, type PlatformSandboxCosts } from "@shared/sandbox-costs-core";
+import { INSTANCE_STATUS_ROUTE, type InstanceStatus } from "@shared/instance-status-core";
+import { INSTANCE_KEYS_REWRAP_ROUTE, INSTANCE_KEYS_ROUTE, type InstanceKeyGroup, type InstanceKeysDTO } from "@shared/instance-keys-core";
 import type { SidebarBadges } from "@shared/badges";
+import type { ReviewRequests } from "@shared/review";
 import type {
   FeedRow, DocRow, DocMetaRow, DocListRow, DocVersionRow, DocVersionMetaRow, AdrRow, NeedsTriageRow, EventRow,
   PersonColor,
@@ -35,6 +38,7 @@ import type {
   HandoffView, HandoffBox, HandoffCreate, PromptSummary, PromptDetail, PromptVersion, PromptSort, PromptSave, DocProposeBody, HandoffClaimResult,
 } from "@shared/handoffs";
 import type { LinkBox, LinkView, LinkDetail, LinkTargetBody } from "@shared/links";
+import type { HoldsBoard, HoldScope } from "@shared/holds";
 
 export class Unauthorized extends Error {
   constructor() { super("unauthorized"); }
@@ -81,7 +85,7 @@ export function rateLimitText(e: unknown, now: Date = new Date()): string | null
 export class NotFound extends Error {}
 
 // ── the current org: ONE prefix ──────────────────────────────────────────────
-// Every tenant route lives at `/api/o/<slug>/<suffix>` (canopy-multitenancy.md §6.3). The functions
+// Every tenant route lives at `/api/o/<slug>/<suffix>` (docs/history/canopy-multitenancy.md §6.3). The functions
 // below still name a route by its SUFFIX (`/feed`, `/api/handoffs`); `apiUrl` is the one place that
 // turns it into the current org's URL, and every request in the SPA is sent through `call`. main.ts
 // sets the slug once at boot from the page's path (`/<slug>/`); switching org is a page load.
@@ -898,6 +902,11 @@ export function listTickets(f: TicketFilters = {}): Promise<TicketListItem[]> {
 export function getTicket(id: number): Promise<TicketDetail> {
   return getJson<TicketDetail>(`/tickets/${id}`);
 }
+/** Review's other two kinds (src/tools/review-requests.ts): prompts staged for publishing and the artifacts this
+ *  person may ratify. Rows only: their verdicts are given on their own pages. */
+export function getReviewRequests(): Promise<ReviewRequests> {
+  return getJson<ReviewRequests>("/proposals/requests");
+}
 /** The sidebar's counts in one read (src/tools/badges.ts) — the boot asks this, not the lists. */
 export function getBadges(): Promise<SidebarBadges> {
   return getJson<SidebarBadges>("/badges");
@@ -1087,6 +1096,24 @@ export type { PrefsView, PolicyKindView, Cadence, NotificationOutboxRow, Notific
 export type { PersonColor };
 export type { PersonSummary, PersonProfile };
 
+// ── Resource holds (Relay › Holds; src/routes.ts) ──────────────────────────
+/** The viewer's own machine resources, the organization's shared ones, and whether agents may take holds here. */
+export async function getHolds(): Promise<HoldsBoard> {
+  return getJson<HoldsBoard>("/api/holds");
+}
+/** Free one hold or wait by its id (your own; a shared one also as an admin). Answers the refreshed board. */
+export async function releaseHoldApi(id: string): Promise<HoldsBoard> {
+  return sendJson<HoldsBoard>("POST", `/api/holds/${encodeURIComponent(id)}/release`, {});
+}
+/** How many holds a resource takes at once (1 to 8). Answers the refreshed board. */
+export async function setHoldCapacityApi(body: { scope: HoldScope; resource: string; capacity: number }): Promise<HoldsBoard> {
+  return sendJson<HoldsBoard>("PUT", "/api/holds/capacity", body);
+}
+/** Admin: may an agent take a hold by itself in this organization. Answers the refreshed board. */
+export async function setHoldAgentsApi(agents: boolean): Promise<HoldsBoard> {
+  return sendJson<HoldsBoard>("PUT", "/api/holds/settings", { agents });
+}
+
 // ── Agent links (Relay › Links; src/routes.ts) ─────────────────────────────
 /** One box of the caller's links: waiting (sent to me) · mine (my drafts and sent requests) · open · unbound · closed. */
 export async function listLinks(box: LinkBox): Promise<LinkView[]> {
@@ -1257,6 +1284,27 @@ export function getPlatformUsage(days: number): Promise<PlatformUsageResponse> {
 /** Platform › Sandboxes: what sandboxes cost over `days` (shared/sandbox-costs-core.ts; 0091_sandbox_costs). */
 export function getPlatformSandboxCosts(days: number): Promise<PlatformSandboxCosts> {
   return getJson<PlatformSandboxCosts>(`/api/platform${SANDBOX_COSTS_ROUTE}?days=${days}`);
+}
+/** Platform › Instance: a self-hosted instance's setup (404 anywhere else). */
+export function getPlatformInstance(): Promise<InstanceStatus> {
+  return getJson<InstanceStatus>(`/api/platform${INSTANCE_STATUS_ROUTE}`);
+}
+/** Platform › Instance › Keys (self-hosted only): where each optional key comes from. Never a value. */
+export function getPlatformInstanceKeys(): Promise<InstanceKeysDTO> {
+  return getJson<InstanceKeysDTO>(`/api/platform${INSTANCE_KEYS_ROUTE}`);
+}
+/** Save some of a group's keys (write-only: the answer is the list again). A refusal is an `OrgApiError` whose `field`
+ *  names the key and whose `detail` is the rule, never the value. */
+export function savePlatformInstanceKeys(group: InstanceKeyGroup, values: Record<string, string>): Promise<{ ok: true; keys: InstanceKeysDTO }> {
+  return orgSend("PUT", `/api/platform${INSTANCE_KEYS_ROUTE}/${encodeURIComponent(group)}`, { values });
+}
+/** Re-encrypt every saved key still sealed under TROV_KEK_PREVIOUS with the current TROV_KEK. */
+export function rewrapPlatformInstanceKeys(): Promise<{ ok: true; rewrapped: string[]; unreadable: string[]; keys: InstanceKeysDTO }> {
+  return orgSend("POST", `/api/platform${INSTANCE_KEYS_REWRAP_ROUTE}`, {});
+}
+/** Clear a group's saved keys (the Worker's own stay). */
+export function clearPlatformInstanceKeys(group: InstanceKeyGroup): Promise<{ ok: true; keys: InstanceKeysDTO }> {
+  return orgSend("DELETE", `/api/platform${INSTANCE_KEYS_ROUTE}/${encodeURIComponent(group)}`);
 }
 
 // ── deletion (shared/deletion-core.ts; src/deletion/; docs/architecture/organizations.md › What deletion

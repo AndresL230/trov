@@ -48,7 +48,7 @@ describe("mcp tokens", () => {
   it("a token minted before the rename (`canopy_mcp_…`) still resolves, over /mcp's bearer path too", async () => {
     await seedPerson("real-user");
     const legacy = "canopy_mcp_minted-before-the-rename-0123456789";
-    await env.DB.prepare(`INSERT INTO mcp_tokens (person, token_hash, created_at) VALUES (?, ?, ?)`).bind("real-user", await sha256Hex(legacy), "2026-09-01T00:00:00.000Z").run();
+    await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_saplinglearn', ?, ?, ?)`).bind("real-user", await sha256Hex(legacy), "2026-09-01T00:00:00.000Z").run();
     expect(await resolveToken(platformCtx(), legacy)).toEqual({ handle: "real-user", orgId: ORG_A });
     const req = new Request("https://trov.test/mcp", { headers: { authorization: `Bearer ${legacy}` } });
     expect(await credentialOf(req)).toEqual({ handle: "real-user", orgId: ORG_A });
@@ -80,7 +80,7 @@ describe("mcp tokens", () => {
 
   it("a token minted before the hint column lists with a null hint", async () => {
     await seedPerson("real-user");
-    await env.DB.prepare(`INSERT INTO mcp_tokens (person, token_hash, created_at) VALUES ('real-user', 'legacy-hash', '2026-01-01T00:00:00.000Z')`).run();
+    await env.DB.prepare(`INSERT INTO mcp_tokens (org_id, person, token_hash, created_at) VALUES ('org_saplinglearn', 'real-user', 'legacy-hash', '2026-01-01T00:00:00.000Z')`).run();
     expect((await listTokens(await tenantCtx("real-user")))[0].hint).toBeNull();
   });
 
@@ -102,12 +102,12 @@ describe("mcp tokens", () => {
 });
 
 describe("GET|POST /api/o/:slug/mcp-tokens · POST …/:id/revoke", () => {
-  const base = (slug = "saplinglearn") => `/api/o/${slug}`;
+  const base = (slug = "mossgrove") => `/api/o/${slug}`;
   const get = (cookie: string) => app.request(`${base()}/mcp-tokens`, { headers: { cookie } }, env);
   const post = (path: string, cookie: string) => app.request(path, { method: "POST", headers: { cookie } }, env);
 
   it("lists the caller's tokens, revokes one, 404s on another person's id and a junk id, 401s signed out", async () => {
-    const me = await cookieFor("AndresL230");
+    const me = await cookieFor("AnyaL512");
     const other = await cookieFor("priya");
     const { token } = await (await post(`${base()}/mcp-tokens`, me)).json() as { token: string };
     await post(`${base()}/mcp-tokens`, other);
@@ -119,7 +119,7 @@ describe("GET|POST /api/o/:slug/mcp-tokens · POST …/:id/revoke", () => {
 
     expect((await post(`${base()}/mcp-tokens/${tokens[0].id}/revoke`, other)).status).toBe(404);
     expect((await post(`${base()}/mcp-tokens/nope/revoke`, me)).status).toBe(404);
-    expect(await resolveToken(platformCtx(), token)).toEqual({ handle: "AndresL230", orgId: ORG_A });
+    expect(await resolveToken(platformCtx(), token)).toEqual({ handle: "AnyaL512", orgId: ORG_A });
 
     expect((await post(`${base()}/mcp-tokens/${tokens[0].id}/revoke`, me)).status).toBe(200);
     expect(await resolveToken(platformCtx(), token)).toBeNull();

@@ -1,4 +1,4 @@
-// The org's repositories and environments (canopy-multitenancy.md §2.1, D16): what GITHUB_REPO and
+// The org's repositories and environments (docs/history/canopy-multitenancy.md §2.1, D16): what GITHUB_REPO and
 // REPO_ENVIRONMENTS were, as rows an admin edits. The integrations hang off them — a repo's id is its
 // webhook path id and its `github_webhook` scope; an environment's key is the `metrics_endpoint`
 // scope — so removing one removes its secrets in the SAME batch, audited. What HOSTS an environment

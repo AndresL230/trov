@@ -17,9 +17,9 @@ import type { Env } from "../src/env";
 
 const FRI = new Date("2026-09-11T12:00:00.000Z");
 const MSG: OutboundMessage = {
-  idempotencyKey: "AndresL230:daily:2026-09-11", userId: "AndresL230", to: "andres@example.com",
+  idempotencyKey: "AnyaL512:daily:2026-09-11", userId: "AnyaL512", to: "anya@example.com",
   subject: "Trov daily, Sep 11", html: "<p>hi</p>", text: "hi",
-  unsubscribeUrl: "https://trov.example/u/AndresL230.sig",
+  unsubscribeUrl: "https://trov.example/u/AnyaL512.sig",
 };
 
 function capture(status = 200, body: unknown = { id: "em_123" }) {
@@ -42,16 +42,16 @@ describe("resendDelivery", () => {
     expect(calls[0].init.method).toBe("POST");
     expect(new Headers(calls[0].init.headers).get("authorization")).toBe("Bearer re_test");
     const body = JSON.parse(String(calls[0].init.body));
-    expect(body).toMatchObject({ from: "Trov <trov@mail.example>", to: ["andres@example.com"], subject: "Trov daily, Sep 11", html: "<p>hi</p>", text: "hi" });
+    expect(body).toMatchObject({ from: "Trov <trov@mail.example>", to: ["anya@example.com"], subject: "Trov daily, Sep 11", html: "<p>hi</p>", text: "hi" });
     // The https link alone: no mailto: alternative, since nothing reads the sending mailbox for unsubscribes.
-    expect(body.headers["List-Unsubscribe"]).toBe("<https://trov.example/u/AndresL230.sig>");
+    expect(body.headers["List-Unsubscribe"]).toBe("<https://trov.example/u/AnyaL512.sig>");
     expect(body.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
 
   it("sends the message's idempotency key as Resend's Idempotency-Key", async () => {
     const { calls, fetchImpl } = capture();
     await resendDelivery({ apiKey: "re_test", from: "Trov <c@x>", fetchImpl }).send(MSG);
-    expect(new Headers(calls[0].init.headers).get("idempotency-key")).toBe("AndresL230:daily:2026-09-11");
+    expect(new Headers(calls[0].init.headers).get("idempotency-key")).toBe("AnyaL512:daily:2026-09-11");
   });
 
   it("a 409 invalid_idempotent_request (the key was already accepted, the body re-rendered) counts as delivered", async () => {
@@ -89,10 +89,10 @@ describe("deliveryFor — env gate, default local", () => {
     expect(() => deliveryFor(systemCtx(), { ...base, NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: undefined }, { from: "a@b" })).toThrow(/RESEND_API_KEY/);
   });
   it("in resend mode a run stores the provider id and writes no local body", async () => {
-    // AndresL230 is pre-seeded by the global reset (email NULL) — seedPerson is
+    // AnyaL512 is pre-seeded by the global reset (email NULL) — seedPerson is
     // INSERT OR IGNORE, so force the email with an explicit UPDATE too.
-    await seedPerson("AndresL230", { name: "a", email: "andres@example.com" });
-    await run(env.DB, `UPDATE persons SET email = 'andres@example.com' WHERE handle = 'AndresL230'`);
+    await seedPerson("AnyaL512", { name: "a", email: "anya@example.com" });
+    await run(env.DB, `UPDATE persons SET email = 'anya@example.com' WHERE handle = 'AnyaL512'`);
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     const { fetchImpl } = capture(200, { id: "em_run" });
     const delivery = deliveryFor(systemCtx(), { ...base, NOTIFICATIONS_MODE: "resend", RESEND_API_KEY: "re_x" }, { from: "Trov <c@mail.example>", fetchImpl });

@@ -10,13 +10,13 @@ import { ENVS, fakeGithub } from "./helpers/repo";
 
 const NOW = Date.parse("2026-09-20T12:00:00Z");
 
-const openPr = { number: 482, title: "Batch D1 reads", html_url: "https://github.com/o/r/pull/482", state: "open", draft: false, merged_at: null, updated_at: "2026-09-20T09:10:00Z", user: { login: "lpcooper-arch" }, head: { ref: "feature/usage-rollup", sha: "c91d2ae" }, base: { ref: "main" } };
-const commit = { sha: "f00d", commit: { message: "old work\n\nbody", committer: { date: "2026-09-10T08:00:00Z" } }, author: { login: "AndresL230" } };
+const openPr = { number: 482, title: "Batch D1 reads", html_url: "https://github.com/o/r/pull/482", state: "open", draft: false, merged_at: null, updated_at: "2026-09-20T09:10:00Z", user: { login: "lmhart-dev" }, head: { ref: "feature/usage-rollup", sha: "c91d2ae" }, base: { ref: "main" } };
+const commit = { sha: "f00d", commit: { message: "old work\n\nbody", committer: { date: "2026-09-10T08:00:00Z" } }, author: { login: "AnyaL512" } };
 
 describe("reconcileRepo — workflow runs and env-head checks", () => {
   it("backfills recent runs and env-head checks — and never asks GitHub for deployments (a host's deploys are its provider's)", async () => {
     const gh = fakeGithub({
-      "/actions/runs?": { workflow_runs: [{ id: 99, name: "CI", head_branch: "main", head_sha: "becdbac", status: "completed", conclusion: "success", run_attempt: 1, event: "push", html_url: "https://github.com/o/r/actions/runs/99", updated_at: "2026-09-20T09:10:00Z", run_started_at: "2026-09-20T09:05:00Z", actor: { login: "AndresL230" } }] },
+      "/actions/runs?": { workflow_runs: [{ id: 99, name: "CI", head_branch: "main", head_sha: "becdbac", status: "completed", conclusion: "success", run_attempt: 1, event: "push", html_url: "https://github.com/o/r/actions/runs/99", updated_at: "2026-09-20T09:10:00Z", run_started_at: "2026-09-20T09:05:00Z", actor: { login: "AnyaL512" } }] },
       "/commits/main/check-runs": { check_runs: [{ id: 5001, name: "Workers Builds: frontend-staging", status: "completed", conclusion: "success", head_sha: "becdbac", details_url: "https://dash", started_at: "2026-09-20T09:05:00Z", completed_at: "2026-09-20T09:06:32Z", app: { slug: "cloudflare-workers-and-pages" }, check_suite: { head_branch: "main" } }] },
     });
     await reconcileRepo(systemCtx(), { token: "t", repo: "o/r", fetchImpl: gh.fetchImpl }, ENVS, NOW);
@@ -57,8 +57,8 @@ describe("reconcileRepo — workflow runs and env-head checks", () => {
 
   it("records each configured environment branch's head as an env_heads snapshot, not a synthetic push row", async () => {
     const gh = fakeGithub({
-      "/commits?sha=main&per_page=1": [{ sha: "mainhead0000001", commit: { message: "ship it", committer: { date: "2026-09-20T10:00:00Z" } }, author: { login: "AndresL230" } }],
-      "/commits?sha=production&per_page=1": [{ sha: "prodhead1234567", commit: { message: "release cut", committer: { date: "2026-09-19T10:00:00Z" } }, author: { login: "AndresL230" } }],
+      "/commits?sha=main&per_page=1": [{ sha: "mainhead0000001", commit: { message: "ship it", committer: { date: "2026-09-20T10:00:00Z" } }, author: { login: "AnyaL512" } }],
+      "/commits?sha=production&per_page=1": [{ sha: "prodhead1234567", commit: { message: "release cut", committer: { date: "2026-09-19T10:00:00Z" } }, author: { login: "AnyaL512" } }],
     });
     await reconcileRepo(systemCtx(), { token: "t", repo: "o/r", fetchImpl: gh.fetchImpl }, ENVS, NOW);
     const snap = await getSnapshot<Record<string, string>>(systemCtx(), "env_heads");
@@ -71,7 +71,7 @@ describe("reconcileRepo — workflow runs and env-head checks", () => {
   it("two configured branches sharing a head: each check run is captured once, under the first branch asked", async () => {
     // Both configured branches point at the SAME commit, so BOTH check runs come back on each branch's list;
     // the key is the check run's own id, so the second list writes nothing new.
-    const head = { sha: "shared00", commit: { message: "same head", committer: { date: "2026-09-20T10:00:00Z" } }, author: { login: "AndresL230" } };
+    const head = { sha: "shared00", commit: { message: "same head", committer: { date: "2026-09-20T10:00:00Z" } }, author: { login: "AnyaL512" } };
     const check = (id: number, name: string) => ({ id, name, status: "completed", conclusion: "success", head_sha: "shared00", details_url: "https://dash", started_at: "2026-09-20T09:05:00Z", completed_at: "2026-09-20T09:06:32Z", app: { slug: "cloudflare-workers-and-pages" } });
     const runs = { check_runs: [check(5001, "Workers Builds: frontend-staging"), check(5002, "Workers Builds: frontend")] };
     const gh = fakeGithub({
@@ -90,7 +90,7 @@ describe("reconcileRepo — workflow runs and env-head checks", () => {
       id: 9000 + i, name: `CI ${i}`, head_branch: "main", head_sha: `sha${i}`, status: "completed",
       conclusion: i % 2 === 0 ? "failure" : "timed_out", run_attempt: 1, event: "push",
       html_url: `https://github.com/o/r/actions/runs/${9000 + i}`, updated_at: "2026-09-20T09:10:00Z",
-      run_started_at: "2026-09-20T09:05:00Z", actor: { login: "AndresL230" },
+      run_started_at: "2026-09-20T09:05:00Z", actor: { login: "AnyaL512" },
     }));
     const gh = fakeGithub({
       "/actions/runs?": { workflow_runs: runs },
@@ -136,7 +136,7 @@ describe("reconcileRepo", () => {
     const rows = await all<RepoEventRow>(env.DB, `SELECT * FROM repo_events ORDER BY kind`);
     expect(rows.map((r) => [r.kind, r.provenance])).toEqual([["pr", "backfill"], ["push", "backfill"]]);
     expect(rows[0]).toMatchObject({ number: 482, state: "review", ref: "feature/usage-rollup" });
-    expect(rows[1]).toMatchObject({ ref: "main", sha: "f00d", count: 1, title: "old work", actor_login: "AndresL230" });
+    expect(rows[1]).toMatchObject({ ref: "main", sha: "f00d", count: 1, title: "old work", actor_login: "AnyaL512" });
   });
 
   it("sends the service token and never throws on a failing list, naming every arm that threw", async () => {
@@ -165,7 +165,7 @@ describe("reconcileRepo", () => {
       refsGraphql: { data: { repository: { refs: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [
         { name: "feature/x", target: { committedDate: "2026-09-19T00:00:00Z" }, compare: { aheadBy: 0, behindBy: 1 } },
       ] } } } },
-      "/compare/production...main": { ahead_by: 1, behind_by: 0, commits: [{ sha: "aaa1111bbb", commit: { message: "direct push", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AndresL230" } }] },
+      "/compare/production...main": { ahead_by: 1, behind_by: 0, commits: [{ sha: "aaa1111bbb", commit: { message: "direct push", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AnyaL512" } }] },
     });
     await reconcileRepo(systemCtx(), { token: "t", repo: "o/r", fetchImpl: goodGh.fetchImpl }, ENVS, NOW);
     const driftBefore = await getSnapshot(systemCtx(), "drift");
@@ -192,9 +192,9 @@ describe("reconcileRepo", () => {
     const runs = Array.from({ length: 7 }, (_, i) => ({
       id: 9000 + i, name: `CI ${i}`, head_branch: "main", head_sha: `sha${i}`, status: "completed",
       conclusion: "failure", run_attempt: 1, event: "push", html_url: `https://github.com/o/r/actions/runs/${9000 + i}`,
-      updated_at: "2026-09-20T09:10:00Z", run_started_at: "2026-09-20T09:05:00Z", actor: { login: "AndresL230" },
+      updated_at: "2026-09-20T09:10:00Z", run_started_at: "2026-09-20T09:05:00Z", actor: { login: "AnyaL512" },
     }));
-    const compareCommit = { sha: "abc1234def", commit: { message: "msg", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AndresL230" } };
+    const compareCommit = { sha: "abc1234def", commit: { message: "msg", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AnyaL512" } };
     const gh = fakeGithub({
       "/pulls?state=open": [openPr], "/pulls?state=closed": [openPr], "/commits?sha=main&since=": [commit],
       "/actions/runs?": { workflow_runs: runs },

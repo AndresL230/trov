@@ -17,8 +17,8 @@ import { systemCtx } from "./helpers/tenant";
 
 const DB = () => env.DB;
 const BUCKET = () => env.ARTIFACTS_BUCKET;
-const ME = "AndresL230";
-const YOU = "Jose-Gael-Cruz-Lopez";
+const ME = "AnyaL512";
+const YOU = "Joel-Amaro-Ruiz-Lara";
 
 /** The thrown ArtifactError (fails the test if nothing, or something else, is thrown). */
 async function errOf(p: Promise<unknown>): Promise<ArtifactError> {
@@ -42,11 +42,11 @@ const streamOf = (b: Uint8Array): ReadableStream<Uint8Array> => new Response(b).
 
 async function seedTicket(title = "Fix login", status = "in_progress"): Promise<number> {
   const now = nowIso();
-  const r = await run(DB(), `INSERT INTO tickets (title, requester, status, created_at, updated_at) VALUES (?, 'meilin', ?, ?, ?)`, title, status, now, now);
+  const r = await run(DB(), `INSERT INTO tickets (org_id, title, requester, status, created_at, updated_at) VALUES ('org_saplinglearn', ?, 'melina', ?, ?, ?)`, title, status, now, now);
   return r.meta.last_row_id as number;
 }
 async function seedSprint(title = "Sprint 7", status = "in_progress", dates: string | null = "Sep 16 – Sep 30"): Promise<number> {
-  const r = await run(DB(), `INSERT INTO sprints (title, target_date, status, dates, created_at, created_by) VALUES (?, '2026-09-30', ?, ?, ?, 'AndresL230')`, title, status, dates, nowIso());
+  const r = await run(DB(), `INSERT INTO sprints (org_id, title, target_date, status, dates, created_at, created_by) VALUES ('org_saplinglearn', ?, '2026-09-30', ?, ?, ?, 'AnyaL512')`, title, status, dates, nowIso());
   return r.meta.last_row_id as number;
 }
 
@@ -136,8 +136,8 @@ describe("createPage (text)", () => {
 
   it("the migration's CHECKs hold: content XOR r2_key, text ≤ the cap (0034), ratified ⇔ ratified_*", async () => {
     const a = await mkText();
-    await expect(run(DB(), `INSERT INTO artifact_versions (page_id, version_no, content, r2_key, size_bytes, content_type, sha256, created_by, created_at) VALUES (?, 9, 'x', 'k', 1, 't', ?, 'a', 't')`, a.id, "0".repeat(64))).rejects.toThrow();
-    await expect(run(DB(), `INSERT INTO artifact_versions (page_id, version_no, content, size_bytes, content_type, sha256, created_by, created_at) VALUES (?, 9, 'x', ?, 't', ?, 'a', 't')`, a.id, ARTIFACT_TEXT_CAP + 1, "0".repeat(64))).rejects.toThrow();
+    await expect(run(DB(), `INSERT INTO artifact_versions (org_id, page_id, version_no, content, r2_key, size_bytes, content_type, sha256, created_by, created_at) VALUES ('org_saplinglearn', ?, 9, 'x', 'k', 1, 't', ?, 'a', 't')`, a.id, "0".repeat(64))).rejects.toThrow();
+    await expect(run(DB(), `INSERT INTO artifact_versions (org_id, page_id, version_no, content, size_bytes, content_type, sha256, created_by, created_at) VALUES ('org_saplinglearn', ?, 9, 'x', ?, 't', ?, 'a', 't')`, a.id, ARTIFACT_TEXT_CAP + 1, "0".repeat(64))).rejects.toThrow();
     await expect(run(DB(), `UPDATE artifact_pages SET status = 'ratified' WHERE id = ?`, a.id)).rejects.toThrow();
     await expect(run(DB(), `UPDATE artifact_pages SET ratified_by = 'x' WHERE id = ?`, a.id)).rejects.toThrow();
   });
@@ -224,8 +224,8 @@ describe("status and ratify", () => {
 
   it("patch title / area / repo keeps the slug and updated_at, and re-titles the FTS row", async () => {
     const a = await mkText({ title: "Old title" });
-    const r = await patchPage(systemCtx(), a.slug, { title: "New shiny title", area: "data", repo: "SaplingLearn/sapling" }, YOU);
-    expect(r).toMatchObject({ slug: "old-title", title: "New shiny title", area: "data", repo: "SaplingLearn/sapling", updated_at: a.updated_at });
+    const r = await patchPage(systemCtx(), a.slug, { title: "New shiny title", area: "data", repo: "Mossgrove/mossgrove" }, YOU);
+    expect(r).toMatchObject({ slug: "old-title", title: "New shiny title", area: "data", repo: "Mossgrove/mossgrove", updated_at: a.updated_at });
     expect((await searchArtifacts(systemCtx(), "shiny", ME)).map((h) => h.slug)).toEqual(["old-title"]);
     expect((await errOf(patchPage(systemCtx(), a.slug, { area: "nope" as "ui" }, ME))).code).toBe("bad_request");
   });
@@ -238,7 +238,7 @@ describe("visibility", () => {
     const a = await mkText({ title: "Secret plan", visibility: "private", content: "classified words" });
     expect((await listPages(systemCtx(), {}, ME)).map((p) => p.slug)).toEqual([a.slug]);
     expect(await listPages(systemCtx(), {}, YOU)).toEqual([]);
-    expect((await getPage(systemCtx(), a.slug, null, "andresl230")).slug).toBe(a.slug); // handle match is case-insensitive
+    expect((await getPage(systemCtx(), a.slug, null, "anyal512")).slug).toBe(a.slug); // handle match is case-insensitive
     expect((await searchArtifacts(systemCtx(), "classified", ME)).length).toBe(1);
     expect(await searchArtifacts(systemCtx(), "classified", YOU)).toEqual([]);
     for (const call of [
@@ -293,8 +293,8 @@ describe("links", () => {
     expect(await normalizeLinkRef(systemCtx(), "pr", "#212", repo)).toBe("AndresL230/trov#212");
     expect(await normalizeLinkRef(systemCtx(), "issue", "198", repo)).toBe("AndresL230/trov#198");
     expect(await normalizeLinkRef(systemCtx(), "pr", "other/repo#7", "")).toBe("other/repo#7");
-    expect(await normalizeLinkRef(systemCtx(), "pr", "https://github.com/SaplingLearn/sapling/pull/658/files", "")).toBe("SaplingLearn/sapling#658");
-    expect(await normalizeLinkRef(systemCtx(), "issue", "https://github.com/SaplingLearn/sapling/issues/12", "")).toBe("SaplingLearn/sapling#12");
+    expect(await normalizeLinkRef(systemCtx(), "pr", "https://github.com/Mossgrove/mossgrove/pull/658/files", "")).toBe("Mossgrove/mossgrove#658");
+    expect(await normalizeLinkRef(systemCtx(), "issue", "https://github.com/Mossgrove/mossgrove/issues/12", "")).toBe("Mossgrove/mossgrove#12");
     expect((await errOf(normalizeLinkRef(systemCtx(), "pr", "#5", ""))).code).toBe("bad_request"); // no repo to resolve against
     expect((await errOf(normalizeLinkRef(systemCtx(), "pr", "https://evil.com/a/b/pull/1", repo))).code).toBe("bad_request");
     expect((await errOf(normalizeLinkRef(systemCtx(), "wiki" as "pr", "1", repo))).code).toBe("bad_request");
@@ -360,7 +360,7 @@ describe("listPages", () => {
     const slugs = async (f: Parameters<typeof listPages>[1]) => (await listPages(systemCtx(), f, ME)).map((p) => p.slug).sort();
     expect(await slugs({ area: "ui" })).toEqual([html.slug]);
     expect(await slugs({ kind: "mermaid" })).toEqual([mer.slug]);
-    expect(await slugs({ author: "jose-gael-cruz-lopez" })).toEqual([html.slug]);
+    expect(await slugs({ author: "joel-amaro-ruiz-lara" })).toEqual([html.slug]);
     expect(await slugs({ status: "published" })).toEqual([md.slug]);
     expect(await slugs({ ticket: String(t) })).toEqual([md.slug]);
     expect(await slugs({ sprint: `#${s}` })).toEqual([mer.slug]);

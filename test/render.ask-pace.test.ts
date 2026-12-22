@@ -26,8 +26,8 @@ const done: AskEvent = { event: "done", data: { messageId: 7, questionId: 6, cit
 const activity: AskEvent = { event: "activity", data: { step: 1, tool: "list_tickets", icon: "tickets", label: "Listed tickets", state: "run" } };
 const block: AskEvent = { event: "block", data: { kind: "not_found", query: "x", tries: [] } } as unknown as AskEvent;
 
-const BURST = "Three tickets are in progress right now. Ticket fourteen is the streaming work, which Andres owns; "
-  + "twenty-one is the Repo screen redesign with Meilin; thirty-three is the pricing page polish with Sana. "
+const BURST = "Three tickets are in progress right now. Ticket fourteen is the streaming work, which Anya owns; "
+  + "twenty-one is the Repo screen redesign with Melina; thirty-three is the pricing page polish with Sanne. "
   + "All three moved in the last two days, and none of them is blocked on review yet.";
 
 describe("the pace — a burst becomes a stream", () => {

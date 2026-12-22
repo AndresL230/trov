@@ -56,7 +56,8 @@ export function createFeatureCtl(d: FeatureDeps) {
     reduced: typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
     hidden: document.hidden,
   });
-  const card = (key: string) => d.mount.querySelector<HTMLElement>(`.site-fxcard[data-fx="${key}"]`);
+  // The box a feature's dialog grows out of and shrinks back into: its mockup in the tour, or its card under it.
+  const card = (key: string) => d.mount.querySelector<HTMLElement>(`[data-fx="${key}"]`);
   const overlay = () => d.mount.querySelector<HTMLElement>('[data-overlay="feature"]');
   const onScreen = (el: HTMLElement): boolean => {
     const r = el.getBoundingClientRect();

@@ -24,7 +24,7 @@ import { setRepoOverviewGroup } from "../src/data/repo-settings";
 const NOW = Date.parse("2026-10-15T12:00:00Z");
 const MIN = 60_000;
 const ago = (mins: number) => new Date(NOW - mins * MIN).toISOString();
-const PRIMARY = "SaplingLearn/sapling";
+const PRIMARY = "Mossgrove/mossgrove";
 const DEV: RepoEnvConfig = { key: "dev", label: "dev", note: "develop", branch: "develop", frontendUrl: "", apiUrl: "", healthPath: "/" };
 const ENVS3: RepoEnvConfig[] = [DEV, ...ENVS];
 
@@ -39,21 +39,21 @@ async function dep(envKey: string, part: string, provider: string, id: string, s
   await env.DB.prepare(
     `INSERT INTO hosting_deploys (org_id, env, part, provider, deploy_id, state, target, sha, branch, message, actor, url, inspect_url, created_at, ready_at,
        recorded_at, updated_at, source, reason, sha_source, rolled_back_from)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'jose-a', ?, 'https://logs.example/x', ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'joel-a', ?, 'https://logs.example/x', ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(ORG_A, envKey, part, provider, id, state, o.target === undefined ? "production" : o.target, o.sha === undefined ? null : o.sha,
     o.branch ?? "main", `msg ${id}`, o.url ?? null, at, state === "ready" ? at : null, o.recordedMins !== undefined ? ago(o.recordedMins) : at, at,
     o.source ?? "provider", o.reason ?? null, o.sha ? "provider" : null, o.rolledBackFrom ?? null).run();
 }
 
 const pr = (number: number, state: string, ref: string, mins: number): RepoEvent => ({
-  semantic_key: `gh:prs:${number}:${state}:${mins}`, kind: "pr", number, state, ref, sha: `sha${number}`, actor_login: "jose-a",
+  semantic_key: `gh:prs:${number}:${state}:${mins}`, kind: "pr", number, state, ref, sha: `sha${number}`, actor_login: "joel-a",
   title: `PR ${number}`, url: `https://github.com/o/r/pull/${number}`, raw: "{}", provenance: "webhook", occurred_at: ago(mins),
 });
 const check = (sha: string, name: string, state: string, n: number): RepoEvent => ({
   semantic_key: `gh:check:${sha}:${name}:${n}`, kind: "check", sha, name, state, ref: null, raw: "{}", provenance: "webhook", occurred_at: ago(30),
 });
 
-/** SaplingLearn's frontend (Cloudflare) and backend (Railway) in staging + production, a `docs` part (Vercel, no
+/** Mossgrove's frontend (Cloudflare) and backend (Railway) in staging + production, a `docs` part (Vercel, no
  *  `repo_apps` row — an implicit app) in production only, and a `dev` environment with no part. */
 async function seedWorld(): Promise<void> {
   await seedOrgRepoConfig(env.DB, ORG_A, PRIMARY, ENVS3);
@@ -106,7 +106,7 @@ async function seedWorld(): Promise<void> {
   // what reconcile's facts arms stored
   const ns: NotShippedSnapshot = { parts: {
     "production/frontend": { env: "production", app: "frontend", servingSha: SHA.fProd2.slice(0, 7), branch: "production", head: "headprod", count: 4,
-      oldestAt: ago(2 * 24 * 60), groups: [{ kind: "pr", pr: 41, title: "Checkout", by: ["jose-a"], mergedAt: ago(2 * 24 * 60), commits: [{ sha: "9999999", msg: "Checkout (#41)", at: ago(2 * 24 * 60) }], more: 0 }],
+      oldestAt: ago(2 * 24 * 60), groups: [{ kind: "pr", pr: 41, title: "Checkout", by: ["joel-a"], mergedAt: ago(2 * 24 * 60), commits: [{ sha: "9999999", msg: "Checkout (#41)", at: ago(2 * 24 * 60) }], more: 0 }],
       computedAt: ago(60) },
     "staging/frontend": { env: "staging", app: "frontend", servingSha: "ffffffff", branch: "main", head: "headmain", count: 7, oldestAt: ago(5000), groups: [], computedAt: ago(60) },
   } };
@@ -173,12 +173,12 @@ describe("the facts read — apps, environments, parts", () => {
     await seedWorld();
     const { f } = await factsOf();
     const part = (app: string, envKey: string) => f.parts.find((p) => p.app === app && p.env === envKey)!;
-    expect(part("frontend", "staging").health).toEqual({ url: "https://staging.saplinglearn.com", up: true, ms: 90, at: ago(40), stale: true });
-    expect(part("frontend", "production").health).toEqual({ url: "https://saplinglearn.com", up: false, ms: 8000, at: ago(5), stale: false });
-    expect(part("backend", "production").health).toEqual({ url: "https://api.saplinglearn.com/api/health", up: true, ms: 120, at: ago(5), stale: false });
+    expect(part("frontend", "staging").health).toEqual({ url: "https://staging.mossgrove.example.com", up: true, ms: 90, at: ago(40), stale: true });
+    expect(part("frontend", "production").health).toEqual({ url: "https://mossgrove.example.com", up: false, ms: 8000, at: ago(5), stale: false });
+    expect(part("backend", "production").health).toEqual({ url: "https://api.mossgrove.example.com/api/health", up: true, ms: 120, at: ago(5), stale: false });
     expect(part("backend", "staging").health).toBeNull(); // never pinged: unknown, not down
     expect(part("docs", "production").health).toBeNull(); // the frontend target is the `frontend` part's, not a guess for docs
-    expect(part("frontend", "production").url).toBe("https://saplinglearn.com");
+    expect(part("frontend", "production").url).toBe("https://mossgrove.example.com");
     expect(part("docs", "production").url).toBe("https://docs.example.com"); // its serving deploy's URL
   });
 
@@ -186,8 +186,8 @@ describe("the facts read — apps, environments, parts", () => {
     await seedWorld();
     const { f } = await factsOf();
     expect(f.previews).toEqual([
-      { app: "docs", pr: 12, title: "PR 12", branch: "feat/a", by: "jose-a", state: "ready", at: ago(50), url: "https://a.preview.example", failStreak: 0, failingSince: null },
-      { app: "docs", pr: 13, title: "PR 13", branch: "feat/b", by: "jose-a", state: "error", at: ago(90), url: null, failStreak: 3, failingSince: ago(300) },
+      { app: "docs", pr: 12, title: "PR 12", branch: "feat/a", by: "joel-a", state: "ready", at: ago(50), url: "https://a.preview.example", failStreak: 0, failingSince: null },
+      { app: "docs", pr: 13, title: "PR 13", branch: "feat/b", by: "joel-a", state: "error", at: ago(90), url: null, failStreak: 3, failingSince: ago(300) },
     ]);
   });
 });
@@ -239,7 +239,7 @@ describe("the facts read — snapshots, CI, attention, the week", () => {
     expect(by("failed")).toEqual({ failedSha: SHA.bProdBad, sha: SHA.bProd, since: ago(20), provider: "railway", reason: "Build failed: exit 1" });
     expect(by("rolledBack")).toEqual({ sha: SHA.bStgOld, prevSha: SHA.bStg, since: ago(100) });
     expect(by("outOfStep")).toEqual({ sha: SHA.bProd, behindBy: 3, of: "frontend", provider: "railway" });
-    expect(by("down")).toEqual({ url: "https://saplinglearn.com", since: ago(5) });
+    expect(by("down")).toEqual({ url: "https://mossgrove.example.com", since: ago(5) });
     expect(by("degraded")).toEqual({ count: 1, check: "ci" });
     expect(by("waiting")).toEqual({ count: 4, since: ago(2 * 24 * 60), sha: SHA.fProd2 });
     expect(by("previewFailing")).toEqual({ pr: 13, count: 3, since: ago(300) });
@@ -271,8 +271,8 @@ describe("the facts read — snapshots, CI, attention, the week", () => {
     }
     const capturedSince = async (mins: number) => {
       await env.DB.prepare(`DELETE FROM repo_events WHERE org_id = ?`).bind(ORG_A).run();
-      await env.DB.prepare(`INSERT INTO repo_events (org_id, semantic_key, kind, number, state, raw, provenance, occurred_at, recorded_at)
-        VALUES (?, 'gh:pr:1:closed', 'pr', 1, 'merged', '{}', 'webhook', ?, ?)`).bind(ORG_A, ago(60), ago(mins)).run();
+      await env.DB.prepare(`INSERT INTO repo_events (repo, org_id, semantic_key, kind, number, state, raw, provenance, occurred_at, recorded_at)
+        VALUES ('', ?, 'gh:pr:1:closed', 'pr', 1, 'merged', '{}', 'webhook', ?, ?)`).bind(ORG_A, ago(60), ago(mins)).run();
     };
     const merged = async () => (await factsOf()).f.week.find((x) => x.key === "mergedPrs");
     await capturedSince(3 * DAY_M);   // capture began this week: last week was not recorded
@@ -306,7 +306,7 @@ describe("releases (Phase F) in the facts", () => {
     expect(before.release).toBeNull();
     expect(before.week.find((x) => x.key === "releases")).toEqual({ key: "releases", value: null, delta: null });
     await env.DB.prepare(`INSERT INTO releases (org_id, repo, tag, name, published_at, author, notes, source, content_hash, captured_at)
-      VALUES (?, ?, 'v1.2.0', 'v1.2.0', ?, 'jose-a', 'notes', 'release', 'h1', ?)`).bind(ORG_A, PRIMARY, ago(2 * 24 * 60), ago(60)).run();
+      VALUES (?, ?, 'v1.2.0', 'v1.2.0', ?, 'joel-a', 'notes', 'release', 'h1', ?)`).bind(ORG_A, PRIMARY, ago(2 * 24 * 60), ago(60)).run();
     await putSnapshot(systemCtx(ORG_A), "releases_reconciled", { repo: PRIMARY });
     const after = (await factsOf()).f;
     expect(after.release).toMatchObject({ tag: "v1.2.0", notes: "notes" });
@@ -347,12 +347,12 @@ describe("narrowing and other repositories", () => {
 
   it("another connected repository: its apps only, and the primary's PR / CI capture is never passed off as its own", async () => {
     await seedWorld();
-    await env.DB.prepare(`INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_docs', ?, 'SaplingLearn/docs', 0, ?, 'seed')`)
+    await env.DB.prepare(`INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_docs', ?, 'Mossgrove/docs', 0, ?, 'seed')`)
       .bind(ORG_A, ago(10)).run();
     await env.DB.prepare(`INSERT INTO repo_apps (org_id, key, repo, label, folder, kind, watch, source, position, created_at, created_by, updated_at, updated_by)
-      VALUES (?, 'docs', 'SaplingLearn/docs', 'Docs', '/', 'Site', '["/"]', 'manual', 5, ?, 'seed', ?, 'seed')`).bind(ORG_A, ago(10), ago(10)).run();
-    const docs = (await factsOf({ repo: "saplinglearn/DOCS" })).f;
-    expect(docs.repos).toEqual([PRIMARY, "SaplingLearn/docs"]);
+      VALUES (?, 'docs', 'Mossgrove/docs', 'Docs', '/', 'Site', '["/"]', 'manual', 5, ?, 'seed', ?, 'seed')`).bind(ORG_A, ago(10), ago(10)).run();
+    const docs = (await factsOf({ repo: "mossgrove/DOCS" })).f;
+    expect(docs.repos).toEqual([PRIMARY, "Mossgrove/docs"]);
     expect(docs.allApps.map((a) => [a.key, a.source])).toEqual([["docs", "manual"]]);
     expect(docs.envs.map((e) => e.key)).toEqual(["production"]);
     expect(docs.ci).toEqual([]);
@@ -400,15 +400,15 @@ describe("narrowing and other repositories", () => {
 });
 
 describe("GET /api/o/:slug/repo/dashboard?repo=&app=", () => {
-  const get = async (q: string, cookie: string) => http.request(`/api/o/saplinglearn/repo/dashboard${q}`, { headers: { cookie } }, env);
+  const get = async (q: string, cookie: string) => http.request(`/api/o/mossgrove/repo/dashboard${q}`, { headers: { cookie } }, env);
 
   it("checks repo against the org's repositories: absent → the primary, any case → that one, unknown → 404 { error }", async () => {
     await seedWorld();
-    const cookie = await cookieFor("jose-a");
+    const cookie = await cookieFor("joel-a");
     const plain = (await (await get("", cookie)).json()) as RepoDashboard;
     expect(plain.repo).toBe(PRIMARY);
     expect(plain.facts?.repo).toBe(PRIMARY);
-    const cased = (await (await get("?repo=saplinglearn%2FSAPLING", cookie)).json()) as RepoDashboard;
+    const cased = (await (await get("?repo=mossgrove%2FMOSSGROVE", cookie)).json()) as RepoDashboard;
     expect(cased.repo).toBe(PRIMARY);
     const unknown = await get("?repo=someone%2Felse", cookie);
     expect(unknown.status).toBe(404);
@@ -417,7 +417,7 @@ describe("GET /api/o/:slug/repo/dashboard?repo=&app=", () => {
 
   it("app narrows; an unknown app is every app", async () => {
     await seedWorld();
-    const cookie = await cookieFor("jose-a");
+    const cookie = await cookieFor("joel-a");
     const docs = (await (await get("?app=docs", cookie)).json()) as RepoDashboard;
     expect(docs.facts?.app).toBe("docs");
     expect(docs.facts?.parts.map((p) => p.app)).toEqual(["docs"]);
@@ -429,7 +429,7 @@ describe("GET /api/o/:slug/repo/dashboard?repo=&app=", () => {
 
   it("is never a 500: a projection that throws is the degraded empty payload, facts included", async () => {
     await seedWorld();
-    const cookie = await cookieFor("jose-a");
+    const cookie = await cookieFor("joel-a");
     await env.DB.prepare(`ALTER TABLE repo_events RENAME TO repo_events_gone`).run();
     try {
       const res = await get("?app=docs", cookie);

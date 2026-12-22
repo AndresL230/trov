@@ -401,7 +401,7 @@ describe("Platform › Usage reads the summary counters per org", () => {
     await put(ORG_B, "2026-10-05", "summary_chars_in", 900, "boss");
 
     const res = await platformUsage(platformCtx(), 30, now, { summariesEnabled: true });
-    const a = res.orgs.find((o) => o.slug === "saplinglearn")!;
+    const a = res.orgs.find((o) => o.slug === "mossgrove")!;
     const b = res.orgs.find((o) => o.slug === "acme")!;
     expect(a.summaries).toEqual({ attempted: 40, succeeded: 37, failed: 3, capped: 2, fell_back: 5, chars_in: 12000, chars_out: 2400, tokens_in: 3100, tokens_out: 610, month_used: 10, cap: 40 });
     expect(b.summaries).toEqual({ attempted: 4, succeeded: 4, failed: 0, capped: 0, fell_back: 0, chars_in: 900, chars_out: 0, tokens_in: 0, tokens_out: 0, month_used: 4, cap: 300 });

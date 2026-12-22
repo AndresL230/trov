@@ -20,10 +20,12 @@ import { PLANS, FREE_PLAN, UPGRADE_PLAN, seatsPhrase } from "@shared/plans";
 import { PRICING, formatPrice } from "@shared/pricing";
 import { ARTIFACT_INLINE_BINARY_MAX } from "@shared/artifacts-core";
 import { LINK_DRAFT_TTL_MS, LINK_IDLE_MS, LINK_LIVE_MAX, LINK_NOTE_MAX, LINK_NOTES_PER_SIDE, LINK_OPEN_TTL_MS, LINK_REQUEST_TTL_MS } from "@shared/links";
+import { HOLD_CAPACITY_MAX, HOLD_LEASE_DEFAULT_MIN, HOLD_LEASE_MAX_MIN, HOLD_LIVE_MAX } from "@shared/holds";
 import { PLUGIN_INSTALL, CONNECTION_NOTE, browserConnectCommand } from "./mcp-connect";
-import { TROV_REPO } from "./site-chrome";
+import { SELF_HOSTING_GUIDE, TROV_REPO } from "./site-chrome";
 import { mcpToolsMarkdown } from "./docs-tools";
 import { changelogMarkdown } from "./docs-changelog";
+import { isSelfHosted, signInProviders } from "./instance";
 
 /** The MCP endpoint every client connects to. */
 export const MCP_URL = `${SITE_ORIGIN}/mcp`;
@@ -35,6 +37,10 @@ const FREE = PLANS[FREE_PLAN];
 const forWhom = (seats: number | null): string => { const s = seatsPhrase(seats); return s.startsWith("for ") ? s : `for ${s}`; };
 const PRO = PLANS[UPGRADE_PLAN];
 const PRO_PRICE = `${formatPrice(PRICING[UPGRADE_PLAN].price ?? 0)} ${PRICING[UPGRADE_PLAN].per}`;
+/** What every organization of a self-hosted instance has (src/plans: it reads as Enterprise). */
+const OWN = PLANS.enterprise;
+/** "GitHub", "Google" or "GitHub or Google": the sign-in this build's instance offers (instance.ts). */
+const providerWords = (): string => signInProviders().map((p) => (p === "github" ? "**GitHub**" : "**Google**")).join(" or ");
 
 const fence = (lang: string, body: string): string => `\`\`\`${lang}\n${body}\n\`\`\``;
 const json = (v: unknown): string => fence("json", JSON.stringify(v, null, 2));
@@ -55,17 +61,25 @@ const span = (ms: number): string => ms === HOUR_MS ? "an hour" : ms % (24 * HOU
 // ── Set up Trov ──────────────────────────────────────────────────────────────
 
 function setup(): string {
+  const self = isSelfHosted();
   return [
     head("docs-setup", "Set up Trov"),
     `Trov is shared memory for a software team and its coding agents: docs in a Library of spaces, decisions, the roadmap, a ticket queue and a feed of what shipped, read and written by people and their agents alike. Agents propose changes; a person confirms what becomes official (${to("docs-concepts", "Concepts")}).`,
     "## 1. Sign in",
-    `Go to [trov.dev](${SITE_ORIGIN}/) and choose **Get started**. Sign in with **GitHub** or **Google**: either one creates your account the first time, and no invitation is needed. Google sign-in takes an address Google has verified.`,
+    // Someone's own instance (SELF_HOSTING.md) is not trov.dev: its address, its providers, no plans to buy.
+    self
+      ? `Open [this instance](${SITE_ORIGIN}/) and sign in with ${providerWords()}. Signing in creates your account the first time. If the instance lets in only the people its operator allows, ask an admin for an invitation.${signInProviders().includes("google") ? " Google sign-in takes an address Google has verified." : ""}`
+      : `Go to [trov.dev](${SITE_ORIGIN}/) and choose **Get started**. Sign in with **GitHub** or **Google**: either one creates your account the first time, and no invitation is needed. Google sign-in takes an address Google has verified.`,
     "The first time, you pick a **handle** (prefilled with your GitHub login) and a color. The handle is how work is attributed to you everywhere, including everything your agent writes. Both can be changed later in Settings › Profile, and Settings › Account links the other provider, so either one signs you in.",
     "## 2. Create or join an organization",
-    `Everything in Trov belongs to an organization: its docs, decisions, tickets, roadmap, feed and members. Each organization's data is its own: in Trov, only its members and the agents they connect can read its content. Trov's operators see an organization's name, members and usage, not its content; the [Privacy Policy](${siteUrl("/privacy")}) says who else processes it.`,
+    self
+      ? "Everything in Trov belongs to an organization: its docs, decisions, tickets, roadmap, feed and members. Each organization's data is its own: in Trov, only its members and the agents they connect can read its content. The instance's admins see an organization's name, members and usage, not its content."
+      : `Everything in Trov belongs to an organization: its docs, decisions, tickets, roadmap, feed and members. Each organization's data is its own: in Trov, only its members and the agents they connect can read its content. Trov's operators see an organization's name, members and usage, not its content; the [Privacy Policy](${siteUrl("/privacy")}) says who else processes it.`,
     [
       "- **Join one.** An admin invites your GitHub login or email address from Org settings › Members. The invitation shows the next time you open Trov.",
-      `- **Create one.** Anyone signed in can create a ${FREE.name} organization (one they own at a time). ${FREE.name} is ${forWhom(FREE.entitlements.seats)}; ${PRO.name} is bought per seat, at ${PRO_PRICE}. Every plan is all of Trov: plans differ only in their limits ([pricing](${PRICING_URL})).`,
+      self
+        ? "- **Create one.** Anyone signed in can create an organization. There are no plans to buy on this instance: every organization has all of Trov."
+        : `- **Create one.** Anyone signed in can create a ${FREE.name} organization (one they own at a time). ${FREE.name} is ${forWhom(FREE.entitlements.seats)}; ${PRO.name} is bought per seat, at ${PRO_PRICE}. Every plan is all of Trov: plans differ only in their limits ([pricing](${PRICING_URL})).`,
     ].join("\n"),
     "A new organization opens on its **guided setup**, one step at a time and every step skippable: an owner or admin connects a repository, connects their coding agent and invites the team; a member connects their coding agent. Help › Guide links back to it.",
     "## 3. Connect GitHub",
@@ -77,12 +91,15 @@ function setup(): string {
       "- an agent connection that follows the repository knows which organization to act in from the repository it is working in;",
       "- Ask Trov can read the repository on GitHub (files, pull requests, issues, commits and checks) when a question needs it, once an admin turns on its GitHub lookups in Org settings › AI. They are off until then, and each person's questions reach only what their own GitHub account can read.",
     ].join("\n"),
-    `How many repositories an organization can connect is a plan limit (${FREE.name}: ${FREE.entitlements.repositories}, ${PRO.name}: ${PRO.entitlements.repositories}).`,
+    self
+      ? `An organization can connect up to ${OWN.entitlements.repositories} repositories, unless the instance's admin sets another limit for it. On an instance with no GitHub App of its own, an admin connects a repository with a GitHub token instead.`
+      : `How many repositories an organization can connect is a plan limit (${FREE.name}: ${FREE.entitlements.repositories}, ${PRO.name}: ${PRO.entitlements.repositories}).`,
     "To see deploys and usage from where your app runs, an admin opens **Org settings › Hosting**, says which host runs each part of each environment (Cloudflare, Railway, Vercel, Netlify, Render or Fly.io) and connects each host once. Repo › Usage then shows every part's recent deploys, then traffic for a web part or CPU and memory for a service, wherever the host reports them.",
     "## 4. Connect your coding agent",
     "Your agent reaches Trov over the Model Context Protocol (MCP). You connect it by signing in to Trov in your browser, once; from then on it acts as you: it sees what you see, and what it writes is recorded as yours.",
-    "For **Claude Code**, install the Trov plugin. It wires up the MCP server and adds the skills that run the loop below:",
-    fence("text", PLUGIN_INSTALL),
+    ...(self
+      ? ["For **Claude Code**, add the Trov server. (The Trov plugin connects to the hosted service, not to this instance.)", fence("bash", browserConnectCommand(MCP_URL))]
+      : ["For **Claude Code**, install the Trov plugin. It wires up the MCP server and adds the skills that run the loop below:", fence("text", PLUGIN_INSTALL)]),
     "Then run `/mcp`, choose **trov**, then **Authenticate**. Your browser opens Trov: choose how the connection picks an organization, then click **Allow**. The connection is listed in Settings › MCP access under Connected apps, where **Revoke** disconnects it at once.",
     CONNECTION_NOTE,
     `Any other MCP client (Claude Desktop and claude.ai, ChatGPT, Cursor, VS Code, Codex, Windsurf) connects to the same address, \`${MCP_URL}\`: setup to copy for each is in ${to("docs-connect", "Connect an MCP client")}.`,
@@ -156,6 +173,7 @@ export const CHAT_SNIPPET = [
 
 function connect(): string {
   const tokenHeader = `Authorization: Bearer $${TOKEN_ENV}`;
+  const self = isSelfHosted();
   return [
     head("docs-connect", "Connect an MCP client"),
     "## How connecting works",
@@ -167,14 +185,22 @@ function connect(): string {
       `- **A pasted token** (\`trov_mcp_…\`, or an older \`canopy_mcp_…\`) also works, sent as \`Authorization: Bearer <token>\`; it acts in the one organization it was made for. Settings no longer creates tokens, and a token you already have keeps working. For a client that cannot sign in through a browser (CI, a headless agent), a signed-in person can still mint one with \`POST /api/o/<your-org>/mcp-tokens\`; the token is shown once. The examples below read it from \`$${TOKEN_ENV}\`.`,
     ].join("\n"),
     "## Claude Code",
-    "**With the plugin (recommended).** It adds the MCP server and the skills (`trov`, `load-context`, `record-session`, `my-work`, `tickets`, `handoff`, `link`, `prompts`, `artifacts`, `read-plan`, `update-plan`). In Claude Code:",
-    fence("text", PLUGIN_INSTALL),
-    "Then run `/mcp`, choose **trov**, then **Authenticate**, and click **Allow** in the browser. Update it later with `/plugin marketplace update trov`.",
-    "**Without the plugin.** Add the server for every project (`--scope user`), then `/mcp` › trov › Authenticate as above:",
-    fence("bash", browserConnectCommand(MCP_URL)),
+    ...(self
+      ? [
+        "Add the server for every project (`--scope user`), then run `/mcp`, choose **trov**, then **Authenticate**, and click **Allow** in the browser:",
+        fence("bash", browserConnectCommand(MCP_URL)),
+        "The Trov plugin connects to the hosted service, so it does not reach this instance. Its skills are in the source repository's `plugins/trov/skills`; to give your agent the same rules without them, use the snippet under Tell your agent how to use Trov, below.",
+      ]
+      : [
+        "**With the plugin (recommended).** It adds the MCP server and the skills (`trov`, `load-context`, `record-session`, `my-work`, `tickets`, `handoff`, `link`, `prompts`, `artifacts`, `read-plan`, `update-plan`). In Claude Code:",
+        fence("text", PLUGIN_INSTALL),
+        "Then run `/mcp`, choose **trov**, then **Authenticate**, and click **Allow** in the browser. Update it later with `/plugin marketplace update trov`.",
+        "**Without the plugin.** Add the server for every project (`--scope user`), then `/mcp` › trov › Authenticate as above:",
+        fence("bash", browserConnectCommand(MCP_URL)),
+      ]),
     "With a token instead of the browser sign-in:",
     fence("bash", `claude mcp add --transport http --scope user trov ${MCP_URL} --header "${tokenHeader}"`),
-    "Use one or the other, not both, or your agent sees every tool twice (`claude mcp remove trov` drops the manual one).",
+    ...(self ? [] : ["Use one or the other, not both, or your agent sees every tool twice (`claude mcp remove trov` drops the manual one)."]),
     "## Claude Desktop and claude.ai",
     "Trov is a **custom connector** there. There is no plugin, and no field for a token: custom connectors sign in through the browser only.",
     [
@@ -240,7 +266,7 @@ function connect(): string {
     "If your Windsurf version does not open a browser sign-in for remote servers, send a token:",
     json({ mcpServers: { trov: { serverUrl: MCP_URL, headers: { Authorization: `Bearer \${env:${TOKEN_ENV}}` } } } }),
     "## Any other MCP client",
-    "Trov works with any client that speaks MCP over Streamable HTTP and either follows MCP's OAuth flow (it discovers everything from the `401`) or can send a header. Most clients read this shape; it is the Claude Code plugin's own `.mcp.json`:",
+    `Trov works with any client that speaks MCP over Streamable HTTP and either follows MCP's OAuth flow (it discovers everything from the \`401\`) or can send a header. Most clients read this shape${self ? "" : "; it is the Claude Code plugin's own `.mcp.json`"}:`,
     json({ mcpServers: { trov: { type: "http", url: MCP_URL } } }),
     "and, with a token, add the header:",
     json({ mcpServers: { trov: { type: "http", url: MCP_URL, headers: { Authorization: `Bearer <your trov_mcp_ token>` } } } }),
@@ -304,7 +330,9 @@ function concepts(): string {
       "- **Tickets.** Anyone, and any agent, may file one. Every other ticket write by an agent needs the ticket to be assigned to its person already; assigning (`assign_ticket`) is for an admin, the ticket's requester or a current assignee.",
       "- **Sprints** are open to every member, people and agents alike. Rewriting the whole plan (`update_plan`) is for admins.",
       "- **Nothing infers a resolution.** A merged pull request, a closed issue, the clock or every ticket being done never closes a ticket or finishes a sprint: a person does. The one exception is a ticket mirrored from a GitHub issue, which follows its own issue's close and reopen.",
-      "- **Admin is a role in an organization** (admin or owner). Inviting people and connecting repositories are an admin's; the plan and its billing are an owner's.",
+      isSelfHosted()
+        ? "- **Admin is a role in an organization** (admin or owner). Inviting people and connecting repositories are an admin's."
+        : "- **Admin is a role in an organization** (admin or owner). Inviting people and connecting repositories are an admin's; the plan and its billing are an owner's.",
     ].join("\n"),
     "## The loop: orient, work, record",
     [
@@ -323,9 +351,79 @@ function concepts(): string {
       "- **On the link's page** in the web app, either person reads the whole thread and can write a note on their own side.",
       `- **Limits.** A note is up to ${LINK_NOTE_MAX.toLocaleString("en-US")} characters, and each side of a link may leave ${LINK_NOTES_PER_SIDE} notes. A person has at most ${LINK_LIVE_MAX} links sent or open at a time in an organization. A draft nobody sent lapses after ${span(LINK_DRAFT_TTL_MS)}, an unanswered request after ${span(LINK_REQUEST_TTL_MS)}, and an open link after ${span(LINK_IDLE_MS)} with no sign from either side, or ${span(LINK_OPEN_TTL_MS)} at most.`,
     ].join("\n"),
+    "## Holds",
+    "Several agent sessions on one machine share its processor and memory, its ports and its local database, and a team's agents share things like a staging database. A **hold** is one session saying “I am using this”, so the others stay off it until it is done.",
+    [
+      "- **An agent takes a hold by itself**, just before the job, and releases it right after. Nobody approves one. An admin can switch agents' holds off for the organization in **Relay › Holds**.",
+      "- **Two kinds.** A hold on your own machine (a full test run or a build, a port, a local database) is seen only by your sessions. A hold on something shared is seen by every member's sessions, with who holds it, their note and when it ends.",
+      `- **It ends by itself.** A hold lasts ${HOLD_LEASE_DEFAULT_MIN} minutes unless the session asks for another length, up to ${HOLD_LEASE_MAX_MIN}, and a long job renews it. A session that stops never blocks anyone for longer than that.`,
+      "- **When it is taken**, the session is told who holds it and does something else, waits, or tells you. A waiting session hears when there is room.",
+      "- **In Claude Code** the plugin's `holds` skill does this, and checks before the usual test, build and dev-server commands whether another of your sessions holds something on your machine. Holds only work between sessions that use them.",
+      `- **In the web app**, **Relay › Holds** shows what is held now. You can free a hold a session left behind and let a resource take more than one at a time (up to ${HOLD_CAPACITY_MAX}). A person has at most ${HOLD_LIVE_MAX} holds at once in an organization.`,
+    ].join("\n"),
     "## One connection, several organizations",
     `A person can belong to several organizations, and one agent connection can reach all of them. Each call acts in exactly ONE, chosen only among the person's own live memberships: a connection that follows the repository acts in the organization that has the call's \`repo\` connected; a manual one in its current organization; a pasted token in the one it was made for. When no organization fits, nothing is read or written, and the error says what to do. Nothing in a refusal reveals another organization.`,
     `Trov's source is public under AGPL-3.0: [${TROV_REPO.replace("https://", "")}](${TROV_REPO}).`,
+  ].join("\n\n");
+}
+
+// ── Self-hosting ─────────────────────────────────────────────────────────────
+
+/** The short version of SELF_HOSTING.md (the repository's root), which is the ONLY source of its facts: every
+ *  requirement, command, name and number below is that file's, and each code block is one of its own, line for
+ *  line (test/site-pages.test.ts reads the file and holds them to it). Change the guide, then this. One text for
+ *  both builds: it names no plan and no price, so someone's own instance can serve it as it is. */
+function selfHosting(): string {
+  return [
+    head("docs-self-hosting", "Self-hosting Trov"),
+    `Trov's source is public under AGPL-3.0, and trov.dev is the hosted version of this same code. This page is the short version of the self-hosting guide. The full text, with every option, is [SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) in the repository.`,
+    "## What you need",
+    [
+      "- **A Cloudflare account.** In the dashboard, open **Workers & Pages** once to pick your `workers.dev` subdomain, and turn on **R2**. R2 has a free tier, but turning it on asks for a payment method.",
+      "- **Workers Paid ($5 a month) is recommended.** Each run of the repo dashboard's cron can use up to 900 subrequests, and the Free plan allows 50 per run. On Free, pass `--free-plan` to setup: everything works, but repo data refreshes more slowly.",
+      "- **Node 22 or later, pnpm 10 and git.**",
+      "- **A GitHub account** (for GitHub sign-in) **or a Google Cloud project** (for Google sign-in). You need at least one.",
+    ].join("\n"),
+    "## How long it takes",
+    "With a Cloudflare account ready, setup takes about 15 minutes, most of it creating the sign-in app on GitHub or Google. There is no server to look after.",
+    "## Set it up",
+    fence("sh", `git clone ${TROV_REPO} && cd trov\npnpm install\npnpm exec wrangler login\npnpm run setup`),
+    "`pnpm run setup` first settles which Cloudflare account to use, then asks for:",
+    [
+      "- **Instance name.** The default is `trov-selfhost`. It is the Worker's name, and the database and the bucket are named after it.",
+      "- **Public address.** Leave it blank to use `https://<instance name>.<your-subdomain>.workers.dev`. To use a custom domain, its DNS zone must be on the same Cloudflare account.",
+      "- **Sign-in provider.** `github`, `google` or `both`.",
+      "- **Your GitHub login or email address.** That person becomes the instance admin and gets the Platform area.",
+      "- **Who may create an account.** Leave it blank to let anyone in, or give `@example.com` and/or `github-org:<org>` entries. People you invite can always join.",
+    ].join("\n"),
+    "Then it writes `wrangler.self-host.toml`, prints a summary and waits for your yes, creates the database and the bucket that do not exist yet, applies the migrations, generates `COOKIE_SECRET` and `TROV_KEK` if the Worker does not have them, builds and deploys the Worker, prints the OAuth callback URL, asks for the sign-in app's client id and secret, and stores them as Worker secrets.",
+    "**Save the `TROV_KEK` it prints** in a password manager. Cloudflare will never show it again. If you lose it, you lose every integration secret your organizations store in Trov (GitHub tokens, hosting provider keys), for every organization at once.",
+    "Running setup again is safe. It reuses the database, the bucket and the Worker that `wrangler.self-host.toml` already names, and never replaces a secret the Worker already has. `pnpm run setup -- --help` lists every option.",
+    "After setup, open your instance and sign in as the admin you named (your first sign-in creates your account), create your organization and invite your team. Then connect your coding agent:",
+    fence("sh", "claude mcp add --transport http trov https://<your host>/mcp"),
+    "The first call opens your browser to approve the connection. The Claude Code plugin in `plugins/trov` is set up for trov.dev, so connect with the command above rather than through the plugin.",
+    "## What you are responsible for",
+    [
+      "- **You run it.** Backups (D1 Time Travel), the `TROV_KEK` copy, upgrades and the admin list are yours to manage.",
+      "- **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their providers bill you directly.",
+      "- **Limits come from you.** A refused call says to ask the instance's admin, who sets an organization's limits in Platform (its Plan section).",
+      "- **Terms.** You are the operator, so TrovLabs' terms do not apply. Publish your own if your users need them.",
+      "- **The source link.** `TROV_SOURCE_REPO` is where your instance's source code is. If you changed the code, point it at your fork (AGPL-3.0 section 13).",
+      "- **Bug reports and support messages** people send from your instance are mailed to `SUPPORT_NOTIFY_EMAIL`. When it is empty, they appear only in Platform › Support.",
+    ].join("\n"),
+    "## Upgrading",
+    fence("sh", "git pull\npnpm install\npnpm run self-host:upgrade"),
+    "The upgrade applies new migrations, rebuilds the web app with your instance's settings and deploys. It never changes a secret.",
+    "Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in the last 30 days.",
+    fence("sh", "pnpm exec wrangler d1 time-travel restore DB --timestamp=<time> -c wrangler.self-host.toml"),
+    "## What differs from the hosted service",
+    [
+      "- **No plans.** On your instance there are no plan limits and nothing to buy. Every organization has unlimited seats and AI use, and 10 repositories and 10 environments, which keep the cron within its budget. There is no pricing, checkout or billing.",
+      "- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up. The public docs at `/docs` and `llms.txt` name your instance and no plans.",
+      "- **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev.",
+    ].join("\n"),
+    "## The full guide",
+    `[SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) has what this page leaves out: the manual path, every var and secret, the optional features, running the Claude Code plugin from your fork, and troubleshooting.`,
   ].join("\n\n");
 }
 
@@ -337,6 +435,7 @@ export const DOCS: Readonly<Record<string, () => string>> = {
   "docs-connect": connect,
   "docs-concepts": concepts,
   "docs-mcp-tools": () => mcpToolsMarkdown(page("docs-mcp-tools")),
+  "docs-self-hosting": selfHosting,
   "docs-changelog": () => changelogMarkdown(page("docs-changelog")),
 };
 

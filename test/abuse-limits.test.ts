@@ -50,6 +50,7 @@ describe("the numbers", () => {
       checkout: { max: 10, window: "day" }, support: { max: 10, window: "day" },
       support_anon_ip: { max: 3, window: "day" }, support_anon_all: { max: 50, window: "day" },
       ai_filter: { max: 60, window: "hour" }, doc_import: { max: 20, window: "day" }, link_note: { max: 60, window: "hour" },
+      hold: { max: 240, window: "hour" },
     });
   });
 });
@@ -99,14 +100,14 @@ describe("invites: 50 per person per day, across every org, create and resend al
   it("every org's route shares one allowance; the 51st is 429 and writes nothing", async () => {
     const admin = await cookieFor(FIXTURE_ADMIN);
     await ensureMember(FIXTURE_ADMIN, "owner", ORG_B); // a second org does not double it
-    expect((await app.request("/api/o/saplinglearn/invites", json("POST", { email: "one@x.io" }, admin), env)).status).toBe(201);
+    expect((await app.request("/api/o/mossgrove/invites", json("POST", { email: "one@x.io" }, admin), env)).status).toBe(201);
     expect((await app.request("/api/o/acme/invites", json("POST", { github_login: "octo-two" }, admin), env)).status).toBe(201);
-    expect((await app.request(`/api/o/saplinglearn/invites`, json("POST", { email: "three@x.io" }, admin), env)).status).toBe(201);
+    expect((await app.request(`/api/o/mossgrove/invites`, json("POST", { email: "three@x.io" }, admin), env)).status).toBe(201);
     expect(await countOf(FIXTURE_ADMIN, "invite")).toBe(3);
 
     await fill(FIXTURE_ADMIN, "invite");
     const before = await all(env.DB, `SELECT id FROM org_invites`);
-    await expectLimited(await app.request("/api/o/saplinglearn/invites", json("POST", { email: "four@x.io" }, admin), env));
+    await expectLimited(await app.request("/api/o/mossgrove/invites", json("POST", { email: "four@x.io" }, admin), env));
     await expectLimited(await app.request("/api/o/acme/invites", json("POST", { github_login: "octo-five" }, admin), env));
     expect(await all(env.DB, `SELECT id FROM org_invites`)).toEqual(before);
     // The two e-mail invites above were mailed (the org route sends since 0042_organizations); the refused ones sent nothing.
@@ -116,37 +117,37 @@ describe("invites: 50 per person per day, across every org, create and resend al
 
   it("a resend is limited too — and a plain member's refusal costs nothing", async () => {
     const admin = await cookieFor(FIXTURE_ADMIN);
-    const created = await app.request("/api/o/saplinglearn/invites", json("POST", { email: "one@x.io" }, admin), env);
+    const created = await app.request("/api/o/mossgrove/invites", json("POST", { email: "one@x.io" }, admin), env);
     expect(created.status).toBe(201);
     const { invite } = (await created.json()) as { invite: { id: number } };
-    const resend = () => app.request(`/api/o/saplinglearn/invites/${invite.id}/resend`, json("POST", {}, admin), env);
+    const resend = () => app.request(`/api/o/mossgrove/invites/${invite.id}/resend`, json("POST", {}, admin), env);
     expect((await resend()).status).toBe(200);
     expect(await countOf(FIXTURE_ADMIN, "invite")).toBe(2);
     await fill(FIXTURE_ADMIN, "invite");
-    await expectLimited(await app.request("/api/o/saplinglearn/invites", json("POST", { email: "two@x.io" }, admin), env));
+    await expectLimited(await app.request("/api/o/mossgrove/invites", json("POST", { email: "two@x.io" }, admin), env));
     await expectLimited(await resend());
     expect(await all(env.DB, `SELECT 1 FROM notification_outbox_bodies`)).toHaveLength(2);
 
     const member = await cookieFor("casey");
-    expect((await app.request("/api/o/saplinglearn/invites", json("POST", { email: "x@x.io" }, member), env)).status).toBe(403);
+    expect((await app.request("/api/o/mossgrove/invites", json("POST", { email: "x@x.io" }, member), env)).status).toBe(403);
     expect(await countOf("casey", "invite")).toBe(0);
   });
 
   it("a superadmin is exempt, and is not counted; the exemption goes with the grant", async () => {
-    const owner = await cookieFor("AndresL230"); // the seeded superadmin (0042_organizations)
-    expect(await first(env.DB, `SELECT 1 AS x FROM platform_admins WHERE person = 'AndresL230'`)).toEqual({ x: 1 });
-    await fill("AndresL230", "invite");
-    expect((await app.request("/api/o/saplinglearn/invites", json("POST", { email: "one@x.io" }, owner), env)).status).toBe(201);
-    expect(await countOf("AndresL230", "invite")).toBe(LIMITS.invite.max);
-    await run(env.DB, `DELETE FROM platform_admins WHERE person = 'AndresL230'`);
-    await expectLimited(await app.request("/api/o/saplinglearn/invites", json("POST", { email: "two@x.io" }, owner), env));
+    const owner = await cookieFor("AnyaL512"); // the seeded superadmin (0042_organizations)
+    expect(await first(env.DB, `SELECT 1 AS x FROM platform_admins WHERE person = 'AnyaL512'`)).toEqual({ x: 1 });
+    await fill("AnyaL512", "invite");
+    expect((await app.request("/api/o/mossgrove/invites", json("POST", { email: "one@x.io" }, owner), env)).status).toBe(201);
+    expect(await countOf("AnyaL512", "invite")).toBe(LIMITS.invite.max);
+    await run(env.DB, `DELETE FROM platform_admins WHERE person = 'AnyaL512'`);
+    await expectLimited(await app.request("/api/o/mossgrove/invites", json("POST", { email: "two@x.io" }, owner), env));
   });
 });
 
 describe("test sends, avatar uploads and handle checks", () => {
   it("test-send: 20 per person per day", async () => {
     const admin = await cookieFor(FIXTURE_ADMIN, { email: "admin@example.com" });
-    const send = () => app.request("/api/o/saplinglearn/notifications/test-send", json("POST", { cadence: "daily", sample: true }, admin), env);
+    const send = () => app.request("/api/o/mossgrove/notifications/test-send", json("POST", { cadence: "daily", sample: true }, admin), env);
     expect((await send()).status).toBe(200);
     expect(await countOf(FIXTURE_ADMIN, "test_send")).toBe(1);
     await fill(FIXTURE_ADMIN, "test_send");
@@ -159,13 +160,13 @@ describe("test sends, avatar uploads and handle checks", () => {
     const upload = () => {
       const form = new FormData();
       form.set("file", new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])], "a.png", { type: "image/png" }));
-      return app.request("/api/o/saplinglearn/people/me/avatar", { method: "POST", headers: { cookie }, body: form }, env);
+      return app.request("/api/o/mossgrove/people/me/avatar", { method: "POST", headers: { cookie }, body: form }, env);
     };
     expect((await upload()).status).toBe(200);
     expect(await countOf("casey", "avatar_upload")).toBe(1);
     await fill("casey", "avatar_upload");
     await expectLimited(await upload());
-    await expectLimited(await app.request("/api/o/saplinglearn/people/me/avatar", { method: "POST", headers: { cookie }, body: "not multipart" }, env));
+    await expectLimited(await app.request("/api/o/mossgrove/people/me/avatar", { method: "POST", headers: { cookie }, body: "not multipart" }, env));
   });
 
   it("handle-check: 60 per hour for a signed-in person, and per provider account while onboarding", async () => {
@@ -192,7 +193,7 @@ describe("test sends, avatar uploads and handle checks", () => {
 describe("the notification address", () => {
   it("a change is limited to 5 a day; re-saving the same address, clearing it and other prefs are free", async () => {
     const cookie = await cookieFor("casey", { email: "casey@example.com" });
-    const put = (body: unknown) => app.request("/api/o/saplinglearn/notifications/prefs", json("PUT", body, cookie), env);
+    const put = (body: unknown) => app.request("/api/o/mossgrove/notifications/prefs", json("PUT", body, cookie), env);
     expect((await put({ email: "CASEY@example.com" })).status).toBe(200);
     expect((await put({ unsubscribed: true })).status).toBe(200);
     expect(await countOf("casey", "email_change")).toBe(0);
@@ -207,7 +208,7 @@ describe("the notification address", () => {
     const admin = await cookieFor(FIXTURE_ADMIN);
     await seedPerson("casey");
     await fill(FIXTURE_ADMIN, "email_change");
-    await expectLimited(await app.request("/api/o/saplinglearn/notifications/persons/casey", json("PUT", { email: "casey@example.com" }, admin), env));
+    await expectLimited(await app.request("/api/o/mossgrove/notifications/persons/casey", json("PUT", { email: "casey@example.com" }, admin), env));
     expect(await first(env.DB, `SELECT email FROM persons WHERE handle = 'casey'`)).toEqual({ email: null });
   });
 });
@@ -238,26 +239,26 @@ describe("the From header: an org's display name, the platform's address — nev
   it("platformFrom produces a fixed shape for every stored value", () => {
     for (const [stored, from] of HOSTILE) expect(platformFrom(stored), JSON.stringify(stored)).toBe(from);
     expect(platformFrom("Trov <hello@trov.dev>")).toBe(PLATFORM_FROM);
-    expect(platformFrom("Sapling & Co. <hello@trov.dev>")).toBe("Sapling & Co. <hello@trov.dev>");
+    expect(platformFrom("Mossgrove & Co. <hello@trov.dev>")).toBe("Mossgrove & Co. <hello@trov.dev>");
     for (const [stored] of HOSTILE) expect(platformFrom(stored)).toMatch(/^[A-Za-z0-9 .&'+_-]{1,64} <hello@trov\.dev>$/);
     expect([senderNameProblem("Trov"), senderNameProblem("Trov Team"), senderNameProblem("Acme"), senderNameProblem("a<b")]).toEqual([null, "reserved", null, "characters"]);
   });
 
   it("PUT …/notifications/settings accepts a sender NAME (with or without the platform address) and refuses everything else", async () => {
     const admin = await cookieFor(FIXTURE_ADMIN);
-    const put = (from_address: string) => app.request("/api/o/saplinglearn/notifications/settings", json("PUT", { from_address }, admin), env);
+    const put = (from_address: string) => app.request("/api/o/mossgrove/notifications/settings", json("PUT", { from_address }, admin), env);
     const stored = async () => (await first<{ from_address: string }>(env.DB, `SELECT from_address FROM notification_settings WHERE org_id = ?`, ORG_A))!.from_address;
-    for (const ok of ["Sapling Digest", "Sapling Digest <hello@trov.dev>", '"Sapling Digest" <Hello@Trov.dev>', "  Sapling   Digest  "]) {
+    for (const ok of ["Mossgrove Digest", "Mossgrove Digest <hello@trov.dev>", '"Mossgrove Digest" <Hello@Trov.dev>', "  Mossgrove   Digest  "]) {
       const res = await put(ok);
       expect(res.status, ok).toBe(200);
-      expect(((await res.json()) as { from_address: string }).from_address, ok).toBe("Sapling Digest <hello@trov.dev>");
+      expect(((await res.json()) as { from_address: string }).from_address, ok).toBe("Mossgrove Digest <hello@trov.dev>");
     }
     for (const [bad] of HOSTILE) {
       const res = await put(bad);
       expect(res.status, JSON.stringify(bad)).toBe(400);
       expect(((await res.json()) as { error: string }).error).toBe("invalid payload");
     }
-    expect(await stored()).toBe("Sapling Digest <hello@trov.dev>");
+    expect(await stored()).toBe("Mossgrove Digest <hello@trov.dev>");
     expect((await put("Trov")).status).toBe(200); // the platform's own name is every org's default
     expect(await stored()).toBe(PLATFORM_FROM);
   });
@@ -279,8 +280,8 @@ describe("the From header: an org's display name, the platform's address — nev
         await run(env.DB, `UPDATE notification_settings SET from_address = ?, send_hour = 8, timezone = 'America/New_York' WHERE org_id = ?`, stored, ORG_A);
         await run(env.DB, `DELETE FROM notification_outbox`);
         await handleNotificationCron(resendEnv, DAILY_CRON, new Date("2026-09-11T12:00:00.000Z"));                                    // digest
-        expect((await app.request("/api/o/saplinglearn/notifications/test-send", json("POST", { cadence: "daily", sample: true }, admin), resendEnv)).status).toBe(200); // test send
-        expect((await app.request("/api/o/saplinglearn/invites", json("POST", { email: `inv-${i}@x.io` }, admin), resendEnv)).status).toBe(201); // invite
+        expect((await app.request("/api/o/mossgrove/notifications/test-send", json("POST", { cadence: "daily", sample: true }, admin), resendEnv)).status).toBe(200); // test send
+        expect((await app.request("/api/o/mossgrove/invites", json("POST", { email: `inv-${i}@x.io` }, admin), resendEnv)).status).toBe(201); // invite
         expect((await sendWelcome(resendEnv, systemCtx(), { email: "new@x.io", name: "New", handle: "newbie", orgName: "Acme", orgSlug: "acme", origin: "https://trov.test" })).status).toBe("sent"); // welcome
         expect(sent, JSON.stringify(stored)).toHaveLength(4);
         for (const m of sent) {

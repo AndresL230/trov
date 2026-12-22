@@ -65,16 +65,16 @@ const H = 3600_000;
 const D = 86_400_000;
 
 const PERSONS: PersonSummary[] = [
-  { handle: "meilin", name: "Meilin Zhao", color: "rose", avatar_url: null, role: null },
-  { handle: "sanaok", name: "Sana Okafor", color: "ochre", avatar_url: null, role: null },
-  { handle: "jose-a", name: "Jose Alvarez", color: "moss", avatar_url: null, role: null },
+  { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null, role: null },
+  { handle: "sanneo", name: "Sanne Oberg", color: "ochre", avatar_url: null, role: null },
+  { handle: "joel-a", name: "Joel Alvarez", color: "moss", avatar_url: null, role: null },
 ];
 
 function sprint(o: Partial<SprintView> & { id: number; label: string }): SprintView {
   return {
     summary: null, description: null, phase: "Phase 2", dates: "SEP 8 – 19", start: null, due: "2026-09-26",
     status: "upcoming", active: false, urgency: "normal", lead: null, domain: null,
-    github_ref: null, created_at: ago(30 * D), created_by: "jose-a", updated_at: null,
+    github_ref: null, created_at: ago(30 * D), created_by: "joel-a", updated_at: null,
     progress: { closed: 0, total: 0, pct: 0 },
     issues: null, members: [],
     ...o,
@@ -83,7 +83,7 @@ function sprint(o: Partial<SprintView> & { id: number; label: string }): SprintV
 
 function ticket(o: Partial<TicketListItem> & { id: number; title: string }): TicketListItem {
   return {
-    body: "", category: "bug", priority: "normal", status: "submitted", requester: "meilin",
+    body: "", category: "bug", priority: "normal", status: "submitted", requester: "melina",
     parent_id: null, sprint_id: null, created_at: ago(2 * H), updated_at: ago(1 * H),
     source: "canopy", source_ref: null, source_author: null, source_updated_at: null, board_rank: null,
     assignees: [], link_count: 0, sub_count: 0, sprint_label: null,
@@ -94,7 +94,7 @@ function ticket(o: Partial<TicketListItem> & { id: number; title: string }): Tic
 function detail(o: Partial<TicketDetail> & { id: number; title: string }): TicketDetail {
   return {
     body: "Something is broken.", category: "bug", priority: "normal", status: "submitted",
-    requester: "meilin", parent_id: null, sprint_id: null,
+    requester: "melina", parent_id: null, sprint_id: null,
     created_at: ago(2 * H), updated_at: ago(1 * H),
     source: "canopy", source_ref: null, source_author: null, source_updated_at: null, board_rank: null,
     assignees: [], links: [], comments: [], events: [], parent: null, children: [], sprint: null,
@@ -103,15 +103,15 @@ function detail(o: Partial<TicketDetail> & { id: number; title: string }): Ticke
 }
 
 const link = (o: Partial<TicketLinkRow> = {}): TicketLinkRow => ({
-  id: 1, ticket_id: 1, url: "https://github.com/SaplingLearn/sapling/issues/214",
-  kind: "github", label: "sapling #214", meta: "GITHUB · ISSUE",
-  created_by: "jose-a", created_at: ago(1 * H), locked: 0, ...o,
+  id: 1, ticket_id: 1, url: "https://github.com/Mossgrove/mossgrove/issues/214",
+  kind: "github", label: "mossgrove #214", meta: "GITHUB · ISSUE",
+  created_by: "joel-a", created_at: ago(1 * H), locked: 0, ...o,
 });
 const comment = (o: Partial<TicketCommentRow> = {}): TicketCommentRow => ({
-  id: 1, ticket_id: 1, author: "jose-a", body: "On it.", created_at: ago(1 * H), ...o,
+  id: 1, ticket_id: 1, author: "joel-a", body: "On it.", created_at: ago(1 * H), ...o,
 });
 const event = (o: Partial<TicketEventRow> = {}): TicketEventRow => ({
-  id: 1, ticket_id: 1, actor: "meilin", from_status: null, to_status: "submitted",
+  id: 1, ticket_id: 1, actor: "melina", from_status: null, to_status: "submitted",
   created_at: ago(3 * H), ...o,
 });
 
@@ -142,7 +142,7 @@ function detailProps(t: TicketDetail, o: Partial<TicketDetailProps> = {}): Ticke
 function appState(o: Partial<AppState> = {}): AppState {
   const s = initialState();
   s.view = "app";
-  s.me = { handle: "jose-a", name: "Jose Alvarez", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "member" as const }], superadmin: false, pending_invites: 0 };
+  s.me = { handle: "joel-a", name: "Joel Alvarez", avatar_url: null, color: "moss", identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "member" as const }], superadmin: false, pending_invites: 0 };
   s.persons = { status: "ok", data: PERSONS };
   return Object.assign(s, o);
 }
@@ -185,16 +185,16 @@ describe("status and priority marks (marks.ts) / age", () => {
   });
 
   it("overlaps stacked avatars by -7px from the second one on", () => {
-    const html = avatarStack(["meilin", "sanaok"], PERSONS);
+    const html = avatarStack(["melina", "sanneo"], PERSONS);
     expect(html.match(/margin-left:-7px/g)?.length).toBe(1);
-    expect(avatarStack(["meilin"], PERSONS)).not.toContain("margin-left:-7px");
+    expect(avatarStack(["melina"], PERSONS)).not.toContain("margin-left:-7px");
   });
 });
 
 // ── sidebar ──────────────────────────────────────────────────────────────────
 
 describe("sidebar — the Tickets entry (design call #2)", () => {
-  it("sits in Workspace, after My Work and before Roadmap", () => {
+  it("sits in Plan, after My Work and before Roadmap", () => {
     const html = render(appState({ screen: "tickets" }));
     const mywork = html.indexOf('data-act="goMyWork"');
     const tickets = html.indexOf('data-act="goTickets"');
@@ -221,7 +221,7 @@ describe("sidebar — the Tickets entry (design call #2)", () => {
     expect(html).toContain('data-collapsed="1"');
     expect(ticketsRow(html)).toContain('<span class="cnpy-dot" data-n="4"></span>');
     // review/unplaced counts are 0 here, so theirs stay hidden
-    expect(html.match(/class="cnpy-dot" data-n="0"/g)?.length).toBe(16); // every other entry (the Unplaced queue, Trov, Projects and Sandboxes included)
+    expect(html.match(/class="cnpy-dot" data-n="0"/g)?.length).toBe(14); // every other entry: 13 screens (Ask Trov, Projects and Sandboxes included) and the org switcher; the Help row has no count
   });
 
   it("lights Tickets on all three ticket screens", () => {
@@ -304,8 +304,8 @@ describe("queueView — table grouping", () => {
 
   const rows = [
     ticket({ id: 1, title: "In sprint 12", sprint_id: 12, sprint_label: s12.label }),
-    ticket({ id: 2, title: "In sprint 13", sprint_id: 13, sprint_label: s13.label, assignees: ["jose-a"] }),
-    ticket({ id: 3, title: "In the backlog", assignees: ["meilin"] }),
+    ticket({ id: 2, title: "In sprint 13", sprint_id: 13, sprint_label: s13.label, assignees: ["joel-a"] }),
+    ticket({ id: 3, title: "In the backlog", assignees: ["melina"] }),
   ];
 
   it("groups in sprint order with BACKLOG last and drops empty groups", () => {
@@ -376,7 +376,7 @@ describe("queueView — table grouping", () => {
 describe("queueView — the needs-attention rule (design call #6)", () => {
   const cases: [string, TicketListItem, boolean][] = [
     ["unassigned + submitted", ticket({ id: 1, title: "A" }), true],
-    ["assigned + submitted", ticket({ id: 2, title: "B", assignees: ["jose-a"] }), false],
+    ["assigned + submitted", ticket({ id: 2, title: "B", assignees: ["joel-a"] }), false],
     ["unassigned + in progress", ticket({ id: 3, title: "C", status: "in_progress" }), false],
     ["unassigned + done", ticket({ id: 4, title: "D", status: "done" }), false],
     ["unassigned + declined", ticket({ id: 5, title: "E", status: "declined" }), false],
@@ -477,13 +477,13 @@ describe("queueView — the toolbar", () => {
   it("search narrows by title, #number and person; priority and sprint narrow client-side", () => {
     const rows = [
       ticket({ id: 7, title: "Fix login", priority: "high", sprint_id: 12, sprint_label: "Sprint 12" }),
-      ticket({ id: 8, title: "Add export", assignees: ["andres"] }),
+      ticket({ id: 8, title: "Add export", assignees: ["anya"] }),
       ticket({ id: 9, title: "Other thing", priority: "low" }),
     ];
     const titles = (o: Partial<QueueProps>) => queueRows(queueProps({ tickets: rows, ...o })).map((t) => t.id);
     expect(titles({ q: "login" })).toEqual([7]);
     expect(titles({ q: "#8" })).toEqual([8]);
-    expect(titles({ q: "andres" })).toEqual([8]);
+    expect(titles({ q: "anya" })).toEqual([8]);
     expect(titles({ priority: "low" })).toEqual([9]);
     expect(titles({ sprint: "12" })).toEqual([7]);
     expect(titles({ sprint: "backlog" })).toEqual([8, 9]);
@@ -493,31 +493,31 @@ describe("queueView — the toolbar", () => {
 
 describe("queueView — the Assignee filter names people", () => {
   const rows = [
-    ticket({ id: 1, title: "A", assignees: ["meilin"] }),
-    ticket({ id: 2, title: "B", assignees: ["meilin", "jose-a"] }),
+    ticket({ id: 1, title: "A", assignees: ["melina"] }),
+    ticket({ id: 2, title: "B", assignees: ["melina", "joel-a"] }),
     ticket({ id: 3, title: "C" }),
   ];
 
   it("lists every person after the three modes, sorted by name, with their counts", () => {
     const html = queueView(queueProps({ tickets: rows, filterOpen: true, filterCat: "assignee" }));
-    const order = ["anyone", "me", "unassigned", "@jose-a", "@meilin", "@sanaok"]
+    const order = ["anyone", "me", "unassigned", "@joel-a", "@melina", "@sanneo"]
       .map((v) => html.indexOf(`data-act="queueAssignee" data-arg="${v}"`));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).toMatch(/data-arg="@meilin"[\s\S]*?Meilin Zhao[\s\S]*?>2<\/span>/);
+    expect(html).toMatch(/data-arg="@melina"[\s\S]*?Melina Zorn[\s\S]*?>2<\/span>/);
   });
 
   it("a picked person narrows the rows, checks their row and lights the Filter badge", () => {
-    expect(queueRows(queueProps({ tickets: rows, person: "jose-a" })).map((t) => t.id)).toEqual([2]);
-    const html = queueView(queueProps({ tickets: rows, person: "meilin", filterOpen: true, filterCat: "assignee" }));
+    expect(queueRows(queueProps({ tickets: rows, person: "joel-a" })).map((t) => t.id)).toEqual([2]);
+    const html = queueView(queueProps({ tickets: rows, person: "melina", filterOpen: true, filterCat: "assignee" }));
     expect(html).toContain("2 shown");
     expect(html).toMatch(/Filter\s*<span[^>]*>1<\/span>/);
-    expect(html).toMatch(/data-arg="@meilin"[^>]*style="[^"]*color:var\(--fg\)"/);
+    expect(html).toMatch(/data-arg="@melina"[^>]*style="[^"]*color:var\(--fg\)"/);
   });
 
   it("hides the per-person counts when the fetch is not `anyone` (they would undercount)", () => {
     const html = queueView(queueProps({ tickets: rows, assignee: "me", filterOpen: true, filterCat: "assignee" }));
-    expect(html).not.toMatch(/data-arg="@meilin"[\s\S]*?Meilin Zhao<\/span>\s*<span[^>]*>\d+<\/span>/);
+    expect(html).not.toMatch(/data-arg="@melina"[\s\S]*?Melina Zorn<\/span>\s*<span[^>]*>\d+<\/span>/);
   });
 });
 
@@ -544,7 +544,7 @@ describe("queueView — the board card drags", () => {
 describe("queueView — the default view hides declined tickets", () => {
   const rows = [
     ticket({ id: 1, title: "Triage me", status: "submitted" }),
-    ticket({ id: 2, title: "Working", status: "in_progress", assignees: ["jose-a"] }),
+    ticket({ id: 2, title: "Working", status: "in_progress", assignees: ["joel-a"] }),
     ticket({ id: 3, title: "Shipped", status: "done" }),
     ticket({ id: 4, title: "Undone by Ask", status: "declined", priority: "high" }),
     ticket({ id: 5, title: "Won't do", status: "declined" }),
@@ -696,7 +696,7 @@ describe("tickets — cards are the shared surface", () => {
     const trows = html.match(/class="cnpy-trow[^"]*" style="[^"]*"/g) ?? [];
     expect(trows).toHaveLength(2);
     for (const r of trows) {
-      expect(r).toContain("padding:11px 20px");
+      expect(r).toContain("padding:12px 20px");
       expect(r).not.toContain("border-bottom");
     }
     expect(html).toContain('class="cnpy-thead"');
@@ -728,7 +728,7 @@ describe("queueView — board columns follow the segment", () => {
     ticket({ id: 4, title: "X", status: "declined" }),
   ];
   const columnLabels = (html: string) =>
-    [...html.matchAll(/gap:7px;font-size:13px;font-weight:600;color:var\(--fg\);white-space:nowrap"><svg[\s\S]*?<\/svg>([A-Za-z ]+)</g)].map((m) => m[1]);
+    [...html.matchAll(/gap:8px;font-size:13px;font-weight:600;color:var\(--fg\);white-space:nowrap"><svg[\s\S]*?<\/svg>([A-Za-z ]+)</g)].map((m) => m[1]);
 
   it("open → TRIAGE + IN PROGRESS + TESTING", () => {
     const html = queueView(queueProps({ tickets: rows, view: "board", seg: "open" }));
@@ -791,7 +791,7 @@ describe("queueView — the row", () => {
     expect(html).toContain("↳ sub-ticket");
     // Three rows, two relation chips.
     expect(html.match(/data-act="openTicket"/g)?.length).toBe(3);
-    expect(html.match(/font-size:11\.5px;color:var\(--fg-55\);white-space:nowrap;flex:none/g)?.length).toBe(2);
+    expect(html.match(/font-size:12px;color:var\(--fg-55\);white-space:nowrap;flex:none/g)?.length).toBe(2);
     expect(html).not.toMatch(/2 sub<\/span>[^<]*border|border[^>]*>2 sub/);
   });
 
@@ -799,14 +799,14 @@ describe("queueView — the row", () => {
     const html = queueView(queueProps({
       tickets: [
         ticket({ id: 1, title: "None" }),
-        ticket({ id: 2, title: "One", assignees: ["meilin"] }),
-        ticket({ id: 3, title: "Two", assignees: ["meilin", "sanaok"] }),
+        ticket({ id: 2, title: "One", assignees: ["melina"] }),
+        ticket({ id: 3, title: "Two", assignees: ["melina", "sanneo"] }),
       ],
       seg: "all",
     }));
     expect(html).toContain("font-style:italic\">Unassigned<");
-    expect(html).toContain(">Meilin Zhao<");
-    expect(html).toContain(">Meilin +1<");
+    expect(html).toContain(">Melina Zorn<");
+    expect(html).toContain(">Melina +1<");
   });
 
   it("escapes hostile ticket titles", () => {
@@ -905,7 +905,7 @@ describe("newTicketView", () => {
     const html = newTicketView(formProps({
       sprints: [sprint({ id: 12, label: "Sprint 12" }), sprint({ id: 13, label: "Sprint 13" })],
       sprintId: 13,
-      assignees: ["meilin", "sanaok"],
+      assignees: ["melina", "sanneo"],
       sprMenu: true,
     }));
     expect(html.match(/data-act="ntSprint" /g)?.length).toBe(3);
@@ -1069,9 +1069,9 @@ describe("ticketDetailView — linked work (design call #8)", () => {
     expect(html).toContain("Linked to engineering work");
     expect(html).not.toContain('data-field="ticketLinkDraft"');
     expect(html).toContain('data-act="ticketLinkToggle"');     // the escape hatch for a second link
-    expect(html).toContain("sapling #214");
+    expect(html).toContain("mossgrove #214");
     expect(html).toContain("GITHUB · ISSUE");
-    expect(html).toContain('href="https://github.com/SaplingLearn/sapling/issues/214"');
+    expect(html).toContain('href="https://github.com/Mossgrove/mossgrove/issues/214"');
   });
 
   it("gives each link a ⋯ menu trigger outside the <a>, and a right-click hook on the chip", () => {
@@ -1166,8 +1166,8 @@ describe("ticketDetailView — the thread", () => {
     const html = ticketDetailView(detailProps(detail({
       id: 1, title: "T", status: "in_progress",
       events: [
-        event({ id: 1, actor: "meilin", from_status: null, to_status: "submitted", created_at: ago(3 * H) }),
-        event({ id: 2, actor: "jose-a", from_status: "submitted", to_status: "in_progress", created_at: ago(1 * H) }),
+        event({ id: 1, actor: "melina", from_status: null, to_status: "submitted", created_at: ago(3 * H) }),
+        event({ id: 2, actor: "joel-a", from_status: "submitted", to_status: "in_progress", created_at: ago(1 * H) }),
       ],
     })));
     expect(html).toContain("opened this ticket");
@@ -1179,7 +1179,7 @@ describe("ticketDetailView — the thread", () => {
   it("merges comments and history ascending by time", () => {
     const html = ticketDetailView(detailProps(detail({
       id: 1, title: "T",
-      comments: [comment({ id: 1, author: "meilin", body: "SECOND", created_at: ago(2 * H) })],
+      comments: [comment({ id: 1, author: "melina", body: "SECOND", created_at: ago(2 * H) })],
       events: [
         event({ id: 1, from_status: null, to_status: "submitted", created_at: ago(3 * H) }),
         event({ id: 2, from_status: "submitted", to_status: "in_progress", created_at: ago(1 * H) }),
@@ -1202,9 +1202,9 @@ describe("ticketDetailView — the thread", () => {
   it("escapes comment bodies and paints known @mentions (handle AND first-name form)", () => {
     const html = ticketDetailView(detailProps(detail({
       id: 1, title: "T",
-      // @meilin = the handle form, @Sana = the first-name form, @nobody = not an
+      // @melina = the handle form, @Sanne = the first-name form, @nobody = not an
       // org member, so it must survive as plain text (design's `mention()`).
-      comments: [comment({ body: "<b>hi</b> @meilin and @Sana and @nobody" })],
+      comments: [comment({ body: "<b>hi</b> @melina and @Sanne and @nobody" })],
     })));
     expect(html).not.toContain("<b>hi</b>");
     expect(html).toContain("&lt;b&gt;hi&lt;/b&gt;");
@@ -1212,8 +1212,8 @@ describe("ticketDetailView — the thread", () => {
     // that opens that person's card, like the photo and name beside the comment.
     const chip = (handle: string, first: string) =>
       new RegExp(`<button data-act="openPerson" data-arg="${handle}" class="cnpy-mention"[^>]*>@${first}</button>`);
-    expect(html).toMatch(chip("meilin", "Meilin"));   // @meilin → handle match
-    expect(html).toMatch(chip("sanaok", "Sana"));     // @Sana   → first-name match
+    expect(html).toMatch(chip("melina", "Melina"));   // @melina → handle match
+    expect(html).toMatch(chip("sanneo", "Sanne"));     // @Sanne   → first-name match
     // A non-member stays plain: the literal text is there and it is NOT chipped.
     expect(html).toContain("@nobody");
     expect(html).not.toContain('data-arg="nobody"');
@@ -1235,25 +1235,25 @@ describe("ticketDetailView — the @mention picker", () => {
   it("renders a listbox of candidate rows under the comment box", () => {
     const html = open("sa");
     expect(html).toContain('role="listbox"');
-    expect(html).toContain('data-act="mentionPick" data-arg="sanaok"');
+    expect(html).toContain('data-act="mentionPick" data-arg="sanneo"');
     expect(html).toContain('role="option"');
     // Each row carries the name and the @handle, and the picker is anchored.
-    expect(html).toContain("Sana Okafor");
-    expect(html).toContain("@sanaok</span>");
-    // Anchored to the caret's line (line 0 → padTop 2 + 21.6 + gap 4), NOT to
+    expect(html).toContain("Sanne Oberg");
+    expect(html).toContain("@sanneo</span>");
+    // Anchored to the caret's line (line 0 → padTop 2 + 22.4 + gap 4), NOT to
     // the bottom of the whole textarea.
-    expect(html).toContain("position:absolute;top:27.6px");
+    expect(html).toContain("position:absolute;top:28.4px");
     expect(html).not.toContain("top:calc(100% + 6px)");
     // It sits INSIDE the comment box, right after the textarea.
     expect(html).toMatch(/<\/textarea>\s*<div role="listbox"/);
   });
 
   it("follows the caret DOWN the box: one line-height per line", () => {
-    // 13.5px × 1.6 = 21.6px per line, off a 2px top padding, 4px of gap.
-    expect(open("sa", 0, 0, 0)).toContain("top:27.6px");
-    expect(open("sa", 0, 0, 1)).toContain("top:49.2px");
-    expect(open("sa", 0, 0, 2)).toContain("top:70.8px");
-    expect(open("sa", 0, 0, 3)).toContain("top:92.4px");
+    // 14px × 1.6 = 22.4px per line, off a 2px top padding, 4px of gap.
+    expect(open("sa", 0, 0, 0)).toContain("top:28.4px");
+    expect(open("sa", 0, 0, 1)).toContain("top:50.8px");
+    expect(open("sa", 0, 0, 2)).toContain("top:73.2px");
+    expect(open("sa", 0, 0, 3)).toContain("top:95.6px");
   });
 
   it("falls back to the bottom anchor once the line is past the box", () => {
@@ -1263,7 +1263,7 @@ describe("ticketDetailView — the @mention picker", () => {
     const tall = ticketDetailView(detailProps(d, {
       commentDraft: "@sa", mention: { query: "sa", start: 0, index: 0, line: 9 }, commentHeight: 300,
     }));
-    expect(tall).toContain("top:222px");
+    expect(tall).toContain("top:230px");
     expect(tall).toContain("height:300px");
   });
 
@@ -1274,8 +1274,8 @@ describe("ticketDetailView — the @mention picker", () => {
 
   it("matches a first name, not just a handle", () => {
     const html = open("Meil");
-    expect(html).toContain('data-arg="meilin"');
-    expect(html).not.toContain('data-arg="sanaok"');
+    expect(html).toContain('data-arg="melina"');
+    expect(html).not.toContain('data-arg="sanneo"');
   });
 
   it("is hidden when the query matches nobody", () => {
@@ -1293,18 +1293,18 @@ describe("ticketDetailView — the @mention picker", () => {
     expect(first).not.toContain("background:var(--hover)");
     expect(hits(first)).toBe(1);
     expect(hits(second)).toBe(1);
-    // index 0 → jose-a (names ascending); index 1 → meilin.
-    expect(first).toContain('data-arg="jose-a" role="option" aria-selected="true" class="cnpy-menurow is-active"');
-    expect(first).toContain('data-arg="meilin" role="option" aria-selected="false" class="cnpy-menurow"');
-    expect(second).toContain('data-arg="meilin" role="option" aria-selected="true" class="cnpy-menurow is-active"');
-    expect(second).toContain('data-arg="jose-a" role="option" aria-selected="false" class="cnpy-menurow"');
+    // index 0 → joel-a (names ascending); index 1 → melina.
+    expect(first).toContain('data-arg="joel-a" role="option" aria-selected="true" class="cnpy-menurow is-active"');
+    expect(first).toContain('data-arg="melina" role="option" aria-selected="false" class="cnpy-menurow"');
+    expect(second).toContain('data-arg="melina" role="option" aria-selected="true" class="cnpy-menurow is-active"');
+    expect(second).toContain('data-arg="joel-a" role="option" aria-selected="false" class="cnpy-menurow"');
   });
 
   it("wraps a stale index rather than marking no row at all", () => {
     // The query narrowed to one candidate while the index was still on row 2.
-    const html = open("sana", 2);
+    const html = open("sann", 2);
     expect(html.split('class="cnpy-menurow is-active"').length - 1).toBe(1);
-    expect(html).toContain('data-arg="sanaok" role="option" aria-selected="true"');
+    expect(html).toContain('data-arg="sanneo" role="option" aria-selected="true"');
   });
 
   it("carries the keyboard hint", () => {
@@ -1322,7 +1322,7 @@ describe("hover classes — menu rows, pick chips, segments", () => {
 
   it("hangs .cnpy-menurow on every ticket-detail popover row", () => {
     const asg = ticketDetailView(detailProps(detail({ id: 1, title: "T" }), { asgMenu: true }));
-    expect(asg).toContain('data-act="ticketAsgAdd" data-arg="meilin" class="cnpy-menurow"');
+    expect(asg).toContain('data-act="ticketAsgAdd" data-arg="melina" class="cnpy-menurow"');
 
     const spr = ticketDetailView(detailProps(detail({ id: 1, title: "T" }), { sprints: [s12], sprMenu: true }));
     expect(spr).toContain('data-act="ticketSprintSet" data-arg="" class="cnpy-menurow"');
@@ -1335,13 +1335,13 @@ describe("hover classes — menu rows, pick chips, segments", () => {
   });
 
   it("gives the ticket-detail icon buttons .cnpy-iconbtn", () => {
-    const html = ticketDetailView(detailProps(detail({ id: 1, title: "T", assignees: ["meilin"] }), {
+    const html = ticketDetailView(detailProps(detail({ id: 1, title: "T", assignees: ["melina"] }), {
       sprints: [s12], allTickets: [ticket({ id: 9, title: "Candidate" })],
     }));
     for (const act of ["ticketEdit", "ticketAsgMenu", "ticketSprintMenu", "ticketRelMenu"]) {
       expect(html).toContain(`data-act="${act}"`);
     }
-    expect(html).toContain('data-act="ticketAsgRemove" data-arg="meilin" title="Remove" class="cnpy-iconbtn"');
+    expect(html).toContain('data-act="ticketAsgRemove" data-arg="melina" title="Remove" class="cnpy-iconbtn"');
     expect(html.match(/class="cnpy-iconbtn"/g)?.length).toBe(5);   // the edit pencil + 3 menu openers + the remove
   });
 
@@ -1356,17 +1356,17 @@ describe("hover classes — menu rows, pick chips, segments", () => {
   });
 
   it("marks the new-ticket chips, with is-on only on the current pick", () => {
-    const html = newTicketView(formProps({ category: "bug", sprintId: 12, assignees: ["meilin"], sprints: [s12] }));
+    const html = newTicketView(formProps({ category: "bug", sprintId: 12, assignees: ["melina"], sprints: [s12] }));
     expect(html).toContain('data-act="ntCategory" data-arg="bug" class="cnpy-pickchip is-on"');
     expect(html).toContain('data-act="ntCategory" data-arg="access" class="cnpy-pickchip"');
     expect(html).toContain('class="cnpy-seg-btn is-on" data-act="ntPriority" data-arg="normal"');
     expect(html).toContain('class="cnpy-seg-btn" data-act="ntPriority" data-arg="high"');
     // Sprint is picked from the shared menu now, so its rows carry the menu-row
     // hover class rather than the chip one.
-    const open = newTicketView(formProps({ category: "bug", sprintId: 12, assignees: ["meilin"], sprints: [s12], sprMenu: true }));
+    const open = newTicketView(formProps({ category: "bug", sprintId: 12, assignees: ["melina"], sprints: [s12], sprMenu: true }));
     expect(open).toContain('data-act="ntSprint" data-arg="12" class="cnpy-menurow"');
     expect(open).toContain('data-act="ntSprint" data-arg="" class="cnpy-menurow"');
-    expect(html).toContain('data-act="ntAssignee" data-arg="meilin" class="cnpy-pickchip is-on"');
+    expect(html).toContain('data-act="ntAssignee" data-arg="melina" class="cnpy-pickchip is-on"');
     expect(html).toContain('data-act="ntAssignee" data-arg="" class="cnpy-pickchip"');
   });
 });
@@ -1437,14 +1437,14 @@ describe("ticketDetailView — the rails", () => {
 
   it("offers remove on each assignee and add for everyone else", () => {
     const html = ticketDetailView(detailProps(
-      detail({ id: 1, title: "T", assignees: ["meilin"] }),
+      detail({ id: 1, title: "T", assignees: ["melina"] }),
       { asgMenu: true }
     ));
-    expect(html).toContain('data-act="ticketAsgRemove" data-arg="meilin"');
+    expect(html).toContain('data-act="ticketAsgRemove" data-arg="melina"');
     expect(html).toContain('data-act="ticketAsgMenu"');
-    expect(html).toContain('data-act="ticketAsgAdd" data-arg="sanaok"');
-    expect(html).toContain('data-act="ticketAsgAdd" data-arg="jose-a"');
-    expect(html).not.toContain('data-act="ticketAsgAdd" data-arg="meilin"');
+    expect(html).toContain('data-act="ticketAsgAdd" data-arg="sanneo"');
+    expect(html).toContain('data-act="ticketAsgAdd" data-arg="joel-a"');
+    expect(html).not.toContain('data-act="ticketAsgAdd" data-arg="melina"');
     expect(html).toContain('data-act="closeTicketMenus"');
   });
 
@@ -1501,7 +1501,7 @@ describe("render — the ticket screens", () => {
 // ── mirrored tickets (0032): source chip, the locked link, the editor ─────────
 
 describe("mirrored tickets", () => {
-  const SRC = { source: "github" as const, source_ref: "SaplingLearn/sapling#214", source_author: "outsider", source_updated_at: ago(H) };
+  const SRC = { source: "github" as const, source_ref: "Mossgrove/mossgrove#214", source_author: "outsider", source_updated_at: ago(H) };
 
   it("the queue row and board card carry a GitHub #n chip; a native row carries none", () => {
     const rows = [ticket({ id: 1, title: "Mirrored", ...SRC }), ticket({ id: 2, title: "Native" })];
@@ -1581,7 +1581,7 @@ describe("ticketDetailView — delete", () => {
     const native = ticketDetailView(detailProps(detail({ id: 1, title: "T" })));
     expect(native).toContain('data-act="ticketDeleteArm"');
     expect(native).toContain('aria-controls="ticket-delete-confirm"');
-    const mirrored = ticketDetailView(detailProps(detail({ id: 2, title: "M", source: "github", source_ref: "SaplingLearn/sapling#666" })));
+    const mirrored = ticketDetailView(detailProps(detail({ id: 2, title: "M", source: "github", source_ref: "Mossgrove/mossgrove#666" })));
     expect(mirrored).not.toContain("ticketDeleteArm");
   });
 
@@ -1598,18 +1598,18 @@ describe("ticketDetailView — delete", () => {
 describe("ticketDetailView — people are clickable chips", () => {
   it("the requester, each assignee and each history actor are ONE photo + name button; a comment's photo, name and @mention each open the card", () => {
     const html = ticketDetailView(detailProps(detail({
-      id: 1, title: "T", requester: "meilin", assignees: ["sanaok"],
-      comments: [comment({ author: "meilin", body: "ping @Sana" })],
+      id: 1, title: "T", requester: "melina", assignees: ["sanneo"],
+      comments: [comment({ author: "melina", body: "ping @Sanne" })],
     })));
     // Photo INSIDE the button, name beside it: one chip.
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="meilin" class="cnpy-personchip"[^>]*><div class="cnpy-av/);
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="sanaok" class="cnpy-personchip"[^>]*><div class="cnpy-av/);
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="meilin" class="cnpy-personav"/);
-    expect(html).toMatch(/<button data-act="openPerson" data-arg="sanaok" class="cnpy-mention"/);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="melina" class="cnpy-personchip"[^>]*><div class="cnpy-av/);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="sanneo" class="cnpy-personchip"[^>]*><div class="cnpy-av/);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="melina" class="cnpy-personav"/);
+    expect(html).toMatch(/<button data-act="openPerson" data-arg="sanneo" class="cnpy-mention"/);
   });
 
   it("the GitHub mirror's system handle is never a button", () => {
-    const html = ticketDetailView(detailProps(detail({ id: 2, title: "M", requester: "github-webhook", source: "github", source_ref: "SaplingLearn/sapling#1", source_author: "outsider" })));
+    const html = ticketDetailView(detailProps(detail({ id: 2, title: "M", requester: "github-webhook", source: "github", source_ref: "Mossgrove/mossgrove#1", source_author: "outsider" })));
     expect(html).not.toContain('data-arg="github-webhook"');
     expect(html).toContain("@outsider");
   });
@@ -1619,9 +1619,9 @@ describe("the queue's people open their person card (hitArea rows and cards)", (
   const PERSON_BTN = (h: string, cls: string) => new RegExp(`<button data-act="openPerson" data-arg="${h}" class="${cls}"`);
 
   it("a table row's requester is one photo + name chip and each assignee's photo a button; the row is not a button", () => {
-    const html = queueView(queueProps({ view: "table", seg: "all", tickets: [ticket({ id: 4, title: "A", requester: "sanaok", assignees: ["meilin"] })] }));
-    expect(html).toMatch(PERSON_BTN("sanaok", "cnpy-personchip"));
-    expect(html).toMatch(PERSON_BTN("meilin", "cnpy-personav"));
+    const html = queueView(queueProps({ view: "table", seg: "all", tickets: [ticket({ id: 4, title: "A", requester: "sanneo", assignees: ["melina"] })] }));
+    expect(html).toMatch(PERSON_BTN("sanneo", "cnpy-personchip"));
+    expect(html).toMatch(PERSON_BTN("melina", "cnpy-personav"));
     expect(html).toContain('<button data-act="openTicket" data-arg="4" class="cnpy-hit" aria-label="#4 A"></button>');
     expect(html).not.toMatch(/<button[^>]*class="cnpy-trow/);
   });
@@ -1636,11 +1636,11 @@ describe("the queue's people open their person card (hitArea rows and cards)", (
   });
 
   it("a board card is a plain container (no role=button, still draggable) whose assignee photos open the card", () => {
-    const html = queueView(queueProps({ view: "board", seg: "all", tickets: [ticket({ id: 7, title: "B", assignees: ["jose-a"] })] }));
+    const html = queueView(queueProps({ view: "board", seg: "all", tickets: [ticket({ id: 7, title: "B", assignees: ["joel-a"] })] }));
     const card = html.slice(html.indexOf('data-tdrag="7"'));
     expect(card.slice(0, card.indexOf(">"))).not.toContain('role="button"');
     expect(card.slice(0, card.indexOf(">"))).toContain("cnpy-hitbox");
-    expect(card).toMatch(PERSON_BTN("jose-a", "cnpy-personav"));
+    expect(card).toMatch(PERSON_BTN("joel-a", "cnpy-personav"));
     expect(card).toContain('<button data-act="openTicket" data-arg="7" class="cnpy-hit" aria-label="#7 B"></button>');
   });
 });

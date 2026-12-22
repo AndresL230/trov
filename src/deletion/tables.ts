@@ -43,6 +43,8 @@ export const ORG_TABLES = [
   "handoff_upload_tokens", "handoffs", "prompt_versions", "prompts", "prompts_fts",
   // Agent links (0078_agent_links): the notes, then the links.
   "agent_link_notes", "agent_links",
+  // Resource holds (0095_resource_holds): the holds and waits, and the capacities people raised.
+  "resource_holds", "resource_capacities",
   // What was captured from GitHub, the Repo dashboard, Sync runs.
   "pr_summaries", "issue_summaries", "events", "identity_tasks", "repo_events", "repo_snapshots", "repo_metrics", "sync_runs",
   // What the model suggested and the "Wrong?" people pressed (0055_ai).

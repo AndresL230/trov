@@ -1,4 +1,4 @@
-// The org surface (canopy-multitenancy.md §5.3, §6.2, §6.3), three sub-apps:
+// The org surface (docs/history/canopy-multitenancy.md §5.3, §6.2, §6.3), three sub-apps:
 //   • `orgsApp`      /api/orgs      — my orgs + my invites, create an org        (session; no membership needed)
 //   • `myInvitesApp` /api/invites   — my pending invites, accept / decline        (session; no membership needed)
 //   • `orgTenantApp` /api/o/:slug   — me, settings, members, invites of ONE org   (session + `tenantGate`)

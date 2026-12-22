@@ -366,7 +366,7 @@ export interface HomeProps {
 
 /** The Sample workspace's line: a mark (never a pill) and where to delete it. */
 export function sampleNote(): string {
-  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 12.5, "Everything in this workspace is made up, to try Trov with")}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
+  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 13, "Everything in this workspace is made up, to try Trov with")}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
 }
 
 export function homePage(p: HomeProps): string {

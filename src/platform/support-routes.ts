@@ -20,6 +20,7 @@ import { resolveTenant } from "../data/context";
 import { cookieOnly } from "../orgs/routes";
 import { welcomeRecipient } from "../orgs/repo";
 import { mailOrigin } from "../orgs/mail";
+import { contactAddress } from "../instance";
 import { getPerson } from "../auth/persons";
 import { hmacSeal } from "../auth/crypto";
 import { sendSupportNotice } from "../notifications/support";
@@ -27,7 +28,7 @@ import { rateLimited, takeLimit } from "./limits";
 import { createReport, getReport, listReports, setReportStatus, type ReportSender } from "./support";
 import {
   SupportSubmit, SupportPublicSubmit, cutAttached, isSupportKind, isSupportStatus, supportSubjectFrom,
-  SUPPORT_FALLBACK_EMAIL, SUPPORT_MIN_FORM_MS, SUPPORT_USER_AGENT_MAX,
+  SUPPORT_MIN_FORM_MS, SUPPORT_USER_AGENT_MAX,
   type SupportKind, type SupportPublicResponse, type SupportSubmitResponse,
 } from "@shared/support";
 import { ORG_SLUG_RE } from "@shared/orgs";
@@ -130,7 +131,7 @@ supportApp.post("/public", async (c) => {
   const perIp = await takeLimit(c.var.p, await clientSubject(c), "support_anon_ip");
   if (perIp !== null) return c.json({ error: "rate_limited", retry_after: perIp }, 429, { "retry-after": String(perIp) });
   const all = await takeLimit(c.var.p, ANON_SUBJECT, "support_anon_all");
-  if (all !== null) return c.json({ error: "support_closed", retry_after: all, contact: SUPPORT_FALLBACK_EMAIL }, 429, { "retry-after": String(all) });
+  if (all !== null) return c.json({ error: "support_closed", retry_after: all, contact: contactAddress(c.env) }, 429, { "retry-after": String(all) });
 
   const { replyTo } = await file(c, { contactEmail: b.email }, report);
   return c.json({ ok: true, reply_to: replyTo } satisfies SupportPublicResponse, 201);

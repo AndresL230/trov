@@ -1,4 +1,4 @@
-// The GitHub webhook's ENTRY POINT (canopy-multitenancy.md §8.5, D10): which org a delivery belongs
+// The GitHub webhook's ENTRY POINT (docs/history/canopy-multitenancy.md §8.5, D10): which org a delivery belongs
 // to, and whether it is authentic. The capture that follows is src/webhook.ts (`captureDelivery`).
 //
 //   POST /webhook/github/:hookId   `hookId` = `org_repos.id`. The HMAC is verified against THAT
@@ -77,7 +77,7 @@ export async function handleGithubWebhook(request: Request, env: Env, opts: Deli
   return captureDelivery(ctx, env, {
     repo: row.repo_full_name,
     // The org's GitHub credential (./github-app/credential.ts): its App installation's token, else its
-    // stored token, else — SaplingLearn only — the Worker's. Resolved only when a follow-up read needs it.
+    // stored token. Resolved only when a follow-up read needs it.
     githubToken: async () => {
       const gh = await resolveGithubCredential(ctx, env, { repo: row.repo_full_name, fetchImpl: opts?.fetchImpl }).catch(() => null);
       if (gh) await gh.markUsed();

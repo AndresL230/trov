@@ -17,7 +17,7 @@ describe("buildAuthorizeUrl", () => {
   });
 
   it("no longer knows any GitHub org: the org gate and its constant are gone (§5.1)", () => {
-    expect(Object.keys(github)).not.toEqual(expect.arrayContaining(["SAPLING_ORG", "isActiveOrgMember"]));
+    expect(Object.keys(github)).not.toEqual(expect.arrayContaining(["MOSSGROVE_ORG", "isActiveOrgMember"]));
     expect(Object.keys(github).sort()).toEqual(["buildAuthorizeUrl", "exchangeCode", "getPrimaryEmail", "getUser"]);
   });
 });

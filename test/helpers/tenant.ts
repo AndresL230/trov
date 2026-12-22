@@ -7,10 +7,16 @@ import {
 import { mintToken } from "../../src/auth/tokens";
 import { resolveBearerCredential } from "../../src/data/bearer";
 
-/** The two orgs scripts/seed/reset.mjs keeps: SaplingLearn (every seeded person) and its empty neighbour. */
+/** The two orgs scripts/seed/reset.mjs keeps: Mossgrove (every seeded person) and its empty neighbour. */
 export const ORG_A = "org_saplinglearn";
 export const ORG_B = "org_b";
-const SLUG: Record<string, string> = { [ORG_A]: "saplinglearn", [ORG_B]: "acme" };
+const SLUG: Record<string, string> = { [ORG_A]: "mossgrove", [ORG_B]: "acme" };
+/** Mossgrove's repository, for a test that gives ORG_A a primary repo (`addOrgRepo(ORG_A_REPO, ORG_A)`). Captured
+ *  events, PR / issue summaries and repo events are filed under the delivery's repo, else the org's primary
+ *  (src/repo/config.ts `captureRepo`), so a test names the repo it connects. Deliberately NOT the `repo` column
+ *  DEFAULT of migrations/0042 ('SaplingLearn/sapling'): a test that passes only because the default matched would
+ *  hide a writer that forgot the repo. */
+export const ORG_A_REPO = "Mossgrove/mossgrove";
 
 const e = env as unknown as Env;
 
@@ -52,10 +58,10 @@ export interface TenantCtxOpts { via?: "session" | "bearer"; orgId?: string; env
 /**
  * A REAL member's TenantContext, through the production resolvers: `ensureMember(handle, role)`, then
  * `resolveTenant` (session) or `resolveTenantById` (bearer — the live-membership check a token's own
- * org gets, src/data/bearer.ts). With no `role`, an existing membership keeps its role (AndresL230
+ * org gets, src/data/bearer.ts). With no `role`, an existing membership keeps its role (AnyaL512
  * stays the owner) and a new one is a member.
  */
-export async function tenantCtx(handle = "AndresL230", role?: OrgRole, o: TenantCtxOpts = {}): Promise<TenantContext> {
+export async function tenantCtx(handle = "AnyaL512", role?: OrgRole, o: TenantCtxOpts = {}): Promise<TenantContext> {
   const orgId = o.orgId ?? ORG_A;
   const held = await env.DB.prepare(`SELECT role FROM memberships WHERE org_id = ? AND user_id = ? COLLATE NOCASE`).bind(orgId, handle).first<{ role: OrgRole }>();
   if (!held || (role && held.role !== role)) await ensureMember(handle, role ?? "member", orgId);
@@ -66,13 +72,13 @@ export async function tenantCtx(handle = "AndresL230", role?: OrgRole, o: Tenant
   return ctx;
 }
 
-/** The /mcp context for `handle` IN `orgId` (default SaplingLearn): `tenantCtx` via "bearer" — what
+/** The /mcp context for `handle` IN `orgId` (default Mossgrove): `tenantCtx` via "bearer" — what
  *  `buildTrovMcpServer` is bound to for a token minted for that org. */
 export const bearerCtx = (handle: string, role?: OrgRole, envOver?: Env, orgId: string = ORG_A): Promise<TenantContext> =>
   tenantCtx(handle, role, { via: "bearer", env: envOver, orgId });
 
 /** The (person, org) a bearer request's credential names (src/data/bearer.ts) — before the membership check. */
-export const credentialOf = (request: Request, envOver: Env = e): Promise<{ handle: string; orgId: string } | null> =>
+export const credentialOf = (request: Request, envOver: Env = e): Promise<{ handle: string; orgId: string | null } | null> =>
   resolveBearerCredential(envOver, request);
 
 /** Mint a personal MCP token for `handle` in `orgId`, as production does — through that member's own

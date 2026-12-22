@@ -22,10 +22,10 @@ import { askThreadsFixture, askRefFixtures, askStateFixture, askTranscript, askT
 import css from "../web/src/trov.css?raw";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 function askState(over: (s: AppState) => void = () => undefined): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.ask.vw = 1440;
   s.ask.state = { status: "ok", data: askStateFixture("pro", NOW) };
@@ -50,15 +50,15 @@ describe("route — #ask and #ask/<id>", () => {
   });
 });
 
-describe("sidebar — the Trov row", () => {
+describe("sidebar — the Ask Trov row", () => {
   const props = { collapsed: false, navOpen: { ...NAV_CLOSED }, qView: "table" as const, roadmapTab: "timeline" as const, librarySpace: null, spaces: [], spacesLoaded: false, canAdmin: false,
     counts: { review: 0, tickets: 0, handoffs: 0, prompts: 0 }, me: null, displayName: "", logo: "" };
-  it("sits in Workspace right after My Work, lit on the Ask screen", () => {
+  it("sits in the first group after Review and before Projects, labelled Ask Trov, lit on the Ask screen", () => {
     const html = sidebarView({ ...props, screen: "ask" });
     const acts = [...html.matchAll(/data-act="(go[A-Za-z]+)"/g)].map((m) => m[1]);
-    expect(acts.indexOf("goAsk")).toBe(acts.indexOf("goMyWork") + 1);
+    expect(acts.slice(acts.indexOf("goMyWork"), acts.indexOf("goProjects") + 1)).toEqual(["goMyWork", "goReview", "goAsk", "goProjects"]);
     expect(navKeyOf("ask")).toBe("ask");
-    expect(html).toMatch(/data-act="goAsk"[^>]*>[\s\S]*?Trov/);
+    expect(html).toMatch(/<div class="cnpy-navrow n-ask is-active" data-tip="Ask Trov">\s*<button data-act="goAsk" class="cnpy-nav-i" aria-label="Ask Trov" aria-current="page">/);
   });
 });
 
@@ -345,7 +345,7 @@ describe("the dev replay — the recipe's flags", () => {
   // facts; the index's (filled from the Overview's sample) does. The replay draws the index's view.
   it("gives a transcript's repo views the index's facts (the diagram's CI node is not 'Unknown')", async () => {
     vi.stubGlobal("fetch", async () => new Response(askTranscriptSse(askTranscript("answer", NOW)), { headers: { "content-type": "text/event-stream" } }));
-    setApiOrg("saplinglearn");
+    setApiOrg("mossgrove");
     try {
       const refs = askRefFixtures(NOW);
       const repo = Object.values(refs).find((v) => v.type === "repo")!;
@@ -374,7 +374,7 @@ describe("the dev replay — the recipe's flags", () => {
   it("holds a transcript that ends mid-answer until Stop aborts it", async () => {
     const sse = askTranscriptSse(askTranscript("streaming", NOW));
     vi.stubGlobal("fetch", async () => new Response(sse, { headers: { "content-type": "text/event-stream" } }));
-    setApiOrg("saplinglearn");
+    setApiOrg("mossgrove");
     try {
       const index = { scenarios: [], questions: {}, state: { pro: askStateFixture("pro", NOW), free: askStateFixture("free", NOW) }, settings: {}, threads: [], search: { q: "", hits: [] }, refs: {} } as unknown as AskReplayIndex;
       const api = createReplayApi(index, replayPlan("streaming"), 0);
@@ -611,7 +611,7 @@ describe("a repo ref — RepoFacts, the Overview's verdict, stateMark (#186)", (
   });
 
   it("no facts is Unknown — never Healthy, never zero", () => {
-    expect(repoMark(null)).toBe(stateMark(VERDICT.unknown.word, VERDICT.unknown.tone, VERDICT.unknown.shape, 12.5, VERDICT.unknown.tip));
+    expect(repoMark(null)).toBe(stateMark(VERDICT.unknown.word, VERDICT.unknown.tone, VERDICT.unknown.shape, 13, VERDICT.unknown.tip));
     const card = hoverCard(view(null), look, { x: 0, y: 0 });
     expect(card).toContain("Unknown");
     expect(card).toContain("Trov has no reading of this repository yet.");

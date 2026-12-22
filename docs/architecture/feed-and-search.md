@@ -326,5 +326,14 @@ screen with the query, Esc closes. A pick runs the existing acts (`openTicket`, 
 `artOpen`, `openPrompt`, `openHandoff`, `goFeed`, a person → their person card (the role as the context line); a decision, which has
 no screen, → the Search screen on its title).
 
+**The Screens list** (`QUICK_SCREENS` in `web/src/quicksearch.ts`, static and matched in the browser) is also the
+command list: each entry is a label, a hint, extra keywords and the app acts a pick runs in order. Its labels are
+the sidebar's (2026-12-21: Ask Trov, Prompts; "prompt library" still finds Prompts through its keywords), and it
+holds what the rail and the Help menu lead to: every nav row, Review › Unplaced, Relay and its three pages (Holds
+included), Projects, Sandboxes (an entry may carry `when`; this one is offered only where the runner exists,
+`hasSandboxes()`), Report a bug, and the theme as three actions ("Theme › Light / Dark / System", the `setTheme`
+act), since the header's theme toggle is gone. The palette's empty state (`JUMP_DEFAULTS`) follows the rail's
+order. A new screen or sidebar label gets its entry here in the same change.
+
 - **MCP `query`** defaults `include_staged: true` — agents see staged/unpromoted context (authority-flagged).
 - **`GET /search`** (human UI) defaults `include_staged: false` — shows only settled (`live`) content.

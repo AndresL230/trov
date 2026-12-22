@@ -11,6 +11,8 @@ import { collapsedLineDiff } from "./diff";
 import { initialsOf, relTime } from "./ui";
 import { initialsOfName } from "./people";
 import { SECTIONS } from "@shared/vocabulary";
+import type { ReviewRequests, ReviewPromptRequest, ReviewArtifactRequest } from "@shared/review";
+import { artifactKindLabel } from "@shared/artifacts-core";
 export { attachAskFlags } from "./api";
 
 // ── shared derivations ───────────────────────────────────────────────────────
@@ -112,6 +114,50 @@ export function reviewItemsFromReads(proposals: StagedProposal[], adrs: AdrRow[]
 /** The same queue in the same order as ReviewHeads — NO diff (My Work's tile). */
 export function reviewHeadsFromReads(proposals: StagedProposal[], adrs: AdrRow[]): ReviewHead[] {
   return newestFirst(proposals, adrs, proposalHead, adrHead);
+}
+
+// ── Review · Prompts and Artifacts (rows that open the page where the verdict is) ─────
+/** A prompt staged for publishing. Its verdict is the prompt page's Publish: the row only opens it. */
+export function promptReviewItem(p: ReviewPromptRequest): ReviewItem {
+  return {
+    id: `prompt:${p.slug}@${p.version}`, kind: "prompt", title: p.title,
+    eyebrow: "", kindWord: "Prompt", where: `Prompts, version ${p.version}`,
+    summary: p.summary || excerpt(p.excerpt),
+    agent: p.author, agentInitials: initialsOf(p.author), time: relTime(p.created_at), at: p.created_at,
+    slug: p.slug, isNew: p.version === 1,
+    request: { open: "prompt", slug: p.slug, version: p.version, body: p.excerpt },
+  };
+}
+/** An artifact that is published and not ratified. Its verdict is the artifact page's Ratify: the row only opens it. */
+export function artifactReviewItem(a: ReviewArtifactRequest): ReviewItem {
+  const area = a.area ? (a.area.length <= 3 ? a.area.toUpperCase() : a.area.charAt(0).toUpperCase() + a.area.slice(1)) : "";
+  return {
+    id: `art:${a.slug}@${a.version}`, kind: "artifact", title: a.title,
+    eyebrow: "", kindWord: "Artifact", where: [area, `version ${a.version}`].filter(Boolean).join(", "),
+    summary: a.summary || `${artifactKindLabel(a.kind)} artifact`,
+    agent: a.author, agentInitials: initialsOf(a.author), time: relTime(a.at), at: a.at,
+    slug: a.slug, isNew: a.version === 1,
+    request: { open: "artifact", slug: a.slug, version: a.version, format: artifactKindLabel(a.kind) },
+  };
+}
+
+/** The four kinds in the order Review lists them: one section each. */
+export const REVIEW_KIND_ORDER = ["proposal", "decision", "prompt", "artifact"] as const;
+
+/** Review's whole queue in the order it is drawn: doc changes, decisions, prompts, artifacts — each newest first.
+ *  The first two carry a verdict here; the last two open the page where theirs is given. */
+export function reviewQueueFromReads(proposals: StagedProposal[], adrs: AdrRow[], requests: ReviewRequests): ReviewItem[] {
+  const rank = (it: ReviewItem): number => REVIEW_KIND_ORDER.indexOf(it.kind);
+  const head = reviewItemsFromReads(proposals, adrs);
+  // A stable sort: each kind keeps its newest-first order.
+  return [...head, ...requests.prompts.map(promptReviewItem), ...requests.artifacts.map(artifactReviewItem)]
+    .map((it, i) => ({ it, i })).sort((a, b) => rank(a.it) - rank(b.it) || a.i - b.i).map((x) => x.it);
+}
+
+/** The request a Review id names (`prompt:<slug>@<v>`, `art:<slug>@<v>`), or null. */
+export function decodeRequestId(id: string): { open: "prompt" | "artifact"; slug: string } | null {
+  const m = /^(prompt|art):(.+)@\d+$/.exec(id);
+  return m ? { open: m[1] === "prompt" ? "prompt" : "artifact", slug: m[2] } : null;
 }
 
 // ── synthesized-id codec (write buttons decode back to route params) ─────────

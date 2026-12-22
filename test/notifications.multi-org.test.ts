@@ -1,5 +1,5 @@
 /**
- * Multitenancy Phase 5b — the digest cron runs PER ORG (canopy-multitenancy.md §8.4, §10.2): each org
+ * Multitenancy Phase 5b — the digest cron runs PER ORG (docs/history/canopy-multitenancy.md §8.4, §10.2): each org
  * on its own send hour, with its own members and content. A person in two orgs gets one digest per
  * org, each containing only that org's content; the unsubscribe is global. Row assertions only —
  * the bodies are read back from `notification_outbox_bodies` (local delivery).
@@ -50,7 +50,7 @@ async function content(org: string, canary: string, members: string[] = []): Pro
 }
 
 async function twoOrgs(): Promise<void> {
-  // The seeded SaplingLearn people have no address, so only these three are eligible.
+  // The seeded Mossgrove people have no address, so only these three are eligible.
   await person("dana", [ORG_A, ORG_B]); // in BOTH orgs
   await person("alba", [ORG_A]);
   await person("bob", [ORG_B]);
@@ -109,7 +109,7 @@ describe("the digest cron, two orgs", () => {
 
   it("one org failing (a broken timezone) is logged with its org id and never stops the next org", async () => {
     await twoOrgs();
-    // ORG_B sorts first, so it fails BEFORE SaplingLearn is reached.
+    // ORG_B sorts first, so it fails BEFORE Mossgrove is reached.
     await run(env.DB, `INSERT INTO notification_settings (org_id, send_hour, timezone, from_address) VALUES (?, 8, 'Not/A_Zone', 'Acme <hello@trov.dev>')`, ORG_B);
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
@@ -123,7 +123,7 @@ describe("the digest cron, two orgs", () => {
 
   it("a suspended org gets no digest", async () => {
     await twoOrgs();
-    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AndresL230' WHERE id = ?`, nowIso(), ORG_B);
+    await run(env.DB, `UPDATE orgs SET suspended_at = ?, suspended_by = 'AnyaL512' WHERE id = ?`, nowIso(), ORG_B);
     await fire(DAILY_CRON, FRI_8_ET);
     expect([...new Set((await outbox()).map((r) => r.org_id))]).toEqual([ORG_A]);
   });
@@ -146,7 +146,7 @@ describe("the digest cron, two orgs", () => {
 
 describe("platformFrom", () => {
   it("keeps an org's display name and always sends from the platform's address", () => {
-    expect(platformFrom("Trov <hello@trov.dev>")).toBe("Trov <hello@trov.dev>"); // SaplingLearn's stored value: unchanged
+    expect(platformFrom("Trov <hello@trov.dev>")).toBe("Trov <hello@trov.dev>"); // Mossgrove's stored value: unchanged
     expect(platformFrom("Acme Eng <alerts@acme.example>")).toBe("Acme Eng <hello@trov.dev>");
     expect(platformFrom("security@trov.dev")).toBe("Trov <hello@trov.dev>");
     expect(platformFrom('"Quoted" <x@y.z>')).toBe("Quoted <hello@trov.dev>");

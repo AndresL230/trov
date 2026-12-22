@@ -81,14 +81,14 @@ afterEach(async () => { await setCap(ORG_A, undefined); await setCap(ORG_B, unde
 
 describe("listing", () => {
   it("no SANDBOX binding: no sandbox tool, whatever the caller asks for", async () => {
-    const m = await connect(await bearerCtx("AndresL230"), { ...e, SANDBOX: undefined }, true);
+    const m = await connect(await bearerCtx("AnyaL512"), { ...e, SANDBOX: undefined }, true);
     const names = (await m.client.listTools()).tools.map((t) => t.name);
     expect(names.filter((n) => n.startsWith("sandbox_"))).toEqual([]);
     await m.close();
   });
 
   it("with the binding and the org switched on: the 15 tools, the reads marked read-only", async () => {
-    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const m = await connect(await bearerCtx("AnyaL512"), withRunner());
     const tools = (await m.client.listTools()).tools.filter((t) => t.name.startsWith("sandbox_"));
     expect(tools.map((t) => t.name).sort()).toEqual(SANDBOX_TOOLS);
     expect(tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name).sort())
@@ -100,7 +100,7 @@ describe("listing", () => {
 describe("the switch", () => {
   it("off (a Platform override of 0): every tool refuses not_enabled and the runner is never asked", async () => {
     await setCap(ORG_A, 0);
-    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const m = await connect(await bearerCtx("AnyaL512"), withRunner());
     for (const name of SANDBOX_TOOLS) {
       const r = await m.call(name, { sandbox: "sb-1", command: "id", path: "/", content: "", port: 80, command_id: "c" });
       expect(r.isError, name).toBe(true);
@@ -113,7 +113,7 @@ describe("the switch", () => {
   it("a plan without sandboxes (Free) refuses not_enabled, naming the plan", async () => {
     await e.DB.prepare(`UPDATE orgs SET plan = 'free' WHERE id = ?`).bind(ORG_A).run();
     try {
-      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      const m = await connect(await bearerCtx("AnyaL512"), withRunner());
       const r = await m.call("sandbox_list");
       expect(r.body.code).toBe("not_enabled");
       expect(r.body.error).toMatch(/plan doesn't include sandboxes/);
@@ -128,7 +128,7 @@ describe("the switch", () => {
     await setCap(ORG_A, 5);
     await e.DB.prepare(`UPDATE orgs SET sample = 1 WHERE id = ?`).bind(ORG_A).run();
     try {
-      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      const m = await connect(await bearerCtx("AnyaL512"), withRunner());
       expect((await m.call("sandbox_list")).body.code).toBe("not_enabled");
       expect(runner.calls).toEqual([]);
       await m.close();
@@ -141,25 +141,25 @@ describe("the switch", () => {
 describe("with sandboxes on", () => {
   it("creates as the bearer, records the row, and refuses past the cap with plan_limit", async () => {
     await setCap(ORG_A, 2);
-    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const m = await connect(await bearerCtx("AnyaL512"), withRunner());
     const one = await m.call("sandbox_create", { auto_stop_minutes: 30 });
     expect(one.isError).toBe(false);
-    expect(one.body).toMatchObject({ id: "sb-1", state: "started", created_by: "AndresL230" });
+    expect(one.body).toMatchObject({ id: "sb-1", state: "started", created_by: "AnyaL512" });
     const create = runner.calls.find((c) => c.op === "create")!;
-    expect(create).toMatchObject({ org: ORG_A, actor: "AndresL230", args: { auto_stop_minutes: 30 } });
+    expect(create).toMatchObject({ org: ORG_A, actor: "AnyaL512", args: { auto_stop_minutes: 30 } });
     await m.call("sandbox_create");
     const third = await m.call("sandbox_create");
     expect(third.isError).toBe(true);
     expect(third.body.code).toBe("plan_limit");
     expect(runner.calls.filter((c) => c.op === "create")).toHaveLength(2);
-    expect((await rows(ORG_A)).map((r) => [r.sandbox_id, r.created_by, r.deleted_at])).toEqual([["sb-1", "AndresL230", null], ["sb-2", "AndresL230", null]]);
+    expect((await rows(ORG_A)).map((r) => [r.sandbox_id, r.created_by, r.deleted_at])).toEqual([["sb-1", "AnyaL512", null], ["sb-2", "AnyaL512", null]]);
     expect((await m.call("sandbox_list")).body).toMatchObject({ limit: 2, sandboxes: [{ id: "sb-1" }, { id: "sb-2" }] });
     await m.close();
   });
 
   it("a size is a Daytona snapshot: resources round up to one and are never sent", async () => {
     await setCap(ORG_A, 10);
-    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const m = await connect(await bearerCtx("AnyaL512"), withRunner());
     const sent = () => runner.calls.filter((c) => c.op === "create").at(-1)!.args;
 
     await m.call("sandbox_create", { cpu: 3 });
@@ -189,9 +189,9 @@ describe("with sandboxes on", () => {
 
   it("a create running beside a list or create: the new sandbox is never marked gone, and keeps its name", async () => {
     await setCap(ORG_A, 10);
-    const ctx = await bearerCtx("AndresL230");
+    const ctx = await bearerCtx("AnyaL512");
     const m = await connect(ctx, withRunner());
-    const view = (id: string) => ({ id, name: id, state: "started", public: false, created_by: "AndresL230" });
+    const view = (id: string) => ({ id, name: id, state: "started", public: false, created_by: "AnyaL512" });
     const live = async () => (await e.DB.prepare(
       `SELECT sandbox_id, name, deleted_at, deleted_by FROM org_sandboxes WHERE org_id = ? ORDER BY sandbox_id`).bind(ORG_A)
       .all<{ sandbox_id: string; name: string | null; deleted_at: string | null; deleted_by: string | null }>()).results;
@@ -209,7 +209,7 @@ describe("with sandboxes on", () => {
     // One deleted on purpose stays deleted while Daytona still lists it (being destroyed).
     await m.call("sandbox_delete", { sandbox: "sb-1" });
     await reconcileSandboxes(ctx, [view("sb-1")], "2999-01-01T00:00:00.000Z");
-    expect((await live())[0]).toMatchObject({ deleted_by: "AndresL230" });
+    expect((await live())[0]).toMatchObject({ deleted_by: "AnyaL512" });
 
     // A concurrent reconcile already gave the next sandbox a bare row: the create's name still wins.
     await reconcileSandboxes(ctx, [view("sb-2")], "2999-01-01T00:00:00.000Z");
@@ -223,11 +223,11 @@ describe("with sandboxes on", () => {
   it("another org's sandbox is not_found here, before the runner is asked", async () => {
     await setCap(ORG_A, 2);
     await setCap(ORG_B, 2);
-    const a = await connect(await bearerCtx("AndresL230"), withRunner());
+    const a = await connect(await bearerCtx("AnyaL512"), withRunner());
     const made = (await a.call("sandbox_create")).body;
     await a.close();
 
-    const b = await connect(await bearerCtx("AndresL230", "owner", undefined, ORG_B), withRunner());
+    const b = await connect(await bearerCtx("AnyaL512", "owner", undefined, ORG_B), withRunner());
     const before = runner.calls.length;
     for (const name of ["sandbox_get", "sandbox_exec", "sandbox_stop", "sandbox_delete", "sandbox_read_file", "sandbox_preview_url"]) {
       const r = await b.call(name, { sandbox: made.id, command: "id", path: "/etc/passwd", port: 3000 });
@@ -240,14 +240,14 @@ describe("with sandboxes on", () => {
 
   it("forwards ops on its own sandbox with the org and person, and delete records who", async () => {
     await setCap(ORG_A, 1);
-    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const m = await connect(await bearerCtx("AnyaL512"), withRunner());
     const sb = (await m.call("sandbox_create")).body;
     expect((await m.call("sandbox_exec", { sandbox: sb.id, command: "node -v" })).body).toEqual({ exit_code: 0, output: "ran node -v" });
-    expect(runner.calls.at(-1)).toMatchObject({ org: ORG_A, actor: "AndresL230", op: "exec", args: { sandbox: sb.id, command: "node -v" } });
+    expect(runner.calls.at(-1)).toMatchObject({ org: ORG_A, actor: "AnyaL512", op: "exec", args: { sandbox: sb.id, command: "node -v" } });
     expect((await m.call("sandbox_stop", { sandbox: sb.id })).body.state).toBe("stopped");
     expect((await m.call("sandbox_delete", { sandbox: sb.id })).body).toMatchObject({ deleted: sb.id });
     const [row] = await rows(ORG_A);
-    expect(row.deleted_by).toBe("AndresL230");
+    expect(row.deleted_by).toBe("AnyaL512");
     expect(row.deleted_at).not.toBeNull();
     // the slot is free again
     expect((await m.call("sandbox_create")).isError).toBe(false);
@@ -258,7 +258,7 @@ describe("with sandboxes on", () => {
 
   it("a sandbox Daytona auto-deleted gives its slot back on the next list or create", async () => {
     await setCap(ORG_A, 1);
-    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const m = await connect(await bearerCtx("AnyaL512"), withRunner());
     const sb = (await m.call("sandbox_create")).body;
     runner.boxes.delete(sb.id); // gone on Daytona's side
     expect((await m.call("sandbox_create")).isError).toBe(false);
@@ -278,7 +278,7 @@ describe("with sandboxes on", () => {
 
     it("a create under the cap succeeds and keeps no reservation; a create that fails gives its slot back", async () => {
       await setCap(ORG_A, 1);
-      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      const m = await connect(await bearerCtx("AnyaL512"), withRunner());
       runner.setFailCreate(true);
       const failed = await m.call("sandbox_create");
       expect(failed.isError).toBe(true);
@@ -303,7 +303,7 @@ describe("with sandboxes on", () => {
     it("a create still waiting for Daytona holds a slot: the next one is refused plan_limit and Daytona is not asked", async () => {
       await setCap(ORG_A, 1);
       await reserve("another-create");
-      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      const m = await connect(await bearerCtx("AnyaL512"), withRunner());
       const r = await m.call("sandbox_create");
       expect(r.isError).toBe(true);
       expect(r.body.code).toBe("plan_limit");
@@ -318,7 +318,7 @@ describe("with sandboxes on", () => {
     it("a reservation a dead create left behind stops counting after five minutes, and the next create removes it", async () => {
       await setCap(ORG_A, 1);
       await reserve("died", 6 * 60_000);
-      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      const m = await connect(await bearerCtx("AnyaL512"), withRunner());
       expect((await m.call("sandbox_create")).isError).toBe(false);
       expect(await reservations()).toEqual([]);
       await m.close();
@@ -326,11 +326,11 @@ describe("with sandboxes on", () => {
 
     it("a sandbox Daytona already lists while its create is in flight counts once, so a create beside it is not refused", async () => {
       await setCap(ORG_A, 2);
-      const ctx = await bearerCtx("AndresL230");
+      const ctx = await bearerCtx("AnyaL512");
       const m = await connect(ctx, withRunner());
       // The other create: its reservation, and its sandbox already on Daytona's list (its row is not written yet).
       await reserve("in-flight", 2_000);
-      runner.boxes.set("sb-other", { id: "sb-other", org: ORG_A, state: "creating", created_by: "AndresL230", created_at: new Date().toISOString() });
+      runner.boxes.set("sb-other", { id: "sb-other", org: ORG_A, state: "creating", created_by: "AnyaL512", created_at: new Date().toISOString() });
       const made = await m.call("sandbox_create");
       expect(made.isError).toBe(false); // 1 in flight + this one = 2, the cap
       expect((await rows(ORG_A)).map((r) => r.sandbox_id)).toEqual([made.body.id]); // reconcile left the other's row to its create
@@ -341,9 +341,9 @@ describe("with sandboxes on", () => {
 
     it("reconcile leaves one sandbox per live reservation to its create, and still adopts every other unknown sandbox", async () => {
       await setCap(ORG_A, 10);
-      const ctx = await bearerCtx("AndresL230");
+      const ctx = await bearerCtx("AnyaL512");
       const now = Date.now();
-      const view = (id: string, agoMs: number | null) => ({ id, name: id, state: "started", public: false, created_by: "AndresL230", created_at: agoMs === null ? null : new Date(now - agoMs).toISOString() });
+      const view = (id: string, agoMs: number | null) => ({ id, name: id, state: "started", public: false, created_by: "AnyaL512", created_at: agoMs === null ? null : new Date(now - agoMs).toISOString() });
       const ids = async () => (await rows(ORG_A)).map((r) => r.sandbox_id);
       await reserve("one-create", 5_000);
       // Two young sandboxes and ONE reservation: one is the create's own, the other is nobody's and gets its row.
@@ -364,10 +364,10 @@ describe("with sandboxes on", () => {
       await setCap(ORG_A, 1);
       await setCap(ORG_B, 1);
       await e.DB.prepare(`INSERT INTO sandbox_reservations (org_id, id, created_at) VALUES (?, ?, ?)`).bind(ORG_B, "theirs", new Date().toISOString()).run();
-      const m = await connect(await bearerCtx("AndresL230"), withRunner());
+      const m = await connect(await bearerCtx("AnyaL512"), withRunner());
       expect((await m.call("sandbox_create")).isError).toBe(false); // org B's held slot is not org A's
       await m.close();
-      const b = await connect(await bearerCtx("AndresL230", "owner", undefined, ORG_B), withRunner());
+      const b = await connect(await bearerCtx("AnyaL512", "owner", undefined, ORG_B), withRunner());
       expect((await b.call("sandbox_create")).body.code).toBe("plan_limit");
       await b.close();
     });
@@ -376,7 +376,7 @@ describe("with sandboxes on", () => {
   it("the runner being down is a plain tool error, not a crash", async () => {
     await setCap(ORG_A, 1);
     runner.setDown(true);
-    const m = await connect(await bearerCtx("AndresL230"), withRunner());
+    const m = await connect(await bearerCtx("AnyaL512"), withRunner());
     const r = await m.call("sandbox_list");
     expect(r.isError).toBe(true);
     expect(r.body.code).toBe("unavailable");

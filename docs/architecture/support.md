@@ -11,12 +11,13 @@ form; the operator (a superadmin) reads the reports in Platform › Support and 
 
 | Who | Entry | Opens on |
 |---|---|---|
-| signed in | the **bug icon button** in the app header, top right, beside the theme toggle (every screen the header shows on) | Bug |
+| signed in | **Report a bug** in the sidebar's Help menu (`web/src/help-menu.ts`; on every screen, the collapsed rail and the phone drawer included), and in quick search | Bug |
 | signed in | **Settings › Help › Contact support** (a tile of the personal Settings bento) | Question |
 | signed in, no organization | **Contact support** in the org picker's footer (the picker has no header and no way to Settings) | Question |
 | signed out | **Contact** in the site footer: on the landing page it opens the dialog; on `/pricing`, `/terms`, `/privacy` (static pages) it is a link to `/?contact=1`, which opens it on the landing page | Question |
 
-The sidebar has no entry: its Help section is Guide and What's new. A signed-in person who follows
+Until 2026-12-21 the Bug entry was an icon button in the app header, beside the theme toggle; both moved into the
+Help menu, whose row carries `data-support-trigger="bug"` so focus returns to it. A signed-in person who follows
 `/?contact=1` gets the signed-in dialog when boot lands them in place.
 
 ## What a report is
@@ -80,7 +81,7 @@ the session itself (`resolveSessionPrincipal`) to tell a signed-in sender. What 
 - **Limits** (`LIMITS`): `support_anon_ip` 3 a client address a UTC day — the subject is
   `ip:<HMAC-SHA256 of the address under COOKIE_SECRET>`, never the address — then `support_anon_all` 50 a
   UTC day for every signed-out report together. Past the first: 429 `rate_limited` with `Retry-After`. Past
-  the second: 429 `support_closed` with `contact`, and the form says to write to `hello@trov.dev` instead.
+  the second: 429 `support_closed` with `contact`, and the form says to write to the contact address instead (`contact`: `contactAddress`, hello@trov.dev on trov.dev; `null` on a self-hosted instance that set neither `SUPPORT_NOTIFY_EMAIL` nor `MAIL_FROM`, where the form says to try tomorrow or tell whoever runs it).
 - **Honeypot** (`website`): a field off screen, `tabindex="-1"`, `autocomplete="off"`, hidden from assistive
   technology. A body that fills it is answered 201 exactly like a success; nothing is stored, counted or mailed.
 - **Time on the form:** `elapsed_ms` under 3,000 (or absent) is 400 `too_fast`; the dialog says to send again.
@@ -149,6 +150,6 @@ uses it. Its context is the page and the browser; there is no organization and n
 
 ## Owner steps on deploy
 
-1. The migration is additive; the merge to `main` applies it (`HANDOFF.md`).
+1. The migration is additive; the merge to `main` applies it (`docs/deploying.md`).
 2. Set `SUPPORT_NOTIFY_EMAIL` in `wrangler.toml` `[vars]` to the inbox that should get the reports. Until
    then reports are stored and shown in Platform, not mailed.

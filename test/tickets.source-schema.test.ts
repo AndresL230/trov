@@ -9,8 +9,8 @@ import { HANDLE_COLUMNS } from "../src/auth/persons";
 
 async function insertTicket(f: { source?: string; source_ref?: string | null } = {}): Promise<number> {
   const now = nowIso();
-  const cols = ["title", "requester", "created_at", "updated_at"];
-  const vals: unknown[] = ["T", "meilin", now, now];
+  const cols = ["org_id", "title", "requester", "created_at", "updated_at"];
+  const vals: unknown[] = ["org_saplinglearn", "T", "melina", now, now];
   if (f.source !== undefined) { cols.push("source"); vals.push(f.source); }
   if (f.source_ref !== undefined) { cols.push("source_ref"); vals.push(f.source_ref); }
   const res = await run(env.DB, `INSERT INTO tickets (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, ...vals);
@@ -42,7 +42,7 @@ describe("0032_ticket_source", () => {
   it("ticket_links.locked defaults to 0", async () => {
     const id = await insertTicket();
     await run(env.DB,
-      `INSERT INTO ticket_links (ticket_id, url, kind, label, meta, created_by, created_at) VALUES (?, 'https://x.test', 'plain', 'x', 'LINK', 'meilin', ?)`,
+      `INSERT INTO ticket_links (org_id, ticket_id, url, kind, label, meta, created_by, created_at) VALUES ('org_saplinglearn', ?, 'https://x.test', 'plain', 'x', 'LINK', 'melina', ?)`,
       id, nowIso());
     const row = await first<{ locked: number }>(env.DB, `SELECT locked FROM ticket_links WHERE ticket_id = ?`, id);
     expect(row?.locked).toBe(0);
@@ -53,7 +53,7 @@ describe("0032_ticket_source", () => {
     expect(p).toEqual({ handle: "github-webhook", color: "stone" });
     const now = nowIso();
     await expect(run(env.DB,
-      `INSERT INTO tickets (title, requester, created_at, updated_at) VALUES ('from gh', 'github-webhook', ?, ?)`, now, now)).resolves.toBeTruthy();
+      `INSERT INTO tickets (org_id, title, requester, created_at, updated_at) VALUES ('org_saplinglearn', 'from gh', 'github-webhook', ?, ?)`, now, now)).resolves.toBeTruthy();
   });
 
   it("source_author is NOT a handle column — a rename never rewrites it", () => {

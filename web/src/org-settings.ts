@@ -1,4 +1,4 @@
-// Org settings — the ONE place an org is administered from (canopy-multitenancy.md §5.3,
+// Org settings — the ONE place an org is administered from (docs/history/canopy-multitenancy.md §5.3,
 // §8.7): seven tabs under one screen, `#org[/<tab>]`.
 //   INTEGRATIONS  — the org's credentials (web/src/integrations.ts). Admin+ only.
 //   REPOSITORIES  — connected repos, one primary; an admin opens a repository's Apps from its row
@@ -126,7 +126,7 @@ export function setupChecklist(org: MyOrg, ui: OrgUi): string {
     : `<li><button type="button" data-act="orgTab" data-arg="${attr(s.tab)}" data-field="${attr(`orgStep:${s.key}`)}" data-step="${s.key}" data-done="0" title="${attr(s.why)}" aria-label="${attr(`${s.title}: to do. ${s.go}`)}" class="cnpy-setup-step" style="border-radius:8px">${STEP_TODO}<span>${esc(s.title)}</span></button></li>`).join("");
   return `<section${surface("", { cls: "cnpy-setup" })} data-org-setup aria-labelledby="org-setup-t">
     <div style="min-width:0">
-      <h2 id="org-setup-t" style="margin:0;font-size:13.5px;font-weight:600;letter-spacing:-0.005em;overflow-wrap:anywhere">Finish setting up ${esc(org.name)}</h2>
+      <h2 id="org-setup-t" style="margin:0;font-size:14px;font-weight:600;letter-spacing:-0.005em;overflow-wrap:anywhere">Finish setting up ${esc(org.name)}</h2>
       <div style="font-size:12px;color:var(--fg-55);margin-top:1px">${done} of ${steps.length} done &middot; <button type="button" data-act="welcomeOpen" data-field="welcomeOpen" data-org-setup-guided class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--accent)">Open the guided setup</button></div>
     </div>
     <ol class="cnpy-setup-steps">${items}</ol>
@@ -149,7 +149,7 @@ export function generalTab(org: MyOrg, ui: OrgUi): string {
   const nameRow = canEdit
     ? `${textField({ id: "org-name", label: "Name", act: "orgNameDraft", field: "orgName", value: draft, max: ORG_NAME_MAX, enter: "orgNameSave", error: ui.nameError, help: "Changing it does not change the slug or any link." })}
        <div style="display:flex;gap:8px;margin-top:14px">${accentBtn(ui.nameSaving ? "Saving…" : "Save name", "orgNameSave", { disabled: !changed || ui.nameSaving, busy: ui.nameSaving })}${ui.nameDraft !== null && !ui.nameSaving ? quietBtn("Cancel", "orgNameCancel") : ""}</div>`
-    : `<div style="${O_LABEL}">Name</div><div style="font-size:14px;margin-top:7px;overflow-wrap:anywhere">${esc(stored)}</div>`;
+    : `<div style="${O_LABEL}">Name</div><div style="font-size:14px;margin-top:8px;overflow-wrap:anywhere">${esc(stored)}</div>`;
   // Archived (0094_org_archive): the banner first — it is why every form below answers "archived" — and the tile
   // at the end becomes Restore's place for an owner. Nothing else on the tab changes: it is all still readable.
   const archived = isArchived(s.data.org);
@@ -162,7 +162,7 @@ export function generalTab(org: MyOrg, ui: OrgUi): string {
     </section>
     <section${surface("", { cls: "cnpy-tile cnpy-org-gen-slug" })} aria-label="Slug">
       <div style="${O_LABEL}">Slug</div>
-      <div style="margin-top:7px"><code style="font-family:var(--code);font-size:12.5px;color:var(--fg);overflow-wrap:anywhere">${esc(s.data.org.slug)}</code></div>
+      <div style="margin-top:8px"><code style="font-family:var(--code);font-size:13px;color:var(--fg);overflow-wrap:anywhere">${esc(s.data.org.slug)}</code></div>
       <div class="cnpy-tile-foot" style="${O_HELP};margin-top:auto;padding-top:12px">The org's permanent address in links and in the API. It cannot be changed.</div>
     </section>
     ${planBlock(ui.plan, org.role, ui.billing)}
@@ -231,7 +231,7 @@ export function reposTab(org: MyOrg, ui: OrgUi): string {
     // The primary can only be removed last (the API's `primary_repo`): say so instead of offering a button that fails.
     const locked = r.is_primary && repos.length > 1;
     const hook = admin && r.webhook_url && !through ? `<div style="margin-top:10px">
-        <span style="${O_LABEL};font-size:11.5px">Webhook URL</span>
+        <span style="${O_LABEL};font-size:12px">Webhook URL</span>
         <code class="cnpy-org-code">${esc(r.webhook_url)}</code>
         <span style="display:block;font-size:12px;color:var(--fg-40)">${r.webhook_secret_configured ? "The payload URL of this repository's GitHub webhook. Deliveries are checked against the secret set in Integrations." : "Deliveries to this URL are rejected until its webhook secret is set in Integrations. Set the secret first, then add the webhook on GitHub."}</span>
       </div>` : "";
@@ -277,13 +277,13 @@ export function reposTab(org: MyOrg, ui: OrgUi): string {
   const manual = !admin ? ""
     : !offered ? `${err}${app ? `<div data-org-github-off style="${O_HELP};margin:-12px 0 20px">${esc(NOT_CONFIGURED_LINE)}</div>` : ""}`
     : `<div style="margin-top:22px" data-org-repo-manual>
-        <button type="button" data-act="orgRowToggle" data-arg="repo-manual" data-field="row:repo-manual" aria-expanded="${manualOpen}" aria-controls="org-repo-manual" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px;font-weight:500;color:var(--fg-55);text-align:left"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="transform:${manualOpen ? "rotate(90deg)" : "none"};transition:transform .15s ease"><path d="M9 6l6 6-6 6"></path></svg>Add a repository by name instead</button>
+        <button type="button" data-act="orgRowToggle" data-arg="repo-manual" data-field="row:repo-manual" aria-expanded="${manualOpen}" aria-controls="org-repo-manual" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:13px;font-weight:500;color:var(--fg-55);text-align:left"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="transform:${manualOpen ? "rotate(90deg)" : "none"};transition:transform .15s ease"><path d="M9 6l6 6-6 6"></path></svg>Add a repository by name instead</button>
         <div id="org-repo-manual"${manualOpen ? "" : " hidden"} style="padding-top:8px">
           ${repoAddBar(ui, false)}${err}
           <div style="${O_HELP}">For a repository the GitHub App cannot see. It is read with the GitHub token, and needs its own webhook: both are set in Integrations.</div>
         </div>
       </div>`;
-  const already = admin && offered && !inst ? `<div style="font-size:12.5px;color:var(--fg-55);margin:-12px 0 20px">Already installed the Trov App on GitHub? ${existingLink(org.slug, "Link the existing installation")}</div>` : "";
+  const already = admin && offered && !inst ? `<div style="font-size:13px;color:var(--fg-55);margin:-12px 0 20px">Already installed the Trov App on GitHub? ${existingLink(org.slug, "Link the existing installation")}</div>` : "";
   return `${connectNotice(ui.githubNotice, org.slug, org.name)}${lostBanner(app, admin)}${suspendedBanner(inst)}${mismatchBanner(app, admin, org.slug)}${lead}${offered ? "" : manual}${already}
     ${connected}
     ${picker}
@@ -331,7 +331,7 @@ export function envForm(d: EnvDraft, current: OrgEnvironmentDTO | null, metricsS
   )}</div>` : "";
   const general = d.error && (d.errorField === null || !(d.errorField === "key" || (ENV_TEXT_FIELDS as readonly string[]).includes(d.errorField)));
   return `<section${framed ? surface("padding:18px 20px;margin-bottom:24px") : ` style="padding:4px 0 2px"`} data-org-envform aria-labelledby="org-envform-t">
-    <h3 id="org-envform-t" style="margin:0 0 14px;font-size:13.5px;font-weight:600">${adding ? "Add an environment" : `Edit ${esc(current?.label ?? d.key ?? "")}`}</h3>
+    <h3 id="org-envform-t" style="margin:0 0 14px;font-size:14px;font-weight:600">${adding ? "Add an environment" : `Edit ${esc(current?.label ?? d.key ?? "")}`}</h3>
     <div class="cnpy-org-grid">
       ${adding ? textField({ id: "org-env-key", label: "Key", act: "orgEnvKey", field: "orgEnvKey", value: d.keyDraft, help: "Its permanent id: lowercase letters, digits, - or _. For example <code style=\"font-family:var(--code)\">staging</code>.", placeholder: "staging", max: 32, required: true, disabled: d.saving, error: d.errorField === "key" ? d.error : null }) : ""}
       ${ENV_BASIC.map(f).join("")}
@@ -383,10 +383,10 @@ export function environmentsTab(org: MyOrg, ui: OrgUi): string {
       <div class="cnpy-org-row" style="border-bottom:0;margin-bottom:0;align-items:center">
         <span aria-hidden="true" style="flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:var(--hover);font-family:var(--label);font-size:11px;font-weight:600;color:var(--fg-55)">${i + 1}</span>
         <div style="flex:1 1 260px;min-width:0">
-          <div style="display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap">
-            <span style="font-size:13.5px;font-weight:600;overflow-wrap:anywhere">${esc(e.label)}</span>
+          <div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap">
+            <span style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(e.label)}</span>
             ${role ? `<span style="font-size:12px;color:var(--fg-55)">${esc(role)}</span>` : ""}
-            <code style="font-family:var(--code);font-size:11.5px;color:var(--fg-40)">${esc(e.key)}</code>
+            <code style="font-family:var(--code);font-size:12px;color:var(--fg-40)">${esc(e.key)}</code>
             ${e.note ? `<span style="font-size:12px;color:var(--fg-40)">${esc(e.note)}</span>` : ""}
           </div>
           <div style="display:flex;gap:2px 14px;flex-wrap:wrap;margin-top:2px;font-size:12px;color:var(--fg-40)">${facts}</div>
@@ -430,14 +430,14 @@ function memberEditor(m: OrgMember, d: MemberDraft, viewer: OrgRole, soleOwner: 
     <div class="cnpy-org-grid">
       <div class="cnpy-org-field">
         <div id="org-member-role-l" style="${O_LABEL}">Org role</div>
-        <div style="margin-top:7px">${dropdown(memberRoleDropdown(m, d, viewer), dd)}</div>
+        <div style="margin-top:8px">${dropdown(memberRoleDropdown(m, d, viewer), dd)}</div>
         <div style="${O_HELP}">${roleHelp}</div>
       </div>
       ${textField({ id: "org-member-title", label: "Title", act: "orgMemberTitle", field: "orgMemberTitle", value: d.title, max: ROLE_MAX, placeholder: "e.g. Backend engineer", help: "Shown on their person card.", disabled: d.saving, enter: "orgMemberSave" })}
     </div>
     <div class="cnpy-org-field" style="margin-top:14px">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><label for="org-member-resp" style="${O_LABEL}">Responsibilities</label><span style="font-size:11.5px;color:var(--fg-40)">${d.responsibilities.length} / ${RESPONSIBILITIES_MAX}</span></div>
-      <textarea id="org-member-resp" data-act="orgMemberResp" data-field="orgMemberResp" maxlength="${RESPONSIBILITIES_MAX}" rows="3" placeholder="What they own, and what should be assigned to them"${d.saving ? " disabled" : ""} aria-describedby="org-member-resp-h" class="cnpy-input" style="${O_FIELD};height:84px;margin-top:7px;padding:9px 11px;line-height:1.55;resize:vertical">${esc(d.responsibilities)}</textarea>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><label for="org-member-resp" style="${O_LABEL}">Responsibilities</label><span style="font-size:12px;color:var(--fg-40)">${d.responsibilities.length} / ${RESPONSIBILITIES_MAX}</span></div>
+      <textarea id="org-member-resp" data-act="orgMemberResp" data-field="orgMemberResp" maxlength="${RESPONSIBILITIES_MAX}" rows="3" placeholder="What they own, and what should be assigned to them"${d.saving ? " disabled" : ""} aria-describedby="org-member-resp-h" class="cnpy-input" style="${O_FIELD};height:84px;margin-top:8px;padding:8px 12px;line-height:1.55;resize:vertical">${esc(d.responsibilities)}</textarea>
       <div id="org-member-resp-h" style="${O_HELP}">Never shown in the app, not even to them. Agents read it when deciding whom to assign work.</div>
     </div>
     ${d.error ? `<div role="alert" style="${O_ERR};margin-top:12px">${esc(d.error)}</div>` : ""}
@@ -485,9 +485,9 @@ export function membersTab(org: MyOrg, ui: OrgUi, me: string, identity: Identity
   const rows = members.map((m) => {
     const d = admin && ui.memberEdit && sameHandle(ui.memberEdit.handle, m.handle) ? ui.memberEdit : null;
     const name = m.name ?? m.handle;
-    return `<li style="border-bottom:1px solid var(--border);margin-bottom:-1px${d ? ";background:var(--hover)" : ""}">
+    return `<li style="border-bottom:1px solid var(--border);margin-bottom:-1px${d ? ";background:var(--fill-active)" : ""}">
       <div class="cnpy-mem-row${admin ? "" : " is-ro"}" data-member="${attr(m.handle)}">
-        <button type="button" data-act="openPerson" data-arg="${attr(m.handle)}" class="cnpy-maint-person cnpy-mem-who" aria-label="Open ${attr(name)}'s card" style="min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:0">${personChip(m, 28, m.handle)}<span style="flex:0 1 auto;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>${sameHandle(m.handle, me) ? YOU : ""}</button>
+        <button type="button" data-act="openPerson" data-arg="${attr(m.handle)}" class="cnpy-maint-person cnpy-mem-who" aria-label="Open ${attr(name)}'s card" style="min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:0">${personChip(m, 28, m.handle)}<span style="flex:0 1 auto;min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>${sameHandle(m.handle, me) ? YOU : ""}</button>
         <span class="cnpy-mem-handle">${handleTag(m, m.handle, 12)}</span>
         <span class="cnpy-mem-title"${m.title ? "" : ' data-empty="1"'}>${m.title ? esc(m.title) : "&mdash;"}</span>
         <span class="cnpy-mem-joined">${joined(m.joined_at)}</span>
@@ -505,7 +505,7 @@ export function membersTab(org: MyOrg, ui: OrgUi, me: string, identity: Identity
     return `<li class="cnpy-org-row" style="align-items:center;padding-top:10px;padding-bottom:10px">
       <div aria-hidden="true" style="width:28px;height:28px;border-radius:50%;border:1px dashed var(--border-strong);display:grid;place-items:center;color:var(--fg-40);font-size:12px;flex:none">?</div>
       <div style="flex:1 1 200px;min-width:0;line-height:1.35">
-        <div style="font-size:13.5px;font-weight:600;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i.name ? `${esc(i.name)} <span style="font-weight:400;color:var(--fg-55)">&middot; ${esc(who)}</span>` : esc(who)}</div>
+        <div style="font-size:14px;font-weight:600;color:var(--fg-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i.name ? `${esc(i.name)} <span style="font-weight:400;color:var(--fg-55)">&middot; ${esc(who)}</span>` : esc(who)}</div>
         <div style="font-size:12px;color:var(--fg-40);overflow-wrap:anywhere">Invited ${esc(relTime(i.created_at))} by ${esc(i.invited_by)} &middot; <span data-invite-mail="${i.mail_status ?? "none"}" style="color:${mail.bad ? "var(--red)" : "inherit"}">${esc(mail.text)}${mail.bad && i.mail_error ? `: ${esc(i.mail_error)}` : ""}</span></div>
       </div>
       <div class="cnpy-org-actions" style="align-items:center">

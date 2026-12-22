@@ -1,4 +1,4 @@
-// Which org is on screen (canopy-multitenancy.md §5.1, Phase 6) — pure, so it is unit-tested
+// Which org is on screen (docs/history/canopy-multitenancy.md §5.1, Phase 6) — pure, so it is unit-tested
 // without a DOM. The app lives at `/<slug>/` with the hash route after it (`/acme/#tickets/12`);
 // `/` only decides where to go. main.ts is the one module that reads `location` and calls these.
 

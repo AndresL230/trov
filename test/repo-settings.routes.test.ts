@@ -13,7 +13,7 @@ import { FIXTURE_ADMIN, cookieFor } from "./helpers/persons";
 import { ORG_A, ORG_B, ensureMember, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 
-const BASE = "/api/o/saplinglearn";
+const BASE = "/api/o/mossgrove";
 const MEMBER = "repo-member";
 const REPO = "acme/storefront";
 

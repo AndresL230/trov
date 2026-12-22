@@ -33,6 +33,7 @@ import { MCP_TOOLS, MCP_TOOL_NAMES } from "../shared/mcp-tools.generated";
 import { MCP_TOOL_GROUPS, commonParams, groupProblems, isCommonParam, mcpToolCountPhrase, mcpToolCounts, toolParams, type McpToolDoc } from "../shared/mcp-tools-core";
 import { MCP_ERROR_HINTS } from "../shared/error-hints";
 import css from "../web/src/trov.css?raw";
+import selfHostingGuide from "../SELF_HOSTING.md?raw";
 import mainSrc from "../web/src/main.ts?raw";
 import landingPageSrc from "../web/src/landing-page.ts?raw";
 import serverJson from "../server.json?raw";
@@ -46,14 +47,14 @@ const ldOf = (html: string): Record<string, unknown>[] =>
 const unesc = (s: string): string => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
 describe("the one list", () => {
-  it("holds /, /pricing, /terms, /privacy, /refunds, the five docs pages (indexed) and the 404 page (not), each key and path once", () => {
-    expect(indexed.map((p) => p.path)).toEqual(["/", "/pricing", "/terms", "/privacy", "/refunds", "/docs/setup", "/docs/connect", "/docs/concepts", "/docs/mcp-tools", "/docs/changelog"]);
+  it("holds /, /pricing, /terms, /privacy, /refunds, the six docs pages (indexed) and the 404 page (not), each key and path once", () => {
+    expect(indexed.map((p) => p.path)).toEqual(["/", "/pricing", "/terms", "/privacy", "/refunds", "/docs/setup", "/docs/connect", "/docs/concepts", "/docs/mcp-tools", "/docs/self-hosting", "/docs/changelog"]);
     expect(NOT_FOUND_PAGE.indexed).toBe(false);
     expect(new Set(SITE_PAGES.map((p) => p.key)).size).toBe(SITE_PAGES.length);
     expect(new Set(SITE_PAGES.map((p) => p.path)).size).toBe(SITE_PAGES.length);
     expect(SITE_PAGES.map(sitePageFile)).toEqual([
       "index.html", "pricing.html", "terms.html", "privacy.html", "refunds.html",
-      "docs/setup.html", "docs/connect.html", "docs/concepts.html", "docs/mcp-tools.html", "docs/changelog.html", "404.html",
+      "docs/setup.html", "docs/connect.html", "docs/concepts.html", "docs/mcp-tools.html", "docs/self-hosting.html", "docs/changelog.html", "404.html",
     ]);
     expect(SITE_ORIGIN).toBe("https://trov.dev");
   });
@@ -142,7 +143,7 @@ describe("head tags", () => {
         referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "seat" }, billingDuration: "P1M",
       },
     });
-    expect(JSON.stringify(ld)).not.toMatch(/Enterprise|aggregateRating|review/);
+    expect(JSON.stringify(ld)).not.toMatch(/Enterprise|aggregateRating|"reviews?"/);
   });
 
   it("the home page, and only it, says what the site is called and who publishes it: WebSite and Organization", () => {
@@ -172,8 +173,10 @@ describe("head tags", () => {
 describe("the built documents", () => {
   it("each public page carries its words, its head and the script that boots it — and one canonical", () => {
     const words: Record<string, string[]> = {
-      "/": ['<h1 class="site-hero-h"><span class="site-st st-word" style="--d:80ms;">Shared</span>', "Agents load what your team already decided", "Agents propose, people decide.", "Orient, work, record.", "One product, three sizes."],
-      "/pricing": ["One product, three sizes.", ">Choose Pro</a>", "What counts as a seat?"],
+      "/": ['<h1 class="site-hero-h"><span class="site-st st-word" style="--d:80ms;">Everything</span>', "for solo developers and small teams", "Agents propose. People decide.", "No agent tool can do that step.", "Run it yourself", "Let us run it", "Free to start. Pay per seat when you outgrow it.",
+        // the picker's twelve panels are all in the document (a crawler and a reader with no script get every one)
+        'data-tour="review"', 'data-tour="library"', 'data-tour="feed"', 'data-tour="tickets"', 'data-tour="roadmap"', 'data-tour="repo"', 'data-tour="handoffs"', 'data-tour="links"', 'data-tour="ask"', 'data-tour="sandboxes"', 'data-tour="mywork"', 'data-tour="artifacts"', "One queue for everything awaiting a decision", "Sessions that keep each other posted"],
+      "/pricing": ["Free to start. Pay per seat when you outgrow it.", ">Choose Pro</a>", "What counts as a seat?"],
       "/terms": ["<h1 class=\"site-legal-h\">Terms of Service</h1>", "The service</span>"],
       "/privacy": ["<h1 class=\"site-legal-h\">Privacy Policy</h1>", "What we collect</span>"],
       "/refunds": ["<h1 class=\"site-legal-h\">Refund and Cancellation Policy</h1>", "How to cancel</span>", "No refunds for partial periods."],
@@ -182,6 +185,7 @@ describe("the built documents", () => {
       "/docs/connect": ["<h2>Cursor</h2>", "<h2>VS Code</h2>", "<h2>ChatGPT</h2>", "<h2>OpenAI Codex CLI</h2>", "<h2>Windsurf</h2>", "claude mcp add --transport http --scope user trov https://trov.dev/mcp"],
       "/docs/concepts": ["<h2>Live, staged, unpromoted, draft</h2>", "<code>staged_pending</code>"],
       "/docs/mcp-tools": ['<h3 id="query"><code>query</code></h3>', '<h3 id="update_plan"><code>update_plan</code></h3>', "<h2>Errors</h2>"],
+      "/docs/self-hosting": ['<h1 class="site-legal-h">Self-hosting Trov</h1>', "<h2>What you need</h2>", "<h2>Upgrading</h2>", "pnpm run setup", "pnpm run self-host:upgrade"],
       "/docs/changelog": ['<h1 class="site-legal-h">Changelog</h1>'],
     };
     const boot: Record<string, string | null> = {
@@ -234,7 +238,7 @@ describe("the built documents", () => {
   it("the theme boot is each root's first child, and paints the page in the stored theme before it is parsed", () => {
     expect(withThemeBoot('<div data-cnpy-theme="light" style="x"><p>a</p></div>')).toBe(`<div data-cnpy-theme="light" style="x">${THEME_BOOT}<p>a</p></div>`);
     expect(() => withThemeBoot("<p>a</p>")).toThrow();
-    for (const key of ['localStorage.getItem("trov.theme")', 'localStorage.getItem("canopy.theme")', '"midnight"', "prefers-color-scheme: dark", 'setAttribute("data-cnpy-theme","dark")', "#1c1a16", "#f6f6f7"]) expect(THEME_BOOT).toContain(key);
+    for (const key of ['localStorage.getItem("trov.theme")', 'localStorage.getItem("canopy.theme")', '"midnight"', "prefers-color-scheme: dark", 'setAttribute("data-cnpy-theme","dark")', "#1c1a16", "#f8f6f2"]) expect(THEME_BOOT).toContain(key);
   });
 
   it("the app shell can never pass for the home page: noindex, no canonical, no share tags, no landing words", () => {
@@ -447,7 +451,7 @@ describe("the MCP tools reference is the server's own list", () => {
 
   it("says the server's own counts, and every error code with the hint the server sends", () => {
     const { everyone, adminOnly } = mcpToolCounts(MCP_TOOLS);
-    expect([everyone, adminOnly]).toEqual([51, 1]);
+    expect([everyone, adminOnly]).toEqual([55, 1]);
     expect(md).toContain(`It gives **${everyone} tools** to every member, plus **${adminOnly}** to an organization's admins (${everyone + adminOnly} in all).`);
     for (const [code, hint] of Object.entries(MCP_ERROR_HINTS)) expect(md, code).toContain(`- \`${code}\`: ${hint}`);
   });
@@ -462,13 +466,13 @@ describe("the MCP tools reference is the server's own list", () => {
 
   it("the landing's MCP card counts and shows the same tools — no typed number", () => {
     expect(MCP_TOOL_NAMES).toEqual(MCP_TOOLS.map((t) => ({ name: t.name, admin: t.admin })));
-    expect(mcpToolCountPhrase(MCP_TOOL_NAMES)).toBe("51 tools, plus 1 admin-only");
+    expect(mcpToolCountPhrase(MCP_TOOL_NAMES)).toBe("55 tools, plus 1 admin-only");
     const landing = landingView({ dark: false, signInOpen: false, seen: new Set() });
-    expect(landing).toContain(`>${mcpToolCountPhrase(MCP_TOOL_NAMES)}</span>`);
+    expect(landing).toContain(`>${MCP_TOOL_NAMES.filter((t) => !t.admin).length} tools, one connection.</h2>`);
     expect(landing).not.toContain("39 tools");
-    for (const t of MCP_TOOL_NAMES) expect(landing, t.name).toMatch(new RegExp(`class="site-st st-pop" style="[^"]*">${t.name}</span>`));
-    expect(landing).toContain('<a href="/docs/mcp-tools" class="site-agents-ref"');
-    expect(landing).toContain('<a href="/docs/connect">Other clients, step by step</a>');
+    for (const t of MCP_TOOL_NAMES) expect(landing, t.name).toContain(`<i class="site-st st-pop" title="${t.name}"`);
+    expect(landing).toContain('<a href="/docs/mcp-tools">See every tool</a>');
+    expect(landing).toContain('<a href="/docs/connect">Connect another client</a>');
   });
 });
 
@@ -499,13 +503,72 @@ describe("the changelog: the release notes, never the deploy steps or the patch 
   });
 });
 
+describe("the self-hosting page is SELF_HOSTING.md's short version", () => {
+  const p = docsPage("docs-self-hosting");
+  const md = docsMarkdown(p);
+  const guide = selfHostingGuide.replace(/\s+/g, " ");
+  const said = (t: string): boolean => guide.includes(t.replace(/\s+/g, " "));
+
+  it("is a docs page like the others: its tab, its Markdown twin, the sitemap's list, llms.txt and llms-full.txt", () => {
+    expect(p.path).toBe("/docs/self-hosting");
+    expect(p.markdown).toBe("/docs/self-hosting.md");
+    expect(p.nav).toBe("Self-hosting");
+    expect(p.indexed).toBe(true);
+    expect(DOCS_PAGES.map((d) => d.nav)).toEqual(["Setup", "Connect a client", "Concepts", "MCP tools", "Self-hosting", "Changelog"]);
+    expect(sitePageHtml(docsPage("docs-setup"))).toContain('<a href="/docs/self-hosting" class="site-legal-tab">Self-hosting</a>');
+    expect(sitePageHtml(p)).toContain('<span class="site-legal-tab" aria-current="page">Self-hosting</span>');
+    expect(llmsTxt()).toContain(`- [Self-hosting Trov](${siteUrl("/docs/self-hosting.md")}): ${p.description}\n`);
+    expect(markdownPages().map((x) => x.page.key)).toContain("docs-self-hosting");
+    expect(llmsFullTxt()).toContain(`Source: ${siteUrl("/docs/self-hosting")}\n\n${md.trim()}`);
+  });
+
+  it("covers what you need, how long it takes, the commands, what you take on, upgrading and what differs, and links the full guide", () => {
+    expect([...md.matchAll(/^## (.+)$/gm)].map((m) => m[1])).toEqual(["What you need", "How long it takes", "Set it up", "What you are responsible for", "Upgrading", "What differs from the hosted service", "The full guide"]);
+    expect(md.match(/\[SELF_HOSTING\.md\]\(https:\/\/github\.com\/AndresL230\/trov\/blob\/main\/SELF_HOSTING\.md\)/g)).toHaveLength(2);
+    expect(sitePageHtml(p)).toContain('<a href="https://github.com/AndresL230/trov/blob/main/SELF_HOSTING.md" target="_blank" rel="noopener">SELF_HOSTING.md</a>');
+  });
+
+  it("every command is the guide's own, line for line, and so is every backticked name", () => {
+    const blocks = fences(md);
+    expect(blocks.length).toBe(4);
+    for (const line of blocks.flatMap((b) => b.split("\n"))) expect(selfHostingGuide, line).toContain(line);
+    // a flag, a var, a file or a command named in the prose is one the guide names
+    const prose = md.replace(/^```[a-z]*\n[\s\S]*?\n```$/gm, "");
+    for (const [, name] of prose.matchAll(/`([^`]+)`/g)) expect(said(name), name).toBe(true);
+  });
+
+  it("its numbers and its sentences about what the operator takes on are the guide's", () => {
+    for (const fact of [
+      "setup takes about 15 minutes, most of it creating the sign-in app on GitHub or Google",
+      "There is no server to look after.",
+      "Workers Paid ($5 a month) is recommended.",
+      "can use up to 900 subrequests",
+      "everything works, but repo data refreshes more slowly",
+      "R2 has a free tier, but turning it on asks for a payment method.",
+      "Cloudflare will never show it again.",
+      "Backups (D1 Time Travel), the `TROV_KEK` copy, upgrades and the admin list are yours to manage.",
+      "Mail, AI, sandboxes and the GitHub App are off until you configure them, and their providers bill you directly.",
+      "You are the operator, so TrovLabs' terms do not apply. Publish your own if your users need them.",
+      "The upgrade applies new migrations, rebuilds the web app with your instance's settings and deploys. It never changes a secret.",
+      "D1 Time Travel can restore the database to any minute in the last 30 days",
+      "On your instance there are no plan limits and nothing to buy.",
+      "There is no pricing, checkout or billing.",
+    ]) {
+      expect(md, fact).toContain(fact);
+      expect(said(fact), fact).toBe(true);
+    }
+    // It promises no support and names no plan or price of the hosted service: one text for both builds.
+    expect(md).not.toMatch(/\bPro\b|\bEnterprise\b|per seat|we support|supported by/i);
+  });
+});
+
 describe("/llms.txt and /llms-full.txt (llmstxt.org)", () => {
   it("llms.txt: the H1, a one-line summary, then sections of links to the Markdown, each with its one-line description", () => {
     const txt = llmsTxt();
     expect(txt.startsWith(`# Trov\n\n> ${LLMS_SUMMARY}\n\n`)).toBe(true);
     expect(LLMS_SUMMARY).not.toContain("\n");
     expect([...txt.matchAll(/^## (.+)$/gm)].map((m) => m[1])).toEqual(["Docs", "Pricing", "Changelog", "Optional"]);
-    for (const key of ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", "pricing", "docs-changelog"]) {
+    for (const key of ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", "docs-self-hosting", "pricing", "docs-changelog"]) {
       const p = SITE_PAGES.find((x) => x.key === key) as SitePage;
       expect(txt, key).toContain(`](${siteUrl(p.markdown as string)}): ${p.description}\n`);
     }
@@ -565,7 +628,7 @@ describe("the home page's first words say what Trov is and who it is for", () =>
     const app = render(initialState());
     const afterNav = app.slice(app.indexOf("</nav>"));
     const text = afterNav.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    expect(text.startsWith(`Shared memory for your team and its coding agents. ${page("/").description}`)).toBe(true);
+    expect(text.startsWith(`Everything you and your coding agents need, in one place. ${page("/").description}`)).toBe(true);
   });
 });
 

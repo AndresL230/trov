@@ -23,10 +23,14 @@ import { CANCEL_TERMS, CHECKOUT_TAX, PRICING, RENEWAL_TERMS, formatPrice, seatMa
 import { REFUNDS_PATH, TERMS_PATH } from "@shared/legal-core";
 import type { OrgRole } from "@shared/orgs";
 import { esc, surface } from "./ui";
+import { hasSandboxes, isSelfHosted } from "./instance";
 import { O_ERR, O_HEAD, O_HELP, O_LABEL, quietBtn, sliceNote, type OrgSlice } from "./org-ui";
 import { kindMark } from "./marks";
 
 /** The plan as the state `planRefusal` reads: its resolved limits stand in for plan + overrides. */
+/** The limits a plan block lists: every listed one, but Sandboxes only where the instance runs them. */
+export const shownLimitKeys = (): readonly LimitKey[] => (hasSandboxes() ? LISTED_LIMIT_KEYS : LISTED_LIMIT_KEYS.filter((k) => k !== "sandboxes"));
+
 const stateOf = (v: OrgPlanView) => ({ plan: v.plan, overrides: v.entitlements, status: v.status, source: v.source });
 
 /** Can this org invite someone now? `open`, or why not — in the server's own words, and (for its
@@ -144,7 +148,7 @@ export function giftNote(v: OrgPlanView, now: number = Date.now()): string {
   const lead = soon && left > 0 ? `<strong style="font-weight:600;color:var(--fg)">${left === 1 ? "1 day left." : `${left} days left.`}</strong> ` : "";
   return soon
     ? `<p data-plan-gift="soon" role="status" class="cnpy-plan-note" style="border-radius:9px;margin:10px 0 0">${lead}${esc(text)}</p>`
-    : `<p data-plan-gift="on" style="margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-70)">${esc(text)}</p>`;
+    : `<p data-plan-gift="on" style="margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--fg-70)">${esc(text)}</p>`;
 }
 
 /** The chip beside the plan's name, the sentence under it, the owner's actions, the closing line. */
@@ -231,25 +235,28 @@ export function planBlock(s: OrgSlice<OrgPlanView | null>, role: OrgRole, b: Org
     : overNames.length
       ? `<div role="status" class="cnpy-plan-note" style="border-radius:9px">This organization is over its plan's ${esc(overNames.join(" and "))}. Nothing was removed and everyone keeps their access; more can be added once it is back under the limit.</div>`
       : "";
+  const limits = `<section${surface("", { cls: "cnpy-tile cnpy-org-gen-limits" })} aria-labelledby="org-limits-t">
+      ${eyebrow("Limits", "org-limits-t")}
+      ${over}
+      <ul class="cnpy-plan-rows">${shownLimitKeys().map((k) => limitRow(v, k)).join("")}</ul>
+    </section>`;
+  // Someone's own instance sells nothing and has no one to "contact" about a plan (instance.ts): the limits only.
+  if (isSelfHosted()) return limits;
   const pay = billingPart(v, role, b);
   const gift = giftNote(v);
   const foot = pay ? pay.foot : role === "owner" ? (gift ? `To keep or change your plan, contact Trov.` : `To change your plan, contact Trov.`) : `An owner of this organization can ask Trov to change the plan.`;
   return `<section${surface("", { cls: "cnpy-tile cnpy-org-gen-plan" })} aria-labelledby="org-plan-t" data-org-plan="${v.plan}"${pay ? ` data-org-billing="${pay.state}"` : ""}>
       ${eyebrow("Plan", "org-plan-t")}
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:15px;font-weight:600;letter-spacing:-0.005em">${esc(v.name)}</span>${STATUS_CHIP[v.status]}${pay?.chip ?? ""}</div>
-      <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:2px">${esc(v.description)}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:16px;font-weight:600;letter-spacing:-0.005em">${esc(v.name)}</span>${STATUS_CHIP[v.status]}${pay?.chip ?? ""}</div>
+      <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:2px">${esc(v.description)}</div>
       ${gift}
-      ${pay ? `<p data-plan-billing style="margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--fg-70)">${esc(pay.line)}</p>` : ""}
+      ${pay ? `<p data-plan-billing style="margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--fg-70)">${esc(pay.line)}</p>` : ""}
       ${pay?.actions ? `<div class="cnpy-plan-actions">${pay.actions}</div>` : ""}
       ${pay?.actions ? pay.terms : ""}
       ${pay && b.error ? `<div role="alert" style="${O_ERR}">${esc(b.error)}</div>` : ""}
       <div class="cnpy-tile-foot" style="${O_HELP};margin-top:auto;padding-top:14px">${esc(foot)}</div>
     </section>
-    <section${surface("", { cls: "cnpy-tile cnpy-org-gen-limits" })} aria-labelledby="org-limits-t">
-      ${eyebrow("Limits", "org-limits-t")}
-      ${over}
-      <ul class="cnpy-plan-rows">${LISTED_LIMIT_KEYS.map((k) => limitRow(v, k)).join("")}</ul>
-    </section>`;
+    ${limits}`;
 }
 
 /**

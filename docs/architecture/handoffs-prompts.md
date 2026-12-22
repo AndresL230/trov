@@ -61,7 +61,10 @@ kept at the LATEST version by triggers on BOTH tables). DTOs + helpers: `shared/
   `staged` and may not rename. The batch is guarded: the prompt's row is written only while it is live and still at
   the version read (a deleted prompt or a racing save is a 409, nothing written), and the version row only with it.
   Publishing a staged version and retagging are session-cookie only; publish takes only the NEWEST version that is not
-  a draft (an older staged version is a 409 naming the newer one; the page's Publish button offers that one). **Usage**
+  a draft (an older staged version is a 409 naming the newer one; the page's Publish button offers that one). A
+  prompt whose newest version is staged is a row of **Review** (`GET /proposals/requests`, `src/tools/review-requests.ts`)
+  and part of its count; the row opens this page, where Publish is (`web-ui.md` › Review, the one place for every
+  verdict). **Usage**
   (0035): `use_count` / `last_used_at` (on `PromptSummary` / `PromptDetail`) are bumped by ONE conditional UPDATE
   in `recordPromptUse` — from MCP `get_prompt` (every principal) and `POST /api/prompts/:slug/used` (the web Copy
   button; 404 unknown slug, 503 on a D1 failure, never a 500); a use is not an edit, so `updated_at` stays, and
@@ -292,7 +295,7 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   session has joined draws nothing: that link is only in the rows, with its join hint. Teammates sit BELOW the line,
   one orb per person, a quieter arc dropping to them from the station that holds the link (from your photo when your
   side has no session); a request waiting for you pulses up toward you, its Accept / Decline in a callout under the
-  picture ("Luke asks to link with you"). Words sit under stations and persons, off every arc. One canvas
+  picture ("Leah asks to link with you"). Words sit under stations and persons, off every arc. One canvas
   (`link-line.ts` `linkHeroCanvas`: orbs, segments with a shape — `u` over, `d` down, `o` loop — and the line, as
   data attributes; the shared orb loop); over it each station and person is a real `<a>` with an aria-label and a
   hover / focus card. Past six people, "+N more". No live link: your photo in a quiet halo, `LINKS_LEAD` and "Link
@@ -305,13 +308,13 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   reason, the newest note (who, excerpt, when) with "N new" at the right — or "No notes yet" / "Notes start once
   it's open" — and a footer pinned to the bottom: "join #n" with Copy / Open-in-Ask icon buttons when a side of
   yours has no session, and the steps at the right (Accept / Decline on a waiting card, which has an accent border
-  and reads "Luke asks to link with you"; Close; Cancel request through confirmModal, `state.linkCancelId`; Send /
+  and reads "Leah asks to link with you"; Close; Cancel request through confirmModal, `state.linkCancelId`; Send /
   Cancel on a draft). No canvas on a card — the diagram carries the motion. The
   card is a `hitArea`; its buttons sit above it. Then the PAST links, always shown (`pastRow`, latest
   `LINKS_PAST_SHOWN` with "Show all N", `state.linksPastAll`): a dim glyph, the topic, the reason, how it ended in
-  words (`linkEndWords`: "Closed by you: Both merged", "Declined by Jose", "Cancelled by you", "Expired after 12 h
+  words (`linkEndWords`: "Closed by you: Both merged", "Declined by Joel", "Cancelled by you", "Expired after 12 h
   idle", "Expired: not answered in 24 h", "Expired: never sent"), when, and its note count. A link about a person
-  reads "With Luke" in the history, "Link with Luke" on its page (`linkAboutHtml`).
+  reads "With Leah" in the history, "Link with Leah" on its page (`linkAboutHtml`).
 - **Start a link** (`linkStartCard`): the header's "Start a link" (`linkStartOpen`) opens a card in a stable slot at
   the top of the tab (the tab is `data-morph="links"`, so typing never rebuilds it). A `segmented()` picks who it is
   between: **Between my sessions** (the default: target = yourself, opens at once; two client orbs) or **With a
@@ -338,8 +341,8 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
 - **A link's page**: topic and reason; the link line with each side in words under its orb (a self-link's two
   name its two sessions): the person and the session — "coding session on `branch`", "web chat" (with "a web chat checks for
   notes when you ask it to": that claude.ai polls on its own is not verified), "Ask thread" (a link to `#ask/<id>` on the viewer's OWN side
-  only), or "waiting for a session". The notes thread says who wrote each ("@jose's agent", "@jose's Ask
-  thread", "@jose"); bodies are text, never markup. A composer (1,000 characters, counted) for the viewer's own
+  only), or "waiting for a session". The notes thread says who wrote each ("@joel's agent", "@joel's Ask
+  thread", "@joel"); bodies are text, never markup. A composer (1,000 characters, counted) for the viewer's own
   side, only while the link is open; on a self-link a `segmented()` "Write as" switch picks which of the two
   sessions the note is from (`side` on `POST /links/:id/notes`, default the requester's). An open link whose viewer side has no session shows "Tell your agent: join
   Trov link #12" with a Copy button.
@@ -357,3 +360,65 @@ plugin's `link` skill and its hooks, and an Ask thread as a side (`ask.md` › A
   Waiting box once loaded, else `GET /badges` `links`). `loadLinks` writes `listed("links", …)`.
 - Tests: `test/render.links.test.ts` (each state as each viewer, each side kind, a self-link, the note authors,
   the join hint, the routes, the badge sum, the line per state, the start card and its refusals, the constellation and the rows).
+
+## Resource holds — sessions telling each other what they are using (0095_resource_holds)
+
+Spec: `docs/superpowers/specs/2026-12-15-resource-holds.md` (its owner rulings, and one ruling it still needs).
+Built on the agent links' plumbing: the agent session id, `link_inbox` and its hooks, a direct writer with no gate.
+
+- **What it is.** A **hold** is one session's lease on a resource named by a free key (≤ 120 characters: lowercase
+  letters, digits, `. _ : / @ -`). `personal`: the person's own machine (`mbp/heavy-job`, `mbp/port:3000`) — only
+  that person's sessions see and count it. `shared`: the organization's (`staging-db`). A resource takes 1 hold at
+  a time unless a person raised its capacity (1 to 8). A lease is 10 minutes unless 1 to 60 is asked for.
+- **Storage.** `resource_holds` (holds AND waits; `id` is the row's own random id, nothing is numbered per org;
+  states `held` / `waiting`, and the ends `released` / `expired` / `notified` / `dropped`; `told_at`), and
+  `resource_capacities` (`owner` = the person's handle for a personal resource, `''` for a shared one). Both in
+  `ORG_TABLES`; `holder`, `ended_by`, `owner`, `set_by` in `HANDLE_COLUMNS`. The switch is `orgs.agent_holds`
+  (default 1). DTOs and the numbers: `shared/holds.ts`.
+- **LIVE is one predicate**: `holdLiveSql` / `waitLiveSql` (`state = … AND expires_at > now`). A lease that ran
+  out frees its resource at once for every reader and writer; the cron only catches the row up.
+- **Writers** (`src/tools/holds.ts`): direct, no gate, no feed, nothing from `src/ai/`.
+  - `holdResource` — one batch: renew this session's live hold; retire its lapsed one; the guarded INSERT (`live
+    holds < capacity` and the person under 10 live holds); end its own wait once it holds. Taken → `{ held: false,
+    holders, free_at }`; with `wait`, a wait row (60 min, 10 per person). A cap that refused it is a `limit`, never
+    a "taken" answer. Takes `LIMITS.hold` (240 / person / hour). Refused `forbidden` while the switch is off.
+  - `releaseHold` (the session's own hold and wait; works with the switch off; releasing nothing is not an error),
+    `releaseHoldById` (a person, on the web: their own, or a shared one as an admin; another person's personal
+    hold is `not_found`), `setHoldCapacity` (own for personal, admin for shared; 1 deletes the row),
+    `setAgentHolds` (audited `org.agent_holds`).
+- **Who sees what** (`toView`, `listHolds`): a person's own personal resources and the org's shared ones. Another
+  person's `agent_session` never leaves the module; a wait is listed only to its own person, others are counted.
+- **Notices** (`readHoldNotices`, ONE `UPDATE … RETURNING`, each handed over once): `free` — a resource the session
+  waits for has room (the wait becomes `notified`; nothing is reserved); `ran_out` — its own hold's lease ended
+  without a release (found lapsed, or flipped by the cron and untold, within 6 h). `formatHoldNotices` writes one
+  factual line each and quotes no note.
+- **The check before a heavy command** (`heavyCheck`, `heavyReason`, `heavyHookOutput`): the person's live PERSONAL
+  holds, split by session. A reason exists only when another of their sessions holds one and this session holds
+  none; it names resources and times, never a note. On `PreToolUse` it is a `deny` with the reason.
+- **Over MCP** (`src/mcp.ts`). Org tools: `hold_resource`, `release_hold`, `list_holds` (read-only). Connection
+  tools, no `repo`: `link_inbox` now also hands over the session's hold notices (`resolveHoldSession`: exactly one
+  org or nothing; the call acts in the link's org when the session has a link, else the holds'), and `hold_check`
+  (`resolveHolderOrg`: the one org where the person has a personal hold in force; several → it says nothing). The
+  empty path of each is unmetered and never `isError`. All four are in `ASK_EXCLUDED_TOOLS`: Ask runs no commands.
+- **Cookie routes** (`tenant`, `src/routes.ts`; the person side, none of it a tool): `GET /holds` → `HoldsBoard`
+  (`personal`, `shared`, `agents`); `POST /holds/:id/release`; `PUT /holds/capacity` `{ scope, resource, capacity }`;
+  `PUT /holds/settings` `{ agents }` (admin). Each write answers the refreshed board. A `HoldError` is
+  `{ error: <code>, message }` at its status; anything else a 503.
+- **The cron** (`src/platform/sweeps.ts`, every tick): `expireDueHolds` (a hold past its lease → `expired`, a wait
+  past its hour → `dropped`; `told_at` untouched) and `pruneEndedHolds` (ended rows after 7 days).
+- **The plugin** (0.14.0): the `holds` skill (`plugins/trov/skills/holds/SKILL.md`) carries its hooks in its own
+  frontmatter, like `link`: `UserPromptSubmit` and `Stop` call `link_inbox`; `PreToolUse` on Bash calls
+  `hold_check` for a fixed list of test, build and dev-server commands, one handler per `if` (a hook's `if` takes
+  one rule). Its inputs are the session and the event only: the command's text stays on the machine. A hook that
+  fails or times out never blocks. The skill names the keys (`<machine>/heavy-job`, `<machine>/port:<n>`, …).
+- **Web** (Relay › Holds, `web/src/holds.ts`, `#holds`, screen `holds`; back to Relay in the header): the lead, the
+  admin's On / Off switch (`segmented`; a member is only told when it is off), then "Your machine" and "Shared with
+  the organization": a card per resource (key, waiting count, capacity with − / + for whoever may set it), a row
+  per hold (whose session, the note, repo, since, how long it still runs, Release where allowed) and the viewer's
+  own waits (Stop waiting). Acts: `goHolds`, `holdRelease`, `holdCapacity`, `holdsAgents` (`runHoldWrite`). The
+  Relay overview has a Holds row under the two cards (`holdsBlock`: the count of live holds, "—" while unread).
+- **Known gaps** (the spec's list): a personal hold lives in the org the call acted in; cooperative only; the hook
+  checks but never takes or releases a hold.
+- Tests: `test/holds.test.ts` (the domain), `test/mcp.holds.test.ts` (the tools, the notices and `hold_check` in
+  every connection mode, through the real `/mcp`), `test/holds.routes.test.ts`, `test/render.holds.test.ts`, the
+  four tools' rows in `test/isolation.mcp.test.ts`, and the skill's hooks in `test/plugin.skills.test.ts`.

@@ -62,11 +62,11 @@ export interface Section { id: string; title: string; intro: string; specs: Spec
 const NOW = new Date();
 const T = NOW.getTime();
 const ME = {
-  handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [],
+  handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [],
   orgs: [{ slug: "acme", name: "Acme", role: "owner" as const }], superadmin: false, pending_invites: 0,
 };
 const PEOPLE = [
-  { handle: "andres", name: "Andres Lopez", color: "moss" as const, avatar_url: null, role: null },
+  { handle: "anya", name: "Anya Lowe", color: "moss" as const, avatar_url: null, role: null },
   { handle: "maya", name: "Maya Chen", color: "sky" as const, avatar_url: null, role: null },
   { handle: "priya", name: "Priya Natarajan", color: "plum" as const, avatar_url: null, role: null },
   { handle: "jon", name: "Jon Park", color: "ochre" as const, avatar_url: null, role: null },
@@ -85,11 +85,11 @@ function views(): Record<string, PeekResult> {
     "ticket:29": { excerpt: "netlify-connect.test.ts still asserts on the old pills, so CI on main is red. Update it to the status marks and re-run." },
     "pr:176": { excerpt: "Adds the Netlify step to guided setup: paste a token, pick the site, and Trov starts polling its deploys." },
     "sprint:7": { excerpt: "Every host behind one provider interface, and each environment's deploys on the Repo screen." },
-    "person:andres": { openTickets: 5 }, "person:maya": { openTickets: 2 }, "person:priya": { openTickets: 1 }, "person:jon": { openTickets: 1 },
+    "person:anya": { openTickets: 5 }, "person:maya": { openTickets: 2 }, "person:priya": { openTickets: 1 }, "person:jon": { openTickets: 1 },
   };
   for (const [ref, extra] of Object.entries(words)) { const x = v[ref] as RefView; v[ref] = { ...x, extra: { ...x.extra, ...extra } }; }
   // A decision and a prompt (the transcripts carry none): what the server builds for them (src/ai/ask/refs.ts).
-  v["decision:7"] = { ref: "decision:7", type: "decision", num: 7, title: "Hosting tokens live in one encrypted table", owner: "andres", updated: new Date(T - 9 * 86_400_000).toISOString(), href: null,
+  v["decision:7"] = { ref: "decision:7", type: "decision", num: 7, title: "Hosting tokens live in one encrypted table", owner: "anya", updated: new Date(T - 9 * 86_400_000).toISOString(), href: null,
     status: { mark: "check", tone: "accent", word: "Ratified", tip: "A person ratified this decision." },
     extra: { excerpt: "Every provider's token goes through `resolveCredential`, encrypted at rest; nothing reads a Worker secret for a host." } };
   v["prompt:release-notes"] = { ref: "prompt:release-notes", type: "prompt", title: "Write the release notes", owner: "priya", updated: new Date(T - 3 * 86_400_000).toISOString(), href: "#prompts/release-notes",
@@ -308,7 +308,7 @@ function steps(): Section {
     ev("activity", { step: 1, tool: "query", icon: "search", label: "Searched docs for 'hosting'", state: "run" }),
     ev("activity", { step: 1, state: "done", results: ["doc:hosting-connections", "doc:performance-plan", "doc:release-0-30-notes"], resultLine: "3 results" }),
     ev("activity", { step: 2, tool: "get_ticket", icon: "tickets", label: "Read ticket #14", state: "run" }),
-    ev("activity", { step: 2, state: "done", results: ["ticket:14", "sprint:7", "person:maya", "person:andres"] }),
+    ev("activity", { step: 2, state: "done", results: ["ticket:14", "sprint:7", "person:maya", "person:anya"] }),
     ev("activity", { step: 3, tool: "get_repo_dashboard", icon: "ci", label: "Checked CI on AndresL230/trov", state: "run" }),
   ];
   const running = page([question("What's blocking the hosting work?"), answer(fold(runEvents))]);
@@ -383,7 +383,7 @@ const MD_SAMPLE = [
   "## What is blocking",
   "",
   "- The Netlify connect test fails on main since [[pr:173]] changed the status marks it checks.",
-  "- [[person:andres]] owns the fix. It isn't filed as a ticket yet.",
+  "- [[person:anya]] owns the fix. It isn't filed as a ticket yet.",
   "- Token refresh in [[doc:hosting-connections]] is still described as **automatic**, which is *no longer true*.",
   "",
   "## Next, in order",
@@ -395,7 +395,7 @@ const MD_SAMPLE = [
   "| Ticket | Status | Owner | Waiting on |",
   "| --- | --- | --- | --- |",
   "| [[ticket:14]] | [[ticket:14|status]] | Maya Chen | PR #176 |",
-  "| [[ticket:18]] | [[ticket:18|status]] | Andres Lopez | PR #176 |",
+  "| [[ticket:18]] | [[ticket:18|status]] | Anya Lowe | PR #176 |",
   "| [[ticket:19]] | [[ticket:19|status]] | Unassigned | #18 |",
   "| [[ticket:24]] | [[ticket:24|status]] | Priya Natarajan | — |",
   "",
@@ -465,7 +465,7 @@ function blocks(): Section {
         ["sprint:7", "Sprint", "Status, dates, progress as a bar and “n of m done”, lead; its summary"],
         ["handoff:11", "Handoff", "Status, from, to, sent; its task"],
         ["artifact:hosting-status-oct-15", "Artifact", "Visibility, state, kind, version, author"],
-        ["person:andres", "Person", "The picture, name and handle, the role; open tickets, what they are working on"],
+        ["person:anya", "Person", "The picture, name and handle, the role; open tickets, what they are working on"],
         ["prompt:release-notes", "Prompt", "Status, author, slug; its description"],
         [REPO, "Repository", "Each environment's verdict (the Overview's), what needs attention; the head's checks"],
       ] as const).map(([ref, word, state]) => inline(`b-one-${ref.split(":")[0]}`, `One item: ${word.toLowerCase()}`, state, "The answer", items([ref]))),
@@ -639,17 +639,17 @@ function asgWrite(c: ActionEv): void {
 }
 
 function assignments(): Section {
-  const add = asgCard(91, "g-91", 18, "maya", true);                       // #18: Andres stays, Maya joins
+  const add = asgCard(91, "g-91", 18, "maya", true);                       // #18: Anya stays, Maya joins
   const addNone = asgCard(92, "g-92", 19, "jon", true);                    // #19: nobody on it yet
   const rmLast = asgCard(93, "g-93", 24, "priya", false);                  // #24: Priya was the only one
-  const rmOther = asgCard(94, "g-94", 14, "andres", false);                // #14: Maya stays
-  const rep = [asgCard(95, "g-95", 18, "andres", false), asgCard(96, "g-95", 18, "maya", true)];   // #18: Andres → Maya
+  const rmOther = asgCard(94, "g-94", 14, "anya", false);                // #14: Maya stays
+  const rep = [asgCard(95, "g-95", 18, "anya", false), asgCard(96, "g-95", 18, "maya", true)];   // #18: Anya → Maya
   const many = [asgCard(97, "g-97", 19, "priya", true), asgCard(98, "g-97", 29, "priya", true)];   // one person, two tickets
   const handoff: RefView = { ...R["handoff:11"], extra: { ...R["handoff:11"].extra, from: "maya" } };
   const claim: ActionEv = { id: 99, groupId: "g-99", tool: "claim_handoff", kind: "handoff", state: "proposed", note: null,
     preview: { title: "Claim handoff #11", lines: [{ label: "Title", value: handoff.title }, { label: "From", value: "@maya" }], item: handoff }, fields: { id: 11 }, editable: [] };
   for (const c of [add, addNone, rmLast, rmOther, ...rep, ...many]) asgWrite(c);
-  DEFAULT_WRITES[99] = { ref: "handoff:11", result: { id: 11, claimed_by: "andres" } };
+  DEFAULT_WRITES[99] = { ref: "handoff:11", result: { id: 11, claimed_by: "anya" } };
   // The picker open: the card's trigger and its menu (a root overlay in the app), placed by the app's dropdown code.
   const picker = (c: ActionEv, h: number) => {
     const s = page([question("Give #18 to Maya too."), answer(cardsAnswer([c]))]);
@@ -659,14 +659,14 @@ function assignments(): Section {
   return {
     id: "assign", title: "Assignment cards", intro: "Assigning a ticket (assign_ticket — consecutive calls are one card) or claiming a handoff reads as an assignment: the item with its status mark, then the people with their avatars — from → to for a replacement, “Unassigned” at either end, “Adds” / “Removes” beside whoever stays. The person is the app's dropdown, in place; the line says what happened in names.",
     specs: [
-      cardSpec("a-add", "Add beside someone", "Pending: “Adds Maya Chen · Andres Lopez stays on it”", [add]),
+      cardSpec("a-add", "Add beside someone", "Pending: “Adds Maya Chen · Anya Lowe stays on it”", [add]),
       cardSpec("a-add-none", "Add to an unassigned ticket", "Pending: Unassigned → Jon Park", [addNone]),
-      cardSpec("a-rm-other", "Remove beside someone", "Pending: “Removes Andres Lopez · Maya Chen stays on it”", [rmOther]),
+      cardSpec("a-rm-other", "Remove beside someone", "Pending: “Removes Anya Lowe · Maya Chen stays on it”", [rmOther]),
       cardSpec("a-rm-last", "Remove the last one", "Pending: Priya Natarajan → Unassigned (no Edit: nobody else to pick)", [rmLast]),
-      cardSpec("a-replace", "Replace", "Pending: two writes on one ticket, one card — Andres Lopez → Maya Chen", rep),
+      cardSpec("a-replace", "Replace", "Pending: two writes on one ticket, one card — Anya Lowe → Maya Chen", rep),
       cardSpec("a-many", "One person, two tickets", "Pending: a card per ticket in one frame, one Confirm", many),
       cardSpec("a-edit", "Edited inline", "Another person picked in the dropdown (Jon Park)", [add], { over: (s) => { s.ask.actions.drafts = { 91: { login: "jon" } }; } }),
-      inline("a-picker", "Editing, the picker open", "The menu: every member who could take it, with avatars (not Andres — already on it)", "The answer; the menu over it",
+      inline("a-picker", "Editing, the picker open", "The menu: every member who could take it, with avatars (not Anya — already on it)", "The answer; the menu over it",
         picker(add, 420), { w: 720, h: 420, stage: "gx-fixed gx-block" }),
       inline("a-picker-rm", "Editing a removal, the picker open", "Only the people on it now", "The answer; the menu over it",
         picker(rmOther, 360), { w: 720, h: 360, stage: "gx-fixed gx-block" }),
@@ -674,7 +674,7 @@ function assignments(): Section {
       cardSpec("a-done", "Done — added", "“Assigned ticket #18 to Maya Chen”, Undo", [add], { decide: { 91: "confirmed" } }),
       cardSpec("a-done-none", "Done — added to an unassigned ticket", "Confirmed", [addNone], { decide: { 92: "confirmed" } }),
       cardSpec("a-done-rm", "Done — removed", "“Took Priya Natarajan off ticket #24”", [rmLast], { decide: { 93: "confirmed" } }),
-      cardSpec("a-done-rep", "Done — replaced", "“Reassigned ticket #18 from Andres Lopez to Maya Chen”, one Undo for both halves", rep, { decide: { 95: "confirmed", 96: "confirmed" } }),
+      cardSpec("a-done-rep", "Done — replaced", "“Reassigned ticket #18 from Anya Lowe to Maya Chen”, one Undo for both halves", rep, { decide: { 95: "confirmed", 96: "confirmed" } }),
       cardSpec("a-done-many", "Done — two tickets", "“Assigned tickets #19 and #29 to Priya Natarajan”", many, { decide: { 97: "confirmed", 98: "confirmed" } }),
       cardSpec("a-auto", "Done on Auto", "Ran at once", [add], { decide: { 91: "auto" } }),
       cardSpec("a-cancel", "Cancelled", "Cancel pressed", [add], { decide: { 91: "cancelled" } }),

@@ -7,7 +7,7 @@
 
 import { TROV_MARK_PATH, trovMark } from "@shared/mark";
 import { stableFontFaceCss } from "@shared/fonts";
-import { LEGAL_LINKS, consentHtml, copyrightLine } from "@shared/legal-core";
+import { LEGAL_ENTITY, LEGAL_LINKS, SOURCE_PATH, consentHtml, copyrightLine } from "@shared/legal-core";
 
 export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
@@ -25,12 +25,12 @@ export const esc = (s: string): string =>
 /** The mark as a CSS image (white), for the banner's large faint mark. */
 const MARK_URI = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#fff" d="${TROV_MARK_PATH}"/></svg>`)}`;
 
-// Geist and Archivo Narrow from Trov's own origin: the build's stable copies (shared/fonts.ts), so the page's
+// Geist (and Geist Mono, declared but not drawn here) from Trov's own origin: the build's stable copies (shared/fonts.ts), so the page's
 // CSP needs only `font-src 'self'` and no third party is asked for anything.
 const FONT_FACES = stableFontFaceCss();
 
 const CSS = `
-:root{color-scheme:light;--bg:#f6f6f7;--card:#ffffff;--fg:#16161a;--fg-70:#4f4f58;--fg-55:#6e6e78;--fg-40:#70707a;--border:rgba(20,20,30,.08);--border-strong:rgba(20,20,30,.15);--hover:rgba(20,20,30,.04);--accent:#525cc3;--mark:#616ACB;--accent-fg:#fff;--accent-soft:rgba(82,92,195,.12);--red:#c53030;--red-soft:rgba(197,48,48,.08);--shadow:0 32px 64px -24px rgba(20,20,30,.18),0 4px 12px -4px rgba(20,20,30,.08);--label:'Archivo Narrow',system-ui,sans-serif;--code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root{color-scheme:light;--bg:#f6f6f7;--card:#ffffff;--fg:#16161a;--fg-70:#4f4f58;--fg-55:#6e6e78;--fg-40:#70707a;--border:rgba(20,20,30,.08);--border-strong:rgba(20,20,30,.15);--hover:rgba(20,20,30,.04);--accent:#525cc3;--mark:#616ACB;--accent-fg:#fff;--accent-soft:rgba(82,92,195,.12);--red:#c53030;--red-soft:rgba(197,48,48,.08);--shadow:0 32px 64px -24px rgba(20,20,30,.18),0 4px 12px -4px rgba(20,20,30,.08);--label:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;--code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:radial-gradient(55% 60% at 50% 46%,rgba(97,106,203,.2) 0%,rgba(97,106,203,0) 72%),var(--bg);color:var(--fg);font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
 .card{width:min(420px,100%);border:0;border-radius:5.6px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px rgba(20,22,60,.07),0 1px 2px rgba(20,22,60,.04),0 12px 40px -12px rgba(20,22,60,.18)}
@@ -123,6 +123,19 @@ const CHECK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
  *  on Trov's own origin. Nothing here asks anyone for anything. */
 export const LEGAL_FOOT = `<nav class="legal" aria-label="Legal and source">${LEGAL_LINKS.map((l) => `<a href="${l.path}">${esc(l.label)}</a>`).join(" · ")}<br>${esc(copyrightLine())}</nav>`;
 
+/** The foot for an instance run by someone other than the hosted service (src/instance.ts `legalEntity`): the
+ *  hosted service's Terms, Privacy and Refunds are not its own, so only the source link (AGPL-3.0 §13) stays, and
+ *  its own name when it set one. The hosted entity gets `LEGAL_FOOT` itself. */
+export function legalFoot(entity: string | null): string {
+  if (entity === LEGAL_ENTITY) return LEGAL_FOOT;
+  const source = LEGAL_LINKS.filter((l) => l.path === SOURCE_PATH).map((l) => `<a href="${l.path}">${esc(l.label)}</a>`).join("");
+  return `<nav class="legal" aria-label="Source">${source}${entity ? `<br>${esc(copyrightLine(undefined, entity))}` : ""}</nav>`;
+}
+
+/** A page built on `shell`, as THIS instance sends it: its foot names who runs the instance. Byte-identical on a
+ *  hosted deployment. What every route that answers with one of these pages passes it through. */
+export const forInstance = (html: string, entity: string | null): string => (entity === LEGAL_ENTITY ? html : html.replace(LEGAL_FOOT, legalFoot(entity)));
+
 export function shell(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<title>${esc(title)} · Trov</title><style>${FONT_FACES}${CSS}</style></head><body><div class="page"><main class="card">${body}</main>${LEGAL_FOOT}</div></body></html>`;
@@ -136,16 +149,21 @@ export function errorPage(message: string): string {
     + `<div class="foot">You can close this tab.</div>`);
 }
 
-export function signInPage(clientName: string): string {
+/** `providers`: which sign-in providers this deployment has configured (src/instance.ts `signInProviders`); only
+ *  those are offered. Both, by default (trov.dev). `consent`: the hosted service's Terms and Privacy apply here
+ *  (src/instance.ts `hostedLegal`); a self-hosted instance's page does not ask anyone to agree to them. */
+export function signInPage(clientName: string, providers: { github: boolean; google: boolean } = { github: true, google: true }, consent = true): string {
+  const buttons = [
+    providers.github ? `<a class="btn primary" href="/auth/login">${GITHUB}Sign in with GitHub</a>` : "",
+    providers.google ? `<a class="btn${providers.github ? "" : " primary"}" href="/auth/google/login">${GOOGLE}Continue with Google</a>` : "",
+  ].filter(Boolean);
   return shell("Sign in", head("Sign in to Trov")
     + `<p class="lede">to connect <strong>${esc(clientName)}</strong></p>`
     + `<div class="stack">`
-    + `<a class="btn primary" href="/auth/login">${GITHUB}Sign in with GitHub</a>`
-    + `<div class="or"><span></span>or<span></span></div>`
-    + `<a class="btn" href="/auth/google/login">${GOOGLE}Continue with Google</a>`
+    + (buttons.length ? buttons.join(`<div class="or"><span></span>or<span></span></div>`) : `<div class="err" role="alert">No sign-in provider is configured on this Trov instance. Ask its operator.</div>`)
     + `</div>`
     // Signing in here can create the account (onboarding follows, with its own checkbox): say what it agrees to.
-    + `<p class="consent" data-consent>${consentHtml()}</p>`
+    + (consent ? `<p class="consent" data-consent>${consentHtml()}</p>` : "")
     + `<div class="foot">After you sign in, Trov asks you to confirm before anything is connected.</div>`);
 }
 

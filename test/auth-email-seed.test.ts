@@ -16,10 +16,10 @@ const jsonFetch = (status: number, body: unknown): typeof fetch =>
 describe("getPrimaryEmail", () => {
   it("returns the primary + verified address even when the profile email is private (noreply alias present)", async () => {
     const f = jsonFetch(200, [
-      { email: "12345+jose@users.noreply.github.com", primary: false, verified: true, visibility: null },
-      { email: "jose@example.com", primary: true, verified: true, visibility: "private" },
+      { email: "12345+joel@users.noreply.github.com", primary: false, verified: true, visibility: null },
+      { email: "joel@example.com", primary: true, verified: true, visibility: "private" },
     ]);
-    expect(await getPrimaryEmail("tok", f)).toBe("jose@example.com");
+    expect(await getPrimaryEmail("tok", f)).toBe("joel@example.com");
   });
   it("ignores a primary address that is not verified", async () => {
     const f = jsonFetch(200, [{ email: "x@example.com", primary: true, verified: false }]);
@@ -32,24 +32,24 @@ describe("getPrimaryEmail", () => {
 
 describe("recordSignIn — email written on first sign-in only", () => {
   it("first sign-in seeds a non-null email", async () => {
-    await seedPerson("jose", { email: null });
-    await recordSignIn(platformCtx(), "jose", { provider: "github", avatar_url: "https://a/img.png", email: "jose@example.com" });
-    expect((await getPerson(platformCtx(), "jose"))!.email).toBe("jose@example.com");
+    await seedPerson("joel", { email: null });
+    await recordSignIn(platformCtx(), "joel", { provider: "github", avatar_url: "https://a/img.png", email: "joel@example.com" });
+    expect((await getPerson(platformCtx(), "joel"))!.email).toBe("joel@example.com");
   });
   it("a later sign-in never overwrites an existing address, even if the provider now reports a different one", async () => {
-    await seedPerson("jose", { email: null });
-    await recordSignIn(platformCtx(), "jose", { provider: "github", avatar_url: "https://a/img.png", email: "jose@example.com" });
-    await env.DB.prepare(`UPDATE persons SET email = 'edited@example.com' WHERE handle = 'jose'`).run();
-    await recordSignIn(platformCtx(), "jose", { provider: "github", avatar_url: "https://a/img.png", email: "new@github.example" });
-    const r = (await getPerson(platformCtx(), "jose"))!;
+    await seedPerson("joel", { email: null });
+    await recordSignIn(platformCtx(), "joel", { provider: "github", avatar_url: "https://a/img.png", email: "joel@example.com" });
+    await env.DB.prepare(`UPDATE persons SET email = 'edited@example.com' WHERE handle = 'joel'`).run();
+    await recordSignIn(platformCtx(), "joel", { provider: "github", avatar_url: "https://a/img.png", email: "new@github.example" });
+    const r = (await getPerson(platformCtx(), "joel"))!;
     expect(r.email).toBe("edited@example.com");
-    expect(r.name).toBe("jose"); // and a sign-in never writes the name (0036 PART B)
+    expect(r.name).toBe("joel"); // and a sign-in never writes the name (0036 PART B)
   });
   it("a sign-in with no address available leaves the column null, and a later sign-in with one fills it", async () => {
-    await seedPerson("jose", { email: null });
-    await recordSignIn(platformCtx(), "jose", { provider: "github", avatar_url: null, email: null });
-    expect((await getPerson(platformCtx(), "jose"))!.email).toBeNull();
-    await recordSignIn(platformCtx(), "jose", { provider: "github", avatar_url: null, email: "jose@example.com" });
-    expect((await getPerson(platformCtx(), "jose"))!.email).toBe("jose@example.com");
+    await seedPerson("joel", { email: null });
+    await recordSignIn(platformCtx(), "joel", { provider: "github", avatar_url: null, email: null });
+    expect((await getPerson(platformCtx(), "joel"))!.email).toBeNull();
+    await recordSignIn(platformCtx(), "joel", { provider: "github", avatar_url: null, email: "joel@example.com" });
+    expect((await getPerson(platformCtx(), "joel"))!.email).toBe("joel@example.com");
   });
 });

@@ -19,7 +19,7 @@ export interface SiteState extends RootState, LandingState {
 
 export function landingPageHtml(s: SiteState, now: number = Date.now()): string {
   return appRoot(s, `
-    ${landingView({ dark: resolvedTheme(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, menuOpen: s.siteMenu })}
+    ${landingView({ dark: resolvedTheme(s) !== "light", signInOpen: s.signInOpen, signInMode: s.signInMode, signInPlan: s.signInPlan, seen: s.landingSeen, feature: s.siteFeature, tour: s.siteTour, menuOpen: s.siteMenu })}
     ${s.toast ? toastBlock(s.toast, Math.max(0, now - s.toastAt), s.toastMs, s.toastAction) : ""}
     ${supportDialog(s.support)}
   `);

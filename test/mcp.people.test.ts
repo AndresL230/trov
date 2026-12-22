@@ -40,12 +40,12 @@ describe("MCP list_people", () => {
     const { people } = await listPeople();
     for (const p of people) expect(Object.keys(p).sort()).toEqual(["handle", "name", "responsibilities", "role"]);
     expect(people.some((p) => p.handle === "github-webhook")).toBe(false);
-    expect(people.find((p) => p.handle === "Jose-Gael-Cruz-Lopez")).toEqual({
-      handle: "Jose-Gael-Cruz-Lopez", name: "Jose", role: "Backend engineer",
-      responsibilities: expect.stringMatching(/Sapling API/),
+    expect(people.find((p) => p.handle === "Joel-Amaro-Ruiz-Lara")).toEqual({
+      handle: "Joel-Amaro-Ruiz-Lara", name: "Joel", role: "Backend engineer",
+      responsibilities: expect.stringMatching(/Mossgrove API/),
     });
     // Google-only people are listed too (assignment is by handle, not by GitHub login).
-    expect(people.map((p) => p.handle)).toEqual(expect.arrayContaining(["meilin", "sanaok"]));
+    expect(people.map((p) => p.handle)).toEqual(expect.arrayContaining(["melina", "sanneo"]));
   });
 
   it("an unset profile reads null (unknown), never a guess — and no avatar or email ever travels", async () => {

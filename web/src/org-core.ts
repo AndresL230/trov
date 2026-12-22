@@ -10,6 +10,7 @@ import type { MyOrg, MyOrgsResponse, OrgInvite, OrgMember, OrgRole, OrgSettings 
 import type { IntegrationsListDTO, OrgAuditDTO, OrgEnvironmentDTO, OrgRepoDTO } from "@shared/integrations";
 import type { GithubAppStatusDTO, GithubReposDTO } from "@shared/github-app";
 import { roleAtLeast, type OrgSlice } from "./org-ui";
+import { hasSandboxes } from "./instance";
 import { initialOrgBillingUi, type OrgBillingUi } from "./org-plan";
 import { initialOrgLogoUi, type OrgLogoUi } from "./org-logo";
 import { initialDeleteUi, type DeleteUi } from "./deletion";
@@ -171,7 +172,9 @@ export function currentOrg(s: { orgSlug: string | null; myOrgs: { data: MyOrgsRe
   return s.myOrgs.data?.orgs.find((o) => o.slug === s.orgSlug) ?? s.me?.orgs.find((o) => o.slug === s.orgSlug) ?? null;
 }
 /** The tabs a role may open: Integrations, Hosting and Notifications are admin+ (their APIs are). */
-export const orgTabsFor = (role: OrgRole | null): OrgTab[] => ORG_TABS.filter((t) => !ADMIN_TABS.includes(t) || roleAtLeast(role, "admin"));
+/** Sandboxes is listed only where the instance runs them (`hasSandboxes`, web/src/instance.ts). */
+export const orgTabsFor = (role: OrgRole | null): OrgTab[] =>
+  ORG_TABS.filter((t) => (!ADMIN_TABS.includes(t) || roleAtLeast(role, "admin")) && (t !== "sandboxes" || hasSandboxes()));
 /** The tab on screen: the picked one, or — when the role may not open it — the first it may. */
 export function effectiveOrgTab(tab: OrgTab, role: OrgRole | null): OrgTab {
   const tabs = orgTabsFor(role);

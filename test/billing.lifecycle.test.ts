@@ -302,12 +302,12 @@ describe("the owner's billing routes", () => {
   const paidOrgOwner = (handle: string) => cookieFor(handle, { member: false });
 
   it("a GRANTED org on a paid plan has no billing: its owner is told so, and its plan view carries none", async () => {
-    const owner = await boss(); // SaplingLearn's owner: an Enterprise org nobody pays for
+    const owner = await boss(); // Mossgrove's owner: an Enterprise org nobody pays for
     for (const [path, code] of [["/billing/portal", "not_billed"], ["/billing/upgrade", "not_free"]] as const) {
-      const r = await bcall("POST", `/api/o/saplinglearn${path}`, owner, { plan: "team" });
+      const r = await bcall("POST", `/api/o/mossgrove${path}`, owner, { plan: "team" });
       expect([r.status, (r.json as { error: string }).error], path).toEqual([409, code]);
     }
-    expect((await planOf("saplinglearn", owner)).billing).toBeNull();
+    expect((await planOf("mossgrove", owner)).billing).toBeNull();
     expect(stripe.calls).toEqual([]);
   });
 
@@ -418,7 +418,7 @@ describe("the superadmin and a paid org", () => {
   it("Platform shows whether a plan is granted or paid, Stripe's status, and the customer in the right dashboard", async () => {
     const { sub } = await paidOrg("maya", "maya-co");
     const list = (await call<{ orgs: PlatformOrgRow[] }>("GET", "/api/platform/orgs", await boss())).json.orgs;
-    const paid = list.find((o) => o.slug === "maya-co")!, granted = list.find((o) => o.slug === "saplinglearn")!;
+    const paid = list.find((o) => o.slug === "maya-co")!, granted = list.find((o) => o.slug === "mossgrove")!;
     expect(granted.plan).toMatchObject({ source: "granted" });
     expect(granted.plan!.billing).toBeUndefined();
     expect(paid.plan).toMatchObject({ plan: "team", source: "billing", status: "active" });
@@ -465,7 +465,7 @@ describe("the superadmin and a paid org", () => {
     // Setting the plan the subscription already pays for (only its limits differ) pins nothing.
     const same = await call<{ org: PlatformOrgRow }>("PUT", "/api/platform/orgs/maya-co/plan", await boss(), { plan: "team", overrides: { seats: 10, repositories: 8 } });
     expect(same.json.org.plan!.billing).toMatchObject({ pinned: false });
-    expect((await call("PUT", "/api/platform/orgs/saplinglearn/plan", await boss(), { follow_subscription: true })).status).toBe(409);
+    expect((await call("PUT", "/api/platform/orgs/mossgrove/plan", await boss(), { follow_subscription: true })).status).toBe(409);
   });
 
   it("a pinned plan ends with its subscription too: the org moves to Free, and Change plan then takes it back as a granted one", async () => {

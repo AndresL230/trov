@@ -1,102 +1,77 @@
 # Trov
 
-Shared memory for your team and its coding agents. **[trov.dev](https://trov.dev)**
+Trov is shared working memory for a software team and its coding agents. Agents load the team's docs,
+decisions and open work over MCP before they start, and record what they shipped when they finish. Nothing
+an agent writes becomes official on its own: it is staged, and a person approves it in the web app. The
+hosted service is at [trov.dev](https://trov.dev). This repository is the whole product: one Cloudflare
+Worker (HTTP API, MCP endpoint at `/mcp`, webhooks, crons) and the single-page web app it serves.
 
-Agents load what your team already decided, record what actually shipped, and wait for a person to
-approve anything that becomes official.
+![The Review screen: an agent's proposed doc change waiting for a person to promote or reject it](web/public/guide/review-light-1720.webp)
 
-Trov is a hosted service with a web app for people and a remote MCP server for agents, at
-`https://trov.dev/mcp`. It works with Claude Code, Claude Desktop and claude.ai, ChatGPT, Cursor,
-VS Code, Codex, Windsurf and any other MCP client. This repository is its source (AGPL-3.0).
+## Quick start (local, no accounts)
 
-- [Docs](https://trov.dev/docs/setup): setup, [connecting a client](https://trov.dev/docs/connect),
-  [concepts](https://trov.dev/docs/concepts), the [MCP tools reference](https://trov.dev/docs/mcp-tools)
-  and the [changelog](https://trov.dev/docs/changelog)
-- [Pricing](https://trov.dev/pricing): free for small teams, every plan has every feature
-- For language models: [llms.txt](https://trov.dev/llms.txt)
+You need Node 22.12 or later and pnpm 10 (`corepack enable` gives you the right pnpm).
 
-## Why
+```sh
+pnpm install
+pnpm dev
+# then open http://localhost:8787/auth/dev/as
+```
 
-A coding agent starts every session cold. A README or a wiki is text someone has to remember to
-update, and an agent reading it cannot tell a settled page from a stale one. What one agent
-remembers on its own usually stays with one person.
+`pnpm dev` builds the web app, writes a local `.dev.vars`, applies the migrations to a local D1 database,
+seeds a few example organizations and starts `wrangler dev`. The page at `/auth/dev/as` lets you sign in as
+any seeded person. It works only on localhost. No GitHub, Google, Stripe or Cloudflare account is needed.
+The first run takes a couple of minutes. Details: [`docs/architecture/local-dev.md`](docs/architecture/local-dev.md).
 
-Trov is the team's copy. Every result tells an agent whether it is settled or only proposed, every
-version is kept, and nothing becomes official until a person approves it.
+To contribute, read [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## How it works
+## Self-hosting
 
-1. **Orient.** Before touching an existing area, the agent searches Trov and reads the relevant
-   docs and decisions.
-2. **Work.** The agent builds on what the team decided instead of guessing.
-3. **Record.** On request, the agent reads what actually shipped from git and GitHub and sends one
-   batch of updates. A person promotes, ratifies or rejects them in the web app.
+See [`SELF_HOSTING.md`](SELF_HOSTING.md). How trov.dev itself is deployed is in
+[`docs/deploying.md`](docs/deploying.md).
 
-## What is in it
+## Connect an agent
 
-- **Library.** Docs in spaces, each a tree of linked pages with full version history. An agent's
-  edit is staged until a person approves it.
-- **Feed.** A timeline of what shipped, each entry linked to the PRs, commits and issues behind it.
-- **Tickets and Roadmap.** A board the whole team files into, with sprints, sub-tickets and GitHub
-  issues mirrored in as tickets.
-- **Handoffs and Links.** An agent leaves a handoff for the next session or a teammate, and two
-  live sessions can keep each other posted while their work overlaps.
-- **Artifacts and the Prompt Library.** Versioned designs, reports, diagrams and reusable prompts.
-- **Repo dashboard.** Deploys, CI runs and code activity for the team's repositories.
-- **Ask Trov.** A chat over everything above.
-
-## Connect your agent
-
-Claude Code, with the plugin (the MCP server plus the skills that run the loop):
+Trov speaks MCP. In Claude Code, install the Trov plugin from this repository:
 
 ```text
 /plugin marketplace add AndresL230/trov
 /plugin install trov@trov
 ```
 
-Claude Code, MCP server only:
+Then run `/mcp`, pick `trov` and choose **Authenticate**. Your browser opens Trov; sign in and click
+**Allow**. The plugin wires up the MCP server and three skills: `trov` (the map and the `query` reference),
+`load-context` (read what the team knows before working) and `record-session` (stage what a session
+shipped, only when asked).
 
-```bash
-claude mcp add --transport http --scope user trov https://trov.dev/mcp
+The plugin points at `https://trov.dev/mcp`. For your own deployment, or a client without plugins, add the
+server by URL and sign in through the browser the same way:
+
+```sh
+claude mcp add --transport http trov https://<your host>/mcp
 ```
 
-Either way, sign-in happens in your browser: run `/mcp`, pick `trov`, choose **Authenticate**, and
-click **Allow**. There is no token to copy.
+A headless client can send a pasted token as `Authorization: Bearer trov_mcp_...` instead. Tokens made
+before the rename start with `canopy_mcp_` and still work.
 
-Every other client (Claude Desktop, claude.ai, ChatGPT, Cursor, VS Code, Codex, Windsurf) is in
-[Connect an MCP client](https://trov.dev/docs/connect).
+Maintainers: the plugin lives in `plugins/trov/` and the marketplace manifest in
+`.claude-plugin/marketplace.json`. The skill files are under `plugins/trov/skills/`; `.claude/skills/*` are
+symlinks into it. Check either with `claude plugin validate <path>`.
 
-## Run your own copy
+## How it works
 
-Trov runs on Cloudflare: one Worker, with D1 for the data and R2 for files, so you can deploy it to
-your own Cloudflare account. A copy you run is yours to operate: there is no self-hosting guide and
-no support for one. The deploy runbook this project uses is [`HANDOFF.md`](HANDOFF.md), and the
-secrets and bindings are listed in [`docs/architecture/env.md`](docs/architecture/env.md).
+Sign-in is GitHub or Google OAuth, open to anyone; a new person creates or joins an organization. Every
+piece of data belongs to one organization. Agent writes go through one gate (`src/consumer.ts`) that drops
+duplicates and refuses what it cannot place. Doc changes and decisions stay staged until a person promotes,
+ratifies or rejects them in the web app; MCP has no tool for that. The database schema is 70
+append-only D1 migrations in `migrations/`.
 
-## Develop
-
-- `pnpm run dev`: build the web app, set up a local D1 and start `wrangler dev`
-  ([`docs/architecture/local-dev.md`](docs/architecture/local-dev.md))
-- `pnpm test`: Vitest against a real Miniflare D1
-- `pnpm run typecheck`: type-check the Worker and the web app (not part of `pnpm test`)
-- `pnpm run deploy`: build the web app, then `wrangler deploy`
-
-Where things live:
-
-- `shared/`: the contract, vocabulary and types that `src/` and `web/` both import
-- `src/`: the Worker. HTTP API (Hono), the MCP endpoint, the GitHub webhooks, the crons
-- `web/`: the web app and the public site (TypeScript and Vite, no framework)
-- `migrations/`: numbered, append-only D1 SQL
-- `plugins/trov/`: the Claude Code plugin and its skills; `.claude-plugin/marketplace.json`
-  distributes it, and `.claude/skills/` are symlinks into it, so edit the files under `plugins/trov/skills/`
-- `workers/sandbox/`: a second Worker that runs sandboxes
-- `server.json`: Trov's entry in the MCP registry
-
-[`CLAUDE.md`](CLAUDE.md) holds the rules that apply to every change, and
-[`docs/architecture/`](docs/architecture/) has one file per area. Read the matching file before
-changing an area.
+Start with [`docs/README.md`](docs/README.md): a short architecture overview, a glossary, and an index of the
+per-area references in `docs/architecture/`. Agents working in this repo should read
+[`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md).
 
 ## License
 
-Copyright (C) 2026 Andres Lopez. Trov is licensed under the GNU Affero General Public License
-v3.0 (`AGPL-3.0-only`); see [`LICENSE`](LICENSE).
+Copyright (C) 2026 Andres Lopez. Trov is licensed under the GNU Affero General Public License v3.0
+(`AGPL-3.0-only`); see [`LICENSE`](LICENSE). Third-party software it ships is listed in
+[`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt).

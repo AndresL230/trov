@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// The AI SHOWCASE seed: SaplingLearn as it looks once Trov's AI has run for a while — every new AI surface of the
+// The AI SHOWCASE seed: Mossgrove as it looks once Trov's AI has run for a while — every new AI surface of the
 // server-side AI build (#178) filled with realistic output, written to the REAL tables, so each screen shows it
 // through its REAL read with LOCAL_AI_PREVIEW OFF. Local D1 only: it refuses --remote, like every other seed.
 //
 //   cd <the folder wrangler dev serves from> && node <this repo>/scripts/seed/ai-showcase.mjs [--server <origin>] [--print]
 //
 //   --server <origin>  the RUNNING local Worker (default http://localhost:8790). Every item an Ask answer cites is
-//                      stored as the RefView THAT server builds for it (`POST /api/o/saplinglearn/ask/peek`, signed in
-//                      by DEV_LOGIN=AndresL230), so a chip is exactly what a live answer would have stored. Start
+//                      stored as the RefView THAT server builds for it (`POST /api/o/mossgrove/ask/peek`, signed in
+//                      by DEV_LOGIN=AnyaL512), so a chip is exactly what a live answer would have stored. Start
 //                      `npm run dev` (or the preview's wrangler dev) first.
 //   --print            print the statements of the first stage and touch nothing.
 //
@@ -20,13 +20,13 @@
 //     9500–9599 (Ask messages 95000–95999); the tag `agents` (org_tags 9501) and Sift runs 9501–9509 with the
 //     suggestions and item tags those runs added. Autoincrement moves past each block, so a row a person (or a live
 //     AI pass) writes later lands above it and is never touched by a rerun.
-//   • whole AI outputs that the screens show one of: AndresL230's person_brief versions (brief-dev's v1 is rewritten
+//   • whole AI outputs that the screens show one of: AnyaL512's person_brief versions (brief-dev's v1 is rewritten
 //     under the showcase's v2), the primary repository's repo_state versions, org_insights (sprint notes, the drift),
 //     digest_highlights, the open Roadmap suggestions (item_type 'roadmap'), the org's Sift switch (tag.fit), and
-//     AndresL230's Ask settings and "Only when something needs me".
+//     AnyaL512's Ask settings and "Only when something needs me".
 //   • the org's AI metering (`ai_*`, `summary*` in org_usage_daily) over the last 40 days.
 //   • computed facts it SETS on rows it does not own (idempotent UPDATEs): feed.importance and pr_summaries.importance
-//     on a few entries and PRs, and AndresL230's memberships.mywork_opened_at.
+//     on a few entries and PRs, and AnyaL512's memberships.mywork_opened_at.
 // A decision a person makes on a showcase row (Accept a ticket suggestion, Confirm the Publish card, Accept a sprint
 // draft…) runs the real writer and may write rows outside these blocks; a rerun resets the showcase rows only.
 //
@@ -40,9 +40,9 @@ import { briefDevStatements } from "./brief-dev.mjs";
 // ── who and where ────────────────────────────────────────────────────────────────────────────────────────────────
 export const SHOWCASE_ORG = "org_saplinglearn";
 const ORG = SHOWCASE_ORG;
-const SLUG = "saplinglearn";
-const ME = "AndresL230";
-const REPO = "SaplingLearn/sapling";
+const SLUG = "mossgrove";
+const ME = "AnyaL512";
+const REPO = "Mossgrove/mossgrove";
 const HAIKU = "claude-haiku-5-5";
 const SONNET = "claude-sonnet-5-5";
 const OPUS = "claude-opus-5-5";
@@ -203,20 +203,20 @@ function ticketDefs(c) {
   return [
     { k: "A", title: "Connect hosting providers: Vercel, Render, Netlify and Fly.io", body: "One provider interface for every host, so an environment's deploys show on Repo › Hosting whoever runs it. Org settings › Hosting connects each account once.", category: "request", priority: "high", requester: ME, assignees: [ME], sprint: true,
       moves: [["submitted", c.days(9, 30), ME], ["in_progress", c.days(8), ME], ["done", c.clamp(t185 + 4 * MIN), ME]] },
-    { k: "B", title: "Netlify: connect with a personal access token", body: "Netlify's OAuth app needs a review we don't have yet. Let an admin paste a personal access token instead, stored like the other hosting tokens.", category: "request", priority: "normal", requester: ME, assignees: ["Jose-Gael-Cruz-Lopez"], sprint: true,
-      moves: [["submitted", c.days(9, 20), ME], ["in_progress", c.days(7), "Jose-Gael-Cruz-Lopez"], ["done", c.days(4), "Jose-Gael-Cruz-Lopez"]] },
-    { k: "C", title: "Vercel: show preview deploys on their pull request", body: "A preview deploy should name the pull request it was built from, so Repo › Hosting can link straight to it.", category: "request", priority: "normal", requester: ME, assignees: ["lpcooper-arch"], sprint: true,
-      moves: [["submitted", c.days(9, 10), ME], ["in_progress", c.days(8, -60), "lpcooper-arch"], ["done", c.days(6), "lpcooper-arch"]] },
-    { k: "D", title: "Production backend deploy fails on Railway: 2 type errors in the e2e tests", body: "The last Production backend deploy failed at the build step: `tsc` found 2 errors in `test-e2e`. Production is still serving the previous build. Staging is fine.", category: "bug", priority: "high", requester: "meilin", assignees: [ME], sprint: true,
-      moves: [["submitted", c.today(0.2), "meilin"], ["in_progress", c.today(0.3), ME]] },
+    { k: "B", title: "Netlify: connect with a personal access token", body: "Netlify's OAuth app needs a review we don't have yet. Let an admin paste a personal access token instead, stored like the other hosting tokens.", category: "request", priority: "normal", requester: ME, assignees: ["Joel-Amaro-Ruiz-Lara"], sprint: true,
+      moves: [["submitted", c.days(9, 20), ME], ["in_progress", c.days(7), "Joel-Amaro-Ruiz-Lara"], ["done", c.days(4), "Joel-Amaro-Ruiz-Lara"]] },
+    { k: "C", title: "Vercel: show preview deploys on their pull request", body: "A preview deploy should name the pull request it was built from, so Repo › Hosting can link straight to it.", category: "request", priority: "normal", requester: ME, assignees: ["lmhart-dev"], sprint: true,
+      moves: [["submitted", c.days(9, 10), ME], ["in_progress", c.days(8, -60), "lmhart-dev"], ["done", c.days(6), "lmhart-dev"]] },
+    { k: "D", title: "Production backend deploy fails on Railway: 2 type errors in the e2e tests", body: "The last Production backend deploy failed at the build step: `tsc` found 2 errors in `test-e2e`. Production is still serving the previous build. Staging is fine.", category: "bug", priority: "high", requester: "melina", assignees: [ME], sprint: true,
+      moves: [["submitted", c.today(0.2), "melina"], ["in_progress", c.today(0.3), ME]] },
     { k: "E", title: "Render: poll deploys every 10 minutes like the other hosts", body: "Render is the only host still polled hourly. Move it onto the shared 10-minute poll.", category: "request", priority: "normal", requester: ME, assignees: [], sprint: true,
       moves: [["submitted", c.days(3, -2), ME]] },
-    { k: "F", title: "Fly.io: one part per region, not one per machine", body: "A Fly app with three machines in two regions shows three parts. It should show one per region, with the machine count beside it.", category: "bug", priority: "normal", requester: "Darkest-Teddy", assignees: ["Darkest-Teddy"], sprint: true,
-      moves: [["submitted", c.days(7, 30), "Darkest-Teddy"], ["in_progress", c.days(6), "Darkest-Teddy"], ["testing", c.days(5), "Darkest-Teddy"]] },
+    { k: "F", title: "Fly.io: one part per region, not one per machine", body: "A Fly app with three machines in two regions shows three parts. It should show one per region, with the machine count beside it.", category: "bug", priority: "normal", requester: "Dusky-Otter", assignees: ["Dusky-Otter"], sprint: true,
+      moves: [["submitted", c.days(7, 30), "Dusky-Otter"], ["in_progress", c.days(6), "Dusky-Otter"], ["testing", c.days(5), "Dusky-Otter"]] },
     { k: "G", title: "Docs: how to connect each hosting provider", body: "One page per host: where the token comes from, what Trov reads, and how to disconnect.", category: "request", priority: "low", requester: ME, assignees: [], sprint: true,
       moves: [["submitted", c.days(3, -3), ME]] },
-    { k: "H", title: "Gradebook export comes back empty for a whole school", body: "Exporting the gradebook for the whole school gives an empty CSV. Exporting one class works. Teachers at Northside need the term grades by Friday.", category: "other", priority: "normal", requester: "sanaok", assignees: [], sprint: false,
-      moves: [["submitted", c.days(1, 200), "sanaok"]] },
+    { k: "H", title: "Gradebook export comes back empty for a whole school", body: "Exporting the gradebook for the whole school gives an empty CSV. Exporting one class works. Teachers at Northside need the term grades by Friday.", category: "other", priority: "normal", requester: "sanneo", assignees: [], sprint: false,
+      moves: [["submitted", c.days(1, 200), "sanneo"]] },
   ];
 }
 
@@ -240,12 +240,12 @@ function digestDefs(c) {
       brief: "Someone who signs up in order to buy Pro now lands on checkout right after creating the account, instead of on an empty org.",
       body: "**What** A new account that chose Pro now reaches checkout after signing up.\n**Why** The sign-up redirect dropped the plan the person had picked.\n**Impact** Fewer abandoned Pro sign-ups; nothing changes for existing orgs." + foot(1, 1),
       prs: ["168"], commits: ["9b0e6f2"] },
-    { id: IDS.feed.fly, login: "Darkest-Teddy", subject: "Darkest-Teddy", at: c.days(2, 60), tags: ["infra"], importance: null,
+    { id: IDS.feed.fly, login: "Dusky-Otter", subject: "Dusky-Otter", at: c.days(2, 60), tags: ["infra"], importance: null,
       summary: "Status: Fly.io parts are counted once per region",
       brief: "Fly.io apps are being grouped by region so a host with several machines shows one part per region. It passes locally and is waiting on a second look.",
       body: "**State** Fly.io machines are grouped by region, with the machine count beside each part.\n**Blocked on** A test app with machines in two regions to check it against.\n**Next** Open a pull request once it is checked on a real app." + foot(0, 3),
       prs: [], commits: ["5a9c2e1", "f03b7d4", "c18e6a0"] },
-    { id: IDS.feed.netlify, login: "Jose-Gael-Cruz-Lopez", subject: "Jose-Gael-Cruz-Lopez", at: c.days(6, 120), tags: ["infra", "auth"], importance: null,
+    { id: IDS.feed.netlify, login: "Joel-Amaro-Ruiz-Lara", subject: "Joel-Amaro-Ruiz-Lara", at: c.days(6, 120), tags: ["infra", "auth"], importance: null,
       summary: "Status: Netlify connects with a personal access token",
       brief: "Netlify can be connected with a pasted personal access token while its OAuth app waits for review. The token is stored like the other hosting tokens.",
       body: "**State** An admin can paste a Netlify personal access token in Org settings › Hosting; it is checked once and stored encrypted.\n**Next** Swap in OAuth once Netlify approves the app." + foot(0, 2),
@@ -280,14 +280,14 @@ export function contentStatements(pre, now = new Date(), image = null) {
       from = to;
     }
   }
-  s.push(insert("ticket_links", { org_id: ORG, ticket_id: IDS.tickets.A, url: `https://github.com/${REPO}/pull/185`, kind: "github", label: "sapling #185", meta: "GITHUB · PULL REQUEST", created_by: ME, created_at: c.plus(ticketDefs(c)[0].moves[2][1], -2), locked: 0 }));
-  s.push(insert("ticket_comments", { org_id: ORG, ticket_id: IDS.tickets.D, author: "meilin", body: "Railway shows the build log. Production still serves yesterday's build, so nobody is blocked yet.", created_at: c.today(0.22) }));
+  s.push(insert("ticket_links", { org_id: ORG, ticket_id: IDS.tickets.A, url: `https://github.com/${REPO}/pull/185`, kind: "github", label: "mossgrove #185", meta: "GITHUB · PULL REQUEST", created_by: ME, created_at: c.plus(ticketDefs(c)[0].moves[2][1], -2), locked: 0 }));
+  s.push(insert("ticket_comments", { org_id: ORG, ticket_id: IDS.tickets.D, author: "melina", body: "Railway shows the build log. Production still serves yesterday's build, so nobody is blocked yet.", created_at: c.today(0.22) }));
   s.push(`INSERT INTO org_counters (org_id, name, value) VALUES ('${ORG}', 'ticket', (SELECT COALESCE(MAX(number), 0) FROM tickets WHERE org_id = '${ORG}')) ON CONFLICT(org_id, name) DO UPDATE SET value = MAX(org_counters.value, excluded.value)`);
 
-  // The handoff Andres sent from Ask (thread 9502's confirmed card): pending, to Jose.
+  // The handoff Anya sent from Ask (thread 9502's confirmed card): pending, to Joel.
   const handoffAt = c.today(0.52);
   s.push(insert("handoffs", {
-    id: IDS.handoff, org_id: ORG, number: pre.HN, sender: ME, recipient: "Jose-Gael-Cruz-Lopez", status: "pending",
+    id: IDS.handoff, org_id: ORG, number: pre.HN, sender: ME, recipient: "Joel-Amaro-Ruiz-Lara", status: "pending",
     body: "Fix the two tsc errors that fail the Production backend build on Railway.\n\n`test-e2e/quiz.spec.ts` passes a string where the quiz timer expects a number, and `test-e2e/streaks.spec.ts` reads `freezeDays`, which the `Streak` type doesn't have yet. Production still serves the previous build.",
     context: { repo: REPO, branch: "main", task: "Fix the two tsc errors failing the Production backend build", done: ["Read the Railway build log: 2 errors, both in test-e2e", "Filed it as a ticket in the Hosting providers rollout sprint"], next: ["Fix the timer type in quiz.spec.ts", "Add freezeDays to the Streak type, or drop it from the test", "Redeploy Production backend and check Railway shows it ready"], files: ["test-e2e/quiz.spec.ts", "test-e2e/streaks.spec.ts", "backend/models/streak.ts"] },
     created_at: handoffAt, expires_at: new Date(Date.parse(handoffAt) + 7 * DAY).toISOString(),
@@ -295,11 +295,11 @@ export function contentStatements(pre, now = new Date(), image = null) {
   s.push(`INSERT INTO org_counters (org_id, name, value) VALUES ('${ORG}', 'handoff', ${pre.HN}) ON CONFLICT(org_id, name) DO UPDATE SET value = MAX(org_counters.value, excluded.value)`);
 
   // Two doc-shaped Unplaced items an agent filed under a section that does not exist (the destination card's case).
-  s.push(insert("needs_triage", { id: IDS.triage.railway, org_id: ORG, source_author: "Jose-Gael-Cruz-Lopez", resolved: 0, created_at: c.days(1, 90), reason: "unknown section: runbooks",
-    raw: JSON.stringify({ slug: "sapling-railway-deploys", section: "runbooks", title: "Railway deploys", confidence: "high", change_summary: "New runbook for the backend's Railway deploys",
+  s.push(insert("needs_triage", { id: IDS.triage.railway, org_id: ORG, source_author: "Joel-Amaro-Ruiz-Lara", resolved: 0, created_at: c.days(1, 90), reason: "unknown section: runbooks",
+    raw: JSON.stringify({ slug: "mossgrove-railway-deploys", section: "runbooks", title: "Railway deploys", confidence: "high", change_summary: "New runbook for the backend's Railway deploys",
       body: "# Railway deploys\n\nThe backend deploys to Railway from the `production` branch; Staging deploys from `main`.\n\n## When a deploy fails\n\n1. Open the build log in Railway (Deployments › the failed one › Build Logs).\n2. A failed build leaves the previous deploy serving: nobody is down.\n3. Fix forward on `main`, let Staging go green, then merge to `production`.\n\n## Rolling back\n\nRailway › Deployments › the last good one › Redeploy." }) }));
-  s.push(insert("needs_triage", { id: IDS.triage.evals, org_id: ORG, source_author: "Darkest-Teddy", resolved: 0, created_at: c.ago(170), reason: "unknown section: evals",
-    raw: JSON.stringify({ slug: "sapling-quiz-agent-evals", section: "evals", title: "Quiz agent evals", confidence: "high", change_summary: "How the quiz agent is evaluated",
+  s.push(insert("needs_triage", { id: IDS.triage.evals, org_id: ORG, source_author: "Dusky-Otter", resolved: 0, created_at: c.ago(170), reason: "unknown section: evals",
+    raw: JSON.stringify({ slug: "mossgrove-quiz-agent-evals", section: "evals", title: "Quiz agent evals", confidence: "high", change_summary: "How the quiz agent is evaluated",
       body: "# Quiz agent evals\n\nThe quiz agent is checked against 38 real failures exported to `fixtures/evals/quiz_failures.jsonl`.\n\nRun `python -m backend.evals.quiz_agent_eval` before and after a prompt change; it prints the pass rate for each.\n\nTarget: under 1% of quiz calls failing validation." }) }));
 
   // Trov's session digests, with the bookkeeping the Feed links their sources by.
@@ -309,7 +309,7 @@ export function contentStatements(pre, now = new Date(), image = null) {
     s.push(insert("ai_sessions", { org_id: ORG, repo: REPO, actor_login: d.login, started_at: c.plus(d.at, -160), ended_at: c.plus(d.at, -46), status: "done", reason: null, shas: d.commits, prs: d.prs.map(Number), feed_id: d.id, model: HAIKU, prompt_version: "digest-1", created_at: d.at }));
   }
 
-  // The image Andres attached to an Ask question: a PRIVATE artifact, its bytes in R2 (stage A puts them there).
+  // The image Anya attached to an Ask question: a PRIVATE artifact, its bytes in R2 (stage A puts them there).
   if (image) {
     const at = c.today(0.5);
     s.push(insert("artifact_pages", { id: IDS.artifact.attachment, org_id: ORG, slug: "railway-build-log-png", title: "railway-build-log.png", kind: "image", area: "data", repo: "", author_id: ME, status: "draft", visibility: "private", current_version: 1, created_at: at, updated_at: at }));
@@ -367,14 +367,14 @@ function oneHunk(before, after) {
 }
 
 /** The Ask threads: shapes of the design's scenario transcripts (shared/ai-fixtures.ts › askTranscript) over
- *  SaplingLearn's real items. `v` resolves a ref to the RefView the running server built (or records it). */
+ *  Mossgrove's real items. `v` resolves a ref to the RefView the running server built (or records it). */
 function threadDefs(x) {
   const { c, N, HN, v, snap } = x;
   const T = (k) => `[[ticket:${N[k]}]]`;
   const sprint = snap.sprints.find((s) => s.id === IDS.sprint);
   const token = snap.sprints.find((s) => s.id === 3);
-  const archStaged = snap.staged.find((d) => d.slug === "sapling-architecture");
-  const archLive = snap.docs.find((d) => d.slug === "sapling-architecture");
+  const archStaged = snap.staged.find((d) => d.slug === "mossgrove-architecture");
+  const archLive = snap.docs.find((d) => d.slug === "mossgrove-architecture");
   const tk = (k) => snap.tickets.find((t) => t.id === IDS.tickets[k]);
 
   // The charts are the server's fixed queries, run on the rows that exist (src/ai/ask/charts.ts).
@@ -422,7 +422,7 @@ function threadDefs(x) {
             { tool: "show_chart", icon: "read", label: "Charted merged PRs by week", results: [] },
           ],
           parts: [
-            { md: `Hosting is mostly built: [[pr:185]] put Vercel, Render, Netlify and Fly.io behind one interface, and three of the sprint's seven tickets are done. What holds [[sprint:${IDS.sprint}]] back is narrow.\n\n## What is blocking\n\n- The Production backend build fails on Railway with two type errors. ${T("D")} tracks it and [[person:jose-gael-cruz-lopez]] has the fix.\n- ${T("F")} is in testing with [[person:darkest-teddy]].\n- ${T("E")} and ${T("G")} have no owner yet.\n\n| Ticket | Status | Owner |\n| --- | --- | --- |\n| ${T("D")} | [[ticket:${N.D}|status]] | Andres |\n| ${T("F")} | [[ticket:${N.F}|status]] | Jack |\n| ${T("E")} | [[ticket:${N.E}|status]] | Unassigned |\n| ${T("G")} | [[ticket:${N.G}|status]] | Unassigned |\n\n` },
+            { md: `Hosting is mostly built: [[pr:185]] put Vercel, Render, Netlify and Fly.io behind one interface, and three of the sprint's seven tickets are done. What holds [[sprint:${IDS.sprint}]] back is narrow.\n\n## What is blocking\n\n- The Production backend build fails on Railway with two type errors. ${T("D")} tracks it and [[person:joel-amaro-ruiz-lara]] has the fix.\n- ${T("F")} is in testing with [[person:dusky-otter]].\n- ${T("E")} and ${T("G")} have no owner yet.\n\n| Ticket | Status | Owner |\n| --- | --- | --- |\n| ${T("D")} | [[ticket:${N.D}|status]] | Anya |\n| ${T("F")} | [[ticket:${N.F}|status]] | Jasper |\n| ${T("E")} | [[ticket:${N.E}|status]] | Unassigned |\n| ${T("G")} | [[ticket:${N.G}|status]] | Unassigned |\n\n` },
             { block: items(`ticket:${N.D}`, "pr:185", `sprint:${IDS.sprint}`) },
             { md: "## Pace\n\nMerged pull requests came in a burst in mid-September and have been steady since. Lately the work moved from billing and sign-in to the Repo dashboard.\n\n" },
             { block: mergedChart(aAt) },
@@ -452,21 +452,21 @@ function threadDefs(x) {
         { role: "assistant", at: aAt, mode: "smart", tokens: [24_610, 690, 19_200],
           activity: [
             { tool: "read_attachment", icon: "read", label: "Read railway-build-log.png", results: [] },
-            { tool: "get_ticket", icon: "tickets", label: `Read ticket #${N.D}`, results: [`ticket:${N.D}`, `sprint:${IDS.sprint}`, "person:andresl230"] },
+            { tool: "get_ticket", icon: "tickets", label: `Read ticket #${N.D}`, results: [`ticket:${N.D}`, `sprint:${IDS.sprint}`, "person:anyal512"] },
             { tool: "get_repo_dashboard", icon: "ci", label: `Checked deploys on ${REPO}`, results: [`repo:${REPO}`], resultLine: "1 result" },
-            { tool: "list_people", icon: "read", label: "Looked up who works on the backend", results: ["person:jose-gael-cruz-lopez", "person:darkest-teddy"], resultLine: "2 results" },
+            { tool: "list_people", icon: "read", label: "Looked up who works on the backend", results: ["person:joel-amaro-ruiz-lara", "person:dusky-otter"], resultLine: "2 results" },
           ],
           parts: [
-            { md: `The build stopped at the type check, before anything was deployed. Two errors, both in the e2e tests:\n\n- \`quiz.spec.ts\` passes a string where the quiz timer expects a number.\n- \`streaks.spec.ts\` reads \`freezeDays\`, which the \`Streak\` type doesn't have yet.\n\nNo app code failed, so Production keeps serving the previous build ([[repo:${REPO}]] shows it as the last good deploy). ${T("D")} already tracks this.\n\n[[person:jose-gael-cruz-lopez]] owns the backend and wrote the streaks change, so he is the quickest to fix both. I drafted a handoff for him:` },
+            { md: `The build stopped at the type check, before anything was deployed. Two errors, both in the e2e tests:\n\n- \`quiz.spec.ts\` passes a string where the quiz timer expects a number.\n- \`streaks.spec.ts\` reads \`freezeDays\`, which the \`Streak\` type doesn't have yet.\n\nNo app code failed, so Production keeps serving the previous build ([[repo:${REPO}]] shows it as the last good deploy). ${T("D")} already tracks this.\n\n[[person:joel-amaro-ruiz-lara]] owns the backend and wrote the streaks change, so he is the quickest to fix both. I drafted a handoff for him:` },
             { action: { id: 9501, tool: "send_handoff", kind: "handoff", state: "confirmed", decided,
-              args: { body: "Fix the two tsc errors that fail the Production backend build on Railway.", recipient: "Jose-Gael-Cruz-Lopez", context: { repo: REPO, branch: "main", task: "Fix the two tsc errors failing the Production backend build", done: ["Read the Railway build log: 2 errors, both in test-e2e", "Filed it as a ticket in the Hosting providers rollout sprint"], next: ["Fix the timer type in quiz.spec.ts", "Add freezeDays to the Streak type, or drop it from the test", "Redeploy Production backend and check Railway shows it ready"], files: ["test-e2e/quiz.spec.ts", "test-e2e/streaks.spec.ts", "backend/models/streak.ts"] } },
+              args: { body: "Fix the two tsc errors that fail the Production backend build on Railway.", recipient: "Joel-Amaro-Ruiz-Lara", context: { repo: REPO, branch: "main", task: "Fix the two tsc errors failing the Production backend build", done: ["Read the Railway build log: 2 errors, both in test-e2e", "Filed it as a ticket in the Hosting providers rollout sprint"], next: ["Fix the timer type in quiz.spec.ts", "Add freezeDays to the Streak type, or drop it from the test", "Redeploy Production backend and check Railway shows it ready"], files: ["test-e2e/quiz.spec.ts", "test-e2e/streaks.spec.ts", "backend/models/streak.ts"] } },
               preview: { title: "New handoff", item: null, lines: [
-                { label: "From", value: `@${ME}` }, { label: "To", value: "@Jose-Gael-Cruz-Lopez" }, { label: "Task", value: "Fix the two tsc errors failing the Production backend build" },
+                { label: "From", value: `@${ME}` }, { label: "To", value: "@Joel-Amaro-Ruiz-Lara" }, { label: "Task", value: "Fix the two tsc errors failing the Production backend build" },
                 { label: "Done", value: "Read the Railway build log: 2 errors, both in test-e2e; Filed it as a ticket in the Hosting providers rollout sprint" },
                 { label: "Next", value: "Fix the timer type in quiz.spec.ts; Add freezeDays to the Streak type, or drop it from the test; Redeploy Production backend and check Railway shows it ready" },
                 { label: "Files", value: "test-e2e/quiz.spec.ts, test-e2e/streaks.spec.ts, backend/models/streak.ts" },
               ] },
-              result: { id: HN, recipient: "Jose-Gael-Cruz-Lopez", url: `#handoffs/${HN}` }, undo: { id: HN } } },
+              result: { id: HN, recipient: "Joel-Amaro-Ruiz-Lara", url: `#handoffs/${HN}` }, undo: { id: HN } } },
           ],
           followups: [`Move #${N.D} to Testing once Railway is green`, "What else changed in the streaks work?"] },
       ] });
@@ -497,25 +497,25 @@ function threadDefs(x) {
         { role: "user", at: qAt, text: "What's left before this can close?", context: [`ticket:${N.D}`] },
         { role: "assistant", at: aAt, mode: "smart", tokens: [6_310, 240, 5_120],
           activity: [
-            { tool: "get_ticket", icon: "tickets", label: `Read ticket #${N.D}`, results: [`ticket:${N.D}`, "person:andresl230", `sprint:${IDS.sprint}`] },
+            { tool: "get_ticket", icon: "tickets", label: `Read ticket #${N.D}`, results: [`ticket:${N.D}`, "person:anyal512", `sprint:${IDS.sprint}`] },
             { tool: "get_handoff", icon: "handoffs", label: `Read handoff #${HN}`, results: [`handoff:${HN}`] },
           ],
-          parts: [{ md: `Two things:\n\n- The two type errors in the e2e tests. [[handoff:${HN}]] hands them to [[person:jose-gael-cruz-lopez]], and it isn't claimed yet.\n- A green Production backend deploy after the fix. Move ${T("D")} to Testing once Railway shows it ready.` }],
-          followups: ["Remind Jose about the handoff"] },
+          parts: [{ md: `Two things:\n\n- The two type errors in the e2e tests. [[handoff:${HN}]] hands them to [[person:joel-amaro-ruiz-lara]], and it isn't claimed yet.\n- A green Production backend deploy after the fix. Move ${T("D")} to Testing once Railway shows it ready.` }],
+          followups: ["Remind Joel about the handoff"] },
       ] });
   }
-  // 5 · THIS WEEK — an answer from a doc that is out of date: Andres pressed "Wrong?" › "It is out of date".
+  // 5 · THIS WEEK — an answer from a doc that is out of date: Anya pressed "Wrong?" › "It is out of date".
   {
     const qAt = c.days(1, 190), aAt = c.days(1, 189);
-    threads.push({ id: 9505, title: "Running the migration runner against prod", mode: "smart", turn: 1, wrong: { reason: "out_of_date", at: c.days(1, 170), cites: ["doc:sapling-infrastructure"] },
+    threads.push({ id: 9505, title: "Running the migration runner against prod", mode: "smart", turn: 1, wrong: { reason: "out_of_date", at: c.days(1, 170), cites: ["doc:mossgrove-infrastructure"] },
       messages: [
         { role: "user", at: qAt, text: "Is it safe to run python -m db.migrate against prod now?", context: [] },
         { role: "assistant", at: aAt, mode: "smart", tokens: [11_250, 300, 9_870],
           activity: [
-            { tool: "query", icon: "search", label: "Searched docs for 'migrate prod'", results: ["doc:sapling-infrastructure", "doc:sapling-architecture"], resultLine: "2 results" },
-            { tool: "get_doc", icon: "docs", label: "Read Infrastructure — Data, Observability, Security & Deploy", results: ["doc:sapling-infrastructure"] },
+            { tool: "query", icon: "search", label: "Searched docs for 'migrate prod'", results: ["doc:mossgrove-infrastructure", "doc:mossgrove-architecture"], resultLine: "2 results" },
+            { tool: "get_doc", icon: "docs", label: "Read Infrastructure — Data, Observability, Security & Deploy", results: ["doc:mossgrove-infrastructure"] },
           ],
-          parts: [{ md: "Not yet, going by [[doc:sapling-infrastructure]]: the runner tracks applied files in `public.schema_migrations`, but prod has no such table. A plain `python -m db.migrate` would treat every file as pending and fail on the first table that already exists.\n\nBaseline prod into the runner first, or apply a single file through Supabase's own tooling." }],
+          parts: [{ md: "Not yet, going by [[doc:mossgrove-infrastructure]]: the runner tracks applied files in `public.schema_migrations`, but prod has no such table. A plain `python -m db.migrate` would treat every file as pending and fail on the first table that already exists.\n\nBaseline prod into the runner first, or apply a single file through Supabase's own tooling." }],
           followups: ["What does the feed say about the migration runner?"] },
       ] });
   }
@@ -526,11 +526,11 @@ function threadDefs(x) {
     const hunk = archLive && archStaged ? oneHunk(archLive.body, archStaged.body) : null;
     threads.push({ id: 9506, title: "File the hosting review follow-ups", mode: "smart", turn: 1, auto: 1,
       messages: [
-        { role: "user", at: qAt, text: "File the two follow-ups from the hosting review in the sprint: Render should poll every 10 minutes like the others, and we need a page on connecting each host. Then publish Jose's observability section in the architecture doc.", context: [] },
+        { role: "user", at: qAt, text: "File the two follow-ups from the hosting review in the sprint: Render should poll every 10 minutes like the others, and we need a page on connecting each host. Then publish Joel's observability section in the architecture doc.", context: [] },
         { role: "assistant", at: aAt, mode: "smart", tokens: [12_900, 560, 10_640],
           activity: [
             { tool: "get_sprint", icon: "sprint", label: "Looked at the Hosting providers rollout sprint", results: [`sprint:${IDS.sprint}`] },
-            { tool: "get_doc", icon: "docs", label: "Read Architecture", results: ["doc:sapling-architecture"] },
+            { tool: "get_doc", icon: "docs", label: "Read Architecture", results: ["doc:mossgrove-architecture"] },
           ],
           parts: [
             { action: { id: 9502, tool: "create_ticket", kind: "ticket", state: "auto", group: "9506-1-1", decided: aAt,
@@ -542,8 +542,8 @@ function threadDefs(x) {
               preview: { title: "New ticket", item: null, lines: [{ label: "Title", value: G.title }, { label: "Description", value: "One page per host: where the token comes from, what Trov reads, and how to disconnect." }, { label: "Category", value: "request" }, { label: "Priority", value: "low" }, { label: "Assignee", value: "Unassigned" }, { label: "Sprint", value: "Hosting providers rollout" }] },
               result: { id: N.G, title: G.title }, undo: { id: N.G, stamp: G.updated_at } } },
             ...(archStaged ? [{ action: { id: 9504, tool: "publish_doc", kind: "publish", state: "waiting", group: "9506-1-2", decided: null,
-              args: { slug: "sapling-architecture", version: archStaged.version },
-              preview: { title: "Publish Architecture", item: v("doc:sapling-architecture"), canPublish: true, lines: [
+              args: { slug: "mossgrove-architecture", version: archStaged.version },
+              preview: { title: "Publish Architecture", item: v("doc:mossgrove-architecture"), canPublish: true, lines: [
                 { label: "Version", value: `v${archStaged.version}` }, { label: "Staged by", value: `@${archStaged.created_by}` },
                 { label: "What it does", value: `Publishing makes v${archStaged.version} live for the org. Agents read it from then on.` },
               ], hunks: hunk ? [hunk] : [] },
@@ -559,10 +559,10 @@ function threadDefs(x) {
     const F = tk("F");
     threads.push({ id: 9507, title: "Tidy the hosting board", mode: "smart", turn: 1,
       messages: [
-        { role: "user", at: qAt, text: `Move #${N.F} to Done and put Jack on #${N.E}.`, context: [] },
+        { role: "user", at: qAt, text: `Move #${N.F} to Done and put Jasper on #${N.E}.`, context: [] },
         { role: "assistant", at: aAt, mode: "smart", tokens: [7_730, 320, 6_210],
           activity: [
-            { tool: "get_ticket", icon: "tickets", label: `Read ticket #${N.F}`, results: [`ticket:${N.F}`, "person:darkest-teddy"] },
+            { tool: "get_ticket", icon: "tickets", label: `Read ticket #${N.F}`, results: [`ticket:${N.F}`, "person:dusky-otter"] },
             { tool: "get_ticket", icon: "tickets", label: `Read ticket #${N.E}`, results: [`ticket:${N.E}`] },
           ],
           parts: [
@@ -572,8 +572,8 @@ function threadDefs(x) {
               preview: { title: `Move #${N.F} to Done`, lines: [{ label: "Status", value: "Testing → Done" }], item: v(`ticket:${N.F}`) },
               result: { id: N.F, title: F.title, status: "done" }, undo: { id: N.F, to: "testing", stamp: F.updated_at }, undoneAt: undone } },
             { action: { id: 9506, tool: "assign_ticket", kind: "ticket", state: "cancelled", group: "9507-1-2", decided: cancelled,
-              args: { id: N.E, login: "Darkest-Teddy", on: true },
-              preview: { title: `Assign @Darkest-Teddy to #${N.E}`, lines: [{ label: "Assignee", value: "Add @Darkest-Teddy" }], item: v(`ticket:${N.E}`) },
+              args: { id: N.E, login: "Dusky-Otter", on: true },
+              preview: { title: `Assign @Dusky-Otter to #${N.E}`, lines: [{ label: "Assignee", value: "Add @Dusky-Otter" }], item: v(`ticket:${N.E}`) },
               result: null, undo: null } },
           ],
           followups: [] },
@@ -589,10 +589,10 @@ function threadDefs(x) {
           thinking: { seconds: 21, summary: "Started from the sprint's four tickets and their history. Only #4 closed, and it was a question rather than build work. #3 and #7 moved after the due date, so the work is alive but the date is not. Checked whether the open tickets depend on each other before suggesting a split." },
           activity: [
             { tool: "get_sprint", icon: "sprint", label: "Looked at the Token rotation & audit log sprint", results: ["sprint:3", "ticket:1", "ticket:3", "ticket:4", "ticket:7"] },
-            { tool: "get_ticket", icon: "tickets", label: "Read ticket #7", results: ["ticket:7", "person:jose-gael-cruz-lopez"] },
-            { tool: "get_ticket", icon: "tickets", label: "Read ticket #1", results: ["ticket:1", "person:meilin"] },
+            { tool: "get_ticket", icon: "tickets", label: "Read ticket #7", results: ["ticket:7", "person:joel-amaro-ruiz-lara"] },
+            { tool: "get_ticket", icon: "tickets", label: "Read ticket #1", results: ["ticket:1", "person:melina"] },
           ],
-          parts: [{ md: `Not on its date. [[sprint:3]] was due on ${shortDay(token?.target_date ?? "2026-06-10")} and one of its four tickets is closed, so the date no longer tells you anything.\n\nThe work itself is still moving:\n\n- [[ticket:3]] is in progress with you.\n- [[ticket:7]] is in progress with [[person:jose-gael-cruz-lopez]].\n- [[ticket:1]] has no assignee. It is a gradebook export bug and fits a reporting sprint better than token rotation.\n\nI'd give the sprint a new date for #3 and #7, and move #1 to the backlog.` }],
+          parts: [{ md: `Not on its date. [[sprint:3]] was due on ${shortDay(token?.target_date ?? "2026-06-10")} and one of its four tickets is closed, so the date no longer tells you anything.\n\nThe work itself is still moving:\n\n- [[ticket:3]] is in progress with you.\n- [[ticket:7]] is in progress with [[person:joel-amaro-ruiz-lara]].\n- [[ticket:1]] has no assignee. It is a gradebook export bug and fits a reporting sprint better than token rotation.\n\nI'd give the sprint a new date for #3 and #7, and move #1 to the backlog.` }],
           followups: ["Move #1 to the backlog", "Draft a new date for the sprint"] },
       ] });
   }
@@ -604,7 +604,7 @@ function threadDefs(x) {
         { role: "user", at: qAt, text: "Which handoffs are waiting on me?", context: [] },
         { role: "assistant", at: aAt, mode: "fast", tokens: [4_120, 210, 3_300],
           activity: [{ tool: "list_handoffs", icon: "handoffs", label: "Read the open handoffs", results: ["handoff:16", "handoff:17", "handoff:15"], resultLine: "3 results" }],
-          parts: [{ md: "Two are left for you, and one for anyone:\n\n- [[handoff:16]] from [[person:jose-gael-cruz-lopez]]: resume tokens work on the backend; the reader still drops the stream on reconnect.\n- [[handoff:17]] from [[person:darkest-teddy]]: the quiz agent's parser is fixed; the prompt and the eval are what remain.\n- [[handoff:15]], left for anyone: OCR retries use up the Gemini quota on large PDFs." }],
+          parts: [{ md: "Two are left for you, and one for anyone:\n\n- [[handoff:16]] from [[person:joel-amaro-ruiz-lara]]: resume tokens work on the backend; the reader still drops the stream on reconnect.\n- [[handoff:17]] from [[person:dusky-otter]]: the quiz agent's parser is fixed; the prompt and the eval are what remain.\n- [[handoff:15]], left for anyone: OCR retries use up the Gemini quota on large PDFs." }],
           followups: ["Claim the resume tokens handoff"] },
       ] });
   }
@@ -656,15 +656,15 @@ function threadDefs(x) {
       messages: [
         { role: "user", at: qAt, text: "Who owns the document pipeline?", context: [] },
         { role: "assistant", at: aAt, mode: "fast", tokens: [3_640, 150, 2_900],
-          activity: [{ tool: "query", icon: "search", label: "Searched docs for 'document pipeline'", results: ["doc:sapling-document-pipeline", "doc:sapling-architecture", "doc:sapling-backend-ai"], resultLine: "3 results" }],
-          parts: [{ md: "[[person:darkest-teddy]] owns [[doc:sapling-document-pipeline]], which covers upload, OCR and streaming. [[person:jose-gael-cruz-lopez]] owns the two docs it builds on, [[doc:sapling-architecture]] and [[doc:sapling-backend-ai]]." }],
+          activity: [{ tool: "query", icon: "search", label: "Searched docs for 'document pipeline'", results: ["doc:mossgrove-document-pipeline", "doc:mossgrove-architecture", "doc:mossgrove-backend-ai"], resultLine: "3 results" }],
+          parts: [{ md: "[[person:dusky-otter]] owns [[doc:mossgrove-document-pipeline]], which covers upload, OCR and streaming. [[person:joel-amaro-ruiz-lara]] owns the two docs it builds on, [[doc:mossgrove-architecture]] and [[doc:mossgrove-backend-ai]]." }],
           followups: ["What changed in the document pipeline lately?"] },
       ] });
   }
-  // 13 · A TEAMMATE'S — Mei Lin's, shared with Andres by name to continue: what he sees under Shared with you.
+  // 13 · A TEAMMATE'S — Melina's, shared with Anya by name to continue: what Anya sees under Shared with you.
   {
     const qAt = c.days(2, 90), aAt = c.days(2, 89);
-    threads.push({ id: 9513, owner: "meilin", title: "Onboarding checklist for new contributors", mode: "fast", turn: 1,
+    threads.push({ id: 9513, owner: "melina", title: "Onboarding checklist for new contributors", mode: "fast", turn: 1,
       messages: [
         { role: "user", at: qAt, text: "What should a new contributor read first?", context: [] },
         { role: "assistant", at: aAt, mode: "fast", tokens: [2_900, 140, 2_200],
@@ -672,10 +672,10 @@ function threadDefs(x) {
           followups: ["Which tickets are good first picks?"] },
       ] });
   }
-  // 14 · A TEAMMATE'S — Jose's, shared with the whole org: what everyone sees under Organization.
+  // 14 · A TEAMMATE'S — Joel's, shared with the whole org: what everyone sees under Organization.
   {
     const qAt = c.days(3, 200), aAt = c.days(3, 199);
-    threads.push({ id: 9514, owner: "Jose-Gael-Cruz-Lopez", title: "How the OCR step handles scanned PDFs", mode: "fast", turn: 1,
+    threads.push({ id: 9514, owner: "Joel-Amaro-Ruiz-Lara", title: "How the OCR step handles scanned PDFs", mode: "fast", turn: 1,
       messages: [
         { role: "user", at: qAt, text: "How does the OCR step handle scanned PDFs?", context: [] },
         { role: "assistant", at: aAt, mode: "fast", tokens: [3_100, 160, 2_400],
@@ -841,18 +841,18 @@ export function aiStatements(pre, snap, viewsObj, now = new Date(), opts = {}) {
   // Settings › Trov.
   s.push(insert("person_ask_settings", { org_id: ORG, handle: ME, default_mode: "smart", updated_at: c.days(6),
     instructions: "Lead with the answer in a sentence or two, then bullets. Cite the ticket or PR for every claim. I work on the backend and hosting, so skip frontend detail unless I ask." }));
-  // Sharing (0076_ask_sharing, 0077_ask_people_sharing): the migration-runner thread shared by name — Mei Lin may
-  // continue it, Jose may read it — and the deploy thread with the whole org, so a teammate signed in (`npm run dev:as
-  // -- meilin`) finds rows under Shared with you and Organization.
-  s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9505, handle: "meilin", access: "continue", shared_at: c.days(1) }));
-  s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9505, handle: "Jose-Gael-Cruz-Lopez", access: "read", shared_at: c.days(1) }));
+  // Sharing (0076_ask_sharing, 0077_ask_people_sharing): the migration-runner thread shared by name — Melina may
+  // continue it, Joel may read it — and the deploy thread with the whole org, so a teammate signed in (`npm run dev:as
+  // -- melina`) finds rows under Shared with you and Organization.
+  s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9505, handle: "melina", access: "continue", shared_at: c.days(1) }));
+  s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9505, handle: "Joel-Amaro-Ruiz-Lara", access: "read", shared_at: c.days(1) }));
   s.push(`UPDATE chat_threads SET shared_at = '${c.days(1)}' WHERE org_id = '${ORG}' AND id = 9502`);
-  // …and the other way: Mei Lin's onboarding thread shared with Andres by name (Can continue), Jose's OCR thread with
-  // the org — so the dev sign-in itself (Andres) has rows under Shared with you and Organization.
+  // …and the other way: Melina's onboarding thread shared with Anya by name (Can continue), Joel's OCR thread with
+  // the org — so the dev sign-in itself (Anya) has rows under Shared with you and Organization.
   s.push(insert("chat_thread_people", { org_id: ORG, thread_id: 9513, handle: ME, access: "continue", shared_at: c.days(1, 30) }));
   s.push(`UPDATE chat_threads SET shared_at = '${c.days(2)}' WHERE org_id = '${ORG}' AND id = 9514`);
-  // Review › "Flagged in Ask": Andres's "out of date" on the migration answer, and teammates' earlier flags (no handle).
-  [["doc:sapling-infrastructure", "out_of_date", c.days(1, 170)], ["doc:sapling-infrastructure", "out_of_date", c.days(2, 400)], ["doc:sapling-architecture", "source_wrong", c.days(3, 100)], ["decision:5", "source_wrong", c.days(6, 30)]]
+  // Review › "Flagged in Ask": Anya's "out of date" on the migration answer, and teammates' earlier flags (no handle).
+  [["doc:mossgrove-infrastructure", "out_of_date", c.days(1, 170)], ["doc:mossgrove-infrastructure", "out_of_date", c.days(2, 400)], ["doc:mossgrove-architecture", "source_wrong", c.days(3, 100)], ["decision:5", "source_wrong", c.days(6, 30)]]
     .forEach(([ref, reason, at], i) => s.push(insert("ask_flags", { id: 9501 + i, org_id: ORG, item_ref: ref, reason, created_at: at })));
 
   // ── My Work › Your brief (brief-dev's v1 kept as the older version) ──
@@ -861,14 +861,14 @@ export function aiStatements(pre, snap, viewsObj, now = new Date(), opts = {}) {
   // The brief's fixed shape (the owner's rulings; shared/ai-core.ts AI_BRIEF_*): Now and Recently ONE sentence each,
   // at most 160 characters and 3 cites, no ISO date; Next AT MOST 3, one per kind group — the failing build and ONE
   // handoff — each why at most 80 characters. No "overdue" item: the one late sprint (7002, Gradebook export rework)
-  // holds none of Andres's tickets, and sprint 3 is done (owner ruling 2026-10-16; team-rich.mjs CANONICAL_SPRINT_DATES).
+  // holds none of Anya's tickets, and sprint 3 is done (owner ruling 2026-10-16; team-rich.mjs CANONICAL_SPRINT_DATES).
   const h16 = handoff(16);
   const nextItems = [
     { ref: `ticket:${N.D}`, kind: "failing", title: D.title, why: "The Production backend deploy is failing at its build step.", cites: [ticketCite(N.D)] },
-    ...(h16 ? [{ ref: "handoff:16", kind: "handoff", title: clip(firstLine(h16.body), 140), why: "Jose left it for you, with the backend half done.", cites: [handoffCite(16)] }] : []),
+    ...(h16 ? [{ ref: "handoff:16", kind: "handoff", title: clip(firstLine(h16.body), 140), why: "Joel left it for you, with the backend half done.", cites: [handoffCite(16)] }] : []),
   ].slice(0, 3);
   const brief = {
-    now: { text: "You have the failed Production backend build in progress, with its fix handed to Jose.", cites: [ticketCite(N.D), handoffCite(HN)] },
+    now: { text: "You have the failed Production backend build in progress, with its fix handed to Joel.", cites: [ticketCite(N.D), handoffCite(HN)] },
     recently: { text: "You shipped hosting providers behind one interface and shared GitHub installs across orgs.", cites: [prCite(185), prCite(171), feedCite(IDS.feed.hosting, "Shipped: hosting providers behind one interface")] },
     next: { items: nextItems },
   };
@@ -925,19 +925,19 @@ export function aiStatements(pre, snap, viewsObj, now = new Date(), opts = {}) {
   s.push(insert("org_tags", { id: IDS.tag, org_id: ORG, name: "agents", description: "AI agents, their prompts and the tools they call", color: "plum", starter: 0, created_at: c.days(4, 30), created_by: ME }));
   const runs = [
     { id: IDS.runs.agents, tag: "agents", at: c.days(4, 29), candidates: 14, items: [
-      ["doc", "sapling-backend-ai", 0.97, "Mentions “Agents live in backend/agents/ and use Pydantic AI”"],
-      ["doc", "sapling-adr-pydantic-ai", 0.94, "Mentions “New agents live in backend/agents/”"],
-      ["doc", "sapling-adr-model-routing", 0.91, "Mentions “every worker agent hardcoded gemini-2.5-flash”"],
-      ["doc", "sapling-adr-drop-orchestrator", 0.89, "Mentions “a document_agent that wrapped the graph-update step”"],
+      ["doc", "mossgrove-backend-ai", 0.97, "Mentions “Agents live in backend/agents/ and use Pydantic AI”"],
+      ["doc", "mossgrove-adr-pydantic-ai", 0.94, "Mentions “New agents live in backend/agents/”"],
+      ["doc", "mossgrove-adr-model-routing", 0.91, "Mentions “every worker agent hardcoded gemini-2.5-flash”"],
+      ["doc", "mossgrove-adr-drop-orchestrator", 0.89, "Mentions “a document_agent that wrapped the graph-update step”"],
       ["adr", "1", 0.87, "Mentions “Agents post to Trov at the end of a session over MCP”"],
-      ["doc", "sapling-knowledge-graph", 0.79, "Mentions “dispatches chat messages to a Pydantic AI agent”"],
-      ["doc", "sapling-document-pipeline", 0.68, "Mentions “continues to the agent pipeline”"],
-      ["doc", "sapling-overview", 0.62, "Sift rates it a fit (62%)"],
+      ["doc", "mossgrove-knowledge-graph", 0.79, "Mentions “dispatches chat messages to a Pydantic AI agent”"],
+      ["doc", "mossgrove-document-pipeline", 0.68, "Mentions “continues to the agent pipeline”"],
+      ["doc", "mossgrove-overview", 0.62, "Sift rates it a fit (62%)"],
     ] },
     { id: IDS.runs.data, tag: "data", at: c.days(2, 200), candidates: 9, items: [
-      ["doc", "sapling-infrastructure", 0.93, "Mentions “Schema lives in backend/db/migrations/ as numbered SQL files”"],
-      ["doc", "sapling-caching", 0.86, "Mentions “Redis (optional) dedups across workers”"],
-      ["doc", "sapling-adr-durable-execution", 0.71, "Mentions “re-checks the idempotency cache before re-running”"],
+      ["doc", "mossgrove-infrastructure", 0.93, "Mentions “Schema lives in backend/db/migrations/ as numbered SQL files”"],
+      ["doc", "mossgrove-caching", 0.86, "Mentions “Redis (optional) dedups across workers”"],
+      ["doc", "mossgrove-adr-durable-execution", 0.71, "Mentions “re-checks the idempotency cache before re-running”"],
     ] },
   ];
   let sugId = 9501;
@@ -962,31 +962,31 @@ export function aiStatements(pre, snap, viewsObj, now = new Date(), opts = {}) {
   sug(9503, { item_type: "ticket", item_ref: String(N.H), kind: "ticket.duplicate", value_json: { number: 1, label: `#1 ${clip(byNum(1)?.title ?? "CSV export from the gradebook fails over 1,000 rows", 80)}` }, confidence: 0.93, reason: "both mention “export”, “gradebook” and “empty”", cites_json: [ticketCite(1)], model: JEV, prompt_version: "jev-ticket-1", created_at: c.plus(H.updated_at, 3) });
   sug(9504, { item_type: "ticket", item_ref: "6", kind: "ticket.priority", value_json: JSON.stringify("high"), confidence: 0.81, reason: "it says “spins for ~60s and then errors”", model: JEV, prompt_version: "jev-ticket-1", created_at: c.days(3, 200) });
   const stagedOf = (slug) => snap.staged.find((d) => d.slug === slug) ?? null;
-  const arch = stagedOf("sapling-architecture"), infra = stagedOf("sapling-infrastructure");
-  if (arch) sug(9505, { item_type: "proposal", item_ref: `doc:sapling-architecture@${arch.version}`, kind: "review.risk", value_json: { risk: "contradicts", label: "Contradicts a doc" }, confidence: 0.74,
+  const arch = stagedOf("mossgrove-architecture"), infra = stagedOf("mossgrove-infrastructure");
+  if (arch) sug(9505, { item_type: "proposal", item_ref: `doc:mossgrove-architecture@${arch.version}`, kind: "review.risk", value_json: { risk: "contradicts", label: "Contradicts a doc" }, confidence: 0.74,
     reason: "it adds “Every request carries an X-Request-ID correlation id, logged from the edge worker through to each agent call.”; the live doc “Infrastructure — Data, Observability, Security & Deploy” covers the same ground",
-    cites_json: [{ ref: "doc:sapling-infrastructure", label: "Infrastructure — Data, Observability, Security & Deploy", href: null }], model: JEV, prompt_version: "jev-risk-1", created_at: c.days(2, 300) });
-  if (infra) sug(9506, { item_type: "proposal", item_ref: `doc:sapling-infrastructure@${infra.version}`, kind: "review.risk", value_json: { risk: "process", label: "Changes a process" }, confidence: 0.68,
+    cites_json: [{ ref: "doc:mossgrove-infrastructure", label: "Infrastructure — Data, Observability, Security & Deploy", href: null }], model: JEV, prompt_version: "jev-risk-1", created_at: c.days(2, 300) });
+  if (infra) sug(9506, { item_type: "proposal", item_ref: `doc:mossgrove-infrastructure@${infra.version}`, kind: "review.risk", value_json: { risk: "process", label: "Changes a process" }, confidence: 0.68,
     reason: "it replaces “but **prod has no such table** — prod's schema was applied via Supabase-native…” with “and prod was baselined into it (every file through 0029)…”",
     model: JEV, prompt_version: "jev-risk-1", created_at: c.days(1, 300) });
   if (snap.adrs.some((a) => a.id === 5 && a.status === "draft")) sug(9507, { item_type: "proposal", item_ref: "adr:5", kind: "review.risk", value_json: { risk: "decision", label: "Changes a decision" }, confidence: 0.83,
     reason: "it decides “Store absolute closed/total per sprint, written by the webhook and a scheduled backstop; never computed at render.”; the ratified decision “Events are external fact, deduped by semantic key” covers the same ground",
     cites_json: [{ ref: "adr:4", label: "ADR-004", href: null }], model: JEV, prompt_version: "jev-risk-1", created_at: c.days(5, 100) });
   sug(9508, { item_type: "unplaced", item_ref: String(IDS.triage.railway), kind: "unplaced.destination", confidence: 0.78, model: JEV, prompt_version: "jev-place-1", created_at: c.days(1, 80),
-    value_json: { type: "doc", section: "reference", near: "sapling-infrastructure", label: "reference, next to “Infrastructure — Data, Observability, Security & Deploy”" },
+    value_json: { type: "doc", section: "reference", near: "mossgrove-infrastructure", label: "reference, next to “Infrastructure — Data, Observability, Security & Deploy”" },
     reason: "it mentions “Railway › Deployments › the last good one › Redeploy”, like the doc “Infrastructure — Data, Observability, Security & Deploy” in reference",
-    cites_json: [{ ref: "doc:sapling-infrastructure", label: "Infrastructure — Data, Observability, Security & Deploy", href: null }] });
+    cites_json: [{ ref: "doc:mossgrove-infrastructure", label: "Infrastructure — Data, Observability, Security & Deploy", href: null }] });
   sug(9509, { item_type: "unplaced", item_ref: String(IDS.triage.evals), kind: "unplaced.destination", confidence: 0.71, model: JEV, prompt_version: "jev-place-1", created_at: c.ago(160),
-    value_json: { type: "doc", section: "reference", near: "sapling-backend-ai", label: "reference, next to “Backend & AI Agents”" },
+    value_json: { type: "doc", section: "reference", near: "mossgrove-backend-ai", label: "reference, next to “Backend & AI Agents”" },
     reason: "it mentions “the quiz agent”, like the doc “Backend & AI Agents” in reference",
-    cites_json: [{ ref: "doc:sapling-backend-ai", label: "Backend & AI Agents", href: null }] });
+    cites_json: [{ ref: "doc:mossgrove-backend-ai", label: "Backend & AI Agents", href: null }] });
 
   // ── Roadmap: sprint notes, the drift line, and an admin's two suggestion cards ──
   const ins = (kind, key, version, at, json, pv) => s.push(insert("org_insights", { org_id: ORG, kind, key, version, generated_at: at, model: HAIKU, prompt_version: pv, json }));
   // No note on sprint 3: it is done (team-rich.mjs CANONICAL_SPRINT_DATES), and a note shows on an active sprint only.
-  ins("sprint_note", "4", 1, c.days(1, 60), { text: "Its one ticket, #2, is in progress with Luke; nothing in the feed names it this week.", cites: [ticketCite(2)] }, "note-1");
+  ins("sprint_note", "4", 1, c.days(1, 60), { text: "Its one ticket, #2, is in progress with Leah; nothing in the feed names it this week.", cites: [ticketCite(2)] }, "note-1");
   ins("sprint_note", String(IDS.sprint), 1, c.days(1, 60), { text: `#${N.A}, #${N.B} and #${N.C} are done; #${N.F} is in testing, and #${N.E} and #${N.G} have no assignee.`, cites: [ticketCite(N.A), ticketCite(N.B), ticketCite(N.C), ticketCite(N.F), ticketCite(N.E), ticketCite(N.G)] }, "note-1");
-  ins("sprint_note", String(IDS.sprint), 2, c.ago(30), { text: `#${N.D}, the failed Production backend build, is in progress with a handoff to Jose; #${N.E} and #${N.G} still have no assignee.`, cites: [ticketCite(N.D), handoffCite(HN), ticketCite(N.E), ticketCite(N.G)] }, "note-1");
+  ins("sprint_note", String(IDS.sprint), 2, c.ago(30), { text: `#${N.D}, the failed Production backend build, is in progress with a handoff to Joel; #${N.E} and #${N.G} still have no assignee.`, cites: [ticketCite(N.D), handoffCite(HN), ticketCite(N.E), ticketCite(N.G)] }, "note-1");
   // The drift's shares are the server's: each active theme's share of the PRs merged in the last 14 days.
   const windowStart = new Date(c.t - 14 * DAY).toISOString();
   const recent = snap.merged.filter((m) => m.at && m.at >= windowStart);
@@ -1026,7 +1026,7 @@ export function aiStatements(pre, snap, viewsObj, now = new Date(), opts = {}) {
   s.push(insert("digest_highlights", { org_id: ORG, week_id: week(c.t), generated_at: c.ago(150), model: HAIKU, prompt_version: "week.1", highlights_json: [
     { text: "Hosting providers shipped: Vercel, Render, Netlify and Fly.io now connect through one interface.", cites: [prCite(185), ticketCite(N.A)] },
     { text: "Several organizations can now share one GitHub App installation.", cites: [prCite(171)] },
-    { text: "The Production backend build is failing on Railway; Jose has a handoff with the fix.", cites: [ticketCite(N.D), handoffCite(HN)] },
+    { text: "The Production backend build is failing on Railway; Joel has a handoff with the fix.", cites: [ticketCite(N.D), handoffCite(HN)] },
   ] }));
   s.push(insert("digest_highlights", { org_id: ORG, week_id: week(c.t - 7 * DAY), generated_at: c.days(7, 150), model: HAIKU, prompt_version: "week.1", highlights_json: [
     { text: "Pro checkout works for accounts that sign up in order to buy it.", cites: [prCite(168)] },
@@ -1048,7 +1048,7 @@ function usageStatements(c) {
   const rnd = sequence(1717);
   const rows = [];
   const put = (day, metric, actor, n) => { if (n > 0) rows.push(`(${q(ORG)}, ${q(day)}, ${q(metric)}, ${q(actor)}, ${Math.round(n)}, ${q(`${day}T23:50:00.000Z`)})`); };
-  const people = [[ME, 1], ["Jose-Gael-Cruz-Lopez", 0.6], ["lpcooper-arch", 0.35], ["Darkest-Teddy", 0.45]];
+  const people = [[ME, 1], ["Joel-Amaro-Ruiz-Lara", 0.6], ["lmhart-dev", 0.35], ["Dusky-Otter", 0.45]];
   for (let back = 39; back >= 0; back--) {
     const ms = c.t - back * DAY;
     const day = new Date(ms).toISOString().slice(0, 10);
@@ -1091,7 +1091,7 @@ function usageStatements(c) {
 
 // ── stage D: the checks ──────────────────────────────────────────────────────────────────────────────────────────
 export const CHECKS = [
-  ["My Work › Your brief (AndresL230, newest of 2)", `SELECT COUNT(*) AS n FROM person_brief WHERE org_id = '${ORG}' AND handle = '${ME}'`, 2],
+  ["My Work › Your brief (AnyaL512, newest of 2)", `SELECT COUNT(*) AS n FROM person_brief WHERE org_id = '${ORG}' AND handle = '${ME}'`, 2],
   ["Repo › Overview › State (3 versions)", `SELECT COUNT(*) AS n FROM repo_state WHERE org_id = '${ORG}' AND repo = '${REPO}'`, 3],
   ["Repo › Where the work went (active themes)", `SELECT COUNT(*) AS n FROM repo_themes WHERE org_id = '${ORG}' AND status = 'active'`, 1],
   ["Repo › Where the work went (a proposed theme with its open suggestion)", `SELECT COUNT(*) AS n FROM ai_suggestions WHERE org_id = '${ORG}' AND kind = 'themes.propose' AND state = 'open'`, 1],
@@ -1109,7 +1109,7 @@ export const CHECKS = [
   ["Roadmap › sprint notes + drift", `SELECT COUNT(*) AS n FROM org_insights WHERE org_id = '${ORG}'`, 4],
   ["Roadmap › admin suggestions", `SELECT COUNT(*) AS n FROM ai_suggestions WHERE org_id = '${ORG}' AND item_type = 'roadmap' AND state = 'open'`, 2],
   ["Roadmap › an active sprint with closed tickets (the forecast)", `SELECT COUNT(*) AS n FROM tickets WHERE org_id = '${ORG}' AND sprint_id = ${IDS.sprint} AND status = 'done'`, 1],
-  ["Handoffs › pending for AndresL230", `SELECT COUNT(*) AS n FROM handoffs WHERE org_id = '${ORG}' AND recipient = '${ME}' AND status = 'pending'`, 1],
+  ["Handoffs › pending for AnyaL512", `SELECT COUNT(*) AS n FROM handoffs WHERE org_id = '${ORG}' AND recipient = '${ME}' AND status = 'pending'`, 1],
   ["E-mail › This week", `SELECT COUNT(*) AS n FROM digest_highlights WHERE org_id = '${ORG}'`, 2],
   ["Usage › AI metering this month", `SELECT COUNT(*) AS n FROM org_usage_daily WHERE org_id = '${ORG}' AND metric GLOB 'ai_*'`, 50],
   ["Ask › threads", `SELECT COUNT(*) AS n FROM chat_threads WHERE org_id = '${ORG}' AND handle = '${ME}' AND ${BLOCK("id")}`, 12],

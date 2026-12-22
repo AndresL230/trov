@@ -85,15 +85,15 @@ describe("toClaudeSchema", () => {
     expect(nodes(out).some(({ node }) => inNodes.has(node))).toBe(false);
   });
 
-  it("the summary schemas come out closed, all four (three) fields required, nullable as anyOf with null", () => {
+  it("the summary schemas come out closed, all four (three) fields required, nullable as a type array with null (zod 4.6+; structured outputs accept it like anyOf)", () => {
     const pr = toClaudeSchema(z.toJSONSchema(PrSummarySchema, { io: "input" }) as Record<string, unknown>);
     expect(pr).toEqual({
       type: "object",
       properties: {
         title: { type: "string" },
         what: { type: "string" },
-        why: { anyOf: [{ type: "string" }, { type: "null" }] },
-        impact: { anyOf: [{ type: "string" }, { type: "null" }] },
+        why: { type: ["string", "null"] },
+        impact: { type: ["string", "null"] },
       },
       required: ["title", "what", "why", "impact"],
       additionalProperties: false,

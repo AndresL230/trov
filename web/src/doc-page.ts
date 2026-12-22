@@ -73,7 +73,7 @@ export function linkedBody(body: string, page: Pick<DocPageDTO, "links" | "broke
     }
     // A link to an ARCHIVED page (0083_doc_archive): plain text, then the "Archived" mark — no link to follow.
     const gone = archived.get(l.slug);
-    if (gone !== undefined) return `<span class="cnpy-doclink-arch">${esc(l.label ?? gone)} ${kindMark("Archived", "off", 11.5, ARCHIVED_PAGE_TIP)}</span>`;
+    if (gone !== undefined) return `<span class="cnpy-doclink-arch">${esc(l.label ?? gone)} ${kindMark("Archived", "off", 12, ARCHIVED_PAGE_TIP)}</span>`;
     if (broken.has(l.slug) || !page) return `<span class="cnpy-doclink is-broken" data-mtip="${attr(brokenLinkTip(l.slug))}">${esc(l.label ?? l.slug)}</span>`;
     return esc(l.label ?? l.slug);
   });
@@ -94,10 +94,10 @@ export const CHILDREN_ANCHOR = "pages-under";
 function archivedBanner(slug: string, page: DocPageDTO, persons: readonly PersonSummary[]): string {
   const a = page.archived!;
   const who = a.by ? ` by ${esc(fullName(persons, a.by))}` : "";
-  return `<div${surface("display:flex;align-items:center;gap:12px;padding:11px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner is-archived" })}>
+  return `<div${surface("display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner is-archived" })}>
     ${markShape(STATE_KIND.off.shape, STATE_KIND.off.tone, 10)}
-    <div style="flex:1;min-width:0;font-size:12.5px;line-height:1.45;color:var(--fg-70)"><strong style="font-weight:600;color:var(--fg)">${esc(ARCHIVED_BANNER)}</strong> Archived ${esc(libraryWhen(a.at))}${who}. It's out of the Library, and links to it read as archived.</div>
-    ${page.can_archive ? `<button type="button" data-act="libPageRestore" data-arg="${attr(slug)}" class="cnpy-link" style="flex:none;padding:0;font-size:12.5px;font-weight:500;color:var(--accent);white-space:nowrap">Restore page</button>` : ""}
+    <div style="flex:1;min-width:0;font-size:13px;line-height:1.45;color:var(--fg-70)"><strong style="font-weight:600;color:var(--fg)">${esc(ARCHIVED_BANNER)}</strong> Archived ${esc(libraryWhen(a.at))}${who}. It's out of the Library, and links to it read as archived.</div>
+    ${page.can_archive ? `<button type="button" data-act="libPageRestore" data-arg="${attr(slug)}" class="cnpy-link" style="flex:none;padding:0;font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap">Restore page</button>` : ""}
   </div>`;
 }
 
@@ -110,18 +110,18 @@ function banner(page: DocPageDTO): string {
       ? "This page isn't live yet. It was imported and is waiting for someone to approve it."
       : "This page isn't live yet. It is waiting for someone to approve it.";
   const m = AUTHORITY_MARK[page.authority]!;
-  return `<div${surface("display:flex;align-items:center;gap:12px;padding:11px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner" })}>
+  return `<div${surface("display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px", { cls: "cnpy-dpg-banner" })}>
     ${markShape(m.shape, m.tone, 10)}
-    <div style="flex:1;min-width:0;font-size:12.5px;line-height:1.45;color:var(--fg-70)">${text}</div>
-    <button type="button" data-act="goReview" class="cnpy-link" style="display:inline-flex;align-items:center;gap:3px;flex:none;padding:0;font-size:12.5px;font-weight:500;color:var(--accent);white-space:nowrap">Open in Review${ARROW}</button>
+    <div style="flex:1;min-width:0;font-size:13px;line-height:1.45;color:var(--fg-70)">${text}</div>
+    <button type="button" data-act="goReview" class="cnpy-link" style="display:inline-flex;align-items:center;gap:3px;flex:none;padding:0;font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap">Open in Review${ARROW}</button>
   </div>`;
 }
 
 /** The meta row's mark: "Live" (the one place it is said), else the page's status. */
 function statusMark(page: DocPageDTO | null): string {
-  if (page?.archived) return kindMark("Archived", "off", 12.5, ARCHIVED_PAGE_TIP);
-  if (!page || page.authority === "live") return stateMark("Live", "var(--green)", "dot", 12.5, LIVE_TIP);
-  return authorityMark(page.authority, 12.5);
+  if (page?.archived) return kindMark("Archived", "off", 13, ARCHIVED_PAGE_TIP);
+  if (!page || page.authority === "live") return stateMark("Live", "var(--green)", "dot", 13, LIVE_TIP);
+  return authorityMark(page.authority, 13);
 }
 
 function byline(page: DocPageDTO | null, doc: DocRow, persons: readonly PersonSummary[]): string {
@@ -157,7 +157,7 @@ export function docHistoryDialog(versions: DocVersionMetaRow[], doc: DocRow, per
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
           <div style="min-width:0">
             <div id="doc-history-t" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;color:var(--fg);line-height:1.35;overflow-wrap:anywhere">History of ${esc(doc.title)}</div>
-            <div style="font-size:12.5px;line-height:1.5;color:var(--fg-55);margin-top:4px">${n === 1 ? "One version" : `${n} versions`}, newest first.</div>
+            <div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:4px">${n === 1 ? "One version" : `${n} versions`}, newest first.</div>
           </div>
           <button type="button" data-act="toggleHistory" class="cnpy-iconbtn" aria-label="Close" style="width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--fg-55);flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
         </div>
@@ -172,14 +172,14 @@ function historyPanel(versions: DocVersionMetaRow[], doc: DocRow, persons: reado
   // A rejected version stays listed, muted, with the faded cross (the design's `rejected` shape) and its word.
   const rows = [...versions].sort((a, b) => b.version - a.version).map((v) => {
     const rejected = v.status === "rejected";
-    const mark = rejected ? glyphMark("declined", "var(--fg-40)", "Rejected", 11.5, REJECTED_TIP)
-      : v.version === doc.current_version ? stateMark("Live", "var(--green)", "dot", 11.5, LIVE_TIP)
-      : v.status === "staged" && v.version > doc.current_version ? authorityMark(doc.current_version > 0 ? "staged_pending" : "unpromoted", 11.5) : "";
+    const mark = rejected ? glyphMark("declined", "var(--fg-40)", "Rejected", 12, REJECTED_TIP)
+      : v.version === doc.current_version ? stateMark("Live", "var(--green)", "dot", 12, LIVE_TIP)
+      : v.status === "staged" && v.version > doc.current_version ? authorityMark(doc.current_version > 0 ? "staged_pending" : "unpromoted", 12) : "";
     const p = find(persons, v.created_by);
     return `<div class="cnpy-dpg-hrow${rejected ? " is-rejected" : ""}">
       <span class="cnpy-dpg-hv">v${v.version}</span>
       <span class="cnpy-dpg-hs">${esc(v.summary || "No summary")}</span>
-      <span class="cnpy-dpg-hw">${personLink(p, v.created_by, 16, `${shortName(persons, v.created_by)} · ${libraryWhen(v.created_at)}`, "font-size:11.5px;color:var(--fg-55);white-space:nowrap", 6)}</span>
+      <span class="cnpy-dpg-hw">${personLink(p, v.created_by, 16, `${shortName(persons, v.created_by)} · ${libraryWhen(v.created_at)}`, "font-size:12px;color:var(--fg-55);white-space:nowrap", 6)}</span>
       <span class="cnpy-dpg-hm">${mark}</span>
     </div>`;
   }).join("");
@@ -187,10 +187,10 @@ function historyPanel(versions: DocVersionMetaRow[], doc: DocRow, persons: reado
 }
 
 function childCard(c: LibraryPageDTO, parentTitle: string): string {
-  return `<div${surface("padding:12px 14px;display:flex;flex-direction:column;gap:5px", { hover: true, cls: HITBOX })}>
-    <div style="display:flex;align-items:center;gap:7px;min-width:0;color:var(--fg-55)">${pageIcon(13)}<span style="font-size:13.5px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</span></div>
+  return `<div${surface("padding:12px 14px;display:flex;flex-direction:column;gap:4px", { hover: true, cls: HITBOX })}>
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;color:var(--fg-55)">${pageIcon(13)}<span style="font-size:14px;font-weight:500;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</span></div>
     <div style="font-size:12px;line-height:1.45;color:var(--fg-55)">Part of ${esc(parentTitle)}.</div>
-    ${c.authority !== "live" ? `<div>${authorityMark(c.authority, 11.5)}</div>` : ""}
+    ${c.authority !== "live" ? `<div>${authorityMark(c.authority, 12)}</div>` : ""}
     ${hitArea("openDoc", c.slug, `Open ${c.title}`)}
   </div>`;
 }
@@ -202,13 +202,13 @@ function rail(doc: DocRow, page: DocPageDTO | null, persons: readonly PersonSumm
     ...(children.length ? [`<button type="button" data-act="docToc" data-arg="${CHILDREN_ANCHOR}" class="cnpy-toc-i" data-toc="${CHILDREN_ANCHOR}">${esc(`Pages under ${doc.title}`)}</button>`] : []),
   ];
   const field = (label: string, value: string, note = "") => `<div class="cnpy-rail-f"><div class="cnpy-rail-l">${esc(label)}</div><div class="cnpy-rail-v">${value}</div>${note ? `<div class="cnpy-rail-note">${note}</div>` : ""}</div>`;
-  const person = (h: string | null) => h ? personLink(find(persons, h), h, 18, fullName(persons, h), "font-size:12.5px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap", 7) : `<span style="color:var(--fg-40)">—</span>`;
+  const person = (h: string | null) => h ? personLink(find(persons, h), h, 18, fullName(persons, h), "font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap", 8) : `<span style="color:var(--fg-40)">—</span>`;
   const info = page?.info;
   const version = info ? (info.version > 0 ? info.version : info.pending_version ?? 0) : doc.current_version;
   const versionNote = !info ? "" : info.version === 0 ? "Not approved yet" : info.pending_version ? `Version ${info.pending_version} is waiting for review` : "";
-  const versionValue = `<span>Version ${version}</span> <button type="button" data-act="toggleHistory" class="cnpy-link" aria-haspopup="dialog" aria-expanded="${showHistory}" style="padding:0;font-size:12.5px;font-weight:500;color:var(--accent)">History</button>`;
+  const versionValue = `<span>Version ${version}</span> <button type="button" data-act="toggleHistory" class="cnpy-link" aria-haspopup="dialog" aria-expanded="${showHistory}" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">History</button>`;
   const imported = info?.imported_from
-    ? field("Imported from", `<span style="font-size:11.5px;overflow-wrap:anywhere">${esc(info.imported_from.path)}</span>`, info.imported_from.file_name ? `in ${esc(info.imported_from.file_name)}` : "")
+    ? field("Imported from", `<span style="font-size:12px;overflow-wrap:anywhere">${esc(info.imported_from.path)}</span>`, info.imported_from.file_name ? `in ${esc(info.imported_from.file_name)}` : "")
     : "";
   const backs = page?.backlinks ?? [];
   const linked = backs.length
@@ -237,9 +237,9 @@ export function docPageShapes(): string {
   return `<div class="cnpy-dpg-grid">
     <div style="min-width:0">${skBar(180, 10)}<div style="margin-top:14px">${skLine("48%", 24, 1.2)}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px">${skBar(240, 10)}<div style="display:flex;gap:8px">${skBox(84, 30)}${skBox(64, 30)}</div></div>
-      <div style="margin-top:26px">${skLines(["100%", "94%", "62%"], 15, 1.75)}</div>
-      <div style="margin-top:22px">${skLine("34%", 15, 1.4)}</div>
-      <div style="margin-top:10px">${skLines(["98%", "90%", "72%"], 15, 1.75)}</div>
+      <div style="margin-top:26px">${skLines(["100%", "94%", "62%"], 16, 1.75)}</div>
+      <div style="margin-top:22px">${skLine("34%", 16, 1.4)}</div>
+      <div style="margin-top:10px">${skLines(["98%", "90%", "72%"], 16, 1.75)}</div>
       <div style="margin-top:16px">${skBox("100%", 120)}</div>
     </div>
     <div class="cnpy-dpg-rail is-shape">${railGroup(90)}${railGroup(60)}</div>

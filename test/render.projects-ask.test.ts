@@ -41,13 +41,13 @@ import type { PersonSummary } from "@shared/people";
 import type { AskCtx } from "../web/src/ask-state";
 
 const NOW = new Date("2026-11-05T22:30:00Z");
-const ME = { handle: "AndresL230", name: "Andres", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "AnyaL512", name: "Anya", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 const HOSTING = { slug: "hosting-providers", name: "Hosting providers", icon: "server", color: "#525cc3" };
 
 /** Ask, a thread in Hosting providers open: the person's own threads (three in the project), the project's page read. */
 function app(): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.persons = { status: "ok", data: PROJECT_FIXTURE_PEOPLE as unknown as PersonSummary[] } as AppState["persons"];
   s.ask.vw = 1440;
@@ -86,7 +86,7 @@ describe("Ask in a project — the thread list", () => {
     expect(head).toBeLessThan(html.indexOf(">Today<") < 0 ? Infinity : html.indexOf(">Today<"));
     // Each project thread once.
     expect(html.split('data-morph-key="th:302"').length - 1).toBe(1);
-    // The one Jose shared with the org is in the group too, as a shared row.
+    // The one Joel shared with the org is in the group too, as a shared row.
     expect(html).toContain('data-morph-key="sh:290"');
     // A thread in a project carries the project's tile.
     expect(html).toContain('class="ask-th-proj" role="img" aria-label="In Hosting providers"');
@@ -203,7 +203,7 @@ describe("the project refuses a new thread (before anything streams)", () => {
 });
 
 describe("the sidebar — one new row", () => {
-  it("Projects sits after Trov in Workspace, lit on the list and on a project's home", () => {
+  it("Projects sits after Ask Trov in the first group, lit on the list and on a project's home", () => {
     const base = { collapsed: false, navOpen: { ...NAV_CLOSED }, qView: "table" as const, roadmapTab: "timeline" as const, librarySpace: null, spaces: [], spacesLoaded: true, canAdmin: false, counts: { review: 0, tickets: 0, handoffs: 0, prompts: 0 }, me: null, displayName: "", logo: "" };
     const html = sidebarView({ ...base, screen: "project" });
     expect(html.indexOf('data-act="goProjects"')).toBeGreaterThan(html.indexOf('data-act="goAsk"'));

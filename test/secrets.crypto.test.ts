@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 — the envelope encryption itself (src/data/secrets.ts): round trip,
+// docs/history/canopy-multitenancy.md §10.5 — the envelope encryption itself (src/data/secrets.ts): round trip,
 // IVs, rotation of a secret / the org's data key / the platform key, the moved-ciphertext cases (D19),
 // and who `getSecret` serves.
 import { describe, it, expect } from "vitest";
@@ -18,7 +18,7 @@ const e = env as unknown as Env;
 const TOKEN = "tok_" + "A1b2C3d4".repeat(8); // 68 characters
 const OTHER = "tok_" + "z9Y8x7W6".repeat(8);
 // `on` = the Env the context is built from: a secret is sealed and opened with THAT Env's TROV_KEK.
-const owner = (on?: Env) => tenantCtx("AndresL230", undefined, { env: on });
+const owner = (on?: Env) => tenantCtx("AnyaL512", undefined, { env: on });
 const ownerB = (on?: Env) => tenantCtx("bob-b", "owner", { orgId: ORG_B, env: on });
 
 const row = (orgId: string, kind: string, scope: string) =>
@@ -58,7 +58,7 @@ describe("set / get / rotate / delete", () => {
   it("round-trips a secret and stores only ciphertext", async () => {
     const ctx = await owner();
     const meta = await setSecret(ctx, "github_token", "", TOKEN);
-    expect(meta).toMatchObject({ kind: "github_token", scope: "", hint_last4: TOKEN.slice(-4), created_by: "AndresL230", rotated_at: null, last_error: null });
+    expect(meta).toMatchObject({ kind: "github_token", scope: "", hint_last4: TOKEN.slice(-4), created_by: "AnyaL512", rotated_at: null, last_error: null });
     expect(meta).not.toHaveProperty("ciphertext");
     const got = await getSecret(ctx, "github_token", "");
     expect(got).toBeInstanceOf(Secret);
@@ -127,9 +127,9 @@ describe("set / get / rotate / delete", () => {
     await deleteSecret(ctx, "railway", "staging");
     const audit = await listOrgAudit(ctx);
     expect(audit.map((a) => [a.action, a.target, a.actor])).toEqual([
-      ["secret.delete", "railway:staging", "AndresL230"],
-      ["secret.rotate", "railway:staging", "AndresL230"],
-      ["secret.set", "railway:staging", "AndresL230"],
+      ["secret.delete", "railway:staging", "AnyaL512"],
+      ["secret.rotate", "railway:staging", "AnyaL512"],
+      ["secret.set", "railway:staging", "AnyaL512"],
     ]);
     expect(audit[2].detail).toEqual({ hint_last4: TOKEN.slice(-4), key_version: 1 });
     expect(JSON.stringify(audit)).not.toContain(TOKEN.slice(0, 8));
@@ -154,25 +154,25 @@ describe("set / get / rotate / delete", () => {
   });
 
   it("writes are admin+: a member and a system context are refused", async () => {
-    await expect(setSecret(await tenantCtx("meilin", "member"), "github_token", "", TOKEN)).rejects.toBeInstanceOf(RoleError);
+    await expect(setSecret(await tenantCtx("melina", "member"), "github_token", "", TOKEN)).rejects.toBeInstanceOf(RoleError);
     await expect(setSecret(systemCtx(), "github_token", "", TOKEN)).rejects.toBeInstanceOf(RoleError);
-    await setSecret(await tenantCtx("meilin", "admin"), "github_token", "", TOKEN);
-    await expect(deleteSecret(await tenantCtx("sanaok", "member"), "github_token", "")).rejects.toBeInstanceOf(RoleError);
-    await expect(rotateOrgKey(await tenantCtx("meilin", "admin"))).rejects.toBeInstanceOf(RoleError);
+    await setSecret(await tenantCtx("melina", "admin"), "github_token", "", TOKEN);
+    await expect(deleteSecret(await tenantCtx("sanneo", "member"), "github_token", "")).rejects.toBeInstanceOf(RoleError);
+    await expect(rotateOrgKey(await tenantCtx("melina", "admin"))).rejects.toBeInstanceOf(RoleError);
   });
 });
 
 describe("getSecret — who it serves (§8.7.5)", () => {
   it("throws for an MCP (bearer) context, even an admin's, and for a member; serves system and admin sessions", async () => {
     await setSecret(await owner(), "github_token", "", TOKEN);
-    await expect(getSecret(await bearerCtx("meilin", "admin"), "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
-    await expect(getSecret(await bearerCtx("AndresL230"), "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
-    await expect(getSecret(await tenantCtx("sanaok", "member"), "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
+    await expect(getSecret(await bearerCtx("melina", "admin"), "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
+    await expect(getSecret(await bearerCtx("AnyaL512"), "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
+    await expect(getSecret(await tenantCtx("sanneo", "member"), "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
     // …and it refuses BEFORE looking: a kind with nothing stored throws too, it does not answer null.
-    await expect(getSecret(await bearerCtx("meilin", "admin"), "railway", "staging")).rejects.toBeInstanceOf(SecretAccessError);
+    await expect(getSecret(await bearerCtx("melina", "admin"), "railway", "staging")).rejects.toBeInstanceOf(SecretAccessError);
     expect((await getSecret(systemCtx(), "github_token", ""))!.reveal()).toBe(TOKEN);
     expect((await getSecret(systemCtx(ORG_A, "github-webhook"), "github_token", ""))!.reveal()).toBe(TOKEN);
-    expect((await getSecret(await tenantCtx("meilin", "admin"), "github_token", ""))!.reveal()).toBe(TOKEN);
+    expect((await getSecret(await tenantCtx("melina", "admin"), "github_token", ""))!.reveal()).toBe(TOKEN);
     expect(await getSecret(systemCtx(ORG_B), "github_token", "")).toBeNull();
   });
 });

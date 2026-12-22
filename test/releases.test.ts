@@ -452,19 +452,19 @@ describe("the What's new screen in the app", () => {
   beforeAll(() => setReleasesModule(releasesModule));
   const app = (releaseVersion: string | null, releasePage: "notes" | "patches" = "notes") => render({
     ...initialState(), view: "app", screen: "releases", releaseVersion, releasePage,
-    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], org: "SaplingLearn", admin: false },
+    me: { handle: "alice", name: "Alice", avatar_url: null, color: "stone", identities: [], org: "Mossgrove", admin: false },
   } as unknown as ReturnType<typeof initialState>);
 
-  it("the index: titled What's new, the featured release and the timeline, the sidebar entry lit, no switch", () => {
+  it("the index: titled What's new, the featured release and the timeline, the sidebar's Help row lit, no switch", () => {
     const html = app(null);
     expect(html).toMatch(/<h1[^>]*>What's new<\/h1>/);
     expect(html).toContain("cnpy-relfeat");
-    expect(html).toContain('class="cnpy-navrow n-releases is-active"');
+    expect(html).toContain('class="cnpy-navrow n-help is-active"');   // What's new is a row of the Help menu: its row is the lit one
     expect(html).not.toContain('data-seg="releases-view"');
     expect(html).not.toContain('aria-label="Release page"');     // no tabs on the index
   });
 
-  it("a release page: the title is a back button, the crumb names the release, the entry stays lit", () => {
+  it("a release page: the title is a back button, the crumb names the release, the Help row stays lit", () => {
     const html = app("0.10", "patches");
     // The tabs are the PAGE's, under its title — never in the app's top bar.
     const top = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
@@ -476,7 +476,7 @@ describe("the What's new screen in the app", () => {
     expect(html).toContain('data-act="goReleases"');
     expect(html).toContain("v0.10 · Patch notes");
     expect(app("0.29")).toContain("v0.7<"); // an old link's crumb names the entry it lands on
-    expect(html).toContain('class="cnpy-navrow n-releases is-active"');
+    expect(html).toContain('class="cnpy-navrow n-help is-active"');   // What's new is a row of the Help menu: its row is the lit one
     expect(html).toContain(">Added<");
   });
 });

@@ -12,6 +12,7 @@ import { DOCS_PAGES, LLMS_FULL_TXT, SITE_NAME, SITE_PAGES, siteUrl, type SitePag
 import { docsMarkdown, MCP_URL } from "./docs-content";
 import { pricingMarkdown } from "./pricing";
 import { TROV_REPO } from "./site-chrome";
+import { isSelfHosted } from "./instance";
 
 /** The one-line summary under the H1. */
 export const LLMS_SUMMARY = "Shared memory for a software team and its coding agents: docs, decisions, the roadmap, a ticket queue and a feed of what shipped, which agents read and write over MCP while a person approves what becomes official.";
@@ -27,21 +28,22 @@ const link = (p: SitePage, title = p.title.replace(/ · .*$/, "")): string => `-
 const intro = (): string => [
   `# ${SITE_NAME}`,
   `> ${LLMS_SUMMARY}`,
-  `${SITE_NAME} is a hosted service at ${siteUrl("/")}. Agents connect to its remote MCP server at ${MCP_URL} (Streamable HTTP; OAuth sign-in in the browser, or a bearer token), as the person who connected them. Knowledge an agent proposes (doc changes, decisions, feed entries) is staged until a person promotes it in the web app; tickets, sprints and artifacts are direct writes, within what the agent's person may do (an agent changes only tickets already assigned to its person). Every read result says whether it is \`live\` (settled) or only proposed. Two agent sessions whose work overlaps can leave each other short notes over a link, which a person starts on both ends in the web app. In the web app, Ask Trov answers questions about the organization from what Trov holds, every source linked. The source is public under AGPL-3.0: ${TROV_REPO}.`,
+  // Someone's own instance (instance.ts) is not the hosted service, and sells nothing: it says where it is.
+  `${isSelfHosted() ? `This is a ${SITE_NAME} instance at ${siteUrl("/")}, run by its own operator.` : `${SITE_NAME} is a hosted service at ${siteUrl("/")}.`} Agents connect to its remote MCP server at ${MCP_URL} (Streamable HTTP; OAuth sign-in in the browser, or a bearer token), as the person who connected them. Knowledge an agent proposes (doc changes, decisions, feed entries) is staged until a person promotes it in the web app; tickets, sprints and artifacts are direct writes, within what the agent's person may do (an agent changes only tickets already assigned to its person). Every read result says whether it is \`live\` (settled) or only proposed. Two agent sessions whose work overlaps can leave each other short notes over a link, which a person starts on both ends in the web app. In the web app, Ask Trov answers questions about the organization from what Trov holds, every source linked. The source is public under AGPL-3.0: ${TROV_REPO}.`,
 ].join("\n\n");
 
 export function llmsTxt(): string {
+  const self = isSelfHosted();
   const docs = (key: string) => link(byKey(key));
   return [
     intro(),
-    `## Docs\n\n${[docs("docs-setup"), docs("docs-connect"), docs("docs-concepts"), docs("docs-mcp-tools")].join("\n")}`,
-    `## Pricing\n\n${link(byKey("pricing"))}`,
+    `## Docs\n\n${[docs("docs-setup"), docs("docs-connect"), docs("docs-concepts"), docs("docs-mcp-tools"), docs("docs-self-hosting")].join("\n")}`,
+    ...(self ? [] : [`## Pricing\n\n${link(byKey("pricing"))}`]),
     `## Changelog\n\n${docs("docs-changelog")}`,
     `## Optional\n\n${[
       `- [Everything above in one file](${siteUrl(LLMS_FULL_TXT)}): every page linked here, in full, as Markdown.`,
-      link(byKey("terms")),
-      link(byKey("privacy")),
-      link(byKey("refunds")),
+      // trov.dev's terms are not a self-hosted instance's (its build redirects them to `/`).
+      ...(self ? [] : [link(byKey("terms")), link(byKey("privacy")), link(byKey("refunds"))]),
       `- [Source code](${TROV_REPO}): the Cloudflare Worker, the web app and the Claude Code plugin, under AGPL-3.0.`,
     ].join("\n")}`,
   ].join("\n\n") + "\n";
@@ -49,7 +51,7 @@ export function llmsTxt(): string {
 
 /** Every Markdown page, in llms.txt's order. */
 export function markdownPages(): { page: SitePage; markdown: string }[] {
-  const order = ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", "pricing", "docs-changelog"];
+  const order = ["docs-setup", "docs-connect", "docs-concepts", "docs-mcp-tools", "docs-self-hosting", ...(isSelfHosted() ? [] : ["pricing"]), "docs-changelog"];
   return order.map((key) => {
     const page = byKey(key);
     return { page, markdown: page.kind === "docs" ? docsMarkdown(page) : pricingMarkdown() };

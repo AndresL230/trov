@@ -7,8 +7,8 @@ describe("0012 stores", () => {
   it("events.semantic_key is UNIQUE and INSERT OR IGNORE dedupes", async () => {
     const now = nowIso();
     const ins = (key: string) =>
-      run(env.DB, `INSERT OR IGNORE INTO events (semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-                   VALUES (?, 'pr_merged', 42, 'AndresL230', '{}', 'webhook', ?, ?, 'github-webhook')`, key, now, now);
+      run(env.DB, `INSERT OR IGNORE INTO events (org_id, repo, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+                   VALUES ('org_saplinglearn', '', ?, 'pr_merged', 42, 'AnyaL512', '{}', 'webhook', ?, ?, 'github-webhook')`, key, now, now);
     const first = await ins("gh:pr:42:merged");
     expect(first.meta.changes).toBe(1);
     const dup = await ins("gh:pr:42:merged");
@@ -22,15 +22,15 @@ describe("0012 stores", () => {
       `SELECT i.subject AS subject, p.name AS name FROM identities i JOIN persons p ON p.handle = i.person WHERE i.provider = 'github' ORDER BY i.subject`
     );
     expect(identities.map((i) => [i.subject, i.name])).toEqual([
-      ["AndresL230", "Andres"],
-      ["Darkest-Teddy", "Jack"],
-      ["Jose-Gael-Cruz-Lopez", "Jose"],
-      ["lpcooper-arch", "Luke"],
+      ["AnyaL512", "Anya"],
+      ["Dusky-Otter", "Jasper"],
+      ["Joel-Amaro-Ruiz-Lara", "Joel"],
+      ["lmhart-dev", "Leah"],
     ]);
   });
 
   it("sprints has a phase column and plan/plan_versions exist", async () => {
-    await run(env.DB, `INSERT INTO sprints (title, target_date, status, phase, created_at, created_by) VALUES ('m', '2026-08-01', 'upcoming', 'Phase 1', ?, 'a')`, nowIso());
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, phase, created_at, created_by) VALUES ('org_saplinglearn', 'm', '2026-08-01', 'upcoming', 'Phase 1', ?, 'a')`, nowIso());
     const rows = await all<{ phase: string | null }>(env.DB, `SELECT phase FROM sprints`);
     expect(rows[0].phase).toBe("Phase 1");
     expect(await all(env.DB, `SELECT * FROM plan_versions`)).toEqual([]);

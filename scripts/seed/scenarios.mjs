@@ -2,17 +2,17 @@
 // its own, so a feature can be tried against the state it has to handle. `npm run seed` (scripts/seed-dev.mjs) loads
 // them; the Worker test test/seed-scenarios.test.ts runs the same builders through `env.DB`.
 //
-//   team         SaplingLearn (org_saplinglearn, /saplinglearn/): a busy small team — the canonical dev fixtures, the
+//   team         Mossgrove (org_saplinglearn, /mossgrove/): a busy small team — the canonical dev fixtures, the
 //                rich layer (scripts/seed/team-rich.mjs) and the AI showcase (scripts/seed/ai-showcase.mjs) on top.
 //                Every org-keyed table has rows here (the test holds it to ORG_TABLES).
 //   empty        Day One Labs (/dayone/): created two hours ago by Robin Vale — nothing in it yet.
 //   free-at-cap  Pinecone Tutoring (/pinecone/): on Free with every limit reached (seats, repositories,
 //                environments, tags, artifact storage, agent connections, this month's AI allowances).
-//   pro          Northwind Academy (/northwind/): on Pro, well inside its limits; Sana is an admin here AND a member
-//                of SaplingLearn (a person in two orgs).
+//   pro          Northwind Academy (/northwind/): on Pro, well inside its limits; Sanne is an admin here AND a member
+//                of Mossgrove (a person in two orgs).
 //   hosting      Fernhill Labs (/fernhill/): environments whose parts are in every connection state — connected
 //                (install and token), an error, not connected with leftover tokens, revoked, and connected with no
-//                recent reading. AndresL230 is an admin here too.
+//                recent reading. AnyaL512 is an admin here too.
 //
 // A FEATURE THAT ADDS A STATE adds its fixture here: a new scenario (a new org, with its own `org_dev_*` id and slug), or
 // rows in the one that fits — see local-dev.md › Adding a scenario.
@@ -122,19 +122,19 @@ export function orgWipeStatements(orgId, tables) {
   ];
 }
 
-// ── team: SaplingLearn ──────────────────────────────────────────────────────────────────────────────────────────
-// What scripts/seed/reset.mjs writes for SaplingLearn (its people, the org, the starter tags, memberships, the login
+// ── team: Mossgrove ──────────────────────────────────────────────────────────────────────────────────────────
+// What scripts/seed/reset.mjs writes for Mossgrove (its people, the org, the starter tags, memberships, the login
 // map, the plan row, mail settings, its two apps) — written here directly so the scenario can rewrite this ONE org
 // without the reset's global wipe. The tests keep using reset.mjs itself; it is not changed.
 const TEAM_PEOPLE = [
-  ["AndresL230", "Andres", "moss", "Founding engineer", "Trov itself: the Worker, D1 migrations, MCP tools and auth. Deploys and production incidents."],
-  ["Jose-Gael-Cruz-Lopez", "Jose", "sky", "Backend engineer", "The Sapling API on Railway: the tutor, quizzes and the RAG pipeline. LLM cost and backend errors."],
-  ["lpcooper-arch", "Luke", "fern", "Frontend engineer", "The Sapling web app: study screens, flashcards, onboarding, accessibility and bundle size."],
-  ["Darkest-Teddy", "Jack", "plum", "Infrastructure engineer", "CI, the Cloudflare Workers builds, environments and health checks, the metrics endpoint."],
-  ["meilin", "Meilin Zhao", "rose", "Product manager", "The roadmap and sprint planning, user research, triage of incoming requests."],
-  ["sanaok", "Sana Okafor", "ochre", "Community lead", "Student and teacher support, community content, bug reports from users."],
+  ["AnyaL512", "Anya", "moss", "Founding engineer", "Trov itself: the Worker, D1 migrations, MCP tools and auth. Deploys and production incidents."],
+  ["Joel-Amaro-Ruiz-Lara", "Joel", "sky", "Backend engineer", "The Mossgrove API on Railway: the tutor, quizzes and the RAG pipeline. LLM cost and backend errors."],
+  ["lmhart-dev", "Leah", "fern", "Frontend engineer", "The Mossgrove web app: study screens, flashcards, onboarding, accessibility and bundle size."],
+  ["Dusky-Otter", "Jasper", "plum", "Infrastructure engineer", "CI, the Cloudflare Workers builds, environments and health checks, the metrics endpoint."],
+  ["melina", "Melina Zorn", "rose", "Product manager", "The roadmap and sprint planning, user research, triage of incoming requests."],
+  ["sanneo", "Sanne Oberg", "ochre", "Community lead", "Student and teacher support, community content, bug reports from users."],
 ];
-/** A team person another scenario names (Sana in Northwind, Andres in Fernhill), so that scenario loads on its own. */
+/** A team person another scenario names (Sanne in Northwind, Anya in Fernhill), so that scenario loads on its own. */
 const teamPerson = (handle) => {
   const [, name, color] = TEAM_PEOPLE.find((p) => p[0] === handle);
   return `INSERT OR IGNORE INTO persons (handle, name, color, created_at, onboarded_at) VALUES (${q(handle)}, ${q(name)}, ${q(color)}, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`;
@@ -149,16 +149,16 @@ function teamSetupStatements() {
   }
   s.push(`INSERT OR IGNORE INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('github-webhook', 'GitHub', 'stone', '2026-09-24T00:00:00Z', '2026-09-24T00:00:00Z'), ('trov', 'Trov', 'moss', '2026-10-15T00:00:00Z', '2026-10-15T00:00:00Z')`);
   for (const [handle] of TEAM_PEOPLE.slice(0, 4)) s.push(insert("identities", { provider: "github", subject: handle, label: handle, person: handle, linked_at: T0, linked_by: "seed" }, "INSERT OR REPLACE"));
-  for (const handle of ["meilin", "sanaok"]) s.push(insert("identities", { provider: "google", subject: `google-sub-${handle}`, label: `${handle}@saplinglearn.org`, person: handle, linked_at: T0, linked_by: "seed", verified_email: `${handle}@saplinglearn.org` }, "INSERT OR REPLACE"));
-  s.push(...orgStatements({ id: ORG, slug: "saplinglearn", name: "SaplingLearn", owner: "AndresL230", plan: ["enterprise", "granted", {}], members: [] }, "2026-10-06T00:00:00.000Z")
+  for (const handle of ["melina", "sanneo"]) s.push(insert("identities", { provider: "google", subject: `google-sub-${handle}`, label: `${handle}@mossgrove.example.org`, person: handle, linked_at: T0, linked_by: "seed", verified_email: `${handle}@mossgrove.example.org` }, "INSERT OR REPLACE"));
+  s.push(...orgStatements({ id: ORG, slug: "mossgrove", name: "Mossgrove", owner: "AnyaL512", plan: ["enterprise", "granted", {}], members: [] }, "2026-10-06T00:00:00.000Z")
     .filter((x) => !x.includes("org_admin_audit") && !x.includes("notification_policy")));
   s.push(`UPDATE orgs SET created_by = 'migration' WHERE id = '${ORG}'`);
-  for (const [handle, , , role, resp] of TEAM_PEOPLE) s.push(insert("memberships", { org_id: ORG, user_id: handle, role: handle === "AndresL230" ? "owner" : "member", title: role, responsibilities: resp, created_at: T0, created_by: "seed" }));
+  for (const [handle, , , role, resp] of TEAM_PEOPLE) s.push(insert("memberships", { org_id: ORG, user_id: handle, role: handle === "AnyaL512" ? "owner" : "member", title: role, responsibilities: resp, created_at: T0, created_by: "seed" }));
   for (const [handle] of TEAM_PEOPLE.slice(0, 4)) s.push(insert("org_login_map", { org_id: ORG, github_login: handle, person: handle, mapped_at: T0, mapped_by: "seed" }));
   for (const [key, label, kind, position] of [["frontend", "Frontend", "Worker", 0], ["backend", "Backend", "Service", 1]]) {
-    s.push(insert("repo_apps", { org_id: ORG, key, repo: "SaplingLearn/sapling", label, folder: "/", kind, watch: ["/"], release_signal: null, source: "migrated", position, created_at: "2026-10-15T00:00:00.000Z", created_by: "migration", updated_at: "2026-10-15T00:00:00.000Z", updated_by: "migration" }));
+    s.push(insert("repo_apps", { org_id: ORG, key, repo: "Mossgrove/mossgrove", label, folder: "/", kind, watch: ["/"], release_signal: null, source: "migrated", position, created_at: "2026-10-15T00:00:00.000Z", created_by: "migration", updated_at: "2026-10-15T00:00:00.000Z", updated_by: "migration" }));
   }
-  s.push(`INSERT OR IGNORE INTO platform_admins (person, granted_at, granted_by) VALUES ('AndresL230', '2026-10-06T00:00:00.000Z', 'seed')`);
+  s.push(`INSERT OR IGNORE INTO platform_admins (person, granted_at, granted_by) VALUES ('AnyaL512', '2026-10-06T00:00:00.000Z', 'seed')`);
   return s;
 }
 
@@ -167,7 +167,7 @@ function teamSetupStatements() {
 export function teamBaseStatements(now = new Date(), { reset = false } = {}) {
   const fx = DEV_FIXTURES;
   // Acme's demo rows (its owner, its usage, the admin trail) are the reset's business: Acme (`org_b`) exists only
-  // after the reset — a freshly migrated D1 has SaplingLearn alone, and its usage rows would trip the foreign key
+  // after the reset — a freshly migrated D1 has no org at all, so its usage rows would trip the foreign key
   // (#189) — and on a rerun without --reset the trail would pile up.
   const platform = platformDevStatements(now, { acme: reset });
   return [
@@ -259,16 +259,16 @@ const JUN = { handle: "jun-park", name: "Jun Park", color: "fern", email: "jun@e
 function proStatements(now) {
   const c = makeClock(now);
   const O = "org_dev_northwind", at = c.days(120), REPO_N = "northwind-academy/portal";
-  const s = [teamPerson("sanaok"), ...personStatements(AMARA, at), ...personStatements(THEO, at), ...personStatements(JUN, at),
-    ...orgStatements({ id: O, slug: "northwind", name: "Northwind Academy", owner: AMARA.handle, plan: ["team", "granted"], members: [[AMARA.handle, "owner", "Head of digital learning"], ["sanaok", "admin", "Community partner"], [THEO.handle, "member", "Developer"], [JUN.handle, "member", "Developer"]] }, at)];
+  const s = [teamPerson("sanneo"), ...personStatements(AMARA, at), ...personStatements(THEO, at), ...personStatements(JUN, at),
+    ...orgStatements({ id: O, slug: "northwind", name: "Northwind Academy", owner: AMARA.handle, plan: ["team", "granted"], members: [[AMARA.handle, "owner", "Head of digital learning"], ["sanneo", "admin", "Community partner"], [THEO.handle, "member", "Developer"], [JUN.handle, "member", "Developer"]] }, at)];
   s.push(insert("org_repos", { id: "hook_dev_northwind_portal", org_id: O, repo_full_name: REPO_N, is_primary: 1, created_at: c.days(110), created_by: AMARA.handle }));
   s.push(insert("org_environments", { org_id: O, key: "production", position: 0, label: "Production", note: null, branch: "main", frontend_url: "https://portal.northwind.example.com", api_url: "", health_path: "/", created_at: c.days(110), updated_at: c.days(110), updated_by: THEO.handle }));
   s.push(insert("org_tags", { org_id: O, name: "portal", description: "The parent and student portal", color: "sky", starter: 0, created_at: c.days(100), created_by: AMARA.handle }));
   const sprintAt = c.date(-6), due = c.date(8);
   s.push(insert("sprints", { id: 6201, org_id: O, title: "Parent portal: report cards", description: "Parents download term report cards from the portal.", summary: "Report cards in the portal.", phase: null, dates: null, start_date: sprintAt, target_date: due, status: "in_progress", urgency: "normal", lead: THEO.handle, domain: null, github_ref: null, created_at: c.days(7), created_by: AMARA.handle, updated_at: c.days(1) }));
   const T = [["Report card PDF template", "request", "high", AMARA.handle, [THEO.handle], "done", 6201], ["Portal sign-in with the school's Google accounts", "request", "high", AMARA.handle, [JUN.handle], "in_progress", 6201],
-    ["Report card download is slow for large families", "bug", "normal", "sanaok", [THEO.handle], "testing", 6201], ["Translate the portal into Polish", "request", "low", "sanaok", [], "submitted", null],
-    ["Parents can't reset their password from the e-mail link", "bug", "high", "sanaok", [JUN.handle], "in_progress", null], ["Archive last year's classes", "request", "normal", AMARA.handle, [], "submitted", null]];
+    ["Report card download is slow for large families", "bug", "normal", "sanneo", [THEO.handle], "testing", 6201], ["Translate the portal into Polish", "request", "low", "sanneo", [], "submitted", null],
+    ["Parents can't reset their password from the e-mail link", "bug", "high", "sanneo", [JUN.handle], "in_progress", null], ["Archive last year's classes", "request", "normal", AMARA.handle, [], "submitted", null]];
   T.forEach(([title, category, priority, requester, assignees, status, sprint], i) => {
     const id = 6201 + i;
     s.push(insert("tickets", { id, org_id: O, number: i + 1, title, body: "", category, priority, status, requester, parent_id: null, sprint_id: sprint, created_at: c.days(9 - i), updated_at: c.days(2), source: "canopy" }));
@@ -277,7 +277,7 @@ function proStatements(now) {
     if (status !== "submitted") s.push(insert("ticket_events", { org_id: O, ticket_id: id, actor: assignees[0] ?? AMARA.handle, from_status: "submitted", to_status: status, created_at: c.days(3) }));
   });
   s.push(`UPDATE org_counters SET value = ${T.length} WHERE org_id = '${O}' AND name = 'ticket'`);
-  [[THEO.handle, 4, "Shipped: report card PDF template", ["portal"]], [JUN.handle, 2, "Status: Google sign-in on staging", ["auth"]], ["sanaok", 1, "Triage: three password-reset reports from parents", ["auth", "portal"]]].forEach(([author, d, summary, tags], i) => {
+  [[THEO.handle, 4, "Shipped: report card PDF template", ["portal"]], [JUN.handle, 2, "Status: Google sign-in on staging", ["auth"]], ["sanneo", 1, "Triage: three password-reset reports from parents", ["auth", "portal"]]].forEach(([author, d, summary, tags], i) => {
     s.push(insert("feed", { id: 6201 + i, org_id: O, author, summary, body: null, artifacts: null, created_at: c.days(d) }));
     for (const tag of tags) s.push(insert("entry_tags", { org_id: O, tag, entry_type: "feed", entry_id: String(6201 + i) }));
   });
@@ -297,8 +297,8 @@ const INES = { handle: "ines-garcia", name: "Inés García", color: "ochre", ema
 function hostingStatements(now) {
   const c = makeClock(now);
   const O = "org_dev_fernhill", at = c.days(90), REPO_F = "fernhill-labs/garden";
-  const s = [teamPerson("AndresL230"), ...personStatements(INES, at),
-    ...orgStatements({ id: O, slug: "fernhill", name: "Fernhill Labs", owner: INES.handle, plan: ["enterprise", "granted"], members: [[INES.handle, "owner", "Platform lead"], ["AndresL230", "admin", "Consultant"]] }, at)];
+  const s = [teamPerson("AnyaL512"), ...personStatements(INES, at),
+    ...orgStatements({ id: O, slug: "fernhill", name: "Fernhill Labs", owner: INES.handle, plan: ["enterprise", "granted"], members: [[INES.handle, "owner", "Platform lead"], ["AnyaL512", "admin", "Consultant"]] }, at)];
   s.push(insert("org_repos", { id: "hook_dev_fernhill_garden", org_id: O, repo_full_name: REPO_F, is_primary: 1, created_at: c.days(88), created_by: INES.handle }));
   s.push(`INSERT OR IGNORE INTO org_keys (org_id, key_version, wrapped_key, wrap_iv, kek_fingerprint, created_at) VALUES ('${O}', 1, 'dev-seed-not-a-key', 'dev-seed-iv', 'dev-seed', ${q(c.days(88))})`);
   const env = (key, position, label, branch, url) => insert("org_environments", { org_id: O, key, position, label, note: null, branch, frontend_url: url, api_url: "", health_path: "/", created_at: c.days(80), updated_at: c.days(20), updated_by: INES.handle });
@@ -361,12 +361,12 @@ function hostingStatements(now) {
 // ── the registry ────────────────────────────────────────────────────────────────────────────────────────────────
 /** `statements(now, opts)` → the scenario's rows (after its org is wiped). `team` also runs the AI showcase. */
 export const SCENARIOS = [
-  { name: "team", org: "org_saplinglearn", slug: "saplinglearn", what: "SaplingLearn: a busy small team, every surface filled (owner AndresL230, admin Jose-Gael-Cruz-Lopez, members meilin, sanaok, …)",
-    signIn: [["AndresL230", "owner"], ["Jose-Gael-Cruz-Lopez", "admin"], ["meilin", "member"], ["sanaok", "member, and admin of Northwind (two orgs)"]], statements: teamBaseStatements, showcase: true },
+  { name: "team", org: "org_saplinglearn", slug: "mossgrove", what: "Mossgrove: a busy small team, every surface filled (owner AnyaL512, admin Joel-Amaro-Ruiz-Lara, members melina, sanneo, …)",
+    signIn: [["AnyaL512", "owner"], ["Joel-Amaro-Ruiz-Lara", "admin"], ["melina", "member"], ["sanneo", "member, and admin of Northwind (two orgs)"]], statements: teamBaseStatements, showcase: true },
   { name: "empty", org: "org_dev_dayone", slug: "dayone", what: "Day One Labs: a new org on its first day, nothing in it", signIn: [["robin-vale", "owner"]], statements: emptyStatements },
   { name: "free-at-cap", org: "org_dev_pinecone", slug: "pinecone", what: "Pinecone Tutoring: on Free with every limit reached", signIn: [["kai-moreno", "owner"], ["lena-fox", "member"]], statements: freeAtCapStatements },
-  { name: "pro", org: "org_dev_northwind", slug: "northwind", what: "Northwind Academy: on Pro, well inside its limits", signIn: [["amara-osei", "owner"], ["sanaok", "admin (also in SaplingLearn)"], ["theo-lind", "member"]], statements: proStatements },
-  { name: "hosting", org: "org_dev_fernhill", slug: "fernhill", what: "Fernhill Labs: hosting parts in every connection state", signIn: [["ines-garcia", "owner"], ["AndresL230", "admin"]], statements: hostingStatements },
+  { name: "pro", org: "org_dev_northwind", slug: "northwind", what: "Northwind Academy: on Pro, well inside its limits", signIn: [["amara-osei", "owner"], ["sanneo", "admin (also in Mossgrove)"], ["theo-lind", "member"]], statements: proStatements },
+  { name: "hosting", org: "org_dev_fernhill", slug: "fernhill", what: "Fernhill Labs: hosting parts in every connection state", signIn: [["ines-garcia", "owner"], ["AnyaL512", "admin"]], statements: hostingStatements },
 ];
 export const scenarioNames = () => SCENARIOS.map((s) => s.name);
 

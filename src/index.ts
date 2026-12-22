@@ -22,8 +22,12 @@ import { handleArtifactUpload, isUploadRequest } from "./artifacts/upload";
 import { handleArtifactDownload, isDownloadRequest } from "./artifacts/download";
 import type { Env } from "./env";
 import { orgPath, orgSlugOfPath, orgSlugProblem } from "@shared/orgs";
-import { APP_SHELL_PATH, assetPage, canonicalRedirect, noindex, notFound, sitePublic } from "./site";
+import { APP_SHELL_PATH, assetPage, canonicalRedirect, carriesSession, noindex, notFound, sitePublic } from "./site";
 import { withErrorHint } from "./error-hints";
+import { instanceOrigin, selfHosted } from "./instance";
+import { instanceKeysUnread, withInstanceKeys } from "./data/instance-keys";
+import { SIGN_IN_PATHS, firstRunResponse, firstRunState, logFirstRun, logMissingKek, logWorkersDevOrigin } from "./first-run";
+import { SOURCE_PATH } from "@shared/legal-core";
 
 /** The app shell (web/app.html, asked for at its clean path `/app`) from the assets binding — never the
  *  landing page, which is `/` signed out (src/site.ts). */
@@ -44,7 +48,7 @@ async function serve(request: Request, env: Env, ctx: ExecutionContext, url: URL
     const bearer = await resolveBearerConnection(env, request);
     if (!bearer.ok) {
       const presented = /^Bearer\s+\S/i.test(request.headers.get("authorization") ?? "");
-      return mcpUnauthorized(oauthOrigin(request.url), presented);
+      return mcpUnauthorized(oauthOrigin(request.url), presented, instanceOrigin(env, request.url));
     }
     // usage: a tool call is counted in the org it resolves to (src/mcp.ts); a request with none, here.
     ctx.waitUntil(meterMcp(env, bearer.conn.current?.ctx ?? null, request));
@@ -88,12 +92,12 @@ async function serve(request: Request, env: Env, ctx: ExecutionContext, url: URL
   // POST /api/artifacts/upload-url IS the auth — no session, so it is dispatched
   // here, before the app and its sessionGate (src/artifacts/upload.ts).
   // (These two, the API and the 404 answer an agent too: each JSON error carries a `hint` — src/error-hints.ts.)
-  if (isUploadRequest(request.method, url.pathname)) return withErrorHint(request, await handleArtifactUpload(request, env));
+  if (isUploadRequest(request.method, url.pathname)) return withErrorHint(request, await handleArtifactUpload(request, env), instanceOrigin(env, request.url), selfHosted(env));
   // Artifact agent download (issue #52 · Track F): the signed, 5-minute URL that
   // artifact_get mints IS the auth — no session, dispatched here before the app. The
   // page is re-checked for the token's principal at download time
   // (src/artifacts/download.ts).
-  if (isDownloadRequest(url.pathname)) return withErrorHint(request, await handleArtifactDownload(request, env));
+  if (isDownloadRequest(url.pathname)) return withErrorHint(request, await handleArtifactDownload(request, env), instanceOrigin(env, request.url), selfHosted(env));
   // The SPA lives at `/<slug>/` (hash routing after it): a GET for `/<slug>` or `/<slug>/`, where the
   // segment is a valid org slug that is NOT reserved (shared/orgs.ts `orgSlugOfPath` — every route and
   // static page at the root is reserved, so an org can never shadow one), is the app shell, asked of the
@@ -116,16 +120,52 @@ async function serve(request: Request, env: Env, ctx: ExecutionContext, url: URL
   // (a real cookie route keeps that: src/routes.ts `isAppRoute`). A single segment that is a valid,
   // unreserved slug never gets here: it is an org's page above, whether or not that org exists, and
   // finding out would mean telling a stranger which organizations do.
-  if (!isAppRoute(request.method, url.pathname)) return withErrorHint(request, await notFound(request, env, url));
-  return withErrorHint(request, await app.fetch(request, env, ctx));
+  if (!isAppRoute(request.method, url.pathname)) return withErrorHint(request, await notFound(request, env, url), instanceOrigin(env, request.url), selfHosted(env));
+  return withErrorHint(request, await app.fetch(request, env, ctx), instanceOrigin(env, request.url), selfHosted(env));
+}
+
+/** What still answers while `COOKIE_SECRET` is missing: what needs no session (robots.txt, the sitemap, `/source`)
+ *  and the webhooks, whose auth is their own HMAC. */
+function answersWithoutCookieSecret(request: Request, url: URL): boolean {
+  if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml" || url.pathname === SOURCE_PATH) return true;
+  if (request.method !== "POST") return false;
+  return url.pathname === STRIPE_WEBHOOK_PATH || url.pathname === APP_WEBHOOK_PATH || webhookPath(url.pathname) !== null || hostingWebhookPath(url.pathname) !== null;
+}
+
+/** The first-run page for this request, or null to serve it as usual. A missing required secret takes every request
+ *  that needs a session; no sign-in provider takes `/` signed out and the provider login routes. */
+function firstRunAnswer(request: Request, env: Env, url: URL, setup: NonNullable<ReturnType<typeof firstRunState>>): Response | null {
+  if (setup.required.length && !answersWithoutCookieSecret(request, url)) {
+    logFirstRun(setup);
+    return firstRunResponse(request, env, setup, 503);
+  }
+  if (!setup.noSignIn || (request.method !== "GET" && request.method !== "HEAD")) return null;
+  if (SIGN_IN_PATHS.includes(url.pathname)) { logFirstRun(setup); return firstRunResponse(request, env, setup, 503); }
+  if (url.pathname === "/" && !carriesSession(request, env)) { logFirstRun(setup); return firstRunResponse(request, env, setup, 200); }
+  return null;
 }
 
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, workerEnv: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     // One address per page (src/site.ts): `www.` and plain http go to the public origin, for good.
-    const moved = canonicalRedirect(request, url, env);
+    const moved = canonicalRedirect(request, url, workerEnv);
     if (moved) return moved;
+    // A self-hosted instance's keys saved in Platform › Instance fill in what the Worker leaves empty, for this request
+    // only (src/data/instance-keys.ts: a set Worker secret or var always wins). Everything below reads THIS Env, the
+    // first-run check included (a sign-in provider saved there counts). Not self-hosted (trov.dev): the same Env, and
+    // the store is never read.
+    const env = await withInstanceKeys(workerEnv);
+    // A self-hosted instance that is not set up yet (src/first-run.ts): the setup page in place of a bare 500 or a
+    // sign-in with no way in. Never on trov.dev (`firstRunState` is null unless TROV_SELF_HOSTED).
+    // When the saved keys could not be read (D1 down), a missing sign-in provider is not "first run": the Worker's own
+    // values are used and the sign-in screen stays (src/data/instance-keys.ts › DEGRADED).
+    const setup = firstRunState(env, request.url, { keysUnread: instanceKeysUnread(env) });
+    if (setup) {
+      const page = firstRunAnswer(request, env, url, setup);
+      if (page) return page;
+    } else logMissingKek(env);
+    logWorkersDevOrigin(env, url);
     // The public site first (src/site.ts): /robots.txt, /sitemap.xml and `/`, before any session check.
     const site = await sitePublic(request, env, url);
     if (site) return site;
@@ -149,7 +189,9 @@ export default {
   //    budget at that dispatcher. On every tick with no heavy job the AI pass
   //    (src/ai/pass.ts) follows the health pings on the same budget; its job
   //    registry is empty, so today it does nothing.
-  async scheduled(controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, workerEnv: Env, _ctx: ExecutionContext): Promise<void> {
+    // The same resolver as `fetch` (above): a cron run reads the keys saved in Platform › Instance too.
+    const env = await withInstanceKeys(workerEnv);
     if (controller.cron === DAILY_CRON || controller.cron === WEEKLY_CRON) {
       // The hourly housekeeping rides the DAILY trigger only: on Sunday and Monday the weekly one fires at the same
       // minute, and the two invocations run side by side — so it would run twice at once (the doc-links backfill's

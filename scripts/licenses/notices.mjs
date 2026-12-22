@@ -10,7 +10,8 @@
 // 1.1) come from web/src/fonts. Build-time tools that put no code in either bundle (Vite, TypeScript,
 // vitest, esbuild itself) are not listed: nothing of theirs is distributed. The build copies the file beside
 // the pages as /third-party-notices.txt (web/site-build.ts; shared/legal-core.ts `NOTICES_PATH`).
-// test/legal.notices.test.ts checks the file names the packages it must.
+// test/legal.compliance.test.ts ("the third-party notices") checks that the file names a few packages it must;
+// it does not check that the file is current, so regenerate after every dependency change.
 import { build } from "vite";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -171,7 +172,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.`;
 /** A dual-licensed package: the licence Trov takes it under (AGPL-3.0-compatible). */
-const ELECTED = { dompurify: "Apache-2.0", wrangler: "MIT", "@cloudflare/unenv-preset": "MIT" };
+const ELECTED = { dompurify: "Apache-2.0", jszip: "MIT", wrangler: "MIT", "@cloudflare/unenv-preset": "MIT" };
 for (const p of packages) {
   lines.push(rule, `${p.name}@${p.version}`, `Licence: ${p.licence}${ELECTED[p.name] ? ` — used under ${ELECTED[p.name]}` : ""}${p.repo ? `\nSource: ${String(p.repo).replace(/^git\+/, "")}` : ""}`, `Included in: ${[...p.where].sort().join(", ")}`, "");
   if (p.texts.length) lines.push(...p.texts, "");

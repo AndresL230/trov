@@ -40,7 +40,7 @@ const sp = (slug: string, name: string, over: Partial<SpaceDTO> = {}): SpaceDTO 
   slug, name, icon: "braces", color: "#525cc3", description: "", sort_rank: 1024, created_at: T0, created_by: "system",
   archived: false, archived_at: null, owners: [], pages: 0, waiting: 0, ...over,
 });
-const ENG = sp("engineering", "Engineering", { owners: ["priya", "andres"], pages: 3, waiting: 1, description: "How we build, run and fix Trov." });
+const ENG = sp("engineering", "Engineering", { owners: ["priya", "anya"], pages: 3, waiting: 1, description: "How we build, run and fix Trov." });
 const PROD = sp("product", "Product", { icon: "compass", color: "#2f7d57" });
 const pg = (slug: string, title: string, over: Partial<LibraryPageDTO> = {}): LibraryPageDTO => ({
   slug, title, space: "engineering", section: "reference", parent_slug: null, tree_rank: null, path: [], authority: "live",
@@ -49,7 +49,7 @@ const pg = (slug: string, title: string, over: Partial<LibraryPageDTO> = {}): Li
 const PAGES = [pg("auth", "Authentication"), pg("api", "API reference", { authority: "staged_pending", updated_at: "2026-10-12T10:00:00Z" }), pg("brand", "Brand voice", { authority: "unpromoted", updated_at: "2026-09-01T10:00:00Z" })];
 const PERSONS = [
   { handle: "priya", name: "Priya Natarajan", color: "plum", avatar_url: null, role: null },
-  { handle: "andres", name: "Andres L.", color: "moss", avatar_url: null, role: null },
+  { handle: "anya", name: "Anya L.", color: "moss", avatar_url: null, role: null },
 ] as never[];
 const lib = (over: Partial<LibraryDTO> = {}): LibraryDTO => ({ spaces: [ENG, PROD], archived: [], recent: PAGES, waiting: 1, can_admin: false, ...over });
 
@@ -152,8 +152,8 @@ describe("a space's home", () => {
 
   it("a reader who cannot edit: the description as text, owners by full name, New page — no edit or admin action", () => {
     const html = home();
-    expect(html).toContain('<p style="font-size:13.5px;line-height:1.45;color:var(--fg-70);max-width:600px;margin:2px 0 0">How we build, run and fix Trov.</p>');
-    expect(html).toContain("Owned by Priya Natarajan and Andres L.");
+    expect(html).toContain('<p style="font-size:14px;line-height:1.45;color:var(--fg-70);max-width:600px;margin:2px 0 0">How we build, run and fix Trov.</p>');
+    expect(html).toContain("Owned by Priya Natarajan and Anya L.");
     expect(html).toContain("3 pages");
     expect(html).toContain("2 waiting for review");
     expect(html).toContain('data-act="libNewPage" data-arg="engineering"');
@@ -240,7 +240,7 @@ describe("a space's home", () => {
     const tree = home({ tab: "all" }, { pages: nested });
     expect(tree.indexOf("API reference")).toBeLessThan(tree.indexOf("Authentication"));
     expect(tree.indexOf("Authentication")).toBeLessThan(tree.indexOf("Single sign-on"));
-    expect(tree).toContain("padding:11px 16px 11px 52px"); // depth 2: 16px + 2 × 18px
+    expect(tree).toContain("padding:12px 16px 12px 52px"); // depth 2: 16px + 2 × 18px
     expect(home({}, { pages: nested })).toContain("2 pages inside");
     const recent = home({ tab: "recent" });
     expect(recent.indexOf("API reference")).toBeLessThan(recent.indexOf("Brand voice"));
@@ -341,7 +341,7 @@ describe("the owners and Archive dialogs", () => {
     const html = render(s("member", { owners: { picks: ["priya"], busy: false, error: null } }));
     expect(html).toContain("Owners of Engineering");
     expect(html).toContain('role="checkbox" aria-checked="true" data-act="libOwnerToggle" data-arg="priya"');
-    expect(html).toContain('role="checkbox" aria-checked="false" data-act="libOwnerToggle" data-arg="andres"');
+    expect(html).toContain('role="checkbox" aria-checked="false" data-act="libOwnerToggle" data-arg="anya"');
     expect(html).not.toContain("<select");
   });
   it("archive: a red confirmation, an admin's only", () => {
@@ -614,7 +614,7 @@ describe("your own Library view (0084_library_prefs)", () => {
     // Rows give way once the ghost is a third into them, only on the side it heads for, and quickly.
     expect(customizeDragSrc).toContain("const OVERLAP = 0.33;");
     expect(customizeDragSrc).toContain("const DRAG_SLIDE_MS = 110;");
-    expect(css).toMatch(/\.cnpy-libc-ghost \{ position:fixed !important; z-index:1000;/);
+    expect(css).toMatch(/\.cnpy-libc-ghost \{ position:fixed !important; z-index:var\(--z-top\);/);
     // Escape mid-drag is the drag's alone: the dialog the list sits in stays open.
     expect(pointerDragSrc).toMatch(/e\.key === "Escape" && live\?\.begun\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); end\(false\); \} \}, true\);/);
   });

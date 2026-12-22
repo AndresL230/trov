@@ -4,9 +4,12 @@
 // its DELETE here.
 export const RESET_STATEMENTS = [
   // Multitenancy (0042_organizations): the org platform tables clear FIRST — memberships, invites and the
-  // attribution map reference persons, every org_* table references orgs. The two SEED orgs are kept
-  // (every tenant table's transitional org_id DEFAULT points at org_saplinglearn); any org a test
-  // created is removed once its rows are gone (the per-org singletons are trimmed further down).
+  // attribution map reference persons, every org_* table references orgs. The two SEED orgs are kept; any org a
+  // test created is removed once its rows are gone (the per-org singletons are trimmed further down).
+  // The two seed orgs exist from the first statement on (the rows below that name them reference orgs): on a fresh
+  // database there are none, since 0097_no_tenant_defaults removes the untouched one 0042 seeds. Their name, slug and
+  // plan are set further down.
+  "INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by, plan, plan_source) VALUES ('org_saplinglearn', 'mossgrove', 'Mossgrove', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted'), ('org_b', 'acme', 'Acme', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted')",
   // Plans and grants (0044_plans): grants reference orgs (`used_org`), so they clear before any org goes;
   // the two seed orgs go back to what the migration made of every existing org — Enterprise, granted.
   "DELETE FROM org_grants",
@@ -69,13 +72,13 @@ export const RESET_STATEMENTS = [
   "DELETE FROM hosting_deploys",
   "DELETE FROM org_hosting_connections",
   "DELETE FROM org_environment_parts",
-  // Apps (0070_repo_apps): SaplingLearn's two, matching the parts 0057 made of its environments (a
+  // Apps (0070_repo_apps): Mossgrove's two, matching the parts 0057 made of its environments (a
   // Cloudflare Worker frontend, a Railway backend) — what 0070 writes for it in production.
   // The repo scan (0072_repo_scans): its suggestions and the last scan of each repository.
   "DELETE FROM repo_app_suggestions",
   "DELETE FROM repo_scans",
   "DELETE FROM repo_apps",
-  "INSERT INTO repo_apps (org_id, key, repo, label, folder, kind, watch, release_signal, source, position, created_at, created_by, updated_at, updated_by) VALUES ('org_saplinglearn', 'frontend', 'SaplingLearn/sapling', 'Frontend', '/', 'Worker', '[\"/\"]', NULL, 'migrated', 0, '2026-10-15T00:00:00.000Z', 'migration', '2026-10-15T00:00:00.000Z', 'migration'), ('org_saplinglearn', 'backend', 'SaplingLearn/sapling', 'Backend', '/', 'Service', '[\"/\"]', NULL, 'migrated', 1, '2026-10-15T00:00:00.000Z', 'migration', '2026-10-15T00:00:00.000Z', 'migration')",
+  "INSERT INTO repo_apps (org_id, key, repo, label, folder, kind, watch, release_signal, source, position, created_at, created_by, updated_at, updated_by) VALUES ('org_saplinglearn', 'frontend', 'Mossgrove/mossgrove', 'Frontend', '/', 'Worker', '[\"/\"]', NULL, 'migrated', 0, '2026-10-15T00:00:00.000Z', 'migration', '2026-10-15T00:00:00.000Z', 'migration'), ('org_saplinglearn', 'backend', 'Mossgrove/mossgrove', 'Backend', '/', 'Service', '[\"/\"]', NULL, 'migrated', 1, '2026-10-15T00:00:00.000Z', 'migration', '2026-10-15T00:00:00.000Z', 'migration')",
   "DELETE FROM repo_settings", // 0071_repo_settings: the Repo screen's per-repository defaults
   "DELETE FROM releases", // 0074_releases: a repository's releases and tags
   "DELETE FROM commit_paths", // 0073_commit_paths: which files a commit touched
@@ -94,11 +97,13 @@ export const RESET_STATEMENTS = [
   "DELETE FROM org_counters",
   // …and with the per-org counters (ticket / handoff / link NUMBERS restart at 1), the tables' own row-id
   // counters restart too — so in the seed org a fresh ticket's number equals its row id, exactly as it
-  // does for SaplingLearn in production (0042_organizations backfilled number = id). The wire only ever carries the
+  // does for Mossgrove in production (0042_organizations backfilled number = id). The wire only ever carries the
   // NUMBER (src/tools/tickets.ts); a suite that must tell the two apart offsets the ids itself
   // (test/numbers.per-org.test.ts) or files into the second org.
   "DELETE FROM sqlite_sequence WHERE name IN ('tickets', 'handoffs', 'agent_links')",
   "DELETE FROM platform_admins",
+  // Instance keys (0096_instance_keys): a self-hosted instance's saved Worker keys, a platform table, no FK in or out.
+  "DELETE FROM instance_keys",
   "UPDATE cron_cursor SET last_key = ''",
   // Tickets (0024) first: the ticket_* children reference tickets, and tickets
   // references persons(handle) (and, from 0025, sprints(id)) — so the whole tree
@@ -126,6 +131,10 @@ export const RESET_STATEMENTS = [
   // org_counters above, so link numbers restart at 1.
   "DELETE FROM agent_link_notes",
   "DELETE FROM agent_links",
+  // Resource holds (0095): no FKs between them; and every org back to its default switch (agents may hold).
+  "DELETE FROM resource_holds",
+  "DELETE FROM resource_capacities",
+  "UPDATE orgs SET agent_holds = 1",
   "DELETE FROM prompt_versions",
   "DELETE FROM prompts",
   "DELETE FROM pr_summaries",
@@ -183,30 +192,34 @@ export const RESET_STATEMENTS = [
   "DELETE FROM identities",
   "DELETE FROM orgs WHERE id NOT IN ('org_saplinglearn', 'org_b')",
   "DELETE FROM persons",
-  // The dev/test person seed (was the `people` map): the four engineers, each with their github identity…
-  "INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('AndresL230', 'Andres', 'moss', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('Jose-Gael-Cruz-Lopez', 'Jose', 'sky', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('lpcooper-arch', 'Luke', 'fern', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('Darkest-Teddy', 'Jack', 'plum', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
-  "INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('github', 'AndresL230', 'AndresL230', 'AndresL230', '2026-01-01T00:00:00Z', 'seed'), ('github', 'Jose-Gael-Cruz-Lopez', 'Jose-Gael-Cruz-Lopez', 'Jose-Gael-Cruz-Lopez', '2026-01-01T00:00:00Z', 'seed'), ('github', 'lpcooper-arch', 'lpcooper-arch', 'lpcooper-arch', '2026-01-01T00:00:00Z', 'seed'), ('github', 'Darkest-Teddy', 'Darkest-Teddy', 'Darkest-Teddy', '2026-01-01T00:00:00Z', 'seed')",
+  // The dev/test person seed (was the `people` map): a made-up team (the fictional Mossgrove, a study app), the four
+  // engineers each with their github identity…
+  "INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('AnyaL512', 'Anya', 'moss', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('Joel-Amaro-Ruiz-Lara', 'Joel', 'sky', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('lmhart-dev', 'Leah', 'fern', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('Dusky-Otter', 'Jasper', 'plum', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+  "INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('github', 'AnyaL512', 'AnyaL512', 'AnyaL512', '2026-01-01T00:00:00Z', 'seed'), ('github', 'Joel-Amaro-Ruiz-Lara', 'Joel-Amaro-Ruiz-Lara', 'Joel-Amaro-Ruiz-Lara', '2026-01-01T00:00:00Z', 'seed'), ('github', 'lmhart-dev', 'lmhart-dev', 'lmhart-dev', '2026-01-01T00:00:00Z', 'seed'), ('github', 'Dusky-Otter', 'Dusky-Otter', 'Dusky-Otter', '2026-01-01T00:00:00Z', 'seed')",
   // …plus two NON-ENGINEER staff (the tickets build): Google-only, so they have
   // no github identity and can never collide with an event's subject_login. They
   // are the queue's requesters — the people filing tickets who don't ship code.
-  "INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('meilin', 'Meilin Zhao', 'rose', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('sanaok', 'Sana Okafor', 'ochre', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
-  "INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('google', 'google-sub-meilin', 'meilin@saplinglearn.org', 'meilin', '2026-01-01T00:00:00Z', 'seed'), ('google', 'google-sub-sanaok', 'sanaok@saplinglearn.org', 'sanaok', '2026-01-01T00:00:00Z', 'seed')",
+  "INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('melina', 'Melina Zorn', 'rose', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'), ('sanneo', 'Sanne Oberg', 'ochre', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+  "INSERT INTO identities (provider, subject, label, person, linked_at, linked_by) VALUES ('google', 'google-sub-melina', 'melina@mossgrove.example.org', 'melina', '2026-01-01T00:00:00Z', 'seed'), ('google', 'google-sub-sanneo', 'sanneo@mossgrove.example.org', 'sanneo', '2026-01-01T00:00:00Z', 'seed')",
   // …each with a profile (0036): a role, and the responsibilities an agent reads through
   // MCP `list_people` when it chooses assignees. Illustrative, not the real team's.
-  "UPDATE persons SET role = 'Founding engineer', responsibilities = 'Trov itself: the Worker, D1 migrations, MCP tools and auth. Deploys and production incidents.' WHERE handle = 'AndresL230'",
-  "UPDATE persons SET role = 'Backend engineer', responsibilities = 'The Sapling API on Railway: the tutor, quizzes and the RAG pipeline. LLM cost and backend errors.' WHERE handle = 'Jose-Gael-Cruz-Lopez'",
-  "UPDATE persons SET role = 'Frontend engineer', responsibilities = 'The Sapling web app: study screens, flashcards, onboarding, accessibility and bundle size.' WHERE handle = 'lpcooper-arch'",
-  "UPDATE persons SET role = 'Infrastructure engineer', responsibilities = 'CI, the Cloudflare Workers builds, environments and health checks, the metrics endpoint.' WHERE handle = 'Darkest-Teddy'",
-  "UPDATE persons SET role = 'Product manager', responsibilities = 'The roadmap and sprint planning, user research, triage of incoming requests.' WHERE handle = 'meilin'",
-  "UPDATE persons SET role = 'Community lead', responsibilities = 'Student and teacher support, community content, bug reports from users.' WHERE handle = 'sanaok'",
+  "UPDATE persons SET role = 'Founding engineer', responsibilities = 'Trov itself: the Worker, D1 migrations, MCP tools and auth. Deploys and production incidents.' WHERE handle = 'AnyaL512'",
+  "UPDATE persons SET role = 'Backend engineer', responsibilities = 'The Mossgrove API on Railway: the tutor, quizzes and the RAG pipeline. LLM cost and backend errors.' WHERE handle = 'Joel-Amaro-Ruiz-Lara'",
+  "UPDATE persons SET role = 'Frontend engineer', responsibilities = 'The Mossgrove web app: study screens, flashcards, onboarding, accessibility and bundle size.' WHERE handle = 'lmhart-dev'",
+  "UPDATE persons SET role = 'Infrastructure engineer', responsibilities = 'CI, the Cloudflare Workers builds, environments and health checks, the metrics endpoint.' WHERE handle = 'Dusky-Otter'",
+  "UPDATE persons SET role = 'Product manager', responsibilities = 'The roadmap and sprint planning, user research, triage of incoming requests.' WHERE handle = 'melina'",
+  "UPDATE persons SET role = 'Community lead', responsibilities = 'Student and teacher support, community content, bug reports from users.' WHERE handle = 'sanneo'",
   // …and the system person 0032 seeds: the GitHub mirror's fallback requester.
   // The DELETE FROM persons above wipes the migration's row, so it is re-seeded here.
   "INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('github-webhook', 'GitHub', 'stone', '2026-09-24T00:00:00Z', '2026-09-24T00:00:00Z')",
   // …and 0061_ai_digests's `trov`, the author of the entries Trov writes (never a member).
   "INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES ('trov', 'Trov', 'moss', '2026-10-15T00:00:00Z', '2026-10-15T00:00:00Z')",
-  // The two seed orgs (multitenancy): SaplingLearn holds the six persons above — what 0042_organizations produces from
-  // them, AndresL230 its owner — and `org_b` (Acme) is the empty neighbour the isolation suite fills.
-  "INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by, plan, plan_source) VALUES ('org_saplinglearn', 'saplinglearn', 'SaplingLearn', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted'), ('org_b', 'acme', 'Acme', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted')",
+  // The two seed orgs (multitenancy): Mossgrove holds the six persons above — what 0042_organizations produces from
+  // them, AnyaL512 its owner — and `org_b` (Acme) is the empty neighbour the isolation suite fills.
+  "INSERT OR IGNORE INTO orgs (id, slug, name, created_at, created_by, plan, plan_source) VALUES ('org_saplinglearn', 'mossgrove', 'Mossgrove', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted'), ('org_b', 'acme', 'Acme', '2026-10-06T00:00:00.000Z', 'migration', 'enterprise', 'granted')",
+  // The seed org's name and slug are the fictional team's, whatever an older migration named it (the id stays: the
+  // fixtures and test/helpers/tenant.ts ORG_A name it).
+  "UPDATE orgs SET slug = 'mossgrove', name = 'Mossgrove' WHERE id = 'org_saplinglearn'",
   // …each with the six starter tags (0056_org_tags; the rows of shared/tags-core.ts STARTER_TAGS — test/tags.migration.test.ts compares them).
   "INSERT INTO org_tags (org_id, name, description, color, starter, created_at, created_by) SELECT id, 'auth', 'Sign-in, sessions, tokens, permissions', 'plum', 1, '2026-10-06T00:00:00.000Z', 'migration' FROM orgs WHERE id IN ('org_saplinglearn', 'org_b') ORDER BY id",
   "INSERT INTO org_tags (org_id, name, description, color, starter, created_at, created_by) SELECT id, 'architecture', 'How the system is put together', 'slate', 1, '2026-10-06T00:00:00.000Z', 'migration' FROM orgs WHERE id IN ('org_saplinglearn', 'org_b') ORDER BY id",
@@ -218,9 +231,9 @@ export const RESET_STATEMENTS = [
   "INSERT INTO doc_spaces (org_id, slug, name, icon, color, description, sort_rank, created_at, created_by) SELECT id, 'design', 'Design', 'pen', '#a84a68', '', 1024, '2026-10-06T00:00:00.000Z', 'system' FROM orgs WHERE id IN ('org_saplinglearn', 'org_b') ORDER BY id",
   "INSERT INTO doc_spaces (org_id, slug, name, icon, color, description, sort_rank, created_at, created_by) SELECT id, 'engineering', 'Engineering', 'braces', '#525cc3', '', 2048, '2026-10-06T00:00:00.000Z', 'system' FROM orgs WHERE id IN ('org_saplinglearn', 'org_b') ORDER BY id",
   "INSERT INTO doc_spaces (org_id, slug, name, icon, color, description, sort_rank, created_at, created_by) SELECT id, 'product', 'Product', 'compass', '#2f7d57', '', 3072, '2026-10-06T00:00:00.000Z', 'system' FROM orgs WHERE id IN ('org_saplinglearn', 'org_b') ORDER BY id",
-  "INSERT INTO memberships (org_id, user_id, role, title, responsibilities, created_at, created_by) SELECT 'org_saplinglearn', handle, CASE WHEN handle = 'AndresL230' THEN 'owner' ELSE 'member' END, role, responsibilities, created_at, 'seed' FROM persons WHERE handle NOT IN ('github-webhook', 'trov')",
+  "INSERT INTO memberships (org_id, user_id, role, title, responsibilities, created_at, created_by) SELECT 'org_saplinglearn', handle, CASE WHEN handle = 'AnyaL512' THEN 'owner' ELSE 'member' END, role, responsibilities, created_at, 'seed' FROM persons WHERE handle NOT IN ('github-webhook', 'trov')",
   "INSERT INTO org_login_map (org_id, github_login, person, mapped_at, mapped_by) SELECT 'org_saplinglearn', subject, person, linked_at, 'seed' FROM identities WHERE provider = 'github'",
   "UPDATE identities SET verified_email = lower(label) WHERE provider = 'google'",
-  // …and the one superadmin (0042_organizations), as production has it: the SaplingLearn owner.
-  "INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('AndresL230', '2026-10-06T00:00:00.000Z', 'seed')",
+  // …and the one superadmin (0042_organizations), as production has it: the Mossgrove owner.
+  "INSERT INTO platform_admins (person, granted_at, granted_by) VALUES ('AnyaL512', '2026-10-06T00:00:00.000Z', 'seed')",
 ];

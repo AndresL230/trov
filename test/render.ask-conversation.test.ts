@@ -31,11 +31,11 @@ import { askRepoFacts, type RefView } from "@shared/ai-ask-core";
 
 const NOW = new Date("2026-10-15T12:00:00Z");
 const HQ = "What's blocking the hosting work? This is what I see in CI.";
-const ME = { handle: "andres", name: "Andres Lopez", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "owner" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "anya", name: "Anya Lowe", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "owner" as const }], superadmin: false, pending_invites: 0 };
 
 function base(plan: "pro" | "free" = "pro"): AppState {
   const s = initialState();
-  s.view = "app"; s.screen = "ask"; s.orgSlug = "saplinglearn";
+  s.view = "app"; s.screen = "ask"; s.orgSlug = "mossgrove";
   (s as { me: unknown }).me = ME;
   s.ask.vw = 1440;
   s.ask.state = { status: "ok", data: askStateFixture(plan, NOW) };
@@ -872,7 +872,7 @@ describe("motion — reduced motion and corners for the conversation's pieces", 
 
 describe("one item — the single item card (ask-one.ts)", () => {
   const PEOPLE = [
-    { handle: "andres", name: "Andres Lopez", color: "moss", avatar_url: null, role: null },
+    { handle: "anya", name: "Anya Lowe", color: "moss", avatar_url: null, role: null },
     { handle: "maya", name: "Maya Chen", color: "sky", avatar_url: null, role: null },
     { handle: "priya", name: "Priya Natarajan", color: "plum", avatar_url: null, role: null },
     { handle: "jon", name: "Jon Park", color: "ochre", avatar_url: null, role: null },
@@ -885,8 +885,8 @@ describe("one item — the single item card (ask-one.ts)", () => {
   add("ticket:14", { excerpt: "Walk a new org from an empty Repo screen to its first deploy." });
   add("pr:176", { excerpt: "Adds the Netlify step to guided setup." });
   add("sprint:7", { excerpt: "Every host behind one provider interface." });
-  add("person:andres", { openTickets: 5 });
-  V["decision:7"] = { ref: "decision:7", type: "decision", num: 7, title: "Tokens live in one table", owner: "andres", updated: "2026-10-03T10:00:00Z", href: null,
+  add("person:anya", { openTickets: 5 });
+  V["decision:7"] = { ref: "decision:7", type: "decision", num: 7, title: "Tokens live in one table", owner: "anya", updated: "2026-10-03T10:00:00Z", href: null,
     status: { mark: "check", tone: "accent", word: "Ratified", tip: "A person ratified this decision." }, extra: { excerpt: "Every provider's token goes through **one** resolver." } };
   V["prompt:release-notes"] = { ref: "prompt:release-notes", type: "prompt", title: "Write the release notes", owner: "priya", updated: "2026-10-12T10:00:00Z", href: "#prompts/release-notes",
     status: { mark: "dot", tone: "green", word: "Published", tip: "Settled: published by a person." }, extra: { excerpt: "Merged PRs into release notes." } };
@@ -939,12 +939,12 @@ describe("one item — the single item card (ask-one.ts)", () => {
     expect(labels(html)).toEqual(["Status", "Owner", "Space", "Version"]);
     expect(facts(html)[3]).toEqual(["Version", "v4"]);
     expect(words(html)).toMatch(/^An org connects a hosting account once/);
-    expect(words(one("doc:hosting-connections", { extra: { ...V["doc:hosting-connections"].extra, excerpt: "**Sapling** is `fast`, see [the doc](https://x.y)." } }))).toBe("Sapling is fast, see the doc.");
+    expect(words(one("doc:hosting-connections", { extra: { ...V["doc:hosting-connections"].extra, excerpt: "**Mossgrove** is `fast`, see [the doc](https://x.y)." } }))).toBe("Mossgrove is fast, see the doc.");
   });
 
   it("decision: status, author, when it was proposed; the decision", () => {
     const html = one("decision:7");
-    expect(facts(html)).toEqual([["Status", "Ratified"], ["Author", "AL Andres Lopez"], ["Proposed", "Oct 3"]]);
+    expect(facts(html)).toEqual([["Status", "Ratified"], ["Author", "AL Anya Lowe"], ["Proposed", "Oct 3"]]);
     expect(words(html)).toBe("Every provider's token goes through one resolver.");
   });
 
@@ -959,7 +959,7 @@ describe("one item — the single item card (ask-one.ts)", () => {
 
   it("sprint: status, dates, progress as a thin bar and “n of m done”, lead; its summary", () => {
     const html = one("sprint:7");
-    expect(facts(html)).toEqual([["Status", "3 days late"], ["Dates", "Oct 5 – 30"], ["Progress", "7 of 12 done"], ["Lead", "AL Andres Lopez"]]);
+    expect(facts(html)).toEqual([["Status", "3 days late"], ["Dates", "Oct 5 – 30"], ["Progress", "7 of 12 done"], ["Lead", "AL Anya Lowe"]]);
     expect(html).toContain(`<span class="ask-one-fill" style="width:58%"></span>`);
     expect(words(html)).toMatch(/^Every host behind one provider interface/);
     expect(facts(one("sprint:7", { extra: { ...V["sprint:7"].extra, progress: { closed: 0, total: 0 } } }))[2]).toEqual(["Progress", "No tickets yet"]);
@@ -974,12 +974,12 @@ describe("one item — the single item card (ask-one.ts)", () => {
   });
 
   it("artifact: visibility, state, kind, version, author", () => {
-    expect(facts(one("artifact:hosting-status-oct-15"))).toEqual([["Visibility", "Private"], ["State", "Draft"], ["Kind", "HTML page"], ["Version", "v1"], ["Author", "AL Andres Lopez"]]);
+    expect(facts(one("artifact:hosting-status-oct-15"))).toEqual([["Visibility", "Private"], ["State", "Draft"], ["Kind", "HTML page"], ["Version", "v1"], ["Author", "AL Anya Lowe"]]);
   });
 
   it("person: the picture, name and handle, the role; open tickets and what they are working on (their marks, from the look)", () => {
-    const html = one("person:andres");
-    expect(html).toMatch(/<div class="ask-one-who"><div class="cnpy-av"[^>]*>AL<\/div><div class="ask-one-whot"><span class="ask-one-t">Andres Lopez<\/span><span class="ask-one-h" style="color:var\(--p-moss\)">@andres<\/span>/);
+    const html = one("person:anya");
+    expect(html).toMatch(/<div class="ask-one-who"><div class="cnpy-av"[^>]*>AL<\/div><div class="ask-one-whot"><span class="ask-one-t">Anya Lowe<\/span><span class="ask-one-h" style="color:var\(--p-moss\)">@anya<\/span>/);
     expect(words(html)).toBe("Founder. Hosting and the gate.");
     expect(facts(html)).toEqual([["Open tickets", "5"], ["Working on", "#18 Hosting connections: Netlify and Vercel #29 Fix the Netlify connect test on main"]]);
     expect(facts(one("person:jon", { extra: { handle: "jon", workingOn: [] } }))).toEqual([["Working on", "Nothing in progress"]]);

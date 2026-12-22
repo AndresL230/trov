@@ -15,8 +15,8 @@ import { bearerCtx, systemCtx, platformCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 
 // A bare issue ref (`#214`) resolves against the ORG's primary repository — there is no default one —
-// so the suite's org has SaplingLearn's connected, as 0042_organizations seeds it in production.
-beforeEach(async () => { await addOrgRepo("SaplingLearn/sapling"); });
+// so the suite's org has Mossgrove's connected, as 0042_organizations seeds it in production.
+beforeEach(async () => { await addOrgRepo("Mossgrove/mossgrove"); });
 
 // Phase 2: the ticket WRITE tools, driven through the REAL registered closures
 // over an in-memory transport — never the writers directly, so a missing or
@@ -24,9 +24,9 @@ beforeEach(async () => { await addOrgRepo("SaplingLearn/sapling"); });
 //
 // The property this file exists for: an agent writes only inside its principal's
 // own lane, and a refusal writes NOTHING. Only "admin-user" is bound as an org admin
-// (see the client below), so andres/beatrix are plain principals.
+// (see the client below), so anya/beatrix are plain principals.
 
-const ISSUE_214 = "https://github.com/SaplingLearn/sapling/issues/214";
+const ISSUE_214 = "https://github.com/Mossgrove/mossgrove/issues/214";
 
 async function withClient<T>(handle: string, fn: (client: Client) => Promise<T>): Promise<T> {
   const server = buildTrovMcpServer(env as unknown as Env, await bearerCtx(handle, handle === "admin-user" ? "admin" : undefined));
@@ -72,7 +72,7 @@ async function seedSprint(title: string): Promise<number> {
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, '2026-09-01', 'upcoming', ?, 'andres', ?)`,
+    `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES ('org_saplinglearn', ?, '2026-09-01', 'upcoming', ?, 'anya', ?)`,
     title, now, now
   );
   return res.meta.last_row_id as number;
@@ -96,8 +96,8 @@ async function snapshot(id: number) {
 
 describe("the lane rule over MCP", () => {
   it("refuses EVERY scoped verb for a non-assignee, and writes nothing", async () => {
-    const id = await ticketFor("andres", ["andres"], "andres's ticket");
-    const other = await ticketFor("andres", ["andres"], "andres's other ticket");
+    const id = await ticketFor("anya", ["anya"], "anya's ticket");
+    const other = await ticketFor("anya", ["anya"], "anya's other ticket");
     const sprint = await seedSprint("Sprint A");
     await seedPerson("beatrix");
 
@@ -128,33 +128,33 @@ describe("the lane rule over MCP", () => {
   });
 
   it("lets an assignee do everything the ticket screen offers — done included", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const sprint = await seedSprint("Sprint B");
 
-    const started = ok<TicketDetail>(await callTool("andres", "transition_ticket", { id, to: "in_progress" }));
+    const started = ok<TicketDetail>(await callTool("anya", "transition_ticket", { id, to: "in_progress" }));
     expect(started.status).toBe("in_progress");
 
-    const commented = ok<TicketDetail>(await callTool("andres", "add_ticket_comment", { id, body: "picked this up" }));
+    const commented = ok<TicketDetail>(await callTool("anya", "add_ticket_comment", { id, body: "picked this up" }));
     expect(commented.comments.at(-1)!.body).toBe("picked this up");
-    expect(commented.comments.at(-1)!.author).toBe("andres");
+    expect(commented.comments.at(-1)!.author).toBe("anya");
 
-    const linked = ok<TicketDetail>(await callTool("andres", "add_ticket_link", { id, raw: "#214" }));
+    const linked = ok<TicketDetail>(await callTool("anya", "add_ticket_link", { id, raw: "#214" }));
     expect(linked.links.at(-1)!.url).toBe(ISSUE_214);
 
-    const homed = ok<TicketDetail>(await callTool("andres", "set_ticket_sprint", { id, sprint_id: sprint }));
+    const homed = ok<TicketDetail>(await callTool("anya", "set_ticket_sprint", { id, sprint_id: sprint }));
     expect(homed.sprint!.id).toBe(sprint);
 
     // D1: the bearer token IS the person, so the resolving move is inside the lane.
-    const done = ok<TicketDetail>(await callTool("andres", "transition_ticket", { id, to: "done" }));
+    const done = ok<TicketDetail>(await callTool("anya", "transition_ticket", { id, to: "done" }));
     expect(done.status).toBe("done");
     // Attributed to the person, with nothing marking it agent-written (D4).
     expect(done.events.map((e) => e.to_status)).toEqual(["submitted", "in_progress", "done"]);
-    expect(done.events.every((e) => e.actor === "andres")).toBe(true);
+    expect(done.events.every((e) => e.actor === "anya")).toBe(true);
   });
 
   it("returns the WHOLE ticket from every write, like the cookie routes", async () => {
-    const id = await ticketFor("andres", ["andres"]);
-    const detail = ok<TicketDetail>(await callTool("andres", "transition_ticket", { id, to: "in_progress" }));
+    const id = await ticketFor("anya", ["anya"]);
+    const detail = ok<TicketDetail>(await callTool("anya", "transition_ticket", { id, to: "in_progress" }));
     for (const k of ["assignees", "links", "comments", "events", "parent", "children", "sprint"]) {
       expect(detail, k).toHaveProperty(k);
     }
@@ -170,7 +170,7 @@ describe("create_ticket — the one unscoped write", () => {
       category: "bug",
       priority: "high",
       // A client-supplied writer is advisory and ignored, exactly as with /ingest.
-      requester: "andres",
+      requester: "anya",
     }));
     expect(t.requester).toBe("beatrix");
     expect(t.status).toBe("submitted");
@@ -181,26 +181,26 @@ describe("create_ticket — the one unscoped write", () => {
   });
 
   it("assigns at filing — and filing for someone else does NOT put the agent in the lane", async () => {
-    await seedPerson("andres");
-    await seedPerson("meilin");
-    const t = ok<TicketDetail>(await callTool("andres", "create_ticket", {
+    await seedPerson("anya");
+    await seedPerson("melina");
+    const t = ok<TicketDetail>(await callTool("anya", "create_ticket", {
       title: "VPN access for the new starter",
       category: "access",
-      assignees: ["meilin"],
+      assignees: ["melina"],
     }));
-    expect(t.assignees).toEqual(["meilin"]);
+    expect(t.assignees).toEqual(["melina"]);
 
-    const names = await withClient("andres", async (c) => (await c.listTools()).tools.map((x) => x.name));
+    const names = await withClient("anya", async (c) => (await c.listTools()).tools.map((x) => x.name));
     expect(names).not.toContain("toggle_assignee");
     // …and having filed it for someone else, the agent is NOT in its own lane.
-    const err = failed(await callTool("andres", "transition_ticket", { id: t.id, to: "in_progress" }));
+    const err = failed(await callTool("anya", "transition_ticket", { id: t.id, to: "in_progress" }));
     expect(err.code).toBe("forbidden");
   });
 
   it("rejects an unknown assignee handle without leaving a half-built ticket", async () => {
-    await seedPerson("andres");
+    await seedPerson("anya");
     const before = await first<{ n: number }>(env.DB, `SELECT COUNT(*) AS n FROM tickets`);
-    const err = failed(await callTool("andres", "create_ticket", { title: "bad handle", assignees: ["nobody-at-all"] }));
+    const err = failed(await callTool("anya", "create_ticket", { title: "bad handle", assignees: ["nobody-at-all"] }));
     expect(err.code).toBe("bad_request");
     // Validation happens BEFORE the first insert — D1 has no transaction here.
     expect((await first<{ n: number }>(env.DB, `SELECT COUNT(*) AS n FROM tickets`))!.n).toBe(before!.n);
@@ -209,62 +209,62 @@ describe("create_ticket — the one unscoped write", () => {
 
 describe("the shared rules still bite over MCP", () => {
   it("an illegal transition is a conflict that writes nothing", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const before = await snapshot(id);
     // submitted → submitted is not in the one shared table (tickets-core.ts) —
     // every status may go anywhere ELSE, so a no-op move is the only illegal one.
-    const err = failed(await callTool("andres", "transition_ticket", { id, to: "submitted" }));
+    const err = failed(await callTool("anya", "transition_ticket", { id, to: "submitted" }));
     expect(err.code).toBe("conflict");
     expect(await snapshot(id)).toEqual(before);
   });
 
   it("a resolved ticket moves back", async () => {
-    const id = await ticketFor("andres", ["andres"]);
-    ok(await callTool("andres", "transition_ticket", { id, to: "in_progress" }));
-    ok(await callTool("andres", "transition_ticket", { id, to: "declined" }));
-    ok(await callTool("andres", "transition_ticket", { id, to: "submitted" }));
+    const id = await ticketFor("anya", ["anya"]);
+    ok(await callTool("anya", "transition_ticket", { id, to: "in_progress" }));
+    ok(await callTool("anya", "transition_ticket", { id, to: "declined" }));
+    ok(await callTool("anya", "transition_ticket", { id, to: "submitted" }));
   });
 
   it("an unusable link is bad_request", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     // A non-http scheme is never dereferenced into an issue URL.
-    expect(failed(await callTool("andres", "add_ticket_link", { id, raw: "javascript:alert(1)" })).code).toBe("bad_request");
+    expect(failed(await callTool("anya", "add_ticket_link", { id, raw: "javascript:alert(1)" })).code).toBe("bad_request");
   });
 
   it("an unknown sprint is not_found, and the ticket is untouched", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const before = await snapshot(id);
-    expect(failed(await callTool("andres", "set_ticket_sprint", { id, sprint_id: 4242 })).code).toBe("not_found");
+    expect(failed(await callTool("anya", "set_ticket_sprint", { id, sprint_id: 4242 })).code).toBe("not_found");
     expect(await snapshot(id)).toEqual(before);
   });
 
   it("all four nesting rejections fire", async () => {
-    const parent = await ticketFor("andres", ["andres"], "parent");
-    const child = await ticketFor("andres", ["andres"], "child");
-    const grandchild = await ticketFor("andres", ["andres"], "grandchild");
-    const closed = await ticketFor("andres", ["andres"], "closed");
+    const parent = await ticketFor("anya", ["anya"], "parent");
+    const child = await ticketFor("anya", ["anya"], "child");
+    const grandchild = await ticketFor("anya", ["anya"], "grandchild");
+    const closed = await ticketFor("anya", ["anya"], "closed");
 
-    ok(await callTool("andres", "set_ticket_parent", { id: parent, child_id: child }));
+    ok(await callTool("anya", "set_ticket_parent", { id: parent, child_id: child }));
 
     // 1. the parent itself has a parent → that would be level two
-    expect(failed(await callTool("andres", "set_ticket_parent", { id: child, child_id: grandchild })).code).toBe("conflict");
+    expect(failed(await callTool("anya", "set_ticket_parent", { id: child, child_id: grandchild })).code).toBe("conflict");
     // 2. the child already has a parent
-    const other = await ticketFor("andres", ["andres"], "other parent");
-    expect(failed(await callTool("andres", "set_ticket_parent", { id: other, child_id: child })).code).toBe("conflict");
+    const other = await ticketFor("anya", ["anya"], "other parent");
+    expect(failed(await callTool("anya", "set_ticket_parent", { id: other, child_id: child })).code).toBe("conflict");
     // 3. the child is closed
-    ok(await callTool("andres", "transition_ticket", { id: closed, to: "in_progress" }));
-    ok(await callTool("andres", "transition_ticket", { id: closed, to: "done" }));
-    expect(failed(await callTool("andres", "set_ticket_parent", { id: other, child_id: closed })).code).toBe("conflict");
+    ok(await callTool("anya", "transition_ticket", { id: closed, to: "in_progress" }));
+    ok(await callTool("anya", "transition_ticket", { id: closed, to: "done" }));
+    expect(failed(await callTool("anya", "set_ticket_parent", { id: other, child_id: closed })).code).toBe("conflict");
     // 4. the child has sub-tickets of its own
-    expect(failed(await callTool("andres", "set_ticket_parent", { id: other, child_id: parent })).code).toBe("conflict");
+    expect(failed(await callTool("anya", "set_ticket_parent", { id: other, child_id: parent })).code).toBe("conflict");
     // …and the degenerate self-parent.
-    expect(failed(await callTool("andres", "set_ticket_parent", { id: other, child_id: other })).code).toBe("conflict");
+    expect(failed(await callTool("anya", "set_ticket_parent", { id: other, child_id: other })).code).toBe("conflict");
   });
 
   it("set_ticket_parent needs the lane on BOTH tickets", async () => {
-    const parent = await ticketFor("andres", ["andres"], "andres's parent");
-    const child = await ticketFor("andres", ["beatrix"], "beatrix's child");
-    expect(failed(await callTool("andres", "set_ticket_parent", { id: parent, child_id: child })).code).toBe("forbidden");
+    const parent = await ticketFor("anya", ["anya"], "anya's parent");
+    const child = await ticketFor("anya", ["beatrix"], "beatrix's child");
+    expect(failed(await callTool("anya", "set_ticket_parent", { id: parent, child_id: child })).code).toBe("forbidden");
     expect(failed(await callTool("beatrix", "set_ticket_parent", { id: parent, child_id: child })).code).toBe("forbidden");
   });
 });
@@ -272,7 +272,7 @@ describe("the shared rules still bite over MCP", () => {
 describe("D6 — an admin may re-home any ticket, and nothing more", () => {
   it("moves a ticket the admin is not assigned to", async () => {
     await seedPerson("admin-user");
-    const id = await ticketFor("andres", ["andres"], "andres's ticket");
+    const id = await ticketFor("anya", ["anya"], "anya's ticket");
     const sprint = await seedSprint("Sprint C");
     const moved = ok<TicketDetail>(await callTool("admin-user", "set_ticket_sprint", { id, sprint_id: sprint }));
     expect(moved.sprint!.id).toBe(sprint);
@@ -280,8 +280,8 @@ describe("D6 — an admin may re-home any ticket, and nothing more", () => {
 
   it("does NOT let the admin resolve, comment on, link or re-parent that ticket", async () => {
     await seedPerson("admin-user");
-    const id = await ticketFor("andres", ["andres"], "andres's ticket");
-    const other = await ticketFor("andres", ["andres"], "another");
+    const id = await ticketFor("anya", ["anya"], "anya's ticket");
+    const other = await ticketFor("anya", ["anya"], "another");
     for (const [name, args] of [
       ["transition_ticket", { id, to: "in_progress" }],
       ["add_ticket_comment", { id, body: "closing this" }],
@@ -293,7 +293,7 @@ describe("D6 — an admin may re-home any ticket, and nothing more", () => {
   });
 
   it("is admin-only — a non-admin cannot re-home someone else's ticket", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const sprint = await seedSprint("Sprint D");
     await seedPerson("beatrix");
     expect(failed(await callTool("beatrix", "set_ticket_sprint", { id, sprint_id: sprint })).code).toBe("forbidden");
@@ -302,47 +302,47 @@ describe("D6 — an admin may re-home any ticket, and nothing more", () => {
 
 describe("assign_ticket — issue #90: admin, requester or current assignee", () => {
   it("adds and removes one assignee, returns the whole ticket, and never changes status", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     await seedPerson("beatrix");
 
-    const added = ok<TicketDetail>(await callTool("andres", "assign_ticket", { id, login: "beatrix", on: true }));
-    expect(added.assignees.sort()).toEqual(["andres", "beatrix"]);
+    const added = ok<TicketDetail>(await callTool("anya", "assign_ticket", { id, login: "beatrix", on: true }));
+    expect(added.assignees.sort()).toEqual(["anya", "beatrix"]);
     // Matches the web picker exactly: assigning a submitted ticket does not start it.
     expect(added.status).toBe("submitted");
     expect(added).toHaveProperty("events");
 
-    const removed = ok<TicketDetail>(await callTool("andres", "assign_ticket", { id, login: "beatrix", on: false }));
-    expect(removed.assignees).toEqual(["andres"]);
+    const removed = ok<TicketDetail>(await callTool("anya", "assign_ticket", { id, login: "beatrix", on: false }));
+    expect(removed.assignees).toEqual(["anya"]);
     expect(removed.status).toBe("submitted");
     // No history row: ticket_events audits status moves only — the opening row is all there is.
     expect(removed.events).toHaveLength(1);
   });
 
   it("is idempotent in BOTH directions — a no-op writes nothing, not even updated_at", async () => {
-    const id = await ticketFor("andres", ["andres", "beatrix"]);
-    await seedPerson("meilin");
+    const id = await ticketFor("anya", ["anya", "beatrix"]);
+    await seedPerson("melina");
 
     const before = await snapshot(id);
     // Already assigned (a case variant of the handle, even) → success, nothing written.
-    expect(ok<TicketDetail>(await callTool("andres", "assign_ticket", { id, login: "Beatrix", on: true })).assignees.sort()).toEqual(["andres", "beatrix"]);
+    expect(ok<TicketDetail>(await callTool("anya", "assign_ticket", { id, login: "Beatrix", on: true })).assignees.sort()).toEqual(["anya", "beatrix"]);
     expect(await snapshot(id)).toEqual(before);
     // Not assigned → removing succeeds, nothing written.
-    expect(ok<TicketDetail>(await callTool("andres", "assign_ticket", { id, login: "meilin", on: false })).assignees.sort()).toEqual(["andres", "beatrix"]);
+    expect(ok<TicketDetail>(await callTool("anya", "assign_ticket", { id, login: "melina", on: false })).assignees.sort()).toEqual(["anya", "beatrix"]);
     expect(await snapshot(id)).toEqual(before);
   });
 
   it("an unknown handle is bad_request — on the no-op path too — and writes nothing", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const before = await snapshot(id);
-    expect(failed(await callTool("andres", "assign_ticket", { id, login: "nobody-at-all", on: true })).code).toBe("bad_request");
-    expect(failed(await callTool("andres", "assign_ticket", { id, login: "nobody-at-all", on: false })).code).toBe("bad_request");
+    expect(failed(await callTool("anya", "assign_ticket", { id, login: "nobody-at-all", on: true })).code).toBe("bad_request");
+    expect(failed(await callTool("anya", "assign_ticket", { id, login: "nobody-at-all", on: false })).code).toBe("bad_request");
     expect(await snapshot(id)).toEqual(before);
   });
 
   it("refuses a RESERVED handle — github-webhook has a persons row but is not a person", async () => {
-    const id = await ticketFor("andres", ["andres"]);
+    const id = await ticketFor("anya", ["anya"]);
     const before = await snapshot(id);
-    expect(failed(await callTool("andres", "assign_ticket", { id, login: "github-webhook", on: true })).code).toBe("bad_request");
+    expect(failed(await callTool("anya", "assign_ticket", { id, login: "github-webhook", on: true })).code).toBe("bad_request");
     expect(await snapshot(id)).toEqual(before);
   });
 
@@ -354,40 +354,40 @@ describe("assign_ticket — issue #90: admin, requester or current assignee", ()
 
   it("an ADMIN may assign on any ticket", async () => {
     await seedPerson("admin-user");
-    const id = await ticketFor("andres", ["andres"], "andres's ticket");
-    await seedPerson("meilin");
-    const t = ok<TicketDetail>(await callTool("admin-user", "assign_ticket", { id, login: "meilin", on: true }));
-    expect(t.assignees.sort()).toEqual(["andres", "meilin"]);
+    const id = await ticketFor("anya", ["anya"], "anya's ticket");
+    await seedPerson("melina");
+    const t = ok<TicketDetail>(await callTool("admin-user", "assign_ticket", { id, login: "melina", on: true }));
+    expect(t.assignees.sort()).toEqual(["anya", "melina"]);
   });
 
   it("the REQUESTER may route their own ticket, even with nobody on it", async () => {
     const id = await ticketFor("beatrix", [], "beatrix filed this");
-    await seedPerson("meilin");
-    const t = ok<TicketDetail>(await callTool("beatrix", "assign_ticket", { id, login: "meilin", on: true }));
-    expect(t.assignees).toEqual(["meilin"]);
+    await seedPerson("melina");
+    const t = ok<TicketDetail>(await callTool("beatrix", "assign_ticket", { id, login: "melina", on: true }));
+    expect(t.assignees).toEqual(["melina"]);
     // …and hand it back: the requester's right does not depend on being an assignee.
-    expect(ok<TicketDetail>(await callTool("beatrix", "assign_ticket", { id, login: "meilin", on: false })).assignees).toEqual([]);
+    expect(ok<TicketDetail>(await callTool("beatrix", "assign_ticket", { id, login: "melina", on: false })).assignees).toEqual([]);
   });
 
   it("a CURRENT ASSIGNEE may hand the ticket on — and removing themselves leaves their lane", async () => {
-    const id = await ticketFor("andres", ["beatrix"], "beatrix's ticket");
-    await seedPerson("meilin");
-    ok(await callTool("beatrix", "assign_ticket", { id, login: "meilin", on: true }));
+    const id = await ticketFor("anya", ["beatrix"], "beatrix's ticket");
+    await seedPerson("melina");
+    ok(await callTool("beatrix", "assign_ticket", { id, login: "melina", on: true }));
     const t = ok<TicketDetail>(await callTool("beatrix", "assign_ticket", { id, login: "beatrix", on: false }));
-    expect(t.assignees).toEqual(["meilin"]);
+    expect(t.assignees).toEqual(["melina"]);
     expect(failed(await callTool("beatrix", "transition_ticket", { id, to: "in_progress" })).code).toBe("forbidden");
   });
 
   it("an unrelated principal is forbidden — even to add themselves — and the ticket is byte-identical after", async () => {
-    const id = await ticketFor("andres", ["beatrix"], "not meilin's");
-    await seedPerson("meilin");
+    const id = await ticketFor("anya", ["beatrix"], "not melina's");
+    await seedPerson("melina");
     const before = await snapshot(id);
     for (const args of [
-      { id, login: "meilin", on: true },
+      { id, login: "melina", on: true },
       { id, login: "beatrix", on: false },
-      { id, login: "andres", on: true },
+      { id, login: "anya", on: true },
     ]) {
-      const err = failed(await callTool("meilin", "assign_ticket", args));
+      const err = failed(await callTool("melina", "assign_ticket", args));
       expect(err.code).toBe("forbidden");
       expect(err.error).toMatch(/admin, its requester or one of its assignees/i);
       expect(await snapshot(id)).toEqual(before);
@@ -396,37 +396,37 @@ describe("assign_ticket — issue #90: admin, requester or current assignee", ()
 
   it("assigns a ticket MIRRORED from a GitHub issue, and it lands in that person's My Work", async () => {
     await seedPerson("admin-user");
-    await seedPerson("meilin", { github: false }); // a Google-only teammate GitHub cannot reach
+    await seedPerson("melina", { github: false }); // a Google-only teammate GitHub cannot reach
     // An unmapped author files as the system person, with nobody on it.
-    expect(await mirrorIssue(systemCtx(), platformCtx(), "SaplingLearn/sapling", {
+    expect(await mirrorIssue(systemCtx(), platformCtx(), "Mossgrove/mossgrove", {
       action: "opened",
-      repository: { full_name: "SaplingLearn/sapling" },
+      repository: { full_name: "Mossgrove/mossgrove" },
       issue: {
-        number: 901, title: "[P2] Beta onboarding copy", body: "", html_url: "https://github.com/SaplingLearn/sapling/issues/901",
+        number: 901, title: "[P2] Beta onboarding copy", body: "", html_url: "https://github.com/Mossgrove/mossgrove/issues/901",
         state: "open", state_reason: null, updated_at: "2026-09-27T10:00:00Z", user: { login: "someone-unmapped" },
         assignees: [], labels: [], milestone: null,
       },
     })).toBe("created");
-    const mirrored = await first<{ id: number; requester: string }>(env.DB, `SELECT id, requester FROM tickets WHERE source_ref = ?`, "SaplingLearn/sapling#901");
+    const mirrored = await first<{ id: number; requester: string }>(env.DB, `SELECT id, requester FROM tickets WHERE source_ref = ?`, "Mossgrove/mossgrove#901");
     expect(mirrored!.requester).toBe("github-webhook");
     const id = mirrored!.id;
 
     // Nobody is on it and its requester is the system person, so only an admin may route it.
-    expect(failed(await callTool("meilin", "assign_ticket", { id, login: "meilin", on: true })).code).toBe("forbidden");
-    const t = ok<TicketDetail>(await callTool("admin-user", "assign_ticket", { id, login: "meilin", on: true }));
+    expect(failed(await callTool("melina", "assign_ticket", { id, login: "melina", on: true })).code).toBe("forbidden");
+    const t = ok<TicketDetail>(await callTool("admin-user", "assign_ticket", { id, login: "melina", on: true }));
     expect(t.source).toBe("github");
-    expect(t.assignees).toEqual(["meilin"]);
+    expect(t.assignees).toEqual(["melina"]);
     expect(t.status).toBe("submitted");
 
-    const mw = await getMyWork(systemCtx(), "meilin");
+    const mw = await getMyWork(systemCtx(), "melina");
     expect(mw.tickets.map((x) => x.id)).toContain(id);
     expect(mw.ticketsTotal).toBe(1);
   });
 
   it("leaves a resolved ticket resolved", async () => {
-    const id = await ticketFor("andres", ["andres"]);
-    await transition_ticket(systemCtx(), id, "done", "andres");
+    const id = await ticketFor("anya", ["anya"]);
+    await transition_ticket(systemCtx(), id, "done", "anya");
     await seedPerson("beatrix");
-    expect(ok<TicketDetail>(await callTool("andres", "assign_ticket", { id, login: "beatrix", on: true })).status).toBe("done");
+    expect(ok<TicketDetail>(await callTool("anya", "assign_ticket", { id, login: "beatrix", on: true })).status).toBe("done");
   });
 });

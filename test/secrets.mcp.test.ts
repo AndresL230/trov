@@ -1,4 +1,4 @@
-// canopy-multitenancy.md §10.5 "Never via MCP" (D14): no MCP path can reach a decrypt. Statically —
+// docs/history/canopy-multitenancy.md §10.5 "Never via MCP" (D14): no MCP path can reach a decrypt. Statically —
 // nothing reachable from src/mcp.ts imports src/data/secrets.ts — and at runtime: a bearer context is
 // refused by `getSecret` whatever its role.
 import { describe, it, expect } from "vitest";
@@ -180,12 +180,12 @@ describe("the model client is the summary seams', the AI pass's, the Sift run's 
     // …and src/ai/router.ts (the AI side's name for it) only re-exports them.
     expect([...reachableDirect("src/ai/router.ts")].sort()).toEqual(["src/data/ai-dirty.ts", "src/tools/ai-route.ts"]);
     // The key is read where summaries are chosen, where AI eligibility is answered, the pass starts and the filter calls (and
-    // where Platform says whether they are on) — and, as ONE BIT (`aiKeySet`: is there a key?), by the data layer's
+    // where Platform says whether they are on: Usage, and Instance's "is a key set" on a self-hosted copy) — and, as ONE BIT (`aiKeySet`: is there a key?), by the data layer's
     // context for THE read rule of the computed AI surfaces (src/plans/gate.ts `aiShown`) — nowhere else.
     const readers = [...SOURCES].filter(([f, text]) => f.startsWith("src/") && /\.ANTHROPIC_API_KEY\b/.test(text)).map(([f]) => f).sort();
     expect(readers).toEqual([
       "src/ai/ask/history.ts", "src/ai/ask/routes.ts", "src/ai/ask/turn.ts",
-      "src/ai/eligibility.ts", "src/ai/filter.ts", "src/ai/pass.ts", "src/data/context.ts", "src/plans/summaries.ts", "src/platform/routes.ts",
+      "src/ai/eligibility.ts", "src/ai/filter.ts", "src/ai/pass.ts", "src/data/context.ts", "src/plans/summaries.ts", "src/platform/instance-status.ts", "src/platform/routes.ts",
     ]);
     // TypeSafe's key: the Sift run and the AI pass (its Jev jobs and gates) send with it; the Tags list says whether one is set.
     const jevReaders = [...SOURCES].filter(([f, text]) => f.startsWith("src/") && /\.TYPESAFE_API_KEY\b/.test(text)).map(([f]) => f).sort();
@@ -255,8 +255,8 @@ function reachableDirect(file: string): Set<string> {
 
 describe("a bearer context", () => {
   it("cannot read a secret, whatever its role", async () => {
-    await setSecret(await tenantCtx("AndresL230"), "github_token", "", "tok_0123456789abcdef0123456789abcdef");
-    for (const ctx of [await bearerCtx("AndresL230"), await bearerCtx("meilin", "admin"), await bearerCtx("sanaok", "member")]) {
+    await setSecret(await tenantCtx("AnyaL512"), "github_token", "", "tok_0123456789abcdef0123456789abcdef");
+    for (const ctx of [await bearerCtx("AnyaL512"), await bearerCtx("melina", "admin"), await bearerCtx("sanneo", "member")]) {
       expect(ctx.via).toBe("bearer");
       await expect(getSecret(ctx, "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);
       await expect(resolveCredential(ctx, "github_token", "")).rejects.toBeInstanceOf(SecretAccessError);

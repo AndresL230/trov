@@ -51,7 +51,7 @@ export interface SitePage {
 }
 
 /** The hero's lede on the landing page (web/src/landing.ts `hero`), word for word. */
-const HOME_DESCRIPTION = "Agents load what your team already decided, record what actually shipped, and wait for a person to approve anything that becomes official.";
+const HOME_DESCRIPTION = "Docs, tickets, roadmap, reviews, handoffs and deploys, for solo developers and small teams who don't want to commit to a big org tool.";
 
 /** Each offered plan in a few words, from the plan and price tables: "Free for up to 3 people", "Pro at
  *  $10 per seat / month", "Enterprise with custom pricing". */
@@ -68,9 +68,9 @@ const PLANS_PHRASE = listed(OFFERED_PLAN_IDS.map(planPhrase));
 export const SITE_PAGES: readonly SitePage[] = [
   {
     key: "index", path: "/", kind: "landing", indexed: true, structuredData: true,
-    title: `${SITE_NAME} · Shared memory for your team and its coding agents`,
+    title: `${SITE_NAME} · Everything you and your coding agents need, in one place`,
     description: HOME_DESCRIPTION,
-    image: { path: "/og/home.png", alt: `${SITE_NAME}: shared memory for your team and its coding agents.` },
+    image: { path: "/og/home.png", alt: `${SITE_NAME}: everything you and your coding agents need, in one place.` },
   },
   {
     key: "pricing", path: "/pricing", kind: "pricing", indexed: true, structuredData: true, markdown: "/pricing.md",
@@ -124,6 +124,13 @@ export const SITE_PAGES: readonly SitePage[] = [
     description: "Every tool Trov's MCP server gives an agent, generated from the server's own registrations: what each does, its arguments, and its errors.",
     image: { path: "/og/docs-mcp-tools.png", alt: `${SITE_NAME} docs: MCP tools reference.` },
   },
+  // Running your own copy (SELF_HOSTING.md at the repository's root is the full text; the page is its short version).
+  {
+    key: "docs-self-hosting", path: "/docs/self-hosting", kind: "docs", indexed: true, markdown: "/docs/self-hosting.md", nav: "Self-hosting",
+    title: `Self-hosting Trov · ${SITE_NAME} docs`,
+    description: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it.",
+    image: { path: "/og/docs-self-hosting.png", alt: `${SITE_NAME} docs: self-hosting Trov.` },
+  },
   {
     key: "docs-changelog", path: "/docs/changelog", kind: "docs", indexed: true, markdown: "/docs/changelog.md", nav: "Changelog",
     title: `Changelog · ${SITE_NAME} docs`,
@@ -173,7 +180,7 @@ export const APP_SHELL_PATH = "/app";
  *  binding's own html handling would answer with a TEMPORARY 307. These rules run before the binding looks
  *  for a file; the query string is kept. The binding takes relative rules only, so `www.` and plain http
  *  are the Worker's for what it serves (src/site.ts `canonicalRedirect`, `/` included) and the zone's for
- *  the files (a Redirect Rule and "Always Use HTTPS" in the Cloudflare dashboard: HANDOFF.md). */
+ *  the files (a Redirect Rule and "Always Use HTTPS" in the Cloudflare dashboard: docs/deploying.md). */
 export function assetRedirects(commit: string | null = null): string {
   const rules: string[] = [];
   for (const p of SITE_PAGES.filter((pg) => pg.indexed)) {

@@ -19,6 +19,8 @@ import { APP_SHELL_PATH, SITE_PAGES, assetHeaders, assetRedirects, sitePageFile 
 import { generatedToolsModule, type McpToolDoc } from "../shared/mcp-tools-core";
 import { FONTS_PATH, FONT_FILES, FONT_LICENSES } from "../shared/fonts";
 import { NOTICES_PATH } from "../shared/legal-core";
+import type { InstanceConfig } from "./src/instance";
+import { instanceConstants, instanceDefine, swapOrigin, swapRepo } from "./instance-build";
 
 const WEB = __dirname;
 const ROOT = path.join(WEB, "..");
@@ -54,7 +56,14 @@ const writeIfChanged = (file: string, text: string): void => {
   if (old !== text) writeFileSync(file, text);
 };
 
-export function sitePages(): Plugin {
+/** `_redirects` for someone's own instance (TROV_SELF_HOSTED): trov.dev's pricing and TrovLabs' terms are not its
+ *  pages, so each of them, and its Markdown, goes to `/` (the sign-in screen, or the app). */
+export function selfHostedRedirects(): string {
+  const rules = SITE_PAGES.filter((p) => p.kind === "pricing" || p.kind === "legal").flatMap((p) => [p.path, ...(p.markdown ? [p.markdown] : [])]).map((from) => `${from} / 302`);
+  return `# Self-hosted (TROV_SELF_HOSTED): trov.dev's pricing and legal pages are not this instance's.\n${rules.join("\n")}\n`;
+}
+
+export function sitePages(instance: Partial<InstanceConfig> | null = null): Plugin {
   let docs = new Map<string, string>();
   let files: Record<string, string> = {};
   return {
@@ -69,7 +78,8 @@ export function sitePages(): Plugin {
         logLevel: "error",
         appType: "custom",
         server: { middlewareMode: true, hmr: false, watch: null },
-        plugins: [stubAgents],
+        plugins: [stubAgents, instanceConstants(instance)],
+        define: instanceDefine(instance),
         resolve: { alias: { "@shared": path.join(ROOT, "shared") } },
         optimizeDeps: { noDiscovery: true, include: [] },
         // `agents` is bundled by Vite here, not handed to Node, so the stub above can stand in for it.
@@ -79,9 +89,12 @@ export function sitePages(): Plugin {
         const catalog = (await server.ssrLoadModule(`/@fs${path.join(ROOT, "src", "mcp-catalog.ts")}`)) as Catalog;
         writeIfChanged(GENERATED_TOOLS, generatedToolsModule(await catalog.mcpToolCatalog()));
         const mod = (await server.ssrLoadModule("/src/site-prerender.ts")) as Prerender;
-        docs = new Map(SITE_PAGES.map((p) => [path.join(WEB, sitePageFile(p)), mod.sitePageHtml(p)]));
+        // An instance's own address (web/instance-build.ts) in place of trov.dev's: the page list this file imports
+        // is the untransformed one, so its head tags still say https://trov.dev until swapped here.
+        const local = (text: string): string => (instance?.publicOrigin ? swapOrigin(text, instance.publicOrigin) : text);
+        docs = new Map(SITE_PAGES.map((p) => [path.join(WEB, sitePageFile(p)), local(mod.sitePageHtml(p))]));
         docs.set(APP_SHELL, mod.appShellHtml());
-        files = mod.siteFiles();
+        files = Object.fromEntries(Object.entries(mod.siteFiles()).map(([name, text]) => [name, local(text)]));
         // A change to anything a page was rendered from rebuilds it under `vite build --watch` (the
         // generated tool list is written only when it changed, so it cannot loop).
         for (const id of server.moduleGraph.idToModuleMap.keys()) if (path.isAbsolute(id) && !id.includes("node_modules")) this.addWatchFile(id);
@@ -102,12 +115,21 @@ export function sitePages(): Plugin {
     generateBundle() {
       // `/source` points at the commit being built (Workers Builds sets WORKERS_CI_COMMIT_SHA for the build
       // command); a local build, which knows none, points it at the repository (shared/legal-core.ts).
-      this.emitFile({ type: "asset", fileName: "_redirects", source: assetRedirects(process.env.WORKERS_CI_COMMIT_SHA ?? null) });
-      this.emitFile({ type: "asset", fileName: "_headers", source: assetHeaders() });
+      // An instance (web/instance-build.ts) points `/source` at its own repository, names its own origin in the
+      // Markdown's canonical links, and sends trov.dev's pricing and legal pages home. A trov.dev build: unchanged.
+      let redirects = assetRedirects(process.env.WORKERS_CI_COMMIT_SHA ?? null);
+      let headers = assetHeaders();
+      if (instance?.sourceRepo) redirects = swapRepo(redirects, instance.sourceRepo);
+      if (instance?.selfHosted) redirects += selfHostedRedirects();
+      if (instance?.publicOrigin) headers = swapOrigin(headers, instance.publicOrigin);
+      this.emitFile({ type: "asset", fileName: "_redirects", source: redirects });
+      this.emitFile({ type: "asset", fileName: "_headers", source: headers });
       for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: "asset", fileName, source });
       // The third-party notices (THIRD-PARTY-NOTICES.txt at the repository's root: what the browser bundle and
       // the Worker include, with their licences), served beside the pages at NOTICES_PATH.
-      this.emitFile({ type: "asset", fileName: NOTICES_PATH.slice(1), source: readFileSync(path.join(ROOT, "THIRD-PARTY-NOTICES.txt")) });
+      // An instance's copy names its own address, so its "source of the running version" link is its own `/source`.
+      const notices = readFileSync(path.join(ROOT, "THIRD-PARTY-NOTICES.txt"));
+      this.emitFile({ type: "asset", fileName: NOTICES_PATH.slice(1), source: instance?.publicOrigin ? swapOrigin(notices.toString("utf8"), instance.publicOrigin) : notices });
       // The self-hosted fonts at a stable path, with their licenses (shared/fonts.ts): the pages the Worker
       // renders itself (OAuth, billing notices) cannot know the hashed /assets/ names trov.css resolves to.
       for (const f of [...FONT_FILES.map((x) => x.file), ...FONT_LICENSES]) {

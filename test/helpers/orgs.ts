@@ -17,8 +17,8 @@ export const one = <T>(sql: string, ...params: unknown[]) => env.DB.prepare(sql)
 export const rows = async <T>(sql: string, ...params: unknown[]) => (await env.DB.prepare(sql).bind(...params).all<T>()).results;
 export const exec = (sql: string, ...params: unknown[]) => env.DB.prepare(sql).bind(...params).run();
 
-/** The seeded superadmin (scripts/seed/reset.mjs): SaplingLearn's owner. */
-export const SUPERADMIN = "AndresL230";
+/** The seeded superadmin (scripts/seed/reset.mjs): Mossgrove's owner. */
+export const SUPERADMIN = "AnyaL512";
 
 /** Grant `handle` the right to create `n` organizations on `plan` (0044_plans `org_grants`) — what lets a
  *  person who is not a superadmin use `POST /api/orgs`. Returns the grants' ids, oldest first. */

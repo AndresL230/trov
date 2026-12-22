@@ -44,9 +44,9 @@ export type BearerConnectionResult = { ok: true; conn: BearerConnection } | { ok
 /** The credential a bearer header carries. Dispatches on the token prefix — an OAuth access token
  *  (`trov_oat_`, legacy `canopy_oat_`, obtained through /oauth/*) or a pasted `trov_mcp_` / legacy
  *  `canopy_mcp_` token. `orgId` is the org on a token's row, a manual grant's current organization,
- *  or '' for a grant that follows the repository. */
+ *  or null for a grant that follows the repository (it belongs to no organization). */
 async function bearerCredential(env: Env, request: Request, nowMs: number):
-  Promise<{ handle: string; orgId: string; mode: ConnectionMode; grantId: number | null } | null> {
+  Promise<{ handle: string; orgId: string | null; mode: ConnectionMode; grantId: number | null } | null> {
   const match = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") ?? "");
   if (!match) return null;
   const raw = match[1].trim();
@@ -57,8 +57,8 @@ async function bearerCredential(env: Env, request: Request, nowMs: number):
 }
 
 /** The (person, org) on a bearer's row — before any membership check. For a grant that follows the
- *  repository `orgId` is ''. */
-export async function resolveBearerCredential(env: Env, request: Request, nowMs: number = Date.now()): Promise<{ handle: string; orgId: string } | null> {
+ *  repository `orgId` is null. */
+export async function resolveBearerCredential(env: Env, request: Request, nowMs: number = Date.now()): Promise<{ handle: string; orgId: string | null } | null> {
   const cred = await bearerCredential(env, request, nowMs);
   return cred ? { handle: cred.handle, orgId: cred.orgId } : null;
 }
@@ -185,6 +185,30 @@ export async function resolveCall(conn: BearerConnection, args: { repo?: unknown
  */
 export async function resolveLinkSession(conn: BearerConnection, session: string): Promise<OrgTenant | null> {
   const found = await liveTenants(conn.env, conn.handle, { kind: "link_session", session });
+  const reachable = found.filter((o) => conn.orgs.some((c) => c.ctx.orgId === o.ctx.orgId));
+  return reachable.length === 1 ? reachable[0] : null;
+}
+
+/**
+ * `link_inbox`, for resource holds (0095_resource_holds): the organization where `session` has a hold notice of this
+ * person's to hear — a wait to answer or a lease that ran out. The same rule as `resolveLinkSession`, on the hold
+ * rows: only among the organizations this connection can ALREADY reach, each read through `liveTenants`; exactly
+ * one → it; none or several → null, and nothing is read or written. It never chooses for any other tool.
+ */
+export async function resolveHoldSession(conn: BearerConnection, session: string): Promise<OrgTenant | null> {
+  const found = await liveTenants(conn.env, conn.handle, { kind: "hold_session", session });
+  const reachable = found.filter((o) => conn.orgs.some((c) => c.ctx.orgId === o.ctx.orgId));
+  return reachable.length === 1 ? reachable[0] : null;
+}
+
+/**
+ * `hold_check` (the pre-command hook, which has no `repo` either): the organization where this person has a
+ * PERSONAL hold in force, among those the connection can already reach — exactly one, or null (none, or holds in
+ * several organizations at once: the check then says nothing rather than choose). Only the person's own holds are
+ * read there. It never chooses for any other tool.
+ */
+export async function resolveHolderOrg(conn: BearerConnection, nowMs: number = Date.now()): Promise<OrgTenant | null> {
+  const found = await liveTenants(conn.env, conn.handle, { kind: "hold_person", now: new Date(nowMs).toISOString() });
   const reachable = found.filter((o) => conn.orgs.some((c) => c.ctx.orgId === o.ctx.orgId));
   return reachable.length === 1 ? reachable[0] : null;
 }

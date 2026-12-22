@@ -12,18 +12,18 @@
 //   art-image     test-aiw-image      an org PNG (fixtures/dev/ai-showcase/railway-build-log.png, in local R2)
 //   art-pdf       test-aiw-pdf        an org one-page PDF (generated here, in local R2)
 //   art-file      test-aiw-file       an org CSV file (generated here, in local R2)
-//   art-private   test-aiw-private    AndresL230's PRIVATE Markdown page (the inspector's "Publish to org" card)
+//   art-private   test-aiw-private    AnyaL512's PRIVATE Markdown page (the inspector's "Publish to org" card)
 //   art-longtitle test-aiw-long-title an org page whose title is long, with unicode and emoji
 //   art-deleted   test-aiw-deleted    a soft-deleted org page (the server resolves nothing for it)
-//   art-hidden    test-aiw-hidden     meilin's PRIVATE page (AndresL230 cannot see it)
+//   art-hidden    test-aiw-hidden     melina's PRIVATE page (AnyaL512 cannot see it)
 //   thread-kinds  thread 9401 "test-aiw: every kind" — one answer naming every artifact above plus a ticket, a pull
 //                 request, a doc, a sprint and a person, so each opens the inspector from a chip
 //   thread-one    thread 9402 "test-aiw: one artifact" — one answer naming test-aiw-html alone
-//   thread-member thread 9403 "test-aiw: as a member" — MEILIN's (a member, not the author): test-aiw-html (she sees it, no
-//                 Publish card) and AndresL230's private page (she cannot see it: plain text)
+//   thread-member thread 9403 "test-aiw: as a member" — MELINA's (a member, not the author): test-aiw-html (she sees it, no
+//                 Publish card) and AnyaL512's private page (she cannot see it: plain text)
 //
 // The chips are stored as the RefViews the running Worker builds (`POST /ask/peek`, like ai-showcase.mjs), so a dev
-// server signed in as AndresL230 must be up: pass `--server <origin>` (default http://localhost:8812).
+// server signed in as AnyaL512 must be up: pass `--server <origin>` (default http://localhost:8812).
 //
 // usage: npm run seed && node scripts/seed/artifact-inspector-width.mjs --server http://localhost:8812
 //        (another checkout's server: add --persist-to=<checkout>/.wrangler/state so the rows land in ITS local D1/R2)
@@ -46,7 +46,7 @@ const SERVER = arg("--server", "http://localhost:8812").replace(/\/+$/, "");
 // `--persist-to <dir>` (or `--persist-to=<dir>`): another checkout's `.wrangler/state` (the base worktree's server).
 const PERSIST = argv.find((a) => a.startsWith("--persist-to="))?.slice(13) ?? arg("--persist-to", null);
 
-const ORG = "org_saplinglearn", SLUG = "saplinglearn", ME = "AndresL230", OTHER = "meilin";
+const ORG = "org_saplinglearn", SLUG = "mossgrove", ME = "AnyaL512", OTHER = "melina";
 const NOW = Date.now();
 const ago = (min) => new Date(NOW - min * 60_000).toISOString();
 const q = (v) => (v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
@@ -129,7 +129,7 @@ for (const [i, p] of PAGES.entries()) {
 d1.apply("artifact-inspector-width: pages", s);
 
 // ── the chips: the RefViews the running Worker builds ──────────────────────────────────────────────────────────────
-const OTHERS = ["ticket:87", "pr:185", "doc:sapling-adr-model-routing", "sprint:9701", "person:meilin"];
+const OTHERS = ["ticket:87", "pr:185", "doc:mossgrove-adr-model-routing", "sprint:9701", "person:melina"];
 const ARTS = PAGES.map((p) => `artifact:${p.slug}`);
 const refs = [...ARTS, ...OTHERS];
 let views = {};
@@ -161,12 +161,12 @@ const line = (label, ref) => `- ${label}: [[${ref}]]`;
 thread(9401, "test-aiw: every kind", "test-aiw: list every kind",
   ["Every kind the inspector opens:", "",
     ...PAGES.map((p) => line(p.slug.replace("test-aiw-", ""), `artifact:${p.slug}`)),
-    line("ticket", "ticket:87"), line("pull request", "pr:185"), line("doc", "doc:sapling-adr-model-routing"), line("sprint", "sprint:9701"), line("person", "person:meilin")].join("\n"), 3);
+    line("ticket", "ticket:87"), line("pull request", "pr:185"), line("doc", "doc:mossgrove-adr-model-routing"), line("sprint", "sprint:9701"), line("person", "person:melina")].join("\n"), 3);
 thread(9402, "test-aiw: one artifact", "test-aiw: just the HTML page", "The page: [[artifact:test-aiw-html]].", 2);
-// meilin's thread: the chips are AndresL230's views, so the private page's view is left out by hand (she cannot see it).
+// melina's thread: the chips are AnyaL512's views, so the private page's view is left out by hand (she cannot see it).
 const asMember = { ...views };
 delete asMember["artifact:test-aiw-private"];
-{ const keep = views; views = asMember; thread(9403, "test-aiw: as a member", "test-aiw: the pages", "The page: [[artifact:test-aiw-html]]. Andres's draft: [[artifact:test-aiw-private]].", 1, OTHER); views = keep; }
+{ const keep = views; views = asMember; thread(9403, "test-aiw: as a member", "test-aiw: the pages", "The page: [[artifact:test-aiw-html]]. Anya's draft: [[artifact:test-aiw-private]].", 1, OTHER); views = keep; }
 d1.apply("artifact-inspector-width: threads", t);
 
 // ── check ──────────────────────────────────────────────────────────────────────────────────────────────────────────

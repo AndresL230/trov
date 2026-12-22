@@ -9,7 +9,7 @@ import {
   eventsFromDelivery,
   progressFromIssueEvent,
 } from "../src/webhook";
-import { SAPLING_HOOK, handleGithubWebhook, syncOrgConfig, type LegacyEnv } from "./helpers/org-config";
+import { MOSSGROVE_HOOK, handleGithubWebhook, syncOrgConfig, type LegacyEnv } from "./helpers/org-config";
 import prMerged from "./fixtures/gh-pr-merged.json";
 import issueAssigned from "./fixtures/gh-issue-assigned.json";
 import issueClosed from "./fixtures/gh-issue-closed.json";
@@ -40,13 +40,13 @@ async function sign(secret: string, body: string): Promise<string> {
   return "sha256=" + [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function req(body: string, headers: Record<string, string>, path = `/webhook/github/${SAPLING_HOOK}`): Request {
+function req(body: string, headers: Record<string, string>, path = `/webhook/github/${MOSSGROVE_HOOK}`): Request {
   return new Request(`https://x${path}`, { method: "POST", headers, body });
 }
 
 // A delivery must name the hook's own repository (src/github-hook.ts): the one the org-config wrapper
-// gives SaplingLearn's hook from `GITHUB_REPO`. A fixture that names none gets it, as GitHub always sends one.
-const POOL_REPO = "SaplingLearn/sapling"; // vitest.config.ts binding
+// gives Mossgrove's hook from `GITHUB_REPO`. A fixture that names none gets it, as GitHub always sends one.
+const POOL_REPO = "Mossgrove/mossgrove"; // vitest.config.ts binding
 function named(payload: unknown, repo: string = POOL_REPO): unknown {
   const p = payload as { repository?: { full_name?: string } };
   return p.repository?.full_name ? payload : { ...p, repository: { ...p.repository, full_name: repo } };
@@ -79,7 +79,7 @@ describe("handleGithubWebhook — the third auth class", () => {
     let rows = await all<EventRow>(env.DB, `SELECT * FROM events`);
     expect(rows.length).toBe(1);
     expect(rows[0].event_type).toBe("pr_merged");
-    expect(rows[0].subject_login).toBe("AndresL230");
+    expect(rows[0].subject_login).toBe("AnyaL512");
     expect(rows[0].recorded_by).toBe("github-webhook"); // fixed writer principal
     expect(rows[0].semantic_key).toBe("gh:pr:42:merged");
 
@@ -135,7 +135,7 @@ describe("handleGithubWebhook — the third auth class", () => {
     const body = JSON.stringify(named(prMerged));
     const sig = await sign(SECRET, body);
     const ctx = { waitUntil() {}, passThroughException() {} } as unknown as ExecutionContext;
-    await syncOrgConfig(); // SaplingLearn's repo row and its stored webhook secret
+    await syncOrgConfig(); // Mossgrove's repo row and its stored webhook secret
     const legacy = await worker.fetch(
       req(body, { "x-github-event": "pull_request", "x-hub-signature-256": sig }, "/webhook/github"),
       env,
@@ -189,9 +189,9 @@ describe("eventsFromDelivery — pure derivation", () => {
     expect(events.length).toBe(1);
     const e = events[0];
     expect(e.event_type).toBe("issue");
-    expect(e.subject_login).toBe("Jose-Gael-Cruz-Lopez");
+    expect(e.subject_login).toBe("Joel-Amaro-Ruiz-Lara");
     expect(e.ref_number).toBe(17);
-    expect(e.semantic_key).toBe("gh:issue:17:assigned:Jose-Gael-Cruz-Lopez:2026-07-01T17:05:00Z");
+    expect(e.semantic_key).toBe("gh:issue:17:assigned:Joel-Amaro-Ruiz-Lara:2026-07-01T17:05:00Z");
     expect(e.occurred_at).toBe("2026-07-01T17:05:00Z");
     expect(e.provenance).toBe("webhook");
     const raw = JSON.parse(e.raw);
@@ -214,7 +214,7 @@ describe("eventsFromDelivery — pure derivation", () => {
     const e = events[0];
     expect(e.event_type).toBe("pr_merged");
     expect(e.semantic_key).toBe("gh:pr:42:merged");
-    expect(e.subject_login).toBe("AndresL230");
+    expect(e.subject_login).toBe("AnyaL512");
     expect(e.ref_number).toBe(42);
     expect(e.occurred_at).toBe("2026-07-01T18:24:00Z");
     const raw = JSON.parse(e.raw);
@@ -268,13 +268,13 @@ describe("webhook → issue summarize wiring", () => {
     // number (3) so the assertion below actually exercises applyEventProgress.
     await run(
       env.DB,
-      `INSERT INTO sprints (title, target_date, status, github_ref, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES ('org_saplinglearn', ?, ?, ?, ?, ?, ?)`,
       "M",
       "2026-08-01",
       "in_progress",
       "3",
       nowIso(),
-      "andres"
+      "anya"
     );
     const stub: Summarizer<IssueSummary> = { model: "stub", summarize: async () => ({ title: "Humanized", summary: "summary", next_step: null }) };
     await postWebhook("issues", issueAssigned, env, { issueSummarizer: stub });
@@ -414,7 +414,7 @@ describe("handleGithubWebhook — status capture (coverage/bundle/TODO metrics)"
   });
 
   it("workflow_job is verified and acknowledged, and captures nothing yet", async () => {
-    const res = await postWebhook("workflow_job", { action: "completed", repository: { full_name: "SaplingLearn/sapling" } }, withEnvs);
+    const res = await postWebhook("workflow_job", { action: "completed", repository: { full_name: "Mossgrove/mossgrove" } }, withEnvs);
     expect(await res.json()).toEqual({ ok: true, ignored: true, later: true });
     expect(await all(env.DB, `SELECT * FROM repo_events`)).toHaveLength(0);
     expect(await all(env.DB, `SELECT * FROM events`)).toHaveLength(0);
@@ -422,13 +422,13 @@ describe("handleGithubWebhook — status capture (coverage/bundle/TODO metrics)"
 
   it("release and create reach the release capture (Phase F): a release without a release object writes nothing; a published one writes its row", async () => {
     for (const name of ["release", "create"]) {
-      const res = await postWebhook(name, { action: "published", repository: { full_name: "SaplingLearn/sapling" } }, withEnvs);
+      const res = await postWebhook(name, { action: "published", repository: { full_name: "Mossgrove/mossgrove" } }, withEnvs);
       expect(await res.json()).toEqual({ ok: true, captured: 0, unchanged: 0, repo: { captured: 0, unchanged: 0 } });
     }
-    const release = { tag_name: "v1.0.0", name: "One", draft: false, prerelease: false, published_at: "2026-10-01T10:00:00Z", author: { login: "AndresL230" }, body: "First." };
-    const res = await postWebhook("release", { action: "published", release, repository: { full_name: "SaplingLearn/sapling" } }, withEnvs);
+    const release = { tag_name: "v1.0.0", name: "One", draft: false, prerelease: false, published_at: "2026-10-01T10:00:00Z", author: { login: "AnyaL512" }, body: "First." };
+    const res = await postWebhook("release", { action: "published", release, repository: { full_name: "Mossgrove/mossgrove" } }, withEnvs);
     expect(await res.json()).toEqual({ ok: true, captured: 0, unchanged: 0, repo: { captured: 1, unchanged: 0 } });
-    expect(await all(env.DB, `SELECT org_id, repo, tag, source FROM releases`)).toEqual([{ org_id: "org_saplinglearn", repo: "SaplingLearn/sapling", tag: "v1.0.0", source: "release" }]);
+    expect(await all(env.DB, `SELECT org_id, repo, tag, source FROM releases`)).toEqual([{ org_id: "org_saplinglearn", repo: "Mossgrove/mossgrove", tag: "v1.0.0", source: "release" }]);
     expect(await all(env.DB, `SELECT * FROM repo_events`)).toHaveLength(0);
     expect(await all(env.DB, `SELECT * FROM events`)).toHaveLength(0);
   });
@@ -453,7 +453,7 @@ describe("handleGithubWebhook — drift snapshot on a push to an environment bra
       if (url.endsWith("/compare/production...main")) {
         return new Response(JSON.stringify({
           ahead_by: 2, behind_by: 0,
-          commits: [{ sha: "c91d2aeXXXX", commit: { message: "rollup: batch D1 reads", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AndresL230" } }],
+          commits: [{ sha: "c91d2aeXXXX", commit: { message: "rollup: batch D1 reads", committer: { date: "2026-09-20T09:00:00Z" } }, author: { login: "AnyaL512" } }],
         }), { status: 200 });
       }
       return new Response("[]", { status: 200 });

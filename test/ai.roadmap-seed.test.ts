@@ -23,6 +23,7 @@ import identity from "../fixtures/dev/identity.json";
 import tickets from "../fixtures/dev/tickets.json";
 import aiRoadmap from "../fixtures/dev/ai-roadmap.json";
 import { useAiKey } from "./helpers/ai-key";
+import { runStatements } from "./helpers/db";
 
 // THE read rule (src/plans/gate.ts `aiShown`): no Anthropic key reads like the switch off, so these tests hold a fake one.
 useAiKey();
@@ -31,7 +32,7 @@ const LOCAL = "http://localhost:8787";
 const DEPLOYED = "https://trov.dev";
 const withVars = (over: Partial<Env>): Env => ({ ...(env as unknown as Env), ...over });
 async function roadmapFor(origin: string, handle: string, e: Env): Promise<PlanView> {
-  const res = await app.request(`${origin}/api/o/saplinglearn/roadmap`, { headers: { cookie: await cookieFor(handle) } }, e);
+  const res = await app.request(`${origin}/api/o/mossgrove/roadmap`, { headers: { cookie: await cookieFor(handle) } }, e);
   expect(res.status).toBe(200);
   return (await res.json()) as PlanView;
 }
@@ -39,7 +40,7 @@ async function roadmapFor(origin: string, handle: string, e: Env): Promise<PlanV
 describe("the dev seed's Roadmap and doc-drift rows", () => {
   it("notes on the active sprints, the drift line, an admin's two suggestion cards, and Trov's low-confidence proposal in Review", async () => {
     const fx = { docs, feed, adrs, triage, roadmap, events, identity, tickets, aiRoadmap };
-    for (const s of [...buildSeedStatements(fx), ...aiRoadmapDevStatements(fx)]) await env.DB.prepare(s).run();
+    await runStatements(env.DB, [...buildSeedStatements(fx), ...aiRoadmapDevStatements(fx)]);
     const plan = await get_plan(systemCtx());
     expect(plan.sprints.filter((s) => s.note).map((s) => s.id)).toEqual([3, 4]);
     expect(plan.drift?.shares.map((s) => s.pct)).toEqual([48, 29, 23]);
@@ -48,7 +49,7 @@ describe("the dev seed's Roadmap and doc-drift rows", () => {
     expect(admin.suggestions?.find((s) => s.kind === "sprint_draft")?.label).toBe("2 sprints from 4 backlog tickets");
     expect((await roadmapFor(LOCAL, "seed-member", env as unknown as Env)).suggestions).toBeUndefined();
     const proposals = await list_proposals(systemCtx());
-    const trov = proposals.find((p) => p.slug === "sapling-infrastructure");
+    const trov = proposals.find((p) => p.slug === "mossgrove-infrastructure");
     expect(trov).toMatchObject({ low_confidence: 1, author: "trov", confidence: "low" });
     expect(trov?.stagedBody).toContain("(`0001`–`0030`)");
   });
@@ -70,7 +71,7 @@ describe("LOCAL_AI_PREVIEW on /roadmap", () => {
 
   it("under `wrangler dev` an admin gets notes, the drift and the cards; a member no cards; a deployed origin nothing", async () => {
     const ctx = systemCtx();
-    await env.DB.prepare(`INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES (?, 'Hosting', '', 'in_progress', '2026-10-01T00:00:00Z', 'AndresL230')`).bind(ctx.orgId).run();
+    await env.DB.prepare(`INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by) VALUES (?, 'Hosting', '', 'in_progress', '2026-10-01T00:00:00Z', 'AnyaL512')`).bind(ctx.orgId).run();
     const e = withVars({ LOCAL_AI_PREVIEW: "ready" });
     const admin = await roadmapFor(LOCAL, FIXTURE_ADMIN, e);
     expect(admin.sprints[0].note?.text).toBeTruthy();

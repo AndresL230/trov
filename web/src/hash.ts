@@ -37,8 +37,8 @@
 //   #releases         → Help › What's new: the grid of releases
 //   #releases/<v>     → one release's notes (<v> = "0.14" or "unreleased"); #releases/<v>/patches
 //                       its patch notes. The legacy #releases/patches opens the newest release's.
-//   #platform         → Platform (superadmin) › Organizations; #platform/usage, /support, /admins, /audit
-//                       its other tabs; #platform/orgs/<slug> one organization;
+//   #platform         → Platform (superadmin) › Organizations; #platform/usage, /support, /admins, /audit,
+//                       /instance (self-hosted only) its other tabs; #platform/orgs/<slug> one organization;
 //                       #platform/support/<id> one support report (in the Support tab)
 //   #org              → Org settings › Integrations; #org/repos, #org/environments, #org/hosting,
 //                       #org/members, #org/tags, #org/notifications and #org/general its other tabs;
@@ -74,7 +74,7 @@ import { SPACE_SLUG_RE } from "@shared/docs-core";
  *  sprint routes are parsed separately below. */
 const PLAIN_SCREENS: Screen[] = [
   "home", "mywork", "feed", "library", "review",
-  "search", "settings", "guide", "tickets", "site", "handoffs", "prompts", "imports", "relay", "projects", "sandboxes",
+  "search", "settings", "guide", "tickets", "site", "handoffs", "prompts", "imports", "relay", "projects", "sandboxes", "holds",
 ];
 
 export interface Route {

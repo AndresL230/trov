@@ -7,7 +7,7 @@
 // The jumps scroll instead of setting location.hash — the hash is the app's route and the sign-in
 // return-to, and must survive a browse of the landing page.
 import { createFeatureCtl } from "./site-feature";
-import { TOUR_KEYS, type FeatureState } from "./site-feature-core";
+import { TOUR_KEYS, tourTab, type FeatureState, type TourTab } from "./site-feature-core";
 import { createMenuCtl } from "./site-menu";
 import { initSiteViewport } from "./site-viewport";
 import { noteJump } from "./landing-motion";
@@ -22,6 +22,8 @@ export interface LandingState {
   signInMode: "signin" | "signup";
   signInPlan: "free" | "team";
   siteFeature: FeatureState | null;
+  /** The tour's tab on show (site-feature-core.ts `TOUR_TABS`). */
+  siteTour: TourTab;
   siteMenu: boolean;
 }
 
@@ -108,6 +110,8 @@ export function createLandingController(h: LandingHost) {
       // The menu the nav offers under 900px (site-menu.ts).
       case "openSiteMenu": menuCtl.open(); return true;
       case "closeSiteMenu": menuCtl.close(); return true;
+      // The tour's tabs: every panel is in the page, and the one picked is shown (landing.ts `tour`).
+      case "siteTour": state.siteTour = tourTab(arg); h.rerender(); return true;
       // The tour's dialog (site-feature.ts): a card grows into it, ← / → step through the features.
       case "openFeature": if (arg) featureCtl.open(arg); return true;
       case "closeFeature": featureCtl.close(); return true;

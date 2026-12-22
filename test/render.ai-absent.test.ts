@@ -44,12 +44,12 @@ beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
 afterAll(() => { vi.useRealTimers(); });
 
 const iso = (msAgo: number): string => new Date(NOW.getTime() - msAgo).toISOString();
-const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "saplinglearn", name: "SaplingLearn", role: "admin" as const }], superadmin: false, pending_invites: 0 };
+const ME = { handle: "alice", name: "Alice", avatar_url: null, color: "moss" as const, identities: [], orgs: [{ slug: "mossgrove", name: "Mossgrove", role: "admin" as const }], superadmin: false, pending_invites: 0 };
 
 function app(o: Partial<AppState>): AppState {
   return {
-    ...initialState(), view: "app", me: ME, orgSlug: "saplinglearn",
-    persons: { status: "ok", data: [{ handle: "alice", name: "Alice", color: "moss", avatar_url: null, role: null }, { handle: "andres", name: "Andres", color: "sky", avatar_url: null, role: null }] },
+    ...initialState(), view: "app", me: ME, orgSlug: "mossgrove",
+    persons: { status: "ok", data: [{ handle: "alice", name: "Alice", color: "moss", avatar_url: null, role: null }, { handle: "anya", name: "Anya", color: "sky", avatar_url: null, role: null }] },
     ...o,
   };
 }
@@ -61,7 +61,7 @@ const ticket = (o: Partial<MyWorkTicket> = {}): MyWorkTicket => ({
 export const absentDashboard = (): DashboardData => ({ person: "alice", previousActivity: [], todo: [], tickets: [ticket(), ticket({ id: 14, title: "Guided repository setup", priority: "normal" })], ticketsTotal: 2, degraded: false });
 
 export const absentFeed = (): FeedRow[] => [
-  { id: 2, author: "andres", summary: "Decision: hosting connections stay read-only", brief: "Trov reads deployments but never changes anything there.", body: "The **body**.", artifacts: JSON.stringify({ prs: ["173"], commits: ["65b9f1f"], issues: [] }), created_at: iso(3 * 3_600_000) },
+  { id: 2, author: "anya", summary: "Decision: hosting connections stay read-only", brief: "Trov reads deployments but never changes anything there.", body: "The **body**.", artifacts: JSON.stringify({ prs: ["173"], commits: ["65b9f1f"], issues: [] }), created_at: iso(3 * 3_600_000) },
   { id: 1, author: "alice", summary: "Shipped the colored-handle change", brief: null, body: null, artifacts: null, created_at: iso(26 * 3_600_000) },
 ];
 
@@ -107,7 +107,7 @@ describe("field absent — each screen renders exactly what it did before the AI
       id: 1, label: "Hosting screens", summary: "Connect a host and see its deploys.", description: "The **hosting** tab.", phase: null,
       dates: null, start: "2026-10-01", due: "2026-10-20", status: "in_progress", active: true, urgency: "normal", lead: "alice",
       domain: null, github_ref: null, created_at: "2026-09-30T10:00:00Z", created_by: "alice", updated_at: null,
-      progress: { closed: 2, total: 5, pct: 40 }, issues: null, members: ["alice", "andres"], ...o,
+      progress: { closed: 2, total: 5, pct: 40 }, issues: null, members: ["alice", "anya"], ...o,
     });
     const plan: PlanView = {
       narrative: "Now: hosting. Next: billing.", version: 4, updated_at: iso(86_400_000), updated_by: "alice",

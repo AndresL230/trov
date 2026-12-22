@@ -25,7 +25,7 @@ import { dirtyRow, keyedEnv, markRow } from "./helpers/ai-pass";
 // a mark later than the pass's `now` is not due yet.
 const NOW = new Date(Math.max(Date.parse("2026-10-15T12:40:00.000Z"), Date.now() + 60 * 60_000));
 const BEFORE = "2026-10-15T12:00:00.000Z";
-const OWNER = "AndresL230";
+const OWNER = "AnyaL512";
 
 interface Sent { state: string; questions: Record<string, { type: string; instructions: string; criteria: Record<string, string> }> }
 type Answer = { choice: string; confidence: number } | { status: number } | { raw: unknown };
@@ -66,11 +66,11 @@ async function entry(summary: string, body = "", org = ORG_A): Promise<number> {
 async function mergedPr(n: number, o: { title?: string; body?: string; summary?: { title: string; what: string; why: string | null; impact: string } | "excerpt" | null } = {}): Promise<void> {
   const key = `gh:pr:${n}:merged`;
   const raw = JSON.stringify({ pr: { number: n, title: o.title ?? `PR ${n}`, body: o.body ?? "", html_url: `https://github.com/o/r/pull/${n}`, merged: true } });
-  await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES (?, ?, 'pr_merged', ?, ?, ?, 'webhook', ?, ?, 'test')`,
+  await run(env.DB, `INSERT INTO events (repo, org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES ('', ?, ?, 'pr_merged', ?, ?, ?, 'webhook', ?, ?, 'test')`,
     ORG_A, key, n, OWNER, raw, BEFORE, BEFORE);
   const s = o.summary === undefined ? "excerpt" : o.summary;
-  if (s === "excerpt") await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at) VALUES (?, ?, ?, 'excerpt', ?)`, ORG_A, key, n, BEFORE);
-  else if (s) await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, title, what, why, impact) VALUES (?, ?, ?, 'claude-haiku-5-5', ?, ?, ?, ?, ?)`, ORG_A, key, n, BEFORE, s.title, s.what, s.why, s.impact);
+  if (s === "excerpt") await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at) VALUES ('', ?, ?, ?, 'excerpt', ?)`, ORG_A, key, n, BEFORE);
+  else if (s) await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at, title, what, why, impact) VALUES ('', ?, ?, ?, 'claude-haiku-5-5', ?, ?, ?, ?, ?)`, ORG_A, key, n, BEFORE, s.title, s.what, s.why, s.impact);
   await markRow(ORG_A, "card", `pr:${n}`, BEFORE);
 }
 const primaryRepo = () => run(env.DB, `INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES ('hook_imp', ?, 'acme/app', 1, ?, 'test')`, ORG_A, BEFORE);
@@ -213,9 +213,9 @@ describe("feed.importance on the reads: absent when unknown", () => {
     expect(logins.length).toBeGreaterThan(0);
     for (const [n, imp] of [[501, "notable"], [502, null]] as const) {
       const key = `gh:pr:${n}:merged`;
-      await run(env.DB, `INSERT INTO events (org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES (?, ?, 'pr_merged', ?, ?, ?, 'webhook', ?, ?, 'test')`,
+      await run(env.DB, `INSERT INTO events (repo, org_id, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by) VALUES ('', ?, ?, 'pr_merged', ?, ?, ?, 'webhook', ?, ?, 'test')`,
         ORG_A, key, n, logins[0], JSON.stringify({ pr: { number: n, title: `PR ${n}`, body: "", html_url: `https://github.com/o/r/pull/${n}`, merged: true } }), BEFORE, BEFORE);
-      await run(env.DB, `INSERT INTO pr_summaries (org_id, semantic_key, pr_number, model, created_at, importance) VALUES (?, ?, ?, 'excerpt', ?, ?)`, ORG_A, key, n, BEFORE, imp);
+      await run(env.DB, `INSERT INTO pr_summaries (repo, org_id, semantic_key, pr_number, model, created_at, importance) VALUES ('', ?, ?, ?, 'excerpt', ?, ?)`, ORG_A, key, n, BEFORE, imp);
     }
     const w = await getMyWork(systemCtx(), OWNER);
     const pr = new Map(w.previousActivity.map((p) => [p.number, p]));
@@ -228,11 +228,11 @@ describe("feed.importance on the reads: absent when unknown", () => {
     await run(env.DB, `UPDATE feed SET importance = 'breaking' WHERE org_id = ? AND id = ?`, ORG_A, id);
     const cookie = await cookieFor(OWNER);
     const body = { itemType: "importance", itemRef: aiItemRef.importance(id), kind: "feed.importance", model: null, promptVersion: null };
-    const res = await app.request(`https://trov.dev/api/o/saplinglearn${AI_ROUTES.feedback}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env as unknown as Env);
+    const res = await app.request(`https://trov.dev/api/o/mossgrove${AI_ROUTES.feedback}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }, env as unknown as Env);
     expect(res.status).toBe(200);
     expect(await all(env.DB, `SELECT handle, item_type, item_ref, kind FROM ai_feedback WHERE org_id = ?`, ORG_A)).toEqual([{ handle: OWNER, item_type: "importance", item_ref: `feed:${id}`, kind: "feed.importance" }]);
     expect(await feedImportance(id)).toBe("breaking");
-    const page = await (await app.request("https://trov.dev/api/o/saplinglearn/feed", { headers: { cookie } }, env as unknown as Env)).json() as { feed: { id: number; importance?: string }[] };
+    const page = await (await app.request("https://trov.dev/api/o/mossgrove/feed", { headers: { cookie } }, env as unknown as Env)).json() as { feed: { id: number; importance?: string }[] };
     expect(page.feed.find((r) => r.id === id)?.importance).toBe("breaking");
   });
 

@@ -16,7 +16,7 @@ import type { PrefsView, PolicyKindView } from "@shared/notifications";
 import type { NotificationOutboxRow, NotificationSettingsRow } from "@shared/rows";
 
 const prefs = (over: Partial<PrefsView> = {}): PrefsView => ({
-  email: "jose@sapling.dev",
+  email: "joel@mossgrove.dev",
   unsubscribed: false,
   kinds: [
     { id: "my_work", label: "My Work", description: "Your merged PRs.", allowedCadences: ["daily", "weekly", "off"], cadence: "weekly", orgDefault: "daily", inherited: false },
@@ -53,7 +53,7 @@ describe("Only when something needs me (Phase E)", () => {
   it("moves like every switch: its knob slides and its track fades (inline .15s), and both stand still under reduced motion", () => {
     const html = emailNotificationsSection({ prefs: prefs({ onlyWhenNeeded: true }), loading: false, error: null, emailEditing: false, emailDraft: "" });
     const sw = /<button data-act="toggleOnlyWhenNeeded"[^>]*>[\s\S]*?<\/button>/.exec(html)![0];
-    expect(sw).toContain("transition:all .15s ease");
+    expect(sw).toContain("transition:background-color .15s ease,border-color .15s ease");
     expect(sw).toContain("transition:left .15s ease,background .15s ease");
     expect(css).toContain('@media (prefers-reduced-motion: reduce) { button[role="switch"], button[role="switch"] > span { transition:none !important; } }');
   });
@@ -62,7 +62,7 @@ describe("Only when something needs me (Phase E)", () => {
 describe("emailNotificationsSection", () => {
   it("shows the address in view mode with an Edit action, and the edit form when editing", () => {
     const view = emailNotificationsSection({ prefs: prefs(), loading: false, error: null, emailEditing: false, emailDraft: "" });
-    expect(view).toContain("jose@sapling.dev");
+    expect(view).toContain("joel@mossgrove.dev");
     expect(view).toContain('data-act="emailStartEdit"');
     expect(view).not.toContain('data-act="emailSave"');
     const edit = emailNotificationsSection({ prefs: prefs(), loading: false, error: null, emailEditing: true, emailDraft: "new@x.dev" });
@@ -172,7 +172,7 @@ describe("notificationsAdminSections", () => {
   ];
   const settings: NotificationSettingsRow = { org_id: "org_saplinglearn", send_hour: 8, timezone: "America/New_York", from_address: "Trov <c@mail.example>" };
   const outbox: NotificationOutboxRow[] = [
-    { idempotency_key: "jose:daily:2026-09-11", user_id: "jose", cadence: "daily", window_id: "2026-09-11", kinds: '["my_work"]', status: "sent", resend_id: "em_1", error: null, created_at: "2026-09-11T12:00:00Z", sent_at: "2026-09-11T12:00:01Z" },
+    { idempotency_key: "joel:daily:2026-09-11", user_id: "joel", cadence: "daily", window_id: "2026-09-11", kinds: '["my_work"]', status: "sent", resend_id: "em_1", error: null, created_at: "2026-09-11T12:00:00Z", sent_at: "2026-09-11T12:00:01Z" },
     { idempotency_key: "dev:daily:2026-09-11", user_id: "dev", cadence: "daily", window_id: "2026-09-11", kinds: '["my_work"]', status: "failed", resend_id: null, error: "send: resend 422: mailbox unavailable", created_at: "2026-09-11T12:00:00Z", sent_at: null },
   ];
 

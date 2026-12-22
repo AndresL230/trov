@@ -15,8 +15,8 @@ import { bearerCtx, systemCtx } from "./helpers/tenant";
 import { addOrgRepo } from "./helpers/org-config";
 
 // A bare issue ref (`#214`) resolves against the ORG's primary repository — there is no default one —
-// so the suite's org has SaplingLearn's connected, as 0042_organizations seeds it in production.
-beforeEach(async () => { await addOrgRepo("SaplingLearn/sapling"); });
+// so the suite's org has Mossgrove's connected, as 0042_organizations seeds it in production.
+beforeEach(async () => { await addOrgRepo("Mossgrove/mossgrove"); });
 
 // The FIVE sprint write tools, driven through the REAL registered closures.
 // They are open to EVERY principal, matching the web (every sprint route sits
@@ -72,8 +72,8 @@ describe("the sprint write surface is open to every member", () => {
   });
 
   it("registers all five for a non-admin too — but not update_plan", async () => {
-    await seedPerson("andres");
-    const names = await withClient("andres", async (c) => (await c.listTools()).tools.map((t) => t.name));
+    await seedPerson("anya");
+    const names = await withClient("anya", async (c) => (await c.listTools()).tools.map((t) => t.name));
     for (const t of SPRINT_WRITE_TOOLS) expect(names).toContain(t);
     expect(names).not.toContain("update_plan");
   });
@@ -210,8 +210,8 @@ describe("add_sprint_resource", () => {
     await seedPerson(ADMIN);
     const seeded = await seedSprint("With resources");
     const one = ok<SprintDetail>(await callTool(ADMIN, "add_sprint_resource", { id: seeded.id, raw: "#214" }));
-    expect(one.resources.map((r) => r.url)).toContain("https://github.com/SaplingLearn/sapling/issues/214");
-    expect(one.resources.find((r) => r.url.endsWith("/214"))!.label).toBe("sapling #214");
+    expect(one.resources.map((r) => r.url)).toContain("https://github.com/Mossgrove/mossgrove/issues/214");
+    expect(one.resources.find((r) => r.url.endsWith("/214"))!.label).toBe("mossgrove #214");
 
     const twice = ok<SprintDetail>(await callTool(ADMIN, "add_sprint_resource", { id: seeded.id, raw: "214" }));
     expect(twice.resources.filter((r) => r.url.endsWith("/214"))).toHaveLength(1);
@@ -227,14 +227,14 @@ describe("add_sprint_resource", () => {
 
 describe("delete_sprint", () => {
   it("hard-deletes the sprint, its resources and progress cache; its tickets move to the backlog", async () => {
-    await seedPerson("andres");
+    await seedPerson("anya");
     const seeded = await seedSprint("Doomed");
-    ok(await callTool("andres", "add_sprint_resource", { id: seeded.id, raw: "#214" }));
-    await env.DB.prepare(`INSERT INTO sprint_progress (sprint_id, closed, total, source, computed_at) VALUES (?, 1, 2, 'event', '2026-09-01T00:00:00.000Z')`).bind(seeded.id).run();
-    const t1 = await create_ticket(systemCtx(), TicketCreate.parse({ title: "one", sprint_id: seeded.id }), "andres");
-    const t2 = await create_ticket(systemCtx(), TicketCreate.parse({ title: "two", sprint_id: seeded.id }), "andres");
+    ok(await callTool("anya", "add_sprint_resource", { id: seeded.id, raw: "#214" }));
+    await env.DB.prepare(`INSERT INTO sprint_progress (org_id, sprint_id, closed, total, source, computed_at) VALUES ('org_saplinglearn', ?, 1, 2, 'event', '2026-09-01T00:00:00.000Z')`).bind(seeded.id).run();
+    const t1 = await create_ticket(systemCtx(), TicketCreate.parse({ title: "one", sprint_id: seeded.id }), "anya");
+    const t2 = await create_ticket(systemCtx(), TicketCreate.parse({ title: "two", sprint_id: seeded.id }), "anya");
 
-    const res = ok<{ id: number; label: string; moved: number }>(await callTool("andres", "delete_sprint", { id: seeded.id }));
+    const res = ok<{ id: number; label: string; moved: number }>(await callTool("anya", "delete_sprint", { id: seeded.id }));
     expect(res).toEqual({ id: seeded.id, label: "Doomed", moved: 2 });
 
     expect(await first(env.DB, `SELECT id FROM sprints WHERE id = ?`, seeded.id)).toBeNull();
@@ -249,18 +249,18 @@ describe("delete_sprint", () => {
   });
 
   it("leaves every other sprint and its tickets alone", async () => {
-    await seedPerson("andres");
+    await seedPerson("anya");
     const doomed = await seedSprint("Doomed");
     const kept = await seedSprint("Kept");
-    const t = await create_ticket(systemCtx(), TicketCreate.parse({ title: "stays", sprint_id: kept.id }), "andres");
-    ok(await callTool("andres", "delete_sprint", { id: doomed.id }));
+    const t = await create_ticket(systemCtx(), TicketCreate.parse({ title: "stays", sprint_id: kept.id }), "anya");
+    ok(await callTool("anya", "delete_sprint", { id: doomed.id }));
     expect(await first(env.DB, `SELECT id FROM sprints WHERE id = ?`, kept.id)).not.toBeNull();
     const row = await first<{ sprint_id: number | null }>(env.DB, `SELECT sprint_id FROM tickets WHERE id = ?`, t);
     expect(row!.sprint_id).toBe(kept.id);
   });
 
   it("refuses an unknown sprint as not_found", async () => {
-    await seedPerson("andres");
-    expect(failed(await callTool("andres", "delete_sprint", { id: 4242 })).code).toBe("not_found");
+    await seedPerson("anya");
+    expect(failed(await callTool("anya", "delete_sprint", { id: 4242 })).code).toBe("not_found");
   });
 });
