@@ -486,10 +486,22 @@ landing page's last section (nav link "Pricing") and as the static page `/pricin
 `shared/site-pages.ts`, prerendered at build and booted by `web/src/pricing-page.ts`; served by the assets binding
 like `/terms`, linked from the footer — `web-ui.md` › The public pages, for crawlers). It restates nothing: names, descriptions and limits come from `PLANS`, prices from `PRICING` in
 `shared/pricing.ts`. It shows the OFFERED plans only — Free, Pro, Enterprise. The plans are three ruled columns
-of the page's frame (`web-ui.md` › The signed-out site), the one on sale marked in the accent. The landing passes
-`brief` (four limits a plan and a link to `/pricing`, no "In every plan") and both pages pass `faq: false` and put
-the Questions in their own dark band (`questionsSection`): the landing's six (`landingQuestions`), `/pricing`'s
-full list. Tests: `test/render.pricing.test.ts`.
+of the page's frame (`web-ui.md` › The signed-out site), the one on sale marked in the accent. Both pages pass
+`faq: false` and put the Questions in their own dark band (`questionsSection`): the landing's six
+(`landingQuestions`), `/pricing`'s full list.
+
+- **The headline** (`PRICING_TITLE`) is "Free to start. Pay per seat when you outgrow it." It names no amount (the
+  cards do) and a test holds it to `shared/pricing.ts`: Free on offer at 0, the plan on sale priced per seat.
+- **Team size** (`TEAM_SIZES`, 1 to 50, never above the seats Pro can hold): native radios like Monthly / Yearly,
+  3 picked first. Each plan has a line a size (`.site-fit.is-nN`, shown by a CSS rule a size; a test holds the
+  list and the rules together): Free says whether it has the room, Pro says `seatMath(n)`, the words every
+  purchase uses, and a plan priced by conversation says nothing. With the picker on the page the terms under
+  "Choose Pro" drop their own example (`planTerms(…, false)`). Nothing on sale: no picker, no lines.
+  `pricing-dom.ts` remembers both pick-ones across a rerender.
+- **Every limit, on rows the three plans share** (`--rows` / `--lim`, subgrid from 961px), so a limit reads
+  across the plans without a table. The bar under each is how much room the plan gives (`roomOf`: 0 to 100,
+  against the other plans on the page; unlimited is the whole bar). It is drawing, not a second statement.
+- **In every plan** is a ruled strip of eight cells that closes the band, on both pages. Tests: `test/render.pricing.test.ts`.
 
 - **What ships:** Free `price: 0` (the card says "Free"; its button "Start for free" opens `/`, where a
   signed-in person creates one — "Open Trov" when signed in); Pro `price: 10, per: "per seat / month"` (the

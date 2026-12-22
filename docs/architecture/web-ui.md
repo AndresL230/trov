@@ -322,7 +322,7 @@ reduced motion, no script and the prerendered page show. Colours are tokens, so 
 | How it works | `gateArt`: the team's record, a session's branch off it, and the person's card it must pass to rejoin; a rejected change goes nowhere and is kept | a heading, a sentence, four security points of a line each. Under 1100px the drawing is its five steps on a rail (`gateSteps`, the same text a screen reader gets) |
 | For agents (dark) | `toolGrid`: a square for every tool the server registers, by group (hollow for an admin's), from `shared/mcp-tools.generated.ts` | a heading with the count, a sentence, the install commands (`mcp-connect.ts`, never retyped), two links to the docs, the clients as a ruled strip |
 | Run it yourself | `selfHostArt`: a Worker and its three parts inside your Cloudflare account | a heading, two sentences of `SELF_HOSTING.md`'s, two buttons |
-| Plans | three ruled columns, the one on sale in the accent | four limits a plan (`brief`), "Compare every limit" → `/pricing` |
+| Plans | three ruled columns on shared rows, a room bar under every limit, a Team size picker (`plans.md` › The pricing page) | a headline, a sentence, every limit, "In every plan" as a ruled strip |
 | Questions (dark) + footer (dark) | none | six questions (`landingQuestions`, the page's FAQPage); `/pricing` keeps its own list |
 
 **Dark bands take turns with light ones**: Modules, For agents, and Questions with the footer, which close the page.
@@ -348,7 +348,7 @@ rules sit on `.site-band` / `.site-hero-in`, so changing the hero never moves th
 **The page, in order.** Hero · Modules · How it works · For agents · Run it yourself · Plans · Questions · footer.
 The bar's four jumps follow it: Modules (`tour`), How it works, For agents, Pricing. Retired with this pass: the
 three-panel loop under the hero, the problem's three cards, the "Only people decide" section and its seven checks
-(the drawing and four cells say it), the tool names as text, the connect steps, "In every plan" on the landing.
+(the drawing and four cells say it), the tool names as text, the connect steps.
 
 The sign-in dialog (`.site-signin-card`) is a plain card: the mark, the title, the two providers as a narrow
 centred pair with an "or" rule between them, a foot. Its edge is a ring in the shadow, not a border.

@@ -283,7 +283,7 @@ describe("landing — moving through the page", () => {
   it("a nav jump is ONE scroll that lands its heading under the sticky nav, instant under reduced motion", () => {
     expect(rules).toContain('.cnpy-site section[id^="site-"] { scroll-margin-top:60px; }');
     // The plans land on their own section inside the band.
-    expect(rules).toContain(".cnpy-site .site-band-plans section.site-pricing { scroll-margin-top:0; }");
+    expect(rules).not.toContain("section.site-pricing { scroll-margin-top"); // the plans land like every other section
     const jump = landingActionsSrc.slice(landingActionsSrc.indexOf('case "siteJump"'), landingActionsSrc.indexOf('case "siteBack"'));
     expect(jump).toContain('matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"');
     expect(jump).toContain("noteJump();");

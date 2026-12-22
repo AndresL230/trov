@@ -2306,12 +2306,22 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-interval label:has(:focus-visible) { outline:2px solid var(--focus); outline-offset:2px; }
 .site-pricing:not(:has(input[name="site-interval"][value="year"]:checked)) .is-year { display:none; }
 .site-pricing:has(input[name="site-interval"][value="year"]:checked) .is-month { display:none; }
+/* Team size (pricing.ts `TEAM_SIZES`): the same radios, and each plan's line for the size picked. A rule a size. */
+.site-band-plans .site-price-intro { flex:1 1 100%; }
+.site-teamsize { flex:none; display:flex; flex-direction:column; gap:8px; }
+.site-teamsize-l { font-family:var(--code); font-size:12px; color:var(--fg-55); }
+.site-teamsize .site-interval label { min-width:20px; text-align:center; font-variant-numeric:tabular-nums; }
+.site-plan-fit { margin:12px 0 0; min-height:22px; font-size:14px; line-height:22px; color:var(--fg); font-variant-numeric:tabular-nums; }
+.site-fit.is-over { color:var(--fg-55); }
+.site-pricing:not(:has(input[name="site-seats"][value="1"]:checked)) .site-fit.is-n1 { display:none; }
+.site-pricing:not(:has(input[name="site-seats"][value="3"]:checked)) .site-fit.is-n3 { display:none; }
+.site-pricing:not(:has(input[name="site-seats"][value="5"]:checked)) .site-fit.is-n5 { display:none; }
+.site-pricing:not(:has(input[name="site-seats"][value="10"]:checked)) .site-fit.is-n10 { display:none; }
+.site-pricing:not(:has(input[name="site-seats"][value="25"]:checked)) .site-fit.is-n25 { display:none; }
+.site-pricing:not(:has(input[name="site-seats"][value="50"]:checked)) .site-fit.is-n50 { display:none; }
 .site-plans { margin:48px -48px 0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); border:solid var(--border); border-width:1px 0; }
-.site-plans-all { margin:24px 0 0; font-size:14px; }
-.site-plans-all a { color:var(--fg-70); text-decoration:underline; text-decoration-color:var(--border-strong); text-underline-offset:3px; }
-.site-plans-all a:hover { color:var(--fg); }
 /* The plans are columns of the frame (`.site-band-plans`), ruled apart; the one on sale is marked in the accent. */
-.site-plan { position:relative; display:flex; flex-direction:column; min-width:0; padding:32px 48px 40px; }
+.site-plan { --px:48px; position:relative; display:flex; flex-direction:column; min-width:0; padding:32px var(--px) 0; }
 .site-plan + .site-plan { border-left:1px solid var(--border); }
 .site-plan.is-accent { background:var(--accent-soft); box-shadow:inset 0 2px 0 var(--accent); }
 .site-plan.is-accent .site-plan-badge { background:var(--bg); color:var(--accent); }
@@ -2335,18 +2345,33 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-plan-terms p + p { margin-top:4px; }
 .site-plan-terms a { color:var(--fg-70); text-decoration:underline; text-underline-offset:2px; text-decoration-color:var(--border-strong); }
 .site-plan-cta { flex:1; }
-.site-plan-limits { list-style:none; margin:24px 0 0; padding:20px 0 0; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.45; color:var(--fg-70); }
+/* every limit, a row each, on rows the three plans share; the bar under it is how much room the plan gives
+   (`--w`, 0 to 100: pricing.ts `roomOf`) */
+.site-plan-limits { list-style:none; margin:28px calc(-1 * var(--px)) 0; padding:0; border-top:1px solid var(--border); font-size:14px; line-height:1.45; color:var(--fg-70); }
 .site-plan-limits b { color:var(--fg); font-weight:600; }
-.site-plan-limits li { position:relative; padding-left:16px; }
-.site-plan-limits li::before { content:""; position:absolute; left:0; top:.52em; width:6px; height:6px; background:var(--accent); }
+.site-plan-limits li { position:relative; padding:12px var(--px) 18px; border-bottom:1px solid var(--border); }
+.site-plan-limits li:last-child { border-bottom:0; }
+.site-plan-limits li::before, .site-plan-limits li::after { content:""; position:absolute; left:var(--px); bottom:8px; height:2px; }
+.site-plan-limits li::before { right:var(--px); background:var(--border); }
+.site-plan-limits li::after { width:calc((100% - 2 * var(--px)) * var(--w) / 100); background:var(--fg-40); }
+.site-plan.is-accent .site-plan-limits li::after { background:var(--accent); }
 @supports (grid-template-rows:subgrid) { @media (min-width:961px) {
-  /* one row track per card part, shared by the three cards: prices, buttons and lists line up */
-  .site-plan { display:grid; grid-template-rows:subgrid; grid-row:span 5; row-gap:0; }
+  /* one row track per card part AND per limit, shared by the three plans (`--rows`, `--lim`: pricing.ts): prices,
+     buttons and each limit line up across them */
+  .site-plan { display:grid; grid-template-rows:subgrid; grid-row:span var(--rows); row-gap:0; }
+  .site-plan-limits { display:grid; grid-template-rows:subgrid; grid-row:span var(--lim); }
 } }
 .site-price-note { margin-top:16px; display:flex; align-items:center; flex-wrap:wrap; gap:14px 28px; padding:18px 20px 18px 28px; border:1px solid var(--border); background:color-mix(in srgb, var(--accent) 5%, transparent); }
 .site-price-note p { flex:1 1 320px; margin:0; font-size:14px; line-height:1.55; color:var(--fg-70); text-wrap:pretty; }
 .site-price-note b { color:var(--fg); font-weight:600; }
 .site-price-block { margin-top:88px; }
+.site-band-plans .site-every { margin:32px -48px 0; border-top:1px solid var(--border); }
+.site-band-plans .site-every .site-price-h { margin:0; padding:20px 48px; border-bottom:1px solid var(--border); font-family:var(--code); font-size:12px; font-weight:400; letter-spacing:0; color:var(--fg-55); }
+.site-band-plans .site-price-all { max-width:none; margin:0; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0; overflow:hidden; }
+.site-band-plans .site-price-all li { margin:-1px 0 0 -1px; padding:24px 24px 28px 48px; border:solid var(--border); border-width:1px 0 0 1px; }
+.site-band-plans .site-price-all li:nth-child(4n + 2), .site-band-plans .site-price-all li:nth-child(4n + 3), .site-band-plans .site-price-all li:nth-child(4n) { padding-left:24px; }
+@media (max-width:1099px) { .site-band-plans .site-price-all { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width:900px) { .site-band-plans .site-every { margin-left:-24px; margin-right:-24px; } .site-band-plans .site-every .site-price-h, .site-band-plans .site-price-all li { padding-left:24px !important; } }
 .site-price-h { margin:0; font-size:24px; font-weight:600; letter-spacing:-0.015em; }
 .site-plans-foot { margin:14px 0 0; font-size:13px; line-height:1.55; color:var(--fg-55); }
 .site-price-all { list-style:none; margin:14px 0 0; padding:0; max-width:900px; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:0 40px; }
@@ -2375,16 +2400,9 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-faq p { margin:0; padding:0 48px 20px 0; max-width:76ch; font-size:14px; line-height:1.65; color:var(--fg-70); text-wrap:pretty; }
 @media (prefers-reduced-motion: reduce) { .site-faq-chev, .site-faq h3, .site-faq h4 { transition:none; } }
 @media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } .site-plan + .site-plan { border-left:0; border-top:1px solid var(--border); } }
-@media (max-width:900px) { .site-plans { margin-left:-24px; margin-right:-24px; } .site-plan { padding-left:24px; padding-right:24px; } }
-/* tablet: one card per row, its limits beside its price instead of under it */
-@media (min-width:600px) and (max-width:960px) {
-  .site-plan { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:40px; align-content:start; }
-  .site-plan > * { grid-column:1; }
-  .site-plan-limits { grid-column:2; grid-row:1 / span 4; align-self:stretch; justify-content:center; margin:0; padding:0 0 0 40px; border-top:0; border-left:1px solid var(--border); }
-}
-/* phone: four columns do not fit, so each limit is a block — its name, then the three plans' values */
-@media (max-width:720px) {
-}
+@media (max-width:900px) { .site-plans { margin-left:-24px; margin-right:-24px; } .site-plan { --px:24px; } }
+/* tablet: one plan a row, its limits in two columns */
+@media (min-width:600px) and (max-width:960px) { .site-plan-limits { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); } .site-plan-limits li:nth-last-child(2) { border-bottom:0; } }
 
 /* ── landing motion ───────────────────────────────────────────────────────────
    The choreography for landing.ts. An element with `data-rv` renders hidden;
@@ -2577,9 +2595,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-band.is-dark { background:var(--bg-sunken); }
 .site-band-k { padding:20px 48px; border-bottom:1px solid var(--border); font-family:var(--code); font-size:12px; color:var(--fg-55); }
 .site-band-h { padding:72px 48px 48px; }
-.site-band-plans .site-pricing { max-width:none; padding:72px 48px 88px; }
+.site-band-plans .site-pricing { max-width:none; padding:72px 48px 0; }
 .site-band-faq > .site-band-in { padding:72px 48px 88px; }
-.cnpy-site .site-band-plans section.site-pricing { scroll-margin-top:0; }
 
 /* the footer: dark in both themes, in the frame's column; it closes the page right under a dark band, and stands
    clear of the text on a page that has none */
@@ -2650,7 +2667,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
   .site-band-k, .site-cell, .site-split-claim, .site-gate-steps { padding-left:24px; padding-right:24px; }
   .site-band-h { padding:64px 24px 48px; }
   .site-split-claim { padding-top:64px; padding-bottom:48px; }
-  .site-band-plans .site-pricing { padding:64px 24px 72px; }
+  .site-band-plans .site-pricing { padding:64px 24px 0; }
   .site-band-faq > .site-band-in { padding:64px 24px 72px; }
 }
 
@@ -5133,9 +5150,11 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-band-h { padding:56px 20px 36px; }
   .site-band-k, .site-cell, .site-split-claim, .site-gate-steps { padding-left:20px; padding-right:20px; }
   .site-pricing { padding:84px 20px 0; }
-  .site-band-plans .site-pricing { padding:56px 20px 64px; }
+  .site-band-plans .site-pricing { padding:56px 20px 0; }
+  .site-band-plans .site-every { margin-left:-20px; margin-right:-20px; }
+  .site-band-plans .site-every .site-price-h, .site-band-plans .site-price-all li { padding-left:20px !important; padding-right:20px; }
+  .site-band-plans .site-price-all { grid-template-columns:minmax(0, 1fr); }
   .site-band-faq > .site-band-in { padding:56px 20px 64px; }
-  .cnpy-site .site-band-plans section.site-pricing { scroll-margin-top:24px; }
   .site-lede, .site-price-lede { font-size:16px !important; line-height:1.6 !important; }
   :where(.cnpy-site) .site-btn { box-sizing:border-box; min-height:44px; }
   .site-agents-do { padding:56px 20px 36px; }
@@ -5245,9 +5264,10 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-interval { display:flex; width:100%; box-sizing:border-box; }
   .site-interval label { flex:1 1 0; padding:12px 14px; font-size:14px; text-align:center; }
   .site-plans { margin:28px -20px 0; }
-  .site-plan { padding:24px 20px 28px; }
+  .site-plan { --px:20px; padding-top:24px; }
+  .site-teamsize { width:100%; }
   .site-plan-cta { box-sizing:border-box; min-height:48px; font-size:16px; }
-  .site-plan-limits { margin-top:22px; padding-top:18px; gap:12px; font-size:14px; }
+  .site-plan-limits { margin-top:24px; font-size:14px; }
   .site-plans-foot { font-size:13px; }
   .site-price-block { margin-top:64px; }
   .site-price-all li { font-size:16px; }

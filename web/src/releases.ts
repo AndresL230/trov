@@ -107,7 +107,7 @@ export const RELEASES: Release[] = [
   // The redesign: the shell, Home, Review and the public site: #251.
   {
     version: "0.22",
-    date: "2026-12-21",
+    date: "2026-12-22",
     title: "One place to decide, and a calmer Trov",
     headline: "Review now holds every verdict, Home shows what needs you, and the sidebar and the public site are redrawn.",
     highlights: [
@@ -131,6 +131,7 @@ export const RELEASES: Release[] = [
         "Sidebar: Monitor is now Operate, and the rows are regrouped (#251)",
         "Landing page: a new headline, a shorter page, and the banner gone (#251)",
         "Public pages: one top bar and a dark footer on every page, and Questions in their own section (#251)",
+        "Pricing: pick a team size to see what each plan costs, with a bar for the room every limit gives (#251)",
       ],
       fixed: [],
       removed: [],

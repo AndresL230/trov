@@ -746,7 +746,7 @@ export function landingView(p: LandingProps): string {
     ${how()}
     ${agents()}
     ${selfHost()}
-    <div class="site-band site-band-plans"><div class="site-band-in">${pricingSection({ signedIn: p.signedIn ?? false, rv, selfHost: false, faq: false, brief: true })}</div></div>
+    <div class="site-band site-band-plans"><div class="site-band-in">${pricingSection({ signedIn: p.signedIn ?? false, rv, selfHost: false, faq: false })}</div></div>
     ${questionsSection({ rv, list: landingQuestions() })}
     </main>
     ${siteFooter("dialog")}
