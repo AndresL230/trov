@@ -37,6 +37,7 @@ Request a feature from the Help menu. If you run your own Trov, choose whether i
 - MCP: text that came from GitHub is labelled as data for your agent ([#269](https://github.com/AndresL230/trov/pull/269))
 - You can create up to 5 organizations a day ([#269](https://github.com/AndresL230/trov/pull/269))
 - New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry ([#243](https://github.com/AndresL230/trov/pull/243))
+- Shared links to Trov's public pages show a preview in the look of the landing page ([#271](https://github.com/AndresL230/trov/pull/271))
 
 **Fixed**
 

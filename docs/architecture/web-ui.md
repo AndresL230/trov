@@ -469,6 +469,11 @@ script then takes over the SAME markup. Everything else is the app, and is never
   `LEGAL_DOCS`; the legal pages' tab row is `legalTabs`, built from `LEGAL_ORDER`, so it follows), and its 1200 × 630 image in
   `scripts/og/render.mjs`'s own list (an entry without `image` gets no `og:image` and a `summary` card).
   A reserved slug shadows any org already using it: check before adding a page at a new path.
+- **The share cards look like the landing's hero** (`scripts/og/template.html`), never the ruled frame of the sections
+  under it: centred words on the warm ground, one lifted window running off the foot, and the hero's lines running into
+  it, drawn by the site's own `paint` (`landing-lines.ts`). The home card's window is the hero's own picture, pricing's
+  holds the plans, a docs page's its address; a legal page has no window, so no lines. Keep a window at least `SIDE_MIN`
+  from each edge.
 - **Copy is the page's own.** A description is a sentence the page says (the landing's hero lede, a legal
   document's opening line); the pricing one and the JSON-LD offers are built from `PLANS` / `PRICING`, never
   typed (Free $0, Pro $10 per seat / month as a `UnitPriceSpecification`; Enterprise has no price, so no
