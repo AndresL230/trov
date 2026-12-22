@@ -287,3 +287,54 @@ crawlers):
     `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/*.md`.
   - Then check from outside: `curl -s -o /dev/null -w "%{http_code}\n" -A "GPTBot/1.1" https://trov.dev/llms.txt`
     (and the other agents) answers 200, and Security › Events shows no block for them.
+
+## 11. Listings: the MCP registry and the directories (one-time, outside the repo)
+
+Where people and agents look for an MCP server. Other products share the name (some of them MCP memory servers),
+so every listing says **Trov (trov.dev)** and links `https://trov.dev`. Before posting any of them, check that the
+repository's address and its licence are still the ones below.
+
+- **The official MCP registry** (`registry.modelcontextprotocol.io`, in preview: its data may still be reset).
+  `server.json` at the root of this repository is the entry: a remote server at `https://trov.dev/mcp`, nothing to
+  install (`test/site-pages.test.ts` holds it to the site's endpoint, repository, domain and mark). It validates
+  against the JSON schema in `modelcontextprotocol/registry` (checked 2026-12-22, schema version 2025-12-11, a
+  description of at most 100 characters). Its name, `dev.trov/trov`, is the domain's namespace, so it outlives a
+  renamed GitHub account; publishing under it proves control of `trov.dev` with a DNS TXT record. Once:
+  1. Install the CLI: `brew install mcp-publisher`, or the binary from that repository's releases. The key below
+     needs OpenSSL 3; macOS's own `openssl` cannot make it (`brew install openssl@3` and call that one).
+  2. Make a key, outside the repository, and print the record:
+
+     ```bash
+     openssl genpkey -algorithm Ed25519 -out ~/trov-mcp-key.pem
+     echo "trov.dev. IN TXT \"v=MCPv1; k=ed25519; p=$(openssl pkey -in ~/trov-mcp-key.pem -pubout -outform DER | tail -c 32 | base64)\""
+     ```
+
+     Add it as a TXT record on the apex (`trov.dev`, not a subdomain) in Cloudflare DNS, beside the ones already
+     there. Keep the key: the next publish signs in with it.
+  3. From the repository's root, sign in, check and publish:
+
+     ```bash
+     MCP_PRIVATE_KEY="$(openssl pkey -in ~/trov-mcp-key.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" \
+       mcp-publisher login dns --domain trov.dev
+     mcp-publisher validate
+     mcp-publisher publish
+     ```
+
+  The registry takes each `version` once, and a published one cannot be edited: bump `version` in `server.json` and
+  publish again only when the entry itself changes (its description, its address), not with every release.
+- **Claude's connector directory**: submitted separately (the sample workspace every new account gets is what a
+  reviewer signs in to).
+- **The directories** (each has its own form or pull request; check what it asks for when you get there):
+  Smithery, Glama, PulseMCP, mcp.so, mcpmarket.com, and the `awesome-mcp-servers` and `awesome-claude-code` lists
+  on GitHub. Give each the same facts:
+  - Name: `Trov (trov.dev)`
+  - One line: the `description` in `server.json`.
+  - Longer: `Docs, tickets, roadmap, reviews, handoffs and deploys for solo developers and small teams, in a web app and over MCP. Agents propose changes to docs and decisions, and a person approves what becomes official.`
+  - Kind: a remote MCP server, Streamable HTTP, at `https://trov.dev/mcp`; sign-in is OAuth in the browser.
+  - Links: `https://trov.dev`, `https://trov.dev/docs/connect`, `https://github.com/AndresL230/trov` (AGPL-3.0).
+  - Categories: developer tools, project management, memory / knowledge.
+- **The GitHub repository's own page** (About, set by the owner in the browser): the description
+  (`Docs, tickets, roadmap, reviews, handoffs and deploys for you and your coding agents, in one place. Web app and remote MCP server.`),
+  `https://trov.dev` as the website, and topics (`mcp`, `mcp-server`, `model-context-protocol`, `claude-code`,
+  `coding-agents`, `ai-agents`, `agent-memory`, `project-management`, `issue-tracker`, `self-hosted`,
+  `cloudflare-workers`). The README's first screen is what most of the directories copy from.

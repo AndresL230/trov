@@ -635,11 +635,11 @@ describe("the home page's first words say what Trov is and who it is for", () =>
 describe("server.json, Trov's entry in the MCP registry", () => {
   const entry = JSON.parse(serverJson) as {
     name: string; title: string; description: string; version: string; websiteUrl: string;
-    repository: { url: string; source: string }; remotes: { type: string; url: string }[]; packages?: unknown;
+    repository: { url: string; source: string }; remotes: { type: string; url: string }[]; icons: { src: string; mimeType: string; sizes: string[] }[]; packages?: unknown;
   };
 
   it("names the site's own endpoint, repository and domain, so it cannot drift from them", () => {
-    // the namespace is the site's domain, reversed: publishing it proves control of trov.dev (HANDOFF.md › 11)
+    // the namespace is the site's domain, reversed: publishing it proves control of trov.dev (docs/deploying.md › 11)
     const host = new URL(SITE_ORIGIN).host;
     expect(entry.name).toBe(`${host.split(".").reverse().join(".")}/trov`);
     expect(entry.title).toBe("Trov");
@@ -648,6 +648,8 @@ describe("server.json, Trov's entry in the MCP registry", () => {
     // one remote, the endpoint the docs give every client; nothing to install
     expect(entry.remotes).toEqual([{ type: "streamable-http", url: MCP_URL }]);
     expect(entry.packages).toBeUndefined();
+    // its picture is the site's own mark, a PNG of the size it says
+    expect(entry.icons).toEqual([{ src: `${SITE_ORIGIN}${SITE_LOGO}`, mimeType: "image/png", sizes: ["512x512"] }]);
   });
 
   it("keeps to the registry's shape: a short description, a plain x.y.z version", () => {
