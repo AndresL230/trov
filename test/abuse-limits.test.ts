@@ -6,6 +6,7 @@
  *   • the notification address is not an oracle for "is this address on file".
  * Real D1; mail is inspected at the Request level (resend mode with the global fetch swapped).
  */
+import { digestsOn } from "./helpers/digests-on";
 import { describe, it, expect, vi } from "vitest";
 import { env } from "cloudflare:test";
 import { app } from "../src/routes";
@@ -274,6 +275,7 @@ describe("the From header: an org's display name, the platform's address — nev
       return new Response(JSON.stringify({ id: "em_1" }), { status: 200 });
     }) as typeof fetch);
     try {
+      await digestsOn(); // digests are opt-in (0099)
       const admin = await cookieFor(FIXTURE_ADMIN, { email: "admin@example.com" });
       await run(env.DB, `UPDATE persons SET name = ? WHERE handle = ?`, "Mallory\r\nBcc: victim@example.com", FIXTURE_ADMIN);
       await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");

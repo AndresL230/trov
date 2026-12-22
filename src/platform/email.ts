@@ -22,15 +22,7 @@ export async function setDigests(p: PlatformContext, on: boolean): Promise<void>
   ]);
 }
 
-/** Is this person still to be told that digests are off by default? Not while the switch is off: Settings could not
- *  turn one on then. The note waits. */
-export async function digestsNotice(p: PlatformContext, handle: string): Promise<boolean> {
-  const row = await first<{ n: number }>(p,
-    `SELECT digests_notice AS n FROM persons WHERE handle = ? COLLATE NOCASE
-        AND NOT EXISTS (SELECT 1 FROM platform_settings WHERE key = ? AND value = 'off')`, handle, KEY);
-  return Number(row?.n ?? 0) === 1;
-}
-
+/** The person was told that digests are off by default (`persons.digests_notice`; `GET /auth/me` says whether to). */
 export async function dismissDigestsNotice(p: PlatformContext, handle: string): Promise<void> {
   await run(p, `UPDATE persons SET digests_notice = 0 WHERE handle = ? COLLATE NOCASE`, handle);
 }

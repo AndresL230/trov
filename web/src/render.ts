@@ -3592,8 +3592,7 @@ export function render(real: AppState): string {
     ${s.view === "app" ? orgMenu({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], current: s.orgSlug, status: s.myOrgs.status, ui: s.orgsUi, superadmin: s.plat.superadmin === true, logins: identityCount(s) }) : ""}
     ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme }) : ""}
     ${s.view !== "auth" && s.orgsUi.create ? createOrgModal(s.orgsUi.create) : ""}
-    ${supportDialog(s.support)}
-    ${s.view === "app" && s.me?.digests_notice && !s.support.open && s.screen !== "welcome" && s.screen !== "site" ? digestsNoticeModal() : ""}
+    ${supportDialog(s.support)}${s.view === "app" && s.me?.digests_notice && !s.support.open && s.screen !== "welcome" && s.screen !== "site" ? digestsNoticeModal() : ""}
     ${s.view === "app" && s.screen === "settings" && s.mcpSetup ? mcpSetupModal() : ""}
     ${s.view === "app" && s.screen === "settings" ? accountDeleteModal(s.acctDelete) : ""}
     ${s.view === "app" && s.screen === "settings" ? grantScopeDialog(s) : ""}
