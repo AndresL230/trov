@@ -50,7 +50,9 @@ describe("structured()", () => {
     });
     expect(sent.system).toEqual([{ type: "text", text: "SYSTEM" }]);
     expect(sent.messages).toEqual([{ role: "user", content: [{ type: "text", text: "INPUT" }] }]);
-    expect(new Headers(f.calls[0].init?.headers).get("x-api-key")).toBe(FAKE_ANTHROPIC_KEY);
+    // SDK v1 (API version 2026-10-21) sends the key as a bearer token, not X-Api-Key.
+    expect(new Headers(f.calls[0].init?.headers).get("authorization")).toBe(`Bearer ${FAKE_ANTHROPIC_KEY}`);
+    expect(new Headers(f.calls[0].init?.headers).get("anthropic-version")).toBe("2026-10-21");
   });
 
   it("places the cache breakpoint on the prefix block, or on the system block with no prefix — and nowhere without cache", async () => {
