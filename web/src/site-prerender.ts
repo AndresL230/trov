@@ -18,6 +18,7 @@ import { LLMS_FULL_TXT, LLMS_TXT, faqPageLd, siteHead, type SitePage } from "@sh
 import { initialState, render } from "./render";
 import { landingChunk } from "./landing-lazy";
 import * as landingModule from "./landing";
+import { heroPreload } from "./landing-shots";
 import { pricingView } from "./pricing";
 import { LEGAL_DOCS, legalView, type LegalKind } from "./legal";
 import { notFoundView } from "./not-found";
@@ -29,11 +30,14 @@ import { llmsFullTxt, llmsTxt, markdownPages } from "./llms";
 import { ZOOM_BOOT } from "./zoom";
 import { isSelfHosted } from "./instance";
 
+/** JavaScript for an inline script: `d` is whether the stored theme is dark. */
+const READ_DARK = `var d=false;try{var t=localStorage.getItem("trov.theme")||localStorage.getItem("canopy.theme");d=t==="dark"||t==="midnight"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)}catch(e){}`;
+
 /** The stored theme, read as main.ts / pricing-page.ts / legal-page.ts read it (`trov.theme`, or the
  *  pre-rename `canopy.theme`; Midnight is Dark; System follows the OS). It paints `<html>` in that theme's
  *  background and, as a root's first child, turns the root dark; in the app shell's <head> it does the
  *  first only (the shell's root is main.ts's to paint). */
-export const THEME_BOOT = `<script>(function(){var d=false;try{var t=localStorage.getItem("trov.theme")||localStorage.getItem("canopy.theme");d=t==="dark"||t==="midnight"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)}catch(e){}document.documentElement.style.background=d?"${PAGE_BG.dark}":"${PAGE_BG.light}";var r=document.currentScript&&document.currentScript.parentNode;if(d&&r&&r!==document.head)r.setAttribute("data-cnpy-theme","dark")})()</script>`;
+export const THEME_BOOT = `<script>(function(){${READ_DARK}document.documentElement.style.background=d?"${PAGE_BG.dark}":"${PAGE_BG.light}";var r=document.currentScript&&document.currentScript.parentNode;if(d&&r&&r!==document.head)r.setAttribute("data-cnpy-theme","dark")})()</script>`;
 
 /** `root` (one element's markup) with THEME_BOOT as its first child. */
 export function withThemeBoot(root: string): string {
@@ -51,7 +55,7 @@ interface DocumentParts {
   body: string;
   /** The module that boots the page (Vite bundles it and adds its CSS); none for a page with no script. */
   script?: string;
-  /** Anything else for the head — the stylesheet of a page with no script. */
+  /** Anything else for the head — the landing's hero picture, the stylesheet of a page with no script. */
   extraHead?: string;
 }
 
@@ -93,7 +97,7 @@ function pageBody(page: SitePage): Pick<DocumentParts, "body" | "script" | "extr
     case "landing":
       // The signed-out app's markup (the landing, light, nothing open), booted by the landing's own script
       // (landing-page.ts), which paints exactly this — the app's bundle is not on this page.
-      return { body: `<div id="app">${withThemeBoot(render(initialState()))}</div>`, script: "/src/landing-page.ts" };
+      return { body: `<div id="app">${withThemeBoot(render(initialState()))}</div>`, script: "/src/landing-page.ts", extraHead: heroPreload(READ_DARK) };
     case "pricing":
       return { body: `<div id="pricing">${withThemeBoot(siteRoot("light", pricingView(false)))}</div>`, script: "/src/pricing-page.ts" };
     case "legal": {

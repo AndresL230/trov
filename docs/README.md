@@ -18,7 +18,8 @@ per-area references. When code and a doc disagree, the code wins: fix the doc in
 - **Tenancy.** Every row belongs to one organization, and every tenant query binds its `org_id`. A
   superadmin runs the platform but has no access to an organization's content.
 - **The write model.** Knowledge an agent sends (doc changes, decisions, feed entries) goes through the
-  gate in `src/consumer.ts`. People confirm it in the web app; MCP cannot. Authored work (tickets, plans,
+  gate in `src/consumer.ts`. Doc changes and decisions then wait for a person to confirm them in the web app (MCP
+  cannot); feed entries appear at once. Authored work (tickets, plans,
   handoffs, artifacts) and computed data (progress, summaries, repo metrics) are written directly.
 - **Optional services.** GitHub App, Stripe, Resend, Anthropic and the Daytona sandbox Worker
   (`workers/sandbox/`) each turn a feature on. Without them the app still runs; see

@@ -125,11 +125,13 @@ export const RELEASES: Release[] = [
         "Help: Request a feature, beside Report a bug and in quick search (#267)",
         "Self-hosting: the bug and feature form links to Trov's issues on GitHub (#267)",
       ],
-      changed: [],
+      changed: [
+        "New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry (#243)",
+      ],
       fixed: [],
       removed: [],
     },
-    prs: [267],
+    prs: [243, 267],
   },
   // The redesign: the shell, Home, Review and the public site: #251.
   {
