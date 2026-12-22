@@ -49,8 +49,8 @@ The tools are listed only when the binding exists AND an organization the connec
 (`connectionHasSandboxes` in `handleMcp`, remembered per org for a minute per isolate, so a superadmin's change
 shows within a minute). So the public tool reference (`mcp-catalog.ts`, built with no binding), the Sample
 workspace and the connector directory's reviewers never see them. A call that lands in an org without them is
-refused `not_enabled`, like `update_plan` for a non-admin. The six that only read are `readOnlyHint`
-(`SANDBOX_READ_ONLY_TOOLS`).
+refused `not_enabled`, like `update_plan` for a non-admin. The six that only read are `readOnlyHint`;
+running a command, writing a file, stopping, configuring and deleting are `destructiveHint` (`src/mcp-annotations.ts`).
 
 | Tool | Runner op |
 |---|---|

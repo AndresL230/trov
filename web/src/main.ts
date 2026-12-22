@@ -136,7 +136,7 @@ import { roleAtLeast } from "./org-ui";
 import { orgChunk } from "./org-lazy";
 import { createSyncController } from "./sync-actions";
 import { createDropdowns } from "./dropdown";
-import { initialOrgsUi } from "./org-picker";
+import { initialOrgsUi, isFirstRun } from "./org-picker";
 import { LAST_ORG_KEY, RETURN_HASH_KEY, RETURN_ORG_KEY, orgBase, orgHref, orgSlugFromPath, resolveLanding } from "./org-context";
 import { SETUP_PARAM, initialBillingDone, startBillingDone } from "./billing";
 import { morphStep } from "./transition";
@@ -3296,10 +3296,10 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
         .then((r) => {
           const next = signInReturnPath(r.redirect);
           if (next) { window.location.href = next; return; }
-          // No reload: read who we now are and morph this card into the next one (the org picker —
-          // a new person is in no org). Anything unexpected falls back to a fresh page.
+          // No reload: read who we now are and morph this card into the next one (the org picker: a new
+          // person has only their Sample workspace). Anything unexpected falls back to a fresh page.
           getMe().then((me) => {
-            if (me.orgs.length > 0 || me.superadmin === true) throw new Error("not a first run");
+            if (!isFirstRun(me)) throw new Error("not a first run");
             // The guided setup that follows an organization is step 3 of this flow (welcome.ts).
             try { sessionStorage.setItem(FIRST_RUN_KEY, "1"); } catch { /* the count is simply not shown */ }
             state.welcome.firstRun = true;

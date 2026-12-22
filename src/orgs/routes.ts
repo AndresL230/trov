@@ -9,7 +9,7 @@
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import type { AppEnv } from "../auth/principal";
-import { RoleError, hasRole } from "../data/context";
+import { RoleError, hasRole, selfHostedOf } from "../data/context";
 import { listRepoRows } from "../integrations/settings";
 import { ORG_LOGO_MAX_BYTES, type OrgLogoResponse, type OrgMeResponse } from "@shared/orgs";
 import { importLogoForOrg } from "../integrations/logo";
@@ -23,7 +23,7 @@ import { orgPlanView } from "../plans/gate";
 import { orgBillingView } from "../billing/view";
 import type { MyOrgsResponse } from "@shared/orgs";
 import {
-  OrgError, ORG_ERROR_STATUS, myOrgs, orgSlugAvailable, listMyInvites, respondToInvite,
+  OrgError, ORG_ERROR_STATUS, checkNewOrg, myOrgs, orgSlugAvailable, listMyInvites, respondToInvite,
   orgMe, getOrgSettings, updateOrgSettings, listMembers, updateMember, removeMember,
   listOrgInvites, createInvite, revokeInvite, resendableInvite, getOrgInvite, neverJoined,
 } from "./repo";
@@ -77,6 +77,10 @@ orgsApp.get("/slug-check", async (c) => {
   return c.json(await orgSlugAvailable(c.var.p, c.req.query("slug") ?? ""));
 });
 
+/** A daily limit on creating organizations. None on a self-hosted instance, where a person may create as many as they
+ *  like (`freeOrgState`, plans.md). */
+const createLimited = async (c: Context<AppEnv>): Promise<Response | null> => (selfHostedOf(c.var.p) ? null : rateLimited(c, "org_create"));
+
 // `{ slug, name, grant?, plan? }`: `grant` (an id) uses that grant; `plan: "free"` makes a Free org; neither
 // uses the oldest grant, or — holding none — makes a Free org.
 orgsApp.post("/", async (c) => {
@@ -87,6 +91,13 @@ orgsApp.post("/", async (c) => {
     const input = { slug: b.slug as string, name: b.name as string };
     const wantsGrant = b.grant !== undefined && b.grant !== null;
     const free = !wantsGrant && (b.plan === "free" || (await usableGrants(c.var.p, me(c))).length === 0);
+    // Counted only when it would be made: someone who may own no more (createFreeOrg's own refusal, below), and a bad
+    // name or a taken handle (refused here), spend nothing.
+    if (free && (await freeOrgState(c.var.p, me(c))).can_create) {
+      await checkNewOrg(c.var.p, input);
+      const refused = await createLimited(c);
+      if (refused) return refused;
+    }
     // A grant is consumed with the org it makes; Free takes none, and keeps to one owned at a time.
     const org = free ? await createFreeOrg(c.var.p, me(c), input) : await createOrgFromGrant(c.var.p, me(c), { ...input, grant: b.grant });
     await welcomeFirstJoin(c.env, c.var.p, org.id, me(c), firstJoin, mailOrigin(c.env, c.req.url));
@@ -100,6 +111,8 @@ orgsApp.post("/", async (c) => {
 orgsApp.post("/sample", async (c) => {
   try {
     const owned = await ownedSampleOrg(c.var.p, me(c));
+    const refused = owned ? null : await createLimited(c);
+    if (refused) return refused;
     const org = owned ?? (await createSampleOrg(c.var.p, me(c)));
     return c.json({ ok: true, org: { slug: org.slug, name: org.name, role: "owner" as const, logo_url: null, sample: true } }, owned ? 200 : 201);
   } catch (e) { return orgFail(c, e); }

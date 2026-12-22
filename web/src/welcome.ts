@@ -302,7 +302,7 @@ export function teamStep(p: WelcomeProps): string {
 const FIRST_SESSION: readonly { title: string; what: string }[] = [
   { title: "Start as you always do", what: "Before your agent touches an area the team already knows, it reads what Trov has on it. It does this by itself." },
   { title: "Work", what: "Ask \u201cwhat\u2019s on my plate?\u201d for your tickets. Your agent can update the ones assigned to you." },
-  { title: "Say \u201crecord this session\u201d when you\u2019re done", what: "It stages what shipped: a feed entry, doc changes, decisions. They wait in Review for a person to confirm." },
+  { title: "Say \u201crecord this session\u201d when you\u2019re done", what: "It sends what shipped in one batch. Doc changes and decisions wait in Review for a person; the feed entry appears at once." },
 ];
 export function firstSession(): string {
   return `<ol${surface("padding:4px 18px;list-style:none;margin:0", { cls: "cnpy-wel-first" })} data-welcome-first>${FIRST_SESSION.map((x, i) => `<li class="cnpy-wel-row" style="align-items:flex-start;flex-wrap:nowrap">

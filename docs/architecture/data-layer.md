@@ -497,7 +497,9 @@ plain (non-`async`) function that returns the helper's promise is fine (`getPers
 **A trip's own cost is its query plan.** A statement that compares without case (`person = ? COLLATE NOCASE`,
 like every handle) needs an index with THAT collation — SQLite cannot use a BINARY one for it. `identities` has
 `idx_identities_person_nocase` (0075) for every read of a person's identities (`listIdentities` on `/auth/me`,
-`memberGithubLogins`, the profile, the deletion): each was a full scan before. `test/perf.indexes.test.ts` holds
+`memberGithubLogins`, the profile, the deletion): each was a full scan before. The captured rows
+(`repo_events`) are read by org first, so their indexes LEAD with `org_id` (0100; before it an org's dashboard walked
+every org's rows of a kind); only the retention sweeps name no org. `test/perf.indexes.test.ts` holds
 those plans with EXPLAIN QUERY PLAN; a new hot read that must stay a search goes there.
 
 `test/helpers/d1-count.ts` wraps the D1 binding and counts both numbers (every trip waits the same short

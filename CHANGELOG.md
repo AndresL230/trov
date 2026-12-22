@@ -13,6 +13,8 @@ Request a feature from the Help menu. If you run your own Trov, choose whether i
 
 **Upgrade notes**
 
+- Merging applies `0100_org_led_capture_indexes`: five indexes built and four dropped on `repo_events`. Merge at a quiet hour.
+- Publish the Trov plugin 0.14.1: a README, a shorter description, and skills that say what waits for a person.
 - Merging applies `0098_self_host_sharing`: two new, empty tables and three empty columns on support reports.
 - Self-hosted: `TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS` are new and off when missing. Run `pnpm run setup` again to be asked, or set them by hand. On trov.dev they do nothing.
 
@@ -24,7 +26,16 @@ Request a feature from the Help menu. If you run your own Trov, choose whether i
 
 **Changed**
 
+- Home and Repo read only your organization's activity, so they load faster ([#269](https://github.com/AndresL230/trov/pull/269))
+- MCP: every tool has a readable title and says whether it only reads, adds or changes something ([#269](https://github.com/AndresL230/trov/pull/269))
+- MCP: text that came from GitHub is labelled as data for your agent ([#269](https://github.com/AndresL230/trov/pull/269))
+- You can create up to 5 organizations a day ([#269](https://github.com/AndresL230/trov/pull/269))
 - New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry ([#243](https://github.com/AndresL230/trov/pull/243))
+
+**Fixed**
+
+- Signing up goes on to choosing or creating an organization and then setup, instead of the Guide ([#269](https://github.com/AndresL230/trov/pull/269))
+- The Sample workspace shows real-looking commit ids, in new workspaces ([#269](https://github.com/AndresL230/trov/pull/269))
 
 ## 0.22 (2026-12-22): One place to decide, and a calmer Trov
 

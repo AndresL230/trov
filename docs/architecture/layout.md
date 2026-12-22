@@ -42,7 +42,7 @@
   noindex`; plus `scheduled()`, which dispatches the repo cron and
   the two digest crons by exact cron expression — each runs for EVERY active org, `docs/architecture/data-layer.md`
   › Background jobs), `routes.ts` (Hono HTTP), `mcp.ts` (MCP
-  tools; `mcp-catalog.ts` lists them for the docs at build time and is never imported by the Worker),
+  tools; `tools/outside-text.ts` labels text from GitHub in their answers; `mcp-annotations.ts` holds each one's title and hints; `mcp-catalog.ts` lists them for the docs at build time and is never imported by the Worker),
   `error-hints.ts` (adds `hint` to the Worker's JSON errors), `consumer.ts` (THE GATE), `webhook.ts` (GitHub event capture), `tools/` (`writes.ts`, `reads.ts`,
   `plan.ts`, `tickets.ts`, `sprints.ts`, `mywork.ts`, `repo.ts`, `repo-facts.ts` (the Overview's `RepoFacts`, inside the dashboard's projection), `repo-agent.ts` (+ the pure `repo-agent-view.ts`), `progress.ts`, `summarize.ts`), `ai/` (the one model client: `client.ts` — `providerFor(kind)` and
   `structured()`, Claude over the Messages API with structured outputs, never throwing; `schema.ts` —
@@ -306,6 +306,9 @@
   the schema; `test/schema.no-tenant.test.ts`].
   Then `0098_self_host_sharing` [`instance_identity`, `instance_pings`, and `support_reports.from_instance` /
   `forward_status` / `forward_at`: what a self-hosted instance may tell trov.dev, no org_id (`self-host-sharing.md`)].
+  Then `0100_org_led_capture_indexes` [`repo_events`' indexes lead with `org_id`, so an org's Repo dashboard and Home
+  read only its own captured rows; `idx_repo_events_kind_at` stays for the cross-org retention sweeps; indexes only —
+  `data-layer.md` › A trip's own cost is its query plan; `test/perf.indexes.test.ts`].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),

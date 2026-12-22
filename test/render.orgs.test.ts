@@ -17,7 +17,7 @@ import css from "../web/src/trov.css?raw";
 import { orgSlugFromPath, orgBase, orgHref, resolveLanding, isOrgAdmin, findOrg } from "../web/src/org-context";
 import {
   orgSwitcherButton, orgMenu, orgPickerView, acceptLanding, createOrgModal, createOrgErrors, createOrgServerError, NO_GRANT_SENTENCE, inviteSentence,
-  lostOrgSentence, blankCreateOrg, initialOrgsUi, type OrgsUi,
+  lostOrgSentence, blankCreateOrg, initialOrgsUi, isFirstRun, type OrgsUi,
 } from "../web/src/org-picker";
 import { render, initialState, viewerIsAdmin, viewerOrg, mcpAccessSection, grantListBody, grantScopeDialog, GRANT_MODE_SENTENCE, tokenListBody, type AppState } from "../web/src/render";
 import { repoView, type RepoProps } from "../web/src/repo";
@@ -889,5 +889,35 @@ describe("the Sample workspace in the menu and on the picker (organizations.md â
     const picker = orgPickerView({ me: me([]), mine: [], orgs: mine({ orgs: [] }), status: "ok", ui: ui(), hash: "" });
     expect(picker).toContain("data-orgs-sample");
     expect(picker).toContain("Create sample workspace");
+  });
+});
+
+describe("isFirstRun: what follows the sign-up card", () => {
+  it("a new person holds only their Sample workspace (0087), and is still on their first run", () => {
+    expect(isFirstRun({ orgs: [{ sample: true }] })).toBe(true);
+    expect(isFirstRun({ orgs: [] })).toBe(true); // its seeding failed
+    expect(isFirstRun({ orgs: [{ sample: true }, {}] })).toBe(false);
+    expect(isFirstRun({ orgs: [{ sample: true }], superadmin: true })).toBe(false);
+  });
+  it("the organization card counts as step 2 for them, with the Sample workspace and Create organization on it", () => {
+    const sample: MyOrg = { slug: "sample-ines", name: "Sample workspace", role: "owner", sample: true };
+    const card = (orgs: MyOrg[], o: { superadmin?: boolean } = {}) =>
+      orgPickerView({ me: me(orgs), mine: orgs, orgs: mine({ orgs, free: { can_create: true, owned: null } }), status: "ok", ui: ui(), hash: "", ...o });
+    const first = card([sample]);
+    expect(first).toMatch(/data-flow-step="2">Step 2 of 3</);
+    expect(first).toContain('data-arg="sample-ines"');
+    expect(first).toContain('data-act="orgsCreateOpen"');
+    expect(card([])).toContain('data-flow-step="2"');
+    // Someone with an organization of their own is choosing one, not signing up.
+    expect(card([sample, acme()])).not.toContain("data-flow-step");
+    expect(card([sample], { superadmin: true })).not.toContain("data-flow-step");
+  });
+  it("sign-up goes on to that card, not to a fresh page, by the same rule (main.ts â€º onbSubmit)", () => {
+    const main = sources["../web/src/main.ts"]!;
+    const submit = main.slice(main.indexOf("submitOnboard({ handle"), main.indexOf('window.location.hash = "#guide"; window.location.reload()'));
+    expect(submit).toContain('if (!isFirstRun(me)) throw new Error("not a first run")');
+    // An MCP client's authorize link or a purchase comes before any of it.
+    expect(submit.indexOf("signInReturnPath(r.redirect)")).toBeGreaterThan(-1);
+    expect(submit.indexOf("signInReturnPath(r.redirect)")).toBeLessThan(submit.indexOf("isFirstRun(me)"));
   });
 });
