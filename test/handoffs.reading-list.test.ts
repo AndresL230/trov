@@ -17,12 +17,12 @@ import handoffs from "../fixtures/dev/handoffs.json";
 import { createHandoff, readingTerms, readingListAsMarkdown } from "../src/tools/handoffs";
 import { createPage, patchPage } from "../src/tools/artifacts";
 import { cookieFor } from "./helpers/persons";
-import { run } from "./helpers/db";
+import { run, runStatements } from "./helpers/db";
 import { systemCtx, bearerCtx, ORG_B } from "./helpers/tenant";
 import { HANDOFF_READING_HEADING, HANDOFF_READING_MAX, type HandoffClaimResult, type HandoffView } from "../shared/handoffs";
 
 beforeEach(async () => {
-  for (const stmt of buildSeedStatements({ docs, feed, adrs, handoffs })) await env.DB.prepare(stmt).run();
+  await runStatements(env.DB, buildSeedStatements({ docs, feed, adrs, handoffs }));
 });
 
 const claim = async (id: number, who = "AnyaL512"): Promise<Response> =>

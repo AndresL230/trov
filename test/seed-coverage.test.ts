@@ -6,7 +6,7 @@ import { getMyWork } from "../src/tools/mywork";
 import { get_plan } from "../src/tools/plan";
 import { query, get_feed, list_proposals, list_needs_triage, list_adrs, list_identity_tasks, list_tickets, get_ticket, ticket_badge } from "../src/tools/reads";
 import { get_sprint } from "../src/tools/sprints";
-import { all, first } from "./helpers/db";
+import { all, first, runStatements } from "./helpers/db";
 import docs from "../fixtures/dev/docs.json";
 import feed from "../fixtures/dev/feed.json";
 import adrs from "../fixtures/dev/adrs.json";
@@ -22,9 +22,7 @@ import { useAiKey } from "./helpers/ai-key";
 const fx = { docs, feed, adrs, triage, roadmap, events, identity, tickets };
 
 beforeEach(async () => {
-  for (const stmt of buildSeedStatements(fx)) {
-    await env.DB.prepare(stmt).run();
-  }
+  await runStatements(env.DB, buildSeedStatements(fx));
 });
 
 describe("dev seed lights up every surface", () => {
@@ -179,7 +177,7 @@ describe("dev seed: what Trov wrote shows without LOCAL_AI_PREVIEW (fixtures/dev
   // with a key is what shows the seeded state, so this block holds a fake one.
   useAiKey();
   it("the Feed carries Trov's digests with `ai`, and Repo › Overview's state reads the newest repo_state version", async () => {
-    for (const stmt of buildSeedStatements({ ...fx, ai })) await env.DB.prepare(stmt).run();
+    await runStatements(env.DB, buildSeedStatements({ ...fx, ai }));
     const feed = await get_feed(systemCtx(), {});
     const trov = feed.filter((r) => r.ai);
     expect(trov.map((r) => r.id).sort()).toEqual([101, 102, 103]);
