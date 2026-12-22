@@ -7,8 +7,8 @@ import { all, run, nowIso } from "./helpers/db";
 async function seedEvent(semanticKey: string, prNumber: number): Promise<void> {
   await run(
     env.DB,
-    `INSERT INTO events (semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-     VALUES (?, 'pr_merged', ?, 'someone', '{}', 'webhook', NULL, ?, 'github-webhook')`,
+    `INSERT INTO events (org_id, repo, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+     VALUES ('org_saplinglearn', '', ?, 'pr_merged', ?, 'someone', '{}', 'webhook', NULL, ?, 'github-webhook')`,
     semanticKey,
     prNumber,
     nowIso()
@@ -20,8 +20,8 @@ describe("0018_structured_summaries schema", () => {
     await seedEvent("gh:pr:900:merged", 900);
     await run(
       env.DB,
-      `INSERT INTO pr_summaries (semantic_key, pr_number, model, created_at, title, what, why, impact)
-       VALUES ('gh:pr:900:merged', 900, 'm', ?, 'T', 'W', 'Y', 'I')`,
+      `INSERT INTO pr_summaries (org_id, repo, semantic_key, pr_number, model, created_at, title, what, why, impact)
+       VALUES ('org_saplinglearn', '', 'gh:pr:900:merged', 900, 'm', ?, 'T', 'W', 'Y', 'I')`,
       nowIso()
     );
     const rows = await all<{ title: string | null; what: string | null; why: string | null; impact: string | null }>(
@@ -34,13 +34,13 @@ describe("0018_structured_summaries schema", () => {
   it("issue_summaries accepts and returns title/next_step, and both default NULL", async () => {
     await run(
       env.DB,
-      `INSERT INTO issue_summaries (issue_number, summary, model, created_at, title, next_step)
-       VALUES (901, 'prose', 'm', ?, 'T', 'N')`,
+      `INSERT INTO issue_summaries (org_id, repo, issue_number, summary, model, created_at, title, next_step)
+       VALUES ('org_saplinglearn', '', 901, 'prose', 'm', ?, 'T', 'N')`,
       nowIso()
     );
     await run(
       env.DB,
-      `INSERT INTO issue_summaries (issue_number, summary, model, created_at) VALUES (902, 'prose', 'excerpt', ?)`,
+      `INSERT INTO issue_summaries (org_id, repo, issue_number, summary, model, created_at) VALUES ('org_saplinglearn', '', 902, 'prose', 'excerpt', ?)`,
       nowIso()
     );
     const rows = await all<{ issue_number: number; title: string | null; next_step: string | null }>(

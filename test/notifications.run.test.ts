@@ -78,14 +78,14 @@ describe("resolveCadence — three layers, first match wins", () => {
   });
   it("a user pref beats the policy default", async () => {
     await seedNotificationPolicy(systemCtx());
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u', 'my_work', 'weekly', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u', 'my_work', 'weekly', 'now')`);
     expect(await resolveCadence(systemCtx(), "u", "my_work")).toBe("weekly");
     expect(await resolveCadence(systemCtx(), "someone-else", "my_work")).toBe("daily");
   });
   it("policy enabled = 0 short-circuits to off before the user layer is consulted", async () => {
     await seedNotificationPolicy(systemCtx());
     await run(env.DB, `UPDATE notification_policy SET enabled = 0 WHERE kind = 'my_work'`);
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('u', 'my_work', 'daily', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'u', 'my_work', 'daily', 'now')`);
     expect(await resolveCadence(systemCtx(), "u", "my_work")).toBe("off");
   });
   it("an unknown kind resolves to off", async () => {
@@ -171,7 +171,7 @@ describe("runDigest (local mode)", () => {
     await user("AnyaL512", "anya@example.com");
     await seedNotificationPolicy(systemCtx());
     await run(env.DB, `UPDATE notification_policy SET enabled = 0 WHERE kind = 'review_queue'`);
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('AnyaL512', 'review_queue', 'daily', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AnyaL512', 'review_queue', 'daily', 'now')`);
     await ingestAdrDraft(systemCtx(), { title: "Pending decision", context: "c", decision: "d", rationale: "r", confidence: "high" }, "agent");
     await assigned("Issue 1", "AnyaL512");
 
@@ -186,7 +186,7 @@ describe("runDigest (local mode)", () => {
 
   it("a weekly pref on my_work excludes it from the daily run and includes it in the weekly run", async () => {
     await user("AnyaL512", "anya@example.com");
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('AnyaL512', 'my_work', 'weekly', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AnyaL512', 'my_work', 'weekly', 'now')`);
     await assigned("Issue 1", "AnyaL512");
 
     await runDigest(systemCtx(), platformCtx(), "daily", MON, { delivery: delivery() });
@@ -225,7 +225,7 @@ describe("runDigest (local mode)", () => {
   it("weekly subject names the work week", async () => {
     await user("AnyaL512", "anya@example.com");
     await assigned("Issue 1", "AnyaL512");
-    await run(env.DB, `INSERT INTO notification_prefs (user_id, kind, cadence, updated_at) VALUES ('AnyaL512', 'my_work', 'weekly', 'now')`);
+    await run(env.DB, `INSERT INTO notification_prefs (org_id, user_id, kind, cadence, updated_at) VALUES ('org_saplinglearn', 'AnyaL512', 'my_work', 'weekly', 'now')`);
     await runDigest(systemCtx(), platformCtx(), "weekly", MON, { delivery: delivery() });
     const [body] = await bodies();
     expect(body.subject).toBe("Trov weekly, Sep 7 to 11");

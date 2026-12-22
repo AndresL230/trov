@@ -32,12 +32,15 @@ async function wipe(): Promise<void> {
 
 beforeEach(wipe);
 
+/** The splitter keeps a statement's leading `--` comment lines (@cloudflare/vitest-plugin); compare the SQL itself. */
+const sqlOf = (q: string): string => q.replace(/^(?:\s*--[^\n]*(?:\n|$))+\s*/, "");
+
 describe("0096_instance_keys", () => {
   it("holds nothing but CREATE TABLE IF NOT EXISTS", () => {
     const own = env.TEST_MIGRATIONS.find((m) => m.name === FILE)!;
     expect(own.queries.length).toBe(1);
-    expect(own.queries[0]).toMatch(/^CREATE TABLE IF NOT EXISTS instance_keys \(/);
-    expect(own.queries[0]).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i);
+    expect(sqlOf(own.queries[0])).toMatch(/^CREATE TABLE IF NOT EXISTS instance_keys \(/);
+    expect(sqlOf(own.queries[0])).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i);
   });
 
   it("applies on a fresh database", async () => {
@@ -55,7 +58,8 @@ describe("0096_instance_keys", () => {
     const before = await tables();
     const counts = async () => Promise.all(["orgs", "persons", "org_admin_audit"].map(async (t) => (await q<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t}`))[0].n));
     const n0 = await counts();
-    await applyD1Migrations(db(), env.TEST_MIGRATIONS.filter((m) => m.name <= FILE)); // later ones add their own tables
+    // Through this file only: a later one (0097_no_tenant_defaults) changes other tables on purpose.
+    await applyD1Migrations(db(), env.TEST_MIGRATIONS.filter((m) => m.name <= FILE));
     expect(await tables()).toEqual([...before, "instance_keys"].sort());
     expect(await counts()).toEqual(n0);
     // Safe to run again (as a re-applied migration would be): IF NOT EXISTS.

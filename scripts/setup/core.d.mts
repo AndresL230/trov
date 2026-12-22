@@ -1,7 +1,6 @@
 // Type surface for core.mjs so test/setup-script.test.ts type-checks under tsconfig.worker.json without allowJs.
 export const SELF_HOST_TOML: string;
 export const EXAMPLE_TOML: string;
-export const CLEAN_SEED_SQL: string;
 export const DEFAULT_SOURCE_REPO: string;
 export const FREE_PLAN_CRON_BUDGET: string;
 export const PLACEHOLDER: string;

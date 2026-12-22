@@ -48,7 +48,7 @@ function ready<T>(got: T | null): T {
 
 const form = (o: Record<string, string>) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
 const csrfOf = (html: string) => /name="csrf" value="([^"]+)"/.exec(html)?.[1] ?? "";
-const lastGrant = () => env.DB.prepare(`SELECT id, person, org_id FROM oauth_grants ORDER BY id DESC LIMIT 1`).first<{ id: number; person: string; org_id: string }>();
+const lastGrant = () => env.DB.prepare(`SELECT id, person, org_id FROM oauth_grants ORDER BY id DESC LIMIT 1`).first<{ id: number; person: string; org_id: string | null }>();
 
 async function registered() {
   const c = await registerClient(platformCtx(), { client_name: "Audit client", redirect_uris: [REDIRECT] }, Date.now());
@@ -115,7 +115,7 @@ describe("AUD-T2 findings, fixed (each asserts the secure behaviour)", () => {
       const made = await authorize("https://trov.test", { cookie }, e, [["mode", "repo"]]);
       must(made.token, `a connection for the probe (${made.stoppedAt})`);
       const grant = await lastGrant();
-      must(grant && grant.person === "aud2-pat" && grant.org_id === "", "the probe's connection follows the repository");
+      must(grant && grant.person === "aud2-pat" && grant.org_id === null, "the probe's connection follows the repository");
       const headers = { cookie, authorization: `Bearer ${made.token}`, "content-type": "application/json" };
       // Control: a route that carries the guard answers 403 to exactly these headers.
       const guarded = await app.request("/api/o/mossgrove/doc/aud2-nope/promote", { method: "POST", headers, body: "{}" }, env);

@@ -58,8 +58,8 @@ Then it:
    `--use-existing`. If wrangler's answer cannot be read, setup stops and changes nothing,
 3. prints a summary (account, Worker, database, bucket, address) and waits for your yes. `--yes` skips this,
 4. creates the database and the bucket that do not exist yet,
-5. applies the migrations to the database, then removes the demo rows they seed
-   (`scripts/self-host/clean-seed.sql`, only on a database this run created),
+5. applies the migrations to the database (a new database ends with no organization in it; you create yours after
+   your first sign-in),
 6. generates `COOKIE_SECRET` and `TROV_KEK` if the Worker does not have them, and builds and deploys the Worker,
 7. prints the OAuth callback URL, asks for the client id and secret, and stores them as Worker secrets.
 
@@ -169,7 +169,6 @@ pnpm exec wrangler d1 create trov-selfhost -c wrangler.self-host.toml    # paste
 pnpm exec wrangler r2 bucket create trov-selfhost-artifacts -c wrangler.self-host.toml
 # edit wrangler.self-host.toml: PUBLIC_ORIGIN, TROV_ADMINS and any other [vars] below
 pnpm exec wrangler d1 migrations apply DB --remote -c wrangler.self-host.toml
-pnpm exec wrangler d1 execute DB --remote --file scripts/self-host/clean-seed.sql -c wrangler.self-host.toml
 pnpm exec wrangler secret put COOKIE_SECRET -c wrangler.self-host.toml        # openssl rand -hex 32
 pnpm exec wrangler secret put TROV_KEK -c wrangler.self-host.toml             # openssl rand -base64 32
 pnpm exec wrangler secret put GITHUB_CLIENT_ID -c wrangler.self-host.toml
@@ -177,8 +176,6 @@ pnpm exec wrangler secret put GITHUB_CLIENT_SECRET -c wrangler.self-host.toml
 TROV_SELF_HOSTED=true TROV_PUBLIC_ORIGIN=https://trov.example.com pnpm run build:web
 pnpm exec wrangler deploy -c wrangler.self-host.toml
 ```
-
-Run the clean-seed step before the first deploy. Until it runs, the cron pings the demo organization's URLs.
 
 The web build reads its settings from the environment: `TROV_SELF_HOSTED`, `TROV_PUBLIC_ORIGIN`, `TROV_SOURCE_REPO`,
 `TROV_LEGAL_ENTITY`, `TROV_CONTACT_EMAIL` and `TROV_SIGN_IN` (`github`, `google` or `github,google`). With none

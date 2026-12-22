@@ -121,7 +121,7 @@ describe("retryFailed — failed rows only", () => {
   const recentIso = () => new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
 
   async function failedRow(key = "AnyaL512:daily:2026-09-11"): Promise<void> {
-    await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, error, created_at) VALUES (?, 'AnyaL512', 'daily', '2026-09-11', '["review_queue"]', 'failed', 'send: smtp down', ?)`, key, recentIso());
+    await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, error, created_at) VALUES ('org_saplinglearn', ?, 'AnyaL512', 'daily', '2026-09-11', '["review_queue"]', 'failed', 'send: smtp down', ?)`, key, recentIso());
   }
 
   it("re-renders and sends a failed row, marking it sent", async () => {
@@ -138,8 +138,8 @@ describe("retryFailed — failed rows only", () => {
 
   it("leaves sent and skipped rows alone", async () => {
     await user("AnyaL512", "anya@example.com");
-    await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at, sent_at) VALUES ('AnyaL512:daily:2026-09-10', 'AnyaL512', 'daily', '2026-09-10', '["review_queue"]', 'sent', 'x', 'x')`);
-    await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('AnyaL512:daily:2026-09-09', 'AnyaL512', 'daily', '2026-09-09', '[]', 'skipped', 'x')`);
+    await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at, sent_at) VALUES ('org_saplinglearn', 'AnyaL512:daily:2026-09-10', 'AnyaL512', 'daily', '2026-09-10', '["review_queue"]', 'sent', 'x', 'x')`);
+    await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', 'AnyaL512:daily:2026-09-09', 'AnyaL512', 'daily', '2026-09-09', '[]', 'skipped', 'x')`);
     const r = await retryFailed(systemCtx(), platformCtx(), { delivery: localDelivery(systemCtx()), origin: "" });
     expect(r.retried).toBe(0);
     expect(await bodies()).toHaveLength(0);
@@ -180,8 +180,8 @@ describe("retryFailed — failed rows only", () => {
     await pendingDecision();
     const stale = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const fresh = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('AnyaL512:daily:stale', 'AnyaL512', 'daily', 'stale', '["review_queue"]', 'pending', ?)`, stale);
-    await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('AnyaL512:daily:fresh', 'AnyaL512', 'daily', 'fresh', '["review_queue"]', 'pending', ?)`, fresh);
+    await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', 'AnyaL512:daily:stale', 'AnyaL512', 'daily', 'stale', '["review_queue"]', 'pending', ?)`, stale);
+    await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', 'AnyaL512:daily:fresh', 'AnyaL512', 'daily', 'fresh', '["review_queue"]', 'pending', ?)`, fresh);
     const r = await retryFailed(systemCtx(), platformCtx(), { delivery: localDelivery(systemCtx()), origin: "" });
     expect(r.retried).toBe(1);
     const rows = await outbox();
@@ -193,7 +193,7 @@ describe("retryFailed — failed rows only", () => {
     await user("AnyaL512", "anya@example.com");
     await pendingDecision();
     const stale = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    await run(env.DB, `INSERT INTO notification_outbox (idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('AnyaL512:daily:landed', 'AnyaL512', 'daily', 'landed', '["review_queue"]', 'pending', ?)`, stale);
+    await run(env.DB, `INSERT INTO notification_outbox (org_id, idempotency_key, user_id, cadence, window_id, kinds, status, created_at) VALUES ('org_saplinglearn', 'AnyaL512:daily:landed', 'AnyaL512', 'daily', 'landed', '["review_queue"]', 'pending', ?)`, stale);
     // The first attempt's body is already there (local mode's stand-in for Resend having accepted it).
     await run(env.DB, `INSERT INTO notification_outbox_bodies (org_id, idempotency_key, to_address, subject, html, text, created_at) VALUES ('org_saplinglearn', 'AnyaL512:daily:landed', 'anya@example.com', 'first', '<p>first</p>', 'first', ?)`, stale);
     await retryFailed(systemCtx(), platformCtx(), { delivery: localDelivery(systemCtx()), origin: "" });

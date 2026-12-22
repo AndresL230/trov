@@ -129,8 +129,8 @@ describe("markDirty: rows only, keeping the first mark", () => {
       "person:AnyaL512", "person:Dusky-Otter", "person:Joel-Amaro-Ruiz-Lara", `repo:${REPO}`, `theme_window:${REPO}`,
     ]);
     // A PR's author by its head branch (repo_events), the sprints of the tickets that link the PR.
-    await run(env.DB, `INSERT INTO repo_events (org_id, semantic_key, kind, ref, number, state, actor_login, raw, provenance, occurred_at, recorded_at)
-      VALUES (?, 'gh:pr:9', 'pr', 'feat/x', 9, 'review', 'lmhart-dev', '{}', 'webhook', ?, ?)`, ORG_A, T0, T0);
+    await run(env.DB, `INSERT INTO repo_events (repo, org_id, semantic_key, kind, ref, number, state, actor_login, raw, provenance, occurred_at, recorded_at)
+      VALUES ('', ?, 'gh:pr:9', 'pr', 'feat/x', 9, 'review', 'lmhart-dev', '{}', 'webhook', ?, ?)`, ORG_A, T0, T0);
     await run(env.DB, `INSERT INTO sprints (id, org_id, title, target_date, status, created_at, created_by) VALUES (41, ?, 'S', '2026-10-30', 'in_progress', ?, 'AnyaL512')`, ORG_A, T0);
     const n = await create_ticket(ctx, { title: "T", body: "", category: "other", priority: "normal", assignees: ["melina"], sprint_id: 41, link: `https://github.com/${REPO}/pull/9` }, "AnyaL512");
     await clean();

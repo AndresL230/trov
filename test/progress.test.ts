@@ -33,7 +33,7 @@ async function sign(secret: string, body: string): Promise<string> {
 async function seedSprint(githubRef: string | null, title = "M"): Promise<number> {
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, github_ref, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES ('org_saplinglearn', ?, ?, ?, ?, ?, ?)`,
     title,
     "2026-08-01",
     "in_progress",

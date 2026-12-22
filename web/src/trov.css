@@ -1659,12 +1659,16 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
    keeps a readable measure however wide its tile is. */
 .cnpy-org-gen-wrap { container:cnpy-org-gen / inline-size; }
 .cnpy-org-gen { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:14px; }
+/* a tile is a full row unless a rule below places it (Archive had none, and fell into one column of twelve) */
+.cnpy-org-gen > * { grid-column:1 / -1; }
 .cnpy-org-gen-id { grid-column:1 / span 7; grid-row:1 / span 2; }
 .cnpy-org-gen-plan { grid-column:8 / -1; grid-row:1; }
 .cnpy-org-gen-slug { grid-column:8 / -1; grid-row:2; }
 .cnpy-org-gen-limits { grid-column:1 / -1; }
 /* Delete organization (deletion.ts; owners only): the last tile, across the page. */
 .cnpy-org-gen-delete { grid-column:1 / -1; }
+/* their text actions line up with the tile's text, not with their own hover padding */
+.cnpy-org-gen .cnpy-set-who > .cnpy-org-danger { margin-inline:-4px; }
 .cnpy-org-gen .cnpy-org-field { max-width:600px; }
 .cnpy-org-gen-limits .cnpy-plan-rows { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:32px; margin-top:0; }
 .cnpy-org-gen-limits .cnpy-plan-what { flex-basis:130px; }
@@ -2187,25 +2191,28 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 .site-btn-outline { border:1px solid var(--border-strong); color:var(--fg); }
 .site-btn-outline:hover { background:var(--hover); color:var(--fg); }
 @media (max-width:900px) { .site-hide-sm { display:none !important; } }
-/* The legal pages (/terms, /privacy — web/src/legal.ts). The site's own page: the brand banner carries the
-   title (the landing hero's `.site-banner`), then the text with its contents riding beside it. Under 900px
-   the contents sit above the text as a box. Section anchors clear the 60px sticky nav. */
-.site-legal-band { --hero-pad:clamp(22px, 5 * var(--vw), 66px); padding:clamp(34px, 4.6 * var(--vw), 58px) var(--hero-pad) clamp(36px, 4.8 * var(--vw), 60px); }
-.site-legal-band > .site-banner-art { width:clamp(220px, 30 * var(--vw), 400px); aspect-ratio:1; right:clamp(-70px, -4 * var(--vw), -30px); top:clamp(-90px, -6 * var(--vw), -50px); }
-.site-legal-band-in { max-width:1060px; margin:0 auto; }
-.site-legal-tabs { display:inline-flex; gap:2px; padding:3px; border-radius:11px; background:rgba(255,255,255,.14); }
-.site-legal-tab { padding:6px 12px; font-size:13px; font-weight:600; color:rgba(255,255,255,.92); text-decoration:none; transition:background .12s ease, color .12s ease; }
-/* The pills never underline, in any state (the site's links do on hover; the current pill is a link too). */
+/* The public pages beside the landing: the legal ones (web/src/legal.ts), the docs and the 404. The same frame: a band
+   on the second tone (site-chrome.ts `pageHead`) with the sibling pages as a ruled row, then the text in the column with
+   its contents riding beside it. Under 900px the contents sit above the text as a box. Section anchors clear the bar. */
+.site-legal-band-in { padding-bottom:48px; }
+.site-legal-band-in > :not(.site-legal-tabs) { margin-left:48px; margin-right:48px; }
+.site-legal-tabs { display:flex; border-bottom:1px solid var(--border); }
+.site-legal-tab { padding:12px 24px; border-right:1px solid var(--border); font-size:14px; line-height:20px; font-weight:500; color:var(--fg-55); }
+/* No tab underlines, in any state (the site's links do on hover; the current one can be a link too). */
 .site-legal-tab, .site-legal-tab:hover, .site-legal-tab:focus-visible { text-decoration:none; }
-a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255,255,.12); }
 .site-legal-tab { transition:background .18s ease, color .18s ease; }
+a.site-legal-tab:not([aria-current]):hover { color:var(--fg); background:var(--hover); }
+.site-legal-tab:focus-visible { outline:2px solid var(--focus); outline-offset:-4px; }
 @media (prefers-reduced-motion: reduce) { .site-legal-tab { transition:none; } }
-.site-legal-tab[aria-current] { background:#fff; color:#333c8f; }
-.site-legal-h { margin:22px 0 0; font-size:clamp(32px, 4.4 * var(--vw), 50px); line-height:1.08; font-weight:600; letter-spacing:-0.03em; }
-.site-legal-lede { margin:16px 0 0; max-width:680px; font-size:16px; line-height:1.62; color:rgba(255,255,255,.94); text-wrap:pretty; }
-.site-legal-date { margin-top:20px; font-family:var(--label); font-size:13px; font-weight:500; color:rgba(255,255,255,.92); }
-.site-legal { max-width:1060px; margin:0 auto; padding:52px 24px 0; display:grid; grid-template-columns:232px minmax(0, 1fr); gap:56px; align-items:start; }
-.site-legal-side { position:sticky; top:84px; max-height:calc(100 * var(--vh) - 108px); overflow:auto; scrollbar-width:none; }
+.site-legal-tab[aria-current] { background:var(--bg); color:var(--fg); font-weight:600; }
+.site-legal-h { margin:48px 0 0; font-size:clamp(32px, 3.4 * var(--vw), 44px); line-height:1.1; font-weight:600; letter-spacing:-0.03em; }
+.site-legal-lede { margin:12px 0 0; max-width:680px; font-size:16px; line-height:1.6; color:var(--fg-70); text-wrap:pretty; }
+.site-legal-date { margin-top:16px; font-family:var(--label); font-size:13px; font-weight:500; color:var(--fg-55); }
+.site-legal-band-in > .site-legal-date:first-child { margin-top:48px; }
+.site-legal-date + .site-legal-h { margin-top:8px; }
+.site-legal-band-in > .site-hero-cta { margin-top:24px; }
+.site-legal { box-sizing:border-box; max-width:1200px; margin:0 auto; padding:48px 48px 120px; border:solid var(--border); border-width:1px 1px 0; display:grid; grid-template-columns:232px minmax(0, 1fr); gap:56px; align-items:start; }
+.site-legal-side { position:sticky; top:77px; max-height:calc(100 * var(--vh) - 101px); overflow:auto; scrollbar-width:none; }
 .site-legal-side::-webkit-scrollbar { display:none; }
 .site-legal-text { max-width:700px; }
 .site-legal-toc-h { font-family:var(--label); font-size:13px; font-weight:500; color:var(--fg-40); }
@@ -2213,15 +2220,15 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-legal-toc a { display:flex; gap:8px; margin-left:-1px; padding:4px 0 4px 14px; border-left:1px solid transparent; font-size:14px; line-height:1.4; color:var(--fg-55); text-decoration:none; transition:color .12s ease, border-color .12s ease; }
 .site-legal-toc a:hover { color:var(--fg); text-decoration:none; }
 /* The current section is marked by colour and the rule alone: a heavier weight is wider, and re-wrapped the line. */
-.site-legal-toc a[aria-current] { color:var(--fg); border-left-color:var(--accent); }
+.site-legal-toc a[aria-current] { color:var(--fg); border-left-color:var(--fg); }
 .site-legal-toc-n { flex:none; min-width:17px; color:var(--fg-40); font-variant-numeric:tabular-nums; }
-.site-legal-toc a[aria-current] .site-legal-toc-n { color:var(--accent); }
+.site-legal-toc a[aria-current] .site-legal-toc-n { color:var(--fg-70); }
 .site-legal-brief { padding:20px 22px; background:var(--surface); box-shadow:0 0 0 1px var(--border); }
 .site-legal-brief ul { list-style:none; margin:12px 0 0; padding:0; display:grid; gap:8px; }
 .site-legal-brief li { position:relative; padding-left:18px; font-size:16px; line-height:1.55; color:var(--fg); text-wrap:pretty; }
 .site-legal-brief li::before { content:""; position:absolute; left:1px; top:.62em; width:6px; height:6px; background:var(--accent); }
 .site-legal-brief p { margin:14px 0 0; font-size:13px; line-height:1.55; color:var(--fg-55); }
-.site-legal-sec { scroll-margin-top:84px; margin-top:46px; }
+.site-legal-sec { scroll-margin-top:77px; margin-top:46px; }
 .site-legal-sec h2 { margin:0; display:flex; align-items:baseline; gap:8px; font-size:20px; font-weight:600; letter-spacing:-0.015em; }
 .site-legal-n { flex:none; color:var(--fg-40); font-weight:500; font-variant-numeric:tabular-nums; }
 .site-legal-sec p, .site-legal-sec li { font-size:16px; line-height:1.7; color:var(--fg-70); text-wrap:pretty; }
@@ -2231,7 +2238,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-legal-sec b { color:var(--fg); font-weight:600; }
 .site-legal-sec code { font-family:var(--code); font-size:.86em; padding:1px 4px; background:var(--hover); }
 @media (max-width:900px) {
-  .site-legal { grid-template-columns:minmax(0, 1fr); gap:28px; padding-top:32px; }
+  .site-legal { grid-template-columns:minmax(0, 1fr); gap:28px; padding:32px 24px 96px; }
+  .site-legal-band-in > :not(.site-legal-tabs) { margin-left:24px; margin-right:24px; }
   .site-legal-side { position:static; max-height:none; padding:18px 22px; background:var(--surface); box-shadow:0 0 0 1px var(--border); }
   .site-legal-toc ol { border-left:0; columns:2 200px; column-gap:28px; }
   .site-legal-toc a { margin-left:0; padding-left:0; border-left:0; break-inside:avoid; }
@@ -2247,14 +2255,14 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
    the legal pages, their summary box, and the docs, which share these classes. */
 .site-legal-sec :is(p, li, td) a, .site-legal-brief p a { text-decoration:underline; text-underline-offset:3px; text-decoration-color:color-mix(in srgb, var(--accent) 50%, transparent); }
 .site-docs-text .site-legal-sec ol { margin:12px 0 0; padding-left:22px; }
-.site-docs-text .site-legal-sec h3 { margin:30px 0 0; font-size:16px; font-weight:600; letter-spacing:-0.01em; color:var(--fg); scroll-margin-top:84px; }
+.site-docs-text .site-legal-sec h3 { margin:30px 0 0; font-size:16px; font-weight:600; letter-spacing:-0.01em; color:var(--fg); scroll-margin-top:77px; }
 .site-docs-text .site-legal-sec h3 code { font-size:.95em; }
 .site-docs-text .site-legal-sec blockquote { margin:12px 0 0; padding:2px 0 2px 16px; border-left:2px solid var(--border-strong); }
 .site-docs-text .site-legal-sec blockquote p { margin:0; }
 .site-docs-text .site-legal-sec hr { margin:28px 0 0; border:0; border-top:1px solid var(--border); }
 .site-docs-text > .site-legal-sec:first-child { margin-top:0; }
 .site-docs .site-legal-lede a, .site-docs .site-legal-lede code { color:inherit; }
-.site-docs .site-legal-lede a { text-decoration:underline; text-decoration-color:rgba(255,255,255,.5); text-underline-offset:3px; }
+.site-docs .site-legal-lede a { text-decoration:underline; text-decoration-color:var(--border-strong); text-underline-offset:3px; }
 .site-docs-code { margin:14px 0 0; border:1px solid var(--border); background:var(--surface); overflow:hidden; }
 .site-docs-code-h { display:flex; align-items:center; gap:10px; padding:4px 6px 4px 14px; border-bottom:1px solid var(--border); font-family:var(--label); font-size:13px; font-weight:500; color:var(--fg-40); }
 .site-docs-copy { margin-left:auto; padding:3px 10px; border:1px solid var(--border); background:var(--bg); font-family:inherit; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--fg-55); cursor:pointer; }
@@ -2347,6 +2355,8 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
    both. The self-hosting line (/pricing) is last. */
 .site-plans-foot { position:relative; padding:12px 0 14px; font-size:13px; line-height:20px; color:var(--fg-70); }
 .site-plans-foot p { margin:0; text-wrap:pretty; }
+.site-plan-buyterms { display:none; margin:12px 0 0; font-size:13px; line-height:20px; color:var(--fg-70); text-wrap:pretty; }
+.site-plan-buyterms a { color:var(--fg); text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--border-strong); }
 .site-plans-foot a, .site-every > summary { color:var(--fg); text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--border-strong); }
 .site-plans-foot a:hover, .site-every > summary:hover { text-decoration-color:currentColor; }
 .site-every > summary { width:max-content; list-style:none; cursor:pointer; }
@@ -2388,18 +2398,18 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-faq p { margin:0; padding:0 48px 20px 0; max-width:76ch; font-size:14px; line-height:1.65; color:var(--fg-70); text-wrap:pretty; }
 @media (prefers-reduced-motion: reduce) { .site-faq-chev, .site-faq h3, .site-faq h4 { transition:none; } }
 @media (max-width:960px) { .site-plans { grid-template-columns:minmax(0, 1fr); } .site-plan + .site-plan { border-left:0; border-top:1px solid var(--border); } }
-@media (max-width:960px) { .site-plan-fit:empty { display:none; } }
+@media (max-width:960px) { .site-plan-fit:empty { display:none; } .site-plan-ctabox { flex-wrap:wrap; } .site-plan-ctabox > .site-plan-cta { flex:1 0 100%; box-sizing:border-box; } .site-plan-buyterms { display:block; flex:1 0 100%; } .site-plans-foot > .site-plan-terms { display:none; } }
 @media (max-width:900px) { .site-pricing { --pad:24px; --row:34px; --step:16px; padding-top:48px; } .site-plan { --px:24px; } .site-price-title { font-size:clamp(26px, 3.4 * var(--vw), 30px); } .site-plan-terms:has(+ .site-every) { padding-right:0; } .site-plan-terms + .site-every > summary { position:static; margin-top:10px; } .site-plans-foot { padding-bottom:28px; } .site-plans-foot .site-plan-note { margin-top:10px; } }
 /* one screen on a laptop: the band is as tall as what is left under the bar, and the plans keep to their own height */
 @media (min-width:901px) and (max-width:1199px) { .site-pricing { --row:24px; --step:12px; padding-top:20px; } .site-price-title { font-size:clamp(24px, 3.5 * var(--vh), 27px); } .site-plan { --px:28px; } }
 @media (max-width:1199px) { .site-price-all { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-@media (min-width:901px) { .site-band-plans > .site-band-in { min-height:min(var(--scr, calc(100 * var(--vh) - 61px)), 960px); box-sizing:border-box; } }
+@media (min-width:901px) { .site-band-plans > .site-band-in { min-height:min(var(--scr, calc(100 * var(--vh) - 53px)), 960px); box-sizing:border-box; } }
 /* the label strip shows and hides with the other sections' (short windows drop it); where it shows, the rows give it their height */
 .site-band-plans .site-band-k { padding-top:14px; padding-bottom:14px; }
-@media (min-width:1200px) and (min-height:861px) { .site-pricing { --row:clamp(25px - var(--note, 0px), 20.4px - var(--note, 0px) + (100 * var(--vh) - 740px) * .088, 46px); } .site-band-plans > .site-band-in { min-height:min(var(--scr, calc(100 * var(--vh) - 61px)), 1010px); } }
+@media (min-width:1200px) and (min-height:861px) { .site-pricing { --row:clamp(25px - var(--note, 0px), 20.4px - var(--note, 0px) + (100 * var(--vh) - 740px) * .088, 46px); } .site-band-plans > .site-band-in { min-height:min(var(--scr, calc(100 * var(--vh) - 53px)), 1010px); } }
 /* the strip sits above the section the nav jumps to, so the jump stops short of it */
-.cnpy-site #site-pricing { scroll-margin-top:104px; }
-@media (min-width:901px) and (max-height:860px) { .site-band-plans .site-band-k { display:none; } .cnpy-site #site-pricing { scroll-margin-top:61px; } }
+.cnpy-site #site-pricing { scroll-margin-top:calc(var(--bar) + 43px); }
+@media (min-width:901px) and (max-height:860px) { .site-band-plans .site-band-k { display:none; } .cnpy-site #site-pricing { scroll-margin-top:var(--bar); } }
 /* tablet: one plan a row, its limits in two columns */
 @media (min-width:600px) and (max-width:960px) { .site-plan-limits { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); } .site-plan-limits li:nth-child(odd) { border-right:1px solid var(--border); } .site-plan-limits li:nth-last-child(2) { border-bottom:0; } }
 
@@ -2432,7 +2442,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
               transform var(--fx-slow) var(--fx-ease);
 }
 /* a nav jump lands with the heading a line under the sticky nav  */
-.cnpy-site section[id^="site-"] { scroll-margin-top:61px; }
+.cnpy-site section[id^="site-"] { scroll-margin-top:var(--bar); }
 
 
 /* ── the banner ───────────────────────────────────────────────────────────────
@@ -2450,13 +2460,7 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
 .site-banner ::selection { background:#fff; color:#3a4399; }
 .site-banner a:focus-visible, .site-banner button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 
-.site-btn-onb { background:#fff; color:#333c8f; }
-.site-btn-onb:hover { color:#333c8f; filter:brightness(.96); }
-.site-btn-onb-line { border:1px solid rgba(255,255,255,.4); color:#fff; }
-.site-btn-onb-line:hover { color:#fff; background:rgba(255,255,255,.12); }
 
-/* the docs, legal and 404 pages' opening block: their banner, inset (the landing's hero is a band) */
-.site-hero:not(.site-band) { max-width:1240px; margin:0 auto; padding:14px 24px 0; }
 .site-hero-in { padding:clamp(56px, 5.6 * var(--vw), 80px) 24px 40px; display:flex; flex-direction:column; align-items:center; text-align:center; }
 .site-hero-h { margin:0; max-width:900px; font-size:clamp(32px, 5.4 * var(--vw), 60px); line-height:1.06; font-weight:500; letter-spacing:-0.04em; text-wrap:balance; }
 .site-hero-lede { margin:24px 0 0; max-width:600px; font-size:16px; line-height:1.6; color:var(--fg-70); text-wrap:balance; }
@@ -2523,9 +2527,10 @@ a.site-legal-tab:not([aria-current]):hover { color:#fff; background:rgba(255,255
    Every section is a band (landing.ts `band`): a full-width ground around ONE hairline column, ruled off from the
    section above, with a small square where the rules cross. What a section holds is ruled into the column too
    (cells, halves, the picker), never a floating card. Two light tones take turns: the page's own, and the app's sidebar
-   gray (`is-alt`). On a laptop a section fills one screen: `--scr` is what is left under the bar, its middle takes up
+   gray (`is-alt`). On a laptop a section fills one screen: `--nav` is the bar's height, `--bar` the bar with its
+   rule, `--scr` what is left under it, its middle takes up
    the slack, and `--gap` is the vertical rhythm, which tightens on a short window. */
-.cnpy-site { --scr:calc(100 * var(--vh) - 61px); --gap:clamp(24px, 5.4 * var(--vh), 72px); }
+.cnpy-site { --nav:52px; --bar:calc(var(--nav) + 1px); --scr:calc(100 * var(--vh) - var(--bar)); --gap:clamp(24px, 5.4 * var(--vh), 72px); }
 .site-band { padding:0 24px; background:var(--bg); color:var(--fg); }
 .site-band-in { position:relative; max-width:1200px; margin:0 auto; border:solid var(--border); border-width:0 1px; }
 .site-band:not(.site-hero) > .site-band-in { border-top-width:1px; }
@@ -2848,7 +2853,7 @@ html.site-fx-vt::view-transition-old(root), html.site-fx-vt::view-transition-new
    through it, so the lines below start from something. The mark has its own cell and the accent button fills the
    corner. A page with no frame (legal, docs, 404) has the rule alone. */
 .site-nav { position:sticky; top:0; z-index:var(--z-sticky); padding:0 24px; border-bottom:1px solid var(--border); background:var(--bg); }
-.site-navin { position:relative; box-sizing:border-box; max-width:1200px; height:60px; margin:0 auto; display:flex; align-items:stretch; border:solid transparent; border-width:0 1px; }
+.site-navin { position:relative; box-sizing:border-box; max-width:1200px; height:var(--nav); margin:0 auto; display:flex; align-items:stretch; border:solid transparent; border-width:0 1px; }
 .cnpy-site:has(.site-band) .site-navin { border-color:var(--border); }
 .cnpy-site:has(.site-band) .site-navin::before, .cnpy-site:has(.site-band) .site-navin::after { content:""; position:absolute; bottom:-5px; width:7px; height:7px; background:var(--border-strong); }
 .site-navin::before { left:-4px; }
@@ -5121,7 +5126,6 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-clients { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 
   /* hero */
-  .site-hero:not(.site-band) { padding:4px 12px 0; }
   .site-hero-in { padding:48px 20px 32px; }
     .site-hero-h { font-size:clamp(32px, 9.4 * var(--vw), 40px); line-height:1.07; }
   .site-hero-lede { margin-top:16px; font-size:16px; line-height:1.55; }
@@ -5234,24 +5238,24 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-faq p { padding:0 0 18px; font-size:16px; }
 
   /* terms and privacy: a reading page */
-  .site-legal-band { --hero-pad:20px; padding:28px var(--hero-pad) 32px; }
-  .site-legal-band > .site-banner-art { width:240px; right:-84px; top:auto; bottom:-70px; opacity:.1; }
-  .site-legal-tabs { display:flex; }
-  .site-legal-tab { flex:1 1 0; padding:12px 10px; font-size:14px; line-height:20px; text-align:center; }
+  .site-legal-band-in { padding-bottom:32px; }
+  .site-legal-band-in > :not(.site-legal-tabs) { margin-left:20px; margin-right:20px; }
+  .site-legal-tab { flex:1 1 0; padding:12px 10px; text-align:center; }
+  .site-legal-tab:last-child { border-right:0; }
   /* the docs have five tabs: each as wide as its name, wrapping onto a second row */
   .site-docs-tabs { flex-wrap:wrap; }
   .site-docs-tabs .site-legal-tab { flex:1 1 auto; padding:10px 12px; }
   .site-docs-code-h { min-height:44px; }
   .site-docs-copy { min-height:36px; padding:0 14px; }
-  .site-legal-h { margin-top:22px; font-size:clamp(32px, 8.6 * var(--vw), 36px); }
+  .site-legal-h { margin-top:32px; font-size:clamp(28px, 8 * var(--vw), 32px); }
   .site-legal-lede { margin-top:14px; font-size:16px; line-height:1.6; }
-  .site-legal { padding:20px 20px 0; gap:20px; }
+  .site-legal { margin:0 12px; padding:20px 20px 72px; gap:20px; }
   .site-legal-toc ol { columns:auto; }
   .site-legal-toc a { align-items:center; min-height:44px; padding:0; font-size:16px; }
   .site-legal-brief { padding:18px; }
   .site-legal-brief li { font-size:16px; }
   .site-legal-brief p { font-size:14px; }
-  .site-legal-sec { margin-top:40px; scroll-margin-top:76px; }
+  .site-legal-sec { margin-top:40px; scroll-margin-top:69px; }
   .site-legal-sec h2 { line-height:1.3; }
   .site-legal-sec p, .site-legal-sec li { font-size:16px; line-height:1.72; }
 
@@ -5376,7 +5380,6 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 /* The mark tooltip carries the theme attribute itself (it lives on <body>), so its rule keys on it. */
 [data-cnpy-theme].cnpy-mtip { border-radius:calc(7px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .cnpy-brandband .cnpy-tabs,
-[data-cnpy-theme] .site-legal-tabs { border-radius:calc(11px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .cnpy-brandband .cnpy-tab,
 [data-cnpy-theme] .cnpy-brandband .cnpy-tabs-ind { border-radius:calc(8px * var(--corner-scale)) !important; }
 @media (max-width:900px) { [data-cnpy-theme] .site-legal-side { border-radius:calc(12px * var(--corner-scale)) !important; } }

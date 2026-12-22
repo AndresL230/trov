@@ -128,6 +128,9 @@ describe("Org settings › General › Delete organization", () => {
     expect(owner).not.toContain("cnpy-dangerbtn");
     for (const role of ["admin", "member"] as const) expect(view(role)).not.toContain("Delete organization");
     expect(css).toMatch(/\.cnpy-org-gen-delete \{ grid-column:1 \/ -1; \}/);
+    // Archive (and any tile with no place of its own) is a full row too, not one column of twelve; the rules that
+    // place a tile come after it, so they win
+    expect(css).toMatch(/\.cnpy-org-gen > \* \{ grid-column:1 \/ -1; \}\n\.cnpy-org-gen-id \{/);
     noNesting(orgDeleteTile({ name: "Acme" }, initialDeleteUi()));
   });
 

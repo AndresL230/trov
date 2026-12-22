@@ -65,7 +65,7 @@ describe("legal pages", () => {
 
   it("the tab row names every document, the current one marked: links a keyboard reaches, in a labelled nav", () => {
     const row = legalTabs("refunds");
-    expect(row).toBe('<nav class="site-legal-tabs" aria-label="Legal documents"><a href="/terms" class="site-legal-tab" style="border-radius:8px">Terms</a><a href="/privacy" class="site-legal-tab" style="border-radius:8px">Privacy</a><a href="/refunds" class="site-legal-tab" aria-current="page" style="border-radius:8px">Refunds</a></nav>');
+    expect(row).toBe('<nav class="site-legal-tabs" aria-label="Legal documents"><a href="/terms" class="site-legal-tab">Terms</a><a href="/privacy" class="site-legal-tab">Privacy</a><a href="/refunds" class="site-legal-tab" aria-current="page">Refunds</a></nav>');
     for (const doc of ALL) expect(legalView(doc, false)).toContain(legalTabs(doc.kind));
     expect(Object.keys(LEGAL_DOCS)).toEqual(["terms", "privacy", "refunds"]);
     expect(LEGAL_ORDER).toEqual(["terms", "privacy", "refunds"]);
@@ -166,9 +166,9 @@ describe("legal pages", () => {
     expect(all).not.toMatch(/money.back|full refund|guarantee/i);
   });
 
-  it("opens on the site's banner with a short summary first", () => {
+  it("opens on the site's ruled band with a short summary first", () => {
     const html = legalView(TERMS, false);
-    expect(html).toContain('class="site-banner site-legal-band"');
+    expect(html).toContain('class="site-band is-alt site-legal-band"');
     for (const b of TERMS.brief) expect(html).toContain(`<li>${b}</li>`);
     expect(html).toContain('<span class="site-legal-n">5.</span>Plans, payment and renewal</h2>');
     expect(html).toContain('Also see the <a href="/privacy">Privacy Policy</a> and the <a href="/refunds">Refund and Cancellation Policy</a>.');

@@ -39,7 +39,7 @@ async function seedSprint(title: string): Promise<number> {
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, '2026-09-01', 'in_progress', ?, 'anya', ?)`,
+    `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES ('org_saplinglearn', ?, '2026-09-01', 'in_progress', ?, 'anya', ?)`,
     title, now, now
   );
   return res.meta.last_row_id as number;
@@ -818,8 +818,8 @@ describe("tickets: 401 without a session cookie", () => {
 /** Seed `n` tickets in ONE D1 batch — 130 sequential inserts is too slow to be a test. */
 async function seedBulkTickets(n: number, sprintId: number | null = null): Promise<number[]> {
   const now = "2026-05-01T00:00:00Z";
-  const sql = `INSERT INTO tickets (title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
-               VALUES (?, '', 'other', 'normal', 'submitted', 'anya', ?, ?, ?)`;
+  const sql = `INSERT INTO tickets (org_id, title, body, category, priority, status, requester, sprint_id, created_at, updated_at)
+               VALUES ('org_saplinglearn', ?, '', 'other', 'normal', 'submitted', 'anya', ?, ?, ?)`;
   await env.DB.batch(
     Array.from({ length: n }, (_, i) => env.DB.prepare(sql).bind(`Bulk ticket ${i}`, sprintId, now, now))
   );

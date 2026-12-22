@@ -10,7 +10,7 @@ Worker (HTTP API, MCP endpoint at `/mcp`, webhooks, crons) and the single-page w
 
 ## Quick start (local, no accounts)
 
-You need Node 22 and pnpm 10 (`corepack enable` gives you the right pnpm).
+You need Node 22.12 or later and pnpm 10 (`corepack enable` gives you the right pnpm).
 
 ```sh
 pnpm install

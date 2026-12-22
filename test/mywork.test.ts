@@ -341,8 +341,8 @@ describe("getMyWork — structured fields", () => {
   it("resolves the issue's GitHub group number to the SPRINT whose github_ref is that number", async () => {
     await seedPerson("dev", { name: "Dev" });
     // Two sprints; only the second claims GitHub group 3.
-    await run(env.DB, `INSERT INTO sprints (title, target_date, status, github_ref, created_at, created_by) VALUES ('Other sprint', '2026-07-01', 'upcoming', '9', ?, 'dev')`, NOW);
-    await run(env.DB, `INSERT INTO sprints (title, target_date, status, github_ref, created_at, created_by) VALUES ('Sprint 12', '2026-07-20', 'in_progress', '3', ?, 'dev')`, NOW);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES ('org_saplinglearn', 'Other sprint', '2026-07-01', 'upcoming', '9', ?, 'dev')`, NOW);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES ('org_saplinglearn', 'Sprint 12', '2026-07-20', 'in_progress', '3', ?, 'dev')`, NOW);
     await ingestEvent(
       systemCtx(),
       platformCtx(),
@@ -359,7 +359,7 @@ describe("getMyWork — structured fields", () => {
   it("an ARRAY github_ref claims no group number — the GitHub title is the fallback", async () => {
     await seedPerson("dev", { name: "Dev" });
     // `[3]` is a list of ISSUE numbers, not a group number: it must not claim 3.
-    await run(env.DB, `INSERT INTO sprints (title, target_date, status, github_ref, created_at, created_by) VALUES ('Issue list sprint', '2026-07-20', 'in_progress', '[3]', ?, 'dev')`, NOW);
+    await run(env.DB, `INSERT INTO sprints (org_id, title, target_date, status, github_ref, created_at, created_by) VALUES ('org_saplinglearn', 'Issue list sprint', '2026-07-20', 'in_progress', '[3]', ?, 'dev')`, NOW);
     await ingestEvent(
       systemCtx(),
       platformCtx(),
@@ -396,7 +396,7 @@ describe("getMyWork — tickets assigned to me", () => {
     const now = nowIso();
     const res = await run(
       env.DB,
-      `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, '2026-09-01', 'in_progress', ?, 'dev', ?)`,
+      `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES ('org_saplinglearn', ?, '2026-09-01', 'in_progress', ?, 'dev', ?)`,
       title, now, now
     );
     return res.meta.last_row_id as number;

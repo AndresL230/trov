@@ -39,8 +39,8 @@ const ISSUE_STUB: IssueSummary = { title: "Humanized issue title", summary: "Wha
 async function seedEvent(semanticKey: string, prNumber: number): Promise<void> {
   await run(
     env.DB,
-    `INSERT INTO events (semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
-     VALUES (?, 'pr_merged', ?, 'someone', '{}', 'webhook', NULL, ?, 'github-webhook')`,
+    `INSERT INTO events (org_id, repo, semantic_key, event_type, ref_number, subject_login, raw, provenance, occurred_at, recorded_at, recorded_by)
+     VALUES ('org_saplinglearn', '', ?, 'pr_merged', ?, 'someone', '{}', 'webhook', NULL, ?, 'github-webhook')`,
     semanticKey,
     prNumber,
     nowIso()
@@ -326,7 +326,7 @@ describe("claudePrSummarizer — Messages API response handling", () => {
     expect(s.model).toBe("claude-haiku-5-5");
     await s.summarize({ title: "t", body: "b" });
     expect(url).toBe("https://api.anthropic.com/v1/messages");
-    expect(new Headers(init?.headers).get("x-api-key")).toBe("secret-key");
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer secret-key");
     const sent = sentMessage(init);
     expect(sent.model).toBe("claude-haiku-5-5");
     expect(sent.max_tokens).toBe(SUMMARY_MAX_TOKENS);

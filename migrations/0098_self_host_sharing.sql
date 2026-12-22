@@ -10,7 +10,6 @@
 --
 -- All GLOBAL (platform data, src/data/platform-sql.ts): none has an `org_id`, none holds a person's handle.
 -- ADDITIVE ONLY: two new tables and three nullable columns; a Worker from before it keeps working.
--- (0097 is taken by an open pull request.)
 --
 -- ROLLBACK (by hand):
 --   DROP TABLE IF EXISTS instance_identity;

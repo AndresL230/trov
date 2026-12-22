@@ -210,6 +210,10 @@ describe("pricing — what ships: Free, Pro per seat, Enterprise by conversation
     expect(html).toContain(`<p id="site-terms-team" class="site-plan-terms" data-plan-terms>${terms}`);
     expect(pro).toContain('aria-describedby="site-terms-team">Choose Pro</a>');
     expect(html.match(/data-plan-terms/g)).toHaveLength(1); // no other plan is bought here
+    // stacked plans (a phone): the same line right under the button, and only one of the two shows
+    expect(html).toMatch(/>Choose Pro<\/a><p class="site-plan-buyterms">Pro: /);
+    expect(html.split('<p class="site-plan-buyterms">')[1]).toMatch(new RegExp(`^${terms.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+    expect(html.match(/class="site-plan-buyterms"/g)).toHaveLength(1);
     expect(html.indexOf(">Choose Pro</a>")).toBeLessThan(html.indexOf("data-plan-terms"));
     expect(html.indexOf("data-plan-terms")).toBeLessThan(html.indexOf("<details"));
     expect(planTerms(PLANS.team, PRICING.team)).toContain("Pro: for example, 3 seats × $10 = $30 per month. Plus applicable tax, calculated at checkout. Renews"); // without a picker

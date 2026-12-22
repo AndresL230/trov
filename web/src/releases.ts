@@ -108,7 +108,7 @@ export const RELEASES: Release[] = [
   {
     version: "0.23",
     date: "2026-12-22",
-    title: "Ask for a feature, and self-hosted copies can say hello",
+    title: "Ask for a feature, and sharing from self-hosted copies",
     headline: "Request a feature from the Help menu. If you run your own Trov, choose whether it tells us anything.",
     highlights: [
       "Request a feature is in the Help menu, beside Report a bug, and in quick search.",
@@ -159,11 +159,15 @@ export const RELEASES: Release[] = [
         "Landing page: a new headline, a shorter page, and running Trov yourself beside letting us run it (#251)",
         "Public pages: one top bar and one footer on every page, and Questions in their own section (#251)",
         "Pricing: every plan and limit on one screen, and a team size to see what each costs (#251)",
+        "Public pages: a shorter top bar, and the terms, docs and not-found pages match the landing page (#266)",
       ],
-      fixed: [],
+      fixed: [
+        "Org settings: the Archive card is full width again (#266)",
+        "Pricing on a phone: Pro's tax and renewal terms sit under its button (#266)",
+      ],
       removed: [],
     },
-    prs: [251],
+    prs: [251, 266],
   },
   // Resource holds (docs/superpowers/specs/2026-12-15-resource-holds.md), artifact previews, self-hosting and the
   // design cleanup: #245–#250, cut by #250.
@@ -187,6 +191,7 @@ export const RELEASES: Release[] = [
       "Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.",
       "After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.",
       "Merging applies `0096_instance_keys`: one new, empty table. trov.dev never reads or writes it (it is for self-hosted instances only).",
+      "Merging applies `0097_no_tenant_defaults`: 42 tables rebuilt with the same rows, with no default naming one org and every org_id a reference to its org. It removes the org older migrations seed only where nobody ever used it; trov.dev keeps its own.",
     ],
     patches: {
       added: [
@@ -204,10 +209,11 @@ export const RELEASES: Release[] = [
       ],
       fixed: [
         "Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard (#248)",
+        "Self-hosting: a new instance starts with no organization in it, instead of a demo one that had to be removed by hand (#263)",
       ],
       removed: [],
     },
-    prs: [245, 246, 247, 248, 249, 250, 254],
+    prs: [245, 246, 247, 248, 249, 250, 254, 263, 264],
   },
   // The security audit's fixes: one PR (#235), two migrations.
   {

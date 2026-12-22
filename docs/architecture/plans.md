@@ -493,7 +493,8 @@ on sale is told apart by the page's one solid button and nothing else. Both page
 
 - **One screen on a laptop** (from 1440 × 740): head, plans, every limit and the terms together, under the label strip
   "Plans and pricing" (`PLANS_LABEL`; windows of 860px or less drop it). The rows' height follows the window (`--row`,
-  25 to 46px in trov.css), and nothing is stretched to fill it. Under 960px the plans stack.
+  25 to 46px in trov.css), and nothing is stretched to fill it. From 960px down the plans stack, and the terms move
+  from the foot to right under the plan's own button (`.site-plan-buyterms`; one of the two shows, never both).
 - **The headline** (`PRICING_TITLE`) is "Free to start. Pay per seat when you outgrow it." It names no amount (the
   cards do) and a test holds it to `shared/pricing.ts`: Free on offer at 0, the plan on sale priced per seat.
 - **Team size** (`TEAM_SIZES`, 1 to 50, never above the seats Pro can hold): native radios like Monthly / Yearly,

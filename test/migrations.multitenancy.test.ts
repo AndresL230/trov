@@ -142,6 +142,9 @@ const schema = async () =>
 const recorded = async () => (await rows<{ name: string }>(`SELECT name FROM d1_migrations ORDER BY name`)).map((r) => r.name);
 const columnsOf = async (table: string) => (await rows<{ name: string }>(`SELECT name FROM pragma_table_info('${table}') ORDER BY cid`)).map((c) => c.name);
 
+/** The splitter keeps a statement's leading `--` comment lines (@cloudflare/vitest-plugin); compare the SQL itself. */
+const sqlOf = (q: string): string => q.replace(/^(?:\s*--[^\n]*(?:\n|$))+\s*/, "");
+
 describe("the migration on a populated 0036 + 0041 database", () => {
   beforeEach(() => atBaseWithData());
 
@@ -270,7 +273,8 @@ describe("all or nothing — a failure anywhere leaves the 0036 + 0041 database 
   });
 
   it("the file reaches D1 as separate statements, the two PRAGMAs among them, and under the 100 KB limit", async () => {
-    const [m] = orgs();
+    const [raw] = orgs();
+    const m = { ...raw, queries: raw.queries.map(sqlOf) };
     // wrangler's splitter (local and test databases) ends a CASE only at `END` + whitespace: one `END,`
     // and everything after it would run as ONE statement. The count is the file's real statement count.
     expect(m.queries.length).toBe(266);

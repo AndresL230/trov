@@ -271,8 +271,8 @@ describe("the facts read — snapshots, CI, attention, the week", () => {
     }
     const capturedSince = async (mins: number) => {
       await env.DB.prepare(`DELETE FROM repo_events WHERE org_id = ?`).bind(ORG_A).run();
-      await env.DB.prepare(`INSERT INTO repo_events (org_id, semantic_key, kind, number, state, raw, provenance, occurred_at, recorded_at)
-        VALUES (?, 'gh:pr:1:closed', 'pr', 1, 'merged', '{}', 'webhook', ?, ?)`).bind(ORG_A, ago(60), ago(mins)).run();
+      await env.DB.prepare(`INSERT INTO repo_events (repo, org_id, semantic_key, kind, number, state, raw, provenance, occurred_at, recorded_at)
+        VALUES ('', ?, 'gh:pr:1:closed', 'pr', 1, 'merged', '{}', 'webhook', ?, ?)`).bind(ORG_A, ago(60), ago(mins)).run();
     };
     const merged = async () => (await factsOf()).f.week.find((x) => x.key === "mergedPrs");
     await capturedSince(3 * DAY_M);   // capture began this week: last week was not recorded

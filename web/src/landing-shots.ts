@@ -28,8 +28,8 @@ export const WINDOWS = [[640, 344, 600], [999, 600, 654], [1247, 840, 664], [nul
 
 const THEMES = ["light", "dark"] as const;
 const DIR = "/site";
-const img = (src: string, w: number, h: number, alt: string, eager: boolean) =>
-  `<img src="${DIR}/${src}.webp" width="${w}" height="${h}" alt="${alt}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+const img = (src: string, w: number, h: number, alt: string, first = false) =>
+  `<img src="${DIR}/${src}.webp" width="${w}" height="${h}" alt="${alt}"${first ? ' fetchpriority="high"' : ""} loading="lazy" decoding="async">`;
 const source = (max: number, src: string, w: number, h: number) =>
   `<source media="(max-width:${max}px)" srcset="${DIR}/${src}.webp" width="${w}" height="${h}">`;
 
@@ -37,11 +37,12 @@ const source = (max: number, src: string, w: number, h: number) =>
  *  and every one is lazy. */
 export function shot(name: ShotName, alt: string): string {
   const [[w, h], [pw, ph]] = SHOTS[name];
-  return `<div class="site-shot">${THEMES.map((t) => `<picture class="is-${t}">${source(719, `${name}-p-${t}`, pw, ph)}${img(`${name}-d-${t}`, w, h, alt, false)}</picture>`).join("")}</div>`;
+  return `<div class="site-shot">${THEMES.map((t) => `<picture class="is-${t}">${source(719, `${name}-p-${t}`, pw, ph)}${img(`${name}-d-${t}`, w, h, alt)}</picture>`).join("")}</div>`;
 }
 
-/** The whole Home window. The light one is what the prerendered page paints first, so it is not lazy. */
+/** The whole Home window, first in line. Lazy as well: a lazy picture on the first screen loads at once, and the other
+ *  theme's, which is not shown, is never fetched. */
 export function heroShot(alt: string): string {
   const last = WINDOWS[WINDOWS.length - 1];
-  return `<div class="site-shot">${THEMES.map((t) => `<picture class="is-${t}">${WINDOWS.map(([max, w, h]) => max === null ? "" : source(max, `win-${w}x${h}-${t}`, w, h)).join("")}${img(`win-${last[1]}x${last[2]}-${t}`, last[1], last[2], alt, t === "light")}</picture>`).join("")}</div>`;
+  return `<div class="site-shot">${THEMES.map((t) => `<picture class="is-${t}">${WINDOWS.map(([max, w, h]) => max === null ? "" : source(max, `win-${w}x${h}-${t}`, w, h)).join("")}${img(`win-${last[1]}x${last[2]}-${t}`, last[1], last[2], alt, true)}</picture>`).join("")}</div>`;
 }

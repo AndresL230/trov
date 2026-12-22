@@ -29,7 +29,7 @@ async function seedSprint(title: string, status: SprintRow["status"], targetDate
   const now = nowIso();
   const res = await run(
     env.DB,
-    `INSERT INTO sprints (title, target_date, status, created_at, created_by, updated_at) VALUES (?, ?, ?, ?, 'anya', ?)`,
+    `INSERT INTO sprints (org_id, title, target_date, status, created_at, created_by, updated_at) VALUES ('org_saplinglearn', ?, ?, ?, ?, 'anya', ?)`,
     title,
     targetDate,
     status,

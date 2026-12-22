@@ -23,10 +23,10 @@ async function cookieFor(login: string): Promise<string> {
 let nextId = 1;
 async function entry(author: string, createdAt: string, tags: string[] = []): Promise<number> {
   const id = nextId++;
-  await env.DB.prepare(`INSERT INTO feed (id, author, summary, created_at) VALUES (?, ?, ?, ?)`)
+  await env.DB.prepare(`INSERT INTO feed (org_id, id, author, summary, created_at) VALUES ('org_saplinglearn', ?, ?, ?, ?)`)
     .bind(id, author, `entry ${id}`, createdAt).run();
   for (const t of tags) {
-    await env.DB.prepare(`INSERT INTO entry_tags (tag, entry_type, entry_id) VALUES (?, 'feed', ?)`).bind(t, String(id)).run();
+    await env.DB.prepare(`INSERT INTO entry_tags (org_id, tag, entry_type, entry_id) VALUES ('org_saplinglearn', ?, 'feed', ?)`).bind(t, String(id)).run();
   }
   return id;
 }
@@ -94,7 +94,7 @@ describe("feedStats", () => {
     await entry("kai", "2026-09-25T12:00:00.000Z", ["ui", "infra", "auth"]);
     await entry("kai", "2026-09-10T12:00:00.000Z", ["architecture", "auth"]); // out of window
     // A doc tag with the same id is not a feed tag.
-    await env.DB.prepare(`INSERT INTO entry_tags (tag, entry_type, entry_id) VALUES ('architecture', 'doc', '1')`).run();
+    await env.DB.prepare(`INSERT INTO entry_tags (org_id, tag, entry_type, entry_id) VALUES ('org_saplinglearn', 'architecture', 'doc', '1')`).run();
     const s = await feedStats(systemCtx(), { days: 7, now: NOW });
     expect(s.topTags).toEqual([
       { tag: "ui", count: 3 }, { tag: "api", count: 1 }, { tag: "auth", count: 1 }, { tag: "data", count: 1 },
