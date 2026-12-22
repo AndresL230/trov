@@ -40,9 +40,21 @@ export function shot(name: ShotName, alt: string): string {
   return `<div class="site-shot">${THEMES.map((t) => `<picture class="is-${t}">${source(719, `${name}-p-${t}`, pw, ph)}${img(`${name}-d-${t}`, w, h, alt)}</picture>`).join("")}</div>`;
 }
 
-/** The whole Home window, first in line. Lazy as well: a lazy picture on the first screen loads at once, and the other
- *  theme's, which is not shown, is never fetched. */
+/** The hero's picture for one width and theme, without its folder and ending. */
+const win = (w: number, h: number, theme: string) => `win-${w}x${h}-${theme}`;
+
+/** The whole Home window, first in line. Lazy as well, so the other theme's, which is not shown, is never fetched. A lazy
+ *  picture is asked for only once the page is laid out, so `heroPreload` asks for the shown one from the head. */
 export function heroShot(alt: string): string {
   const last = WINDOWS[WINDOWS.length - 1];
-  return `<div class="site-shot">${THEMES.map((t) => `<picture class="is-${t}">${WINDOWS.map(([max, w, h]) => max === null ? "" : source(max, `win-${w}x${h}-${t}`, w, h)).join("")}${img(`win-${last[1]}x${last[2]}-${t}`, last[1], last[2], alt, true)}</picture>`).join("")}</div>`;
+  return `<div class="site-shot">${THEMES.map((t) => `<picture class="is-${t}">${WINDOWS.map(([max, w, h]) => max === null ? "" : source(max, win(w, h, t), w, h)).join("")}${img(win(last[1], last[2], t), last[1], last[2], alt, true)}</picture>`).join("")}</div>`;
+}
+
+/** The hero's picture, asked for from the page's head (site-prerender.ts), before the stylesheet is in: an inline script,
+ *  because which of the eight it is depends on the stored theme (`readDark`, the JavaScript that sets `d` to
+ *  whether it is dark) as well as the width. It picks by the very media queries the `<source>`s carry, so the page's own
+ *  request is the same file, and it is one download. With scripting off the page asks for its pictures itself. */
+export function heroPreload(readDark: string): string {
+  const files = WINDOWS.map(([max, w, h]) => [max === null ? "all" : `(max-width:${max}px)`, win(w, h, "")]);
+  return `<script>(function(){${readDark}var w=${JSON.stringify(files)},i=0;while(!matchMedia(w[i][0]).matches)i++;var l=document.createElement("link");l.rel="preload";l.as="image";l.type="image/webp";l.fetchPriority="high";l.href="${DIR}/"+w[i][1]+(d?"dark":"light")+".webp";document.head.appendChild(l)})()</script>`;
 }

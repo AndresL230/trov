@@ -11,15 +11,17 @@
 // Zod-free, and nothing from web/: the Worker imports it. Every sentence is one the page itself says
 // (test/site-pages.test.ts holds the descriptions to the rendered pages), and every price comes from
 // shared/plans.ts + shared/pricing.ts, as on the pricing page.
-import { OFFERED_PLAN_IDS, PLANS, seatsPhrase, type PlanId } from "./plans";
+import { OFFERED_PLAN_IDS, PLANS, UPGRADE_PLAN, seatsPhrase, type PlanId } from "./plans";
 import { PRICE_CURRENCY, PRICING, formatPrice } from "./pricing";
 import { isPurchasablePlan } from "./billing";
-import { NOTICES_PATH, SOURCE_PATH, sourceUrl } from "./legal-core";
+import { LEGAL_ENTITY, NOTICES_PATH, SOURCE_PATH, TROV_SOURCE_REPO, sourceUrl } from "./legal-core";
 
 /** The canonical origin: every canonical link, og:url, og:image and sitemap entry. It is wrangler.toml's
  *  PUBLIC_ORIGIN (test/site.test.ts pins the two together). */
 export const SITE_ORIGIN = "https://trov.dev";
 export const SITE_NAME = "Trov";
+/** The mark as a square PNG (web/public): the Organization's `logo` in the home page's structured data. */
+export const SITE_LOGO = "/icon-512.png";
 
 /** How a page is built (web/src/site-prerender.ts): its mount, its boot script and its renderer. */
 export type SitePageKind = "landing" | "pricing" | "legal" | "docs" | "not-found";
@@ -66,13 +68,15 @@ const PLANS_PHRASE = listed(OFFERED_PLAN_IDS.map(planPhrase));
 export const SITE_PAGES: readonly SitePage[] = [
   {
     key: "index", path: "/", kind: "landing", indexed: true, structuredData: true,
-    title: `${SITE_NAME} · Everything you and your coding agents need, in one place`,
+    // What Trov is, in the words people search for and within the ~60 characters a result shows. The headline is the
+    // page's h1 and its share image.
+    title: `${SITE_NAME}: docs, tickets and roadmap for you and your coding agents`,
     description: HOME_DESCRIPTION,
     image: { path: "/og/home.png", alt: `${SITE_NAME}: everything you and your coding agents need, in one place.` },
   },
   {
     key: "pricing", path: "/pricing", kind: "pricing", indexed: true, structuredData: true, markdown: "/pricing.md",
-    title: `Pricing · ${SITE_NAME}`,
+    title: `Pricing: ${PLANS.free.name}, and ${planPhrase(UPGRADE_PLAN)} · ${SITE_NAME}`,
     description: `${PLANS_PHRASE}. Every plan is all of ${SITE_NAME}.`,
     image: { path: "/og/pricing.png", alt: `${SITE_NAME} pricing: ${PLANS_PHRASE}.` },
   },
@@ -100,21 +104,40 @@ export const SITE_PAGES: readonly SitePage[] = [
   // The description is each page's own lede.
   {
     key: "docs-setup", path: "/docs/setup", kind: "docs", indexed: true, markdown: "/docs/setup.md", nav: "Setup",
-    title: `Set up Trov · ${SITE_NAME} docs`,
+    title: `Set up Trov and connect your coding agent · ${SITE_NAME} docs`,
     description: "Sign in, create an organization, connect GitHub and connect your coding agent: everything from a new account to a first session.",
-    image: { path: "/og/docs-setup.png", alt: `${SITE_NAME} docs: set up Trov.` },
+    image: { path: "/og/docs-setup.png", alt: `${SITE_NAME} docs: set up Trov and connect your coding agent.` },
   },
   {
     key: "docs-connect", path: "/docs/connect", kind: "docs", indexed: true, markdown: "/docs/connect.md", nav: "Connect a client",
-    title: `Connect an MCP client · ${SITE_NAME} docs`,
+    title: `Connect Claude Code, Cursor and other MCP clients · ${SITE_NAME} docs`,
     description: "Trov is a remote MCP server at https://trov.dev/mcp. Setup to copy for Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code, Codex, Windsurf and more.",
-    image: { path: "/og/docs-connect.png", alt: `${SITE_NAME} docs: connect an MCP client.` },
+    image: { path: "/og/docs-connect.png", alt: `${SITE_NAME} docs: connect Claude Code, Cursor and other MCP clients.` },
   },
   {
     key: "docs-concepts", path: "/docs/concepts", kind: "docs", indexed: true, markdown: "/docs/concepts.md", nav: "Concepts",
-    title: `Concepts · ${SITE_NAME} docs`,
+    title: `How Trov works: agents propose, people decide · ${SITE_NAME} docs`,
     description: "Agents propose and people decide: how Trov keeps what agents read trustworthy, and what live, staged, unpromoted and draft mean.",
-    image: { path: "/og/docs-concepts.png", alt: `${SITE_NAME} docs: concepts.` },
+    image: { path: "/og/docs-concepts.png", alt: `${SITE_NAME} docs: how Trov works, agents propose and people decide.` },
+  },
+  // The guides: useful to a reader who never signs up, and each says what Trov adds.
+  {
+    key: "docs-parallel-sessions", path: "/docs/parallel-sessions", kind: "docs", indexed: true, markdown: "/docs/parallel-sessions.md", nav: "Parallel sessions",
+    title: `Parallel Claude Code sessions without collisions · ${SITE_NAME} docs`,
+    description: "Git worktrees keep parallel agent sessions out of each other's files. Ports, databases, CPU and overlapping branches need something else.",
+    image: { path: "/og/docs-parallel-sessions.png", alt: `${SITE_NAME} docs: parallel Claude Code sessions without collisions.` },
+  },
+  {
+    key: "docs-handoffs", path: "/docs/handoffs", kind: "docs", indexed: true, markdown: "/docs/handoffs.md", nav: "Handoffs",
+    title: `Hand off work between Claude Code sessions · ${SITE_NAME} docs`,
+    description: "A good handoff says where the task stands, what is done, what is next and which files changed, so the next session can start without guessing.",
+    image: { path: "/og/docs-handoffs.png", alt: `${SITE_NAME} docs: hand off work between Claude Code sessions.` },
+  },
+  {
+    key: "docs-team-memory", path: "/docs/team-memory", kind: "docs", indexed: true, markdown: "/docs/team-memory.md", nav: "Team memory",
+    title: `CLAUDE.md, memory or MCP for team knowledge · ${SITE_NAME} docs`,
+    description: "Keep rules for one repository in CLAUDE.md. Use a shared store for decisions and docs that several people, repositories or tools need.",
+    image: { path: "/og/docs-team-memory.png", alt: `${SITE_NAME} docs: CLAUDE.md, memory or MCP for team knowledge.` },
   },
   {
     key: "docs-mcp-tools", path: "/docs/mcp-tools", kind: "docs", indexed: true, markdown: "/docs/mcp-tools.md", nav: "MCP tools",
@@ -125,9 +148,9 @@ export const SITE_PAGES: readonly SitePage[] = [
   // Running your own copy (SELF_HOSTING.md at the repository's root is the full text; the page is its short version).
   {
     key: "docs-self-hosting", path: "/docs/self-hosting", kind: "docs", indexed: true, markdown: "/docs/self-hosting.md", nav: "Self-hosting",
-    title: `Self-hosting Trov · ${SITE_NAME} docs`,
+    title: `Self-hosting Trov on Cloudflare · ${SITE_NAME} docs`,
     description: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it.",
-    image: { path: "/og/docs-self-hosting.png", alt: `${SITE_NAME} docs: self-hosting Trov.` },
+    image: { path: "/og/docs-self-hosting.png", alt: `${SITE_NAME} docs: self-hosting Trov on Cloudflare.` },
   },
   {
     key: "docs-changelog", path: "/docs/changelog", kind: "docs", indexed: true, markdown: "/docs/changelog.md", nav: "Changelog",
@@ -268,6 +291,47 @@ export function softwareApplicationLd(): Record<string, unknown> {
   };
 }
 
+/** The site itself as schema.org WebSite, on the home page only: the name a search engine should show for
+ *  trov.dev (Google reads its site name from this), with the domain as its other name — "Trov" alone is a
+ *  word several other products use. */
+export function webSiteLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_ORIGIN}/#website`,
+    name: SITE_NAME,
+    alternateName: SITE_ORIGIN.replace("https://", ""),
+    url: siteUrl("/"),
+    publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+  };
+}
+
+/** Who publishes it, as schema.org Organization, on the home page only: the company (LEGAL_ENTITY), its
+ *  mark, and the one other place that is Trov's own — the source repository (`sameAs`), so the two are read
+ *  as one thing. Nothing Trov does not have: no address, phone or social account. */
+export function organizationLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${SITE_ORIGIN}/#organization`,
+    name: LEGAL_ENTITY,
+    url: siteUrl("/"),
+    logo: siteUrl(SITE_LOGO),
+    sameAs: [TROV_SOURCE_REPO],
+  };
+}
+
+/** Where a docs page sits, as schema.org BreadcrumbList: the site, the docs' first page (there is no page at
+ *  `/docs`), then the page by its tab's name. The first page is itself the docs' start, so it has two steps. */
+export function docsBreadcrumbLd(page: SitePage): Record<string, unknown> {
+  const steps: [name: string, path: string][] = [[SITE_NAME, "/"], ...(page.path === DOCS_HOME ? [] : [["Docs", DOCS_HOME] as [string, string]]), [page.nav ?? page.title, page.path]];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: steps.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: siteUrl(path) })),
+  };
+}
+
 /** A visible list of questions as schema.org FAQPage — on the ONE page that shows them all (the landing;
  *  /pricing repeats some, unmarked, as the guidelines ask). `a` is the answer's own HTML, as shown. */
 export function faqPageLd(questions: readonly { q: string; a: string }[]): Record<string, unknown> {
@@ -282,7 +346,9 @@ export function faqPageLd(questions: readonly { q: string; a: string }[]): Recor
 export const ldScript = (ld: Record<string, unknown>): string => `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
 
 /** Everything a page's `<head>` says about it, in the order a reader expects: title, description, robots,
- *  canonical, its Markdown, Open Graph, Twitter, structured data. An unindexed page gets `noindex` and
+ *  canonical, its Markdown, Open Graph, Twitter, structured data (the home page also says what the site is
+ *  called and who publishes it: `webSiteLd`, `organizationLd`; a docs page, where it sits: `docsBreadcrumbLd`).
+ *  An unindexed page gets `noindex` and
  *  nothing to share. `ld`: more structured data the page's own content makes (the landing's FAQPage). */
 export function siteHead(page: SitePage, extra: { ld?: readonly Record<string, unknown>[] } = {}): string {
   const tags = [`<title>${escAttr(page.title)}</title>`, `<meta name="description" content="${escAttr(page.description)}" />`];
@@ -314,6 +380,8 @@ export function siteHead(page: SitePage, extra: { ld?: readonly Record<string, u
   );
   if (page.image) tags.push(`<meta name="twitter:image" content="${siteUrl(page.image.path)}" />`, `<meta name="twitter:image:alt" content="${escAttr(page.image.alt)}" />`);
   if (page.structuredData) tags.push(ldScript(softwareApplicationLd()));
+  if (page.path === "/") tags.push(ldScript(webSiteLd()), ldScript(organizationLd()));
+  if (page.kind === "docs") tags.push(ldScript(docsBreadcrumbLd(page)));
   for (const ld of extra.ld ?? []) tags.push(ldScript(ld));
   return tags.join("\n    ");
 }

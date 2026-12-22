@@ -343,8 +343,10 @@ is `data-keep`, so a rerender leaves the canvas alone. Only the hero has it.
 **The pictures of the app** (`landing-shots.ts`, files in `web/public/site`). Every picture on the page is the real app,
 never a drawing: the hero's `win-<w>x<h>-<theme>.webp` is the whole Home window at four widths, and a module's
 `<name>-<d|p>-<theme>.webp` is one whole piece of its screen, laid out at the panel's own width (`d`) or a phone's (`p`),
-with nothing cut through a row. Both themes are in the markup and CSS shows the page's; every one is lazy but the light
-hero, which is what the prerendered page paints first. `SHOTS` and `WINDOWS` hold the size each is shown at, half the
+with nothing cut through a row. Both themes are in the markup and CSS shows the page's; every one is lazy, so the
+theme that is off is never downloaded. A lazy picture is asked for only once the stylesheet is in and the page laid out,
+which is late for the largest thing on the first screen, so the landing's head asks for the shown hero itself
+(`heroPreload`: an inline script, since which file it is depends on the stored theme and the width). `SHOTS` and `WINDOWS` hold the size each is shown at, half the
 file's pixels, so nothing moves as they load. To retake them when a screen changes: run the seeded app
 (`local-dev.md`), capture at a device scale of 2 in light and dark at those widths, with Home calm ("N things need you"
 closed), save as WebP under the same names, and correct `SHOTS`. `test/render.landing-shots.test.ts` holds the sizes to
@@ -454,8 +456,8 @@ through all nine (Review first, wrapping), with the position as text and dots.
 ## The public pages, for crawlers (`shared/site-pages.ts`, `web/site-build.ts`, `src/site.ts`)
 
 `/`, `/pricing`, `/terms`, `/privacy`, `/refunds` and the docs (`/docs/setup`, `/docs/connect`, `/docs/concepts`,
-`/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
-canonical link, Open Graph and Twitter tags, JSON-LD on `/` and `/pricing` — before any script runs, and the
+`/docs/parallel-sessions`, `/docs/handoffs`, `/docs/team-memory`, `/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
+canonical link, Open Graph and Twitter tags, JSON-LD on `/`, `/pricing` and the docs — before any script runs, and the
 script then takes over the SAME markup. Everything else is the app, and is never indexed.
 
 - **One list.** `SITE_PAGES` (`shared/site-pages.ts`) is every public page: path, `kind` (`landing`, `pricing`,
@@ -471,6 +473,19 @@ script then takes over the SAME markup. Everything else is the app, and is never
   document's opening line); the pricing one and the JSON-LD offers are built from `PLANS` / `PRICING`, never
   typed (Free $0, Pro $10 per seat / month as a `UnitPriceSpecification`; Enterprise has no price, so no
   Offer; no rating or review, which Trov does not have). `test/site-pages.test.ts` holds each to the render.
+- **The site's name and its publisher** (`/` only: `webSiteLd`, `organizationLd`). schema.org `WebSite` says
+  the name a search engine should show for the domain (`Trov`, with `trov.dev` as `alternateName` — other
+  products share the word) and points at its publisher by `@id`; `Organization` is `LEGAL_ENTITY`, the mark
+  (`SITE_LOGO`, a file in `web/public`) and `sameAs` the source repository, so the site and the repository read
+  as one thing. Nothing Trov does not have: no address, phone or social account. Off the site, the same
+  identity is `server.json` (the MCP registry entry, held to `SITE_ORIGIN` / `MCP_URL` / `TROV_SOURCE_REPO` by
+  the same test file) and the listings in `docs/deploying.md` › 11.
+- **A title is what a search result shows**: the page's subject in the words people look for, about 60 characters.
+  The landing's names what Trov is (docs, tickets, roadmap) rather than its headline, which stays the h1; the pricing one is built from the tables; a docs
+  page's is its `# ` title plus `· Trov docs`, and that title comes FROM the entry (`docsTitle`, `docs-content.ts`),
+  so change it in `SITE_PAGES` (and its line in `scripts/og/render.mjs`, then re-render the card). A docs page also
+  carries a schema.org `BreadcrumbList` (`docsBreadcrumbLd`: Trov › Docs › the page, "Docs" being the first page,
+  since `/docs` is only a redirect).
 - **Prerendered from the code that boots it** (`web/src/site-prerender.ts`, loaded in Node through Vite's own
   module server at build time). The landing is `render(initialState())` — the app's signed-out paint — and its
   script is `landing-page.ts`, which paints the same markup (`landing-root.ts`, held to `render()` tag for tag
@@ -519,7 +534,9 @@ script then takes over the SAME markup. Everything else is the app, and is never
 - **robots.txt** disallows only the API, sign-in and token endpoints and the session-gated bytes
   (`ROBOTS_DISALLOW`). The app's pages are deliberately NOT disallowed: a crawler that may not fetch a URL
   never sees its `noindex` (nor that it is no longer the home page's HTML), and a disallowed URL can still be
-  indexed from a link. `/sitemap.xml` is `SITE_PAGES`' indexed pages by canonical URL.
+  indexed from a link. `/sitemap.xml` is `SITE_PAGES`' indexed pages by canonical URL, with no `lastmod`: only the
+  legal pages and the changelog have a date that says when their words changed, and a build date would be a false one
+  on the rest.
   **Crawlers by name** (`src/site.ts`): a crawler that matches a group by name obeys ONLY that group and
   ignores `User-agent: *` (RFC 9309), so every named group repeats the `*` group's Disallow lines, then
   `Allow: /` — Disallow first, because Python's `urllib.robotparser` takes the first matching line, not the
@@ -542,13 +559,16 @@ script then takes over the SAME markup. Everything else is the app, and is never
   self-hosted — "Fonts" below). The build also writes `/fonts/` (the fonts' stable copies) beside `_redirects`
   and `_headers`.
 - Tests: `test/site.test.ts` (the Worker: robots and its named groups, sitemap, `/`, `/docs`, redirects,
-  `noindex`, 404 vs 401, reserved slugs), `test/site-pages.test.ts` (the list, the head tags, the JSON-LD, the
+  `noindex`, 404 vs 401, reserved slugs), `test/site-pages.test.ts` (the list, the head tags, the JSON-LD —
+  the product, the site's name and publisher, the docs' breadcrumbs — `server.json`, the README's first screen, the
   documents, the docs and their Markdown, llms.txt, the FAQPage, `_redirects` / `_headers`), `test/spa-shell.test.ts`, `test/render.fonts.test.ts` (no third party in any document).
 
 ## Docs for people and agents (`/docs/<page>`, their Markdown, `/llms.txt`)
 
-The public docs are six `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
-client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MCP tools, Self-hosting and Changelog.
+The public docs are nine `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
+client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), the three guides (Parallel sessions,
+Handoffs, Team memory), MCP tools, Self-hosting and Changelog. Their tabs are one row from about 1200px and wrap
+below that (three rows on a phone): no new control.
 
 - **A self-hosted build** (`TROV_SELF_HOSTED`, `isSelfHosted()` at build time, SELF_HOSTING.md): Setup says to open
   this instance and sign in with its providers, and names no plan, price or Privacy Policy; Setup and Connect add
@@ -567,9 +587,9 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   (`web/src/docs.ts`: marked, with raw HTML escaped, `## ` → a `.site-legal-sec`, the contents list from the
   `## ` headings, a tool's heading anchored by its own name). The page's `<head>` links it as
   `<link rel="alternate" type="text/markdown">`. Links to the site are absolute in the Markdown and relative on
-  the page. The docs borrow the legal pages' layout (`.site-legal-*`) and add `.site-docs-*` for code blocks
+  the page; the MCP server's own address is text there, not a link (a browser that opens it gets a 401). The docs borrow the legal pages' layout (`.site-legal-*`) and add `.site-docs-*` for code blocks
   (with Copy), tables and subsections; their script (`docs-page.ts`, ~3 KB) only flips the theme, copies,
-  follows the contents, and switches docs pages IN PLACE: a tab (or Back / Forward) fetches the other page's
+  makes a code block that scrolls sideways focusable, follows the contents, and switches docs pages IN PLACE: a tab (or Back / Forward) fetches the other page's
   prerendered HTML (prefetched on hover) and swaps in its band and `#site-main`, the title, description,
   canonical and Markdown links, and moves focus to the new title; a failed fetch falls back to a plain
   navigation. It never renders text itself, so the client bundle carries none of the docs' text. The contents
@@ -597,6 +617,17 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   support, because the guide makes none. It is reached from the docs' tabs, the site navs' Self-host link, the
   footer, the landing's Run it yourself block, the pricing page's line and the Questions. A new docs page is a new Vite input: a running `vite build --watch`
   (`pnpm run dev`) does not pick one up until it is restarted.
+- **The guides** (`parallelSessions`, `handoffs`, `teamMemory` in `docs-content.ts`) must be useful to a reader who never
+  signs up: each gives what works with plain git and bash first, then what Trov adds, then what it does not do. Every
+  command and script on them (`NEW_WORKTREE_SH`, `NEW_HANDOFF_SH`) was run as printed on 2026-12-22 (git 2.43,
+  PostgreSQL 16, Vite 6.4, Docker Compose 5.8 config only); run them again when you change one. What they say about
+  Claude Code's worktrees, sessions, messages and memory is a sentence and a link to its own page, read that day.
+  Concepts keeps a short text on handoffs, links and holds and sends the reader to the guides for the how. What waits
+  for a person is said as the gate does it: doc changes and decisions do, a FEED entry does not (`ingestFeedEntry`
+  answers `written`, and `query` flags it `live`). On someone's own instance the two that lean on the plugin's skills
+  add that it has to be installed from a fork (`ownInstancePlugin`).
+- **If sign-in fails** (Connect) restates `src/auth/oauth.ts`: the unknown-client page's three fixes, what
+  `validateRegistration` refuses (`invalid_client_metadata`), the 503 page, and `get_connection`'s `organization: null`.
 - **Client configs** (Connect): Claude Code (plugin, and `claude mcp add --transport http --scope user`), Claude
   Desktop / claude.ai (custom connector), Cursor (`mcpServers.url`), VS Code (`servers` + `"type": "http"`,
   `inputs` for a token), Codex (`[mcp_servers.trov]`, `codex mcp add --url` / `codex mcp login`,
@@ -612,8 +643,8 @@ client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), MC
   sharing its orient / live / stage / tickets lines. It restates what `src/mcp.ts`'s descriptions and
   `scopeError`'s hints say about "no checkout"; change them together. In the app, `otherClientsLink`
   (`mcp-connect.ts`) is the one link there: the guided setup's agent step, Settings › MCP access, the Guide.
-- **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary, a paragraph of context, then
-  `## Docs` (Setup, Connect, Concepts, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
+- **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary (`LLMS_SUMMARY`: the landing's headline and list first, then "shared memory" and MCP), a paragraph of context, then
+  `## Docs` (Setup, Connect, Concepts, the three guides, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
   to the Markdown versions, each with its page's description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
   static files written by the build (`text/plain; charset=utf-8` by `_headers`), so the assets binding serves
   them before the Worker, with no session check. `/pricing.md` is `pricingMarkdown` (`pricing.ts`): the same
@@ -665,7 +696,7 @@ dashboard, retention windows to verify) are listed in the release's `ops` and in
   Billing", the Terms and the refund policy, beside every button that starts a payment (`plans.md` › The pricing
   page). The Pro side of Get started carries one more note than Free (`data-signin-terms`): the one place the
   two sides of the dialog differ in height, on purpose.
-- **The footer** (`siteFooter`): Contact · hello@trov.dev · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
+- **The footer** (`siteFooter`): Contact · hello@trov.dev · Docs (the first docs page) · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
   Self-hosting (`/docs/self-hosting`; not on someone's own instance) · Licenses, then `copyrightLine()` — "© <year> TrovLabs, Inc. · New Jersey". On a phone the links are the 44px
   two-column list (bare separators dropped by `font-size:0`); keep every item a link or a button.
 - **The source (AGPL-3.0 §13)** is `/source` (`SOURCE_PATH`): a 302 the BUILD writes into `_redirects` from Workers
@@ -1665,7 +1696,8 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
   system face.
 - **One preload.** Every built document — the four public pages, the 404 and the app shell — carries
   `FONT_PRELOAD` (`web/src/site-prerender.ts`): Geist latin, `as="font" crossorigin`. Vite rewrites its href to
-  the same hashed file the stylesheet's `url()` resolves to, so it is one download. Nothing else is preloaded.
+  the same hashed file the stylesheet's `url()` resolves to, so it is one download. Nothing else is preloaded, but for
+  the landing's hero picture, which an inline script asks for (› The pictures of the app).
 - **`'Geist Fallback'`** follows `'Geist'` in every stack: the system Arial (Helvetica, Liberation Sans) with
   `size-adjust` and ascent / descent overrides measured against Geist over the prerendered pages' own text, in
   three weight bands (400, 500, bold), so text set before Geist arrives wraps where Geist will put it. A new

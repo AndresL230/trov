@@ -3,7 +3,64 @@
 Generated from `web/src/releases.ts` by `pnpm run changelog`; do not edit by hand. The same notes are in the
 app under Help › What's new. Upgrade notes are for whoever deploys Trov.
 
-## Unreleased (2026-12-19): Holds: agents stay off what another is using
+## 0.23 (2026-12-22): Ask for a feature, and sharing from self-hosted copies
+
+Request a feature from the Help menu. If you run your own Trov, choose whether it tells us anything.
+
+- Request a feature is in the Help menu, beside Report a bug, and in quick search.
+- If you run your own Trov, setup now asks whether to tell us your copy exists and whether to send us its bug reports and feature requests. Both are off unless you say yes.
+- On a self-hosted Trov, the form links to our public issues on GitHub. If your copy sends us reports, it says exactly what we get before anyone sends one.
+
+**Upgrade notes**
+
+- Merging applies `0098_self_host_sharing`: two new, empty tables and three empty columns on support reports.
+- Self-hosted: `TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS` are new and off when missing. Run `pnpm run setup` again to be asked, or set them by hand. On trov.dev they do nothing.
+
+**Added**
+
+- Self-hosting: choose whether your copy tells us it exists, and whether bug reports and feature requests reach us too ([#267](https://github.com/AndresL230/trov/pull/267))
+- Help: Request a feature, beside Report a bug and in quick search ([#267](https://github.com/AndresL230/trov/pull/267))
+- Self-hosting: the bug and feature form links to Trov's issues on GitHub ([#267](https://github.com/AndresL230/trov/pull/267))
+
+**Changed**
+
+- New docs guides on parallel sessions, handoffs and team memory, clearer page titles, and an entry for the MCP registry ([#243](https://github.com/AndresL230/trov/pull/243))
+
+## 0.22 (2026-12-22): One place to decide, and a calmer Trov
+
+Review now holds every verdict, and the sidebar and the public site are redrawn.
+
+- Review is one queue for doc changes, decisions, prompts and artifacts, and the buttons stay in view while you read a long change.
+- Home's count of what needs you now includes prompts to publish and artifacts to ratify, so nothing waits unseen.
+- The sidebar is grouped into Plan, Knowledge and Operate. Guide, What's new, the theme and reporting a bug are in one Help menu at its foot.
+- Quick search also opens Ask Trov, Projects, Relay, Holds and Sandboxes.
+
+**Heads up**
+
+- The bug and theme buttons left the top of each screen: both are in the Help menu at the foot of the sidebar.
+- My Work no longer repeats the repository and the review list. Those live on Repo and Review.
+
+**Added**
+
+- Help: one menu for the Guide, What's new, docs, reporting a bug and the theme ([#251](https://github.com/AndresL230/trov/pull/251))
+- Landing page: the app itself on the first screen, and a picker with a real picture of twelve parts of it ([#251](https://github.com/AndresL230/trov/pull/251))
+
+**Changed**
+
+- Review: doc changes, decisions, prompts and artifacts wait in one queue, with the verdict buttons pinned ([#251](https://github.com/AndresL230/trov/pull/251))
+- Home: what needs you now counts prompts and artifacts waiting too ([#251](https://github.com/AndresL230/trov/pull/251))
+- Sidebar: Monitor is now Operate, and the rows are regrouped ([#251](https://github.com/AndresL230/trov/pull/251))
+- Landing page: a new headline, a shorter page, and running Trov yourself beside letting us run it ([#251](https://github.com/AndresL230/trov/pull/251))
+- Public pages: one top bar and one footer on every page, and Questions in their own section ([#251](https://github.com/AndresL230/trov/pull/251))
+- Pricing: every plan and limit on one screen, and a team size to see what each costs ([#251](https://github.com/AndresL230/trov/pull/251))
+- Public pages: a shorter top bar, and the terms, docs and not-found pages match the landing page ([#266](https://github.com/AndresL230/trov/pull/266))
+
+**Fixed**
+
+- Org settings: the Archive card is full width again ([#266](https://github.com/AndresL230/trov/pull/266))
+- Pricing on a phone: Pro's tax and renewal terms sit under its button ([#266](https://github.com/AndresL230/trov/pull/266))
+
+## 0.21 (2026-12-21): Holds: agents stay off what another is using
 
 Agent sessions now tell each other what they are using, so two of them never run the heavy thing at once.
 
@@ -23,6 +80,7 @@ Agent sessions now tell each other what they are using, so two of them never run
 - Publish the Trov plugin 0.14.0: the new `holds` skill, with its hooks before test, build and dev-server commands.
 - After the deploy, run `scripts/maintenance/event-repo-default.read.sql` on production, review the counts, then the `.write.sql` beside it. The new self-host vars stay unset on trov.dev.
 - Merging applies `0096_instance_keys`: one new, empty table. trov.dev never reads or writes it (it is for self-hosted instances only).
+- Merging applies `0097_no_tenant_defaults`: 42 tables rebuilt with the same rows, with no default naming one org and every org_id a reference to its org. It removes the org older migrations seed only where nobody ever used it; trov.dev keeps its own.
 
 **Added**
 
@@ -42,6 +100,7 @@ Agent sessions now tell each other what they are using, so two of them never run
 **Fixed**
 
 - Repo: pull requests and issues from an organization's own repository now show in digests, the week recap and the Repo dashboard ([#248](https://github.com/AndresL230/trov/pull/248))
+- Self-hosting: a new instance starts with no organization in it, instead of a demo one that had to be removed by hand ([#263](https://github.com/AndresL230/trov/pull/263))
 
 ## 0.20 (2026-12-06): Filter and order the Feed by importance
 

@@ -52,6 +52,9 @@ export interface HandoffReadingItem {
   snippet: string;
 }
 
+/** A pending handoff expires this long after it was sent (the cron flips it). */
+export const HANDOFF_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** At most this many items. The list is a starting point and never complete — every surface says so. */
 export const HANDOFF_READING_MAX = 5;
 /** The heading every surface uses, so none presents the list as complete. */

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.trov/trov",
+  "title": "Trov",
+  "description": "Docs, tickets, roadmap, handoffs and shared memory for you and your coding agents, in one place.",
+  "version": "0.23.0",
+  "websiteUrl": "https://trov.dev",
+  "repository": {
+    "url": "https://github.com/AndresL230/trov",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://trov.dev/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://trov.dev/mcp"
+    }
+  ]
+}
