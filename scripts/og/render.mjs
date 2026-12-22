@@ -18,8 +18,11 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { createRequire } from "node:module";
 import { chromium } from "playwright";
+
+// esbuild is Vite's dependency, not the repo's own, so pnpm does not link it at the root: resolve it from Vite.
+const { build } = createRequire(createRequire(import.meta.url).resolve("vite"))("esbuild");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
