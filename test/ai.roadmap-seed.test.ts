@@ -23,6 +23,7 @@ import identity from "../fixtures/dev/identity.json";
 import tickets from "../fixtures/dev/tickets.json";
 import aiRoadmap from "../fixtures/dev/ai-roadmap.json";
 import { useAiKey } from "./helpers/ai-key";
+import { runStatements } from "./helpers/db";
 
 // THE read rule (src/plans/gate.ts `aiShown`): no Anthropic key reads like the switch off, so these tests hold a fake one.
 useAiKey();
@@ -39,7 +40,7 @@ async function roadmapFor(origin: string, handle: string, e: Env): Promise<PlanV
 describe("the dev seed's Roadmap and doc-drift rows", () => {
   it("notes on the active sprints, the drift line, an admin's two suggestion cards, and Trov's low-confidence proposal in Review", async () => {
     const fx = { docs, feed, adrs, triage, roadmap, events, identity, tickets, aiRoadmap };
-    for (const s of [...buildSeedStatements(fx), ...aiRoadmapDevStatements(fx)]) await env.DB.prepare(s).run();
+    await runStatements(env.DB, [...buildSeedStatements(fx), ...aiRoadmapDevStatements(fx)]);
     const plan = await get_plan(systemCtx());
     expect(plan.sprints.filter((s) => s.note).map((s) => s.id)).toEqual([3, 4]);
     expect(plan.drift?.shares.map((s) => s.pct)).toEqual([48, 29, 23]);
