@@ -14,10 +14,15 @@ import type { InstanceConfig } from "@shared/instance-config";
 
 export type InstanceEnv = Pick<Env,
   "TROV_SELF_HOSTED" | "PUBLIC_ORIGIN" | "TROV_SOURCE_REPO" | "LEGAL_ENTITY" | "MAIL_FROM" | "SUPPORT_NOTIFY_EMAIL"
-  | "GITHUB_CLIENT_ID" | "GITHUB_CLIENT_SECRET" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "TROV_SIGNUP_ALLOW" | "SANDBOX">;
+  | "GITHUB_CLIENT_ID" | "GITHUB_CLIENT_SECRET" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "TROV_SIGNUP_ALLOW" | "SANDBOX" | "TROV_SHARE_REPORTS">;
 
 /** `TROV_SELF_HOSTED`: on for "true" (any case, spaces trimmed) and nothing else, so a typo is the hosted default. */
 export const selfHosted = (env: Pick<Env, "TROV_SELF_HOSTED">): boolean => (env.TROV_SELF_HOSTED ?? "").trim().toLowerCase() === "true";
+
+const isTrue = (v: string | undefined): boolean => (v ?? "").trim().toLowerCase() === "true";
+/** What a self-hosted instance tells trov.dev: each only when its var is "true" AND the instance is self-hosted. */
+export const sharesInstance = (env: Pick<Env, "TROV_SELF_HOSTED" | "TROV_SHARE_INSTANCE">): boolean => selfHosted(env) && isTrue(env.TROV_SHARE_INSTANCE);
+export const sharesReports = (env: Pick<Env, "TROV_SELF_HOSTED" | "TROV_SHARE_REPORTS">): boolean => selfHosted(env) && isTrue(env.TROV_SHARE_REPORTS);
 
 /** An http(s) origin from a var, no trailing slash, or null for an empty or malformed one. The template's
  *  placeholder (`https://REPLACE_ME`, wrangler.example.toml) counts as unset. */
@@ -142,5 +147,6 @@ export function instanceConfig(env: InstanceEnv, o: { billing: boolean; requestO
     legalPages: hostedLegal(env),
     mailFrom: mailFromAddress(env),
     contactEmail: contactEmail(env),
+    sharesReports: sharesReports(env),
   };
 }

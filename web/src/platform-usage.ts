@@ -9,10 +9,11 @@
 
 import type { OrgUsage, PlatformUsageResponse, UsageActivity, UsageCreated, UsageDay, UsageSummaries } from "@shared/orgs";
 import type { AiUsage } from "@shared/ai-core";
+import type { PlatformInstancesResponse } from "@shared/instance-sharing-core";
 import { esc, attr, relTime, surface } from "./ui";
 import { kindMark } from "./marks";
 import { segmented } from "./segmented";
-import { tabLead } from "./org-ui";
+import { O_HEAD, tabLead } from "./org-ui";
 import { skeleton, skBar, skBox, skLine, skList, skCard, skRows } from "./skeleton";
 import { orgTile } from "./org-logo";
 
@@ -291,4 +292,29 @@ export function usageView(p: UsageProps): string {
       <span style="${LABEL}">${aiLabel(u.ai)}</span>${aiFigures(u.ai)}<span>last ${u.days} days, all organizations</span>
     </div>` : "";
   return `${head}<div${surface("overflow:hidden", { cls: `plat-cq${p.status === "loading" ? " plat-busy" : ""}` })}>${top}${summaries}${ai}${aiKindsStrip(u)}</div>${empty}${table}`;
+}
+
+/** Self-hosted copies (trov.dev only; `GET /api/platform/instances`): how many told us they exist, and what they run. Its own
+ *  block with its own read: a failure is a quiet retry here, and the usage above it is untouched. */
+export function instancesBlock(s: { status: "idle" | "loading" | "ok" | "error"; data: PlatformInstancesResponse | null }): string {
+  const d = s.data;
+  const note = `<div style="${QUIET};margin-top:10px;line-height:1.5">Counts only copies whose operator chose to tell us. Each reports itself, so nothing here is verified.</div>`;
+  let body: string;
+  if (!d) {
+    body = s.status === "error"
+      ? `<div role="alert" style="font-size:13px;color:var(--fg-70)">Couldn't load self-hosted copies. <button type="button" data-act="platReload" class="cnpy-mutelink" style="padding:0;font-size:13px;font-weight:500;color:var(--accent)">Try again</button></div>`
+      : skRows("plat-instances", "Loading self-hosted copies…", 1, { trail: 120, pad: "14px 0" });
+  } else if (d.total === 0) {
+    body = dashed("No self-hosted copy has told us it exists", "One shows up here about a day after its operator turns that on. Copies that never do are not counted.");
+  } else {
+    const versions = `<div data-usage-instance-versions style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:12px 20px;border-top:1px solid var(--border);${QUIET}">
+      <span style="${LABEL}">Versions, last 30 days</span>${d.versions.length ? d.versions.map((v) => `<span><span style="font-family:var(--code);color:var(--fg-70)">${esc(v.version)}</span> <span style="${NUM};color:var(--fg)">${formatNumber(v.count)}</span></span>`).join("") : "<span>None</span>"}
+    </div>`;
+    body = `<div${surface("overflow:hidden", { cls: "plat-cq" })}>${tiles([
+      { label: "Last 7 days", value: formatNumber(d.active_7d), raw: d.active_7d, sub: "active" },
+      { label: "Last 30 days", value: formatNumber(d.active_30d), raw: d.active_30d, sub: "active" },
+      { label: "Ever", value: formatNumber(d.total), raw: d.total, sub: d.total === 1 ? "copy" : "copies" },
+    ])}${versions}</div>${note}`;
+  }
+  return `<section data-usage-instances aria-label="Self-hosted copies"><div class="cnpy-sechead"><h2 style="${O_HEAD};margin:0">Self-hosted copies</h2></div>${body}</section>`;
 }

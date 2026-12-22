@@ -69,6 +69,8 @@ export function parseInstanceConfig(raw: unknown): InstanceConfig | null {
     legalPages: typeof r.legalPages === "boolean" ? r.legalPages : r.legalEntity === HOSTED_INSTANCE_CONFIG.legalEntity,
     mailFrom: str(r.mailFrom) ? r.mailFrom : HOSTED_INSTANCE_CONFIG.mailFrom,
     contactEmail: r.contactEmail,
+    // Only a self-hosted copy shares, and only when its Worker says so: anything else reads as no.
+    sharesReports: r.selfHosted && r.sharesReports === true,
   };
 }
 

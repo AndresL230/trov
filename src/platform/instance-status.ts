@@ -8,7 +8,7 @@ import type { Context } from "hono";
 import type { AppEnv } from "../auth/principal";
 import type { Env } from "../env";
 import { varEntries, type InstanceStatus } from "@shared/instance-status-core";
-import { configuredOrigin, legalEntity, mailFromAddress, missingSecrets, selfHosted, signInProviders, sourceRepo } from "../instance";
+import { configuredOrigin, legalEntity, mailFromAddress, missingSecrets, selfHosted, sharesInstance, sharesReports, signInProviders, sourceRepo } from "../instance";
 import { appConfigured } from "../github-app/api";
 import { cronSubrequestBudget } from "../repo/dispatch";
 import { workersDevOrigin } from "../first-run";
@@ -37,6 +37,7 @@ export function instanceStatus(env: Env, requestUrl: string): InstanceStatus {
     secrets: { cookieSecret: missing.required.length === 0, kek: missing.recommended.length === 0 },
     sourceRepo: sourceRepo(env),
     legalEntity: legalEntity(env),
+    sharing: { instance: sharesInstance(env), reports: sharesReports(env) },
   };
 }
 

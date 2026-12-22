@@ -42,6 +42,8 @@ export interface Env {
   TROV_INVITE_MAX_AGE_DAYS?: string; // with TROV_SIGNUP_ALLOW set: how many days an invitation lets a new person past it (src/auth/signup.ts). Absent or bad → 14; "0" → invitations never do. Nothing else reads it
   LEGAL_ENTITY?: string;      // who runs the instance (footers, GET /api/instance). Absent → "TrovLabs, Inc.", or nobody on a self-hosted instance
   TROV_SOURCE_REPO?: string;  // the repository this instance is built from (AGPL-3.0 §13): the MCP server names it, and /source falls back to it. Absent → https://github.com/AndresL230/trov
+  TROV_SHARE_INSTANCE?: string; // self-hosted only, "true" → once a day tell trov.dev this copy exists and its version (src/instances/send.ts). Anything else → nothing is sent
+  TROV_SHARE_REPORTS?: string;  // self-hosted only, "true" → a bug report or feature request also goes to trov.dev (src/instances/send.ts). Anything else → nothing is sent
   TROV_CRON_SUBREQUEST_BUDGET?: string; // the repo cron's subrequests per invocation (src/repo/dispatch.ts `cronSubrequestBudget`). Absent or not a whole number from 10 up → 900 (Workers Paid). Workers Free: 45
   // SECRET — the key-encryption key for per-org integration secrets (src/data/secrets.ts; docs/history/canopy-multitenancy.md
   // §8.7.1): 32 random bytes, base64 (`openssl rand -base64 32`). It wraps each org's data key and never encrypts

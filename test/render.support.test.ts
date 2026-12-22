@@ -9,15 +9,15 @@
  *   • the route `#platform/support/<id>`.
  * Pure functions, mock-fed state, HTML-string assertions (pattern: render.platform.test.ts).
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import css from "../web/src/trov.css?raw";
 import {
-  initialSupport, supportDialog, supportAttached, supportProblem, supportSentSentence, supportCounter, SUPPORT_COPY, SUPPORT_ENTRIES,
+  initialSupport, supportDialog, supportAttached, supportShareNote, TROV_ISSUES_URL, supportProblem, supportSentSentence, supportCounter, SUPPORT_COPY, SUPPORT_ENTRIES,
   type SupportDraft,
 } from "../web/src/support";
 import { supportFailure } from "../web/src/support-actions";
 import {
-  initialSupportTab, supportTab, supportTabBadge, supportReplyHref, supportMailLine, supportKindDropdown, SUPPORT_STATUS_FILTERS, UNVERIFIED,
+  initialSupportTab, supportTab, supportTabBadge, supportReplyHref, supportMailLine, supportForwardLine, supportKindDropdown, SUPPORT_STATUS_FILTERS, UNVERIFIED,
   type SupportTabState,
 } from "../web/src/platform-support";
 import { initialPlat, platformView, platformPage, platformDialogs, platformTabBar, PLAT_TABS, type PlatState } from "../web/src/platform";
@@ -33,6 +33,7 @@ import { RELEASES } from "../web/src/releases";
 import { SUPPORT_KINDS, SUPPORT_MESSAGE_MAX, SUPPORT_SUBJECT_MAX, SUPPORT_HONEYPOT, SUPPORT_FALLBACK_EMAIL, type SupportReport } from "@shared/support-core";
 import coreSource from "../shared/support-core.ts?raw";
 import { loadWebChunks } from "./helpers/web-chunks";
+import { HOSTED_INSTANCE_CONFIG, setInstanceConfig } from "../web/src/instance";
 
 // The lazy screens (web-ui.md › The app's bundles) render themselves, not their skeletons.
 loadWebChunks();
@@ -45,7 +46,7 @@ const report = (over: Partial<SupportReport> = {}): SupportReport => ({
   id: 7, kind: "bug", subject: "Board drag drops the card", message: "Dragging a ticket to Testing snaps it back.\nSecond line.",
   reporter: { handle: "maya", name: "Maya Ortiz", email: "maya@acme.test" }, contact_email: null, org: { slug: "acme", name: "Acme" },
   route: "#tickets", app_version: "0.25", user_agent: UA, status: "open", resolved_by: null, resolved_at: null,
-  created_at: "2026-10-09T10:00:00.000Z", mail: { status: "sent", at: "2026-10-09T10:00:01.000Z", error: null }, ...over,
+  created_at: "2026-10-09T10:00:00.000Z", mail: { status: "sent", at: "2026-10-09T10:00:01.000Z", error: null }, from_instance: null, forward: null, ...over,
 });
 const tab = (over: Partial<SupportTabState> = {}): SupportTabState => ({ ...initialSupportTab(), ...over });
 /** The element tree of a piece of markup: tag names and nesting, no attributes or text. */
@@ -63,18 +64,18 @@ describe("the support dialog", () => {
     expect(html).toContain("cnpy-cmodal"); // the app's modal shell: its motion and its reduced-motion rule
   });
 
-  it("has ONE kind switch — the app's segmented() — with Bug, Question and Feedback, and each kind's own words", () => {
+  it("has ONE kind switch — the app's segmented() — with Bug, Question and Feature or feedback, and each kind's own words", () => {
     for (const kind of SUPPORT_KINDS) {
       const html = supportDialog(draft({ kind }));
       expect(html.match(/data-seg="support-kind"/g)).toHaveLength(1);
       expect(html).toContain("cnpy-seg ");
-      for (const label of ["Bug", "Question", "Feedback"]) expect(html).toContain(`>${label}</button>`);
+      for (const label of ["Bug", "Question", "Feature or feedback"]) expect(html).toContain(`>${label}</button>`);
       expect(html).toContain(`>${SUPPORT_COPY[kind].title}</div>`);
       expect(html).toContain(SUPPORT_COPY[kind].send);
       expect(html).not.toContain("<select");
     }
-    // The two signed-in entries are the same dialog on a different kind.
-    expect(SUPPORT_ENTRIES.map((e) => [e.label, SUPPORT_COPY[e.kind].title])).toEqual([["Report a bug", "Report a bug"], ["Contact support", "Contact support"]]);
+    // The three signed-in entries are the same dialog on a different kind.
+    expect(SUPPORT_ENTRIES.map((e) => [e.label, SUPPORT_COPY[e.kind].title])).toEqual([["Report a bug", "Report a bug"], ["Request a feature", "Request a feature"], ["Contact support", "Contact support"]]);
   });
 
   it("fields: an optional subject and a required message, capped by the shared numbers", () => {
@@ -174,7 +175,7 @@ describe("the support dialog", () => {
 
   it("the values the SPA imports live in a zod-free core", () => {
     expect(coreSource).not.toMatch(/from\s+["']zod["']/);
-    expect(coreSource).not.toMatch(/^import /m);
+    expect(coreSource).not.toMatch(/^import (?!type )/m); // types only: nothing is pulled in
   });
 
   it("motion is the modal's: off under prefers-reduced-motion; no new radius without its line in the corners block", () => {
@@ -183,6 +184,49 @@ describe("the support dialog", () => {
     for (const r of new Set([...html.matchAll(/border-radius:(\d+)px/g)].map((m) => m[1]))) {
       expect(css, `border-radius:${r}px`).toContain(`[style*="border-radius:${r}px"]`);
     }
+  });
+});
+
+describe("the dialog on a self-hosted copy", () => {
+  const SELF = { ...HOSTED_INSTANCE_CONFIG, selfHosted: true, sourceRepo: "https://github.com/acme/trov", legalEntity: null, legalPages: false };
+  afterEach(() => setInstanceConfig(HOSTED_INSTANCE_CONFIG));
+  const MAKERS = "makers of Trov";
+  /** What is on screen: the markup without what `hidden` hides. */
+  const shown = (html: string): string => html.replace(/<div [^>]*hidden[^>]*>[\s\S]*?<\/div>/g, "");
+
+  it("sharing reports: a bug or a feature request says, before it is sent, exactly what goes to the makers of Trov; a question says nothing", () => {
+    setInstanceConfig({ ...SELF, sharesReports: true });
+    for (const kind of ["bug", "feedback"] as const) {
+      const html = shown(supportDialog(draft({ kind })));
+      const block = html.slice(html.indexOf("data-support-context"));
+      expect(block, kind).toContain("also sends the kind, subject, message and version to the makers of Trov. It does not send them your name, email, organization, screen or browser. Leave out anything private.");
+    }
+    expect(supportDialog(draft({ kind: "question" }))).not.toContain(MAKERS);
+    expect(supportShareNote("question")).toBe("");
+    // The kind switch patches the open dialog: one structure whatever the kind, so the line appears and goes in place.
+    expect(new Set(SUPPORT_KINDS.map((kind) => skeletonOf(supportDialog(draft({ kind }))))).size).toBe(1);
+  });
+
+  it("not sharing (a self-hosted copy that didn't turn it on, or trov.dev): no such line for any kind", () => {
+    for (const cfg of [{ ...SELF, sharesReports: false }, HOSTED_INSTANCE_CONFIG]) {
+      setInstanceConfig(cfg);
+      for (const kind of SUPPORT_KINDS) expect(supportDialog(draft({ kind }))).not.toMatch(/makers of Trov|data-support-share/);
+    }
+  });
+
+  it("Report it on GitHub: on any self-hosted copy, for a bug or a feature request, to the makers' own issues and never the fork's", () => {
+    expect(TROV_ISSUES_URL).toBe("https://github.com/AndresL230/trov/issues/new/choose");
+    for (const sharesReports of [true, false]) {
+      setInstanceConfig({ ...SELF, sharesReports });
+      for (const kind of ["bug", "feedback"] as const) {
+        const html = shown(supportDialog(draft({ kind })));
+        expect(html).toMatch(/<a href="https:\/\/github\.com\/AndresL230\/trov\/issues\/new\/choose" target="_blank" rel="noopener"[^>]*>Report it on GitHub<\/a>/);
+        expect(html).not.toContain("acme/trov");
+      }
+      expect(shown(supportDialog(draft({ kind: "question" })))).not.toContain("Report it on GitHub");
+    }
+    setInstanceConfig(HOSTED_INSTANCE_CONFIG);
+    for (const kind of SUPPORT_KINDS) expect(supportDialog(draft({ kind }))).not.toContain("GitHub");
   });
 });
 
@@ -209,6 +253,9 @@ describe("the ways in — signed in", () => {
     expect(html.match(/data-act="supportOpen" data-arg="bug"/g)).toHaveLength(1);
     expect(html).toMatch(/<button type="button" data-act="supportOpen" data-arg="bug" data-support-trigger="bug" data-help-item aria-haspopup="dialog" class="cnpy-menurow"[^>]*>[\s\S]*?Report a bug<\/span><\/button>/);
     expect(render(app())).not.toContain('data-act="supportOpen" data-arg="bug"');
+    // Request a feature is the row beside it, on its own kind.
+    expect(html.match(/data-act="supportOpen" data-arg="feedback"/g)).toHaveLength(1);
+    expect(html).toMatch(/data-arg="bug"[\s\S]*?Report a bug<\/span><\/button>\s*<button type="button" data-act="supportOpen" data-arg="feedback" data-support-trigger="feedback" data-help-item[^>]*>[\s\S]*?Request a feature<\/span><\/button>/);
   });
 
   it("Contact support is a tile in personal Settings, with a button that opens the dialog on Question", () => {
@@ -452,9 +499,9 @@ describe("Platform › Support — the list", () => {
     for (const label of ["Open", "Resolved", "All"]) expect(html).toContain(`>${label}</button>`);
     expect(html).toMatch(/class="cnpy-seg-btn is-on"[^>]*>Resolved</);
     expect(html).toMatch(/<button type="button" id="plat-support-kind"[^>]*data-act="ddToggle"[^>]*aria-haspopup="listbox"/);
-    expect(html).toContain(`<span class="cnpy-dd-v">Feedback</span>`);
+    expect(html).toContain(`<span class="cnpy-dd-v">Feature or feedback</span>`);
     expect(html).not.toContain("<select");
-    expect(supportKindDropdown("all").options.map((o) => o.label)).toEqual(["All kinds", "Bug", "Question", "Feedback"]);
+    expect(supportKindDropdown("all").options.map((o) => o.label)).toEqual(["All kinds", "Bug", "Question", "Feature or feedback"]);
     // Its menu is a root-level overlay of the page, present only while open.
     const p = plat({ list: { status: "ok", data: [] } });
     expect(platformDialogs(p, "platform")).toBe("");
@@ -581,6 +628,56 @@ describe("Platform › Support — a report sent signed out", () => {
     expect(html).toContain("&lt;img src=x&gt;@x.io");
     expect(html).not.toContain("data-support-reply");
     expect(supportReplyHref(anonReport({ contact_email: "a@b.co?cc=evil@x.io" }))).toBeNull();
+  });
+});
+
+describe("Platform › Support — a report from a self-hosted copy (trov.dev), and what became of the copy (self-hosted)", () => {
+  const ID = "3f0c9a1e-5b7d-4c2a-9e8f-0123456789ab";
+  const fromCopy = (over: Partial<SupportReport> = {}) => report({
+    id: 11, reporter: null, contact_email: "ops@acme.test", org: null, route: null, user_agent: null, app_version: "0.23",
+    mail: { status: null, at: null, error: null }, from_instance: ID, ...over,
+  });
+  const detail = (r: SupportReport) => supportTab(tab({ reportId: r.id, detail: { status: "ok", data: r } }));
+
+  it("the list names the copy, not a person and not a signed-out visitor", () => {
+    const html = supportTab(tab({ list: { status: "ok", data: [fromCopy()] }, open: 1 }));
+    expect(html).toMatch(/data-support-instance[^>]*>.*?>Self-hosted copy<\/span>.*?>3f0c9a1e<\/span>/s);
+    expect(html).toContain("from a self-hosted copy, open");
+    expect(html).not.toContain("Signed out");
+    expect(html).toContain("Reports from self-hosted copies whose operator turned that on are listed here too, and are not mailed.");
+  });
+
+  it("the report: a self-reported id, the operator's address labelled as theirs, the version, and mail that is off by design", () => {
+    const html = detail(fromCopy());
+    expect(html).toMatch(/<dt>From<\/dt><dd>Self-hosted copy <span title="3f0c9a1e-5b7d-4c2a-9e8f-0123456789ab"[^>]*>3f0c9a1e<\/span> <span[^>]*>\(self-reported\)<\/span>/);
+    expect(html).toMatch(/<dt>Its operator<\/dt><dd>ops@acme\.test <span[^>]*>\(the address that copy is set up with, not the writer's\)/);
+    expect(html).toContain("<dt>Version</dt><dd>0.23</dd>");
+    expect(html).toMatch(/<a href="mailto:ops@acme\.test\?subject=[^"]*" data-support-reply/);
+    for (const gone of ["Signed out", "<dt>Organization</dt>", "<dt>Screen</dt>", "<dt>Page</dt>", "<dt>Browser</dt>", UNVERIFIED]) expect(html, gone).not.toContain(gone);
+    for (const status of [null, "skipped", "failed"] as const) {
+      const line = supportMailLine({ status, at: null, error: null }, ID);
+      expect(line).toBe("Not mailed, by design: a report from a self-hosted copy only appears here.");
+      expect(detail(fromCopy({ mail: { status, at: null, error: null } }))).toContain(line);
+    }
+  });
+
+  it("with no operator address there is nothing to reply to, and it says so", () => {
+    const html = detail(fromCopy({ contact_email: null }));
+    expect(html).toContain("No address given, so there is nowhere to reply");
+    expect(html).not.toContain("data-support-reply");
+    expect(detail(fromCopy({ contact_email: `<img src=x>@x.io` }))).not.toContain("<img");
+  });
+
+  it("on a self-hosted copy the report says whether its copy reached Trov; with none to send, nothing", () => {
+    setInstanceConfig({ ...HOSTED_INSTANCE_CONFIG, selfHosted: true });
+    try {
+      const at = new Date().toISOString();
+      expect(detail(report({ forward: { status: "sent", at } }))).toMatch(/data-support-forward="sent"[^>]*>Copy sent to Trov just now\.</);
+      expect(detail(report({ forward: { status: "failed", at } }))).toMatch(/data-support-forward="failed"[^>]*>Couldn&#39;t be sent to Trov/);
+      expect(detail(report())).not.toContain("data-support-forward");
+      expect(supportForwardLine(null)).toBe("");
+      expect(supportTab(tab({ list: { status: "ok", data: [report()] }, open: 1 }))).not.toContain("self-hosted copies");
+    } finally { setInstanceConfig(HOSTED_INSTANCE_CONFIG); }
   });
 });
 

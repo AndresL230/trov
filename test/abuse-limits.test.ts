@@ -51,6 +51,8 @@ describe("the numbers", () => {
       support_anon_ip: { max: 3, window: "day" }, support_anon_all: { max: 50, window: "day" },
       ai_filter: { max: 60, window: "hour" }, doc_import: { max: 20, window: "day" }, link_note: { max: 60, window: "hour" },
       hold: { max: 240, window: "hour" }, org_create: { max: 5, window: "day" },
+      instance_ping_all: { max: 5000, window: "day" }, instance_ping: { max: 4, window: "day" },
+      instance_report_all: { max: 200, window: "day" }, instance_report: { max: 20, window: "day" },
     });
   });
 });

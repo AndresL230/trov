@@ -57,7 +57,7 @@ export function hostingWebhookPath(pathname: string): { provider: string } | nul
 }
 
 /** The raw body, or null when it is larger than the cap (declared or actual). */
-async function rawBody(request: Request, cap: number): Promise<string | null> {
+export async function rawBody(request: Request, cap: number): Promise<string | null> {
   const declared = Number(request.headers.get("content-length") ?? "");
   if (Number.isFinite(declared) && declared > cap) return null;
   const reader = request.body?.getReader();

@@ -2,9 +2,11 @@
 // in two settings:
 //
 //   SIGNED IN   opened by Report a bug in the sidebar's Help menu (on Bug), Contact support in Settings and the
-//               org picker's link (on Question). A switch picks the kind, then a short subject and the
+//               org picker's link (on Question), Request a feature beside Report a bug (on Feature or feedback). A switch picks the kind, then a short subject and the
 //               message; a read-only block says exactly what is attached — the screen, the organization,
-//               the app version and the browser — and that nothing else is.
+//               the app version and the browser — and that nothing else is. On a self-hosted copy that
+//               shares reports (`sharesReports`) it also says, for a bug or a feature request, what goes to
+//               the makers of Trov; on any self-hosted copy those two kinds link to the public issues.
 //   SIGNED OUT  (`anonymous`) opened by Contact in the site's footer, in the sign-in dialog's plain card.
 //               The same form, plus the one thing nothing else can tell us: an email address to reply
 //               to. It says plainly what is sent — what was typed, the page, the browser — and links the
@@ -21,7 +23,10 @@ import {
   SUPPORT_KINDS, SUPPORT_KIND_LABEL, SUPPORT_MESSAGE_MAX, SUPPORT_SUBJECT_MAX, SUPPORT_EMAIL_MAX, SUPPORT_HONEYPOT, isSupportEmail,
   type SupportKind,
 } from "@shared/support-core";
+import { isSharedReportKind } from "@shared/instance-sharing-core";
+import { TROV_SOURCE_REPO } from "@shared/legal-core";
 import { esc, attr } from "./ui";
+import { getInstanceConfig, isSelfHosted } from "./instance";
 import { segmented } from "./segmented";
 
 /** What is sent with the message — captured when the dialog opens, shown, and sent exactly as shown. */
@@ -62,14 +67,15 @@ export const initialSupport = (): SupportDraft =>
 export const SUPPORT_COPY: Record<SupportKind, { title: string; lede: string; placeholder: string; send: string }> = {
   bug: { title: "Report a bug", lede: "Something broke or looks wrong. Tell us what you did and what happened.", placeholder: "What did you do, what did you expect, and what happened instead?", send: "Send report" },
   question: { title: "Contact support", lede: "Ask us anything about your account, your organization or how Trov works.", placeholder: "What are you trying to do?", send: "Send message" },
-  feedback: { title: "Send feedback", lede: "Tell us what would make Trov better for you and your team.", placeholder: "What should change, or what is working well?", send: "Send feedback" },
+  feedback: { title: "Request a feature", lede: "Ask for something Trov should do, or tell us what works and what doesn't.", placeholder: "What would you like to do, and what gets in the way today?", send: "Send" },
 };
 /** Signed out, a question is not about "your account": the visitor may not have one. */
 const ANON_QUESTION_LEDE = "Ask us anything about Trov, its plans or your account. We reply by email.";
 
-/** The signed-in entries: the Help menu's Report a bug opens on Bug, Settings' and the picker's on Question. */
+/** The signed-in entries: the Help menu's Report a bug and Request a feature open on theirs, Settings' and the picker's on Question. */
 export const SUPPORT_ENTRIES: readonly { kind: SupportKind; label: string }[] = [
   { kind: "bug", label: "Report a bug" },
+  { kind: "feedback", label: "Request a feature" },
   { kind: "question", label: "Contact support" },
 ];
 
@@ -103,9 +109,19 @@ const OPTIONAL = `<span style="text-transform:none;letter-spacing:0;font-weight:
 const CLOSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
 const CHECK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M20 6 9 17l-5-5"></path></svg>`;
 
+/** What a copy that shares reports says before a bug or a feature request is sent: exactly what leaves it, and what does
+ *  not (shared/instance-sharing-core.ts `InstanceReportBody`). "" for a question, and wherever nothing is shared. */
+export const supportShareNote = (kind: SupportKind): string => (getInstanceConfig().sharesReports && isSharedReportKind(kind)
+  ? "This copy of Trov is self-hosted, and also sends the kind, subject, message and version to the makers of Trov. It does not send them your name, email, organization, screen or browser. Leave out anything private."
+  : "");
+
+/** Trov's public issues: always upstream (the makers' own), never the instance's fork. */
+export const TROV_ISSUES_URL = `${TROV_SOURCE_REPO}/issues/new/choose`;
+
 /** The read-only block: what is attached, and that nothing else is. Signed in: four values. Signed
  *  out (`anonymous`): the page and the browser, said with what was typed, and the Privacy Policy. */
-export function supportAttached(c: SupportContext, anonymous = false): string {
+export function supportAttached(c: SupportContext, anonymous = false, kind: SupportKind = "question"): string {
+  const share = supportShareNote(kind);
   const row = (label: string, value: string, mono = false) =>
     `<div class="cnpy-support-ctx-r"><dt>${label}</dt><dd${mono ? ` style="font-family:var(--code);font-size:12px"` : ""}>${esc(value)}</dd></div>`;
   const rows = anonymous
@@ -122,7 +138,8 @@ export function supportAttached(c: SupportContext, anonymous = false): string {
       <dl>
         ${rows}
       </dl>
-      <div style="font-size:12px;line-height:1.5;color:var(--fg-40);margin-top:8px">${foot}</div>
+      <div style="font-size:12px;line-height:1.5;color:var(--fg-40);margin-top:8px">${foot}</div>${getInstanceConfig().sharesReports ? `
+      <div data-support-share${share ? "" : " hidden"} style="font-size:12px;line-height:1.5;color:var(--fg-70);margin-top:8px">${share}</div>` : ""}
     </div>`;
 }
 
@@ -193,7 +210,8 @@ export function supportDialog(d: SupportDraft): string {
         </div>
         <textarea id="support-message" data-act="supportMessage" data-field="supportMessage" rows="6" maxlength="${SUPPORT_MESSAGE_MAX}" placeholder="${attr(copy.placeholder)}" required aria-required="true" aria-describedby="support-ctx support-err"${off} class="cnpy-input cnpy-scroll" style="${FIELD};min-height:${anon ? 108 : 132}px;max-height:calc(40 * var(--vh));padding:10px 12px;line-height:1.55;resize:vertical">${esc(d.message)}</textarea>
       </div>
-      <div style="margin-top:14px">${supportAttached(d.context, anon)}</div>
+      <div style="margin-top:14px">${supportAttached(d.context, anon, d.kind)}</div>${isSelfHosted() ? `
+      <div data-support-github${isSharedReportKind(d.kind) ? "" : " hidden"} style="margin-top:10px;font-size:12px;line-height:1.5"><a href="${TROV_ISSUES_URL}" target="_blank" rel="noopener" style="color:var(--fg-55);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)">Report it on GitHub</a></div>` : ""}
       <div id="support-err" data-support-error role="alert"${d.error ? "" : " hidden"} style="font-size:13px;line-height:1.5;color:var(--red);margin-top:12px">${esc(d.error ?? "")}</div>
       <div class="cnpy-cmodal-btns" style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
         <button type="button" data-act="supportClose" class="cnpy-outlinebtn"${off} style="${BTN};border:1px solid var(--border-strong);font-weight:500;color:var(--fg-70)">Cancel</button>

@@ -304,9 +304,11 @@
   `org_id` is NULL, no longer ''; 0042 §3's pattern, ending in the same foreign-key GUARD; ~81 KB, one batch), and the org 0042
   seeds removed where it is provably untouched (a fresh install; never trov.dev's) — `data-layer.md` › No tenant in
   the schema; `test/schema.no-tenant.test.ts`].
+  Then `0098_self_host_sharing` [`instance_identity`, `instance_pings`, and `support_reports.from_instance` /
+  `forward_status` / `forward_at`: what a self-hosted instance may tell trov.dev, no org_id (`self-host-sharing.md`)].
   Then `0099_org_led_capture_indexes` [`repo_events`' indexes lead with `org_id`, so an org's Repo dashboard and Home
   read only its own captured rows; `idx_repo_events_kind_at` stays for the cross-org retention sweeps; indexes only —
-  `data-layer.md` › A trip's own cost is its query plan; `test/perf.indexes.test.ts`. 0098 is left for another branch].
+  `data-layer.md` › A trip's own cost is its query plan; `test/perf.indexes.test.ts`].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),
@@ -326,6 +328,8 @@
   `src/data/instance-keys.ts` (the store and `withInstanceKeys`, the one resolver, called by `src/index.ts`),
   `src/platform/instance-keys.ts` (the routes), `web/src/platform-keys.ts` + `web/src/platform-keys-actions.ts`.
   See `env.md` › Keys saved in the app and `organizations.md` › 6d.
+  What it may tell trov.dev, off by default: `shared/instance-sharing-core.ts` + `shared/instance-sharing.ts`,
+  `src/instances/` (`send.ts` on the self-hosted side, `routes.ts` on trov.dev's, `store.ts`): `self-host-sharing.md`.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),
   `src/orgs/archive.ts` (the core: `archiveOrg` / `restoreOrg`, the live-subscription refusal),
   `src/orgs/archive-guard.ts` (`archivedWriteRefused` — the read-only rule, as a pure function, for the one

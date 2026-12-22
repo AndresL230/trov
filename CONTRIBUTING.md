@@ -1,10 +1,18 @@
 # Contributing to Trov
 
-Thanks for helping. This file covers setup, tests and what a pull request needs. For how the code fits
-together, start with [`docs/README.md`](docs/README.md).
+Trov is open source, but it does not take outside code. Bug reports and ideas are welcome.
 
-For anything larger than a small fix, open an issue first so we can agree on the approach before you write
-the code.
+- **Found a bug or want a feature?** [Open an issue](https://github.com/AndresL230/trov/issues/new/choose).
+- **Found a security problem?** Report it privately. See [`SECURITY.md`](SECURITY.md).
+- **Want to change the code?** Fork it. The AGPL-3.0 lets you run and change your own copy
+  ([`SELF_HOSTING.md`](SELF_HOSTING.md)). If you share your version, see [`TRADEMARKS.md`](TRADEMARKS.md) for the name.
+
+**Why no pull requests?** Trov is small and maintained by one person. Writing all of the code keeps its
+ownership simple, with no agreement for anyone to sign. Please don't paste code into an issue for us to use;
+describe the problem instead.
+
+The rest of this file is for anyone working on the code, in this repository or a fork. For how it fits
+together, start with [`docs/README.md`](docs/README.md).
 
 ## Setup
 
@@ -72,48 +80,11 @@ These come from [`CLAUDE.md`](CLAUDE.md), which lists all of them. The most comm
 
 ## Using a coding agent
 
-Many contributors work with Claude Code or another agent. Point it at [`CLAUDE.md`](CLAUDE.md) (the rules
+If you work with Claude Code or another agent, point it at [`CLAUDE.md`](CLAUDE.md) (the rules
 and where each area is documented) and [`AGENTS.md`](AGENTS.md). You are still responsible for what it
 submits: read the diff before you open the pull request.
 
-## Security
-
-Do not open a public issue for a vulnerability. See [`SECURITY.md`](SECURITY.md).
-
 ## License
 
-Trov is licensed under AGPL-3.0-only. Everything you contribute is published under that license, and you
-also sign the Contributor License Agreement below.
-
-## Contributor License Agreement
-
-Before we can merge your first pull request, you sign a Contributor License Agreement (CLA). You do it once,
-and it covers every later pull request.
-
-**How it works.** When you open your first pull request, the CLA Assistant bot posts a comment with a link.
-Sign in with GitHub, read the agreement and click to accept. The `license/cla` check on the pull request then
-turns green. If the check stays red, comment `recheck` on the pull request.
-
-<!-- TODO(owner): create the CLA Gist (Harmony HA-CLA-I and HA-CLA-E, outbound Option Five), connect it in
-cla-assistant.io, then replace the placeholder link below. -->
-**The agreement:** [CLA text (link to come)](#contributor-license-agreement). We use the
-[Harmony](https://www.harmonyagreements.org/) agreements:
-
-- **Individual CLA** (HA-CLA-I), if you contribute for yourself.
-- **Entity CLA** (HA-CLA-E), if you contribute as part of your job. Your employer signs it once for the
-  company. Email hello@trov.dev with "CLA" in the subject and we will send it. You still accept the bot's
-  link on your first pull request.
-
-**What you agree to.** You keep the copyright in your work. You give the project a license to use it, and
-confirm that the work is yours to give. The agreement uses Harmony's outbound "Option Five": the project
-may publish your contribution under other licenses too, not only AGPL-3.0. Your contribution always stays
-available under AGPL-3.0 in this repository.
-
-**Why a CLA and not a DCO.** A DCO sign-off (`git commit -s`) only states that you have the right to submit
-the code under the project's license. It gives the project no rights beyond AGPL-3.0. A CLA does, and that is
-what keeps dual licensing possible: Trov can stay AGPL-3.0 for everyone and also be offered under a
-commercial license to a company that cannot use AGPL code. Without a CLA, every past contributor would have
-to agree before that could happen.
-
-**Bots.** Dependabot and other bot accounts are on the CLA allowlist. Their pull requests do not need a
-signature.
+Trov is licensed under AGPL-3.0-only ([`LICENSE`](LICENSE)). The name and logo are covered by
+[`TRADEMARKS.md`](TRADEMARKS.md).

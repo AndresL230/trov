@@ -9,6 +9,8 @@
 // the browser attached. Nothing else is captured: no page content, no organization data. It is read by the platform's operator (a superadmin) in
 // Platform › Support and mailed to `SUPPORT_NOTIFY_EMAIL`.
 
+import type { ForwardStatus } from "./instance-sharing-core";
+
 // ── vocabulary (must match the CHECK constraints in migrations/0049_support_reports.sql) ──
 export const SUPPORT_KINDS = ["bug", "question", "feedback"] as const;
 export type SupportKind = (typeof SUPPORT_KINDS)[number];
@@ -22,7 +24,7 @@ export const isSupportKind = (v: unknown): v is SupportKind => (SUPPORT_KINDS as
 export const isSupportStatus = (v: unknown): v is SupportStatus => (SUPPORT_STATUSES as readonly unknown[]).includes(v);
 
 /** The switch's words, and the table's. */
-export const SUPPORT_KIND_LABEL: Record<SupportKind, string> = { bug: "Bug", question: "Question", feedback: "Feedback" };
+export const SUPPORT_KIND_LABEL: Record<SupportKind, string> = { bug: "Bug", question: "Question", feedback: "Feature or feedback" };
 
 // ── caps (enforced by the Worker; the form's `maxlength`s are the same numbers) ──
 export const SUPPORT_SUBJECT_MAX = 140;
@@ -122,6 +124,11 @@ export interface SupportReport {
   resolved_at: string | null;
   created_at: string;
   mail: { status: SupportMailStatus | null; at: string | null; error: string | null };
+  /** trov.dev only: the self-hosted instance that sent it (its random id, self-reported), or null. Then `reporter`
+   *  is null and `contact_email` is that instance's operator address, or null when it gave none. */
+  from_instance: string | null;
+  /** A self-hosted instance only: what became of the copy sent to trov.dev, or null when none was to be sent. */
+  forward: { status: ForwardStatus; at: string } | null;
 }
 
 export type SupportStatusFilter = SupportStatus | "all";

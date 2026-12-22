@@ -45,6 +45,9 @@ Then it asks for:
 - **Who may create an account.** Leave it blank to let anyone in, or give `@example.com` and/or
   `github-org:<org>` entries. People you invite can also join, for 14 days after the invitation
   (`TROV_INVITE_MAX_AGE_DAYS`).
+- **Whether to tell trov.dev that your copy exists**, and **whether to send bug reports and feature requests to the
+  makers of Trov**. Two separate yes or no questions. The answer to both is no unless you type `y`. See
+  [What your instance can tell us](#what-your-instance-can-tell-us) for exactly what is sent.
 
 Then it:
 
@@ -90,6 +93,8 @@ GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... \
 `pnpm run setup -- --help` lists every option. Running setup again is safe. It reuses the database, the bucket and
 the Worker that `wrangler.self-host.toml` already names, keeps your edits to that file, and never replaces a secret
 the Worker already has. If you change the instance name, setup treats it as a new instance.
+A config from before the two sharing settings existed is asked about them once. With `--yes` they are off unless you
+pass `--share-instance` or `--share-reports`.
 
 ### After setup
 
@@ -146,6 +151,7 @@ and below it a **Keys** section where the optional keys can be pasted (see Keys 
 - whether AI (`ANTHROPIC_API_KEY`), the GitHub App and the `SANDBOX` binding are set up;
 - the cron subrequest budget in force;
 - whether `COOKIE_SECRET` and `TROV_KEK` are set. Yes or no only: no secret's value ever leaves the Worker;
+- what the instance tells trov.dev: `TROV_SHARE_INSTANCE` and `TROV_SHARE_REPORTS`, each on or off;
 - the source repository and who runs the instance.
 
 To change anything else there, edit `wrangler.self-host.toml` or the secrets and deploy (`pnpm run self-host:upgrade`).
@@ -191,6 +197,8 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 | `NOTIFICATIONS_MODE` | `"local"` sends no mail and keeps message bodies in the database. `"resend"` sends through Resend. Empty: `"local"`, unless a Resend key is saved in Platform › Instance › Keys, which then sends. |
 | `MAIL_FROM` | The address mail is sent from, on a domain you verified with Resend. |
 | `SUPPORT_NOTIFY_EMAIL` | Where bug reports and support messages are mailed. Empty: they appear only in Platform › Support. It is also the address error cards and the support form tell people to write to (else `MAIL_FROM`); with neither set they name no address and say to ask whoever runs the instance. |
+| `TROV_SHARE_INSTANCE` | `"true"`: once a day, a random id and the version go to trov.dev. Empty or anything else: nothing is sent. See [What your instance can tell us](#what-your-instance-can-tell-us). |
+| `TROV_SHARE_REPORTS` | `"true"`: bug reports and feature requests sent in the app are also copied to trov.dev, without who wrote them. Empty or anything else: nothing is sent. Same section. |
 | `LEGAL_ENTITY` | Who runs the instance, shown in the footer. Empty: no company line. |
 | `TROV_SOURCE_REPO` | Where your instance's source code is. `/source` and the MCP server point to it. If you changed the code, point it at your fork (AGPL-3.0 section 13). |
 | `TROV_CRON_SUBREQUEST_BUDGET` | Subrequests each run of the repo cron may use. `900` on Workers Paid, `45` on Free. |
@@ -269,6 +277,46 @@ optional keys too, so you do not need `wrangler secret put` for them:
   An organization's own stored secrets are wrapped by an organization key that `TROV_KEK` wraps in turn; there is no
   re-wrap action for those yet, so keep `TROV_KEK_PREVIOUS` set for as long as any organization has them.
 
+## What your instance can tell us
+
+By default, nothing. Your instance sends trov.dev no usage data, and it works the same whether you turn these on or
+not. There are two settings, each off unless you set it to `"true"`. They help us see how many copies are running,
+which versions, and what breaks in them.
+
+**`TROV_SHARE_INSTANCE`: that your copy exists.** Once a day the Worker sends trov.dev:
+
+| Field | What it is |
+| --- | --- |
+| `instance_id` | A random id. Your instance makes it the first time it sends something, so a copy that shares nothing never has one. It is not made from your address, your account or anything else. |
+| `version` | The Trov version it runs, such as `0.23`. |
+
+trov.dev keeps those two values and when it first and last heard from that id.
+
+**`TROV_SHARE_REPORTS`: bug reports and feature requests.** When someone on your instance sends one from the app, you
+get it as before, and a copy goes to trov.dev:
+
+| Field | What it is |
+| --- | --- |
+| `instance_id` | The same random id. |
+| `version` | The Trov version it runs. |
+| `kind` | Bug, or feature or feedback. A question is for you, and is never sent. |
+| `subject`, `message` | What the person wrote. |
+| `contact` | Your address, so we can reply to you: `SUPPORT_NOTIFY_EMAIL`, else `MAIL_FROM`. Nothing when neither is set. |
+
+The person's name, handle, email address, organization, screen and browser are never sent. The support form tells
+them, before they send, that a copy goes to the makers of Trov, and asks them to leave out anything private. If the
+copy cannot be sent, their report still reaches you, and Platform › Support shows what became of the copy.
+
+Neither one sends your instance's address, who your users are, how many there are, or anything your organizations
+store.
+
+Setup asks about both. To change either later, edit its line under `[vars]` in `wrangler.self-host.toml` (`"true"` for
+on, `""` for off) and run `pnpm run self-host:upgrade`. Nothing more is sent after that deploy. Platform › Instance
+shows whether each is on.
+
+You can also report a problem in public, whatever these are set to: the support form links to
+<https://github.com/AndresL230/trov/issues/new/choose>.
+
 ## Optional features
 
 - **Email.** Make a [Resend](https://resend.com) account and verify a sending domain. Set
@@ -330,6 +378,7 @@ the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<tim
   own if your users need them. The public docs at `/docs` and `llms.txt` name your instance and no plans.
 - **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their
   providers bill you directly.
+- **It tells us nothing unless you turn it on.** See [What your instance can tell us](#what-your-instance-can-tell-us).
 - **You run it.** Backups (D1 Time Travel), the `TROV_KEK` copy, upgrades and the admin list are yours to manage.
 - **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev
   ([The Claude Code plugin](#the-claude-code-plugin)).

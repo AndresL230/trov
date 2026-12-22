@@ -1,9 +1,9 @@
 /**
  * Security audit 1203, phase 4 (artifacts, doc images, the upload / download links, and where stored text is
- * rendered in the app's own origin): docs/security/audit-1203/phase-4-artifacts.md.
+ * rendered in the app's own origin): phase-4-artifacts.md.
  *
  * Each finding's test asserts the SECURE behaviour. It was an `it.fails` while the finding was open and became a
- * plain `it` with its fix (branch sec/fix-audit-1203; docs/security/audit-1203/FIXES.md). Setup runs inside
+ * plain `it` with its fix (branch sec/fix-audit-1203; FIXES.md). Setup runs inside
  * `arrange()`, which rethrows: a broken harness fails the test and is never mistaken for a fixed finding.
  *
  * Nothing here leaves the test Worker: every request goes through `worker.fetch` with the test env (local D1,

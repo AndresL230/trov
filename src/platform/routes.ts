@@ -21,6 +21,8 @@ import { platformSandboxCosts } from "./sandbox-costs";
 import { SANDBOX_COSTS_ROUTE } from "@shared/sandbox-costs-core";
 import { INSTANCE_STATUS_ROUTE } from "@shared/instance-status-core";
 import { instanceStatusRoute } from "./instance-status";
+import { PLATFORM_INSTANCES_ROUTE } from "@shared/instance-sharing-core";
+import { platformInstancesRoute } from "../instances/routes";
 import { mailInvite, mailOrigin, welcomeFirstJoin } from "../orgs/mail";
 import { rateLimited } from "./limits";
 import type { AdminAssignment, PlatformOrgDetail, PlatformOrgRow } from "@shared/orgs";
@@ -207,3 +209,6 @@ platformApp.get(SANDBOX_COSTS_ROUTE, async (c) => c.json(await platformSandboxCo
 
 // ── Platform › Instance: a self-hosted instance's setup, read from env only (./instance-status.ts) ──
 platformApp.get(INSTANCE_STATUS_ROUTE, instanceStatusRoute);
+
+// ── Platform › self-hosted instances that told trov.dev they exist (0098_self_host_sharing); trov.dev only ──
+platformApp.get(PLATFORM_INSTANCES_ROUTE, platformInstancesRoute);

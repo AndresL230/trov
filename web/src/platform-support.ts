@@ -11,6 +11,10 @@
 // A report holds what its reporter typed plus a slug and a route: a superadmin reads nothing of the
 // organization it came from here, and is not a member of it.
 //
+// trov.dev only: a report forwarded by a SELF-HOSTED copy (`from_instance`; its operator turned that on) says so in
+// place of a person. It names no one, its address is that copy's operator's, and it is not mailed, by design. On a
+// self-hosted copy, a report shows what became of the copy sent to trov.dev (`forward`).
+//
 // Purely presentational: state in, markup out; interactions dispatch `platSupport…` acts
 // (platform-support-actions.ts).
 
@@ -19,6 +23,7 @@ import {
   type SupportKind, type SupportKindFilter, type SupportReport, type SupportStatusFilter,
 } from "@shared/support-core";
 import { esc, attr, relTime, surface } from "./ui";
+import { isSelfHosted } from "./instance";
 import { kindMark } from "./marks";
 import { segmented } from "./segmented";
 import { dropdown, initialDropdownUi, type DropdownProps, type DropdownUi } from "./dropdown";
@@ -85,6 +90,13 @@ export const SIGNED_OUT = "Signed out";
 export const UNVERIFIED = "unverified, as typed";
 const anonChip = (): string => `<span style="font-size:12px;color:var(--fg-55);white-space:nowrap">${SIGNED_OUT}</span>`;
 
+/** A report a self-hosted copy forwarded: no person behind it here, only that copy's random id, which it gives itself. */
+export const SELF_HOSTED_COPY = "Self-hosted copy";
+export const SELF_REPORTED = "self-reported";
+/** The id's first block: enough to tell two copies apart. The whole id is in the tooltip. */
+const shortId = (id: string): string => id.slice(0, 8);
+const instanceChip = (id: string): string => `<span style="font-size:12px;color:var(--fg-55);white-space:nowrap">${SELF_HOSTED_COPY}</span><span title="${attr(id)}" style="font-family:var(--code);font-size:12px;color:var(--fg-40);white-space:nowrap">${esc(shortId(id))}</span>`;
+
 /** `mailto:` the reporter with the subject prefilled — the same subject the notice was mailed under. */
 export function supportReplyHref(r: Pick<SupportReport, "kind" | "subject" | "reporter" | "contact_email">): string | null {
   const to = supportReplyAddress(r);
@@ -96,11 +108,13 @@ const GRID = "plat-support-grid";
 function reportRow(r: SupportReport): string {
   const cell = (label: string, inner: string, cls = "") => `<div class="plat-c${cls ? ` ${cls}` : ""}" style="min-width:0"><span class="plat-cl">${label}</span>${inner}</div>`;
   const done = r.status === "resolved";
-  return `<button type="button" data-act="platSupportOpen" data-arg="${r.id}" data-field="platSupportRow:${r.id}" class="plat-row ${GRID}" aria-label="${attr(`${SUPPORT_KIND_LABEL[r.kind]}: ${r.subject}, from ${r.reporter ? `@${r.reporter.handle}` : "a signed-out visitor"}, ${done ? "resolved" : "open"} — open`)}" style="width:100%;text-align:left;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
+  return `<button type="button" data-act="platSupportOpen" data-arg="${r.id}" data-field="platSupportRow:${r.id}" class="plat-row ${GRID}" aria-label="${attr(`${SUPPORT_KIND_LABEL[r.kind]}: ${r.subject}, from ${r.reporter ? `@${r.reporter.handle}` : r.from_instance ? "a self-hosted copy" : "a signed-out visitor"}, ${done ? "resolved" : "open"} — open`)}" style="width:100%;text-align:left;padding:12px 20px;border-bottom:1px solid var(--border);margin-bottom:-1px">
     ${cell("Kind", kindChip(r.kind))}
     <div class="plat-c plat-c-name" style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;color:${done ? "var(--fg-55)" : "var(--fg)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.subject)}</span></div>
     ${cell("From", r.reporter
       ? `<span style="display:block;font-size:13px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.reporter.name ?? r.reporter.handle)} <span style="color:var(--fg-40)">@${esc(r.reporter.handle)}</span></span>`
+      : r.from_instance
+      ? `<span data-support-instance style="display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden">${instanceChip(r.from_instance)}</span>`
       : `<span data-support-anon style="display:flex;align-items:center;gap:8px;min-width:0">${anonChip()}<span style="font-size:12px;color:var(--fg-40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.contact_email ?? "")}</span></span>`, "plat-c-wide")}
     ${cell("Organization", r.org ? `<span style="display:block;font-family:var(--code);font-size:12px;color:var(--fg-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.org.slug)}</span>` : `<span style="font-size:13px;color:var(--fg-40)">&mdash;</span>`, "plat-c-wide")}
     ${cell("When", `<span style="font-size:12px;color:var(--fg-40);white-space:nowrap"${dateTitle(r.created_at)}>${esc(relTime(r.created_at))}</span>`)}
@@ -110,7 +124,7 @@ function reportRow(r: SupportReport): string {
 
 function lead(s: SupportTabState, dd: DropdownUi): string {
   const n = s.open;
-  const sentence = `${n === null ? "" : n === 0 ? "No open reports. " : `<strong>${n}</strong> open ${n === 1 ? "report" : "reports"}. `}Bug reports and messages people send from the app and from the site's Contact form. Each one is mailed to you; replying answers the person who wrote it.`;
+  const sentence = `${n === null ? "" : n === 0 ? "No open reports. " : `<strong>${n}</strong> open ${n === 1 ? "report" : "reports"}. `}Bug reports and messages people send from the app and from the site's Contact form. Each one is mailed to you; replying answers the person who wrote it.${isSelfHosted() ? "" : " Reports from self-hosted copies whose operator turned that on are listed here too, and are not mailed."}`;
   const filters = `${segmented({ id: "plat-support-status", ariaLabel: "Status", act: "platSupportStatus", value: s.status, size: "sm", inertOn: true, options: SUPPORT_STATUS_FILTERS.map((v) => ({ value: v, label: STATUS_LABEL[v] })) })}${dropdown(supportKindDropdown(s.kind), dd)}`;
   return tabLead(sentence, filters);
 }
@@ -122,7 +136,7 @@ function listView(s: SupportTabState, dd: DropdownUi): string {
   if (s.list.status === "error" && !rows.length) body = retry("the support reports");
   else if (s.list.status !== "ok" && !rows.length) {
     // The table that is coming: its header row and five rows on the table's own columns.
-    body = skeleton("plat-support", "Loading support reports…", skCard(skTable(5, "64px minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) 72px 76px", 6, { pad: "0 20px", head: true }), "overflow:hidden"));
+    body = skeleton("plat-support", "Loading support reports…", skCard(skTable(5, "112px minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) 72px 76px", 6, { pad: "0 20px", head: true }), "overflow:hidden"));
   } else if (!rows.length) {
     const filtered = s.kind !== "all" ? ` ${SUPPORT_KIND_LABEL[s.kind as SupportKind].toLowerCase()}` : "";
     body = s.status === "open" ? dashed(`No open${filtered} reports`, "Nothing is waiting for you. A new report appears here and is mailed to you.")
@@ -141,12 +155,20 @@ function listView(s: SupportTabState, dd: DropdownUi): string {
 
 const BACK = `<button type="button" data-act="platSupportBack" data-field="platSupportBack" class="cnpy-mutelink" style="display:inline-flex;align-items:center;gap:6px;padding:0;font-size:13px;font-weight:500;color:var(--fg-55)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>All reports</button>`;
 
-/** What became of the mail to the operator, in words. */
-export function supportMailLine(m: SupportReport["mail"]): string {
+/** What became of the mail to the operator, in words. A self-hosted copy's report is never mailed: that is how it works,
+ *  not a failure, whatever the row's outcome says. */
+export function supportMailLine(m: SupportReport["mail"], fromInstance: string | null = null): string {
+  if (fromInstance) return "Not mailed, by design: a report from a self-hosted copy only appears here.";
   if (m.status === "sent") return `Mailed to you ${relTime(m.at)}.`;
   if (m.status === "failed") return `The mail to you was not sent${m.error ? `: ${m.error}` : "."}`;
   if (m.status === "skipped") return "Not mailed: no SUPPORT_NOTIFY_EMAIL is set on this deployment.";
   return "No mail outcome was recorded.";
+}
+
+/** On a self-hosted copy that shares reports: what became of the copy sent to the makers of Trov. "" when none was to be sent. */
+export function supportForwardLine(f: SupportReport["forward"]): string {
+  if (!f) return "";
+  return f.status === "sent" ? `Copy sent to Trov ${relTime(f.at)}.` : `Couldn't be sent to Trov (tried ${relTime(f.at)}). The report is still here.`;
 }
 
 /** One report: the message whole, what the form attached, and what can be done with it. */
@@ -169,14 +191,16 @@ function detailView(s: SupportTabState): string {
     : "";
   const row = (label: string, value: string, mono = false) =>
     `<div class="cnpy-support-ctx-r"><dt>${label}</dt><dd${mono ? ` style="font-family:var(--code);font-size:12px"` : ""}>${value}</dd></div>`;
-  const who = r.reporter ? `${esc(r.reporter.name ?? r.reporter.handle)} <span style="color:var(--fg-40)">@${esc(r.reporter.handle)}</span>` : SIGNED_OUT;
+  const who = r.reporter ? `${esc(r.reporter.name ?? r.reporter.handle)} <span style="color:var(--fg-40)">@${esc(r.reporter.handle)}</span>` : r.from_instance ? SELF_HOSTED_COPY : SIGNED_OUT;
   const from = r.reporter
     ? `${who}${r.reporter.email ? ` &middot; ${esc(r.reporter.email)}` : ` &middot; <span style="color:var(--amber)">no verified email on file, so there is nowhere to reply</span>`}`
+    : r.from_instance
+    ? `${SELF_HOSTED_COPY} <span title="${attr(r.from_instance)}" style="font-family:var(--code);font-size:12px;color:var(--fg-55)">${esc(shortId(r.from_instance))}</span> <span style="color:var(--fg-40)">(${SELF_REPORTED})</span>`
     : `${SIGNED_OUT}: sent from the public site, with no account &middot; ${esc(r.contact_email ?? "no address")} <span data-support-unverified style="color:var(--amber)">(${UNVERIFIED})</span>`;
   return wrap(`<div${surface("padding:18px 20px")}>
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
         <div style="min-width:0;flex:1 1 320px">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${kindChip(r.kind)}${statusChip(r.status)}${r.reporter ? "" : anonChip()}<span style="${QUIET}">Report #${r.id}</span></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${kindChip(r.kind)}${statusChip(r.status)}${r.reporter || r.from_instance ? "" : anonChip()}<span style="${QUIET}">Report #${r.id}</span></div>
           <h2 style="margin:8px 0 0;font-size:20px;font-weight:600;letter-spacing:-0.01em;line-height:1.3;overflow-wrap:anywhere">${esc(r.subject)}</h2>
           <div style="margin-top:4px;font-size:13px;color:var(--fg-55);line-height:1.5;overflow-wrap:anywhere">${who} &middot; <span${dateTitle(r.created_at)}>${esc(relTime(r.created_at))}</span>${done && r.resolved_by ? ` &middot; resolved by @${esc(r.resolved_by)}${r.resolved_at ? ` <span${dateTitle(r.resolved_at)}>${esc(relTime(r.resolved_at))}</span>` : ""}` : ""}</div>
         </div>
@@ -190,11 +214,12 @@ function detailView(s: SupportTabState): string {
       <dl>
         ${row("From", from)}
         ${r.reporter ? row("Organization", r.org ? `${r.org.name ? `${esc(r.org.name)} ` : ""}<span style="font-family:var(--code);font-size:12px;color:var(--fg-55)">${esc(r.org.slug)}</span>` : "None: sent from outside an organization") : ""}
-        ${row(r.reporter ? "Screen" : "Page", r.route ? esc(r.route) : "Not given", !!r.route)}
-        ${r.reporter ? row("Version", r.app_version ? esc(r.app_version) : "Not given") : ""}
-        ${row("Browser", r.user_agent ? esc(r.user_agent) : "Not given")}
+        ${r.from_instance ? row("Its operator", r.contact_email ? `${esc(r.contact_email)} <span style="color:var(--fg-40)">(the address that copy is set up with, not the writer's)</span>` : "No address given, so there is nowhere to reply") : row(r.reporter ? "Screen" : "Page", r.route ? esc(r.route) : "Not given", !!r.route)}
+        ${r.reporter || r.from_instance ? row("Version", r.app_version ? esc(r.app_version) : "Not given") : ""}
+        ${r.from_instance ? "" : row("Browser", r.user_agent ? esc(r.user_agent) : "Not given")}
       </dl>
-      <div style="${QUIET};line-height:1.5;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)" data-support-mail="${r.mail.status ?? "none"}">${esc(supportMailLine(r.mail))} ${r.reporter ? "This is everything the report holds: what they wrote, and the five lines above. Nothing was read from their organization." : "This is everything the report holds: what they wrote, and the three lines above. The address was typed into the public form and nobody verified it; Trov has sent nothing to it."}</div>
+      <div style="${QUIET};line-height:1.5;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)" data-support-mail="${r.mail.status ?? "none"}">${esc(supportMailLine(r.mail, r.from_instance))} ${r.from_instance ? "This is everything the report holds: what they wrote, and the three lines above. The copy never sends who wrote it." : r.reporter ? "This is everything the report holds: what they wrote, and the five lines above. Nothing was read from their organization." : "This is everything the report holds: what they wrote, and the three lines above. The address was typed into the public form and nobody verified it; Trov has sent nothing to it."}</div>${r.forward ? `
+      <div data-support-forward="${r.forward.status}" style="font-size:12px;line-height:1.5;margin-top:6px;color:${r.forward.status === "failed" ? "var(--amber)" : "var(--fg-40)"}">${esc(supportForwardLine(r.forward))}</div>` : ""}
     </div>`);
 }
 

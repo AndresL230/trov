@@ -36,6 +36,14 @@ export const LIMITS = {
   /** A daily limit on creating organizations: a Free one (`POST /api/orgs`) and a Sample workspace (`POST /api/orgs/sample`)
    *  share it. */
   org_create: { max: 5, window: "day" },
+  /** `POST /api/instances/ping` and `…/report` (src/instances/routes.ts): what a self-hosted instance that opted in sends.
+   *  Never by client address: requests from other people's Workers all arrive with one shared CF-Connecting-IP. So each
+   *  is capped for everyone together FIRST (one subject), then per instance id. The ids are self-reported, and that
+   *  order is what bounds the counter rows an invented id can make. */
+  instance_ping_all: { max: 5000, window: "day" },
+  instance_ping: { max: 4, window: "day" },
+  instance_report_all: { max: 200, window: "day" },
+  instance_report: { max: 20, window: "day" },
   /** `GET /auth/handle-check`: is a handle taken. */
   handle_check: { max: 60, window: "hour" },
   /** `POST /api/o/:slug/imports`: a Markdown import started — up to 500 files and 50 MB of pages and doc images each. */
