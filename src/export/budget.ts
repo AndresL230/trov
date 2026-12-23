@@ -7,12 +7,12 @@ import { cronSubrequestBudget } from "../repo/dispatch";
 /** D1 statements. Workers Paid allows 1,000 an invocation; the session, the role, the limit and the audit row take a
  *  handful. At up to 1.5 MB a page this is far more text than the next number lets through. */
 export const EXPORT_QUERIES_MAX = 800;
-/** Characters of text written (docs, tickets, versions…), before compression. What bounds the CPU: compressing is most
- *  of the work, and a Worker has 30 s of it by default. */
-export const EXPORT_TEXT_MAX = 400_000_000;
-/** Bytes of stored files (images, PDFs, uploads). Four times a Free organization's whole artifact storage (250 MB);
- *  and with the text it keeps the archive under the 4 GB a plain zip can hold. */
-export const EXPORT_FILE_BYTES_MAX = 1_000_000_000;
+/** Characters of text written (docs, tickets, versions…), before compression. What bounds the CPU, of which a Worker has
+ *  30 s by default: 100 MB of comments took about 10 s of it under `wrangler dev`, the local D1's own share included. */
+export const EXPORT_TEXT_MAX = 200_000_000;
+/** Bytes of stored files (images, PDFs, uploads): twice a Free organization's whole artifact storage. Their checksum is
+ *  CPU too (about 4 s a GB), and with the text this keeps the archive far under the 4 GB a plain zip can hold. */
+export const EXPORT_FILE_BYTES_MAX = 500_000_000;
 /** How many stored files: one R2 read each. */
 export const EXPORT_FILES_MAX = 2_000;
 /** One stored file is held whole while it is written, so a read that fails halfway writes nothing. 10 MB is the upload

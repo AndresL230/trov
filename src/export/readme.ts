@@ -4,7 +4,8 @@ import type { ExportJob } from "./build";
 
 /** What an export never holds, in the product's words (the per-table reasons are ./tables.ts). */
 export const NOT_INCLUDED: readonly { what: string; why: string }[] = [
-  { what: "Other people's private things", why: "private artifacts, projects you are not in, and handoffs between two other people. You can't open them in Trov either." },
+  { what: "Other people's private things", why: "their private artifacts, and projects you are not in. You can't open them in Trov either." },
+  { what: "Handoffs between two other people", why: "they are not in your Handoffs. The feed says each one was sent." },
   { what: "Ask Trov conversations", why: "each belongs to the person who had it. Export your own from the conversation's menu." },
   { what: "Links between agents, and items waiting in Unplaced", why: "Unplaced items are not part of the record until someone places them; links are messages between two people's agents." },
   { what: "Rejected decisions and deleted prompts and artifacts", why: "they are out of the app too. Rejected versions of a page are in its history." },
@@ -72,7 +73,7 @@ export function readmeOf(job: ExportJob, app: string): string {
     }
   }
   parts.push("", "WHAT IS HERE", "");
-  for (const [file, what] of FILES) parts.push(file, wrap(what, "    "));
+  for (const [file, what] of FILES) if (file !== "images/" || b.counts.images) parts.push(file, wrap(what, "    "));
   parts.push("", "WHAT IS NOT, AND WHY", "");
   for (const n of NOT_INCLUDED) parts.push(n.what, wrap(n.why, "    "));
   parts.push("", wrap("Times are UTC. Tickets and handoffs carry the number they have in Trov. People are named by handle; people.json has their names.", ""), "");

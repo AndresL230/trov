@@ -288,7 +288,7 @@ describe("GET /export", () => {
 
     const tickets = j(f, "tickets.json");
     expect(tickets.map((t: { number: number }) => t.number)).toEqual([fx.ticket, fx.sub]);
-    expect(tickets[0]).toMatchObject({ number: 1, body: "Ticket body", assignees: [ALICE], sprint: { id: fx.sprint, title: "First sprint" }, comments: [{ author: ALICE, body: "A comment" }], links: [{ url: "https://example.com/linked" }] });
+    expect(tickets[0]).toMatchObject({ number: 1, source: "trov", body: "Ticket body", assignees: [ALICE], sprint: { id: fx.sprint, title: "First sprint" }, comments: [{ author: ALICE, body: "A comment" }], links: [{ url: "https://example.com/linked" }] });
     expect(tickets[0].history.length).toBeGreaterThan(0);
     expect([tickets[0].parent, tickets[1].parent].filter((x) => x !== null)).toHaveLength(1); // by number
     expect(Object.keys(tickets[0])).not.toContain("ticket_id");
@@ -321,6 +321,7 @@ describe("GET /export", () => {
     expect([...f.keys()].slice(-2)).toEqual(["manifest.json", "README.txt"]);
     expect(j(f, "manifest.json")).toMatchObject({ format: "trov-export", complete: true, cut_short: [], files_left_out: [], exported_by: OWNER, counts: { tickets: 2, decisions: 1, pages: 4 } });
     expect(str(f.get("README.txt"))).toContain("COMPLETE: everything listed below is here.");
+    expect(str(f.get("README.txt"))).toContain("\nimages/\n");
     expect(everything(f)).not.toMatch(/org_id|org_saplinglearn|source_key|content_hash|r2_key/);
   });
 
@@ -476,5 +477,6 @@ describe("GET /export", () => {
     const f = await exported(await cookieFor("boss", { member: false }), "acme");
     expect(j(f, "tickets.json")).toEqual([]);
     expect(j(f, "manifest.json").complete).toBe(true);
+    expect(str(f.get("README.txt"))).not.toContain("images/"); // it lists what is there
   });
 });

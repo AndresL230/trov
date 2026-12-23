@@ -314,7 +314,7 @@ when the limit turns over [`abuse-limits.md`].
 | Turn the organization's AI on or off, and allow or stop Auto mode in Ask Trov (Org settings › AI, `ai.md`) | | ✓ | ✓ |
 | Dismiss a suggestion Trov made, or press "Wrong?" on what it wrote; accept a suggestion whose kind is a member's call (an admin's kind needs admin+) | ✓ | ✓ | ✓ |
 | Make or unmake an owner; rotate the organization's encryption key | | | ✓ |
-| Delete the organization (§8) | | | ✓ |
+| Export what the organization holds (§9); archive it (§5b); delete it (§8) | | | ✓ |
 
 The last owner can neither leave nor be demoted. Removing a member ends their agents' reach into that
 organization at once — their tokens for it are revoked, and every connected app of theirs stops being able to
@@ -346,9 +346,9 @@ One place: **Org settings**, opened from the switcher at the top of the sidebar 
 | Members | the people directory; for admins also invitations, roles and titles, removal, and **Unmatched logins** — GitHub logins in captured activity to map to a person or discard [`web/src/identity.ts`] | everyone (read), admin+ (write) |
 | Notifications | the e-mail digests: which exist and their default cadence, send hour, timezone and sender name, preview, test send, the outbox [`web/src/notifications.ts`] | admin, owner |
 | AI | **Automation**: the switch every AI feature sits under, Sift and the PR / issue summaries included (`orgs.ai_automation`), and **Auto mode in Ask Trov** (`orgs.ai_chat_auto`, 0058 — off: every change Ask Trov proposes waits for the person to confirm it), and **GitHub lookups in Ask Trov** (`orgs.ai_chat_github`, 0076 — OFF by default for every org, existing and new: Ask Trov reads the connected repositories on GitHub only while it is on, and each person only where their own linked GitHub account can read; `ask.md` › GitHub) — with, under the switch, "This organization's Pro plan has ended, so Trov's AI is paused until it is renewed." and a Plan and billing link (Org settings › General) when the plan is canceled (`AiSettings.planEnded`); **Providers**: whether this Trov has each provider's key, Anthropic and TypeSafe AI (`AiSettings.keys`) — "Key set" as a plain fact, or a No key mark and what its absence stops; **This month**: all four AI allowances against the plan — Summaries (`ai_summaries`), Written by Trov (`ai_runs`), Sift (`jev_checks`) and Ask Trov (`ai_chat`, weighted units, per seat on Pro) — each with its resume date when used up and "unlimited" with no cap; and **What is sent** — one list per provider, To Anthropic and To TypeSafe AI (`AiSettings.sends`, which grows as features land — every line since the AI passages were approved on 2026-10-16; `AI_LEGAL_DRAFT` would hold it to summaries and Sift; `web-ui.md` › Legal pages), and what is never sent. TypeSafe AI's model is "Sift" on the screen [`web/src/org-ai.ts`, `GET`/`PUT /api/o/:slug/ai/settings`, cookie only, the changes audited `org.ai` / `org.ai_chat_auto` / `org.ai_chat_github` (`ai.md`)] | everyone (read), admin+ (the switches; a member sees On / Off as words) |
-| General | the image; the name; the slug, read-only; the **Plan** — what it includes and the org's use of each limit [`web/src/org-plan.ts`]; for an owner, **Delete organization** (§8) | everyone (read), admin+ (image, rename); nobody changes the plan here; owner (delete) |
+| General | the image; the name; the slug, read-only; the **Plan** — what it includes and the org's use of each limit [`web/src/org-plan.ts`]; for an owner, **Export data** (§9), Archive and **Delete organization** (§8) | everyone (read), admin+ (image, rename); nobody changes the plan here; owner (delete) |
 
-General is a **bento** inside the tab's width (`.cnpy-org-gen` in `trov.css`, Settings' `.cnpy-tile`s on 12 columns; `generalTab` and `planBlock`), so its outer edges are the tab bar's and every other tab's: image + name is the tall tile on the left, Plan (name, billing, who changes it) and Slug the two short ones beside it, and the plan's **Limits** a tile across the page under them, three to a line. An owner has two more full rows at the end, Archive and Delete; a tile no rule places is a full row. A read-only member has no field to make the first tile tall, so the three sit in one row (`.cnpy-org-gen--read`). It folds by the room the TAB has (a container query, as Settings does): under 900px the limits go two to a line, under 760px image + name takes a row and Slug | Plan the next, under 520px one column in DOM order. No tab narrows its own blocks (`test/render.org-settings.test.ts` walks them); a control inside a tile keeps its own measure.
+General is a **bento** inside the tab's width (`.cnpy-org-gen` in `trov.css`, Settings' `.cnpy-tile`s on 12 columns; `generalTab` and `planBlock`), so its outer edges are the tab bar's and every other tab's: image + name is the tall tile on the left, Plan (name, billing, who changes it) and Slug the two short ones beside it, and the plan's **Limits** a tile across the page under them, three to a line. An owner has three more full rows at the end, Export data, Archive and Delete; a tile no rule places is a full row. A read-only member has no field to make the first tile tall, so the three sit in one row (`.cnpy-org-gen--read`). It folds by the room the TAB has (a container query, as Settings does): under 900px the limits go two to a line, under 760px image + name takes a row and Slug | Plan the next, under 520px one column in DOM order. No tab narrows its own blocks (`test/render.org-settings.test.ts` walks them); a control inside a tile keeps its own measure.
 
 A person's own digest preferences stay in their Settings. The daily queue of things an agent could not
 place is not administration: it is **Review › Unplaced** (`#review/unplaced`; the switch at the top of Review — the sidebar has no Unplaced row, and Review's badge counts both). Old links —
@@ -787,6 +787,78 @@ upload of the SAME bytes by another organization in the few milliseconds between
 delete would find its object gone (an artifact or doc image upload registers a token first, which counts as a
 reference, so this needs a photo or an org image). A very large organization is one D1 batch; past D1's
 per-batch limits it would be refused whole (nothing deleted) and needs deleting in parts by hand.
+
+## 9. Exporting an organization
+
+"Can I get my data out?" Org settings › General › **Export data**: an **owner** downloads what they can open in the
+organization as one zip [`GET /api/o/:slug/export`, `src/export/`]. On every plan, a Sample workspace included. Delete
+organization's confirmation offers it first (**Export your data first**: it closes the confirmation and starts it).
+
+| Piece | Where |
+|---|---|
+| Routes, the refusals, the audit row | `src/export/routes.ts` |
+| The archive's order and shape | `src/export/build.ts` |
+| Every statement, and the columns an export may hold (`EXPORT_COLUMNS`) | `src/export/reads.ts` |
+| Every other org table, and why it is left out | `src/export/tables.ts` |
+| Caps, and what they cut | `src/export/budget.ts` |
+| The zip format, safe names and CSV cells, README and manifest | `src/export/zip.ts`, `names.ts`, `readme.ts` |
+| Screen | `web/src/org-export.ts`, the acts in `org-actions.ts` |
+| Tests | `test/export.test.ts`, `test/render.org-export.test.ts` |
+
+**Who.** An owner, by session cookie; 403 for an admin and a member, and for any request with an `Authorization`
+header. Nothing reachable from `src/mcp.ts` imports `src/export/` (`test/secrets.mcp.test.ts`): it is everything in one
+file, so never an agent's. It only reads, so an ARCHIVED organization's owner can still take it (§5b); a suspended one is
+the usual 404. A request another site made the browser send (`Sec-Fetch-Site`) is refused, or a link there could spend
+the day's allowance. 5 a day per person and 10 per organization (`abuse-limits.md`). `org.export` is recorded in the
+admin audit trail BEFORE the first byte: a download stopped halfway still took what it took.
+
+**The button** asks `GET …/export/check` first (the same refusals, nothing spent), because a download cannot show one;
+then it gives the browser the address. The page never holds the zip, so it cannot see it finish: it says the browser is
+downloading, and no more than that.
+
+### What is in it
+
+| Path | Holds | Whose rule decides |
+|---|---|---|
+| `docs/<space>/<parent>/<page>.md`, `docs/index.json`, `docs/spaces.json` | each approved page's live text, in its tree, named by its slug; image references point at `images/`. Archived pages in `docs/<space>/_archived/`. A page nobody has approved is in the index with `file: null` | `inLibrary`, plus the spaces' Archived pages |
+| `docs-history/…/<page>.json` | every version, staged and rejected ones too, as the page's history shows them | the same pages |
+| `images/<sha256>.<ext>` | the doc images those pages and versions show | the org's `doc_images` |
+| `tickets.json`, `tickets.csv` | tickets by number with assignees, comments, links and history; the CSV has no description or comment text | every member reads them |
+| `decisions.json` | decisions, drafts included, rejected ones not | `list_adrs` |
+| `feed.json` | the whole feed, newest first (an entry the owner pressed "Wrong?" on is in it: only their own Feed hides it) | every member reads it |
+| `roadmap/` | `roadmap.md`, `versions.json`, `sprints.json` | every member reads them |
+| `handoffs.json` | sent by the owner, sent to them, or left for anyone | `HANDOFF_BOXES_SQL`, the boxes of the Handoffs screen |
+| `prompts.json` | live prompts with every version | the Prompt Library |
+| `projects.json` | details, instructions, members, pins (less a pin to an artifact they can't see) | `projectsFor` + `accessOf` |
+| `artifacts/index.json`, `artifacts/<slug>/v<n>.<ext>` | every version of every artifact they can open, their own private ones included. Its project is named only when they can open that | `VISIBLE_SQL` |
+| `people.json`, `tags.json` | handle, name, role, title, responsibilities, joined; the tag list | `listMembers`, the Members tab |
+| `manifest.json`, `README.txt` | what is here, what is not and why, and whether it is complete | |
+
+**Left out, on purpose** (README.txt says so): other people's private artifacts and projects; handoffs between two other
+people (a member can open one by its number, but no list of theirs shows it, so it is treated as not theirs); Ask Trov
+conversations, the owner's own too (each has its own Export); agent links and Unplaced; rejected decisions, deleted prompts
+and artifacts; anything copied from GitHub or a host or worked out by a model; and always credentials, integration
+settings, email addresses, invitations, the outbox, billing. Members' addresses are not in the Members tab, so not here.
+
+**A new table or column.** `EXPORT_COLUMNS`, `EXPORTED_BY_READER` and `LEFT_OUT` together must be exactly `ORG_TABLES`
+(a type and a test), so a migration that adds an org table has to put it in one of them. A new COLUMN is not exported until
+it is added to `EXPORT_COLUMNS`. Change what is exported and change `README.txt` (`readme.ts`) with it.
+
+### How it stays small, and honest
+
+- **Streamed.** The archive is a generator the response pulls: D1 a page at a time (keyset; a page is bounded by its
+  characters as well as its rows, 1.5 MB or one row), text deflated as it goes, one stored file at a time. A stored file
+  (10 MB at most) is held whole while it is written, so a read that fails halfway writes nothing.
+- **Limits** (`budget.ts`): 800 D1 statements (Workers Paid allows 1,000), 200 million characters of text (the CPU: about
+  10 s per 100 MB measured locally, of the 30 s a Worker has by default), 2,000 stored files and 500 MB of them. What
+  people wrote goes first, then the current version of every file, then history and older versions, so a limit cuts the
+  old. A self-hosted Trov on Workers Free (`TROV_CRON_SUBREQUEST_BUDGET`) gets 8 statements under its own allowance.
+- **Never a short zip that looks whole.** `manifest.json` and `README.txt` are written LAST, with every list that stopped
+  early and every file left out (a cap, a missing or failing R2 object), each with its address in Trov. A D1 read that
+  fails twice ERRORS the response: the browser reports a failed download, and with no central directory at its end the
+  file does not open.
+- **Names** are safe on every system: no separator, `..`, leading dot, control or direction mark, device name or
+  case-only twin. CSV cells that a spreadsheet would run as a formula start with an apostrophe.
 
 ## Before the first outside organization
 

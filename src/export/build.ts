@@ -202,6 +202,8 @@ export async function* entries(job: ExportJob): AsyncGenerator<ZipEntry> {
 
   // ── tickets ──
   // The CSV is written after the JSON from lines kept here: a few hundred bytes a ticket, no description.
+  // A ticket made in Trov is stored under the product's old name (CLAUDE.md, Conventions); it is not written that way.
+  const sourceOf = (s: unknown): string => (s === "canopy" ? "trov" : String(s));
   const csv: string[] = [csvRow(["Number", "Title", "Status", "Priority", "Category", "Requester", "Assignees", "Sprint", "Parent", "Comments", "Created", "Updated", "Source", "Source reference"])];
   yield list("tickets.json", "tickets", (async function* () {
     const children = {
@@ -213,9 +215,9 @@ export async function* entries(job: ExportJob): AsyncGenerator<ZipEntry> {
     for await (const t of rows(b, "tickets", 0, (a) => exportTickets(ctx, a), (r) => r.ticket_id)) {
       const assignees = (await children.assignees.take(t.ticket_id)).map((a) => String(a.login)).sort();
       const comments = (await children.comments.take(t.ticket_id)).map((c) => pick(c, EXPORT_COLUMNS.ticket_comments));
-      csv.push(csvRow([t.number, t.title, t.status, t.priority, t.category, t.requester, assignees.join(", "), t.sprint_title, t.parent, comments.length, t.created_at, t.updated_at, t.source, t.source_ref]));
+      csv.push(csvRow([t.number, t.title, t.status, t.priority, t.category, t.requester, assignees.join(", "), t.sprint_title, t.parent, comments.length, t.created_at, t.updated_at, sourceOf(t.source), t.source_ref]));
       yield {
-        ...pick(t, EXPORT_COLUMNS.tickets), parent: t.parent, sprint: t.sprint === null ? null : { id: t.sprint, title: t.sprint_title }, assignees, comments,
+        ...pick(t, EXPORT_COLUMNS.tickets), source: sourceOf(t.source), parent: t.parent, sprint: t.sprint === null ? null : { id: t.sprint, title: t.sprint_title }, assignees, comments,
         links: (await children.links.take(t.ticket_id)).map((l) => pick(l, EXPORT_COLUMNS.ticket_links)),
         history: (await children.events.take(t.ticket_id)).map((e) => pick(e, EXPORT_COLUMNS.ticket_events)),
       };
@@ -329,7 +331,7 @@ export async function* entries(job: ExportJob): AsyncGenerator<ZipEntry> {
       const path = versionFile(v.page_id, v);
       const bytes = b.file(v.size_bytes) ? await bytesOf(bucket, v.r2_key) : NO_ROOM;
       if (typeof bytes === "string") missing(path, `artifact ${pages.get(v.page_id)!.slug}, version ${v.version_no}`, bytes, open(v));
-      else yield { name: path, body: bytes };
+      else { b.count("stored artifact files"); yield { name: path, body: bytes }; }
     }
   };
   /** The images the pages written so far show, each once. */
@@ -342,7 +344,7 @@ export async function* entries(job: ExportJob): AsyncGenerator<ZipEntry> {
       const path = `images/${sha}${imageExt(i)}`;
       const bytes = b.file(i.size_bytes) ? await bytesOf(bucket, docImageKey(sha)) : NO_ROOM;
       if (typeof bytes === "string") missing(path, "an image in a page", bytes, `${job.origin}/api/o/${job.org.slug}/img/${sha}`);
-      else yield { name: path, body: bytes };
+      else { b.count("images"); yield { name: path, body: bytes }; }
     }
   };
   yield* imageFiles();
