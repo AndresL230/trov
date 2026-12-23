@@ -121,7 +121,7 @@ export const RELEASES: Release[] = [
     headsUp: [
       "The setup checklist in Org settings is gone. Getting started on Home replaces it; open it anytime from the Help menu.",
     ],
-    ops: ["Apply migration 0101_getting_started before the Worker deploys. It adds two columns to memberships and closes the new list for everyone who is already a member."],
+    ops: ["Merging applies `0101_getting_started`: two columns on `memberships`, and the new list starts closed for everyone who is already a member."],
     patches: {
       added: [
         "Home: a Getting started list that ticks itself, with the prompts to copy (#274)",

@@ -18,7 +18,7 @@ Home shows what is left to set up, a short tour shows how Trov works, and the fi
 
 **Upgrade notes**
 
-- Apply migration 0101_getting_started before the Worker deploys. It adds two columns to memberships and closes the new list for everyone who is already a member.
+- Merging applies `0101_getting_started`: two columns on `memberships`, and the new list starts closed for everyone who is already a member.
 
 **Added**
 
