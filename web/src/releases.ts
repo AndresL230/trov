@@ -36,6 +36,8 @@
 // shared/version-core.ts equal to the first entry's version ("Unreleased" while there is one,
 // then the `0.N` it is cut into); test/releases.test.ts fails until it is. A small follow-up
 // adds its one line (and PR) to the newest version instead of a version of its own.
+// GitHub releases are made from this file: once CI passes on main, `.github/workflows/release.yml` publishes the newest
+// version as v0.N, and a later line in the same version as v0.N.1 (`scripts/release.mjs`).
 // Newest first; dates never increase down the list.
 //
 // Versioning: one `0.N` per milestone (the merges that shipped together), numbered in order
