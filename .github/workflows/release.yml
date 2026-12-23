@@ -1,0 +1,42 @@
+# Publishes the newest version in web/src/releases.ts as a GitHub release, once CI has passed for that commit on main.
+# Nothing to publish is the usual result. The rules are in scripts/release.mjs. This does not deploy anything.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: release
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: publish
+    # A pull request's run (a fork's too) can also come from a branch called main: only a push to this repository counts.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Write the changelog from the release notes
+        run: node scripts/changelog.mjs
+      - name: Publish if there is something new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/release.mjs "$SHA"
