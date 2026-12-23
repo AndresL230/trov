@@ -57,6 +57,9 @@ describe("quick search — grouping", () => {
     for (const gone of ["Prompt Library", "Trov", "Monitor", "Docs"]) expect(labels, gone).not.toContain(gone);
     expect(new Set(labels).size).toBe(labels.length);
     const steps = (l: string) => QUICK_SCREENS.find((s) => s.label === l)!.steps;
+    expect(steps("Take the tour")).toEqual([["tourStart", null]]);
+    for (const q of ["tour", "walkthrough"]) expect(matchScreens(q)[0].screen.label, q).toBe("Take the tour");
+    expect(matchScreens("onboarding").map((m) => m.screen.label)).toContain("Take the tour");
     expect(steps("Ask Trov")).toEqual([["goAsk", null]]);
     expect(steps("Projects")).toEqual([["goProjects", null]]);
     expect(steps("Sandboxes")).toEqual([["goSandboxes", null]]);

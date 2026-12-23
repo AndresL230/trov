@@ -69,7 +69,8 @@ It reads text, not pixels: **look at every picture** in `web/public/demo/files/`
 
 A refused write says "This is a demo, so nothing is saved." with **Sign up**. A write the app makes by itself (Ask
 keeping an unsent question, `demoQuiet`) is refused without a word. A question to Ask says that Trov does not answer
-here. Sign out goes to the site; linking an account is refused (`demoAct`).
+here. Sign out goes to the site; linking an account is refused, and so is the tour, whose Help row and search entry are
+not drawn (`demoAct`).
 
 `linkVerdict` stops a click that would leave for something made up (a pull request, a deploy, a Figma file) or for a
 route that needs an account, and says so. `window.open` is held to the same rule. Links in the Guide, What's new and the

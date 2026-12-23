@@ -160,6 +160,10 @@ purchase goes there first instead (`signInReturnPath`).
 workspace** in the switcher's menu or on the org picker [`POST /api/orgs/sample`: 201 made, 200 the one they own]. No
 backfill.
 
+**The tour runs in it** (`web-ui.md` › The tour): four stops over this content, started only by `data-act="tourStart"`,
+which opens the person's sample, or makes it by the same route, first. Its third stop needs the one DRAFT decision and its
+second the newest feed entry, so keep both when changing `sample-content.ts`.
+
 **What makes it different from any other Free org** (`orgs.sample = 1`):
 
 - **It is not their Free org.** `OWNED_FREE` (`src/plans/free.ts`) skips it, so the person can still create their one

@@ -459,6 +459,7 @@
   `artifacts-state.ts`, which also holds the raw route and `artifactFrame`, the framed preview Ask's inspector draws
   too), the Repo screen (`repo.ts` through `repo-lazy.ts`; eager `repo-core.ts`), and marked +
   DOMPurify (`markdown-lib.ts`, loaded by `markdown-load.ts` for `markdown.ts` and `md-blocks.ts`).
+  The tour is `tour.ts` (stops, words, placement) and `tour-actions.ts` (controller) through `tour-lazy.ts`.
   `sprint-state.ts` (a sprint state's mark) and `deletion-notice.ts` (the deletion notice's words) are their own
   modules so the landing page shares neither the Timeline nor the deletion controller.
 - `scripts/seed-dev.mjs` (`pnpm run seed`) + `scripts/seed/` — the LOCAL dev seed (`local-dev.md`): `scenarios.mjs` (the

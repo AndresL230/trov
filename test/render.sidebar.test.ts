@@ -327,16 +327,16 @@ describe("the Help menu (help-menu.ts)", () => {
     expect(menu({ open: false })).toBe("");
   });
 
-  it("holds Guide, What's new, Docs, Report a bug, Request a feature, Theme, Source code and the version, in that order", () => {
+  it("holds Guide, Take the tour, What's new, Docs, Report a bug, Request a feature, Theme, Source code and the version, in that order", () => {
     const html = menu();
-    const order = ['data-act="goGuide"', 'data-act="goReleases"', 'href="/docs/setup"', 'data-act="supportOpen" data-arg="bug"', 'data-act="supportOpen" data-arg="feedback"', 'data-seg="help-theme"', 'href="/source"', "cnpy-helpmenu-ver"];
+    const order = ['data-act="goGuide"', 'data-act="tourStart"', 'data-act="goReleases"', 'href="/docs/setup"', 'data-act="supportOpen" data-arg="bug"', 'data-act="supportOpen" data-arg="feedback"', 'data-seg="help-theme"', 'href="/source"', "cnpy-helpmenu-ver"];
     for (let i = 1; i < order.length; i++) expect(html.indexOf(order[i]), order[i]).toBeGreaterThan(html.indexOf(order[i - 1]));
     expect(html.indexOf(order[0])).toBeGreaterThan(-1);
-    for (const label of ["Guide", "What&#39;s new", "Docs", "Report a bug", "Request a feature", "Theme", "Source code"]) expect(html, label).toContain(`>${label}<`);
+    for (const label of ["Guide", "Take the tour", "What&#39;s new", "Docs", "Report a bug", "Request a feature", "Theme", "Source code"]) expect(html, label).toContain(`>${label}<`);
     // The org switcher's pattern: a root overlay with a click-away backdrop, a labelled dialog, `.cnpy-menurow` rows.
     expect(html).toMatch(/^<div data-overlay="help-menu" class="cnpy-helpmenu-layer">\s*<div data-act="helpMenuClose" class="cnpy-helpmenu-back" aria-hidden="true"><\/div>\s*<div id="help-menu" role="dialog" aria-label="Help" data-help-menu class="cnpy-helpmenu cnpy-scroll"/);
-    expect((html.match(/ data-help-item[ >]/g) ?? []).length).toBe(6);
-    expect((html.match(/class="cnpy-menurow/g) ?? []).length).toBe(6);
+    expect((html.match(/ data-help-item[ >]/g) ?? []).length).toBe(7);
+    expect((html.match(/class="cnpy-menurow/g) ?? []).length).toBe(7);
     // The two pages outside the app open beside it; the rows that stay are buttons.
     expect((html.match(/<a href="[^"]+" target="_blank" rel="noopener" data-help-item/g) ?? []).length).toBe(2);
     expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/);   // never a button inside a button
