@@ -17,7 +17,7 @@ import { devLogin } from "./dev-signin";
 import { getPerson } from "./persons";
 import { hmacSeal, hmacUnseal, b64uEncode, b64uDecode } from "./crypto";
 import { hostedLegal, legalEntity, signInProviders } from "../instance";
-import { forInstance, errorPage, signInPage, consentPage, noOrgPage, defaultConsentChoice, type ConsentChoice } from "./oauth-pages";
+import { forInstance, errorPage, signInPage, consentPage, noOrgPage, defaultConsentChoice, type ConsentChoice, type ConsentOrg } from "./oauth-pages";
 import { platformContext } from "../data/gate";
 import { resolveSoleTenant, resolveTenant, type TenantContext } from "../data/context";
 import { listMyOrgs } from "../orgs/repo";
@@ -234,14 +234,14 @@ export function buildOAuthApp(deps: OAuthDeps = {}): Hono<AppEnv> {
    *  and why it could not be granted (POST). */
   const consent = async (
     c: Context<AppEnv>, check: Extract<AuthorizeCheck, { ok: true }>, s: { id: string; handle: string }, q: URLSearchParams,
-    orgs: { slug: string; name: string }[], status: 200 | 400, again?: { choice: ConsentChoice; error: string },
+    orgs: ConsentOrg[], status: 200 | 400, again?: { choice: ConsentChoice; error: string },
   ) => {
     const hidden: Record<string, string> = {};
     for (const k of AUTHORIZE_KEYS) { const v = q.get(k); if (v) hidden[k] = v; }
     const target = new URL(check.params.redirect_uri);
     return page(c, consentPage({
       clientName: check.client.client_name, redirectHost: target.hostname, handle: s.handle, name: (await getPerson(c.var.p, s.handle))?.name ?? null,
-      orgs: orgs.map((o) => ({ slug: o.slug, name: o.name })),
+      orgs: orgs.map((o) => ({ slug: o.slug, name: o.name, sample: o.sample })),
       hidden, csrf: await consentCsrf(c.env.COOKIE_SECRET, s.id, q),
       choice: again?.choice, error: again?.error,
     }), status, target.origin);

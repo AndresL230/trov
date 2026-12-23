@@ -257,4 +257,38 @@ describe("Home in a Sample workspace (organizations.md › 1e)", () => {
     // An ordinary org has no such line.
     expect(page(state())).not.toContain("data-sample-note");
   });
+  describe("the way out of it, for someone with no organization of their own", () => {
+    const orgs = (...real: { archived?: boolean }[]) => [{ slug: "mossgrove", name: "Sample workspace", role: "owner", sample: true }, ...real.map((r, i) => ({ slug: `real-${i}`, name: "Real", role: "owner", ...r }))];
+    const at = (o: { mine?: unknown[]; full?: Record<string, unknown> | null; invites?: number; superadmin?: boolean }) => page(state({
+      me: { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null, orgs: o.mine ?? orgs(), pending_invites: o.invites ?? 0, superadmin: o.superadmin === true } as unknown as AppState["me"],
+      myOrgs: (o.full ? { status: "ok", data: { orgs: o.mine ?? orgs(), invites: [], can_create: true, ...o.full } } : { status: "idle", data: null }) as unknown as AppState["myOrgs"],
+    }));
+    const note = (html: string) => text(/<p class="hm-sample"[\s\S]*?<\/p>/.exec(html)![0]);
+
+    it("offers to create one, beside where to delete the sample", () => {
+      const html = at({});
+      expect(html).toMatch(/<button type="button" data-act="orgsCreateOpen"[^>]*>Create your organization<\/button>/);
+      expect(note(html)).toContain("Delete this workspace anytime in Org settings");
+      expect(html).not.toContain("data-sample-invite");
+      expect(at({ mine: orgs({ archived: true }) })).toContain('data-act="orgsCreateOpen"');
+    });
+    it("says an invitation is waiting — who sent it once that is read — with the way to it, before creating one", () => {
+      const html = at({ invites: 1 });
+      expect(note(html)).toContain("You have an invitation waiting. View");
+      expect(html).toMatch(/<a href="\/" data-sample-invite/);
+      expect(html.indexOf("data-sample-invite")).toBeLessThan(html.indexOf('data-act="orgsCreateOpen"'));
+      expect(note(at({ invites: 2 }))).toContain("You have 2 invitations waiting.");
+      const inv = { id: 7, org: { slug: "globex", name: "<b>Globex</b>" }, role: "member", invited_by: "hank" };
+      const named = at({ full: { invites: [inv] } });
+      expect(note(named)).toContain("@hank invited you to");
+      expect(named).not.toContain("<b>Globex</b>");
+    });
+    it("offers nothing to someone with a real organization, and no creating to someone who cannot", () => {
+      const html = at({ mine: orgs({}), invites: 1 });
+      expect(html).toContain("data-sample-note");
+      expect(html).not.toMatch(/orgsCreateOpen|data-sample-invite/);
+      expect(at({ superadmin: true })).not.toContain("orgsCreateOpen");
+      expect(at({ full: { can_create: false } })).not.toContain("orgsCreateOpen");
+    });
+  });
 });

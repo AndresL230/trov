@@ -16,16 +16,19 @@ vi.mock("../web/src/markdown", () => ({
 
 import css from "../web/src/trov.css?raw";
 import {
-  welcomeView, welcomeStepper, welcomeStepsFor, effectiveWelcomeStep, welcomeStates, githubStepState, agentStepState, teamStepState, agentStatus,
+  welcomeView, welcomeStepper, welcomeStepsFor, effectiveWelcomeStep, welcomeStates, githubStepState, agentStepState, agentPhase, teamStepState, agentStatus,
   welcomeOverlays, initialWelcomeUi, isWelcomeStep, type WelcomeProps, type WelcomeStep,
   firstRunStepLabel, FIRST_RUN_STEPS,
 } from "../web/src/welcome";
-import { welcomeReturnHash, parseWelcomeReturn, WELCOME_RETURN_TTL_MS, type WelcomeReturn } from "../web/src/welcome-actions";
+import { createWelcomeController, welcomeReturnHash, parseWelcomeReturn, WELCOME_POLL_MS, WELCOME_RETURN_TTL_MS, type WelcomeHost, type WelcomeReturn } from "../web/src/welcome-actions";
 import { initialOrgUi, membersTab, setupChecklist, type OrgUi } from "../web/src/org-settings";
 import { acceptLanding, createLanding } from "../web/src/org-picker";
 import { parseHash, hashForRoute, sameRoute, pageKey } from "../web/src/hash";
 import { render, initialState, mcpAccessSection, type AppState } from "../web/src/render";
-import { PLUGIN_INSTALL, browserConnectCommand, connectSteps } from "../web/src/mcp-connect";
+import { CONNECTION_NOTE, PLUGIN_INSTALL, browserConnectCommand, connectSteps } from "../web/src/mcp-connect";
+import { initialSyncUi, type SyncUi } from "../web/src/sync";
+import { FIRST_CALL_PROMPT, type GettingStartedDTO } from "@shared/getting-started-core";
+import type { SyncRunView, SyncStatusView } from "@shared/sync";
 import { setApiOrg } from "../web/src/api";
 import type { Me } from "../web/src/api";
 import { PLANS, type OrgPlanView, type PlanId } from "@shared/plans";
@@ -69,13 +72,16 @@ const plan = (id: PlanId = "team", o: Partial<OrgPlanView> = {}): OrgPlanView =>
 const grant = (slug = "acme", o: Partial<OAuthGrantSummary> = {}): OAuthGrantSummary => ({ id: 3, client_name: "Claude Code", created_at: "2026-10-07T10:00:00.000Z", last_used_at: null, mode: "manual", org: { slug, name: slug === "acme" ? "Acme Robotics" : "Other" }, orgs: [{ slug, name: slug === "acme" ? "Acme Robotics" : "Other" }], ...o });
 const token = (): McpTokenSummary => ({ id: 9, hint: "ab12", created_at: "2026-09-01T10:00:00.000Z", last_used_at: null });
 
+/** Home's Getting started read: has an agent of mine called here (`agent`), and could one (`agentConnected`). */
+const started = (agent = false, o: Partial<GettingStartedDTO> = {}): GettingStartedDTO => ({ sample: false, dismissed: false, agentConnected: agent, steps: [{ key: "agent", done: agent, optional: false }], ...o });
+
 /** An org its owner has just created: every read in, nothing connected, nobody else. */
 const ui = (o: Partial<OrgUi> = {}): OrgUi => ({
   ...initialOrgUi(), slug: "acme", members: ok([member("ines", "owner")]), invites: ok([]), repos: ok([]), envs: ok([]), plan: ok(plan()), github: ok(gh()), ...o,
 });
 const meOf = (...providers: ("github" | "google")[]): WelcomeProps["me"] => ({ handle: "ines", name: "Ines Vidal", identities: providers.map((p) => ({ provider: p, label: p === "github" ? "ines-vidal" : "ines@example.com" })) });
 const props = (step: WelcomeStep, o: Partial<WelcomeProps> = {}): WelcomeProps => ({
-  org: org(), step, me: meOf("github"), ui: ui(), grants: ok([]), tokens: ok([]), wel: { ...initialWelcomeUi(), step }, ...o,
+  org: org(), step, me: meOf("github"), ui: ui(), grants: ok([]), tokens: ok([]), started: ok(started()), wel: { ...initialWelcomeUi(), step }, ...o,
 });
 const view = (step: WelcomeStep, o: Partial<WelcomeProps> = {}) => welcomeView(props(step, o));
 const text = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/&middot;/g, "·").replace(/&rarr;/g, "→").replace(/&mdash;/g, "—").replace(/&#39;/g, "'").replace(/&rsaquo;/g, "›").replace(/\s+/g, " ");
@@ -156,16 +162,30 @@ describe("a step's state is read off live data — unknown is never done and nev
     expect(githubStepState(ui({ repos: { status: "idle", data: [] } }))).toBe("unknown");
     expect(githubStepState(ui({ repos: failed([]) }))).toBe("unknown");
   });
-  it("agent: a connection of MINE into THIS org = done; none needs BOTH reads to have answered", () => {
-    const p = (grants: WelcomeProps["grants"], tokens: WelcomeProps["tokens"]) => agentStepState({ grants, tokens }, "acme");
-    expect(p(ok([grant()]), ok([]))).toBe("done");
-    expect(p(ok([]), ok([token()]))).toBe("done");
-    expect(p(ok([grant("other")]), ok([]))).toBe("todo"); // connected to another org is not connected here
-    expect(p(ok([]), ok([]))).toBe("todo");
+  it("agent: a connection of MINE into THIS org is found with one read; none needs BOTH reads to have answered", () => {
+    const p = (grants: WelcomeProps["grants"], tokens: WelcomeProps["tokens"]) => agentPhase({ grants, tokens, started: ok(started()) }, "acme");
+    expect(p(ok([grant()]), ok([]))).toBe("connected");
+    expect(p(ok([]), ok([token()]))).toBe("connected");
+    expect(p(ok([grant("other")]), ok([]))).toBe("none"); // connected to another org is not connected here
+    expect(p(ok([]), ok([]))).toBe("none");
     expect(p(loading([]), ok([]))).toBe("unknown");
     expect(p(ok([]), failed([]))).toBe("unknown");
     expect(p(failed([]), ok([]))).toBe("unknown");
-    expect(p(failed([]), ok([token()]))).toBe("done"); // one found is enough
+    expect(p(failed([]), ok([token()]))).toBe("connected"); // one found is enough
+    // The Getting started read knows of a connection the lists do not hold yet (a token just pasted).
+    expect(agentPhase({ grants: ok([]), tokens: ok([]), started: ok(started(false, { agentConnected: true })) }, "acme")).toBe("connected");
+  });
+  it("agent: the step is done at the FIRST CALL — a connection alone is to do, and an unread first call is not known", () => {
+    const p = (s: WelcomeProps["started"], grants: WelcomeProps["grants"] = ok([grant()])) => agentStepState({ grants, tokens: ok([]), started: s }, "acme");
+    expect(p(ok(started(true)))).toBe("done");
+    expect(p(ok(started(false)))).toBe("todo");
+    expect(p(loading(null))).toBe("unknown");
+    expect(p(failed(null))).toBe("unknown");
+    expect(p(failed(started(true)))).toBe("done"); // a failed re-read keeps what was known
+    expect(p(failed(null), ok([]))).toBe("todo"); // no connection at all: there is nothing that could have called
+    expect(p(ok(started(true)), failed([]))).toBe("done"); // the call itself is the proof
+    // A Sample workspace reports no steps: a connection is as far as it goes there.
+    expect(p(ok(started(false, { sample: true, steps: [] })))).toBe("done");
   });
   it("team: someone joined or is invited = done; an empty answer = to do; unread = not known", () => {
     expect(teamStepState(ui({ members: ok([member("ines", "owner"), member("sam")]) }))).toBe("done");
@@ -182,7 +202,7 @@ describe("a step's state is read off live data — unknown is never done and nev
     for (const s of ["github", "agent", "team"] as const) expect(stepState(out, s)).toBe("unknown");
     expect(out).toContain('aria-label="Step 1 of 4: Repository, not known yet"');
     expect(out).not.toMatch(/data-state="done"/);
-    const all = view("done", { ui: ui({ repos: ok([repo("acme-gh/web")]), invites: ok([invite()]) }), grants: ok([grant()]) });
+    const all = view("done", { ui: ui({ repos: ok([repo("acme-gh/web")]), invites: ok([invite()]) }), grants: ok([grant()]), started: ok(started(true)) });
     for (const s of ["github", "agent", "team"] as const) expect(stepState(all, s)).toBe("done");
     expect(stepState(all, "done")).toBe("todo"); // the end of the flow is never ticked
     expect(all).toContain('aria-label="Step 2 of 4: Coding agent, done"');
@@ -190,9 +210,9 @@ describe("a step's state is read off live data — unknown is never done and nev
   it("welcomeStates: the whole is done only when every step before it is, and unknown while one is", () => {
     expect(welcomeStates(props("done")).done).toBe("todo");
     expect(welcomeStates(props("done", { grants: loading([]) })).done).toBe("unknown");
-    expect(welcomeStates(props("done", { ui: ui({ repos: ok([repo("a/b")]), invites: ok([invite()]) }), grants: ok([grant()]) })).done).toBe("done");
+    expect(welcomeStates(props("done", { ui: ui({ repos: ok([repo("a/b")]), invites: ok([invite()]) }), grants: ok([grant()]), started: ok(started(true)) })).done).toBe("done");
     // A member's whole is their agent alone — the org's repository is not theirs to connect.
-    expect(welcomeStates(props("done", { org: org("member"), grants: ok([grant()]) })).done).toBe("done");
+    expect(welcomeStates(props("done", { org: org("member"), grants: ok([grant()]), started: ok(started(true)) })).done).toBe("done");
   });
   it("renders nothing from a render path that could call out: no fetch, no GitHub host, in the view module", () => {
     expect(src("welcome.ts")).not.toMatch(/\bfetch\(|api\.github\.com|XMLHttpRequest/);
@@ -329,6 +349,130 @@ describe("step 1 — connect a repository", () => {
   });
 });
 
+// ── step 1, once a repository is tracked: its history ────────────────────────
+describe("step 1 — load your history, the app's own Sync GitHub", () => {
+  const counts = { prs_seen: 0, prs_new: 0, issues_seen: 0, issues_new: 0 };
+  const run = (o: Partial<SyncRunView> = {}): SyncRunView => ({
+    id: 4, repo: "acme-gh/web", by: "ines", started_at: "2026-10-07T10:00:00.000Z", updated_at: "2026-10-07T10:00:30.000Z", ended_at: "2026-10-07T10:01:00.000Z", status: "ok",
+    batch: 1, batches: 1, phase: "starting", done: null, total: null, counts: counts as unknown as SyncRunView["counts"], failures: [], previous_at: null, ...o,
+  });
+  const status = (o: Partial<SyncStatusView> = {}): SyncStatusView => ({
+    repo: "acme-gh/web", admin: true, blocked: null, connect: "app", via: "app", wrong_account: null, running: null, last: null, summaries: {} as SyncStatusView["summaries"], refreshed_at: null, ...o,
+  });
+  const at = (u: Partial<SyncUi>, o: Partial<WelcomeProps> = {}) =>
+    view("github", { ui: ui({ repos: ok([repo("acme-gh/web")]) }), sync: { ui: { ...initialSyncUi(), load: "ok", status: status(), ...u }, admin: true, me: "ines", home: false, now: Date.parse("2026-10-07T10:02:00.000Z") }, ...o });
+  const card = (html: string): string | null => /data-welcome-history="([a-z]+)"/.exec(html)?.[1] ?? null;
+
+  it("is offered when a sync can run: what it brings, how long it takes, that it carries on — the sync's own act", () => {
+    const html = at({});
+    expect(card(html)).toBe("offer");
+    expect(html).toMatch(/data-act="syncStart" data-field="welcomeSync"[^>]*>Load your history</);
+    expect(text(html)).toContain("pull requests, issues and checks");
+    expect(text(html)).toContain("from a few seconds to a few minutes, and carries on if you go to the next step");
+    expect(accents(html)).toBe(1); // Continue stays the step's one accent
+  });
+  it("is not offered where a sync cannot run, before that is known, before a repository, or to a sample", () => {
+    expect(card(at({ status: status({ blocked: "no_token", via: null }) }))).toBeNull();
+    expect(card(at({ status: status({ blocked: "no_repo", repo: null }) }))).toBeNull();
+    expect(card(at({ status: null, load: "loading" }))).toBeNull();
+    expect(card(at({ status: null, load: "error" }))).toBeNull();
+    expect(card(at({}, { ui: ui() }))).toBeNull();
+    expect(card(at({}, { org: { ...org(), sample: true } }))).toBeNull();
+    expect(card(view("github", { ui: ui({ repos: ok([repo("acme-gh/web")]) }) }))).toBeNull();
+  });
+  it("running: the phase and its count, off the run — and that this tab carries it", () => {
+    const starting = at({ starting: true });
+    expect(card(starting)).toBe("running");
+    expect(starting).not.toContain('data-act="syncStart"');
+    const mine = text(at({ mine: run({ status: "running", ended_at: null, phase: "reading_prs", done: 38, total: 120 }) }));
+    expect(mine).toContain("Reading pull requests, 38 of 120. It carries on if you go to the next step, as long as this tab stays open.");
+    // One somebody else drives does not hang on this tab.
+    expect(text(at({ status: status({ blocked: "running", running: run({ status: "running", ended_at: null, by: "sam" }) }) }))).not.toContain("this tab");
+  });
+  it("finished, finished in part, stopped: each as the run says it, with a way to try again", () => {
+    expect(card(at({ result: run() }))).toBe("done");
+    expect(text(at({ status: status({ last: run() }) }))).toContain("Your history is loaded");
+    const failures = [{ step: "prs", code: "github_error" }] as unknown as SyncRunView["failures"];
+    const part = at({ result: run({ status: "partial", failures }) });
+    expect(card(part)).toBe("partial");
+    expect(part).toMatch(/data-act="syncStart"[^>]*>Try again</);
+    for (const s of ["failed", "abandoned"] as const) expect(card(at({ status: status({ last: run({ status: s }) }) }))).toBe("stopped");
+    expect(text(at({ problem: "offline" }))).toContain("This page lost contact with Trov.");
+    // A sync of a repository that is no longer the primary is not this one's history.
+    expect(card(at({ status: status({ last: run({ repo: "acme-gh/old" }) }) }))).toBe("offer");
+  });
+});
+
+// ── what the page asks while it waits ────────────────────────────────────────
+describe("the setup's controller — noticing the first call", () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  function make(o: { step?: WelcomeStep; hidden?: boolean; grants?: OAuthGrantSummary[]; startedRead?: AppState["home"]["started"]; answers?: () => Promise<GettingStartedDTO>; sample?: boolean } = {}) {
+    const doc = { visibilityState: o.hidden ? "hidden" : "visible", addEventListener: () => {} };
+    vi.stubGlobal("document", doc);
+    const state = initialState();
+    Object.assign(state, { view: "app", screen: "welcome", orgSlug: "acme", grants: ok(o.grants ?? []), mcpTokens: ok([]), org: ui({ repos: ok([repo("acme-gh/web")]) }) });
+    state.me = { handle: "ines", name: "Ines", avatar_url: null, color: "fern", identities: [], orgs: [{ ...org(), ...(o.sample ? { sample: true } : {}) }], superadmin: false, pending_invites: 0 } as Me;
+    state.welcome = { step: o.step ?? "agent", byHand: false, firstRun: false };
+    state.home.started = o.startedRead ?? ok(started());
+    const calls = { grants: 0, started: 0, paints: 0, sync: 0, unauth: 0 };
+    const ctl = createWelcomeController({
+      state, mount: { addEventListener: () => {}, querySelector: () => null } as unknown as HTMLElement,
+      rerender: () => { calls.paints++; ctl.afterPaint(); }, loadOrg: () => {}, loadHome: () => {}, loadConnections: () => {}, reloadConnections: () => {},
+      listGrants: async () => { calls.grants++; return state.grants.data; }, getStarted: () => { calls.started++; return (o.answers ?? (async () => started()))(); },
+      reloadSync: () => { calls.sync++; }, flash: () => {}, unauth: () => { calls.unauth++; }, go: () => {},
+    } satisfies WelcomeHost);
+    return { state, ctl, calls, doc };
+  }
+
+  it("keeps asking once connected, until the first call arrives — then it stops", async () => {
+    vi.useFakeTimers();
+    let called = false;
+    const { ctl, calls, state } = make({ grants: [grant()], answers: async () => started(called, { agentConnected: true }) });
+    ctl.afterPaint();
+    await vi.advanceTimersByTimeAsync(WELCOME_POLL_MS * 2 + 10);
+    expect(calls.started).toBe(2);
+    expect(calls.grants).toBe(2);
+    called = true;
+    await vi.advanceTimersByTimeAsync(WELCOME_POLL_MS);
+    expect(state.home.started.data?.steps[0].done).toBe(true);
+    const n = calls.started;
+    await vi.advanceTimersByTimeAsync(WELCOME_POLL_MS * 3);
+    expect(calls.started).toBe(n);
+  });
+  it("asks nothing while the tab is hidden, on another step, or in a Sample workspace", async () => {
+    vi.useFakeTimers();
+    for (const o of [{ hidden: true }, { step: "team" as const }, { sample: true }]) {
+      const { ctl, calls } = make({ grants: [grant()], ...o });
+      ctl.afterPaint();
+      await vi.advanceTimersByTimeAsync(WELCOME_POLL_MS * 2 + 10);
+      expect(calls.started, JSON.stringify(o)).toBe(0);
+    }
+  });
+  it("a failed read is asked again, and a failed re-read changes nothing", async () => {
+    vi.useFakeTimers();
+    let up = false;
+    const { ctl, state, calls } = make({ grants: [grant()], startedRead: failed(null), answers: async () => { await Promise.resolve(); if (!up) throw new Error("503"); return started(); } });
+    ctl.afterPaint();
+    await vi.advanceTimersByTimeAsync(WELCOME_POLL_MS + 10);
+    expect(state.home.started).toMatchObject({ status: "error", data: null });
+    expect(calls.paints).toBe(0);
+    up = true;
+    await vi.advanceTimersByTimeAsync(WELCOME_POLL_MS);
+    expect(state.home.started.status).toBe("ok");
+  });
+  it("asks Sync's status again once a repository is tracked, once per set of repositories", () => {
+    const { ctl, calls, state } = make({ step: "github" });
+    ctl.afterPaint(); ctl.afterPaint();
+    expect(calls.sync).toBe(1);
+    state.org.repos = ok([repo("acme-gh/web"), repo("acme-gh/api")]);
+    ctl.afterPaint();
+    expect(calls.sync).toBe(2);
+    state.org.repos = ok([]);
+    ctl.afterPaint();
+    expect(calls.sync).toBe(2);
+  });
+});
+
 // ── step 2 ───────────────────────────────────────────────────────────────────
 describe("step 2 — connect your coding agent (both versions)", () => {
   it("shows the SAME commands and steps as Settings › MCP access, with Copy buttons", () => {
@@ -341,7 +485,7 @@ describe("step 2 — connect your coding agent (both versions)", () => {
     expect(settings).toContain(connectSteps("Acme Robotics"));
     expect(text(html)).toContain("you're in Acme Robotics now");
   });
-  it("the status line: waiting, connected (naming what is), still checking, could not be checked", () => {
+  it("the status line: waiting, connected and waiting for its first call, working (naming what is), still checking, could not be checked", () => {
     const waiting = view("agent");
     expect(waiting).toContain('data-welcome-agent="waiting"');
     expect(text(waiting)).toContain("Not connected yet");
@@ -349,15 +493,39 @@ describe("step 2 — connect your coding agent (both versions)", () => {
 
     const on = view("agent", { grants: ok([grant("other"), grant("acme", { last_used_at: null })]) });
     expect(on).toContain('data-welcome-agent="connected"');
-    expect(text(on)).toContain("Your agent is connected");
+    expect(text(on)).toContain("Connected, waiting for its first call");
     expect(text(on)).toContain("Claude Code is connected to Acme Robotics");
+    // What to say to it, with a Copy button.
+    expect(text(on)).toContain(FIRST_CALL_PROMPT);
+    expect(on).toContain('data-act="welcomeCopyPrompt"');
+    // To do until it calls — and nobody is held up for it: Continue, not Skip.
+    expect(stepState(on, "agent")).toBe("todo");
     expect(on).toMatch(/data-field="welcomeNext"[^>]*class="cnpy-accentbtn"[^>]*>Continue</);
+    expect(accents(on)).toBe(1);
+    // One that follows the repository is told where to say it.
+    expect(text(view("agent", { grants: ok([grant("acme", { mode: "repo" })]) }))).toContain("Say this to your agent, in a repository connected to Acme Robotics :");
+
+    const works = view("agent", { grants: ok([grant("acme", { last_used_at: "2026-10-07T11:00:00.000Z" })]), started: ok(started(true)) });
+    expect(works).toContain('data-welcome-agent="working"');
+    expect(text(works)).toContain("Your agent is working");
+    expect(text(works)).toContain("last used");
+    expect(works).not.toContain("data-welcome-first-call");
+    expect(stepState(works, "agent")).toBe("done");
+
+    // Connected, but whether it has called could not be read: said, with the way to ask again. Never "working".
+    const half = view("agent", { grants: ok([grant()]), started: failed(null) });
+    expect(half).toContain('data-welcome-agent="connected-unknown"');
+    expect(text(half)).toContain("Trov could not read whether it has made a call yet.");
+    expect(half).toContain('data-act="welcomeRecheck"');
+    expect(half).not.toMatch(/waiting for its first call|agent is working/);
+    expect(stepState(half, "agent")).toBe("unknown");
+    expect(half).toMatch(/data-field="welcomeNext"[^>]*>Continue</);
     expect(text(view("agent", { tokens: ok([token()]) }))).toContain("An access token of yours reaches Acme Robotics");
 
     const checking = view("agent", { grants: loading([]) });
     expect(checking).toContain('data-welcome-agent="checking"');
     expect(checking).not.toContain("Not connected yet");
-    expect(checking).not.toContain("Your agent is connected");
+    expect(checking).not.toMatch(/waiting for its first call|agent is working/);
 
     const unknown = view("agent", { grants: failed([]) });
     expect(unknown).toContain('data-welcome-agent="unknown"');
@@ -366,7 +534,13 @@ describe("step 2 — connect your coding agent (both versions)", () => {
     expect(unknown).not.toContain("Not connected yet");
   });
   it("the status is a live region", () => {
-    expect(agentStatus({ grants: ok([]), tokens: ok([]) }, org())).toMatch(/role="status" aria-live="polite" data-welcome-agent="waiting"/);
+    expect(agentStatus({ grants: ok([]), tokens: ok([]), started: ok(started()) }, org())).toMatch(/role="status" aria-live="polite" data-welcome-agent="waiting"/);
+  });
+  it("claims nothing an agent does not do: nothing is recorded unasked, and one connection is not one organization", () => {
+    const html = text(view("agent"));
+    expect(html).toContain("records a session only when you ask it to");
+    expect(html).not.toMatch(/when it finishes|only in this organization/);
+    expect(html).toContain(CONNECTION_NOTE.slice(0, 60));
   });
   it("someone not on Claude Code is sent to every other client's setup", () => {
     expect(view("agent")).toMatch(/Not using Claude Code\? <a href="\/docs\/connect" target="_blank" rel="noopener" data-mcp-other-clients/);
@@ -453,6 +627,11 @@ describe("the closing step — you're set, and where things live", () => {
     expect(html).toContain("Your first session");
     expect((html.match(/class="cnpy-wel-row" style="align-items:flex-start/g) ?? []).length).toBe(3);
     expect(html).toContain("record this session");
+    expect(text(html)).toContain("Nothing is recorded unless you ask.");
+    expect(html).not.toContain("what shipped");
+    // By itself only with the Claude Code plugin's skill; any other client is asked.
+    expect(text(html)).toContain("In Claude Code with the Trov plugin");
+    expect(text(html)).toContain("In any other client, ask it to check Trov first.");
     expect(html).toMatch(/data-act="goGuide" data-field="welcomeGuide"[^>]*>Read the Guide</);
     // It does not repeat the sidebar the person sees a moment later.
     expect(html).not.toContain("Where things live");
@@ -472,9 +651,17 @@ describe("the closing step — you're set, and where things live", () => {
     expect(text(html)).not.toContain("You're set");
   });
   it("says “You're set” only when everything really is", () => {
-    const html = view("done", { ui: ui({ repos: ok([repo("acme-gh/web")]), invites: ok([invite()]) }), grants: ok([grant()]) });
+    const html = view("done", { ui: ui({ repos: ok([repo("acme-gh/web")]), invites: ok([invite()]) }), grants: ok([grant()]), started: ok(started(true)) });
     expect(text(html)).toContain("You're set");
     expect(html).not.toContain(">Do it now<");
+  });
+  it("a connected agent that has not called is said as that, with the way back", () => {
+    const html = view("done", { grants: ok([grant()]) });
+    expect(text(html)).toContain("Your coding agent is connected, waiting for its first call");
+    expect(html).toContain('data-field="welcomeRecap:agent"');
+    const half = view("done", { grants: ok([grant()]), started: failed(null) });
+    expect(half).toContain('data-welcome-recap="agent" data-state="unknown"');
+    expect(text(half)).toContain("Your coding agent is connected. Its first call: not known yet");
   });
   describe("whether AI is on, for an owner or admin", () => {
     const ai = (o: Partial<AiSettings> = {}): AiSettings => ({

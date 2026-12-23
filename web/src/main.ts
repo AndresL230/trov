@@ -67,7 +67,7 @@ import { pointerDrag, dragging } from "./pointer-drag";
 import { DEFAULT_SPACE } from "@shared/docs-core";
 import { SPRINT_URGENCIES, SPRINT_DOMAINS, sprintDatesProblem, sprintDatesLabel, type SprintUrgency, type SprintDomain } from "@shared/sprints-core";
 import type { SprintDetail } from "@shared/sprints";
-import { parseHash, hashForRoute, sameRoute, pageKey, type Route } from "./hash";
+import { parseHash, hashForRoute, isDeepLink, sameRoute, pageKey, type Route } from "./hash";
 import { mountLandingMotion, unmountLandingMotion } from "./landing-motion";
 import { createLandingController } from "./landing-actions";
 import { landingChunk } from "./landing-lazy";
@@ -210,7 +210,7 @@ const qs = createQuickSearch({
 // Sync GitHub (web/src/sync-actions.ts): the panel, the batch loop and its polling — in module
 // scope, so a run survives closing the panel and moving between screens.
 const syncCtl = createSyncController({
-  mount, ui: () => state.sync, props: () => syncPropsOf(state), inApp: () => state.view === "app",
+  mount, ui: () => state.sync, props: () => syncPropsOf(state), inApp: () => state.view === "app", onPage: () => state.screen === "welcome",
   rerender: () => rerender(), unauth: (e) => unauth(e), reloadMyWork: () => loadMyWork(),
 });
 
@@ -448,8 +448,8 @@ const orgsCtl = createOrgsController({
 // re-check, and the note that brings a return from GitHub back to it.
 const welcomeCtl = createWelcomeController({
   state, mount, rerender: () => rerender(), loadOrg: () => orgCtl.load(), loadHome: () => loadHomeIfNeeded(), loadConnections: () => loadGrantsIfNeeded(),
-  reloadConnections: () => { loadGrants(); loadMcpTokens(); }, listGrants: () => listOAuthGrants(),
-  unauth: (e) => unauth(e), go: (url) => { window.location.href = url; },
+  reloadConnections: () => { loadGrants(); loadMcpTokens(); loadGettingStarted(); }, listGrants: () => listOAuthGrants(), getStarted: () => getGettingStarted(),
+  reloadSync: () => syncCtl.load(true), flash: (m) => flash(m), unauth: (e) => unauth(e), go: (url) => { window.location.href = url; },
 });
 
 // The support form (web/src/support-actions.ts): every `support…` act. Signed in — the header's bug
@@ -6297,10 +6297,15 @@ if (IN_DEMO) {
       scheduleHandleCheck();
       rerender();
     })
-    .catch(() => {
-      state.authStep = "login";
+    .catch(async (e: unknown) => {
+      // Only a 401 says the sign-in is over (never guess): anything else is Trov not answering.
+      if (!(e instanceof Unauthorized)) { showBootFailed("unreachable", e); return; }
+      // Already signed in (this address reopened after signing up): nothing expired, open the app.
+      const [signedIn] = await Promise.all([getMe().then(() => true, () => false), instanceReady]);
       history.replaceState(null, "", "/");
-      rerender();
+      if (signedIn) { location.reload(); return; }
+      state.authStep = "login";
+      flash("Your sign-in expired. Sign in again to finish.", 8000);
     });
 } else {
   // (The PRERENDERED landing page — `/` with no session cookie — is booted by its own script,
@@ -6354,7 +6359,7 @@ if (IN_DEMO) {
         showPicker(null);
         return;
       }
-      const land = resolveLanding({ pathSlug: orgSlugFromPath(location.pathname), orgs: me.orgs, lastUsed: last, returnOrg: backOrg });
+      const land = resolveLanding({ pathSlug: orgSlugFromPath(location.pathname), orgs: me.orgs, lastUsed: last, returnOrg: backOrg, deepLink: isDeepLink(hash) });
       if (land.kind === "org") { enterOrg(land.slug, hash); return; }
       if (back && back !== location.hash) history.replaceState(null, "", `${location.pathname}${back}`);
       showPicker(land.lost);

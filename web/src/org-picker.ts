@@ -5,8 +5,8 @@
 //                   orgs with their role, pending invitations (Accept / Decline), Org settings and
 //                   Create organization. The menu is a root-level overlay (like every dialog), so
 //                   the collapsed rail and the phone drawer cannot clip it.
-//   THE PICKER    — the full page at `/` for a person in no org or in several with none
-//                   remembered: the same lists, plus what Trov is for someone who has nothing yet.
+//   THE PICKER    — the full page at `/` for a person in no org, in none but their Sample workspace, or in several
+//                   with none remembered: the same lists, plus what Trov is for someone who has nothing yet.
 //   CREATE        — one dialog (name + a slug derived from it), opened from either. Its rules and
 //                   its server errors are the superadmin's "Add organization" dialog's (platform.ts).
 //                   It is offered to a person who holds a GRANT (shared/plans.ts) — the picker shows
@@ -24,7 +24,7 @@ import { O_HEAD, accentBtn, quietBtn, orgBanner, roleWord } from "./org-ui";
 import { kindMark } from "./marks";
 import { ARCHIVED_SECTION_LEAD } from "./org-archive";
 import { nameError, addOrgServerError } from "./platform-core";
-import { orgHref } from "./org-context";
+import { hasWorkingOrg, orgHref } from "./org-context";
 import { orgTile } from "./org-logo";
 import { skeleton, skLine } from "./skeleton";
 import { switchBtn } from "./notifications";
@@ -72,6 +72,10 @@ export const initialOrgsUi = (): OrgsUi => ({ menu: false, create: null, inviteB
  *  workspace (0087_sample_orgs), which every new person gets at sign-up, does not count: it is there before step 2. */
 export const isFirstRun = (me: { orgs: readonly Pick<MyOrg, "sample">[]; superadmin?: boolean }): boolean =>
   me.superadmin !== true && !me.orgs.some((o) => o.sample !== true);
+/** Has this person nothing to work in yet? The same idea as `isFirstRun`, for a page: every organization of theirs
+ *  that takes work is a Sample workspace (or there is none at all). An archived one is not a place to work. */
+export const onlySample = (orgs: readonly Pick<MyOrg, "sample" | "archived">[]): boolean =>
+  orgs.some((o) => o.sample === true) && !hasWorkingOrg(orgs);
 /** Does this person own a Sample workspace (0087_sample_orgs)? Then "Create sample workspace" is not offered. */
 export const ownsSample = (orgs: readonly MyOrg[]): boolean => orgs.some((o) => o.sample === true && o.role === "owner");
 
@@ -116,6 +120,8 @@ const PLUS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke
 const GEAR = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path><path d="M16 9h2a2 2 0 0 1 2 2v10"></path><path d="M2 21h20"></path><path d="M8 7h4M8 11h4M8 15h4"></path></svg>`;
 const CLOSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>`;
 
+/** A link drawn as a quiet button, in the picker's rows. */
+const LINK_BTN = "display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box";
 const ROLE_WORD: Record<OrgRole, string> = { owner: "owner", admin: "admin", member: "member" };
 /** "an admin" / "a member" — the role an invite grants, in a sentence. */
 const asRole = (r: OrgRole): string => `${r === "member" ? "a" : "an"} ${ROLE_WORD[r]}`;
@@ -302,16 +308,22 @@ export function orgPickerView(p: OrgPickerProps): string {
   // The picker is where an ARCHIVED organization lives once it leaves the switcher (0094_org_archive): its own
   // section at the end, opened the same way and read-only inside. It counts as nothing above — the page's lead,
   // its title and what it offers are all about organizations there is work to do in.
-  const orgs = everyOrg.filter((o) => o.archived !== true);
+  const live = everyOrg.filter((o) => o.archived !== true);
+  // Someone with nothing but the Sample workspace every new person gets (0087_sample_orgs) is NEW here: they are
+  // welcomed, told what Trov is and offered an organization first. The sample is then not one of "Your organizations"
+  // but the last, quiet thing on the page (`lookAround`).
+  const fresh = everyOrg.length === 0 || onlySample(everyOrg);
+  const lookIn = fresh ? live.find((o) => o.sample === true && o.role === "owner") ?? live[0] ?? null : null;
+  const orgs = live.filter((o) => o !== lookIn);
   const archivedOrgs = everyOrg.filter((o) => o.archived === true);
   const invites = p.orgs?.invites ?? [];
   const loading = !p.orgs && p.status !== "error";
-  const nothing = !loading && everyOrg.length === 0 && invites.length === 0;
+  const nothing = !loading && fresh && invites.length === 0;
   const first = (p.me?.name ?? "").trim().split(/\s+/)[0] || (p.me ? `@${p.me.handle}` : "");
-  // An archived organization still counts for the greeting: the person is not meeting Trov for the first time.
-  const title = everyOrg.length === 0 ? `Welcome to Trov${first ? `, ${first}` : ""}` : "Choose an organization";
+  // Someone whose only organization is archived is not greeted as new: they are not meeting Trov for the first time.
+  const title = fresh ? `Welcome to Trov${first ? `, ${first}` : ""}` : "Choose an organization";
   const granted = (p.orgs?.grants ?? []).length > 0;
-  const lead = everyOrg.length > 0 ? "Everything in Trov belongs to an organization. Pick the one you want to work in; you can switch at any time from the sidebar."
+  const lead = !fresh ? "Everything in Trov belongs to an organization. Pick the one you want to work in; you can switch at any time from the sidebar."
     : invites.length > 0 ? (p.orgs?.can_create ? "You've been invited. Accept an invitation to join that team's Trov, or set up an organization of your own." : "You've been invited. Accept an invitation to join that team's Trov.")
     : granted ? (p.orgs!.grants.every((g) => g.granted_by === BILLING_GRANTER)
       ? "Your payment went through. Name your organization, and you are its owner."
@@ -374,17 +386,23 @@ export function orgPickerView(p: OrgPickerProps): string {
       " data-orgs-free");
   })() : "";
   // The Sample workspace (src/orgs/sample.ts): made-up content to try every tool with, for a person who has none.
-  const sample = p.orgs && !ownsSample(orgs) ? optRow("Try a Sample workspace",
+  const sample = p.orgs && !ownsSample(live) ? optRow("Try a Sample workspace",
     `Made-up docs, tickets, a roadmap and a repository to try Trov and its coding-agent tools with. Delete it anytime.${p.ui.sampleError ? ` <span role="alert" style="color:var(--red)">${esc(p.ui.sampleError)}</span>` : ""}`,
     quietBtn(p.ui.sampleBusy ? "Creating…" : "Create sample workspace", "orgsCreateSample", { field: "orgsCreateSample", disabled: p.ui.sampleBusy === true, label: "Create a Sample workspace", extra: "height:36px;color:var(--fg)" }),
     " data-orgs-sample") : "";
+  // …and for a new person who has theirs: the last thing on the page, quiet. A tour of it, or just open it.
+  const lookAround = lookIn && !loading ? optRow("Look around with sample data",
+    "A workspace Trov made for you, with a made-up team's docs, tickets and roadmap in it.",
+    `<div style="display:flex;flex-wrap:wrap;gap:8px;flex:none">${quietBtn("Take the tour", "tourStart", { field: "orgsTourStart", extra: "height:36px;color:var(--fg)" })}<a href="${attr(orgHref(lookIn.slug, p.hash))}" data-act="orgsSwitch" data-arg="${attr(lookIn.slug)}" class="cnpy-outlinebtn" aria-label="Open ${attr(lookIn.name)}" style="${LINK_BTN}">Open it</a></div>`,
+    " data-orgs-look") : "";
   const options = [
     ...grants.map(grantRow),
     free,
-    sample,
+    fresh ? "" : sample,
     p.orgs && nothing ? optRow(grants.length ? "Or wait for an invitation" : "Wait for an invitation", `If your team already uses Trov, ask one of its admins to invite ${esc(askFor)}. The invitation appears on this page the next time you open it.`, "") : "",
     p.superadmin ? optRow("Platform", "You are a superadmin: add an organization and name its admin, suspend one, and see usage. No membership needed.",
-      `<a href="${PLATFORM_HREF}" class="cnpy-outlinebtn" style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;color:var(--fg-70);text-decoration:none;white-space:nowrap;box-sizing:border-box">Open Platform</a>`, " data-orgs-platform") : "",
+      `<a href="${PLATFORM_HREF}" class="cnpy-outlinebtn" style="${LINK_BTN}">Open Platform</a>`, " data-orgs-platform") : "",
+    fresh ? sample || lookAround : "",
   ].filter(Boolean).join("");
   const own = grants.length + (free ? 1 : 0);
   const createBlock = options ? `${sectionHead(own ? (orgs.length || invites.length ? "Set up your own" : "Get started") : orgs.length || invites.length ? "More" : "Get started", own)}<ul${surface("overflow:hidden;list-style:none;margin:0;padding:0")}>${options}</ul>` : "";
@@ -413,7 +431,7 @@ export function orgPickerView(p: OrgPickerProps): string {
         </div>
         <footer class="cnpy-orgs-foot">
           <span style="min-width:0;overflow-wrap:anywhere">Signed in as <span style="font-weight:500;color:var(--fg-70)">@${esc(p.me?.handle ?? "")}</span> <span aria-hidden="true" style="color:var(--fg-40)">&middot;</span> <button type="button" data-act="supportOpen" data-arg="question" data-support-trigger="question" data-field="supportOpen:question" aria-haspopup="dialog" class="cnpy-mutelink" style="padding:0;font:inherit;font-weight:500;color:var(--fg-55);text-decoration:underline;text-underline-offset:2px">Contact support</button></span>
-          <span style="display:flex;gap:8px;flex:none">${orgs.length === 0 && p.me ? quietBtn("Back", "onbBack", { label: "Back: change how you appear" }) : ""}${quietBtn("Sign out", "signOut")}</span>
+          <span style="display:flex;gap:8px;flex:none">${fresh && p.me ? quietBtn("Back", "onbBack", { label: "Back: change how you appear" }) : ""}${quietBtn("Sign out", "signOut")}</span>
         </footer>
       </div>
     </div>

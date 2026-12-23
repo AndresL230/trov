@@ -173,6 +173,12 @@ export function createOrgsController(h: OrgsHost) {
         return;
       }
       case "orgsCreateOpen": {
+        // From a screen that has not read what this person may create (Home's sample note): read it first. A failed read,
+        // or nothing to create with, leaves for the picker, which says what they can do.
+        if (!state.myOrgs.data) {
+          void h.reloadOrgs().then((d) => { if (d?.can_create && !ui().create) act(name, arg, value); else if (!d?.can_create && state.me) h.go("/"); });
+          return;
+        }
         // `arg` = the grant to use (a card on the picker), or "free"; from the switcher's menu, the oldest
         // grant — or, holding none, Free.
         const grants = state.myOrgs.data?.grants ?? [];

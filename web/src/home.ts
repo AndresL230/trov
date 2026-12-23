@@ -362,16 +362,28 @@ export interface HomeProps {
   team: { rows: HomeTeamItem[] | null; count: number | null; invite: boolean };
   /** The org is a Sample workspace (0087_sample_orgs): one line above everything says its data is made up. */
   sample?: boolean;
+  /** …and the viewer has no organization of their own yet: what the line offers them. */
+  sampleNew?: HomeSampleNew | null;
+}
+export interface HomeSampleNew {
+  /** They may be able to create one (a superadmin cannot here). */
+  create: boolean;
+  /** An invitation is waiting: who sent it when that is known, else how many there are. */
+  invite: string | null;
 }
 
-/** The Sample workspace's line: a mark (never a pill) and where to delete it. */
-export function sampleNote(): string {
-  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 13, "Everything in this workspace is made up, to try Trov with")}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
+/** The Sample workspace's line: a mark (never a pill), the way to an organization of one's own for a person who has
+ *  none (an invitation first), and where to delete it. `/` is the organization page for exactly these people
+ *  (org-context.ts `resolveLanding`), and it lists the invitation. */
+export function sampleNote(own: HomeSampleNew | null = null): string {
+  const invite = own?.invite ? `<span>${esc(own.invite)} <a href="/" data-sample-invite class="hm-sample-a">View</a></span>` : "";
+  const create = own?.create ? `<button type="button" data-act="orgsCreateOpen" data-field="sampleCreateOrg" class="hm-sample-a">Create your organization</button>` : "";
+  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 13, "Everything in this workspace is made up, to try Trov with")}${invite}${create}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
 }
 
 export function homePage(p: HomeProps): string {
   return `<div class="cnpy-scroll hm-scroll"><div class="hm-page" data-screen-label="Home">
-    ${p.sample ? sampleNote() : ""}
+    ${p.sample ? sampleNote(p.sampleNew ?? null) : ""}
     ${headView(p.head)}
     ${searchView(p.search, p.answer)}
     <div class="hm-cols">${p.cols.map(colView).join("")}</div>

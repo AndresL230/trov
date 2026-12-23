@@ -3432,9 +3432,9 @@ function screenBody(s: AppState): string {
 const SANDBOXES_OFF = `<div data-sandboxes-off style="text-align:center;padding:60px;color:var(--fg-40);font-size:13px">Sandboxes aren't turned on for this instance.</div>`;
 
 /** Project the app state onto the guided setup's props (welcome.ts): Org settings' reads, and MY
- *  agent connections — the two reads Settings › MCP access makes. */
+ *  agent connections — the two reads Settings › MCP access makes — with Home's Getting started read and Sync GitHub's. */
 export function welcomeProps(s: AppState): WelcomeProps {
-  return { org: currentOrg(s), step: s.welcome.step, me: s.me, ui: s.org, grants: s.grants, tokens: s.mcpTokens, wel: s.welcome, dd: s.dd, backdrop: firstRunBackdrop(s) };
+  return { org: currentOrg(s), step: s.welcome.step, me: s.me, ui: s.org, grants: s.grants, tokens: s.mcpTokens, started: s.home.started, sync: syncPropsOf(s), wel: s.welcome, dd: s.dd, backdrop: firstRunBackdrop(s) };
 }
 
 /** Project the app state onto Org settings' props. The current org is `currentOrg` — one place. */
