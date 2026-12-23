@@ -43,6 +43,8 @@ The recording is moved to now when a part is loaded, on its text, before it is p
   clock, so this gives what a fresh seed would. By whole days alone, a page opened in the morning would show everything
   a day old, health readings stale and every hold run out.
 - **A date** (`2026-12-25`, "Dec 25", "Nov 19 – Dec 18") moves by whole calendar days, to the visitor's own today.
+  Day counts (Home's and the Feed's bars) are recorded in a time zone where it is about 6 pm (`@day`), so "Today" is a
+  full day whenever the build runs. Ask's Today / This week groups are worked out on the visitor's clock.
 
 A clock reading stored as a number would not move, so the check refuses one. A slug that ends in a date keeps it.
 
@@ -52,7 +54,7 @@ The recording is the dev seed's `team` scenario (Mossgrove, `local-dev.md`) with
 layers. The seed's handles read like real GitHub logins, so `scripts/demo/people.mjs` swaps them for first names before
 anything is written. The viewer is Anya, an ordinary **member**: every working screen shows, and what only an admin
 reads (integrations, hosting keys, invitations and their addresses, unmatched logins, the mail log) is never recorded.
-Joel owns the organization. Nobody is a superadmin, and `#platform` opens Home.
+Joel owns the organization. Nobody is a superadmin, `#platform` opens Home, and Settings has no Delete account.
 
 ## What must not be in it
 

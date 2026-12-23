@@ -131,6 +131,20 @@ describe("the dates", () => {
     expect(shiftDates("Dec 4 – 25", s)).toBe("Dec 15 – Jan 5");
     expect(shiftDates("a line\\nDec 7 and on", s)).toBe("a line\\nDec 18 and on"); // recorded text: the break is two characters
   });
+  it("counts days from the day the recording called today", () => {
+    // Recorded at 00:30 UTC, when it was still the evening of the 22nd where the days were counted.
+    expect(shiftDates('"2026-12-22"', shiftFor("2026-12-23T00:30:00.000Z", new Date("2027-01-02T10:00:00.000Z"), "2026-12-22"))).toBe('"2027-01-02"');
+  });
+  it("Home's last day is the visitor's today, and Ask's newest threads are from today", async () => {
+    const now = new Date("2027-03-10T15:30:00.000Z");
+    const r = createDemoResponder(loadPart, now);
+    const home = JSON.stringify(await read(r, "/home?tz=0"));
+    expect(home).toContain("2027-03-10");
+    expect(home).not.toContain("2027-03-11");
+    const { threads } = await read<{ threads: { group: string; updatedAt: string }[] }>(r, "/ask/threads");
+    for (const t of threads.filter((x) => x.group !== "pinned")) expect(t.group === "today", t.updatedAt).toBe(new Date(t.updatedAt).toDateString() === now.toDateString());
+    expect(threads.some((t) => t.group === "today")).toBe(true);
+  });
   it("leaves everything else alone", () => {
     for (const t of ["where-hosting-stands-dec-22", "#2026", "v2026-12", "8c41d2e", "Decide 4 things", "March 15 files", "1.2026-12-22-3"]) expect(shiftDates(t, s), t).toBe(t);
   });

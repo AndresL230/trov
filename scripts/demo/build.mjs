@@ -117,6 +117,11 @@ if (!seeded) {
 // ── 3. record every read the app makes ───────────────────────────────────────
 say("recording…");
 const recordedAt = new Date().toISOString();
+// Day counts ("Today", the week's bars) are asked for in a time zone where it is about 6 pm, so today is a full day
+// whenever this runs. `@day` is the date there: what the recording's dates are moved from (web/src/demo-dates.ts).
+const minutes = new Date(recordedAt).getUTCHours() * 60 + new Date(recordedAt).getUTCMinutes();
+const TZ = 18 * 60 - minutes > 720 ? 18 * 60 - minutes - 1440 : 18 * 60 - minutes;
+const day = new Date(Date.parse(recordedAt) + TZ * 60_000).toISOString().slice(0, 10);
 const BASE = `/api/o/${SEED_SLUG}`;
 /** part → { path → answer }. Tenant paths are kept without their `/api/o/<slug>` prefix. */
 const parts = {};
@@ -133,7 +138,7 @@ async function get(part, path, { store = true, optional = false } = {}) {
   if (!res.ok) { if (!optional) failed.push(`${res.status} ${path}`); return null; }
   const body = await res.json();
   // Kept without the time zone it was asked in: the viewer's is not the recording's (demo-respond.ts `demoKey`).
-  if (store) (parts[part] ??= {})[path.replace(/([?&])tz=0(?:&|$)/, "$1").replace(/[?&]$/, "")] = body;
+  if (store) (parts[part] ??= {})[path.replace(/([?&])tz=-?\d+(?:&|$)/, "$1").replace(/[?&]$/, "")] = body;
   return body;
 }
 const enc = encodeURIComponent;
@@ -141,14 +146,14 @@ const enc = encodeURIComponent;
 // The first screen: the boot's reads and Home's.
 const me = await get("core", "/auth/me");
 for (const p of ["/me", "/sync", "/home", "/github", "/me/dashboard", "/proposals", "/adrs?status=draft", "/proposals/requests", "/needs-triage", "/sprints",
-  "/handoffs?box=mine", "/repo/dashboard", "/badges", "/ask/state", "/persons", "/tags", "/spaces"]) await get("core", p === "/home" ? "/home?tz=0" : p);
+  "/handoffs?box=mine", "/repo/dashboard", "/badges", "/ask/state", "/persons", "/tags", "/spaces"]) await get("core", p === "/home" ? `/home?tz=${TZ}` : p);
 // Every feed entry: the responder filters and cuts it (author, tag, importance, limit).
 await get("core", "/feed?limit=500");
 
 // The other lists.
 await get("work", "/api/orgs");
 await get("work", "/auth/oauth-grants");
-for (const p of ["/proposals?order=risk", "/adrs?status=draft&order=risk", "/adrs", "/feed/stats?days=7&tz=0", "/artifacts", "/prompts", "/docs?fields=meta", "/docs", "/roadmap", "/projects",
+for (const p of ["/proposals?order=risk", "/adrs?status=draft&order=risk", "/adrs", `/feed/stats?days=7&tz=${TZ}`, "/artifacts", "/prompts", "/docs?fields=meta", "/docs", "/roadmap", "/projects",
   "/holds", "/mcp-tokens", "/sandboxes", "/notifications/prefs", "/plan", "/settings", "/members", "/repos", "/environments", "/sandbox-settings", "/imports", "/ai/settings", "/ask/settings",
   "/ask/threads", "/ask/shared", "/tickets/badge"]) await get("work", p);
 const boxes = { handoffs: ["mine", "me", "anyone", "sent"], links: ["waiting", "mine", "open", "unbound", "closed"] };
@@ -264,7 +269,7 @@ parts.work["/api/orgs"].superadmin = false;
 /** Which part holds each path that is not in `core` — kept in core, so an unknown path is answered without loading any. */
 const index = {};
 for (const [part, answers] of Object.entries(parts)) if (part !== "core") for (const path of Object.keys(answers)) index[path] = part;
-parts.core = { "@recordedAt": recordedAt, "@index": index, "@files": files, ...parts.core };
+parts.core = { "@recordedAt": recordedAt, "@day": day, "@index": index, "@files": files, ...parts.core };
 const text = Object.fromEntries(Object.entries(parts).map(([part, answers]) => [part, `{\n${Object.entries(answers).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`]).map(([p, t]) => [p, cleanText(t)]));
 for (const t of Object.values(text)) JSON.parse(t); // still JSON after the replacements
 const fileTexts = Object.fromEntries(readdirSync(FILES).filter((f) => /\.(svg|html)$/.test(f)).map((f) => [f, readFileSync(join(FILES, f), "utf8")]));

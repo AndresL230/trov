@@ -1864,7 +1864,7 @@ function loadSettingsReads(): void {
   loadNotifPrefsIfNeeded();
   orgCtl.loadPlan();
   void loadMyOrgs();
-  void deletionCtl.loadAccount(); // what Delete account would do, and anything in its way (deletion.ts)
+  if (!IN_DEMO) void deletionCtl.loadAccount(); // what Delete account would do, and anything in its way (deletion.ts)
   void trovPrefsCtl.load(); // Settings › Trov: my Ask instructions and default mode here (ask-settings.ts)
 }
 /** Why a change to a connection's scope was refused, in words (the route answers with a code). */

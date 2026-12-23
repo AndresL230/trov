@@ -24,6 +24,8 @@ const SWAPS = [
   // The organization's own address: `/demo/`. (`mossgrove-architecture` and `Mossgrove/mossgrove` are a page and a repository.)
   [new RegExp(`"slug":"${SEED_SLUG}"`, "g"), `"slug":"${DEMO_SLUG}"`],
   [new RegExp(`/api/o/${SEED_SLUG}(?=/)`, "g"), `/api/o/${DEMO_SLUG}`],
+  // A hold's id is hexadecimal everywhere but in the seed; the app ignores a click on any other (main.ts `holdRelease`).
+  [/"id":"seed-([a-z0-9-]+)"/g, (_all, name) => `"id":"${Array.from(name, (c) => c.charCodeAt(0).toString(16)).join("")}"`],
   // The seed's own labels, where a screen shows them (a session's name, a sandbox's).
   [/\bseed-session-/g, "a41f-"], [/\be2e-(?=(?:priya|anya|joel|sana)-)/g, ""], [/\bdev-seed-/g, ""],
   [/http:\/\/(?:127\.0\.0\.1|localhost):\d+\/mossgrove\//g, `/${DEMO_SLUG}/`],

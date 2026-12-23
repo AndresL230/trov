@@ -4,8 +4,8 @@
 //   • An instant (`2026-12-22T23:16:05.210Z`) moves by the time since the recording, to the millisecond: "4 minutes ago"
 //     stays that, a health reading stays fresh, and a hold keeps the hours it had left. (By whole days alone, a page
 //     opened in the morning would find everything a day old and every lease run out.)
-//   • A date (`2026-12-25`, "Dec 25", "Nov 19 – Dec 18") moves by whole calendar days: the recording's day in UTC — what
-//     its day buckets were counted in — to the visitor's own today.
+//   • A date (`2026-12-25`, "Dec 25", "Nov 19 – Dec 18") moves by whole calendar days: the recording's day — the one its
+//     day counts were made in — to the visitor's own today.
 
 const DAY = 86_400_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -17,10 +17,11 @@ const WORDS = new RegExp(`(?<=\\\\[nrt]|[^A-Za-z\\\\]|^)(${MONTHS.join("|")}) (\
 /** How far the recording moves: `ms` for an instant, `days` for a date. */
 export interface Shift { ms: number; days: number; recordedAt: number }
 
-export function shiftFor(recordedAt: string, now: Date = new Date()): Shift {
+/** `day` is the date the recording counted as today (scripts/demo/build.mjs); without one, its date in UTC. */
+export function shiftFor(recordedAt: string, now: Date = new Date(), day: string = recordedAt.slice(0, 10)): Shift {
   const at = Date.parse(recordedAt);
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return { ms: now.getTime() - at, days: Math.round((today - Math.floor(at / DAY) * DAY) / DAY), recordedAt: at };
+  return { ms: now.getTime() - at, days: Math.round((today - Date.parse(`${day}T00:00:00Z`)) / DAY), recordedAt: at };
 }
 
 const iso = (ms: number): string => new Date(ms).toISOString();

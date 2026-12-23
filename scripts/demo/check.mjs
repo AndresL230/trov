@@ -18,7 +18,7 @@ const NEVER = [
   ["this machine's address", /127\.0\.0\.1:\d|localhost:87\d\d/],
   ["the recorder's placeholder key", /demo-recorder/],
   ["a third party's picture", /avatars\.githubusercontent\.com|googleusercontent\.com|gravatar\.com/i],
-  ["a test label", /\bE2E: |dev-seed-|seed-session/],
+  ["a test label", /\bE2E: |dev-seed-|"seed-/],
 ];
 
 /** Every problem in `texts` (`{ name: text }`), as sentences; empty = clean. */

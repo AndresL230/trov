@@ -15,7 +15,8 @@ import { shiftDates, shiftFor, type Shift } from "./demo-dates";
 /** One item a search finds: type, id, heading, words, status, by, at, color (scripts/demo/build.mjs). */
 interface SearchRow { t: QuickType; i: string; h: string; x: string; s: string | null; b: string | null; a: string | null; c?: string | null }
 type Answers = Record<string, unknown>;
-interface Core extends Answers { "@recordedAt": string; "@index": Record<string, string>; "@files": Record<string, string> }
+type Thread = { group: string; updatedAt: string };
+interface Core extends Answers { "@recordedAt": string; "@day": string; "@index": Record<string, string>; "@files": Record<string, string> }
 
 /** Query parameters that say who is looking, not what is asked for. */
 const VIEWER_PARAMS = new Set(["tz", "refresh"]);
@@ -81,7 +82,7 @@ export function createDemoResponder(load: (part: string) => Promise<string>, now
     if (!p) {
       p = load(name).then((text) => {
         // Core comes first (every other part is asked for through its index), and it says when it was recorded.
-        shift ??= shiftFor(/"@recordedAt":"([^"]+)"/.exec(text)?.[1] ?? now.toISOString(), now);
+        shift ??= shiftFor(/"@recordedAt":"([^"]+)"/.exec(text)?.[1] ?? now.toISOString(), now, /"@day":"([^"]+)"/.exec(text)?.[1]);
         // A few answers carry a file's whole address (an attachment's thumbnail): it becomes the static file's.
         const local = text.replace(BYTES, (_all, path: string) => files[path] ?? files[decodeURIComponent(path)] ?? NOWHERE);
         return JSON.parse(shiftDates(local, shift)) as Answers;
@@ -95,6 +96,12 @@ export function createDemoResponder(load: (part: string) => Promise<string>, now
   let files: Record<string, string> = {};
   const misses: string[] = [];
 
+  /** Ask's thread list says Today / This week by the visitor's clock (src/ai/ask/routes.ts `threadGroup`, on the server's). */
+  const regroup = (t: Thread): Thread => {
+    if (t.group === "pinned") return t;
+    const at = new Date(t.updatedAt);
+    return { ...t, group: at.toDateString() === now.toDateString() ? "today" : now.getTime() - at.getTime() < 7 * 86_400_000 ? "week" : "earlier" };
+  };
   /** A recorded answer by its exact key, or undefined. */
   async function recorded(key: string): Promise<unknown> {
     const c = await core();
@@ -102,6 +109,7 @@ export function createDemoResponder(load: (part: string) => Promise<string>, now
     const where = Object.prototype.hasOwnProperty.call(c["@index"], key) ? c["@index"][key] : null;
     if (!where) return undefined;
     const body = (await part(where))[key] as { $like?: string; $set?: Answers } | undefined;
+    if (key === "/ask/threads" || key === "/ask/shared") return { threads: (body as unknown as { threads: Thread[] }).threads.map(regroup) };
     // A Repo scope is kept as what it changes in the whole repository's answer.
     return body?.$like ? { ...((await recorded(body.$like)) as Answers), ...body.$set } : body;
   }
