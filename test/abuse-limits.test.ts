@@ -46,6 +46,7 @@ async function expectLimited(res: Response): Promise<void> {
 describe("the numbers", () => {
   it("are the documented ones", () => {
     expect(LIMITS).toEqual({
+      org_export: { max: 5, window: "day" }, org_export_all: { max: 10, window: "day" },
       invite: { max: 50, window: "day" }, test_send: { max: 20, window: "day" }, email_change: { max: 5, window: "day" },
       avatar_upload: { max: 20, window: "day" }, org_logo_upload: { max: 20, window: "day" }, handle_check: { max: 60, window: "hour" },
       checkout: { max: 10, window: "day" }, support: { max: 10, window: "day" },

@@ -1219,7 +1219,7 @@ export type { HandoffView, HandoffBox, HandoffCreate, PromptSummary, PromptDetai
 // `ApiError` whose message is the server's error CODE (`slug_taken`, `last_superadmin`, …).
 import type {
   PlatformOrgRow, PlatformOrgDetail, AdminTarget, AdminAssignment,
-  PlatformAdmin, PlatformAuditRow, PlatformUsageResponse, OrgArchiveResponse,
+  PlatformAdmin, PlatformAuditRow, PlatformUsageResponse, OrgArchiveResponse, OrgExportCheck,
 } from "@shared/orgs";
 export function listPlatformOrgs(): Promise<PlatformOrgRow[]> {
   return getJson<{ orgs: PlatformOrgRow[] }>("/api/platform/orgs").then((r) => r.orgs);
@@ -1333,6 +1333,10 @@ export function deleteOrg(slug: string, confirm: string): Promise<{ ok: true; sl
 /** Archive this organization (its owner): read-only, out of the switcher, no agents — and reversible. A live
  *  subscription refuses it (409 `blocked`, the server's own sentence). Restore puts it all back. */
 export function archiveOrg(slug: string): Promise<OrgArchiveResponse> { return orgSend("POST", orgPath(slug, "/archive")); }
+/** May this owner's export start now? A refusal is an `OrgApiError` (403, or 429 with its `retry_after`). */
+export function checkOrgExport(slug: string): Promise<OrgExportCheck> { return orgSend("GET", orgPath(slug, "/export/check")); }
+/** Where the zip is: a page address for the browser's own download, never fetched into memory. */
+export const orgExportUrl = (slug: string): string => orgPath(slug, "/export");
 export function restoreOrg(slug: string): Promise<OrgArchiveResponse> { return orgSend("POST", orgPath(slug, "/restore")); }
 /** Platform (a superadmin): the same, for any organization, and for a person's account by handle. */
 export function getPlatformOrgDeletion(slug: string): Promise<OrgDeletionPreview> { return orgSend("GET", `/api/platform/orgs/${encodeURIComponent(slug)}/deletion`); }

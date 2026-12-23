@@ -30,11 +30,12 @@ racing requests cannot both take the last unit. D1 only: no Durable Object, no Q
 | `link_note` | 60 / person / UTC hour | a note on an agent link (`src/tools/links.ts`): an agent's over MCP, an Ask thread's, or the person's own on the link's page — one allowance. Taken after the link, its state, the session's binding and the per-side cap (20) are checked, so a refused note spends nothing |
 | `hold` | 240 / person / UTC hour | taking or renewing a resource hold (`src/tools/holds.ts` `holdResource`, MCP `hold_resource`): a long job renews every few minutes, in several sessions at once. Taken after the input is parsed and the org's switch is read, so a refused call spends nothing. A release takes none |
 | `org_create` | 5 / person / UTC day | a daily limit on creating organizations: `POST /api/orgs` on Free and `POST /api/orgs/sample`, one allowance. Taken once the request would make one: a bad name, a taken handle, a Free organization they already own and a Sample workspace they already own spend nothing. An organization made from a grant or a purchase, and the Sample workspace made at sign-up, are not counted. Off on a self-hosted instance (`plans.md`) |
+| `org_export`, `org_export_all` | 5 / person and 10 / organization / UTC day | `GET /api/o/:slug/export` (`organizations.md` §9): up to 800 D1 reads and 700 MB each. The second's subject is `org:<id>`, so more owners do not multiply it. Taken after the owner check. `GET …/export/check` reads both and spends neither (`limitWait`) |
 | `handle_check` | 60 / caller / UTC hour | `GET /api/orgs/slug-check` (is an organization's handle free; the signed-in person) and `GET /auth/handle-check` — the signed-in person, or `onboard:<provider>:<subject>` while onboarding (a fresh onboard cookie does not reset it) |
 
 - A refusal is **429** `{ "error": "rate_limited", "retry_after": <seconds> }` with a `Retry-After` header, and
   writes nothing. `retry_after` runs to the end of the UTC day / hour.
-- The subject is the PERSON, never the org: creating orgs (one owned Free org per person, `DEFAULT_ORG_LIMIT`;
+- The subject is the PERSON, never the org (`org_export_all` is the one cap beside it on an organization): creating orgs (one owned Free org per person, `DEFAULT_ORG_LIMIT`;
   more only by grant or payment) multiplies nothing. A rename carries the counters (`renamePerson`).
 - A superadmin (`platform_admins`) is exempt and not counted.
 - The role gate runs first: a refused non-admin spends nothing.

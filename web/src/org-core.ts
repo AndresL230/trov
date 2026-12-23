@@ -15,6 +15,7 @@ import { initialOrgBillingUi, type OrgBillingUi } from "./org-plan";
 import { initialOrgLogoUi, type OrgLogoUi } from "./org-logo";
 import { initialDeleteUi, type DeleteUi } from "./deletion";
 import { initialArchiveUi, type ArchiveUi } from "./org-archive";
+import { initialExportUi, type ExportUi } from "./org-export";
 import type { DropdownUi } from "./dropdown";
 import type { TagsTabProps } from "./tags";
 import type { IdentityProps } from "./identity";
@@ -136,6 +137,8 @@ export interface OrgUi {
   del: DeleteUi<OrgDeletionPreview>;
   /** General › Archive / Restore organization (an owner's; org-archive.ts, org-actions.ts). */
   arch: ArchiveUi;
+  /** General › Export data (an owner's; org-export.ts, org-actions.ts). */
+  exp: ExportUi;
   /** AI (org-ai.ts): the switch, this month's runs, what is sent — everyone reads it; an admin flips it. */
   ai: OrgSlice<AiSettings | null>;
   /** The switch's write is out. */
@@ -159,6 +162,7 @@ export function initialOrgUi(): OrgUi {
     hosting: initialHostingUi(),
     del: initialDeleteUi<OrgDeletionPreview>(),
     arch: initialArchiveUi(),
+    exp: initialExportUi(),
     ai: idle(null), aiSaving: false,
     repoPage: null, apps: initialRepoAppsUi(),
   };

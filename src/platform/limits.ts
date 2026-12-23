@@ -9,7 +9,7 @@
 import type { Context } from "hono";
 import type { AppEnv } from "../auth/principal";
 import { isSuperadmin } from "../data/context";
-import { type PlatformContext, run } from "../data/platform-sql";
+import { type PlatformContext, first, run } from "../data/platform-sql";
 
 export interface Limit { max: number; window: "day" | "hour" }
 
@@ -44,6 +44,10 @@ export const LIMITS = {
   instance_ping: { max: 4, window: "day" },
   instance_report_all: { max: 200, window: "day" },
   instance_report: { max: 20, window: "day" },
+  /** `GET /api/o/:slug/export`: everything an organization holds, as one zip — thousands of reads each. The owner's own… */
+  org_export: { max: 5, window: "day" },
+  /** …and the organization's, whoever of its owners asks (the subject is `org:<id>`). */
+  org_export_all: { max: 10, window: "day" },
   /** `GET /auth/handle-check`: is a handle taken. */
   handle_check: { max: 60, window: "hour" },
   /** `POST /api/o/:slug/imports`: a Markdown import started — up to 500 files and 50 MB of pages and doc images each. */
@@ -67,6 +71,12 @@ const windowMs = (l: Limit): number => (l.window === "day" ? 24 * HOUR_MS : HOUR
 /** The UTC start of the window `now` is in: 'YYYY-MM-DD' or 'YYYY-MM-DDTHH'. */
 const bucketOf = (l: Limit, now: number): string => new Date(now).toISOString().slice(0, l.window === "day" ? 10 : 13);
 
+/** Whole seconds until the window turns over, at least 1. */
+const untilNext = (l: Limit, now: number): number => {
+  const size = windowMs(l);
+  return Math.max(1, Math.ceil((Math.floor(now / size) * size + size - now) / 1000));
+};
+
 /**
  * Take one unit of `action` for `subject`. Null = taken; otherwise the whole seconds until the window
  * turns over (at least 1) — the 429's `retry_after`.
@@ -79,8 +89,7 @@ export async function takeLimit(p: PlatformContext, subject: string, action: Lim
      WHERE abuse_counters.count < ?`,
     subject, action, bucketOf(limit, now), new Date(now).toISOString(), limit.max);
   if ((res.meta.changes ?? 0) > 0) return null;
-  const size = windowMs(limit);
-  return Math.max(1, Math.ceil((Math.floor(now / size) * size + size - now) / 1000));
+  return untilNext(limit, now);
 }
 
 /**
@@ -96,6 +105,15 @@ export async function rateLimited(c: Context<AppEnv>, action: LimitedAction, sub
   const retryAfter = await takeLimit(c.var.p, who, action);
   if (retryAfter === null) return null;
   return c.json({ error: "rate_limited", retry_after: retryAfter }, 429, { "retry-after": String(retryAfter) });
+}
+
+/** Would `rateLimited` refuse now? The seconds to wait, or null — and nothing is taken. For a question asked before the
+ *  request that spends the unit (a download, which cannot show its own refusal). */
+export async function limitWait(c: Context<AppEnv>, action: LimitedAction, subject: string, now: number = Date.now()): Promise<number | null> {
+  if (await isSuperadmin(c.var.p, c.get("principal").handle)) return null;
+  const limit: Limit = LIMITS[action];
+  const row = await first<{ count: number }>(c.var.p, `SELECT count FROM abuse_counters WHERE subject = ? AND action = ? AND bucket = ?`, subject, action, bucketOf(limit, now));
+  return (row?.count ?? 0) < limit.max ? null : untilNext(limit, now);
 }
 
 /** The daily cron: drop counters whose window is long over. */
