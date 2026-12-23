@@ -775,7 +775,7 @@ export function faqEntries(): { q: string; a: string[] }[] {
     {
       q: "What does the AGPL mean for a company using Trov?",
       a: [
-        `The licence, AGPL-3.0, covers Trov's code. It does not cover what you keep in Trov or the software you build with it. A company can run Trov for free, changed or not. If you change it and people use your version over a network, you have to offer those people its source.`,
+        `The license, AGPL-3.0, covers Trov's code. It does not cover what you keep in Trov or the software you build with it. A company can run Trov for free, changed or not. If you change it and people use your version over a network, you have to offer those people its source.`,
         `If you host Trov for others or publish a changed version, use your own name for it (${repoFile("TRADEMARKS.md")}). This is a summary, not legal advice.`,
       ],
     },
@@ -783,8 +783,8 @@ export function faqEntries(): { q: string; a: string[] }[] {
       q: "Which clients work, and what does it add to my context?",
       a: [
         `Claude Code, Claude Desktop, claude.ai, ChatGPT, Cursor, VS Code, Codex and Windsurf each have setup steps in ${to("docs-connect")}. Another client works if it speaks MCP over Streamable HTTP and can sign in through a browser or send a token.`,
-        // A number for what the tool list costs goes here once it is measured.
-        `Like any MCP server, Trov's tool descriptions take up context when a client loads them. By default Claude Code starts with [only the tool names and the server's instructions](${CC_DOCS}/mcp#scale-with-mcp-tool-search), and loads a tool's description when it needs it. A client that loads every tool at the start pays for all of them in every session.`,
+        // The numbers are measured: `node scripts/mcp-size.mjs`, characters / 4. test/mcp.size.test.ts holds them to the tools.
+        `Like any MCP server, Trov's tool descriptions take up context when a client loads them. By default Claude Code starts with [only the tool names and the server's instructions](${CC_DOCS}/mcp#scale-with-mcp-tool-search), and loads a tool's description when it needs it. A client that loads every tool at the start spends about 13,000 tokens on them in every session, or about 16,000 where sandboxes are on. That is a rough count, at four characters per token.`,
       ],
     },
     {

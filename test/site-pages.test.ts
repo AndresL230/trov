@@ -737,7 +737,7 @@ describe("the FAQ answers what the code and the legal texts say", () => {
     const cost = answer("What does it cost");
     expect(cost).toContain(`${formatPrice(PRICING.team.price as number)} ${PRICING.team.per}`);
     for (const k of ["repositories", "projects", "agent_connections", "ai_summaries"] as const) expect(cost, k).toContain(limitPhrase(k, PLANS.free.entitlements[k]).join(" "));
-    expect(answer("Which clients work")).not.toMatch(/\d+ ?(k|tokens|tools)\b/i);
+    expect(answer("Which clients work")).toMatch(/about 13,000 tokens/); // held to the real list by test/mcp.size.test.ts
   });
 
   it("its FAQPage is its own headings and answers, and none of the landing's questions", () => {

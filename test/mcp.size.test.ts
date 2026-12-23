@@ -4,6 +4,7 @@
 // How to write a description: docs/architecture/auth-identity-people.md › the MCP server.
 import { describe, it, expect } from "vitest";
 import { mcpToolsListed, toolSize } from "../src/mcp-catalog";
+import docsContent from "../web/src/docs-content.ts?raw";
 
 /** Characters of { name, description, inputSchema } over the largest list: an admin's, sandbox tools included. */
 const TOTAL_MAX = 69_500;
@@ -22,6 +23,15 @@ describe("the size of tools/list", () => {
     expect(total, `The ${tools.length} MCP tools are ${total} characters (about ${Math.ceil(total / 4)} tokens), over the ceiling of ${TOTAL_MAX}. ` +
       `Every client that loads them pays this in every session. Shorten what you added, or another tool: run \`node scripts/mcp-size.mjs\`. ` +
       `Largest: ${rows.slice(0, 5).map((r) => `${r.name} ${r.chars}`).join(", ")}. Raise the ceiling only for a new tool.`).toBeLessThanOrEqual(TOTAL_MAX);
+  });
+
+  it("the numbers the public FAQ gives are the measured ones, to within 10%", async () => {
+    const said = /about ([\d,]+) tokens on them in every session, or about ([\d,]+) where sandboxes are on/.exec(docsContent);
+    expect(said, "the sentence in web/src/docs-content.ts › Which clients work").not.toBeNull();
+    const cost = async (o: Parameters<typeof mcpToolsListed>[0]) => (await mcpToolsListed(o)).tools.reduce((n, t) => n + toolSize(t).chars, 0) / 4;
+    for (const [text, real] of [[said![1], await cost({ role: "member" })], [said![2], await cost({ role: "admin", sandboxes: true })]] as const) {
+      expect(Math.abs(Number(text.replace(/,/g, "")) - real) / real, `the FAQ says ${text}, the tools are ${Math.round(real)}`).toBeLessThan(0.1);
+    }
   });
 
   it("no description is long enough for a client to cut, and neither are the instructions", async () => {
