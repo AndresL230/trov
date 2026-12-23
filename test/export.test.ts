@@ -64,7 +64,7 @@ async function drain(s: ReadableStream<Uint8Array>): Promise<void> {
   const r = s.getReader();
   while (!(await r.read()).done) { /* on */ }
 }
-const str = (b: Uint8Array | undefined): string => new TextDecoder("utf-8", { ignoreBOM: true }).decode(b);
+const str = (b: Uint8Array | undefined): string => new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(b);
 type Files = Map<string, Uint8Array>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const j = (f: Files, name: string): any => { expect([...f.keys()]).toContain(name); return JSON.parse(str(f.get(name))); };
@@ -221,6 +221,7 @@ describe("names and CSV cells", () => {
   });
 });
 
+const FORBIDDEN = /token|secret|cipher|wrapped|kek|password|session|webhook|hook|stripe|billing|customer|subscription|installation|r2_key|org_id|content_hash|email|_id$/i;
 describe("what an export may hold", () => {
   it("every table with an org's rows is exported or left out with a reason, once", () => {
     const decided = [...Object.keys(EXPORT_COLUMNS), ...Object.keys(EXPORTED_BY_READER), ...Object.keys(LEFT_OUT)].sort();
@@ -232,7 +233,7 @@ describe("what an export may hold", () => {
       const have = (await all<{ name: string }>(env.DB, `SELECT name FROM pragma_table_info(?)`, table)).map((c) => c.name);
       for (const c of columns) {
         expect(have, `${table}.${c}`).toContain(c);
-        expect(c, table).not.toMatch(/token|secret|cipher|wrapped|kek|password|session|webhook|hook|stripe|billing|customer|subscription|installation|r2_key|org_id|content_hash|email|_id$/i.test(c) && c !== "author_id" ? /^$/ : /^\0$/);
+        if (c !== "author_id") expect(c, table).not.toMatch(FORBIDDEN); // a handle, under an old name
       }
     }
   });
