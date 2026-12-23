@@ -97,6 +97,7 @@ function footLinks(contact: string): string {
     contact,
     ...(mail === null ? [] : [`<a href="mailto:${mail}">${mail}</a>`]),
     `<a href="${DOCS_HOME}">Docs</a>`,
+    `<a href="${pagePath("docs-faq")}">FAQ</a>`,
     ...(cfg.selfHosted ? [] : [`<a href="/pricing">Pricing</a>`]),
     ...(cfg.legalPages ? [`<a href="${TERMS_PATH}">Terms</a>`, `<a href="${PRIVACY_PATH}">Privacy</a>`, `<a href="${REFUNDS_PATH}">Refunds</a>`] : []),
     `<a href="${SOURCE_PATH}">Source (AGPL-3.0)</a>`,

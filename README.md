@@ -34,8 +34,8 @@ Either way, run `/mcp`, pick `trov` and choose **Authenticate**. Your browser op
 Claude Desktop, claude.ai, ChatGPT, Cursor, VS Code, Codex, Windsurf and other MCP clients connect to the same
 address, `https://trov.dev/mcp`: [setup for each one](https://trov.dev/docs/connect).
 
-More: [how Trov works](https://trov.dev/docs/concepts), [every MCP tool](https://trov.dev/docs/mcp-tools),
-[llms.txt](https://trov.dev/llms.txt).
+More: [how Trov works](https://trov.dev/docs/concepts), [questions about data, code and agents](https://trov.dev/docs/faq),
+[every MCP tool](https://trov.dev/docs/mcp-tools), [llms.txt](https://trov.dev/llms.txt).
 
 ## Run it locally
 
