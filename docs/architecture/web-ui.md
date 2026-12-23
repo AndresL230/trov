@@ -56,10 +56,15 @@ gives way to the next through `morphStep` (`web/src/transition.ts`, View Transit
 `view-transition-name`, so cards of different heights grow into each other). Off under reduced motion.
 **Who says what, once** (so the flow, the app and the Guide do not repeat each other): the three cards get a
 person an account, an organization and a connected agent; the setup's closing step says how a first session
-goes (`firstSession()`, three lines) and links the Guide; **Help › Guide** (`guideView`, `#guide`, titled "How
+goes (`firstSession()`, three lines) and links the Guide; **Home's Getting started** lists what is still to do, each step in
+one sentence (`organizations.md` › Getting started on Home); **Help › Guide** (`guideView`, `#guide`, titled "How
 Trov works") is the REFERENCE — the skills, how a change is staged and confirmed, the tour of every screen,
 accounts, connecting an agent, troubleshooting. It has no numbered "Step 1 / 2 / 3": a reader is already
-signed in. The welcome e-mail links the guided setup, not the Guide. A new rule about signing in or
+signed in. It defines each of Trov's own words where the page first uses it (skill, staged, Promote / Ratify / Publish,
+Unplaced, Triage, Sift); every sidebar screen has an entry in the tour, in the sidebar's order (Review and the Library are
+under How it works; Holds is part of Relay; Sandboxes only where `hasSandboxes()`), and what a plan sets is left out on a
+self-hosted instance. Its "Still setting up?" card opens the guided setup, Home's Getting started list
+(`gettingStartedOpen`) and the tour (`tourStart`); on a Sample workspace it leaves the list out. The welcome e-mail links the guided setup, not the Guide. A new rule about signing in or
 connecting goes in ONE of these and is linked from the others.
 **The Guide's screenshots** (`web/public/guide/`, alt text `GUIDE_ALT`) are WebP only, two per figure and theme:
 `<name>-<theme>-1720.webp` (twice the 860 px column) and the full 2560×1600 capture `<name>-<theme>.webp`.
@@ -161,7 +166,8 @@ modules against a fake page).
   handles Escape itself prevents its default. Every other Escape listener follows one rule: a press whose default
   was prevented is SPENT, and a listener that closes something prevents its default. main.ts's own layers are ONE
   ordered list (`ESCAPE_LAYERS`, topmost first: the person card, MCP setup, the scope dialog, the expanded
-  prompts, a filter menu, the tree's and the Library's "…" menus, the photo menu, Needs attention, the drawer);
+  prompts, a filter menu, the tree's and the Library's "…" menus, the photo menu, Needs attention, the drawer, the tour's
+  card);
   a controller's dialog (Sync, the support form, Org settings', Platform's, the sign-in dialog) is heard first and
   spends the press. A new layer in main.ts is a line in that list, never a listener of its own.
 - **Overlays that animate out can be reopened mid-exit.** The lightbox: opening one while the last is still
@@ -284,6 +290,7 @@ Org settings 62, Repo 43, Platform 30, the landing 26, Artifacts 20, What's new 
   | read-excel-file for spreadsheet previews (`xlsx-lib.ts`, ~15 kB gzip) | `file-preview.ts` (a plain `import()`) | `file-preview.ts`: the post-paint pass (`renderPendingFilePreviews`), its LRU, the text / JSON / CSV renderers |
   | mammoth for Word previews (`docx-lib.ts`, ~100 kB gzip) | `file-preview.ts` (a plain `import()`) | the same |
   | What's new (`releases.ts`) | `releases-lazy.ts` | `release-latest.ts` |
+  | The tour (`tour.ts` + `tour-actions.ts`, ~5 kB gzip) | `tour-lazy.ts` | `tour-lazy.ts`: its state, the overlay's hole, the note a start travels in |
 
   The heavy module re-exports its eager part unchanged, so its importers and the tests that import it are
   untouched. A new eager need goes in the eager part, never a static import of the chunk from an eager module.
@@ -796,7 +803,8 @@ title is still Prompt Library). **My Work keeps its own row** (the owner, 2026-1
 badges); its badge and dot are still emitted, at 0.
 
 **Help is ONE row that opens a menu** (`.n-help` in `sidebar.ts`; the menu is `web/src/help-menu.ts`, its
-controller `help-menu-actions.ts`), not a section of the rail: Guide, What's new, Docs (the public docs, a new
+controller `help-menu-actions.ts`), not a section of the rail: Guide, Getting started (Home's list, opened again;
+not in a Sample workspace, which has none), Take the tour (› The tour; not in the demo), What's new, Docs (the public docs, a new
 tab), Report a bug and Request a feature (the support dialog on Bug and on Feature or feedback), Theme (Light / Dark / System, a `segmented()` on the person's
 choice, the act Settings › Appearance uses), Source code (`/source`, a new tab) and a quiet last line with the
 version (`LATEST_VERSION`, "Unreleased" on main). It is the org switcher's pattern: a root-level
@@ -909,6 +917,47 @@ reload of that list never flashes 0, and a badges answer that lands AFTER a list
 `state.badges`. Nor does the boot read `GET /api/orgs`: `/auth/me` already has my orgs, my role in each and
 the invites count; the full list is read where it is shown (the switcher's menu, the picker, Settings, a
 connection's scope dialog).
+
+## The tour — four stops in the Sample workspace (`web/src/tour.ts`, `tour-actions.ts`, `tour-lazy.ts`)
+
+One story, from an agent's work to a person's decision: **Home** (what needs you), **Feed** (what an agent
+recorded), **Review** (a decision an agent drafted, ratified by the person with Review's own button), **Library**
+(settled knowledge), then an end card, "Now do this with your own project". It runs in the person's OWN Sample
+workspace (`organizations.md` 1e) because a new organization is empty.
+
+- **It never starts by itself.** Only `data-act="tourStart"` starts it: the Help menu's row, the quick search (tour,
+  walkthrough, onboarding), and any button another screen draws. The act works from the picker, a real organization
+  or the sample. Elsewhere it opens the sample, made first when there is none by the picker's own path
+  (`openSample` in `org-picker-actions.ts`, `POST /api/orgs/sample`), and the start travels as a note
+  (`trov.tour` in sessionStorage, one minute) that `enterOrgNow` reads ONCE (`tourArrive`). A failed creation shows
+  the picker's error, or a toast in the app. An archived sample says so.
+- **It writes nothing.** Next, Back and closing are local; a reload, sign-out or another organization ends it. The
+  ratify is Review's ordinary cookie route. The controller reads the verdict from what Review holds
+  (`draftAdrs`, `reviewLeaving`; `readDecision`), and a write that failed takes it back. A decision already settled
+  (a replay) gets "Where you decide" and is not asked for.
+- **Decisions have no page of their own**, so stop 4 does not claim one: it says agents read the Library's pages and
+  settled decisions, and "Find the one you ratified" opens Search narrowed to decisions (widened again when Search
+  is left). Search counts as stop 4.
+- **No scrim.** A root `data-overlay="tour"` holds a ring (pointer-events none, `data-keep`, so a paint does not
+  restart it) and the card, at `--z-tour`. The page under it stays usable, which stop 3 needs.
+- **Placement.** `place()` looks the anchor up again after EVERY paint, on scroll, resize and a transition's end, and
+  on each frame for 900ms after a stop opens; an element is never held. Rects come from `zoom.ts`. `placeTour` (pure)
+  takes the first side with room for the whole card, else the corner that covers least. With no visible anchor the
+  stylesheet docks the card at the bottom. At <=640px it is always the bottom card, lifted over an anchor it would
+  cover. The selectors are `tourAnchors`; a test holds them to the screens' own markup, so renaming one of those
+  classes fails there.
+- **Going elsewhere.** Another stop's screen, opened by hand, IS that stop. Any other screen keeps the card as "The tour is
+  waiting" with one button back.
+- **Focus and Escape.** `role="dialog"`, not modal, labelled by its title. Its main button takes focus when a stop opens (and
+  when the ratified decision takes its button away), after any modal over it has closed. On the way out focus goes to
+  Help, else the phone's menu button, else the page. Escape is the LAST entry of `ESCAPE_LAYERS`.
+- **The end card** goes to the organization the tour was started from, else the first real one: its guided setup's agent
+  step (`#welcome/agent`) when Home's Getting started read said no agent is connected, else its Home. With no
+  real organization it opens the create dialog (`orgsCreateOpen`). "Stay in the sample" ends it.
+- **The demo** has no Sample workspace: the row and the search entry are not drawn (`IN_DEMO`) and the act is refused
+  (`LEAVING` in `demo.ts`).
+
+Tests: `test/render.tour.test.ts`.
 
 ## A row leaving a list — the one exit pattern (Review's queue)
 
@@ -1329,7 +1378,8 @@ empty, so a brand-new organization can see what the screen is for. The rules:
   It claims only what the read proved: "Tickets show here…", never "your team has no tickets" under an
   Open / Closed switch. `action` is the one act that makes the first item, offered exactly as the screen's
   own button is (New sprint, Submit a ticket, New doc, New artifact, New handoff, New prompt); a screen an
-  agent writes (the Feed) offers `CONNECT_AGENT` (the guided setup's agent step); Review and Unplaced offer
+  agent writes (the Feed, My Work › Your sessions) offers `CONNECT_AGENT` (the guided setup's agent step), and the
+  sentence says what to tell the agent in plain words, never a skill's name; Review and Unplaced offer
   nothing — empty is their normal state. A region is one read: My Work has four, the Feed three. The one
   exception to "one action" is the Repo dashboard, which keeps Preview with sample data for everyone and
   adds Open Org settings › Repositories for an admin (`actionHtml`).
@@ -1981,6 +2031,7 @@ had, so nothing restacked:
 | `--z-raised` | 5 | a card or row lifted over its siblings while its menu is open, the import's sticky footer; `+ 1` its menu, a field's floating error |
 | `--z-dropdown` | 30 | a menu or popover anchored in the page; `- 1` its click-away backdrop; `- 10` / `- 5` the docs pane menu and the composer's drop target; `+ 5` / `+ 10` Home's status row, the landing's Home mock head and the prompt dialog's backdrop |
 | `--z-sticky`, `--z-toast` | 50 | the site's sticky nav; the toast (still UNDER a dialog, as before: raising it is a behaviour change nobody has asked for) |
+| `--z-tour` | 55 | the tour's ring and its card: over the page and a toast, under every menu, dialog, the drawer and the quick search |
 | `--z-overlay` | 60 | the rail tooltip, the link preview, the Sync layer, the drop target, the artifact and sign-in dialogs' backdrops (`+ 1` their cards; `+ 4` / `+ 5` the site's phone menu) |
 | `--z-sheet` | 70 | the landing's feature dialog (`+ 1` its wrap), Ask's inspector as a sheet |
 | `--z-modal` | 80 | `confirmModal` and every `.cnpy-cmodal`, Ask's Cmd-J panel (`+ 1` its inspector) |

@@ -5,7 +5,7 @@
  * a request pending on GitHub, and a binding lost from GitHub's side — plus what a member sees.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { orgSettingsView, orgOverlays, initialOrgUi, setupSteps, orgConfirmCopy, githubOf, type OrgUi, type OrgSettingsProps } from "../web/src/org-settings";
+import { orgSettingsView, orgOverlays, initialOrgUi, orgConfirmCopy, githubOf, type OrgUi, type OrgSettingsProps } from "../web/src/org-settings";
 import { connectNoticeCopy, installationStatus, PICKER_FILTER_FROM } from "../web/src/github-app";
 import { auditSentence } from "../web/src/integrations";
 import { orgsTab } from "../web/src/platform";
@@ -432,28 +432,6 @@ describe("Integrations", () => {
     expect(row("github.uninstall", { reason: "not_found" })).toBe("found the GitHub App no longer installed on acme-gh");
     expect(row("github.suspend")).toBe("saw the GitHub App on acme-gh suspended");
     expect(row("github.repos", { added: ["a/b"], removed: [] })).toBe("saw the GitHub App's repositories on acme-gh change (1 added, 0 removed)");
-  });
-});
-
-describe("the setup checklist", () => {
-  const withRepo = { repos: ok([repo("acme-gh/web", { is_primary: true, connection: "app" })]) };
-  it("where the App is offered there is NO GitHub or token step: connecting a repository through the App is the step", () => {
-    const steps = setupSteps(ui(status({ installation: inst() }), withRepo))!;
-    expect(steps.map((s) => [s.key, s.title, s.done])).toEqual([["repo", "Connect a repository", true], ["env", "Add an environment", false], ["team", "Invite your team", false]]);
-    expect(steps.find((s) => s.key === "repo")!.why).toContain("Install the Trov App on GitHub");
-  });
-  it("…and that step is done only once a repository is connected AND GitHub can be read (the App, or a token as the fallback)", () => {
-    expect(setupSteps(ui(status()))!.find((s) => s.key === "repo")).toMatchObject({ tab: "repos", done: false });
-    expect(setupSteps(ui(status(), withRepo))!.find((s) => s.key === "repo")!.done).toBe(false); // a repository, nothing to read it with
-    const byToken = ui(status(), { ...withRepo, integrations: ok({ integrations: [integ("github_token", { configured: true })], github_app: status(), secrets_available: true, key_version: 1 }) });
-    expect(setupSteps(byToken)!.find((s) => s.key === "repo")!.done).toBe(true);
-    expect(setupSteps(byToken)!.some((s) => s.key === "token")).toBe(false);
-  });
-  it("where it is not, there is still no token step: the token is part of Connect a repository", () => {
-    const off = status({ configured: false });
-    expect(setupSteps(ui(off))!.some((s) => s.key === "token")).toBe(false);
-    expect(setupSteps(ui(off))!.find((s) => s.key === "repo")!.why).toContain("set a GitHub token");
-    expect(githubOf(ui(off))).toEqual(off);
   });
 });
 

@@ -81,6 +81,16 @@ export function syncLive(ui: SyncUi): SyncRunView | null {
 /** This tab is driving a run (so a second start is refused here, before the server refuses it). */
 export const syncDriving = (ui: SyncUi): boolean => ui.starting || ui.mine !== null;
 
+/** Where Home's Getting started stands with its Load history step (getting-started.ts): a run in progress, no way to
+ *  read GitHub, a last run that did not finish, or nothing in the way. */
+export type SyncStepState = "running" | "blocked" | "failed" | "ready";
+export function syncStepState(ui: SyncUi): SyncStepState {
+  if (ui.starting || syncLive(ui)) return "running";
+  if (ui.status?.blocked === "no_token") return "blocked";
+  const last = (ui.result ?? ui.status?.last)?.status;
+  return ui.problem || last === "failed" || last === "abandoned" ? "failed" : "ready";
+}
+
 export type SyncMode = "loading" | "error" | "running" | "result" | "blocked" | "readonly" | "ready";
 /** Which of its states the panel is in. Running wins over a result, a result over everything at rest. */
 export function syncMode(p: SyncProps): SyncMode {

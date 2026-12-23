@@ -117,9 +117,9 @@ function setup(): string {
     `In a chat (claude.ai on the web, Claude Desktop, ChatGPT) Trov is a custom connector or app. There is no plugin and no repository there, so the Allow page suggests **manual**: you tick the organizations it may use and where it starts. ${to("docs-connect", "Connect an MCP client")} › ${CHAT_SECTION} says what a chat can and cannot do.`,
     "## 5. Your first session",
     [
-      "1. **Start as you always do.** Before your agent touches an area the team already knows, it reads what Trov has on it (the `load-context` skill does this by itself, and lists any handoffs waiting for you).",
+      "1. **Start.** With the Claude Code plugin, start as you always do: before your agent touches an area the team already knows, it reads what Trov has on it (the `load-context` skill), and lists any handoffs waiting for you. With another client, ask it to check Trov first.",
       "2. **Work.** Ask “what’s on my plate?” for your tickets. Your agent can update the tickets assigned to you.",
-      "3. **Say “record this session” when you’re done.** It sends one batch. Doc changes and decisions wait in **Review** until a person approves them; feed entries appear in the feed at once.",
+      "3. **Say “record this session” when you’re done.** Nothing is recorded unless you ask. It sends one batch. Doc changes and decisions wait in **Review** until a person approves them; feed entries appear in the feed at once.",
     ].join("\n"),
     `In a chat there are no skills, so ask in words: “what’s on my plate in Trov?”, “what does Trov say about billing?”, “any handoffs waiting for me?”. The agent reads and stages exactly as above; it cannot read \`git\`, so to record shipped work give it the pull request or commit.`,
     `Not using Claude Code's plugin? Put the snippet from ${to("docs-connect", "Connect an MCP client")} › Tell your agent how to use Trov in your project's \`AGENTS.md\` or \`CLAUDE.md\`, so any agent follows the same loop.`,

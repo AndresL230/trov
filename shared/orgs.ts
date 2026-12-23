@@ -431,6 +431,24 @@ export interface UsageSummaries {
   tokens_out: number;
 }
 
+/** Onboarding: the people who SIGNED UP in the window and what each has done by now, as counts of people. Never the
+ *  system persons or a deleted account; a Sample workspace counts for nothing. Each count stands on its own (a person
+ *  may record without a repository), so they need not fall from one to the next. */
+export interface UsageOnboarding {
+  signed_up: number;
+  /** In an organization that is not a Sample workspace, theirs or one they joined. */
+  in_org: number;
+  /** One of those organizations has a repository. */
+  with_repo: number;
+  /** An agent of theirs has made a tool call that reached such an organization. */
+  agent_called: number;
+  /** An agent of theirs has written a Feed entry there (a handoff's own line is not one). */
+  recorded: number;
+  /** The headline: who recorded within `days` of signing up, among those whose `days` have PASSED (`passed`). The
+   *  `waiting` still have time, so they are in neither figure. `share` (0 to 1) is null while nobody's have passed. */
+  within: { days: number; passed: number; recorded: number; waiting: number; share: number | null };
+}
+
 export interface PlatformUsageResponse {
   /** False when the deployment has no summaries key: nothing is attempted, counted or capped. */
   summaries_enabled: boolean;
@@ -442,6 +460,8 @@ export interface PlatformUsageResponse {
    *  `ai_suggestions`). Busiest kind first. An empty array means nothing was suggested in the window — the
    *  screen says so rather than drawing a table of zeros. */
   ai_kinds?: AiKindRate[];
+  /** Whether onboarding works. Absent only from a Worker older than the field: the screen then draws nothing. */
+  onboarding?: UsageOnboarding;
   days: number;
   since: string;       // first day of the window, 'YYYY-MM-DD' (UTC)
   until: string;       // last day (today, UTC)

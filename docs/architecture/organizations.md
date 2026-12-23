@@ -156,9 +156,23 @@ without one.
 Sample workspace and *Create organization* on it. Someone who signed up from an MCP client's authorize link or a
 purchase goes there first instead (`signInReturnPath`).
 
+**Someone with only a Sample workspace is new on every later visit too** (`onlySample`, `web/src/org-picker.ts`; an
+archived organization is not a place to work, so it does not count). `/` sends them to the picker, never into the
+sample, even when the sample is what this browser opened last (`resolveLanding`, `web/src/org-context.ts`). The sample
+still opens when it is asked for: its own path, the org they signed in from, or a link to a screen (`/#tickets`,
+`isDeepLink` in `hash.ts`; Home and `#welcome` are not such links). The picker then greets them, says what Trov is (or
+that they were invited, or that their payment went through), and lists invitations first, then *Create organization*
+as the main button, then *Wait for an invitation*. The sample is not under "Your organizations": it is the last row,
+**Look around with sample data**, with *Take the tour* (`tourStart`) and *Open it*. Anyone with a working
+organization as well sees the ordinary page.
+
 **Existing people** — anyone who signed up before it existed, or deleted theirs — get one from **Create sample
 workspace** in the switcher's menu or on the org picker [`POST /api/orgs/sample`: 201 made, 200 the one they own]. No
 backfill.
+
+**The tour runs in it** (`web-ui.md` › The tour): four stops over this content, started only by `data-act="tourStart"`,
+which opens the person's sample, or makes it by the same route, first. Its third stop needs the one DRAFT decision and its
+second the newest feed entry, so keep both when changing `sample-content.ts`.
 
 **What makes it different from any other Free org** (`orgs.sample = 1`):
 
@@ -177,7 +191,9 @@ backfill.
   removing the image — answers 409 `{ error: "sample_org" }` and does nothing (`reachesOutside` in
   `src/orgs/sample.ts`, applied once after the tenant gate in `src/routes.ts`). Reads answer as usual.
 - **Home says so**: one line at the top, a mark and "Delete this workspace anytime in Org settings."
-  (`sampleNote`, `web/src/home.ts`). `MyOrg.sample` and `OrgMeResponse.sample` carry the flag.
+  (`sampleNote`, `web/src/home.ts`). For a person with no working organization the line also offers *Create your
+  organization* (the create dialog; `orgsCreateOpen` reads `GET /api/orgs` first when no screen has) and says when an
+  invitation is waiting, with a link to the picker. `MyOrg.sample` and `OrgMeResponse.sample` carry the flag.
 
 **Deleting it** is the ordinary Delete organization (§8): its owner, Org settings › General. Everything it seeded has
 its `org_id`, so `ORG_TABLES` takes all of it; the person can make a new one afterwards.
@@ -186,7 +202,7 @@ its `org_id`, so `ORG_TABLES` takes all of it; the person can make a new one aft
 
 The mail links to the site root — never to a token; the invitation is matched to the person's
 provider-verified address (or GitHub login) at sign-in [`src/orgs/repo.ts` `MINE`]. A person with no
-organization lands on the **org picker**, which lists their invitations; **Accept** makes them a member
+organization, or none but their Sample workspace (§1e), lands on the **org picker**, which lists their invitations; **Accept** makes them a member
 [`POST /api/invites/:id/accept`]. The invitation is read again IN the statement that adds the member: one
 revoked, answered elsewhere, or whose organization was suspended since the picker showed it adds nobody and
 writes no stamp or audit row (404 `not_found`; a suspended org's invitation stays pending for when it is lifted).
@@ -210,23 +226,33 @@ skippable, with Back, a step indicator and *Skip setup*.
 
 - **It is a route, not server state.** `#welcome` is the first step; `#welcome/agent`, `/team` and `/done`
   the others, so a reload stays put. Nothing records that a person has seen it, and there is no migration.
-  It is reopened from Org settings' checklist (*Open the guided setup*), from Help › Guide and from
+  It is reopened from Home's Getting started (its first and agent steps), from Help › Guide and from
   quick search.
 - **Every step's state is derived, never stored and never guessed** — from the reads Org settings already
   makes (repositories, the GitHub App's connection, members, invitations, the plan) and from the person's
-  own agent connections (`GET /auth/oauth-grants` — the ones that may use this organization or follow the repository — plus their MCP tokens for
-  it: the two reads Settings › MCP access makes). A read that is out, or failed, is *not known yet*: the
-  indicator keeps the step's number, and the closing step says so rather than "done" or "skipped". Nothing
-  on the page calls GitHub; the repository list is Org settings' own read.
+  own agent: its first tool call (`GET /getting-started`) and its connections (`GET /auth/oauth-grants` — the ones that
+  may use this organization or follow the repository — plus their MCP tokens for it: the two reads Settings › MCP
+  access makes). A read that is out, or failed, is *not known yet*: the
+  indicator keeps the step's number, and the closing step says so rather than "done" or "skipped". Drawing
+  the page never calls GitHub; the repository list is Org settings' own read.
 - **Step 1** is Repositories' flow in place: *Connect with GitHub*, then the installation's repositories to
   **Track**. A person with **no GitHub account linked** (they signed in with Google) is shown *Link your
   GitHub account first* instead — the connect route accepts GitHub's approval only from the GitHub identity
   linked to that Trov person (`wrong_account`, `github-app.md`). Where the App is not configured, or for a
-  repository it cannot see, the by-name path in Org settings is one quiet link away.
+  repository it cannot see, the by-name path in Org settings is one quiet link away. Once a repository is tracked, the
+  step offers **Load your history** (`historyCard`): the existing Sync GitHub (`sync.md`), started from here, with its
+  running, finished, partly finished and stopped states read from the same sync state. The tab drives the run, so the
+  card says it carries on while the tab stays open. It is not offered where the sync cannot run: no GitHub credential,
+  a Sample workspace, a member.
 - **Step 2** shows the same commands and sign-in steps as Settings › MCP access [`web/src/mcp-connect.ts`]
-  and a live line: *Not connected yet* / *Your agent is connected*. While it waits, the page re-reads the
-  person's connections every 5 seconds (and when the tab regains focus), so approving in the browser shows
-  up without a reload. It is per PERSON: every admin and member connects their own.
+  and a live line with three states (`agentPhase`): *Not connected yet*; *Connected, waiting for its first call*, with a
+  prompt to paste (`FIRST_CALL_PROMPT`); and *Your agent is working*. **A connection is not the tick**: the step is done
+  on the agent's first real tool call, though *Continue* becomes the main button once it is connected. In a Sample
+  workspace, where getting-started has no steps, a connection is enough. Until the first call the page re-reads the
+  person's connections and getting-started every 5 seconds while the tab is visible (and when it regains focus). A
+  failed read is *not known yet*, never "not connected". It is per PERSON: every admin and member connects their own.
+  The copy says a session is recorded only when the person asks for it, and holds for any client, with or without the
+  Claude Code plugin.
 - **Step 3** is Members' own invite form [`inviteSection`]: the same call, the same seat gate — at a Free
   organization's cap the same sentence and, for the owner, **Upgrade to Pro**. A one-person plan has no
   such step.
@@ -239,32 +265,70 @@ skippable, with Back, a step indicator and *Skip setup*.
   setup, a note in the browser's session storage brings that one return back to step 1 instead
   [`welcomeReturnHash`]; what GitHub answered is shown there.
 
-Org settings' checklist is unchanged and has no "connect your coding agent" item: it is the
-ORGANIZATION's list (*n of 4 done*, gone when all four are), and an agent connection is each person's own.
+What was skipped here is not lost: Home's Getting started lists it, below.
 
-### The checklist in Org settings
+### Getting started on Home
 
-For the steps skipped, **Org settings** opens with
-*Finish setting up <org>* [`web/src/org-settings.ts` `setupChecklist`]:
+The setup is one visit; what makes Trov useful takes longer (a first call, a first session, a first verdict). **Home
+shows a person what they have not done yet** in a card between the search bar and the three lists
+[`web/src/getting-started.ts`, composed by `home-view.ts` `homeStarted`], until the required steps are done or they
+close it. It is the ONE such list: Org settings has none (its checklist went, 2026-12-23: it asked for an environment,
+said nothing of an agent, and disagreed with the setup).
 
-1. **Connect a repository** — Org settings › Repositories › **Connect with GitHub** [`github-app.md`,
-   `GET /api/o/:slug/github/install`]. GitHub asks which account to install the Trov App on and which
-   repositories it may read, then returns to Repositories, which now lists them: **Track** the one the
-   team ships from. The first is the primary; a bare `#214` anywhere in the app resolves against it.
-2. **Add an environment** — Org settings › Environments: a key (`staging`, `production`), the branch it
-   deploys from, its web and API URLs. The Repo dashboard reports on each.
-3. **Invite your team** — next section.
+| Step | Who | Done when | Where its button leads |
+|---|---|---|---|
+| **Connect a repository** | owner, admin | one is tracked | the guided setup's first step |
+| **Load its history** | owner, admin | a sync finished (`ok` or `partial`) | starts Sync GitHub (`syncStart`) |
+| **Connect your coding agent** | everyone | a tool call of theirs reached THIS org | the guided setup's agent step |
+| **Record a session** | everyone | their agent wrote a Feed entry here (not a handoff's own line) | copies "Record this session in Trov." |
+| **Approve something in Review** | everyone | their first verdict here, an Unplaced item placed or discarded included | Review, or Unplaced when only that waits |
+| **Invite your team** (optional) | owner, admin | someone else is in, or invited | Org settings › Members |
 
-There is **no GitHub or token step**, on any Trov: step 1 is connecting GitHub, done only once a repository is
-connected AND GitHub can be read. Where the App is offered (`GithubAppStatusDTO.configured`) that is the
-installation — no token and no webhook — or a stored token, the fallback. Trov reads through the
+- **Derived per person and org, never ticked by hand.** `GET /getting-started` (`src/tools/getting-started.ts`, D1 only;
+  the DTO, `gettingStartedProgress` and `gettingStartedShows` in `shared/getting-started-core.ts`) reads what Trov stores.
+  Two columns of `memberships` hold the rest (0101_getting_started): the first verdict, and that the person closed it.
+  A Sample workspace has no steps, nor an archived organization (read-only: it could not even be closed). What it
+  reads must outlive retention: `pruneSyncRuns` keeps each org's newest finished run, and a recorded session also
+  counts as a first call, since the meter keeps 400 days. A plan for one person is not asked to invite (`MyOrg.plan`).
+- **One step is open**, the first still to do: why it matters and its button. Done ones are a check and a name; the
+  rest are a line each, a button to their place whatever the order. A step that cannot be done says what it waits for
+  (Load its history, until a repository is connected; with no way to read GitHub, that and where to fix it).
+- **While a sync runs** the step shows its progress (`syncStepState`, `sync.ts`). `sync-actions.ts` moves only its words on a
+  tick, repaints Home when the state changes, and the end of a run reads the list again.
+- **A connected agent is not a used one**: `agentConnected` without the step is "Connected, waiting for its first call",
+  with the sentence to say to it. While a call or a session is awaited the list asks again every 10 seconds, and when
+  the tab comes back, on Home and visible only; an unchanged answer repaints nothing.
+- **Not read, or failed: nothing is drawn** (no skeleton for something most people have finished with). The headline and
+  status line wait for the read, landed or failed, and say "Setup: 2 of 5 done" while it shows and nothing else needs
+  the person (`roadmap-my-work.md` › Home).
+- **The end.** When the last required step is seen done on Home, the list rests a moment with every step ticked and folds
+  away (at once under reduced motion), with one toast, "You're set up." Nothing is stored for that.
+- **Closed** by its X, for that person in that org (`POST /getting-started/dismiss`). **Help › Getting started**
+  and quick search (`gettingStartedOpen`) open it again; a finished one shows too, all ticked, until closed
+  (`HomeUi.startedOpen`, this page load only). Focus stays with it: on its title when a step's button goes, on Home's
+  headline when the list does.
+- The demo's recording answers it closed and finished (`demo.md`). Tests: `test/getting-started.test.ts` (the read),
+  `test/render.getting-started.test.ts` (the list, the status line).
+
+An **environment** is not a step: Org settings › Environments says what one is for and offers *Add environment* (a key
+such as `staging`, the branch it deploys from, its web and API URLs; the Repo dashboard reports on each).
+
+### Connecting a repository
+
+Org settings › Repositories › **Connect with GitHub** [`github-app.md`, `GET /api/o/:slug/github/install`], or the
+guided setup's first step. GitHub asks which account to install the Trov App on and which repositories it may read, then
+returns to Repositories, which now lists them: **Track** the one the team ships from. The first is the primary; a bare
+`#214` anywhere in the app resolves against it.
+
+There is **no separate GitHub or token step**, on any Trov. Where the App is offered (`GithubAppStatusDTO.configured`)
+GitHub is read through the installation (no token and no webhook) or a stored token, the fallback. Trov reads through the
 installation with tokens GitHub issues for an hour at a time, and GitHub delivers events itself. Org settings ›
 Integrations shows it as one row — the account, who connected it, *Test connection*, *Manage on GitHub*,
 *Disconnect*. The other integrations are optional: Cloudflare analytics, and per environment the Railway token
 and the app-metrics token; each is **write-only** — once saved only its last four characters are ever shown, to
 anyone [`src/data/secrets.ts`, envelope-encrypted under the deployment's `TROV_KEK`]. On a Trov with NO App (a
-self-hosted copy) the same step needs the token: its tooltip says so, and once a repository is added without
-one, the step leads to Integrations to set it.
+self-hosted copy) a repository needs the token: once one is added without it, Getting started's Load its history says
+so and leads to Integrations to set it.
 
 **Who can connect it, and what can go wrong.** An admin or an owner, with the GitHub account linked to
 their Trov account, which must be able to read at least one repository the installation covers: the
@@ -484,6 +548,25 @@ sprints, prompts, handoffs, artifacts), e-mails sent, the most-called tools, and
 artifact bytes, tokens and connected apps) — and, when the deployment has an Anthropic key, AI runs (attempted,
 failed, capped) and tokens, and when it has a TypeSafe AI key, Sift's checks and tokens, each on its own key
 (`OrgUsage.ai`, `ai.md`). Platform › an organization shows the same for that one.
+**Onboarding** [`ONBOARDING_SQL`, `PlatformUsageResponse.onboarding` (`UsageOnboarding`), `onboardingBlock`]: of the people
+who signed up in the window (`persons.created_at`, whole UTC days as the rest of the tab), how many are now in an
+organization, have a repository in one, have an agent that made a tool call, and have recorded a session. The headline is
+the share whose agent recorded a session within 7 days of signing up. Counts of people only, never a handle.
+
+- A Sample workspace (`orgs.sample = 1`) counts for no step; the system persons and deleted accounts (`deleted-…`) are
+  not people here; a sign-up time SQLite cannot read is in no count. A rename keeps the person (`HANDLE_COLUMNS`).
+- **The 7-day share is over the people whose 7 days have PASSED** (`within.passed`); the rest are `within.waiting` and in
+  neither figure. With nobody past it the share is null and reads "—", so the 7-day window never has one: use 30 or 90.
+- Each step is counted on its own, not as a subset of the one before: a person can record without a repository. Steps
+  read what is there NOW, so someone who left their only organization is no longer in one, and an organization's
+  deletion takes what was recorded in it.
+- A tool call is `org_usage_daily`'s `mcp_tool:*`, kept by UTC day; everyone counted signed up inside the window, so the
+  day is enough. A session is a Feed entry an agent wrote (`feed.origin = 'agent'`), as Home counts one, LESS the line a
+  new handoff writes (`… left a handoff for …`), which is no session. Its time is exact, so the 7 days are to the
+  instant. A recorded session that wrote no Feed entry (only a doc change) is not seen, so the figure is a floor.
+- One statement in the usage batch: the meter and the Feed are read by their date index, everything else by key
+  (`test/platform.usage.test.ts` holds the plan).
+
 Requests are metered, not limited. What IS limited per organization — people, repositories, environments,
 stored artifacts, agent connections per person — is its plan's (`plans.md`).
 

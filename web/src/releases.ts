@@ -46,7 +46,7 @@
 // together — and cut to what people read (the full old log is in git history); then the
 // entries were renumbered 0.1 … 0.11. The old numbers (which ran to 0.34) live in each
 // entry's `formerly`, so an old link still lands: `findRelease` matches the CURRENT versions
-// first, then `formerly` — `#releases/0.25` opens 0.7, `#releases/0.34/patches` opens 0.11's
+// first, then `formerly` — `#releases/0.29` opens 0.7, `#releases/0.34/patches` opens 0.11's
 // patch notes, while an old number that is now a current one (0.1–0.11) opens the release
 // that has that number today (current numbers win). The next batch is 0.12. Every line below
 // is traceable to a merged pull request, or — for Unreleased — the working tree it describes.
@@ -106,6 +106,43 @@ export const TROV_REPO_URL = TROV_SOURCE_REPO;
 export const prUrl = (n: number): string => `${TROV_REPO_URL}/pull/${n}`;
 
 export const RELEASES: Release[] = [
+  // A new person's first days: what they meet at sign-up, what is left to do, and a tour: #274.
+  {
+    version: "0.25",
+    date: "2026-12-23",
+    title: "A clearer start for new people",
+    headline: "Home shows what is left to set up, a short tour shows how Trov works, and the first steps say what to do next.",
+    highlights: [
+      "Home has a Getting started list: connect a repository, load its history, connect your agent, record a session and approve something. It ticks itself.",
+      "Take the tour from the Help menu: four stops in a sample workspace, from what an agent recorded to a decision you approve yourself.",
+      "Setup can load your repository's history, and shows when your agent has really made its first call.",
+      "The Guide now covers Ask Trov, Projects, Sandboxes and Holds, and explains the words Trov uses.",
+    ],
+    headsUp: [
+      "The setup checklist in Org settings is gone. Getting started on Home replaces it; open it anytime from the Help menu.",
+    ],
+    ops: ["Merging applies `0101_getting_started`: two columns on `memberships`, and the new list starts closed for everyone who is already a member."],
+    patches: {
+      added: [
+        "Home: a Getting started list that ticks itself, with the prompts to copy (#274)",
+        "A four-stop tour in the Sample workspace, from the Help menu or quick search (#274)",
+        "Setup: load a repository's history right after connecting it (#274)",
+        "Platform › Usage: how far new people get in their first days (#274)",
+      ],
+      changed: [
+        "Choosing an organization: someone new is shown Create organization first, and the sample last (#274)",
+        "Setup: an agent counts as connected once it has made its first call (#274)",
+        "Connecting an agent: with one organization of your own, the approval page picks it for you (#274)",
+        "Guide: entries for Ask Trov, Projects, Sandboxes and Holds, and the words explained (#274)",
+      ],
+      fixed: [
+        "Home no longer says all clear while setup is unfinished or no data has arrived (#274)",
+        "An expired sign-up says so instead of silently showing the sign-in page (#274)",
+      ],
+      removed: ["Org settings: the setup checklist, now on Home (#274)"],
+    },
+    prs: [274],
+  },
   // Before the launch: a demo, an export, an AI choice at setup, and what a real self-hosting run found: #272.
   {
     version: "0.24",
@@ -1192,7 +1229,7 @@ export const releaseSlug = (r: Pick<Release, "version" | "unreleased">): string 
   r.unreleased ? "unreleased" : r.version.toLowerCase();
 
 /** The release a URL segment names, or null. Current versions win; then an old number
- *  from before the renumbering (`formerly`), so an old `#releases/0.25` link still lands on
+ *  from before the renumbering (`formerly`), so an old `#releases/0.29` link still lands on
  *  the entry that holds it. An old number that is now a current version opens the current one. */
 export function findRelease(slug: string, releases: readonly Release[] = RELEASES): Release | null {
   const s = slug.toLowerCase();

@@ -145,7 +145,7 @@ const enc = encodeURIComponent;
 
 // The first screen: the boot's reads and Home's.
 const me = await get("core", "/auth/me");
-for (const p of ["/me", "/sync", "/home", "/github", "/me/dashboard", "/proposals", "/adrs?status=draft", "/proposals/requests", "/needs-triage", "/sprints",
+for (const p of ["/me", "/sync", "/home", "/getting-started", "/github", "/me/dashboard", "/proposals", "/adrs?status=draft", "/proposals/requests", "/needs-triage", "/sprints",
   "/handoffs?box=mine", "/repo/dashboard", "/badges", "/ask/state", "/persons", "/tags", "/spaces"]) await get("core", p === "/home" ? `/home?tz=${TZ}` : p);
 // Every feed entry: the responder filters and cuts it (author, tag, importance, limit).
 await get("core", "/feed?limit=500");
@@ -264,6 +264,10 @@ for (const [path, body] of Object.entries(parts.repo ?? {})) {
 // Nobody in the demo runs the platform, is asked to choose digests, or has an address.
 me.superadmin = false; me.digests_notice = false; me.pending_invites = 0;
 parts.work["/api/orgs"].superadmin = false;
+// …or is new here: Home does not show them Getting started, and Help opens it with every step done.
+const started = parts.core["/getting-started"];
+started.dismissed = true; started.agentConnected = true;
+for (const s of started.steps) s.done = true;
 
 // ── 4. clean, check, write ───────────────────────────────────────────────────
 /** Which part holds each path that is not in `core` — kept in core, so an unknown path is answered without loading any. */

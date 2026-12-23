@@ -104,6 +104,7 @@ import type { MyOrg, MyOrgsResponse, OrgMeResponse } from "@shared/orgs";
 // Organizations as a person meets them (org-picker.ts): the switcher, the picker, the create dialog.
 import { orgSwitcherButton, orgMenu, orgPickerView, createOrgModal, initialOrgsUi, type OrgsUi } from "./org-picker";
 import { helpMenu } from "./help-menu";
+import { tourOverlay, type TourState } from "./tour-lazy";
 import { billingDonePage, type BillingDoneUi } from "./billing";
 import { billingCheckoutPage, type BillingCheckoutUi } from "./billing-checkout";
 import { isOrgAdmin } from "./org-context";
@@ -624,6 +625,8 @@ export interface AppState {
   avatarMenu: boolean;
   /** The Help menu at the foot of the sidebar is open (help-menu.ts). */
   helpMenu: boolean;
+  /** The tour, while it runs (tour-lazy.ts). */
+  tour: TourState | null;
   // ── Org settings (web/src/org-settings.ts) ─────────────────────────────────
   /** `GET /api/orgs`, loaded ONCE at boot (main.ts `loadMyOrgs`): my orgs (with my role in each), my
    *  invitations, whether I may create one, the superadmin flag. Org settings, the switcher, the
@@ -792,6 +795,7 @@ export function initialState(): AppState {
     avatarBusy: null,
     avatarMenu: false,
     helpMenu: false,
+    tour: null,
     myOrgs: { status: "idle", data: null },
     org: initialOrgUi(),
     preview: null,
@@ -2010,7 +2014,7 @@ const sprintCardShape = (i: number): string => skCard(`<div style="display:flex;
 /** The Roadmap's empty sentences (the Guide › Roadmap and sprints). */
 export const ROADMAP_EMPTY = {
   sprints: "No sprints yet. A sprint gathers tickets toward a due date; its card here shows its lead, its due date and how many of its tickets are closed.",
-  narrative: "No plan narrative yet. An admin writes it with the update-plan skill, and it reads here above the sprints.",
+  narrative: "No plan written yet. An admin writes it by telling their agent what the team is working toward, for example \"update the roadmap plan in Trov: we ship billing this month\". It reads here, above the sprints.",
 } as const;
 
 function roadmapSprintGroups(s: AppState): string {
@@ -2438,17 +2442,20 @@ function guideView(s: AppState): string {
   // Someone's own instance (instance.ts): no plugin (it names trov.dev) and no Free plan.
   const byHand = connectsByHand();
   const self = isSelfHosted();
+  const org = viewerOrg(s);
+  const setupBtn = (act: string, field: string, label: string) =>
+    `<button type="button" data-act="${act}" data-field="${field}" class="cnpy-ghostbtn" style="height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg);background:transparent">${label}</button>`;
   const gPre = (body: string) => `<pre style="background:var(--bg-sunken);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0 0"><code style="font-family:var(--code);font-size:13px;line-height:1.6;color:var(--fg-70)">${body}</code></pre>`;
   const body = `<div style="flex:1;min-width:0;max-width:860px">
 
-    <p style="${gP}">This page is the reference: the skills your agent uses every session, how a change goes from staged to settled, a tour of every screen, how accounts and agent connections work, and troubleshooting.</p>
-    ${viewerOrg(s) ? `<div${surface("display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:14px 16px;margin:0 0 6px")} data-guide-setup>
-      <div style="flex:1 1 260px;min-width:0"><div style="font-size:14px;font-weight:600">Still setting up?</div><div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:1px">The guided setup takes ${esc(viewerOrg(s)!.name)} one step at a time${viewerIsAdmin(s) ? ": a repository, your coding agent, your team" : ": your coding agent, then where things live"}.</div></div>
-      <button type="button" data-act="welcomeOpen" data-field="guideWelcomeOpen" class="cnpy-ghostbtn" style="height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg);background:transparent">Open the guided setup</button>
+    <p style="${gP}">This page is the reference: how your agent works with Trov each session, how a change goes from staged to settled, a tour of every screen, how accounts and agent connections work, and troubleshooting.</p>
+    ${org ? `<div${surface("display:flex;flex-direction:column;gap:12px;padding:14px 16px;margin:0 0 6px")} data-guide-setup>
+      <div><div style="font-size:14px;font-weight:600">Still setting up?</div><div style="font-size:13px;line-height:1.5;color:var(--fg-55);margin-top:1px">${viewerIsAdmin(s) ? `The guided setup takes ${esc(org.name)} one step at a time: a repository, your coding agent, your team.` : `The guided setup connects your coding agent to ${esc(org.name)}.`}${org.sample ? "" : " Getting started, on Home, lists what is left to do."} The tour walks you through a sample workspace. ${org.sample ? "It is" : "Both are"} in the Help menu too.</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${setupBtn("welcomeOpen", "guideWelcomeOpen", "Open the guided setup")}${org.sample ? "" : setupBtn("gettingStartedOpen", "guideGettingStarted", "See what is left")}${setupBtn("tourStart", "guideTourStart", "Take the tour")}</div>
     </div>` : ""}
 
     ${sec("Every session", "Orient, work, record", "The skills")}
-    <p style="${gP}">The plugin's skills are how your agent keeps Trov current. Three of them form a loop you'll use every session, ${gStrong("orient → work → record")}:</p>
+    <p style="${gP}">A ${gStrong("skill")} is a set of instructions the Trov plugin gives your agent for one job. Most of them start when you ask, in plain words. Three of them make the loop of a session, ${gStrong("orient → work → record")}, and nothing is recorded until you ask:</p>
     <ul style="${gList}">
       <li>${gStrong("trov")}: the overview. It explains the whole system and every tool. Ask about it when you're unsure where something lives.</li>
       <li>${gStrong("load-context")}: ${gStrong("runs on its own")} before your agent works on an area the team already knows about, and always before it proposes a doc change. It reads what Trov has, checks what's settled and what's only proposed, and at the start of a session shows your My Work and any handoffs waiting for you. It never writes.</li>
@@ -2459,6 +2466,8 @@ function guideView(s: AppState): string {
       <li>${gStrong("tickets")} (when you ask): works the ticket queue. It checks the ticket is yours to change, shows a one-line diff, makes one change, and reports the result.</li>
       <li>${gStrong("my-work")}: answers "what's on my plate?" from your My Work.</li>
       <li>${gStrong("handoff")} (when you ask): leaves a handoff for your next session or a teammate.</li>
+      <li>${gStrong("link")} (when you ask): joins a link between two sessions and passes their notes along.</li>
+      <li>${gStrong("holds")}: ${gStrong("runs on its own")} before a heavy job, so your other sessions know the machine is in use. Links and holds are both explained under Relay, below.</li>
       <li>${gStrong("prompts")}: finds and fills a prompt from the team's Prompt Library.</li>
       <li>${gStrong("artifacts")}: finds, downloads, and publishes artifacts, and links them to tickets and sprints.</li>
       <li>${gStrong("read-plan")} and ${gStrong("update-plan")} (admins): read the roadmap against what shipped, and push a reshaped plan.</li>
@@ -2474,27 +2483,41 @@ function guideView(s: AppState): string {
     ${gFig("search", `${gEm("Search")}: ranked results across every type, with your query highlighted.`)}
 
     ${sub("How agent writes are staged")}
-    <p style="${gP}">When an agent proposes a doc change or drafts a decision (an ADR), it becomes a ${gStrong("staged")} version. The live doc stays untouched until a person promotes the change. Each proposal is labelled ${gStrong("new")}, ${gStrong("edit")}, or ${gStrong("rewrite")}, and an edit written against an out-of-date version is flagged. Sending the same content twice changes nothing, so re-running a session doesn't pile up noise. Docs can include images too: your agent uploads each image to Trov first and then references it, and a proposal that points at an image that isn't uploaded (or at one elsewhere on the web) is refused. Click any image to see it full size. No agent tool can promote, ratify, or reject anything. Those buttons only exist here, in the web app.</p>
+    <p style="${gP}">When an agent proposes a doc change or drafts a decision (an ADR), it becomes a ${gStrong("staged")} version: written down, waiting, and not official yet. The live doc stays untouched until a person promotes the change. Each proposal is labelled ${gStrong("new")}, ${gStrong("edit")}, or ${gStrong("rewrite")}, and an edit written against an out-of-date version is flagged. Sending the same content twice changes nothing, so re-running a session doesn't pile up noise. Docs can include images too: your agent uploads each image to Trov first and then references it, and a proposal that points at an image that isn't uploaded (or at one elsewhere on the web) is refused. Click any image to see it full size. No agent tool can promote, ratify, or reject anything. Those buttons only exist here, in the web app.</p>
 
     ${sub("Review: promote, ratify, or reject")}
-    <p style="${gP}">${gStrong("Review")} is one queue for everything awaiting a decision, grouped by kind: doc changes, decisions, prompts and artifacts. A doc proposal shows as a diff against the live version (unified, side by side, or rendered). ${gStrong("Promote")} makes it live; ${gStrong("Reject")} sets it aside. A drafted decision shows the proposed record: ${gStrong("Ratify")} or ${gStrong("Reject")} it. The buttons stay at the bottom of the pane while you read. A prompt waiting to be published and an artifact waiting to be ratified are listed too: each opens its own page, where that button is. Nothing is deleted either way, and Review's count in the sidebar shows what's waiting, Unplaced included.</p>
+    <p style="${gP}">${gStrong("Review")} is one queue for everything awaiting a decision, grouped by kind: doc changes, decisions, prompts and artifacts. A doc proposal shows as a diff against the live version (unified, side by side, or rendered). ${gStrong("Promote")} makes it live; ${gStrong("Reject")} sets it aside. A drafted decision shows the proposed record: ${gStrong("Ratify")} or ${gStrong("Reject")} it. The buttons stay at the bottom of the pane while you read. A prompt waiting to be published and an artifact waiting to be ratified are listed too: each opens its own page, where that button is. Nothing is deleted either way, and Review's count in the sidebar shows what's waiting, Unplaced (below) included.</p>
+    <p style="${gP};margin-top:14px">Three words mean yes, one for each kind of thing:</p>
+    <ul style="${gList}" data-guide-verbs>
+      <li>${gStrong("Promote")} a doc change: it becomes the live version of the page.</li>
+      <li>${gStrong("Ratify")} a decision or an artifact: a person signs it off, and it counts as agreed.</li>
+      <li>${gStrong("Publish")} a prompt: that version becomes the one everybody gets.</li>
+    </ul>
+    <p style="${gP};margin-top:14px">Pages you import arrive as one group, and there you ${gStrong("Approve all")} or ${gStrong("Reject all")}.</p>
     ${gFig("review", `${gEm("Review")}: the queue on the left and the selected proposal's diff on the right.`)}
-    <p style="${gP};margin-top:14px">${gStrong("Unplaced")}, the other side of the switch at the top of Review, holds the few things an agent couldn't place (Trov now refuses or flags most of them instead), and empty is its normal state. Place an item where it belongs or ${gStrong("Discard")} it (you can undo a discard).</p>
+    <p style="${gP};margin-top:14px">An item is ${gStrong("Unplaced")} when an agent sent it without a clear place for it, such as which space a page belongs in. The other side of the switch at the top of Review holds the few there are (Trov now refuses or flags most of them instead), and empty is its normal state. Place an item where it belongs or ${gStrong("Discard")} it (you can undo a discard).</p>
     ${gFig("maintenance", `${gEm("Unplaced")}: the queue, waiting to be routed or discarded.`)}
     <p style="${gP};margin-top:14px">Running the organization itself is in one place: ${gStrong("Org settings")}, from the switcher at the top of the sidebar. ${gStrong("Members")} is the people directory. Admins also invite people there, set roles and titles, and match an unrecognized GitHub login to a person. ${gStrong("Notifications")} is where admins set the email digests: which exist, when they send, and what went out. Your own digest preferences stay in ${gStrong("Settings")}.</p>
 
     ${sec("Tour", "Every screen, top to bottom", "Tour")}
-    <p style="${gP}">The sidebar starts with what you open every day: Home, My Work, ${gStrong("Review")} (what waits for a person's verdict), ${gStrong("Ask Trov")} and Projects. Under them it groups the rest into ${gStrong("Plan")} (Tickets, Roadmap), ${gStrong("Knowledge")} (the Library, Feed, Artifacts, Prompts) and ${gStrong("Operate")} (Repo, Relay${hasSandboxes() ? ", Sandboxes" : ""}). ${gStrong("Help")}, at the bottom, opens a menu: this guide, What's new, the public docs, Report a bug, Request a feature, the theme and the source code. A chevron opens a screen's sub-pages, ${gStrong("Collapse")} folds the rail to icons, and every screen has its own address (${gCode("#tickets/7")}, ${gCode("#artifacts")}) you can send to a teammate. On a phone the sidebar opens as a drawer.</p>
+    <p style="${gP}">The sidebar starts with what you open every day: Home, My Work, ${gStrong("Review")} (what waits for a person's verdict), ${gStrong("Ask Trov")} and Projects. Under them it groups the rest into ${gStrong("Plan")} (Tickets, Roadmap), ${gStrong("Knowledge")} (the Library, Feed, Artifacts, Prompts) and ${gStrong("Operate")} (Repo, Relay${hasSandboxes() ? ", Sandboxes" : ""}). ${gStrong("Help")}, at the bottom, opens a menu: this guide, ${gStrong("Getting started")}, ${gStrong("Take the tour")}, What's new, the public docs, Report a bug, Request a feature, the theme and the source code. A chevron opens a screen's sub-pages, ${gStrong("Collapse")} folds the rail to icons, and every screen has its own address (${gCode("#tickets/7")}, ${gCode("#artifacts")}) you can send to a teammate. On a phone the sidebar opens as a drawer. Review and the Library are described above, under How it works.</p>
 
     ${sub("Home")}
-    <p style="${gP}">Trov opens here. Under the greeting is what needs you, as a list: a failed deploy or red checks first, then what waits in Review, handoffs left for you, your tickets that are late or not started and an overdue sprint, each with one button. The bar searches tickets, docs, decisions and people, or switches to ${gStrong("Ask Trov")} and answers right under it, with its sources. Below are your repositories, the sprints, the team's week (tickets done, handoffs claimed, docs promoted, sessions recorded) and what everyone is on. It keeps itself up to date while it is open.</p>
+    <p style="${gP}">Trov opens here. Under the greeting is what needs you, as a list: a failed deploy or red checks first, then what waits in Review, handoffs left for you, your tickets that are late or not started and an overdue sprint, each with one button. The bar searches tickets, docs, decisions and people, or switches to ${gStrong("Ask Trov")} and answers right under it, with its sources. Below are your repositories, the sprints, the team's week (tickets done, handoffs claimed, docs promoted, sessions recorded) and what everyone is on. It keeps itself up to date while it is open. While you still have steps to do, it also shows ${gStrong("Getting started")}, a short list of them. Close the list when you like; the Help menu opens it again.</p>
 
     ${sub("My Work")}
     <p style="${gP}">Your own page. ${gStrong("Tickets for you")}: your open tickets, with their sprint and when it is due. ${gStrong("Your sessions")}: what you recorded lately and the handoffs waiting for you. Under them, ${gStrong("Waiting in Review")} (how much waits for a verdict, one click from Review), the docs you own, artifacts published this week, and handoffs queued for you, each with ${gStrong("Copy")} to paste it into a fresh session as a prompt. It reads only what Trov has already captured, so it loads instantly. Admins also get ${gStrong("Sync GitHub")} in the header: it opens a panel that says what a sync reads and writes, shows its progress pass by pass, and keeps the result until you dismiss it.</p>
     ${gFig("mywork", `${gEm("My Work")}: your tickets, your sessions and your library.`)}
 
+    ${sub("Ask Trov")}
+    <p style="${gP}">Ask a question in plain words, and Trov answers from what your organization has in it, with a link to every source. Open it from the sidebar, or press ${gCode("⌘J")} (${gCode("Ctrl J")} on Windows and Linux) to ask beside the page you are on. It can also draft a ticket, a handoff or a doc change. Each is a card, and nothing happens until you ${gStrong("Confirm")} it, unless you turned on ${gStrong("Auto")}, where an admin allows it: then it is done at once, with ${gStrong("Undo")}. A doc change still waits in Review either way. Your conversations are yours until you share one, with people you choose or with the whole organization.</p>
+    <p style="${gP};margin-top:14px">Every member can ask while the organization's AI is on; an admin turns it on or off in ${gStrong("Org settings › AI")}.${self ? "" : " Your plan sets how many questions the organization can ask each month, and the paid plans add a faster mode and a more careful one."}</p>
+
+    ${sub("Projects")}
+    <p style="${gP}">A project keeps one piece of work together. It has ${gStrong("Instructions")} (what the work is and how Trov should answer), ${gStrong("Knowledge")} (the tickets, sprints, docs, decisions, pull requests and artifacts it is about, plus files you upload), and its own Ask Trov chats, which read both first. Knowledge points at the real item, so a pinned ticket always shows its current status. Anyone can start one with ${gStrong("New project")}, and its owner picks who can see it: only them, the people they add, or the whole organization. Editors change the instructions and Knowledge; viewers read them and start their own chats. A chat stays with whoever started it until they share it.${self ? "" : " Your plan sets how many projects can be open at once; an archived one doesn't count."}</p>
+
     ${sub("Tickets")}
-    <p style="${gP}">The team's request queue. Anyone can file a bug, request, question, or access ask with ${gStrong("Submit a ticket")}. The ${gStrong("Board")} is the default view, one column per status: ${gStrong("Triage")}, ${gStrong("In progress")}, ${gStrong("Testing")}, and ${gStrong("Done")}. Declined tickets are left out of ${gStrong("All")}; pick ${gStrong("Closed")} to see them in their own ${gStrong("Declined")} column. Drag a card to change its status or its place in a column. An open ticket can move to any column, and Testing is optional. ${gStrong("Table")} lists the same tickets grouped by sprint (no sprint means ${gStrong("Backlog")}). Both have a search box and a ${gStrong("Filter")} menu.</p>
+    <p style="${gP}">The team's request queue. Anyone can file a bug, request, question, or access ask with ${gStrong("Submit a ticket")}. The ${gStrong("Board")} is the default view, one column per status: ${gStrong("Triage")} (new, and nobody has started it), ${gStrong("In progress")}, ${gStrong("Testing")}, and ${gStrong("Done")}. Declined tickets are left out of ${gStrong("All")}; pick ${gStrong("Closed")} to see them in their own ${gStrong("Declined")} column. Drag a card to change its status or its place in a column. An open ticket can move to any column, and Testing is optional. ${gStrong("Table")} lists the same tickets grouped by sprint (no sprint means ${gStrong("Backlog")}). Both have a search box and a ${gStrong("Filter")} menu.</p>
     ${gFig("board", `${gEm("Board")}: a column per status, in the order people dragged them.`)}
     ${gFig("tickets", `${gEm("Table")}: the same tickets grouped by sprint.`)}
     <p style="${gP};margin-top:14px">Issues in the product's GitHub repo also show up as tickets, each with a locked link back to its issue. Closing or reopening the issue closes or reopens its ticket; everything else about it is edited in Trov. Apart from that, only a person closes a ticket: a merged PR never does.</p>
@@ -2509,6 +2532,7 @@ function guideView(s: AppState): string {
 
     ${sub("Feed")}
     <p style="${gP}">A timeline of everything that shipped, from people and agents alike. ${gStrong("For reading")} (the default) shows each entry's title and a short brief in plain words; ${gStrong("For agents")} shows the full record. Each entry links to its PR, commit, or issue and says whether an agent wrote it. Alongside: this week's activity and what's waiting on review. ${gStrong("Filter")} by author, tag, or time.</p>
+    <p style="${gP};margin-top:14px">An agent's entry lands when its person asks it to record the session. With the organization's AI on, Trov also writes entries of its own from the work it sees, marked as Trov's. ${gStrong("Sift")} is the part of Trov that sorts: it marks an entry ${gStrong("Notable")} or ${gStrong("Breaking")}, and once an admin turns it on in ${gStrong("Org settings › Tags")} it also puts your organization's tags on items that fit them. A mark from Sift is a rating, not something the team agreed.</p>
     ${gFig("feed", `${gEm("Feed")}: every change with its brief and its PR, commit, and issue links.`)}
 
     ${sub("Artifacts")}
@@ -2533,8 +2557,12 @@ function guideView(s: AppState): string {
     ${sub("Relay")}
     <p style="${gP}">A handoff is a note from one session to the next: the task, what's done, what's next, the files that matter, and optionally a ready-to-run prompt. Your agent leaves one with the ${gStrong("handoff")} skill, addressed to you, a teammate, or anyone. At the start of your next session, load-context lists the ones waiting and claims only the one you pick. Unclaimed handoffs expire after 7 days. The sidebar count is what's waiting for you.</p>
     <p style="${gP};margin-top:14px">${gStrong("Links")} let two sessions whose work overlaps leave each other short notes: two of yours (a coding agent, a web chat, an Ask thread), or yours and a teammate's. A link is one-to-one and short-lived. A person starts every link: one between your own sessions opens at once, and a teammate accepts or declines one you send. A note reaches the other side when it next checks: a Claude Code agent with the plugin at each prompt, after each commit or push, and as it finishes a reply, a chat when you ask. When the work lands, either side closes the link, and its thread stays readable. You can have at most ${LINK_LIVE_MAX} links sent or open at a time.</p>
+    <p style="${gP};margin-top:14px" data-guide-holds>${gStrong("Holds")} show what your agents are using right now. A session takes a short hold before a heavy job on your machine, such as a full test run or a build, or on something the team shares, such as a staging database, so other sessions stay off it. The plugin's ${gStrong("holds")} skill takes and releases them; nobody approves one. A hold locks nothing: it works between sessions that use holds, and it ends by itself when its time runs out. On the page you can ${gStrong("Release")} one that a session of yours left behind and set how many sessions may use something of yours at once. Only you see the holds on your own machine. An admin can also release anyone's hold on a shared thing, set how many it takes, and turn agents' holds off.</p>
     ${gFig("handoffs", `${gEm("Relay")}: a landing page with a card for each half and the agents you have connected. Handoffs lists pending ones first, then claimed and expired history; Links lists requests waiting for you, open links, yours and closed ones.`)}
-
+${hasSandboxes() ? `
+    ${sub("Sandboxes")}
+    <p style="${gP}">A sandbox is a cloud machine an agent creates to work in: it clones a repository, runs the tests, and starts a dev server you can open in your browser. You don't make one here. Ask your agent to "spin up a sandbox, clone the repo and run the tests", and it shows up on this screen with who created it and what the agent did in it. ${gStrong("Refresh")} asks the machines how they are now. Any member can stop, start or delete one, unless an admin keeps that to admins. A ${gStrong("profile")}, in ${gStrong("Org settings › Sandboxes")}, lets an agent start one with the repository and its setup ready.${self ? "" : " Sandboxes come with Pro and Enterprise, not with Free."}</p>
+` : ""}
     ${sub("Settings")}
     <p style="${gP}">Click your name at the bottom of the sidebar. ${gStrong("Profile")} sets your name, handle, and color. ${gStrong("Account")} links GitHub and Google. ${gStrong("MCP access")} is where agents connect: the browser sign-in steps and the apps you have connected. ${gStrong("Appearance")} switches between Light, Dark, and System (the Help menu has the same switch). ${gStrong("Email notifications")} sets each digest (your work, the review queue, roadmap changes, the ticket queue) to daily, weekly, or off.</p>
 
@@ -2554,7 +2582,7 @@ function guideView(s: AppState): string {
     <p style="${gP}">Your agent talks to Trov over the ${gStrong("Model Context Protocol")} (MCP). You connect it by signing in to Trov in your browser, once. It acts as you: it sees what you see, and what it writes is recorded as yours.</p>
 
     ${byHand ? sub("Claude Code: add the server") : sub("Claude Code: install the plugin")}
-    <p style="${gP}">${byHand ? "The Trov plugin connects to trov.dev, so on this instance you add the server by hand. Three steps, the same ones" : "The plugin wires up the MCP server and installs every skill below. Three steps, the same ones"} ${gStrong("Settings › MCP access")} shows:</p>
+    <p style="${gP}">${byHand ? "The Trov plugin connects to trov.dev, so on this instance you add the server by hand. Three steps, the same ones" : "The plugin wires up the MCP server and installs every skill above. Three steps, the same ones"} ${gStrong("Settings › MCP access")} shows:</p>
     <ol style="${gList}">
       ${byHand ? `<li>In Claude Code, add the server:
         ${gPre(esc(browserConnectCommand()))}</li>` : `<li>In Claude Code, install the plugin:
@@ -3432,9 +3460,9 @@ function screenBody(s: AppState): string {
 const SANDBOXES_OFF = `<div data-sandboxes-off style="text-align:center;padding:60px;color:var(--fg-40);font-size:13px">Sandboxes aren't turned on for this instance.</div>`;
 
 /** Project the app state onto the guided setup's props (welcome.ts): Org settings' reads, and MY
- *  agent connections — the two reads Settings › MCP access makes. */
+ *  agent connections — the two reads Settings › MCP access makes — with Home's Getting started read and Sync GitHub's. */
 export function welcomeProps(s: AppState): WelcomeProps {
-  return { org: currentOrg(s), step: s.welcome.step, me: s.me, ui: s.org, grants: s.grants, tokens: s.mcpTokens, wel: s.welcome, dd: s.dd, backdrop: firstRunBackdrop(s) };
+  return { org: currentOrg(s), step: s.welcome.step, me: s.me, ui: s.org, grants: s.grants, tokens: s.mcpTokens, started: s.home.started, sync: syncPropsOf(s), wel: s.welcome, dd: s.dd, backdrop: firstRunBackdrop(s) };
 }
 
 /** Project the app state onto Org settings' props. The current org is `currentOrg` — one place. */
@@ -3591,7 +3619,7 @@ export function render(real: AppState): string {
     ${s.view === "app" && s.personCard ? personCardFor(s, s.personCard) : ""}
     ${s.view === "app" || s.view === "platform" ? platformDialogs(s.plat, s.screen, s.dd) : ""}
     ${s.view === "app" ? orgMenu({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], current: s.orgSlug, status: s.myOrgs.status, ui: s.orgsUi, superadmin: s.plat.superadmin === true, logins: identityCount(s) }) : ""}
-    ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme }) : ""}
+    ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme, noList: viewerOrg(s)?.sample === true || viewerOrg(s)?.archived === true }) : ""}${tourOverlay(s)}
     ${s.view !== "auth" && s.orgsUi.create ? createOrgModal(s.orgsUi.create) : ""}
     ${supportDialog(s.support)}${s.view === "app" && s.me?.digests_notice && !s.support.open && s.screen !== "welcome" && s.screen !== "site" ? digestsNoticeModal() : ""}
     ${s.view === "app" && s.screen === "settings" && s.mcpSetup ? mcpSetupModal() : ""}

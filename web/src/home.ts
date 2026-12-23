@@ -10,6 +10,7 @@ import { markShape, aiMark, stateMark, type MarkShape } from "./marks";
 import { segmented } from "./segmented";
 import { esc, attr } from "./ui";
 import { answerProse } from "./ask-md";
+import { startedView, type StartedProps } from "./getting-started";
 import { ASK_WRONG_LABELS, ASK_WRONG_REASONS, type RefView } from "@shared/ai-ask-core";
 
 /** A mark: a shape in a tone (marks.ts), as the design's status marks. */
@@ -88,7 +89,7 @@ function headView(h: HomeHead): string {
     : "";
   return `<div class="hm-head">
     ${h.headline !== null
-      ? `<h2 class="hm-h cnpy-rise" style="--i:0">${esc(h.headline)}</h2>`
+      ? `<h2 class="hm-h cnpy-rise" style="--i:0" tabindex="-1">${esc(h.headline)}</h2>`
       : `<h2 class="hm-h hm-h-pending cnpy-rise" style="--i:0" aria-busy="true"><span class="cnpy-sk" style="width:340px"></span></h2>`}
     <div class="hm-statusrow cnpy-rise" style="--i:1">${status}${pop}</div>
   </div>`;
@@ -356,24 +357,40 @@ export interface HomeProps {
   search: HomeSearch;
   /** The inline answer under the bar (pre-rendered by the Ask piece), or "". */
   answer: string;
+  /** The Getting started list, or null: nothing left to show, or nothing read yet. */
+  started?: StartedProps | null;
   cols: HomeCol[];
   activity: HomeActivity;
   latest: { rows: HomeFeedRow[] | null; sub: string };
   team: { rows: HomeTeamItem[] | null; count: number | null; invite: boolean };
   /** The org is a Sample workspace (0087_sample_orgs): one line above everything says its data is made up. */
   sample?: boolean;
+  /** …and the viewer has no organization of their own yet: what the line offers them. */
+  sampleNew?: HomeSampleNew | null;
+}
+export interface HomeSampleNew {
+  /** They may be able to create one (a superadmin cannot here). */
+  create: boolean;
+  /** An invitation is waiting: who sent it when that is known, else how many there are. */
+  invite: string | null;
 }
 
-/** The Sample workspace's line: a mark (never a pill) and where to delete it. */
-export function sampleNote(): string {
-  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 13, "Everything in this workspace is made up, to try Trov with")}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
+/** The Sample workspace's line: a mark (never a pill), the way to an organization of one's own for a person who has
+ *  none (an invitation first), and where to delete it. `/` is the organization page for exactly these people
+ *  (org-context.ts `resolveLanding`), and it lists the invitation. */
+export function sampleNote(own: HomeSampleNew | null = null): string {
+  const invite = own?.invite ? `<span>${esc(own.invite)} <a href="/" data-sample-invite class="hm-sample-a">View</a></span>` : "";
+  const tour = `<button type="button" data-act="tourStart" data-field="sampleTour" class="hm-sample-a">Take the tour</button>`;
+  const create = own?.create ? `<button type="button" data-act="orgsCreateOpen" data-field="sampleCreateOrg" class="hm-sample-a">Create your organization</button>` : "";
+  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 13, "Everything in this workspace is made up, to try Trov with")}${invite}${tour}${create}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
 }
 
 export function homePage(p: HomeProps): string {
   return `<div class="cnpy-scroll hm-scroll"><div class="hm-page" data-screen-label="Home">
-    ${p.sample ? sampleNote() : ""}
+    ${p.sample ? sampleNote(p.sampleNew ?? null) : ""}
     ${headView(p.head)}
     ${searchView(p.search, p.answer)}
+    ${startedView(p.started ?? null)}
     <div class="hm-cols">${p.cols.map(colView).join("")}</div>
     ${activityView(p.activity)}
     <div class="hm-lower">${latestView(p.latest.rows, p.latest.sub)}${teamView(p.team.rows, p.team.count, p.team.invite)}</div>

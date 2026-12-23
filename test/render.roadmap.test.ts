@@ -106,7 +106,7 @@ describe("planNarrativeBlock", () => {
 
   it("empty narrative → its sentence and its lines drawn empty, no markdown wrapper", () => {
     const html = planNarrativeBlock("", mockMd);
-    expect(html).toContain("No plan narrative yet. An admin writes it with the update-plan skill");
+    expect(html).toContain("No plan written yet. An admin writes it by telling their agent what the team is working toward");
     expect(html).toContain('data-empty="roadmap-narrative"');
     expect(html).not.toContain("mock-md");
     expect(html).not.toContain("cnpy-md");
@@ -115,7 +115,7 @@ describe("planNarrativeBlock", () => {
 
   it("whitespace-only narrative also falls back to the hint", () => {
     const html = planNarrativeBlock("   \n  ", mockMd);
-    expect(html).toContain("No plan narrative yet");
+    expect(html).toContain("No plan written yet");
     expect(html).not.toContain("mock-md");
   });
 
@@ -220,9 +220,9 @@ describe("render() — Roadmap narrative tab", () => {
     expect(html.indexOf("issues closed")).toBeGreaterThan(html.indexOf('class="cnpy-cols-aside'));
   });
 
-  it("empty narrative → the update-plan hint in the narrative tab", () => {
+  it("empty narrative → what to tell the agent, in plain words, never a skill's name", () => {
     const html = render(stateWithPlan(makePlanView({ narrative: "" }), "narrative"));
-    expect(html).toContain("No plan narrative yet. An admin writes it with the update-plan skill");
+    expect(html).toContain("No plan written yet. An admin writes it by telling their agent what the team is working toward");
     // (the Now box's sprint description is markdown too — only the narrative's wrapper is absent)
     expect(html).not.toContain('<div class="cnpy-md"><div class="mock-live-md">');
   });

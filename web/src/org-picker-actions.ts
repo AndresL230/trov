@@ -116,19 +116,21 @@ export function createOrgsController(h: OrgsHost) {
       });
   }
 
-  /** The Sample workspace: made (or the one they own found), then opened — on Home, where its note is. */
-  function createSample(): void {
+  /** The Sample workspace: made (or the one they own found), then opened — on Home, where its note is. The tour's start
+   *  comes through here too (tour-actions.ts): `before` runs once there is a workspace, just before it opens. */
+  function openSample(before?: (org: MyOrg) => void): void {
     const u = ui();
     if (u.sampleBusy) return;
     u.sampleBusy = true; u.sampleError = null; u.menu = false;
     h.rerender();
     createSampleOrg()
-      .then((org) => land(org, orgHref(org.slug)))
+      .then((org) => { before?.(org); land(org, orgHref(org.slug)); })
       .catch((e) => {
         if (e instanceof Unauthorized) { h.unauth(e); return; }
         ui().sampleBusy = false;
         ui().sampleError = rateLimitText(e) ?? "The sample workspace wasn't created. Check your connection and try again.";
-        h.rerender();
+        // The picker says it on its card; in the app nothing on screen would (the menu is closed).
+        if (before && state.view === "app") h.flash(ui().sampleError!, 7000); else h.rerender();
       });
   }
 
@@ -173,6 +175,12 @@ export function createOrgsController(h: OrgsHost) {
         return;
       }
       case "orgsCreateOpen": {
+        // From a screen that has not read what this person may create (Home's sample note): read it first. A failed read,
+        // or nothing to create with, leaves for the picker, which says what they can do.
+        if (!state.myOrgs.data) {
+          void h.reloadOrgs().then((d) => { if (d?.can_create && !ui().create) act(name, arg, value); else if (!d?.can_create && state.me) h.go("/"); });
+          return;
+        }
         // `arg` = the grant to use (a card on the picker), or "free"; from the switcher's menu, the oldest
         // grant — or, holding none, Free.
         const grants = state.myOrgs.data?.grants ?? [];
@@ -203,7 +211,7 @@ export function createOrgsController(h: OrgsHost) {
         u.create.ai = !u.create.ai;
         break;
       case "orgsCreateSubmit": submitCreate(); return;
-      case "orgsCreateSample": createSample(); return;
+      case "orgsCreateSample": openSample(); return;
       default: return;
     }
     h.rerender();
@@ -244,5 +252,5 @@ export function createOrgsController(h: OrgsHost) {
     items[at < 0 && e.key === "ArrowUp" ? items.length - 1 : next].focus();
   }, true);
 
-  return { act, closeMenu };
+  return { act, closeMenu, land, openSample };
 }

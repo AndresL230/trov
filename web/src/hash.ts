@@ -201,6 +201,9 @@ function repoScope(query: string): Pick<Route, "repoSlug" | "repoApp"> {
   return out;
 }
 
+/** Does this hash ask for a screen of its own — not Home (what no hash, or an unknown one, is), nor the guided setup,
+ *  which belongs to an organization just made or joined? What decides if `/` opens a Sample workspace (org-context.ts). */
+export const isDeepLink = (hash: string): boolean => !["home", "welcome"].includes(parseHash(hash).screen);
 /** Parse a location hash (with or without the leading `#`) into a route. */
 export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#/, "");

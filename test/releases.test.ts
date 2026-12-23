@@ -174,12 +174,12 @@ describe("releaseLine / releaseDate / slugs", () => {
       expect(findRelease(v), v).toBe(r);
       expect(findRelease(v.toUpperCase()), v).toBe(r);
     }
-    // `#releases/0.25` (folded into what is now 0.7): the route keeps the old slug, the page draws 0.7.
-    const r = findRelease("0.25")!;
+    // `#releases/0.29` (folded into what is now 0.7): the route keeps the old slug, the page draws 0.7.
+    const r = findRelease("0.29")!;
     expect(r.version).toBe("0.7");
-    expect(r.formerly).toContain("0.25");
-    expect(parseHash("#releases/0.25")).toEqual({ screen: "releases", ticketId: null, sprintId: null, releaseVersion: "0.25", releasePage: "notes" });
-    const notes = releasePageView("0.25", "notes");
+    expect(r.formerly).toContain("0.29");
+    expect(parseHash("#releases/0.29")).toEqual({ screen: "releases", ticketId: null, sprintId: null, releaseVersion: "0.29", releasePage: "notes" });
+    const notes = releasePageView("0.29", "notes");
     expect(notes).not.toContain("No release called");
     expect(notes).toContain(`>${r.title}</h1>`);
     expect(notes).toContain("v0.7 · Released");
@@ -434,7 +434,7 @@ describe("the release record loads lazily (release-latest.ts, releases-lazy.ts)"
     expect(page).toContain('href="#releases" class="cnpy-rel-back"');
     expect(page).toContain('data-skel="release-page"');
     expect(releaseCrumb("0.7", "patches")).toBe("v0.7 · Patch notes");
-    expect(releaseCrumb("0.25", "notes")).toBe("v0.25"); // an old number reads as typed until the record is in
+    expect(releaseCrumb("0.29", "notes")).toBe("v0.29"); // an old number reads as typed until the record is in
     expect(releaseCrumb("unreleased", "notes")).toBe("Unreleased");
     expect(releaseCrumb(null, "notes")).toBe("");
   });
@@ -444,7 +444,7 @@ describe("the release record loads lazily (release-latest.ts, releases-lazy.ts)"
     expect(releasesView(null, "notes")).toBe(releasesScreen(null, "notes"));
     expect(releasesView("0.7", "notes")).toBe(releasesScreen("0.7", "notes"));
     expect(releaseCrumb("0.99", "notes")).toBe("0.99"); // not a release: the slug as typed
-    expect(releaseCrumb("0.25", "patches")).toBe("v0.7 · Patch notes"); // an old number: the entry it lands on
+    expect(releaseCrumb("0.29", "patches")).toBe("v0.7 · Patch notes"); // an old number: the entry it lands on
   });
 });
 

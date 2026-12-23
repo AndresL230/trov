@@ -7,7 +7,7 @@
 //
 // Purely presentational: props in, markup out; interactions dispatch `plat…` acts.
 
-import type { OrgUsage, PlatformUsageResponse, UsageActivity, UsageCreated, UsageDay, UsageSummaries } from "@shared/orgs";
+import type { OrgUsage, PlatformUsageResponse, UsageActivity, UsageCreated, UsageDay, UsageOnboarding, UsageSummaries } from "@shared/orgs";
 import type { AiUsage } from "@shared/ai-core";
 import type { PlatformInstancesResponse } from "@shared/instance-sharing-core";
 import { esc, attr, relTime, surface } from "./ui";
@@ -214,6 +214,31 @@ export interface UsageProps {
   open: string | null;
 }
 
+/** Onboarding: of the people who signed up in the window, how many reached each step, and the share whose agent
+ *  recorded a session in their first 7 days. That share is over the people whose 7 days have passed; with none it is
+ *  "—", never 0%, and the line under the figures says how many still have time. */
+export function onboardingBlock(o: UsageOnboarding | undefined, since: string, days: number): string {
+  if (!o) return "";
+  const head = `<div class="cnpy-sechead"><h2 style="${O_HEAD};margin:0">Onboarding</h2></div>`;
+  const wrap = (inner: string) => `<section data-usage-onboarding aria-label="Onboarding">${head}${inner}</section>`;
+  if (!o.signed_up) return wrap(dashed(`Nobody signed up in the last ${days} days`, "What new people do here shows once someone does."));
+  const w = o.within, of = `of ${formatNumber(o.signed_up)}`;
+  const people = (n: number) => `${formatNumber(n)} ${n === 1 ? "person" : "people"}`;
+  const step = (label: string, n: number, sub = of): Tile => ({ label, value: formatNumber(n), raw: n, sub });
+  const basis = w.passed
+    ? `The ${w.days}-day share is over the ${people(w.passed)} who signed up at least ${w.days} days ago${w.waiting ? `; ${formatNumber(w.waiting)} still ${w.waiting === 1 ? "has" : "have"} time` : ""}.`
+    : `The ${w.days}-day share has no figure yet: nobody here signed up ${w.days} days ago or more, so everyone still has time.`;
+  return wrap(`<div${surface("overflow:hidden", { cls: "plat-cq" })}>${tiles([
+    { label: `Recorded within ${w.days} days`, value: w.share === null ? "—" : `${Math.round(w.share * 100)}%`, sub: w.passed ? `${formatNumber(w.recorded)} of ${formatNumber(w.passed)}` : "too early to say" },
+    step("Signed up", o.signed_up, `since ${since}`),
+    step("Joined an organization", o.in_org),
+    step("It has a repository", o.with_repo),
+    step("Agent made a call", o.agent_called),
+    step("Recorded a session", o.recorded),
+  ])}</div>
+    <div style="${QUIET};margin-top:10px;line-height:1.5">People who signed up since ${esc(since)} (UTC) and what they have done by now, each step counted on its own. ${esc(basis)} Sample workspaces and deleted accounts are left out.</div>`);
+}
+
 const CHEV = (open: boolean): string => `<svg class="plat-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="flex:none;transform:rotate(${open ? 90 : 0}deg)"><path d="M9 6l6 6-6 6"></path></svg>`;
 
 function orgRow(u: OrgUsage, days: number, open: boolean, summariesOn: boolean): string {
@@ -291,7 +316,7 @@ export function usageView(p: UsageProps): string {
   const ai = u.ai ? `<div data-usage-ai="totals" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:12px 20px;border-top:1px solid var(--border);${QUIET}">
       <span style="${LABEL}">${aiLabel(u.ai)}</span>${aiFigures(u.ai)}<span>last ${u.days} days, all organizations</span>
     </div>` : "";
-  return `${head}<div${surface("overflow:hidden", { cls: `plat-cq${p.status === "loading" ? " plat-busy" : ""}` })}>${top}${summaries}${ai}${aiKindsStrip(u)}</div>${empty}${table}`;
+  return `${head}<div${surface("overflow:hidden", { cls: `plat-cq${p.status === "loading" ? " plat-busy" : ""}` })}>${top}${summaries}${ai}${aiKindsStrip(u)}</div>${empty}${onboardingBlock(u.onboarding, u.since, u.days)}${table}`;
 }
 
 /** Self-hosted copies (trov.dev only; `GET /api/platform/instances`): how many told us they exist, and what they run. Its own

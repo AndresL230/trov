@@ -19,12 +19,12 @@ import { handoffsForMe } from "./mywork";
 import type { SidebarBadges } from "@shared/badges";
 import { isFeedImportanceFilter, isFeedOrder, isReviewOrder } from "@shared/ai-core";
 import {
-  render, initialState, reviewProps, maintenanceProps, railCollapsed, spaceName, liveSpaces, paneSpaceSlug, HAPPENINGS_LIMIT, browserConnectCommand, PLUGIN_INSTALL, viewerIsAdmin, syncPropsOf, repoProps,
+  render, initialState, reviewProps, maintenanceProps, railCollapsed, spaceName, liveSpaces, paneSpaceSlug, HAPPENINGS_LIMIT, browserConnectCommand, PLUGIN_INSTALL, viewerIsAdmin, viewerOrg, syncPropsOf, repoProps,
   FEED_FILTER_CATS, type AppState, type Screen, type FeedFilterCat, type ToastAction,
   stagedPrompts,
 } from "./render";
 import {
-  getFeed, getHome, getOrgGithub, getFeedPage, getFeedStats, listDocMeta, getDoc, search, quickSearch, getRoadmap, getMyDashboard, getRepoDashboard, putRepoSettings,
+  getFeed, getHome, getGettingStarted, setGettingStartedDismissed, getOrgGithub, getFeedPage, getFeedStats, listDocMeta, getDoc, search, quickSearch, getRoadmap, getMyDashboard, getRepoDashboard, putRepoSettings,
   acceptRepoSuggestion, ignoreRepoSuggestion, undoRepoSuggestion,
   completeSprint, deleteSprint,
   listStagedProposals, listAdrs, promoteDoc, rejectDoc, ratifyAdr, rejectAdr, approveImport, rejectImport,
@@ -67,7 +67,7 @@ import { pointerDrag, dragging } from "./pointer-drag";
 import { DEFAULT_SPACE } from "@shared/docs-core";
 import { SPRINT_URGENCIES, SPRINT_DOMAINS, sprintDatesProblem, sprintDatesLabel, type SprintUrgency, type SprintDomain } from "@shared/sprints-core";
 import type { SprintDetail } from "@shared/sprints";
-import { parseHash, hashForRoute, sameRoute, pageKey, type Route } from "./hash";
+import { parseHash, hashForRoute, isDeepLink, sameRoute, pageKey, type Route } from "./hash";
 import { mountLandingMotion, unmountLandingMotion } from "./landing-motion";
 import { createLandingController } from "./landing-actions";
 import { landingChunk } from "./landing-lazy";
@@ -97,6 +97,8 @@ import { ALL_APPS } from "./repo-core";
 import { twinSelector } from "./focus-twin";
 import { createQuickSearch, type QuickPick, type QuickRow } from "./quicksearch";
 import { homeDropRows, homeHeadLanded, askAvailable as homeAskAvailable, type HomeAnswer } from "./home-view";
+import { STARTED_OUT_MS, STARTED_REST_MS } from "./getting-started";
+import { FIRST_CALL_PROMPT, RECORD_PROMPT, gettingStartedProgress, gettingStartedShows } from "@shared/getting-started-core";
 import { askApi } from "./ask-api";
 import { ASK_WRONG_REASONS, type AskWrongReason } from "@shared/ai-ask-core";
 import { SENDER_NAME_HELP, senderNamePart, senderNameProblem } from "@shared/sender";
@@ -126,6 +128,7 @@ import type { AiFilterSnapshot } from "./ai-filter";
 import type { AiFilterByScreen, AiFilterScreen, ArtifactsAiFilter, FeedAiFilter, TicketsAiFilter } from "@shared/ai-filter-core";
 import { createOrgsController } from "./org-picker-actions";
 import { createHelpMenu } from "./help-menu-actions";
+import { TOUR_NOTE_KEY, tourChunk } from "./tour-lazy";
 import { createSupport } from "./support-actions";
 import { createDeletion, DELETED_PARAM, DELETED_SENTENCE } from "./deletion-actions";
 import { LATEST_RELEASE } from "./release-latest";
@@ -210,8 +213,9 @@ const qs = createQuickSearch({
 // Sync GitHub (web/src/sync-actions.ts): the panel, the batch loop and its polling — in module
 // scope, so a run survives closing the panel and moving between screens.
 const syncCtl = createSyncController({
-  mount, ui: () => state.sync, props: () => syncPropsOf(state), inApp: () => state.view === "app",
-  rerender: () => rerender(), unauth: (e) => unauth(e), reloadMyWork: () => loadMyWork(),
+  mount, ui: () => state.sync, props: () => syncPropsOf(state), inApp: () => state.view === "app", onPage: () => state.screen === "welcome",
+  rerender: () => rerender(), unauth: (e) => unauth(e),
+  reloadMyWork: () => { loadMyWork(); if (state.screen === "home") loadGettingStarted(); },
 });
 
 // Org settings (web/src/org-actions.ts): every `org…` act, its loads, and the secret form's draft.
@@ -444,12 +448,34 @@ const orgsCtl = createOrgsController({
   },
 });
 
+// The tour (web/src/tour-actions.ts), its own chunk: it is made when someone first takes it.
+type TourCtl = import("./tour-actions").TourController;
+let tourCtl: TourCtl | null = null;
+function withTour(fn: (c: TourCtl) => void): void {
+  if (tourCtl) { fn(tourCtl); return; }
+  tourChunk.load().then((m) => batchRender(() => {
+    tourCtl ??= m.createTour({
+      state, mount, rerender: () => rerender(), flash: (msg, ms) => flash(msg, ms),
+      dispatch: (act, arg) => dispatch(act, arg ?? null, null), search: (q) => openSearchScreen(q), loadOrgs: () => { void loadMyOrgs(); },
+      enter: (org) => orgsCtl.land(org, orgHref(org.slug)), makeSample: (before) => orgsCtl.openSample(before),
+      go: (url) => { window.location.assign(url); },
+    });
+    fn(tourCtl);
+  }), () => flash("The tour didn't load. Reload the page and try again.", 6000));
+}
+/** An organization was entered: a tour started elsewhere starts here (its note is read once, tour-lazy.ts). */
+function tourArrive(slug: string): void {
+  let due = tourCtl !== null;
+  if (!IN_DEMO) try { due ||= sessionStorage.getItem(TOUR_NOTE_KEY) !== null; } catch { /* no storage */ }
+  if (due) withTour((c) => c.arrive(slug));
+}
+
 // The guided first-run setup (web/src/welcome-actions.ts): every `welcome…` act, the agent step's
 // re-check, and the note that brings a return from GitHub back to it.
 const welcomeCtl = createWelcomeController({
   state, mount, rerender: () => rerender(), loadOrg: () => orgCtl.load(), loadHome: () => loadHomeIfNeeded(), loadConnections: () => loadGrantsIfNeeded(),
-  reloadConnections: () => { loadGrants(); loadMcpTokens(); }, listGrants: () => listOAuthGrants(),
-  unauth: (e) => unauth(e), go: (url) => { window.location.href = url; },
+  reloadConnections: () => { loadGrants(); loadMcpTokens(); loadGettingStarted(); }, listGrants: () => listOAuthGrants(), getStarted: () => getGettingStarted(),
+  reloadSync: () => syncCtl.load(true), flash: (m) => flash(m), unauth: (e) => unauth(e), go: (url) => { window.location.href = url; },
 });
 
 // The support form (web/src/support-actions.ts): every `support…` act. Signed in — the header's bug
@@ -700,6 +726,7 @@ function paintApp(): void {
   // Switching between the Repo TABS keeps it — the strip renders on all five.
   state.repoPoll = repoPollFor(state.repoPoll, state.view === "app" && state.screen === "repo");
   syncCtl.beforePaint(); // the Sync panel closes with the control it hangs from
+  tourCtl?.beforePaint(); // the tour follows the screen, and ends with its organization (tour-actions.ts)
   // Entering a group's pages opens its sub-page list, and leaving folds it again —
   // unless the person opened or closed it by hand, which sticks (and is what persists).
   const group = state.view === "app" ? navGroupOf(state.screen) : null;
@@ -714,6 +741,7 @@ function paintApp(): void {
   const focusAct = !field && active && mount.contains(active) ? active.getAttribute?.("data-act") ?? null : null;
   const twin = focusAct ? twinSelector({ act: focusAct, arg: active?.getAttribute?.("data-arg") ?? null }) : null;
   const screenBefore = mount.firstElementChild?.getAttribute("data-screen") ?? null;
+  const inStarted = !!active?.closest?.("[data-getting-started]");
   let selStart = 0;
   let selEnd = 0;
   let fieldScroll = 0;
@@ -757,6 +785,7 @@ function paintApp(): void {
   welcomeCtl.afterPaint();
   syncCtl.afterPaint();
   helpCtl.afterPaint();   // the Help menu follows its row (help-menu-actions.ts)
+  tourCtl?.afterPaint();  // the tour's card follows what it points at (tour-actions.ts)
   askCtl.afterPaint();
   projCtl.afterPaint();
   platformAfterPaint?.(); // Platform › Instance › Keys: what was typed back into its fields (platform-keys-actions.ts)
@@ -782,6 +811,7 @@ function paintApp(): void {
     }
   }
   restoreTwinFocus(twin, screenBefore);
+  if (inStarted) keepStartedFocus();
   updateActiveHeading();
   scrollActiveRow();
   updateGuideToc();
@@ -831,6 +861,14 @@ function restoreTwinFocus(twin: string | null, screenBefore: string | null): voi
   const now = document.activeElement;
   if (now && now !== document.body && now.isConnected) return;
   mount.querySelector<HTMLElement>(twin)?.focus({ preventScroll: true });
+}
+
+/** Home's Getting started: a step that was just done, or the list closing, takes the focused button with it. The
+ *  keyboard stays there: on the list's title, or on Home's headline once the list is gone. */
+function keepStartedFocus(): void {
+  const now = document.activeElement;
+  if (state.screen !== "home" || (now && now !== document.body && now.isConnected)) return;
+  (mount.querySelector<HTMLElement>("#gs-t") ?? mount.querySelector<HTMLElement>(".hm-h[tabindex]"))?.focus({ preventScroll: true });
 }
 
 // Minimal CSS.escape shim for id selectors (heading ids are already slug-safe).
@@ -1453,6 +1491,7 @@ function enterOrgNow(slug: string, hash: string): void {
   tagsCtl.load();
   // The Library's spaces back the sidebar's Library group on every screen (and the space pickers).
   if (state.library.status === "idle") libCtl.load();
+  tourArrive(slug);
 }
 /** A write's failure as a toast: the server's `{ error }` (a 409's "handoff is claimed"), else a fallback. */
 function writeErr(e: unknown, fallback: string): void {
@@ -1635,6 +1674,69 @@ function loadHomeGithub(): void {
       rerenderSoon();
     });
 }
+/** The Getting started list (shared/getting-started-core.ts). A failed read keeps what was on screen; with nothing
+ *  read yet the list is simply not shown. */
+let startedSeq = 0;
+/** The close or open being saved: a read waits for it, so its answer is never the one from before. */
+let startedWrite: Promise<unknown> | null = null;
+function loadGettingStarted(): void {
+  if (!state.orgSlug) return;
+  const home = state.home, before = home.started, seq = ++startedSeq;
+  home.started = { status: "loading", data: before.data };
+  (startedWrite ? startedWrite.then(getGettingStarted) : getGettingStarted())
+    .then((d) => {
+      if (seq !== startedSeq) return; // the list was closed or opened meanwhile, or a newer read is out
+      const same = before.status === "ok" && JSON.stringify(before.data) === JSON.stringify(d);
+      const finished = state.home === home && state.screen === "home" && gettingStartedShows(before.data) && !d.dismissed && !d.sample && gettingStartedProgress(d).complete;
+      home.started = { status: "ok", data: d };
+      // A repository was connected since `GET /sync` said there was nothing to read it with: ask again.
+      if (gettingStartedShows(d) && state.sync.status?.blocked && state.sync.status.blocked !== "running") syncCtl.load();
+      if (finished) { startedFinished(); return; }
+      if (!same) rerenderSoon(); // read every few seconds while an agent is awaited: the same answer repaints nothing
+    })
+    .catch((e) => {
+      if (e instanceof Unauthorized) { unauth(e); return; }
+      if (seq !== startedSeq) return;
+      home.started = { status: "error", data: home.started.data, error: String(e) };
+      if (home.startedOpen && !home.started.data) { home.startedOpen = false; flash("Couldn't load Getting started. Try again."); return; }
+      rerenderSoon();
+    });
+}
+/** Its last step was just seen done, on Home: the list rests a moment with every step ticked, then goes (trov.css
+ *  `.gs.is-out`; at once under reduced motion). */
+function startedFinished(): void {
+  const home = state.home, at = Date.now();
+  home.startedOpen = false; home.startedOut = at;
+  flash("You're set up.", 4000);
+  setTimeout(() => {
+    if (home.startedOut !== at) return;
+    home.startedOut = null;
+    if (state.home === home && state.screen === "home") rerender();
+  }, STARTED_REST_MS + STARTED_OUT_MS);
+}
+/** What is left happens in the person's coding agent, not here: the list asks again while they are away in it. */
+function startedAwaitsAgent(): boolean {
+  const d = state.home.started.data;
+  return gettingStartedShows(d) && d!.steps.some((x) => !x.done && (x.key === "agent" || x.key === "session"));
+}
+/** Close the list, or open it again (Help › Getting started): on screen at once, put back when the server refuses. */
+function dismissGettingStarted(dismissed: boolean): void {
+  const home = state.home, was = home.started.data;
+  startedSeq++;
+  if (was) home.started = { status: "ok", data: { ...was, dismissed } };
+  const write = setGettingStartedDismissed(dismissed);
+  const settled: Promise<unknown> = write.catch(() => undefined).then(() => { if (startedWrite === settled) startedWrite = null; });
+  startedWrite = settled;
+  write
+    .then(() => { if (!was) loadGettingStarted(); })
+    .catch((e) => {
+      if (e instanceof Unauthorized) { unauth(e); return; }
+      if (e instanceof PreviewBlocked) return; // the demo and the preview keep nothing: it holds for this visit
+      if (was) home.started = { status: "ok", data: was };
+      flash("Couldn't save that. Try again.");
+      rerender();
+    });
+}
 /** Every read Home is built on, again: on each visit, and every HOME_REFRESH_MS while it is on screen (all D1 —
  *  nothing here reaches GitHub). Each loader keeps what it had on screen while it reads, so nothing blanks. */
 const HOME_REFRESH_MS = 60_000;
@@ -1656,7 +1758,7 @@ function refreshHome(): void {
       if (state.screen === "home") rerenderSoon();
     }, HOME_HEAD_WAIT_MS);
   }
-  loadHomeData(); loadHomeFeed(); loadHomeGithub();
+  loadHomeData(); loadHomeFeed(); loadHomeGithub(); loadGettingStarted();
   loadMyWork(); loadProposals(); loadDraftAdrs(); loadReviewRequests(); loadNeedsTriage();
   loadSprints(); loadHandoffs(); loadRepo(); loadBadges();
   if (state.relayAsk.status === "idle") loadRelayAsk();
@@ -1670,9 +1772,12 @@ function loadHomeIfNeeded(): void {
 setInterval(() => {
   if (state.view !== "app" || state.screen !== "home" || document.visibilityState !== "visible" || state.home.focused) return;
   if (Date.now() - homeReadAt >= HOME_REFRESH_MS) refreshHome();
+  else if (startedAwaitsAgent()) loadGettingStarted();
 }, 10_000);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.view === "app" && state.screen === "home" && Date.now() - homeReadAt >= HOME_REFRESH_MS) refreshHome();
+  if (document.visibilityState !== "visible" || state.view !== "app" || state.screen !== "home") return;
+  if (Date.now() - homeReadAt >= HOME_REFRESH_MS) refreshHome();
+  else if (startedAwaitsAgent()) loadGettingStarted();
 });
 /** The bar's dropdown rows, in keyboard order (homePick runs one). */
 let homeFlat: QuickRow[] = [];
@@ -3252,6 +3357,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
   // inside it, which is tried with the menu open.
   if (helpCtl.act(act)) return;
   if (state.helpMenu && act !== "setTheme") { state.helpMenu = false; state.drawer = false; }
+  if (act.startsWith("tour")) { withTour((c) => c.act(act)); return; } // the tour's acts (tour-actions.ts)
   switch (act) {
     // The state preview's banner: switch to the other state, or close it ("" = off). The flag
     // lives in the address bar, so it is rewritten there; nothing is loaded or sent.
@@ -3414,6 +3520,26 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     case "homeRange":
       if (arg !== "7" && arg !== "30" && arg !== "90") return;
       state.home.range = arg; pendingFlash = ".hm-cards"; break;
+    // Help › Getting started: the list on Home, opened again if it was closed.
+    case "gettingStartedOpen": {
+      const home = state.home, d = home.started.data;
+      state.screen = "home"; home.headIdx++; home.attnOpen = false;
+      if (viewerOrg(state)?.sample) { loadHomeIfNeeded(); flash("Getting started is for your own organization. This one is a sample.", 5000); return; }
+      home.startedOpen = true;
+      // Only a list that was closed with steps left is opened again for good; a finished one shows until it is closed.
+      if (!d || (d.dismissed && !gettingStartedProgress(d).complete)) dismissGettingStarted(false);
+      loadHomeIfNeeded();
+      window.scrollTo(0, 0);
+      mount.querySelector<HTMLElement>("#gs-t")?.focus({ preventScroll: true });
+      return;
+    }
+    case "gettingStartedDismiss":
+      state.home.startedOpen = false; state.home.startedOut = null;
+      if (state.home.started.data?.dismissed) startedSeq++; else dismissGettingStarted(true);
+      break;
+    case "startedCopyCall": case "startedCopyRecord":
+      copyToClipboard(act === "startedCopyCall" ? FIRST_CALL_PROMPT : RECORD_PROMPT).then((ok) => flash(ok ? "Copied. Paste it to your agent" : "Couldn't reach the clipboard"));
+      return;
     case "homeRetry": loadHomeData(); return;
     case "homePick": {
       const row = homeRows()[Number(arg)];
@@ -6070,6 +6196,8 @@ const ESCAPE_LAYERS: EscapeLayer[] = [
   { open: () => state.view === "app" && state.avatarMenu, close: () => { state.avatarMenu = false; rerender(); mount.querySelector<HTMLElement>(".cnpy-avbtn")?.focus(); } },
   { open: () => state.screen === "home" && state.home.attnOpen, close: () => { state.home.attnOpen = false; rerender(); } },
   { open: () => state.drawer, close: () => { state.drawer = false; rerender(); mount.querySelector<HTMLElement>(".cnpy-menubtn")?.focus(); } },
+  // The tour's card, under everything: Escape ends it only when nothing else is open.
+  { open: () => state.view === "app" && state.tour !== null, close: () => tourCtl?.end() },
 ];
 document.addEventListener("keydown", (e) => { escapeTop(e, ESCAPE_LAYERS); });
 
@@ -6265,10 +6393,15 @@ if (IN_DEMO) {
       scheduleHandleCheck();
       rerender();
     })
-    .catch(() => {
-      state.authStep = "login";
+    .catch(async (e: unknown) => {
+      // Only a 401 says the sign-in is over (never guess): anything else is Trov not answering.
+      if (!(e instanceof Unauthorized)) { showBootFailed("unreachable", e); return; }
+      // Already signed in (this address reopened after signing up): nothing expired, open the app.
+      const [signedIn] = await Promise.all([getMe().then(() => true, () => false), instanceReady]);
       history.replaceState(null, "", "/");
-      rerender();
+      if (signedIn) { location.reload(); return; }
+      state.authStep = "login";
+      flash("Your sign-in expired. Sign in again to finish.", 8000);
     });
 } else {
   // (The PRERENDERED landing page — `/` with no session cookie — is booted by its own script,
@@ -6322,7 +6455,7 @@ if (IN_DEMO) {
         showPicker(null);
         return;
       }
-      const land = resolveLanding({ pathSlug: orgSlugFromPath(location.pathname), orgs: me.orgs, lastUsed: last, returnOrg: backOrg });
+      const land = resolveLanding({ pathSlug: orgSlugFromPath(location.pathname), orgs: me.orgs, lastUsed: last, returnOrg: backOrg, deepLink: isDeepLink(hash) });
       if (land.kind === "org") { enterOrg(land.slug, hash); return; }
       if (back && back !== location.hash) history.replaceState(null, "", `${location.pathname}${back}`);
       showPicker(land.lost);

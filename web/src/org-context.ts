@@ -23,6 +23,9 @@ export const orgHref = (slug: string, hash = ""): string => `${orgBase(slug)}${h
 export const findOrg = (orgs: readonly MyOrg[] | null | undefined, slug: string | null): MyOrg | null =>
   (slug && orgs?.find((o) => o.slug === slug)) || null;
 
+/** Is there an organization of theirs to work in — not a Sample workspace, not archived? */
+export const hasWorkingOrg = (orgs: readonly Pick<MyOrg, "sample" | "archived">[]): boolean => orgs.some((o) => o.sample !== true && o.archived !== true);
+
 const RANK: Record<OrgRole, number> = { member: 0, admin: 1, owner: 2 };
 /** Admin means admin OR owner of the org on screen — there is no person-level admin. */
 export const isOrgAdmin = (org: Pick<MyOrg, "role"> | null | undefined): boolean => !!org && RANK[org.role] >= RANK.admin;
@@ -39,14 +42,17 @@ export type Landing =
  *  • `/` (and old links, `/#tickets/12`): the org they signed in from, else their ONLY org,
  *    else — with several — the last one opened in this browser if they are still in it;
  *    otherwise the picker (several with none remembered, or none at all).
+ *  • `/` never opens the Sample workspace (0087_sample_orgs) of someone who has nowhere else to work: they are new, and
+ *    the picker is where they make or join an organization. Asked for, it opens: its own path, the org they signed in
+ *    from, or a link to a screen (`deepLink`).
  */
-export function resolveLanding(o: { pathSlug: string | null; orgs: readonly MyOrg[]; lastUsed?: string | null; returnOrg?: string | null }): Landing {
+export function resolveLanding(o: { pathSlug: string | null; orgs: readonly MyOrg[]; lastUsed?: string | null; returnOrg?: string | null; deepLink?: boolean }): Landing {
   if (o.pathSlug) return findOrg(o.orgs, o.pathSlug) ? { kind: "org", slug: o.pathSlug, rewrite: false } : { kind: "picker", lost: o.pathSlug };
   const back = findOrg(o.orgs, o.returnOrg ?? null);
   if (back) return { kind: "org", slug: back.slug, rewrite: true };
-  if (o.orgs.length === 1) return { kind: "org", slug: o.orgs[0].slug, rewrite: true };
-  const last = findOrg(o.orgs, o.lastUsed ?? null);
-  return last ? { kind: "org", slug: last.slug, rewrite: true } : { kind: "picker", lost: null };
+  const to = o.orgs.length === 1 ? o.orgs[0] : findOrg(o.orgs, o.lastUsed ?? null);
+  if (!to || (to.sample === true && !o.deepLink && !hasWorkingOrg(o.orgs))) return { kind: "picker", lost: null };
+  return { kind: "org", slug: to.slug, rewrite: true };
 }
 
 /** `owner/repo` → its GitHub URL, or null when the org has no repository connected. */

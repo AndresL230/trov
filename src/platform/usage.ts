@@ -14,10 +14,12 @@ import {
   METRIC_AI_TOKENS_CACHED, METRIC_AI_TOKENS_IN, METRIC_AI_TOKENS_OUT, METRIC_AI_SUGGEST, METRIC_JEV_TOKENS_IN, METRIC_JEV_TOKENS_OUT,
 } from "../data/meter";
 import { acceptRate, type AiKindRate, type AiUsage } from "@shared/ai-core";
-import { orgLogoSrc, type OrgUsage, type PlatformUsageResponse, type UsageActivity, type UsageCreated, type UsageDay, type UsageSizes, type UsageSummaries } from "@shared/orgs";
+import { orgLogoSrc, type OrgUsage, type PlatformUsageResponse, type UsageActivity, type UsageCreated, type UsageDay, type UsageOnboarding, type UsageSizes, type UsageSummaries } from "@shared/orgs";
 import { monthStartDay, resolveEntitlements, storedOverrides } from "@shared/plans";
 import { SELF_HOSTED_PLAN } from "../plans/state";
 import { selfHostedOf } from "../data/context";
+import { TOMBSTONE_PREFIX } from "@shared/deletion-core";
+import { HANDOFF_FEED_GLOB } from "../tools/handoffs";
 
 export const USAGE_DEFAULT_DAYS = 30;
 export const USAGE_MAX_DAYS = USAGE_RETENTION_DAYS;
@@ -58,6 +60,44 @@ const CREATED_SQL: Record<keyof UsageCreated, string> = {
   artifacts: `SELECT org_id, COUNT(*) AS n FROM artifact_pages WHERE created_at >= ? GROUP BY org_id`,
 };
 const EMAILS_SQL = `SELECT org_id, COUNT(*) AS n FROM notification_outbox WHERE status = 'sent' AND created_at >= ? GROUP BY org_id`;
+
+// Onboarding (`UsageOnboarding`): the people who signed up in the window and what they have done since, as ONE row of
+// counts. ?1 is the window's first instant, ?2 its first day, ?3 now.
+//   • `recent` normalises `created_at`: a time SQLite cannot read is NULL and is in no count, rather than guessed.
+//   • The meter is by UTC day, and everyone here signed up inside the window, so its days hold every call they made.
+//   • A session = a Feed entry an agent wrote (Trov's own digests are not one), less a handoff's own line (src/tools/handoffs.ts
+//     `createHandoff`), which a person's New handoff writes too. Its time is exact, so the 7 days are, too.
+// The two big tables are read once each, by their day / created_at index; the rest are probes by primary key or index.
+const ONBOARD_DAYS = 7;
+export const ONBOARDING_SQL = `WITH recent AS (
+    SELECT handle, strftime('%Y-%m-%dT%H:%M:%fZ', created_at, '+${ONBOARD_DAYS} days') AS due FROM persons
+     WHERE handle NOT IN ('github-webhook', 'trov') AND handle NOT GLOB '${TOMBSTONE_PREFIX}*'
+       AND strftime('%Y-%m-%dT%H:%M:%fZ', created_at) >= ?1),
+  called AS (
+    SELECT DISTINCT p.handle FROM org_usage_daily u JOIN orgs o ON o.id = u.org_id AND o.sample = 0
+      JOIN persons p ON p.handle = u.actor
+     WHERE u.day >= ?2 AND u.metric GLOB '${METRIC_MCP_TOOL_PREFIX}*'),
+  session AS (
+    SELECT p.handle, MIN(f.created_at) AS at FROM feed f JOIN orgs o ON o.id = f.org_id AND o.sample = 0
+      JOIN persons p ON p.handle = f.author AND f.created_at >= p.created_at
+     WHERE f.created_at >= ?1 AND f.origin = 'agent' AND f.summary NOT GLOB '${HANDOFF_FEED_GLOB}'
+     GROUP BY p.handle)
+  SELECT COUNT(*) AS signed_up,
+    COALESCE(SUM(EXISTS (SELECT 1 FROM memberships m JOIN orgs o ON o.id = m.org_id AND o.sample = 0 WHERE m.user_id = r.handle)), 0) AS in_org,
+    COALESCE(SUM(EXISTS (SELECT 1 FROM memberships m JOIN orgs o ON o.id = m.org_id AND o.sample = 0
+      JOIN org_repos g ON g.org_id = m.org_id WHERE m.user_id = r.handle)), 0) AS with_repo,
+    COUNT(c.handle) AS agent_called, COUNT(s.handle) AS recorded,
+    COALESCE(SUM(r.due <= ?3), 0) AS passed, COALESCE(SUM(r.due <= ?3 AND s.at < r.due), 0) AS recorded_in_time
+  FROM recent r LEFT JOIN called c ON c.handle = r.handle LEFT JOIN session s ON s.handle = r.handle`;
+type OnboardingRow = Record<"signed_up" | "in_org" | "with_repo" | "agent_called" | "recorded" | "passed" | "recorded_in_time", number>;
+function onboardingOf(r: OnboardingRow | undefined): UsageOnboarding {
+  const n = (k: keyof OnboardingRow) => Number(r?.[k] ?? 0);
+  const passed = n("passed"), recorded = n("recorded_in_time");
+  return {
+    signed_up: n("signed_up"), in_org: n("in_org"), with_repo: n("with_repo"), agent_called: n("agent_called"), recorded: n("recorded"),
+    within: { days: ONBOARD_DAYS, passed, recorded, waiting: n("signed_up") - passed, share: passed ? recorded / passed : null },
+  };
+}
 
 type N = { org_id: string; n: number };
 const byOrg = (rows: N[]): Map<string, number> => new Map(rows.map((r) => [r.org_id, Number(r.n) || 0]));
@@ -158,6 +198,7 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
     // What people did with what Trov suggested, per kind (#158). Over the suggestions CREATED in the window, by
     // the state they are in now, across every org: this is the platform's view of whether a kind is any good.
     stmt(p, `SELECT kind, state, COUNT(*) AS n FROM ai_suggestions WHERE created_at >= ? GROUP BY kind, state`, sinceIso),
+    stmt(p, ONBOARDING_SQL, sinceIso, since, now.toISOString()),
   ];
   const res = await batch<Record<string, unknown>>(p, stmts);
   const rows = <T>(i: number): T[] => (res[i].results ?? []) as T[];
@@ -178,6 +219,7 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
   const caps = new Map(rows<{ org_id: string; plan: string; plan_overrides: string }>(tail + 1)
     .map((r) => [r.org_id, resolveEntitlements(selfHosted ? SELF_HOSTED_PLAN : r.plan, storedOverrides(r.plan_overrides)).ai_summaries]));
   const kindRates = aiKindRates(rows<{ kind: string; state: string; n: number }>(tail + 2));
+  const onboarding = onboardingOf(rows<OnboardingRow>(tail + 3)[0]);
 
   const out: OrgUsage[] = orgs.map((o) => {
     const s = zeroSizes();
@@ -259,6 +301,7 @@ export async function platformUsage(p: PlatformContext, days: number = USAGE_DEF
     ...(totalAi ? { ai: totalAi } : {}),
     // Left out entirely when nothing was suggested in the window: the screen says so rather than drawing zeros.
     ...(kindRates.length ? { ai_kinds: kindRates } : {}),
+    onboarding,
     days, since, until, generated_at: now.toISOString(),
     totals: {
       orgs: out.length, suspended_orgs: out.filter((o) => o.status === "suspended").length, persons,

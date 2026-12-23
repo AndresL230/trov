@@ -3,13 +3,14 @@
 // (org-picker-actions.ts). One step at a time, each skippable, Back always there:
 //   an OWNER or ADMIN:  connect a repository → connect your coding agent → invite your team → done
 //   a MEMBER:           connect your coding agent → done
-// It is a ROUTE, not server state: a reload stays on the step, and Org settings' checklist and
+// It is a ROUTE, not server state: a reload stays on the step, and Home's Getting started list and
 // Help › Guide link back to it. Nothing here is stored.
 //
 // Every step's done-state is DERIVED from reads the SPA already makes — Org settings' slices
 // (`OrgUi`: repositories, the GitHub App's connection, members, invitations, the plan) and the
 // person's own agent connections (Settings › MCP access's two reads: `GET /auth/oauth-grants`,
-// the org's MCP tokens). A read that has not answered, or failed, is "not known yet" — never
+// the org's MCP tokens) — and, for whether an agent has WORKED here, Home's Getting started read
+// (`GET /getting-started`: its first tool call in this org). A connection alone ticks nothing. A read that has not answered, or failed, is "not known yet" — never
 // done, never to-do. Nothing on this page calls GitHub: the repository list is Org settings'
 // own read, asked by its controller (org-actions.ts), never from a render.
 //
@@ -32,6 +33,9 @@ import { githubOf, type OrgUi } from "./org-core";
 import { inviteMailNote, inviteRoleDropdown, inviteSection } from "./org-invite";
 import { seatsLead } from "./org-plan";
 import { NOT_CONFIGURED_LINE, appLeadPhrase, connectLink, connectNotice, existingLink, lostBanner, mismatchBanner, repoPicker, suspendedBanner } from "./github-app";
+import { FIRST_CALL_PROMPT, gettingStartedShows, type GettingStartedDTO } from "@shared/getting-started-core";
+import { SYNC_DID_NOT_FINISH, SYNC_PHASE_LABEL, syncChanges, syncFailureText } from "@shared/sync";
+import { syncDriving, syncLive, type SyncProps } from "./sync";
 import { CONNECTION_NOTE, browserConnectCommand, connectSteps, connectsByHand, copyBox, mcpCode, mcpStrong, otherClientsLink } from "./mcp-connect";
 
 // ── steps and state ──────────────────────────────────────────────────────────
@@ -75,12 +79,18 @@ export interface WelcomeProps {
   grants: WelcomeRead<OAuthGrantSummary[]>;
   /** MY access tokens for the org on screen (the older, pasted-token setups). */
   tokens: WelcomeRead<McpTokenSummary[]>;
+  /** Home's Getting started read: whether an agent of mine has made its first tool call here. */
+  started: WelcomeRead<GettingStartedDTO | null>;
+  /** Sync GitHub's state (sync.ts), for the repository step's "Load your history". Absent: not offered. */
+  sync?: SyncProps;
   wel: WelcomeUi;
   dd?: DropdownUi;
 }
+/** The three reads the agent step stands on. */
+export type AgentReads = Pick<WelcomeProps, "grants" | "tokens" | "started">;
 
 /** The steps a role walks: a member only connects their agent. A one-person plan has no team to
- *  invite, so that step is not asked (as on Org settings' checklist) — once the plan is known. */
+ *  invite, so that step is not asked (as on Home's Getting started list) — once the plan is known. */
 export function welcomeStepsFor(role: OrgRole | null | undefined, ui: Pick<OrgUi, "plan">): WelcomeStep[] {
   if (!roleAtLeast(role, "admin")) return ["agent", "done"];
   const solo = ui.plan.data?.entitlements.seats === 1 && isSoloPlan(ui.plan.data.plan);
@@ -101,20 +111,38 @@ export function githubStepState(ui: Pick<OrgUi, "repos">): StepState {
 export function agentConnections(p: Pick<WelcomeProps, "grants" | "tokens">, slug: string): { grants: OAuthGrantSummary[]; tokens: McpTokenSummary[] } {
   return { grants: p.grants.data.filter((g) => g.mode === "repo" || g.orgs.some((o) => o.slug === slug)), tokens: p.tokens.data };
 }
-/** This person has an agent connection for this org. One found is enough; "none" needs BOTH reads to
- *  have answered — a failed or pending read is not a no. */
-export function agentStepState(p: Pick<WelcomeProps, "grants" | "tokens">, slug: string): StepState {
-  const mine = agentConnections(p, slug);
-  if (mine.grants.length > 0 || mine.tokens.length > 0) return "done";
-  return p.grants.status === "ok" && p.tokens.status === "ok" ? "todo" : "unknown";
+/** Has an agent of mine made a tool call in this org? null = not known (never read, or it failed). A Sample workspace
+ *  has no such record to read (`GettingStartedDTO.sample`). */
+function agentCalled(p: Pick<WelcomeProps, "started">): boolean | null {
+  return p.started.data?.steps.find((s) => s.key === "agent")?.done ?? null;
 }
-/** Someone else is in the org, or has been invited (Org settings' checklist's rule). */
+/** How far this person's agent is with this org: `working` = it has made a tool call here, `connected` = it could but
+ *  has not (or that is not known yet), `none` = no connection. One connection found is enough; `none` needs BOTH
+ *  connection reads to have answered — a failed or pending read is not a no. */
+export type AgentPhase = "working" | "connected" | "none" | "unknown";
+export function agentPhase(p: AgentReads, slug: string): AgentPhase {
+  if (agentCalled(p) === true) return "working";
+  const mine = agentConnections(p, slug);
+  if (mine.grants.length > 0 || mine.tokens.length > 0 || p.started.data?.agentConnected) return "connected";
+  return p.grants.status === "ok" && p.tokens.status === "ok" ? "none" : "unknown";
+}
+/** The step is done at the FIRST CALL, not at the connection. In a Sample workspace, where calls are not reported, a
+ *  connection is as far as it goes. */
+export function agentStepState(p: AgentReads, slug: string): StepState {
+  switch (agentPhase(p, slug)) {
+    case "working": return "done";
+    case "connected": return p.started.data?.sample ? "done" : agentCalled(p) === false ? "todo" : "unknown";
+    case "none": return "todo";
+    default: return "unknown";
+  }
+}
+/** Someone else is in the org, or has been invited (the Getting started list's rule). */
 export function teamStepState(ui: Pick<OrgUi, "members" | "invites">): StepState {
   if (ui.members.data.length > 1 || ui.invites.data.some((i) => i.status === "pending")) return "done";
   return ui.members.status === "ok" && ui.invites.status === "ok" ? "todo" : "unknown";
 }
 /** Every step's state for the org on screen. `done` is done once every step before it is. */
-export function welcomeStates(p: Pick<WelcomeProps, "org" | "ui" | "grants" | "tokens">): Record<WelcomeStep, StepState> {
+export function welcomeStates(p: Pick<WelcomeProps, "org" | "ui"> & AgentReads): Record<WelcomeStep, StepState> {
   const steps = welcomeStepsFor(p.org?.role, p.ui);
   const github = githubStepState(p.ui), agent = p.org ? agentStepState(p, p.org.slug) : "unknown", team = teamStepState(p.ui);
   const each: Record<WelcomeStep, StepState> = { github, agent, team, done: "todo" };
@@ -182,7 +210,7 @@ export function githubStep(p: WelcomeProps): string {
       <p style="${P};margin-top:4px">Trov reads ${repos.length === 1 ? "its" : "the primary one's"} pull requests, issues, checks and deployments${inst ? ` ${appLeadPhrase(inst)}` : ""}.</p>
       <ul class="cnpy-wel-list">${rows}</ul>
       <div class="cnpy-wel-quiet">${goLink("Track another, or manage them in Org settings", "orgGo", "repos")}</div>
-    </div>`;
+    </div>${historyCard(p)}`;
   }
   // Nothing tracked — and whether that is known, and how GitHub is offered here, is read, not guessed.
   if (ui.repos.status === "error") return `${notice}${failedNote("the repositories")}`;
@@ -218,23 +246,83 @@ export function githubStep(p: WelcomeProps): string {
     <div class="cnpy-wel-quiet">Already installed the Trov App on GitHub? ${existingLink(org.slug, "Link the existing installation")} &middot; ${byName}</div>`;
 }
 
+/** "Load your history": the app's own Sync GitHub (sync-actions.ts drives it, here as in the header), offered once a
+ *  repository is tracked. Every state is the sync's: offered, running (whoever started it), finished, or stopped.
+ *  Nothing is drawn where a sync cannot run (no repository or credential it could read with, a Sample workspace, a
+ *  member) or before `GET /sync` has said it can. */
+function historyCard(p: WelcomeProps): string {
+  const sy = p.sync;
+  if (!sy || p.org?.sample || !roleAtLeast(p.org?.role, "admin")) return "";
+  const { ui } = sy;
+  const card = (state: string, title: string, body: string, action = "", icon = "", said = false): string =>
+    `<div${surface("padding:18px 20px;margin-top:14px")} data-welcome-history="${state}"${said ? ' role="status"' : ""}>
+      <div style="display:flex;align-items:flex-start;gap:10px">${icon}<div style="min-width:0;flex:1"><div style="${CARD_T}">${title}</div><p style="${P};margin-top:4px;overflow-wrap:anywhere">${body}</p></div></div>
+      ${action ? `<div class="cnpy-wel-acts">${action}</div>` : ""}
+    </div>`;
+  const start = (label: string): string => quietBtn(label, "syncStart", { field: "welcomeSync", extra: "height:36px;color:var(--fg)" });
+  const live = syncLive(ui);
+  if (ui.starting || live) {
+    const phase = live ? SYNC_PHASE_LABEL[live.phase] : "Starting";
+    const count = live && typeof live.done === "number" && live.total ? `, ${live.done.toLocaleString("en-US")} of ${live.total.toLocaleString("en-US")}` : "";
+    return card("running", "Loading your history", `${esc(phase)}${count}. It carries on if you go to the next step${syncDriving(ui) ? ", as long as this tab stays open" : ""}.`,
+      "", `<span class="cnpy-wel-pulse" aria-hidden="true" style="border-radius:50%"></span>`);
+  }
+  const st = ui.status;
+  const ended = ui.result ?? st?.last ?? null;
+  // A sync of the repository that was the primary before this one says nothing about this one.
+  const last = ended && (!st?.repo || ended.repo === st.repo) ? ended : null;
+  const able = !!st && st.admin && st.blocked === null;
+  const failure = last?.failures[0] ? syncFailureText(last.failures[0], last.repo) : null;
+  const why = failure ? `${esc(failure.what)} ${esc(failure.fix)}` : "";
+  if (last?.status === "ok" || last?.status === "partial") {
+    const got = syncChanges(last.counts).join(", ");
+    const what = got ? `${esc(got.replace(/^./, (c) => c.toUpperCase()))}.` : "Everything GitHub listed was already saved.";
+    return last.status === "ok" ? card("done", "Your history is loaded", what, "", OK_RING, true)
+      : card("partial", "Part of your history is loaded", `${what} ${why}`, able ? start("Try again") : "", "", true);
+  }
+  if (!able) return "";
+  if (ui.problem || last) {
+    return card("stopped", "Your history didn't finish loading",
+      ui.problem === "offline" ? "This page lost contact with Trov. Whatever was saved is kept."
+        : ui.problem === "refused" ? "Trov did not accept the request. Try again in a few minutes."
+        : why || esc(SYNC_DID_NOT_FINISH), start("Try again"), "", true);
+  }
+  return card("offer", "Load your history",
+    "Trov brings in the pull requests, issues and checks the repository already has, so you don't start empty. It takes from a few seconds to a few minutes, and carries on if you go to the next step.",
+    start("Load your history"));
+}
+
 // ── step 2: your coding agent ────────────────────────────────────────────────
 
-/** Whether THIS person's agent is connected to THIS org, as one status line: connected (and what
- *  is), waiting, still checking, or could not be checked. */
-export function agentStatus(p: Pick<WelcomeProps, "grants" | "tokens">, org: Pick<MyOrg, "slug" | "name">): string {
-  const st = agentStepState(p, org.slug);
+/** Whether THIS person's agent works in THIS org, as one status line: working (it has made a tool call here), connected
+ *  and waiting for that first call (with what to say to it), not connected, still checking, or could not be checked. */
+export function agentStatus(p: AgentReads, org: Pick<MyOrg, "slug" | "name">): string {
+  const phase = agentPhase(p, org.slug);
   const mine = agentConnections(p, org.slug);
   const box = (state: string, tone: string, inner: string): string =>
     `<div role="status" aria-live="polite" data-welcome-agent="${state}" class="cnpy-wel-status" style="border:1px solid color-mix(in srgb,${tone} 40%,transparent);background:color-mix(in srgb,${tone} 7%,transparent);border-radius:10px">${inner}</div>`;
-  if (st === "done") {
+  const line = (title: string, body: string): string => `<div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">${title}</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:1px;overflow-wrap:anywhere">${body}</div></div>`;
+  if (phase === "working" || phase === "connected") {
     const g = mine.grants[0];
+    const used = (at: string | null): string => (phase !== "working" ? "" : at ? `, last used ${esc(relTime(at))}` : "");
     const what = g
-      ? `${mcpStrong(esc(g.client_name))} ${g.mode === "repo" ? `follows the repository you are in, so it works in ${mcpStrong(esc(org.name))} once a repository is connected here` : `is connected to ${mcpStrong(esc(org.name))}`}${mine.grants.length > 1 ? `, and ${mine.grants.length - 1} more` : ""}. Connected ${esc(relTime(g.created_at))} &middot; ${g.last_used_at ? `last used ${esc(relTime(g.last_used_at))}` : "not used yet"}.`
-      : `An access token of yours reaches ${mcpStrong(esc(org.name))}${mine.tokens[0]?.last_used_at ? `, last used ${esc(relTime(mine.tokens[0].last_used_at))}` : ""}.`;
-    return box("connected", "var(--green)", `${OK_RING}<div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Your agent is connected</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:1px;overflow-wrap:anywhere">${what}</div></div>`);
+      ? `${mcpStrong(esc(g.client_name))} ${g.mode === "repo" ? `follows the repository you are in, so it works in ${mcpStrong(esc(org.name))} once a repository is connected here` : `is connected to ${mcpStrong(esc(org.name))}`}${mine.grants.length > 1 ? `, and ${mine.grants.length - 1} more` : ""}. Connected ${esc(relTime(g.created_at))}${used(g.last_used_at)}.`
+      : mine.tokens.length ? `An access token of yours reaches ${mcpStrong(esc(org.name))}${used(mine.tokens[0].last_used_at)}.`
+      : phase === "working" ? `It has called Trov in ${mcpStrong(esc(org.name))}.` : `It can reach ${mcpStrong(esc(org.name))}.`;
+    if (phase === "working") return box("working", "var(--green)", `${OK_RING}${line("Your agent is working", what)}`);
+    // A Sample workspace reports no calls: the connection is all there is to say.
+    if (p.started.data?.sample) return box("connected", "var(--green)", `${OK_RING}${line("Your agent is connected", what)}`);
+    const known = agentCalled(p) === false;
+    const status = known ? box("connected", "var(--fg-40)", `<span class="cnpy-wel-pulse" aria-hidden="true" style="border-radius:50%"></span>${line("Connected, waiting for its first call", `${what} This page notices the call by itself.`)}`)
+      : p.started.status === "error" ? box("connected-unknown", "var(--amber)", `${line("Connected", `${what} Trov could not read whether it has made a call yet.`)}${quietBtn("Check again", "welcomeRecheck", { field: "welcomeRecheck" })}`)
+      : box("connected-unknown", "var(--fg-40)", line("Connected", `${what} Checking whether it has made a call yet.`));
+    const follows = !mine.tokens.length && mine.grants.length > 0 && mine.grants.every((x) => x.mode === "repo");
+    return `${status}<div${surface("padding:14px 20px 16px;margin-top:14px")} data-welcome-first-call>
+      <div style="font-size:13px;line-height:1.55;color:var(--fg-70)">Say this to your agent${follows ? `, in a repository connected to ${mcpStrong(esc(org.name))}` : ""}:</div>
+      ${copyBox(FIRST_CALL_PROMPT, "welcomeCopyPrompt", "Copy what to say to your agent")}
+    </div>`;
   }
-  if (st === "todo") {
+  if (phase === "none") {
     return box("waiting", "var(--fg-40)", `<span class="cnpy-wel-pulse" aria-hidden="true" style="border-radius:50%"></span><div style="min-width:0"><div style="font-size:13px;font-weight:600;color:var(--fg)">Not connected yet</div><div style="font-size:13px;line-height:1.55;color:var(--fg-70);margin-top:1px">This page notices by itself once you click Allow in the browser.</div></div>`);
   }
   if (p.grants.status === "error" || p.tokens.status === "error") {
@@ -244,8 +332,8 @@ export function agentStatus(p: Pick<WelcomeProps, "grants" | "tokens">, org: Pic
 }
 
 /** Connect your coding agent — the SAME three steps Settings › MCP access shows (mcp-connect.ts),
- *  under a live line saying whether this person is connected to this org (any client's connection
- *  counts, so one made from a chat on claude.ai ticks the step too). Both wizards use it. */
+ *  under a live line saying how far this person's agent is with this org (any client's connection
+ *  counts, so one made from a chat on claude.ai does too). Both wizards use it. */
 export function agentStep(p: WelcomeProps): string {
   const org = p.org!;
   const open = p.wel.byHand;
@@ -302,9 +390,9 @@ export function teamStep(p: WelcomeProps): string {
 /** The one thing the setup cannot do for a person: say how a session with Trov goes. Three lines —
  *  the loop the Guide spells out (orient → work → record) — and nothing the sidebar already shows. */
 const FIRST_SESSION: readonly { title: string; what: string }[] = [
-  { title: "Start as you always do", what: "Before your agent touches an area the team already knows, it reads what Trov has on it. It does this by itself." },
+  { title: "Start your agent", what: "In Claude Code with the Trov plugin, it reads what Trov has on an area before it works there, by itself. In any other client, ask it to check Trov first." },
   { title: "Work", what: "Ask \u201cwhat\u2019s on my plate?\u201d for your tickets. Your agent can update the ones assigned to you." },
-  { title: "Say \u201crecord this session\u201d when you\u2019re done", what: "It sends what shipped in one batch. Doc changes and decisions wait in Review for a person; the feed entry appears at once." },
+  { title: "Say \u201crecord this session\u201d when you\u2019re done", what: "Nothing is recorded unless you ask. Your agent sends the session\u2019s decisions and findings in one batch: feed entries appear at once, and doc changes and decision records wait in Review for a person." },
 ];
 export function firstSession(): string {
   return `<ol${surface("padding:4px 18px;list-style:none;margin:0", { cls: "cnpy-wel-first" })} data-welcome-first>${FIRST_SESSION.map((x, i) => `<li class="cnpy-wel-row" style="align-items:flex-start;flex-wrap:nowrap">
@@ -315,8 +403,13 @@ export function firstSession(): string {
 
 const RECAP: Record<Exclude<WelcomeStep, "done">, Record<StepState, string>> = {
   github: { done: "A repository is connected", todo: "No repository connected yet", unknown: "Repository: not known yet" },
-  agent: { done: "Your coding agent is connected", todo: "Your coding agent is not connected yet", unknown: "Your coding agent: not known yet" },
+  agent: { done: "Your coding agent is working", todo: "Your coding agent is not connected yet", unknown: "Your coding agent: not known yet" },
   team: { done: "Your team is invited", todo: "Nobody invited yet", unknown: "Your team: not known yet" },
+};
+
+/** The agent's recap line when it is connected and has not (or not known to have) made a call. */
+const RECAP_CONNECTED: Record<StepState, string> = {
+  done: "Your coding agent is connected", todo: "Your coding agent is connected, waiting for its first call", unknown: "Your coding agent is connected. Its first call: not known yet",
 };
 
 /** Whether Trov's AI is on for the org, for an owner or admin (a member is told nothing here): Org settings › AI's own
@@ -330,17 +423,18 @@ export function aiRecap(role: OrgRole | null | undefined, ai: OrgUi["ai"]): stri
 
 /** "You're set": what was done and what was skipped (each read off live data, with the way back
  *  to a skipped one), how a first session goes, and the button into the app. */
-export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeStep, StepState>, ai = ""): string {
+export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeStep, StepState>, ai = "", agent: AgentPhase = "unknown"): string {
   const recap = steps.filter((s): s is Exclude<WelcomeStep, "done"> => s !== "done").map((s) => {
     const st = states[s];
     const icon = st === "done" ? OK_RING : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="2" ${st === "unknown" ? 'stroke-dasharray="3 3.4" ' : ""}aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"></circle></svg>`;
-    return `<li class="cnpy-wel-row" data-welcome-recap="${s}" data-state="${st}">${icon}<span style="flex:1 1 200px;min-width:0;font-size:13px;color:${st === "done" ? "var(--fg)" : "var(--fg-70)"}">${RECAP[s][st]}</span>${st === "todo" ? quietBtn("Do it now", "welcomeGo", { arg: s, field: `welcomeRecap:${s}`, label: `${STEP_LABEL[s]}: do it now` }) : ""}</li>`;
+    return `<li class="cnpy-wel-row" data-welcome-recap="${s}" data-state="${st}">${icon}<span style="flex:1 1 200px;min-width:0;font-size:13px;color:${st === "done" ? "var(--fg)" : "var(--fg-70)"}">${s === "agent" && agent === "connected" ? RECAP_CONNECTED[st] : RECAP[s][st]}</span>${st === "todo" ? quietBtn("Do it now", "welcomeGo", { arg: s, field: `welcomeRecap:${s}`, label: `${STEP_LABEL[s]}: do it now` }) : ""}</li>`;
   }).join("");
   return `<div${surface("padding:6px 20px")} data-welcome-recaps><ul class="cnpy-wel-list is-flush">${recap}${ai}</ul></div>
     <h2 style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin:24px 0 8px">Your first session</h2>
     ${firstSession()}
     <div class="cnpy-wel-acts" style="margin-top:14px;align-items:baseline">
-      <span style="${O_HELP};flex:1 1 260px;min-width:0">Home is where Trov opens: what needs you, your repositories, sprints and tickets, and how the team is doing. The Guide explains the rest: review, every screen, troubleshooting.</span>
+      <span style="${O_HELP};flex:1 1 260px;min-width:0">Home is where Trov opens: what needs you, your repositories, sprints and tickets, and how the team is doing. The tour shows it at work in a sample workspace, in four stops. The Guide explains the rest: review, every screen, troubleshooting.</span>
+      ${quietBtn("Take the tour", "tourStart", { field: "welcomeTour" })}
       ${quietBtn("Read the Guide", "goGuide", { field: "welcomeGuide" })}
     </div>`;
 }
@@ -348,15 +442,15 @@ export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeSt
 // ── the page ─────────────────────────────────────────────────────────────────
 
 interface StepCopy { title: string; lead: string }
-function stepCopy(step: WelcomeStep, org: MyOrg, admin: boolean, states: Record<WelcomeStep, StepState>): StepCopy {
+function stepCopy(step: WelcomeStep, org: MyOrg, admin: boolean, states: Record<WelcomeStep, StepState>, listed: boolean): StepCopy {
   switch (step) {
     case "github": return { title: "Connect your repository", lead: "Trov reads its pull requests, issues, checks and deployments, so tickets, the Repo dashboard and the feed stay current without anyone pasting links." };
-    case "agent": return { title: "Connect your coding agent", lead: `This is what makes Trov useful. Your agent reads ${org.name}'s docs, tickets and roadmap before it starts, and records what it did when it finishes. It acts as you, and only in this organization.` };
+    case "agent": return { title: "Connect your coding agent", lead: `This is what makes Trov useful. Your agent can read ${org.name}'s docs, tickets and roadmap as it works, and update the tickets assigned to you. It acts as you, and records a session only when you ask it to.` };
     case "team": return { title: "Invite your team", lead: "Each person gets their own sign-in and connects their own agent. They join when they accept." };
     case "done": return {
       title: states.done === "done" ? "You're set" : "You're in",
       lead: states.done === "done" ? `${org.name} is ready. Here is how a session with it goes.`
-        : admin ? `Here is how a session with ${org.name} goes. What you skipped is still here, and in Org settings, whenever you want it.`
+        : admin ? `Here is how a session with ${org.name} goes. ${listed ? "What you skipped waits in Getting started on Home." : "What you skipped is still here: the Guide opens this setup again."}`
         : `Here is how a session with ${org.name} goes. You can connect your agent any time, in Settings.`,
     };
   }
@@ -380,13 +474,16 @@ export function welcomeView(p: WelcomeProps): string {
   const at = steps.indexOf(step);
   const prev = at > 0 ? steps[at - 1] : null;
   const next = at < steps.length - 1 ? steps[at + 1] : null;
-  const copy = stepCopy(step, org, admin, states);
-  const body = step === "github" ? githubStep(p) : step === "agent" ? agentStep(p) : step === "team" ? teamStep(p) : doneStep(steps, states, aiRecap(p.org.role, p.ui.ai));
+  const agent = agentPhase(p, org.slug);
+  const copy = stepCopy(step, org, admin, states, gettingStartedShows(p.started.data));
+  const body = step === "github" ? githubStep(p) : step === "agent" ? agentStep(p) : step === "team" ? teamStep(p) : doneStep(steps, states, aiRecap(p.org.role, p.ui.ai), agent);
   // ONE accent per step: the step's own action while it is to do (Connect with GitHub, Invite — whose
-  // form keeps its accent button), and the way forward once it is done.
+  // form keeps its accent button), and the way forward once it is done. A connected agent is enough to go on with:
+  // its first call happens in another window, and ticks the step whenever it comes.
+  const ready = states[step] === "done" || (step === "agent" && agent === "connected");
   const forward = next === null ? accentBtn("Open Trov", "goHome", { field: "welcomeFinish", extra: "height:36px;padding:0 18px" })
-    : states[step] === "done" && step !== "team" ? accentBtn("Continue", "welcomeGo", { arg: next, field: "welcomeNext", extra: "height:36px;padding:0 18px" })
-    : quietBtn(states[step] === "done" ? "Continue" : "Skip for now", "welcomeGo", { arg: next, field: "welcomeNext", extra: "height:36px;padding:0 16px;color:var(--fg)" });
+    : ready && step !== "team" ? accentBtn("Continue", "welcomeGo", { arg: next, field: "welcomeNext", extra: "height:36px;padding:0 18px" })
+    : quietBtn(ready ? "Continue" : "Skip for now", "welcomeGo", { arg: next, field: "welcomeNext", extra: "height:36px;padding:0 16px;color:var(--fg)" });
   const first = (p.me?.name ?? "").trim().split(/\s+/)[0];
   // The flow's own count (step 3 of 3) is in the top right; the setup's parts are the stepper below.
   // So the eyebrow names the organization, and never a second "step n of m".

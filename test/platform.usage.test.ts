@@ -3,11 +3,15 @@ import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:
 import type { Env } from "../src/env";
 import worker from "../src/index";
 import { cookieFor } from "./helpers/persons";
-import { ensureMember, platformCtx, systemCtx, ORG_A, ORG_B } from "./helpers/tenant";
+import { ensureMember, platformCtx, systemCtx, tenantCtx, ORG_A, ORG_B } from "./helpers/tenant";
 import { call, one, rows, exec, SUPERADMIN } from "./helpers/orgs";
 import { meter, meterMcp, meterMcpTool, pruneUsage } from "../src/data/meter";
-import { platformUsage, usageDays } from "../src/platform/usage";
+import { ONBOARDING_SQL, platformUsage, usageDays } from "../src/platform/usage";
 import { sha256Hex } from "../src/auth/crypto";
+import { renamePerson } from "../src/auth/persons";
+import { createSampleOrg } from "../src/orgs/sample";
+import { createHandoff } from "../src/tools/handoffs";
+import { deleteAccount } from "../src/deletion/person";
 import type { OrgUsage, PlatformUsageResponse } from "@shared/orgs";
 
 const e = env as unknown as Env;
@@ -237,6 +241,94 @@ describe("platformUsage", () => {
   it("usageDays clamps ?days to a whole number in range, defaulting to 30", () => {
     expect([undefined, "", "abc", "0", "-3", "1.5", "401"].map(usageDays)).toEqual([30, 30, 30, 30, 30, 30, 30]);
     expect(["1", "7", "90", "400"].map(usageDays)).toEqual([1, 7, 90, 400]);
+  });
+});
+
+// ── onboarding: who signed up in the window, and how far each has got ─────────
+describe("platformUsage onboarding", () => {
+  const day = (n: number, time = "12:00:00.000Z") => `${new Date(NOW.getTime() - n * 86_400_000).toISOString().slice(0, 10)}T${time}`;
+  const signUp = (handle: string, at: string) => exec(`INSERT INTO persons (handle, name, color, created_at, onboarded_at) VALUES (?, NULL, 'moss', ?, ?)`, handle, at, at);
+  const join = (org: string, handle: string) => exec(`INSERT INTO memberships (org_id, user_id, role, created_at, created_by) VALUES (?, ?, 'member', ?, 'melina')`, org, handle, day(1));
+  const toolCall = (org: string, handle: string, at: string, metric = "mcp_tool:query") => meter(platformCtx(), org, handle, metric, at);
+  const feed = (org: string, author: string, at: string, over: { origin?: string; summary?: string } = {}) =>
+    exec(`INSERT INTO feed (org_id, author, summary, created_at, origin) VALUES (?, ?, ?, ?, ?)`, org, author, over.summary ?? "Shipped it", at, over.origin ?? "agent");
+  const repo = (org: string) => exec(`INSERT INTO org_repos (id, org_id, repo_full_name, is_primary, created_at, created_by) VALUES (?, ?, 'acme/app', 1, ?, 'melina')`, `hook_${org}`, org, day(1));
+  const read = async (days = 30) => (await platformUsage(platformCtx(), days, NOW)).onboarding!;
+
+  it("nobody signed up in the window: zeros, and no share", async () => {
+    // The seed's people signed up in January; the system persons, whose rows are later, are not people.
+    expect(await read()).toEqual({ signed_up: 0, in_org: 0, with_repo: 0, agent_called: 0, recorded: 0, within: { days: 7, passed: 0, recorded: 0, waiting: 0, share: null } });
+  });
+
+  it("counts people at each step, and takes the 7-day share over those whose 7 days have passed", async () => {
+    await repo(ORG_B);
+    await signUp("ana", day(20)); await join(ORG_B, "ana"); await toolCall(ORG_B, "ana", day(19)); await feed(ORG_B, "ana", day(15)); // in time
+    await feed(ORG_B, "ana", day(2)); await toolCall(ORG_B, "ana", day(2)); // again: still one person
+    await signUp("ben", day(20)); await join(ORG_B, "ben"); await toolCall(ORG_B, "ben", day(6)); await feed(ORG_B, "ben", day(6));    // recorded, but late
+    await signUp("cat", day(12)); await join(ORG_A, "cat");                                 // joined, no repository there, nothing since
+    await signUp("dov", day(9));                                                              // signed up, and stopped
+    await signUp("eli", day(3)); await join(ORG_B, "eli"); await join(ORG_A, "eli"); await toolCall(ORG_A, "eli", day(2)); await feed(ORG_A, "eli", day(1)); // still has time
+    await signUp("fay", day(1));                                                              // still has time
+    await signUp("old", day(45)); await join(ORG_B, "old"); await feed(ORG_B, "old", day(44)); await toolCall(ORG_B, "old", day(2)); // before the window
+    expect(await read()).toEqual({
+      signed_up: 6, in_org: 4, with_repo: 3, agent_called: 3, recorded: 3,
+      within: { days: 7, passed: 4, recorded: 1, waiting: 2, share: 0.25 },
+    });
+    // A 7-day window holds only people who still have time: no share, not 0%.
+    expect(await read(7)).toEqual({
+      signed_up: 2, in_org: 1, with_repo: 1, agent_called: 1, recorded: 1,
+      within: { days: 7, passed: 0, recorded: 0, waiting: 2, share: null },
+    });
+    expect(await read(90)).toMatchObject({ signed_up: 7, within: { passed: 5, recorded: 2, share: 0.4 } });
+  });
+
+  it("the 7 days are to the instant, and the window is whole UTC days", async () => {
+    await signUp("ana", day(20)); await feed(ORG_B, "ana", day(13, "11:59:59.999Z"));
+    await signUp("ben", day(20)); await feed(ORG_B, "ben", day(13, "12:00:00.000Z"));       // 7 days to the instant: not within
+    await signUp("cat", day(7));                                                              // their 7 days end now
+    await signUp("dov", day(7, "12:00:00.001Z"));                                             // a millisecond to go
+    await signUp("eli", day(29, "00:00:00.000Z")); await signUp("fay", day(30, "23:59:59.999Z")); // the window's first instant; just before it
+    expect(await read()).toMatchObject({ signed_up: 5, recorded: 2, within: { passed: 4, recorded: 1, waiting: 1, share: 0.25 } });
+  });
+
+  it("a Sample workspace counts for nothing, whatever was done in it", async () => {
+    await signUp("ana", day(20));
+    const sample = await createSampleOrg(platformCtx("ana"), "ana");
+    const id = (await one<{ id: string }>(`SELECT id FROM orgs WHERE slug = ?`, sample.slug))!.id;
+    await toolCall(id, "ana", day(19)); await feed(id, "ana", day(19));
+    expect(await one(`SELECT COUNT(*) AS n FROM org_repos WHERE org_id = ?`, id)).toEqual({ n: 1 }); // it has a repository, and still counts for nothing
+    expect(await read()).toEqual({ signed_up: 1, in_org: 0, with_repo: 0, agent_called: 0, recorded: 0, within: { days: 7, passed: 1, recorded: 0, waiting: 0, share: 0 } });
+  });
+
+  it("only an agent's own entry is a session, and only a tool call is a call", async () => {
+    await signUp("ana", day(20));
+    await feed(ORG_B, "ana", day(19), { origin: "ai" });                                           // Trov's digest
+    await feed(ORG_B, "ana", day(19), { summary: "ana left a handoff for anyone: #4 Finish the login" }); // a handoff's own line
+    await feed(ORG_B, "melina", day(19));                                                           // someone else's
+    await toolCall(ORG_B, "ana", day(19), "mcp_request"); await toolCall(ORG_B, "ana", day(19), "api_read");
+    expect(await read()).toMatchObject({ signed_up: 1, agent_called: 0, recorded: 0 });
+  });
+
+  it("the handoff line it leaves out is the one a new handoff writes", async () => {
+    await signUp("ana", day(20)); await join(ORG_B, "ana");
+    await createHandoff(await tenantCtx("ana", "member", { orgId: ORG_B }), "ana", { recipient: "anyone", body: "Finish the login" });
+    expect(await one(`SELECT author, origin FROM feed WHERE org_id = ?`, ORG_B)).toEqual({ author: "ana", origin: "agent" });
+    expect((await read()).recorded).toBe(0);
+  });
+
+  it("scans only the people: the meter and the Feed are read by their date index, the rest by key", async () => {
+    const lines = (await rows<{ detail: string }>(`EXPLAIN QUERY PLAN ${ONBOARDING_SQL}`, day(30), day(30).slice(0, 10), NOW.toISOString())).map((r) => r.detail);
+    expect(lines.filter((l) => l.startsWith("SCAN"))).toEqual(["SCAN persons"]);
+    expect(lines).toContain("SEARCH u USING INDEX idx_org_usage_daily_day (day>?)");
+    expect(lines).toContain("SEARCH f USING INDEX idx_feed_created_at (created_at>?)");
+  });
+
+  it("a deleted account is not a person, a rename keeps one, and a sign-up time that cannot be read is in no count", async () => {
+    for (const h of ["ana", "ben", "cat"]) { await signUp(h, h === "cat" ? "unknown" : day(20)); await join(ORG_B, h); await toolCall(ORG_B, h, day(19)); await feed(ORG_B, h, day(19)); }
+    await deleteAccount(e, platformCtx("ana"), "ana", { by: "self", actor: "ana" });
+    expect(await one(`SELECT COUNT(*) AS n FROM persons WHERE handle GLOB 'deleted-*'`)).toEqual({ n: 1 });
+    await renamePerson(platformCtx("ben"), "ben", "benny");
+    expect(await read()).toEqual({ signed_up: 1, in_org: 1, with_repo: 0, agent_called: 1, recorded: 1, within: { days: 7, passed: 1, recorded: 1, waiting: 0, share: 1 } });
   });
 });
 

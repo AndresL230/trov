@@ -273,7 +273,7 @@ const TENANT: Record<string, Row> = {
   "POST /ingest": J({}),
   "GET /docs": {}, "GET /doc/:slug": {}, "GET /doc/:slug/versions/:version": {}, "GET /feed": { query: `?author=${ALICE}` }, "GET /feed/stats": {},
   // Home (src/tools/home.ts): A's activity, team ("what each is on" carries A's titles) and repositories — never B's.
-  "GET /home": {},
+  "GET /home": {}, "GET /getting-started": {}, "POST /getting-started/dismiss": J({ dismissed: true }),
   "GET /search": { query: "?q=CANARY" }, "GET /search/quick": { query: "?q=CANARY" },
   "GET /needs-triage": {}, "GET /adrs": {}, "GET /proposals": {},
   // Review's prompts and artifacts (src/tools/review-requests.ts): A's staged prompt, never B's; read only.

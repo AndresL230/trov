@@ -29,7 +29,7 @@ const ME = { handle: "alice", name: null, avatar_url: null, color: "moss" as con
 const mcpState = { grants: { status: "ok" as const, data: [] }, grantRevokeArm: null, grantsAll: false } as unknown as Parameters<typeof mcpAccessSection>[0];
 const welcome = (): WelcomeProps => ({
   org: { slug: "acme", name: "Acme Robotics", role: "owner" }, step: "agent", me: { handle: "ines", name: null, identities: [] },
-  grants: { status: "ok", data: [] }, tokens: { status: "ok", data: [] }, wel: { ...initialWelcomeUi(), step: "agent" },
+  grants: { status: "ok", data: [] }, tokens: { status: "ok", data: [] }, started: { status: "ok", data: null }, wel: { ...initialWelcomeUi(), step: "agent" },
 } as unknown as WelcomeProps);
 const guide = () => render({ ...initialState(), view: "app" as const, screen: "guide" as const, me: ME } as never);
 const docs = (key: string) => docsMarkdown(DOCS_PAGES.find((p) => p.key === key)!);
@@ -76,6 +76,8 @@ describe("a self-hosted instance: claude mcp add with its own address", () => {
     expect(html).toContain("Claude Code: add the server");
     expect(html).toContain("claude mcp add --transport http --scope user trov");
     expect(html).not.toMatch(/\/plugin (install|marketplace)|Set it up without the plugin|a Free one|Free organization/);
+    // …and what only a plan sets: no one plan is sold on an instance.
+    expect(html).not.toMatch(/Your plan sets|come with Pro|paid plans/);
   });
 });
 

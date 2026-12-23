@@ -448,6 +448,8 @@ const READING_TERMS_MAX = 24;
 const READING_FETCH = 8;
 /** A handoff's own feed announcement (createHandoff's summary) — it echoes the handoff, so it is never "read first". */
 const HANDOFF_FEED_LINE = /^\S+ left a handoff for \S+: #\d+ /;
+/** The same line as a GLOB, for a count of recorded sessions: a person's New handoff writes it too, so it is not one. */
+export const HANDOFF_FEED_GLOB = "* left a handoff for *: #[0-9]*";
 
 // Words that carry no topic: English glue plus a handoff's own vocabulary.
 const READING_STOP = new Set((

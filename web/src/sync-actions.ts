@@ -14,10 +14,10 @@
 // A progress tick repaints the Sync slots and the panel IN PLACE (`paint`), not the screen: a
 // full rerender every second and a half would swap <main> under whatever the person is doing.
 
-import { SYNC_MAX_BATCHES, type SyncRunView, type SyncStatusView } from "@shared/sync";
+import { SYNC_MAX_BATCHES, syncCompactLabel, type SyncRunView, type SyncStatusView } from "@shared/sync";
 import { ApiError, Unauthorized, adminBackfill, getSync, type SyncBatchBody } from "./api";
 import { morph } from "./morph";
-import { syncControl, syncDriving, syncLive, syncOverlay, syncRepoLabel, type SyncProps, type SyncUi } from "./sync";
+import { syncControl, syncDriving, syncLive, syncOverlay, syncRepoLabel, syncStepState, type SyncProps, type SyncUi } from "./sync";
 import { clientOf, rectOf } from "./zoom";
 
 export interface SyncHost {
@@ -27,9 +27,11 @@ export interface SyncHost {
   props: () => SyncProps;
   /** The app is showing an org (not sign-in, the picker or Platform). */
   inApp: () => boolean;
+  /** The screen itself draws the run (the guided setup's "Load your history"): a tick repaints the page. */
+  onPage?: () => boolean;
   rerender: () => void;
   unauth: (e: unknown) => void;
-  /** A run finished: My Work's data is stale. */
+  /** A run finished: My Work's data is stale, and Home's Getting started. */
   reloadMyWork: () => void;
 }
 
@@ -77,6 +79,7 @@ export function createSyncController(h: SyncHost) {
    *  slot the screen does not have yet, is the app's own rerender. */
   function paint(): void {
     if (!h.inApp()) return;
+    if (h.onPage?.()) { h.rerender(); return; }
     const p = h.props();
     const slot = h.mount.querySelector<HTMLElement>('[data-sync-slot="ctl"]');
     const live = h.mount.querySelector<HTMLElement>('[data-overlay="sync"]');
@@ -86,6 +89,13 @@ export function createSyncController(h: SyncHost) {
     const onRepo = h.mount.querySelector("[data-repo-updated]") !== null;
     if (!slot) return; // a page with no header (the landing page inside the app): the next rerender draws it
     if (!!live !== !!overlay || (onRepo && !!repo !== !!label)) { h.rerender(); return; }
+    // Home's Getting started (getting-started.ts): its Load history step tells the same story. Another state is another
+    // step to draw; within a run only its words move.
+    const step = h.mount.querySelector<HTMLElement>("[data-gs-sync]");
+    if (step && step.dataset.gsSync !== syncStepState(p.ui)) { h.rerender(); return; }
+    const words = step?.querySelector<HTMLElement>("[data-gs-sync-label]");
+    const run = syncLive(p.ui);
+    if (words && run) words.textContent = syncCompactLabel(run);
     const next = parse(`<div data-sync-slot="ctl" class="sync-slot">${syncControl(p)}</div>`);
     if (next) morph(slot, next);
     if (live) { const o = parse(overlay); if (o) morph(live, o); }
@@ -161,6 +171,8 @@ export function createSyncController(h: SyncHost) {
   /** `GET /sync` when a screen that shows it loads (My Work, Repo) and at boot — at most once per `FRESH_MS`. */
   function load(force = false): void {
     if (!force && (loading || Date.now() - loadedAt < FRESH_MS)) return;
+    // Forced means something changed (a repository was tracked): a read already out may hold the answer from before it.
+    if (loading) { void loading.then(() => refresh()); return; }
     refresh();
   }
 

@@ -6,7 +6,9 @@ Sync panel shows is derived from this page (`shared/sync.ts` builds them).
 Code: `src/tools/backfill.ts` (`runBackfill` — one batch), `src/repo/cron.ts` (`runReconcileJob` — the closing
 refresh), `src/sync/runs.ts` (the run record, the lock, the two routes' answers), `src/plans/summaries.ts`
 (which summarizer, and its metering), `shared/sync.ts` (the wire shapes and the words), `web/src/sync.ts`
-(the panel and the header control) and `web/src/sync-actions.ts` (the batch loop and the polling). Migration:
+(the panel and the header control) and `web/src/sync-actions.ts` (the batch loop and the polling). The guided setup's
+*Load your history* starts the same run (`organizations.md` › The guided setup); while that page is on screen the
+controller repaints it (`onPage`). Migration:
 `0046_sync_runs.sql`. Tests: `test/sync.runs.test.ts`, `test/sync.credential.test.ts`,
 `test/summaries.cap.test.ts`, `test/summaries.billing.test.ts`, `test/render.sync.test.ts`.
 
@@ -111,7 +113,7 @@ reloading that tab ends the run after the batch in flight. The panel does not pr
 it reads `GET /sync`, shows the run as in progress while it is still reporting, and — three minutes after
 its last report — as "did not finish", with Sync now available again. It does not resume a run.
 
-**Retention.** Runs older than 90 days (`SYNC_RUN_RETENTION_DAYS`) are deleted by the daily cron
+**Retention.** Runs older than 90 days (`SYNC_RUN_RETENTION_DAYS`), but each organization's newest finished one, are deleted by the daily cron
 (`pruneSyncRuns`). The owner's to tune.
 
 ## Routes
@@ -122,7 +124,7 @@ its last report — as "did not finish", with Sync now available again. It does 
 | `GET /api/o/:slug/sync` (alias `/api/sync`) | any member | `SyncStatusView`: `repo`, `admin`, `blocked` (`no_repo` / `no_token` = no credential of either kind / `running` / null), `via` (`app` / `token` / null — what a sync would read with), `connect` (`app` when the GitHub App is configured on this deployment, else `token`), `wrong_account` (the account the org's App installation is on when it does not own `repo`, else null), `running`, `last`, `summaries` (status, used, cap, remaining, pending, per_run), `refreshed_at`. A non-member gets the tenant 404. |
 
 With no credential the panel sends an admin where **this deployment** connects GitHub — the same test
-Org settings' setup checklist makes (`GithubAppStatusDTO.configured`, `appConfigured(env)`): `connect:
+Org settings › Repositories makes (`GithubAppStatusDTO.configured`, `appConfigured(env)`): `connect:
 "app"` → Org settings › Repositories ("Connect with GitHub"); `connect: "token"` → Org settings ›
 Integrations (the token). A stored token keeps working on a deployment that offers the App. When the
 block is `no_token` and `wrong_account` is set, the panel says so by name — "The GitHub App is installed

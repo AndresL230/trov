@@ -38,10 +38,10 @@ function state(o: Partial<AppState> = {}, role: "owner" | "member" = "owner"): A
     me: { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null } as AppState["me"],
     myOrgs: { status: "ok", data: { orgs: [{ slug: "mossgrove", name: "Mossgrove", role }] } } as unknown as AppState["myOrgs"],
     badges: { proposals: 0, decisions: 0, unplaced: 0 },
-    // Every read the head waits on has landed (homeHeadReady).
+    // Every read the head waits on has landed (homeHeadReady). The Getting started list is render.getting-started.test.ts's.
     orgMe: { status: "ok", data: null }, mywork: { status: "ok", data: null }, sprints: { status: "ok", data: [] },
     handoffs: { status: "ok", data: [] }, repo: { status: "ok", data: null },
-    home: { ...initialHomeUi(), data: { status: "ok", data: home() }, feed: { status: "ok", data: [] }, github: { status: "ok", data: null } },
+    home: { ...initialHomeUi(), data: { status: "ok", data: home() }, feed: { status: "ok", data: [] }, github: { status: "ok", data: null }, started: { status: "ok", data: null } },
     ...o,
   };
 }
@@ -164,6 +164,23 @@ describe("Home — the page", () => {
     expect(html.match(/No pushes yet/g)?.length).toBe(1);
   });
 
+  it("no sprint and nothing in the backlog: the Roadmap's ghost and its action, not \"Backlog 0 tickets\"", () => {
+    const s = state();
+    const none = page(s);
+    expect(text(none)).toContain("No sprints yet.");
+    expect(none).toMatch(/data-act="goRoadmap">New sprint</);
+    expect(text(none)).not.toContain("Backlog");
+    s.home.data = { status: "ok", data: home({ backlog: 3 }) };
+    expect(text(page(s))).toMatch(/Backlog 3 tickets/);
+    expect(text(page(s))).not.toContain("No sprints yet.");
+    // Not counted yet: neither is claimed.
+    s.home.data = { status: "loading", data: null };
+    expect(text(page(s))).not.toMatch(/No sprints yet|Backlog/);
+    // A refresh keeps what it said.
+    s.home.data = { status: "loading", data: home() };
+    expect(text(page(s))).toContain("No sprints yet.");
+  });
+
   it("the ⌘K hint stays while the bar is focused; a typed query takes its place", () => {
     const s = state(); s.home.focused = true;
     expect(page(s)).toContain('class="hm-kbd"');
@@ -251,10 +268,44 @@ describe("Home in a Sample workspace (organizations.md › 1e)", () => {
     const sample = state({ myOrgs: { status: "ok", data: { orgs: [{ slug: "mossgrove", name: "Sample workspace", role: "owner", sample: true }] } } as unknown as AppState["myOrgs"] });
     const html = page(sample);
     expect(html).toContain("data-sample-note");
-    expect(text(html)).toMatch(/Sample data Delete this workspace anytime in Org settings ?\./);
+    expect(text(html)).toMatch(/Sample data Take the tour Delete this workspace anytime in Org settings ?\./);
     expect(html).toContain('href="#org/general"');
     expect(html.indexOf("data-sample-note")).toBeLessThan(html.indexOf("hm-head"));
     // An ordinary org has no such line.
     expect(page(state())).not.toContain("data-sample-note");
+  });
+  describe("the way out of it, for someone with no organization of their own", () => {
+    const orgs = (...real: { archived?: boolean }[]) => [{ slug: "mossgrove", name: "Sample workspace", role: "owner", sample: true }, ...real.map((r, i) => ({ slug: `real-${i}`, name: "Real", role: "owner", ...r }))];
+    const at = (o: { mine?: unknown[]; full?: Record<string, unknown> | null; invites?: number; superadmin?: boolean }) => page(state({
+      me: { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null, orgs: o.mine ?? orgs(), pending_invites: o.invites ?? 0, superadmin: o.superadmin === true } as unknown as AppState["me"],
+      myOrgs: (o.full ? { status: "ok", data: { orgs: o.mine ?? orgs(), invites: [], can_create: true, ...o.full } } : { status: "idle", data: null }) as unknown as AppState["myOrgs"],
+    }));
+    const note = (html: string) => text(/<p class="hm-sample"[\s\S]*?<\/p>/.exec(html)![0]);
+
+    it("offers to create one, beside where to delete the sample", () => {
+      const html = at({});
+      expect(html).toMatch(/<button type="button" data-act="orgsCreateOpen"[^>]*>Create your organization<\/button>/);
+      expect(note(html)).toContain("Delete this workspace anytime in Org settings");
+      expect(html).not.toContain("data-sample-invite");
+      expect(at({ mine: orgs({ archived: true }) })).toContain('data-act="orgsCreateOpen"');
+    });
+    it("says an invitation is waiting — who sent it once that is read — with the way to it, before creating one", () => {
+      const html = at({ invites: 1 });
+      expect(note(html)).toContain("You have an invitation waiting. View");
+      expect(html).toMatch(/<a href="\/" data-sample-invite/);
+      expect(html.indexOf("data-sample-invite")).toBeLessThan(html.indexOf('data-act="orgsCreateOpen"'));
+      expect(note(at({ invites: 2 }))).toContain("You have 2 invitations waiting.");
+      const inv = { id: 7, org: { slug: "globex", name: "<b>Globex</b>" }, role: "member", invited_by: "hank" };
+      const named = at({ full: { invites: [inv] } });
+      expect(note(named)).toContain("@hank invited you to");
+      expect(named).not.toContain("<b>Globex</b>");
+    });
+    it("offers nothing to someone with a real organization, and no creating to someone who cannot", () => {
+      const html = at({ mine: orgs({}), invites: 1 });
+      expect(html).toContain("data-sample-note");
+      expect(html).not.toMatch(/orgsCreateOpen|data-sample-invite/);
+      expect(at({ superadmin: true })).not.toContain("orgsCreateOpen");
+      expect(at({ full: { can_create: false } })).not.toContain("orgsCreateOpen");
+    });
   });
 });

@@ -311,6 +311,9 @@
   Then `0100_org_led_capture_indexes` [`repo_events`' indexes lead with `org_id`, so an org's Repo dashboard and Home
   read only its own captured rows; `idx_repo_events_kind_at` stays for the cross-org retention sweeps; indexes only —
   `data-layer.md` › A trip's own cost is its query plan; `test/perf.indexes.test.ts`].
+  Then `0101_getting_started` [`memberships.getting_started_dismissed_at` (every member before it counts as having
+  closed Home's Getting started list) and `memberships.first_verdict_at`, written by the confirm routes
+  (`organizations.md` › Getting started on Home; `test/getting-started.test.ts`)].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),
@@ -349,7 +352,7 @@
   `reachesOutside` — the outbound routes a sample refuses), `src/orgs/sample-content.ts` (its made-up content, pure
   data) — `organizations.md` › 1e.
 - Home: `shared/home-core.ts` (zod-free: `HomeData`, the ranges, `homeSum`), `src/tools/home.ts` (`GET /home`, D1
-  only), web: `home.ts` (the markup), `home-view.ts` (its props from the app's reads) — `roadmap-my-work.md` › Home.
+  only), web: `home.ts` (the markup), `home-view.ts` (its props from the app's reads), `getting-started.ts` (its Getting started list) — `roadmap-my-work.md` › Home.
 - The Docs Library's spaces: `shared/docs-core.ts` (zod-free: `SPACE_ALIASES`, the starter spaces, icons / colors,
   name and slug rules, `placeSpace`, the DTOs), `src/tools/spaces.ts` (reads, the admin / owner writers, the gate's
   `spaceState`), `src/spaces/routes.ts` (the cookie routes at `/spaces`) — `docs-library.md`.
@@ -456,6 +459,7 @@
   `artifacts-state.ts`, which also holds the raw route and `artifactFrame`, the framed preview Ask's inspector draws
   too), the Repo screen (`repo.ts` through `repo-lazy.ts`; eager `repo-core.ts`), and marked +
   DOMPurify (`markdown-lib.ts`, loaded by `markdown-load.ts` for `markdown.ts` and `md-blocks.ts`).
+  The tour is `tour.ts` (stops, words, placement) and `tour-actions.ts` (controller) through `tour-lazy.ts`.
   `sprint-state.ts` (a sprint state's mark) and `deletion-notice.ts` (the deletion notice's words) are their own
   modules so the landing page shares neither the Timeline nor the deletion controller.
 - `scripts/seed-dev.mjs` (`pnpm run seed`) + `scripts/seed/` — the LOCAL dev seed (`local-dev.md`): `scenarios.mjs` (the

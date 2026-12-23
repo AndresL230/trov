@@ -6,6 +6,7 @@ import { shiftDates, shiftFor } from "../web/src/demo-dates";
 import { demoAct, demoQuiet } from "../web/src/demo";
 import { demoBar, linkVerdict, loadPart } from "../web/src/demo-run";
 import * as api from "../web/src/api";
+import { gettingStartedProgress, gettingStartedShows, type GettingStartedDTO } from "@shared/getting-started-core";
 
 const NOW = new Date("2027-03-10T09:30:00.000Z");
 const make = () => createDemoResponder(loadPart, NOW);
@@ -23,12 +24,19 @@ describe("how a request is matched", () => {
     const asked: string[] = [];
     const r = createDemoResponder((p) => { asked.push(p); return loadPart(p); }, NOW);
     await r.ready;
-    for (const p of ["/me", "/sync", "/home?tz=120", "/feed?limit=5", "/github", "/me/dashboard", "/proposals", "/adrs?status=draft", "/proposals/requests", "/needs-triage", "/sprints", "/handoffs?box=mine", "/repo/dashboard", "/badges", "/ask/state", "/persons", "/tags", "/spaces"]) {
+    for (const p of ["/me", "/sync", "/home?tz=120", "/getting-started", "/feed?limit=5", "/github", "/me/dashboard", "/proposals", "/adrs?status=draft", "/proposals/requests", "/needs-triage", "/sprints", "/handoffs?box=mine", "/repo/dashboard", "/badges", "/ask/state", "/persons", "/tags", "/spaces"]) {
       expect((await r.respond(`/api/o/demo${p}`)).status, p).toBe(200);
     }
     expect((await r.respond("/auth/me")).status).toBe(200);
     expect(asked).toEqual(["core"]);
     expect(r.misses).toEqual([]);
+  });
+
+  it("the viewer is not new here: Home does not show them Getting started, and every step of it is done", async () => {
+    const d = await read<GettingStartedDTO>(make(), "/getting-started");
+    expect(d.dismissed).toBe(true);
+    expect(gettingStartedShows(d)).toBe(false);
+    expect(gettingStartedProgress(d).complete).toBe(true);
   });
 
   it("loads a part once, and a path nothing was recorded for is an ordinary 404, noted", async () => {
@@ -221,5 +229,7 @@ describe("the bar, the links and the acts that leave", () => {
     expect(demoQuiet("/ask/threads/3", { method: "PATCH", body: JSON.stringify({ draft: "x" }) })).toBe(true);
     expect(demoQuiet("/ask/threads/3", { method: "PATCH", body: JSON.stringify({ title: "x" }) })).toBe(false);
     expect(demoQuiet("/tickets", { method: "POST", body: "{}" })).toBe(false);
+    // Getting started, opened from Help and closed: it holds for the visit, so nothing is said.
+    expect(demoQuiet("/getting-started/dismiss", { method: "POST", body: "{}" })).toBe(true);
   });
 });

@@ -357,14 +357,15 @@ describe("GET …/sync and POST …/admin/backfill over HTTP", () => {
 });
 
 describe("retention, and the local stand-in", () => {
-  it("pruneSyncRuns deletes runs past 90 days, in every org, and nothing younger", async () => {
+  it("pruneSyncRuns deletes runs past 90 days, in every org, and nothing younger, and keeps each org's newest finished run", async () => {
     const now = Date.parse("2026-10-07T00:00:00.000Z");
     const at = (days: number) => new Date(now - days * 86_400_000).toISOString();
-    for (const [org, days] of [[ORG_A, SYNC_RUN_RETENTION_DAYS + 1], [ORG_B, SYNC_RUN_RETENTION_DAYS + 30], [ORG_A, SYNC_RUN_RETENTION_DAYS - 1], [ORG_A, 0]] as const) {
+    for (const [org, days] of [[ORG_A, SYNC_RUN_RETENTION_DAYS + 1], [ORG_B, SYNC_RUN_RETENTION_DAYS + 30], [ORG_B, SYNC_RUN_RETENTION_DAYS + 20], [ORG_A, SYNC_RUN_RETENTION_DAYS - 1], [ORG_A, 0]] as const) {
       await run(env.DB, `INSERT INTO sync_runs (org_id, repo, started_by, started_at, updated_at, ended_at, status) VALUES (?, 'o/r', 'x', ?, ?, ?, 'ok')`, org, at(days), at(days), at(days));
     }
     expect(await pruneSyncRuns(platformCtx(), now)).toBe(2);
-    expect((await all<Row>(env.DB, `SELECT org_id FROM sync_runs`)).map((r) => r.org_id)).toEqual([ORG_A, ORG_A]);
+    // ORG_B's newest finished run stays however old it is: Home's Getting started list reads it.
+    expect((await all<Row>(env.DB, `SELECT org_id FROM sync_runs ORDER BY id`)).map((r) => r.org_id)).toEqual([ORG_B, ORG_A, ORG_A]);
   });
 
   describe("LOCAL_UPSTREAM", () => {
