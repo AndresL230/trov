@@ -3,7 +3,7 @@
 // (org-picker-actions.ts). One step at a time, each skippable, Back always there:
 //   an OWNER or ADMIN:  connect a repository → connect your coding agent → invite your team → done
 //   a MEMBER:           connect your coding agent → done
-// It is a ROUTE, not server state: a reload stays on the step, and Org settings' checklist and
+// It is a ROUTE, not server state: a reload stays on the step, and Home's Getting started list and
 // Help › Guide link back to it. Nothing here is stored.
 //
 // Every step's done-state is DERIVED from reads the SPA already makes — Org settings' slices
@@ -90,7 +90,7 @@ export interface WelcomeProps {
 export type AgentReads = Pick<WelcomeProps, "grants" | "tokens" | "started">;
 
 /** The steps a role walks: a member only connects their agent. A one-person plan has no team to
- *  invite, so that step is not asked (as on Org settings' checklist) — once the plan is known. */
+ *  invite, so that step is not asked (as on Home's Getting started list) — once the plan is known. */
 export function welcomeStepsFor(role: OrgRole | null | undefined, ui: Pick<OrgUi, "plan">): WelcomeStep[] {
   if (!roleAtLeast(role, "admin")) return ["agent", "done"];
   const solo = ui.plan.data?.entitlements.seats === 1 && isSoloPlan(ui.plan.data.plan);
@@ -136,7 +136,7 @@ export function agentStepState(p: AgentReads, slug: string): StepState {
     default: return "unknown";
   }
 }
-/** Someone else is in the org, or has been invited (Org settings' checklist's rule). */
+/** Someone else is in the org, or has been invited (the Getting started list's rule). */
 export function teamStepState(ui: Pick<OrgUi, "members" | "invites">): StepState {
   if (ui.members.data.length > 1 || ui.invites.data.some((i) => i.status === "pending")) return "done";
   return ui.members.status === "ok" && ui.invites.status === "ok" ? "todo" : "unknown";

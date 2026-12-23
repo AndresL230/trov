@@ -19,6 +19,7 @@ import { monthStartDay, resolveEntitlements, storedOverrides } from "@shared/pla
 import { SELF_HOSTED_PLAN } from "../plans/state";
 import { selfHostedOf } from "../data/context";
 import { TOMBSTONE_PREFIX } from "@shared/deletion-core";
+import { HANDOFF_FEED_GLOB } from "../tools/handoffs";
 
 export const USAGE_DEFAULT_DAYS = 30;
 export const USAGE_MAX_DAYS = USAGE_RETENTION_DAYS;
@@ -64,7 +65,7 @@ const EMAILS_SQL = `SELECT org_id, COUNT(*) AS n FROM notification_outbox WHERE 
 // counts. ?1 is the window's first instant, ?2 its first day, ?3 now.
 //   • `recent` normalises `created_at`: a time SQLite cannot read is NULL and is in no count, rather than guessed.
 //   • The meter is by UTC day, and everyone here signed up inside the window, so its days hold every call they made.
-//   • A session = a Feed entry an agent wrote (as Home counts it), less a handoff's own line (src/tools/handoffs.ts
+//   • A session = a Feed entry an agent wrote (Trov's own digests are not one), less a handoff's own line (src/tools/handoffs.ts
 //     `createHandoff`), which a person's New handoff writes too. Its time is exact, so the 7 days are, too.
 // The two big tables are read once each, by their day / created_at index; the rest are probes by primary key or index.
 const ONBOARD_DAYS = 7;
@@ -79,7 +80,7 @@ export const ONBOARDING_SQL = `WITH recent AS (
   session AS (
     SELECT p.handle, MIN(f.created_at) AS at FROM feed f JOIN orgs o ON o.id = f.org_id AND o.sample = 0
       JOIN persons p ON p.handle = f.author AND f.created_at >= p.created_at
-     WHERE f.created_at >= ?1 AND f.origin = 'agent' AND f.summary NOT GLOB '* left a handoff for *: #[0-9]*'
+     WHERE f.created_at >= ?1 AND f.origin = 'agent' AND f.summary NOT GLOB '${HANDOFF_FEED_GLOB}'
      GROUP BY p.handle)
   SELECT COUNT(*) AS signed_up,
     COALESCE(SUM(EXISTS (SELECT 1 FROM memberships m JOIN orgs o ON o.id = m.org_id AND o.sample = 0 WHERE m.user_id = r.handle)), 0) AS in_org,

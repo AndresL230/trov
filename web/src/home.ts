@@ -380,8 +380,9 @@ export interface HomeSampleNew {
  *  (org-context.ts `resolveLanding`), and it lists the invitation. */
 export function sampleNote(own: HomeSampleNew | null = null): string {
   const invite = own?.invite ? `<span>${esc(own.invite)} <a href="/" data-sample-invite class="hm-sample-a">View</a></span>` : "";
+  const tour = `<button type="button" data-act="tourStart" data-field="sampleTour" class="hm-sample-a">Take the tour</button>`;
   const create = own?.create ? `<button type="button" data-act="orgsCreateOpen" data-field="sampleCreateOrg" class="hm-sample-a">Create your organization</button>` : "";
-  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 13, "Everything in this workspace is made up, to try Trov with")}${invite}${create}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
+  return `<p class="hm-sample" data-sample-note>${stateMark("Sample data", "var(--fg-55)", "ring", 13, "Everything in this workspace is made up, to try Trov with")}${invite}${tour}${create}<span>Delete this workspace anytime in <a href="#org/general" class="hm-sample-a">Org settings</a>.</span></p>`;
 }
 
 export function homePage(p: HomeProps): string {

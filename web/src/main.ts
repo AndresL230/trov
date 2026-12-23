@@ -128,6 +128,7 @@ import type { AiFilterSnapshot } from "./ai-filter";
 import type { AiFilterByScreen, AiFilterScreen, ArtifactsAiFilter, FeedAiFilter, TicketsAiFilter } from "@shared/ai-filter-core";
 import { createOrgsController } from "./org-picker-actions";
 import { createHelpMenu } from "./help-menu-actions";
+import { TOUR_NOTE_KEY, tourChunk } from "./tour-lazy";
 import { createSupport } from "./support-actions";
 import { createDeletion, DELETED_PARAM, DELETED_SENTENCE } from "./deletion-actions";
 import { LATEST_RELEASE } from "./release-latest";
@@ -447,6 +448,28 @@ const orgsCtl = createOrgsController({
   },
 });
 
+// The tour (web/src/tour-actions.ts), its own chunk: it is made when someone first takes it.
+type TourCtl = import("./tour-actions").TourController;
+let tourCtl: TourCtl | null = null;
+function withTour(fn: (c: TourCtl) => void): void {
+  if (tourCtl) { fn(tourCtl); return; }
+  tourChunk.load().then((m) => batchRender(() => {
+    tourCtl ??= m.createTour({
+      state, mount, rerender: () => rerender(), flash: (msg, ms) => flash(msg, ms),
+      dispatch: (act, arg) => dispatch(act, arg ?? null, null), search: (q) => openSearchScreen(q), loadOrgs: () => { void loadMyOrgs(); },
+      enter: (org) => orgsCtl.land(org, orgHref(org.slug)), makeSample: (before) => orgsCtl.openSample(before),
+      go: (url) => { window.location.assign(url); },
+    });
+    fn(tourCtl);
+  }), () => flash("The tour didn't load. Reload the page and try again.", 6000));
+}
+/** An organization was entered: a tour started elsewhere starts here (its note is read once, tour-lazy.ts). */
+function tourArrive(slug: string): void {
+  let due = tourCtl !== null;
+  if (!IN_DEMO) try { due ||= sessionStorage.getItem(TOUR_NOTE_KEY) !== null; } catch { /* no storage */ }
+  if (due) withTour((c) => c.arrive(slug));
+}
+
 // The guided first-run setup (web/src/welcome-actions.ts): every `welcome…` act, the agent step's
 // re-check, and the note that brings a return from GitHub back to it.
 const welcomeCtl = createWelcomeController({
@@ -703,6 +726,7 @@ function paintApp(): void {
   // Switching between the Repo TABS keeps it — the strip renders on all five.
   state.repoPoll = repoPollFor(state.repoPoll, state.view === "app" && state.screen === "repo");
   syncCtl.beforePaint(); // the Sync panel closes with the control it hangs from
+  tourCtl?.beforePaint(); // the tour follows the screen, and ends with its organization (tour-actions.ts)
   // Entering a group's pages opens its sub-page list, and leaving folds it again —
   // unless the person opened or closed it by hand, which sticks (and is what persists).
   const group = state.view === "app" ? navGroupOf(state.screen) : null;
@@ -761,6 +785,7 @@ function paintApp(): void {
   welcomeCtl.afterPaint();
   syncCtl.afterPaint();
   helpCtl.afterPaint();   // the Help menu follows its row (help-menu-actions.ts)
+  tourCtl?.afterPaint();  // the tour's card follows what it points at (tour-actions.ts)
   askCtl.afterPaint();
   projCtl.afterPaint();
   platformAfterPaint?.(); // Platform › Instance › Keys: what was typed back into its fields (platform-keys-actions.ts)
@@ -1466,6 +1491,7 @@ function enterOrgNow(slug: string, hash: string): void {
   tagsCtl.load();
   // The Library's spaces back the sidebar's Library group on every screen (and the space pickers).
   if (state.library.status === "idle") libCtl.load();
+  tourArrive(slug);
 }
 /** A write's failure as a toast: the server's `{ error }` (a 409's "handoff is claimed"), else a fallback. */
 function writeErr(e: unknown, fallback: string): void {
@@ -3331,6 +3357,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
   // inside it, which is tried with the menu open.
   if (helpCtl.act(act)) return;
   if (state.helpMenu && act !== "setTheme") { state.helpMenu = false; state.drawer = false; }
+  if (act.startsWith("tour")) { withTour((c) => c.act(act)); return; } // the tour's acts (tour-actions.ts)
   switch (act) {
     // The state preview's banner: switch to the other state, or close it ("" = off). The flag
     // lives in the address bar, so it is rewritten there; nothing is loaded or sent.
@@ -6169,6 +6196,8 @@ const ESCAPE_LAYERS: EscapeLayer[] = [
   { open: () => state.view === "app" && state.avatarMenu, close: () => { state.avatarMenu = false; rerender(); mount.querySelector<HTMLElement>(".cnpy-avbtn")?.focus(); } },
   { open: () => state.screen === "home" && state.home.attnOpen, close: () => { state.home.attnOpen = false; rerender(); } },
   { open: () => state.drawer, close: () => { state.drawer = false; rerender(); mount.querySelector<HTMLElement>(".cnpy-menubtn")?.focus(); } },
+  // The tour's card, under everything: Escape ends it only when nothing else is open.
+  { open: () => state.view === "app" && state.tour !== null, close: () => tourCtl?.end() },
 ];
 document.addEventListener("keydown", (e) => { escapeTop(e, ESCAPE_LAYERS); });
 

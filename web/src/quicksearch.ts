@@ -33,6 +33,7 @@ import { esc, attr, relTime } from "./ui";
 import { personChip } from "./people";
 import { rectOf, viewportOf } from "./zoom";
 import { hasSandboxes } from "./instance";
+import { IN_DEMO } from "./demo";
 
 // ── what a pick does ─────────────────────────────────────────────────────────
 
@@ -88,6 +89,7 @@ export const QUICK_SCREENS: readonly QuickScreen[] = [
   { label: "Settings › Email notifications", hint: "Daily and weekly digests", keys: "digest email unsubscribe", steps: [["goSettings", null]] },
   { label: "Getting started", hint: "What is left to set up, on Home", keys: "onboarding setup checklist first steps begin new todo", steps: [["gettingStartedOpen", null]] },
   { label: "Guide", hint: "How Trov works", keys: "guide help get started onboarding tour reference", steps: [["goGuide", null]] },
+  { label: "Take the tour", hint: "Four stops in your Sample workspace", keys: "tour walkthrough onboarding intro how it works demo sample", steps: [["tourStart", null]], when: () => !IN_DEMO },
   { label: "Guided setup", hint: "Repository, coding agent and team, one step at a time", keys: "welcome wizard onboarding setup first run connect agent invite", steps: [["welcomeOpen", null]] },
   { label: "Release notes", hint: "What's new in Trov", keys: "whats new changelog releases updates patches", steps: [["goReleases", null]] },
   { label: "Report a bug", hint: "Tell us what broke", keys: "support problem broken issue contact", steps: [["supportOpen", "bug"]] },

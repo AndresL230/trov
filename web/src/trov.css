@@ -252,7 +252,7 @@ html[data-zooming] *, html[data-zooming] *::before, html[data-zooming] *::after 
 /* Layers (web-ui.md › Layers): every z-index above a component's own 1 / 2 / 3 is one of these, or one of these
    plus a small step (a backdrop under its panel, a wrap over its scrim). The numbers are the ones the rules had,
    so the stacking order is what it was. Declared on :root, so an overlay mounted on <body> reads them too. */
-:root { --z-raised:5; --z-dropdown:30; --z-sticky:50; --z-toast:50; --z-overlay:60; --z-sheet:70; --z-modal:80; --z-drawer:90; --z-menu:95; --z-palette:150; --z-lightbox:200; --z-top:1000; --z-skip:2000; }
+:root { --z-raised:5; --z-dropdown:30; --z-sticky:50; --z-toast:50; --z-tour:55; --z-overlay:60; --z-sheet:70; --z-modal:80; --z-drawer:90; --z-menu:95; --z-palette:150; --z-lightbox:200; --z-top:1000; --z-skip:2000; }
 [data-cnpy-theme="dark"] { --mark:#8d94d8; --bg-sunken:#151310; --bg:#1c1a16; --surface:#221f1b; --bg-raised:var(--surface); --bg-overlay:#282520; --bg-inset:var(--bg); --bg-inverse:#ede9e2; --shadow:0 1px 2px rgba(0,0,0,0.35); --fg:#ede9e2; --fg-70:rgba(237,233,226,0.72); --fg-55:rgba(237,233,226,0.55); --fg-40:rgba(237,233,226,0.53); --border:rgba(237,233,226,0.11); --border-strong:rgba(237,233,226,0.20); --border-input:rgba(237,233,226,0.38); --hover:rgba(237,233,226,0.07); --fill-hover:var(--hover); --fill-active:rgba(237,233,226,0.11); --accent:#8d94d8; --accent-fg:#11132e; --accent-soft:rgba(141,148,216,0.11); --fill-selected:var(--accent-soft); --focus:var(--accent); --green:#5ab86c; --amber:#d98a52; --blue:#6aa8c4; --red:#df7372; --red-fg:#1c1a16; --purple:#a98bd6; --sans:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --label:'Geist','Geist Fallback',system-ui,-apple-system,sans-serif; --code:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 /* Light = the palette of the Claude Design `Canopy Restyled.dc.html` (2026-09-26), moved WARM on 2026-12-21 (the
    owner: both themes are one product): the dark theme's cream / brown hue (40°) for the ground, the ink, the text
@@ -714,6 +714,30 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 [data-phone="1"] .cnpy-helpmenu .cnpy-menurow { min-height:44px; }
 [data-phone="1"] .cnpy-helpmenu .cnpy-seg > .cnpy-seg-btn { min-height:36px; }
 @media (prefers-reduced-motion: reduce) { .cnpy-helpmenu { animation:none; } }
+
+/* The tour (tour.ts): a card beside what it points at and a ring around that, over a page that stays usable, so the
+   layer itself takes no pointer. tour-actions.ts sets both places after each paint; with nothing to point at the card
+   keeps the one it has here: the bottom right corner, the whole bottom edge on a phone. Radii are inline. */
+.cnpy-tour-layer { position:fixed; inset:0; z-index:var(--z-tour); pointer-events:none; }
+.cnpy-tour-ring { position:absolute; box-sizing:border-box; visibility:hidden; border:2px solid var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.cnpy-tour-ring[data-on] { visibility:visible; animation:cnpy-tour-ring .3s var(--fx-ease) both; }
+.cnpy-tour { position:absolute; right:24px; bottom:24px; width:344px; max-width:calc(100 * var(--vw) - 16px); box-sizing:border-box; padding:16px; pointer-events:auto; background:var(--bg-overlay); border:1px solid var(--border-strong); box-shadow:var(--menu-shadow); animation:cnpy-tour-in .18s var(--fx-ease) both; }
+.cnpy-tour[data-placed] { right:auto; bottom:auto; }
+.cnpy-tour-t { margin:0; padding-right:28px; font-size:14px; line-height:1.4; font-weight:600; letter-spacing:-0.01em; text-wrap:balance; }
+.cnpy-tour-b { margin:4px 0 0; font-size:13px; line-height:1.55; color:var(--fg-70); text-wrap:pretty; }
+.cnpy-tour-foot { display:flex; align-items:center; gap:8px; margin-top:14px; }
+.cnpy-tour-n { flex:1; white-space:nowrap; font-size:12px; color:var(--fg-55); font-variant-numeric:tabular-nums; }
+.cnpy-tour-btn { height:32px; padding:0 14px; font-size:13px; font-weight:500; white-space:nowrap; }
+.cnpy-tour-link { padding:4px 0; font-size:13px; font-weight:500; color:var(--accent); }
+.cnpy-tour-x { position:absolute; top:8px; right:8px; width:28px; height:28px; display:grid; place-items:center; color:var(--fg-55); }
+.cnpy-tour button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@keyframes cnpy-tour-in { from { opacity:0; transform:translateY(4px); } }
+@keyframes cnpy-tour-ring { from { opacity:0; } }
+[data-phone="1"] .cnpy-tour { left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); width:auto; max-width:none; }
+[data-phone="1"] .cnpy-tour[data-placed] { bottom:auto; }
+[data-phone="1"] .cnpy-tour-btn { height:40px; }
+[data-phone="1"] .cnpy-tour-x { width:36px; height:36px; top:4px; right:4px; }
+@media (prefers-reduced-motion: reduce) { .cnpy-tour, .cnpy-tour-ring[data-on] { animation:none; } }
 
 /* Collapsed-rail tooltip. Positioned by main.ts (the nav list scrolls, and a
    scroll container clips — so it cannot be a CSS ::after on the row). */

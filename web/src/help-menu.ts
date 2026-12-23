@@ -5,7 +5,8 @@
 // click-away backdrop, `.cnpy-menurow` rows, ↑ / ↓ between rows, Escape back onto the button that opened it. A dialog
 // rather than a `menu` for the same reason: it holds a switch (the theme) and links beside its rows.
 //
-// Top to bottom: Guide, Getting started (Home's list, opened again; not in a Sample workspace), What's new, Docs (the public docs, in a new tab), Report a bug and Request a feature (the
+// Top to bottom: Guide, Getting started (Home's list, opened again; not in a Sample workspace), Take the tour (tour.ts;
+// not in the demo), What's new, Docs (the public docs, in a new tab), Report a bug and Request a feature (the
 // support dialog on each), Theme (Light / Dark / System, a `segmented()`), Source code (`/source`, AGPL-3.0 §13) and
 // one quiet line with the version running. Pure: props in, markup out; help-menu-actions.ts places it over the Help
 // row and owns its keys.
@@ -16,6 +17,7 @@ import type { SupportKind } from "@shared/support-core";
 import { esc } from "./ui";
 import { segmented } from "./segmented";
 import { LATEST_VERSION } from "./release-latest";
+import { IN_DEMO } from "./demo";
 
 export type ThemeChoice = "light" | "dark" | "system";
 
@@ -27,6 +29,8 @@ export interface HelpMenuProps {
   theme: ThemeChoice;
   /** The org is a Sample workspace: it has no setup of its own, so no Getting started. */
   sample?: boolean;
+  /** This is the demo (demo.md), where the tour cannot run: it is taken in a person's own Sample workspace. */
+  demo?: boolean;
 }
 
 const ic = (d: string): string =>
@@ -45,6 +49,8 @@ const ICON = {
   // A commit on its line: `/source` is the source of the commit that is running (not the Prompts row's brackets).
   source: ic(`<circle cx="12" cy="12" r="3.2"></circle><path d="M3 12h5.8M15.2 12H21"></path>`),
 };
+/** The tour (tour.ts): a route from stop to stop. */
+const TOUR_ICON = ic(`<circle cx="6" cy="19" r="2.5"></circle><circle cx="18" cy="5" r="2.5"></circle><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"></path>`);
 /** A row that leaves the app for a page in a new tab says so. */
 const OUT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--fg-40)"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>`;
 
@@ -74,6 +80,7 @@ export function helpMenu(p: HelpMenuProps): string {
       <div style="padding:6px;display:flex;flex-direction:column;gap:1px">
         ${go("goGuide", p.screen === "guide", ICON.guide, "Guide")}
         ${p.sample ? "" : go("gettingStartedOpen", false, ICON.started, "Getting started")}
+        ${p.demo ?? IN_DEMO ? "" : go("tourStart", false, TOUR_ICON, "Take the tour")}
         ${go("goReleases", p.screen === "releases", ICON.releases, "What's new")}
         ${out(DOCS_HOME, ICON.docs, "Docs")}
         ${support("bug", ICON.bug, "Report a bug")}

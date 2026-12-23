@@ -104,6 +104,7 @@ import type { MyOrg, MyOrgsResponse, OrgMeResponse } from "@shared/orgs";
 // Organizations as a person meets them (org-picker.ts): the switcher, the picker, the create dialog.
 import { orgSwitcherButton, orgMenu, orgPickerView, createOrgModal, initialOrgsUi, type OrgsUi } from "./org-picker";
 import { helpMenu } from "./help-menu";
+import { tourOverlay, type TourState } from "./tour-lazy";
 import { billingDonePage, type BillingDoneUi } from "./billing";
 import { billingCheckoutPage, type BillingCheckoutUi } from "./billing-checkout";
 import { isOrgAdmin } from "./org-context";
@@ -624,6 +625,8 @@ export interface AppState {
   avatarMenu: boolean;
   /** The Help menu at the foot of the sidebar is open (help-menu.ts). */
   helpMenu: boolean;
+  /** The tour, while it runs (tour-lazy.ts). */
+  tour: TourState | null;
   // ── Org settings (web/src/org-settings.ts) ─────────────────────────────────
   /** `GET /api/orgs`, loaded ONCE at boot (main.ts `loadMyOrgs`): my orgs (with my role in each), my
    *  invitations, whether I may create one, the superadmin flag. Org settings, the switcher, the
@@ -792,6 +795,7 @@ export function initialState(): AppState {
     avatarBusy: null,
     avatarMenu: false,
     helpMenu: false,
+    tour: null,
     myOrgs: { status: "idle", data: null },
     org: initialOrgUi(),
     preview: null,
@@ -3616,6 +3620,7 @@ export function render(real: AppState): string {
     ${s.view === "app" || s.view === "platform" ? platformDialogs(s.plat, s.screen, s.dd) : ""}
     ${s.view === "app" ? orgMenu({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], current: s.orgSlug, status: s.myOrgs.status, ui: s.orgsUi, superadmin: s.plat.superadmin === true, logins: identityCount(s) }) : ""}
     ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme, sample: viewerOrg(s)?.sample === true }) : ""}
+    ${tourOverlay(s)}
     ${s.view !== "auth" && s.orgsUi.create ? createOrgModal(s.orgsUi.create) : ""}
     ${supportDialog(s.support)}${s.view === "app" && s.me?.digests_notice && !s.support.open && s.screen !== "welcome" && s.screen !== "site" ? digestsNoticeModal() : ""}
     ${s.view === "app" && s.screen === "settings" && s.mcpSetup ? mcpSetupModal() : ""}

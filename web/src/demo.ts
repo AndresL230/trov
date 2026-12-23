@@ -44,8 +44,8 @@ export function demoQuiet(path: string, init: { method?: string; body?: unknown 
   if ((init.method ?? "").toUpperCase() !== "PATCH" || !/^\/ask\/threads\/\d+$/.test(path)) return false;
   try { return Object.keys(JSON.parse(String(init.body)) as object).every((k) => k === "draft"); } catch { return false; }
 }
-/** Acts that would leave for a sign-in, an account or a payment page: none of them is the example's. */
-const LEAVING = new Set(["signIn", "signInGoogle", "signInGoogleSwitch", "linkProvider", "welcomeLinkGithub"]);
+/** Acts that would leave for a sign-in, an account, a payment page or a person's own Sample workspace (the tour): none of them is the example's. */
+const LEAVING = new Set(["signIn", "signInGoogle", "signInGoogleSwitch", "linkProvider", "welcomeLinkGithub", "tourStart"]);
 /** What an act does in the demo, when it is not what it does in the app: sign up, leave, or be refused like a write. */
 export function demoAct(act: string): "signup" | "leave" | "blocked" | null {
   return act === "demoSignUp" ? "signup" : act === "signOut" ? "leave" : LEAVING.has(act) ? "blocked" : null;

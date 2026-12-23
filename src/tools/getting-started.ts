@@ -5,6 +5,7 @@ import type { GettingStartedDTO, GettingStartedStep } from "@shared/getting-star
 import { type TenantContext, all, first, run } from "../data/sql";
 import { hasRole } from "../data/context";
 import { METRIC_MCP_TOOL_PREFIX } from "../data/meter";
+import { HANDOFF_FEED_GLOB } from "./handoffs";
 
 const yes = async (q: Promise<{ x: number } | null>): Promise<boolean> => (await q) !== null;
 
@@ -29,8 +30,8 @@ export async function gettingStarted(ctx: TenantContext): Promise<GettingStarted
       `SELECT 1 AS x FROM oauth_grants g WHERE g.person = ? COLLATE NOCASE AND g.revoked_at IS NULL
           AND (g.org_id = ? OR g.mode = 'repo' OR EXISTS (SELECT 1 FROM oauth_grant_orgs a WHERE a.grant_id = g.id AND a.org_id = ?)) LIMIT 1`, me, org, org)),
     yes(first(ctx, `SELECT 1 AS x FROM mcp_tokens WHERE org_id = ? AND person = ? COLLATE NOCASE AND revoked = 0 LIMIT 1`, org, me)),
-    // A session recorded = a Feed entry their agent wrote (Trov's own digests are not one), as Home counts it.
-    yes(first(ctx, `SELECT 1 AS x FROM feed WHERE org_id = ? AND author = ? COLLATE NOCASE AND COALESCE(origin, 'agent') = 'agent' LIMIT 1`, org, me)),
+    // A session recorded = a Feed entry their agent wrote (Trov's own digests are not one), less a handoff's own line.
+    yes(first(ctx, `SELECT 1 AS x FROM feed WHERE org_id = ? AND author = ? COLLATE NOCASE AND COALESCE(origin, 'agent') = 'agent' AND summary NOT GLOB ? LIMIT 1`, org, me, HANDOFF_FEED_GLOB)),
     admin ? yes(first(ctx,
       `SELECT 1 AS x WHERE EXISTS (SELECT 1 FROM memberships WHERE org_id = ? AND user_id <> ? COLLATE NOCASE)
           OR EXISTS (SELECT 1 FROM org_invites WHERE org_id = ? AND status = 'pending')`, org, me, org)) : false,
