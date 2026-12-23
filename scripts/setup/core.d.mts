@@ -4,6 +4,7 @@ export const EXAMPLE_TOML: string;
 export const DEFAULT_SOURCE_REPO: string;
 export const FREE_PLAN_CRON_BUDGET: string;
 export const PLACEHOLDER: string;
+export const SECRETS_FILE: string;
 export const USAGE: string;
 export const DEFAULT_INSTANCE: string;
 export const RESERVED: { readonly worker: readonly string[]; readonly database: readonly string[]; readonly bucket: readonly string[]; readonly databaseId: readonly string[] };
