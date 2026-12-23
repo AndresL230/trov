@@ -16,7 +16,7 @@ together, start with [`docs/README.md`](docs/README.md).
 
 ## Setup
 
-You need Node 22 and pnpm 10. `corepack enable` installs the pnpm version pinned in `package.json`.
+You need Node 22.12 or later and pnpm 10. `corepack enable` installs the pnpm version pinned in `package.json`.
 
 ```sh
 pnpm install

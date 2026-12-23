@@ -9,7 +9,7 @@ import type { Env } from "../env";
 import { type PlatformContext, run, nowIso } from "../data/platform-sql";
 import { escapeHtml } from "./html";
 import { EMAIL_COLORS as C, EMAIL_FONT, EMAIL_STYLE, EMAIL_SPACE as SP, emailHead, emailBanner, emailFooter, emailCardOpen, EMAIL_CARD_CLOSE } from "./assemble";
-import { platformDeliveryFor } from "./resend";
+import { MAIL_OFF, mailIsOff, platformDeliveryFor } from "./resend";
 import { inviteSignInUrl } from "./invite";
 import { getPerson } from "../auth/persons";
 import { giftLengthWords } from "@shared/plans";
@@ -107,8 +107,9 @@ export async function sendGrantNotice(env: Env, p: PlatformContext, o: { grantId
       granterName: o.granterHandle ? granter?.name ?? o.granterHandle : null, planName: o.planName, planDescription: o.planDescription, email: o.email,
       signInUrl: inviteSignInUrl(o.origin), host: o.origin.replace(/^https?:\/\//, "") || "trov", paid: o.paid, giftDays: o.giftDays,
     });
-    await platformDeliveryFor(p, env, { fetchImpl: o.fetchImpl }).send({ idempotencyKey: `grant:${o.grantId}:${at}`, userId: o.email, to: o.email, subject: msg.subject, html: msg.html, text: msg.text });
-    result = { status: "sent", at, error: null };
+    const delivery = platformDeliveryFor(p, env, { fetchImpl: o.fetchImpl });
+    await delivery.send({ idempotencyKey: `grant:${o.grantId}:${at}`, userId: o.email, to: o.email, subject: msg.subject, html: msg.html, text: msg.text });
+    result = mailIsOff(env, delivery) ? { status: "failed", at, error: MAIL_OFF } : { status: "sent", at, error: null };
   } catch (e) {
     result = { status: "failed", at, error: (e instanceof Error ? e.message : String(e)).slice(0, 500) };
   }

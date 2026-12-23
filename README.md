@@ -41,7 +41,8 @@ More: [how Trov works](https://trov.dev/docs/concepts), [questions about data, c
 
 This repository is the whole product: one Cloudflare Worker (HTTP API, MCP endpoint at `/mcp`, webhooks,
 crons) and the web app it serves. No GitHub, Google, Stripe or Cloudflare account is needed to run it on your
-machine. You need Node 22.12 or later and pnpm 10 (`corepack enable` gives you the right pnpm).
+machine. You need git, Node 22.12 or later and pnpm 10 (`corepack enable` gives you the right pnpm; Node 25 and later
+come without corepack, so use `npm install -g pnpm@10`), on macOS, Linux or WSL.
 
 ```sh
 git clone --depth 1 https://github.com/AndresL230/trov
@@ -53,7 +54,8 @@ pnpm dev
 
 `pnpm dev` builds the web app, writes a local `.dev.vars`, applies the migrations to a local D1 database,
 seeds a few example organizations and starts `wrangler dev`. The page at `/auth/dev/as` lets you sign in as
-any seeded person. It works only on localhost. The first run takes about five minutes. Details:
+any seeded person. It works only on localhost. The first run takes about five minutes, most of it loading the
+examples; it is ready when it prints `Ready on http://localhost:8787` (another port if 8787 is taken). Details:
 [`docs/architecture/local-dev.md`](docs/architecture/local-dev.md).
 
 Bug reports and ideas are welcome as issues. Trov does not take outside pull requests:

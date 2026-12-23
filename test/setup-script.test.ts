@@ -303,6 +303,31 @@ describe("runSetup", () => {
     expect(f.files.get(SELF_HOST_TOML)).toMatch(/^routes = \[\{ pattern = "trov\.example\.com"/m);
   });
 
+  it("another instance name takes neither the old instance's address nor its custom domain", async () => {
+    const f = fake({ files: { [SELF_HOST_TOML]: FINISHED } });
+    const r = await runSetup({ yes: true, name: "acme-trov", signIn: "github", admin: "octocat", skipOauth: true }, f.deps);
+    expect(r.origin).toBe(ORIGIN); // what the fake's deploy printed, not https://trov.example.com
+    const toml = f.files.get(SELF_HOST_TOML) ?? "";
+    expect(toml).toMatch(/^# routes = /m);
+    expect(toml).not.toMatch(/^PUBLIC_ORIGIN = "https:\/\/trov\.example\.com"/m);
+    expect(f.builds[0].TROV_PUBLIC_ORIGIN).toBeUndefined();
+  });
+
+  it("shows a new TROV_KEK before the deploy that stores it, so a run that stops later has not lost it", async () => {
+    const f = fake();
+    const wrangler = f.deps.wrangler;
+    let deploys = 0;
+    f.deps.wrangler = async (args, opt) => (args[0] === "deploy" && ++deploys === 2 ? fail("no") : wrangler(args, opt));
+    await expect(runSetup({ yes: true, signIn: "github" }, f.deps)).rejects.toThrow(/The deploy failed/);
+    expect(f.logs.join("\n")).toContain("TROV_KEK=base64-32");
+  });
+
+  it("a refused answer keeps the default for the next try", async () => {
+    const f = fake({ answers: ["trov", "", "", "nope", "", "octocat", "", "", "", "n"] });
+    await expect(runSetup({}, f.deps)).rejects.toThrow(/Nothing was created or deployed/);
+    expect(f.files.get(SELF_HOST_TOML)).toMatch(/^name = "trov-selfhost"$/m);
+  });
+
   it("stops rather than guess when the Worker's secrets cannot be read", async () => {
     const f = fake({ worker: true, secretList: fail("Authentication error [code: 10000]") });
     await expect(runSetup({ yes: true, signIn: "github", origin: "https://trov.example.com", useExisting: true }, f.deps)).rejects.toThrow(/changed none/);

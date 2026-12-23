@@ -634,7 +634,7 @@ function selfHosting(): string {
     [
       "- **A Cloudflare account.** In the dashboard, open **Workers & Pages** once to pick your `workers.dev` subdomain, and turn on **R2**. R2 has a free tier, but turning it on asks for a payment method.",
       "- **Workers Paid ($5 a month) is recommended.** Each run of the repo dashboard's cron can use up to 900 subrequests, and the Free plan allows 50 per run. On Free, pass `--free-plan` to setup: everything works, but repo data refreshes more slowly.",
-      "- **Node 22 or later, pnpm 10 and git.**",
+      "- **Node 22.12 or later, pnpm 10 and git.**",
       "- **A GitHub account** (for GitHub sign-in) **or a Google Cloud project** (for Google sign-in). You need at least one.",
     ].join("\n"),
     "## How long it takes",
@@ -668,7 +668,7 @@ function selfHosting(): string {
     "## Upgrading",
     fence("sh", "git pull\npnpm install\npnpm run self-host:upgrade"),
     "The upgrade applies new migrations, rebuilds the web app with your instance's settings and deploys. It never changes a secret.",
-    "Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in the last 30 days.",
+    "Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in the last 30 days, or 7 on Workers Free.",
     fence("sh", "pnpm exec wrangler d1 time-travel restore DB --timestamp=<time> -c wrangler.self-host.toml"),
     "## What differs from the hosted service",
     [

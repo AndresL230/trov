@@ -8,7 +8,8 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
-import { SetupError, USAGE, parseArgs, runSetup, runUpgrade } from "./setup/core.mjs";
+import { Writable } from "node:stream";
+import { SECRETS_FILE, SetupError, USAGE, parseArgs, runSetup, runUpgrade } from "./setup/core.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(ROOT);
@@ -40,19 +41,23 @@ function exec(cmd, args, { input, env, show = false } = {}) {
 }
 
 const LONG = new Set(["deploy", "migrations"]);
-let rl = null;
-const line = () => (rl ??= createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY }));
-
-/** One question on the terminal. A secret is read without echo. */
+/** One question on the terminal. A secret is read without echo: readline draws into nothing, because it redraws the whole
+ *  line (the answer included) on a backspace or a wrap. The interface lives for one question only: an open one holds the
+ *  terminal in raw mode, where Ctrl-C would not stop a deploy. Ctrl-C or Ctrl-D at a question stops setup. */
 function prompt(question, { default: def, secret = false } = {}) {
   const q = `${question}${def ? ` [${def}]` : ""}: `;
-  if (!secret || !process.stdin.isTTY) return new Promise((res) => line().question(q, res));
-  return new Promise((res) => {
-    const r = line();
-    const out = r.output;
-    const write = r._writeToOutput;
-    r._writeToOutput = (s) => { if (s.startsWith(q)) out.write(s); };
-    r.question(q, (a) => { r._writeToOutput = write; out.write("\n"); res(a); });
+  const hide = secret && process.stdin.isTTY;
+  if (hide) process.stdout.write(q);
+  const output = hide ? new Writable({ write: (_chunk, _enc, done) => done() }) : process.stdout;
+  const rl = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
+  return new Promise((res, rej) => {
+    let answer = null;
+    rl.on("close", () => {
+      if (hide || answer === null) process.stdout.write("\n");
+      if (answer === null) rej(new SetupError("Stopped. Run `pnpm run setup` again to pick up where this left off."));
+      else res(answer);
+    });
+    rl.question(hide ? "" : q, (a) => { answer = a; rl.close(); });
   });
 }
 
@@ -76,12 +81,17 @@ if (!opts.yes && !process.stdin.isTTY && command === "setup") {
   process.exit(2);
 }
 
+// Ctrl-C while a command runs (it gets the signal too): never leave the secrets file behind.
+process.on("SIGINT", () => {
+  rmSync(SECRETS_FILE, { force: true });
+  console.error("\nsetup: Stopped. Run the same command again to pick up where this left off.");
+  process.exit(130);
+});
+
 try {
   if (command === "upgrade") await runUpgrade(opts, deps);
   else await runSetup(opts, deps);
 } catch (e) {
   console.error(`\nsetup: ${e instanceof SetupError ? e.message : e?.stack ?? e}`);
   process.exitCode = 1;
-} finally {
-  rl?.close();
 }
