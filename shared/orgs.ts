@@ -51,6 +51,8 @@ export const RESERVED_ORG_SLUGS: readonly string[] = [
   "mcp-tokens", "oauth-grants", "org-logo", "logo", "policy", "prefs", "outbox", "preview", "fetch",
   "upload-url", "test-send", "triage", "mywork", "site", "releases", "unsubscribe", "unplaced", "maintenance",
   "badges",
+  // `/demo/`: the example organization anyone can look around, answered in the browser (docs/architecture/demo.md).
+  "demo",
   // A hosting provider's install / OAuth callback, `/hosting/<provider>/callback` (src/hosting/routes.ts).
   "hosting",
 ];
@@ -60,6 +62,13 @@ export function orgSlugProblem(slug: string): OrgSlugProblem | null {
   if (!ORG_SLUG_RE.test(slug)) return "invalid";
   return RESERVED_ORG_SLUGS.includes(slug) ? "reserved" : null;
 }
+
+/** The demo's slug: reserved, so no organization has it, and `/demo/` is only ever the example. */
+export const DEMO_SLUG = "demo";
+/** Its address, for a link to it. */
+export const DEMO_PATH = "/demo/";
+/** `/demo` or `/demo/`: the app shell, which answers everything from a recording there (web/src/demo.ts). */
+export const isDemoPath = (pathname: string): boolean => /^\/demo\/?$/.test(pathname);
 
 /** An org's home path — `/<slug>/`, with the screen in the hash after it (`/acme/#tickets/12`). */
 export const orgPath = (slug: string): string => `/${slug}/`;

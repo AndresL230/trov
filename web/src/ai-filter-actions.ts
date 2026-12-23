@@ -68,7 +68,7 @@ export function createAiFilterController(host: AiFilterHost): AiFilterController
 
   /** The sentence a refusal is shown as. */
   function refusalText(e: unknown): string {
-    if (e instanceof PreviewBlocked) return "Not available in the state preview.";
+    if (e instanceof PreviewBlocked) return e.words ?? "Not available in the state preview.";
     const plan = planLimitText(e, host.role());
     if (plan) return plan;
     const limited = rateLimitText(e);

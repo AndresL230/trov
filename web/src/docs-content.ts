@@ -16,6 +16,7 @@
 // PURE: no DOM, so the build runs it in Node and a test reads it.
 
 import { DOCS_PAGES, SITE_ORIGIN, siteUrl, type SitePage } from "@shared/site-pages";
+import { DEMO_PATH } from "@shared/orgs";
 import { PLANS, FREE_PLAN, UPGRADE_PLAN, seatsPhrase } from "@shared/plans";
 import { PRICING, formatPrice } from "@shared/pricing";
 import { ARTIFACT_INLINE_BINARY_MAX } from "@shared/artifacts-core";
@@ -78,7 +79,7 @@ function setup(): string {
     // Someone's own instance (SELF_HOSTING.md) is not trov.dev: its address, its providers, no plans to buy.
     self
       ? `Open [this instance](${SITE_ORIGIN}/) and sign in with ${providerWords()}. Signing in creates your account the first time. If the instance lets in only the people its operator allows, ask an admin for an invitation.${signInProviders().includes("google") ? " Google sign-in takes an address Google has verified." : ""}`
-      : `Go to [trov.dev](${SITE_ORIGIN}/) and choose **Get started**. Sign in with **GitHub** or **Google**: either one creates your account the first time, and no invitation is needed. Google sign-in takes an address Google has verified.`,
+      : `Go to [trov.dev](${SITE_ORIGIN}/) and choose **Get started**. Sign in with **GitHub** or **Google**: either one creates your account the first time, and no invitation is needed. Google sign-in takes an address Google has verified. To look around first, [open the demo](${siteUrl(DEMO_PATH)}): the app with an example organization, and no account.`,
     "The first time, you pick a **handle** (prefilled with your GitHub login) and a color. The handle is how work is attributed to you everywhere, including everything your agent writes. Both can be changed later in Settings › Profile, and Settings › Account links the other provider, so either one signs you in.",
     "## 2. Create or join an organization",
     self

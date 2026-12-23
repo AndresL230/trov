@@ -13,6 +13,7 @@ import { docsMarkdown, MCP_URL } from "./docs-content";
 import { pricingMarkdown } from "./pricing";
 import { TROV_REPO } from "./site-chrome";
 import { isSelfHosted } from "./instance";
+import { DEMO_PATH } from "@shared/orgs";
 
 /** The one-line summary under the H1: the landing's headline and what it lists, then the words Trov is also
  *  looked for by (shared memory, MCP) and who makes a change official. */
@@ -43,6 +44,7 @@ export function llmsTxt(): string {
     `## Changelog\n\n${docs("docs-changelog")}`,
     `## Optional\n\n${[
       `- [Everything above in one file](${siteUrl(LLMS_FULL_TXT)}): every page linked here, in full, as Markdown.`,
+      ...(self ? [] : [`- [Demo](${siteUrl(DEMO_PATH)}): the web app with an example organization, for a person to look around in the browser without an account. It needs JavaScript and has no API.`]),
       // trov.dev's terms are not a self-hosted instance's (its build redirects them to `/`).
       ...(self ? [] : [link(byKey("terms")), link(byKey("privacy")), link(byKey("refunds"))]),
       `- [Source code](${TROV_REPO}): the Cloudflare Worker, the web app and the Claude Code plugin, under AGPL-3.0.`,

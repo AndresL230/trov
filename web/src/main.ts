@@ -88,7 +88,8 @@ import { paint } from "./morph";
 import { followSkipLink, syncPageBackground } from "./site-chrome";
 import { syncSkeletons } from "./skeleton";
 import { parsePreview, previewSearch, withPreview, PREVIEW_BLOCKED, type PreviewMode } from "./preview";
-import { setWriteBlock } from "./api";
+import { setDemoSource, setWriteBlock, PreviewBlocked } from "./api";
+import { DEMO_BLOCKED, DEMO_SIGN_UP, DEMO_SLUG, IN_DEMO, demoAct, demoQuiet, demoSource, loadDemo, paintDemo } from "./demo";
 import { isGroupBy } from "@shared/repo-layout-core";
 import { REPO_WIDE } from "@shared/repo-facts-core";
 import { REPO_SCENARIOS, isScenarioKey } from "./repo-sample-keys";
@@ -184,7 +185,18 @@ function applyPreview(mode: PreviewMode | null): void {
   state.preview = mode;
   setWriteBlock(mode ? () => { setTimeout(() => flash(PREVIEW_BLOCKED, 4200), 0); } : null);
 }
-applyPreview(parsePreview(location.search));
+if (!IN_DEMO) applyPreview(parsePreview(location.search));
+
+// The demo (`/demo/`, web/src/demo.ts): from here on every request is answered in the browser and every write is
+// refused, saying so with a way to sign up. Set before anything can ask for something.
+if (IN_DEMO) {
+  setDemoSource(demoSource);
+  setWriteBlock((path, init) => { if (!demoQuiet(path, init)) demoSays(DEMO_BLOCKED); }, DEMO_BLOCKED);
+}
+/** The demo's one toast. After the caller's own "couldn't save" (a timeout, as the preview's is), so this one stays. */
+function demoSays(msg: string): void {
+  setTimeout(() => flash(msg, 5000, { label: isSelfHosted() ? "Sign in" : "Sign up", act: "demoSignUp", arg: "" }), 0);
+}
 
 // The sidebar's "search everything" dropdown. Its node lives on <body>, outside the
 // mount, so rerender() never touches it; rerender() calls `qs.sync()` to re-anchor it.
@@ -477,6 +489,9 @@ try {
   const t = localStorage.getItem("trov.theme");
   if (t === "dark" || t === "light" || t === "system") state.theme = t;
   else if (t === "midnight") state.theme = "dark"; // Midnight was retired (2026-09-26) — its closest theme
+} catch { /* localStorage unavailable */ }
+// The demo opens the same for everyone and keeps nothing (`persist`): only the theme is shared with the site.
+if (!IN_DEMO) try {
   state.ai.noteSeen = readNoteSeen();
   const fv = localStorage.getItem("trov.feedView");
   if (fv === "reading" || fv === "agents") state.feedView = fv;
@@ -732,6 +747,7 @@ function paintApp(): void {
   // The page behind the app (an overscroll, the instant before a paint) in the app's theme: the build's
   // theme boot set it for the first paint (site-prerender.ts), and a theme change must not leave it behind.
   syncPageBackground(document.documentElement, resolvedTheme());
+  if (IN_DEMO) paintDemo(resolvedTheme()); // its bar stands outside the mount
   restoreScroll(mount, scroll, state.screen);
   markEnter();
   // Loading skeletons: keep each region's clock across this swap, and fade in what replaced one.
@@ -900,6 +916,7 @@ function resolvedTheme(): "dark" | "light" {
   return state.theme === "system" ? (state.systemDark ? "dark" : "light") : state.theme;
 }
 function persist(key: string, value: string): void {
+  if (IN_DEMO && key !== "trov.theme") return; // a real visit finds nothing the demo left
   try { localStorage.setItem(key, value); } catch { /* ignore */ }
 }
 // Only what the person chose persists — a list the app opened by itself is not a preference.
@@ -1069,6 +1086,7 @@ function startScreenLoads(screen: Screen): void {
     case "settings": loadSettingsReads(); break;
     // Platform has one home, `/platform/` (the org menu links there): an old in-app `#platform…` link goes to it.
     case "platform": case "platformorg":
+      if (IN_DEMO) { state.screen = "home"; loadForScreen("home"); break; } // the example's viewer runs no platform
       if (state.view === "app") { location.replace(`${PLATFORM_PATH}${hashForRoute(currentRoute())}`); break; }
       platform.load(); break;
     case "org": loadOrgAdminExtras(); orgCtl.load(); break;
@@ -1394,7 +1412,7 @@ function enterOrgNow(slug: string, hash: string): void {
   }
   // A return the guided setup itself sent away — to link a GitHub account, or to connect the GitHub
   // App — comes back to the setup, not to the screen the server names (welcome-actions.ts). Once.
-  try {
+  if (!IN_DEMO) try {
     const note = parseWelcomeReturn(sessionStorage.getItem(WELCOME_RETURN_KEY));
     if (note) {
       sessionStorage.removeItem(WELCOME_RETURN_KEY);
@@ -1403,7 +1421,7 @@ function enterOrgNow(slug: string, hash: string): void {
   } catch { /* no storage: land where the URL says */ }
   state.orgSlug = slug;
   setApiOrg(slug);
-  try { localStorage.setItem(LAST_ORG_KEY, slug); } catch { /* ignore */ }
+  if (!IN_DEMO) try { localStorage.setItem(LAST_ORG_KEY, slug); } catch { /* ignore */ }
   const want = withPreview(orgHref(slug, hash), state.preview);
   if (`${location.pathname}${location.search}${location.hash}` !== want) history.replaceState(null, "", want);
   state.view = "app";
@@ -1700,7 +1718,7 @@ function homeAskRun(q: string): void {
     .catch((e) => {
       if (e instanceof Unauthorized) { unauth(e); return; }
       if (e instanceof DOMException && e.name === "AbortError") return;
-      fail("Couldn't get an answer. Try again, or ask in Trov.");
+      fail(e instanceof PreviewBlocked && e.words ? "This is a demo, so Trov doesn't answer here. Open Ask Trov to see earlier answers." : "Couldn't get an answer. Try again, or ask in Trov.");
     });
 }
 const homeAskOn = (): boolean => homeAskAvailable(state);
@@ -3219,6 +3237,13 @@ function scheduleRenameCheck(): void {
 // delegate passes `selectionStart` for inputs/textareas). Only the @mention
 // picker needs it; every other case ignores it.
 function dispatch(act: string, arg: string | null, value: string | null, caret: number | null = null): void {
+  // The demo: the way to sign up, Sign out (back to the site), and what would leave for a sign-in page.
+  const inDemo = IN_DEMO ? demoAct(act) : null;
+  if (inDemo) {
+    if (inDemo === "blocked") demoSays(DEMO_BLOCKED);
+    else location.assign(inDemo === "signup" ? DEMO_SIGN_UP : "/");
+    return;
+  }
   // The landing page's acts — Sign in, the tour, the menu, the jumps (landing-actions.ts, shared with the
   // signed-out page's own boot, landing-page.ts).
   if (landingCtl.act(act, arg)) return;
@@ -6177,8 +6202,23 @@ const billingCheckoutHost: BillingCheckoutHost = {
 const params = new URLSearchParams(location.search);
 // What this deployment is (instance.ts): asked once, beside /auth/me. The signed-out screen waits for it, so an
 // instance's sign-in card never shows a provider it does not have; on any failure it is trov.dev's, as before.
-const instanceReady = loadInstanceConfig();
-if (params.get("denied") === "1") {
+const instanceReady = IN_DEMO ? Promise.resolve() : loadInstanceConfig(); // (the demo asks the Worker nothing: the build's own answer)
+if (IN_DEMO) {
+  // The example organization (docs/architecture/demo.md): no session is looked for, and nothing remembered here is read.
+  state.view = "auth";
+  state.authStep = "verifying";
+  rerender();
+  loadDemo()
+    .then(async (demo) => {
+      demo.start((what) => demoSays(what === "example" ? "This is a demo: that link is part of the example." : DEMO_BLOCKED));
+      const me = await getMe();
+      state.me = me;
+      state.displayName = me.name ?? me.handle;
+      state.ai.noteSeen = [me.handle]; // no one-time notes in an example
+      enterOrg(DEMO_SLUG, location.hash);
+    })
+    .catch((e: unknown) => showBootFailed("unreachable", e));
+} else if (params.get("denied") === "1") {
   // A GitHub sign-in that was refused (/auth/callback): the login belongs to another GitHub account.
   state.view = "auth";
   state.authStep = "nonmember";
@@ -6314,8 +6354,10 @@ function showSignedOut(): void {
   // Sent here by the billing route (`/?start=team`: a signed-out buyer who has not picked a provider —
   // the pricing page's "Choose Pro"): Get started opens on that plan, so the two provider buttons
   // carry on to payment. The parameter is read once and leaves the address bar.
-  if (params.get("start") === "team") {
-    state.signInOpen = true; state.signInMode = "signup"; state.signInPlan = "team";
+  // `/?start=free` (the demo's Sign up) opens it on the Free plan.
+  const start = params.get("start");
+  if (start === "team" || start === "free") {
+    state.signInOpen = true; state.signInMode = "signup"; state.signInPlan = start;
     history.replaceState(null, "", `/${location.hash}`);
   }
   rerender();

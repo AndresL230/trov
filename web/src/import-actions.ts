@@ -93,7 +93,7 @@ const transient = (e: unknown): boolean => !(e instanceof ApiError) ? !(e instan
 
 /** A refusal of an import route, in words. */
 export function importErrorText(e: unknown, fallback: string): string {
-  if (e instanceof PreviewBlocked) return "This is a preview: nothing is changed. Close the preview to import files.";
+  if (e instanceof PreviewBlocked) return e.words ?? "This is a preview: nothing is changed. Close the preview to import files.";
   const limited = rateLimitText(e);
   if (limited) return limited;
   if (!(e instanceof ApiError)) return `${fallback} Check your connection and try again.`;

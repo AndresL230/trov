@@ -464,6 +464,8 @@ export function turnErrorWords(c: Pick<AskConvo, "threadId" | "project">, e: { c
   // One turn at a time per conversation (409 busy) and Ask off for the org: the server's own words, as they are.
   if (e.code === "busy") return { title: "Trov is still answering in this conversation.", sub: "Wait for it to finish, then ask again.", retry: true };
   if (e.code === "off") return { title: e.message && e.message !== e.code ? e.message : "Ask Trov is off for this org.", sub: null, retry: false };
+  // The demo (`/demo/`) asks no model: say so, and where an answer can be seen.
+  if (e.code === "demo") return { title: "This is a demo, so Trov doesn't answer here.", sub: "Open an earlier thread to see an answer.", retry: false };
   // A turn that failed after its Auto writes ran: they are kept, each with its Undo — never "Nothing was changed".
   if (e.message === ASK_CHANGES_KEPT) return { title: "Something went wrong.", sub: "The changes Trov already made are kept, each with its Undo.", retry: true };
   return { title: "Something went wrong.", sub: "Nothing was changed.", retry: true };

@@ -71,7 +71,7 @@ export function projectCandidates(slug: string, q: string, type: string, signal?
 
 /** A refused project call as a sentence that says what to do next — the plan's own sentence for a 402. */
 export function projectErrorText(e: unknown, fallback: string, role: "owner" | "admin" | "member" | null = null): string {
-  if (e instanceof PreviewBlocked) return "This is a preview: nothing is changed.";
+  if (e instanceof PreviewBlocked) return e.words ?? "This is a preview: nothing is changed.";
   const plan = planLimitText(e, role);
   if (plan) return plan;
   if (!(e instanceof ApiError)) return `${fallback} Check your connection and try again.`;

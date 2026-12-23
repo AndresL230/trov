@@ -51,7 +51,7 @@ export interface LibraryController {
 
 /** A refusal of Archive page / Restore as words (0083_doc_archive). */
 export function pageArchiveErrorText(e: unknown, fallback: string): string {
-  if (e instanceof PreviewBlocked) return "This is a preview: nothing is changed.";
+  if (e instanceof PreviewBlocked) return e.words ?? "This is a preview: nothing is changed.";
   if (!(e instanceof ApiError)) return `${fallback} Check your connection and try again.`;
   switch (e.message) {
     case "forbidden": return "Only an admin, or an owner of this space, can archive or restore its pages.";
@@ -65,7 +65,7 @@ export function pageArchiveErrorText(e: unknown, fallback: string): string {
 
 /** A refusal of a space route as words that say what to do next. */
 export function spaceErrorText(e: unknown, fallback: string): string {
-  if (e instanceof PreviewBlocked) return "This is a preview: nothing is changed.";
+  if (e instanceof PreviewBlocked) return e.words ?? "This is a preview: nothing is changed.";
   if (!(e instanceof ApiError)) return `${fallback} Check your connection and try again.`;
   // The server's own words, as a sentence: a capital first, a full stop last (case LH8: "there's already a space…").
   const raw = e instanceof OrgApiError ? e.detail : null;

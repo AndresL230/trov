@@ -373,6 +373,9 @@ describe("landing — the hero is the words, two buttons and the app", () => {
     expect(hero.slice(hero.indexOf("<h1"), hero.indexOf("</h1>")).replace(/<[^>]+>/g, "")).toBe("Everything you and your coding agents need, in one place.");
     expect(hero).toContain('<a href="/docs/self-hosting" class="site-btn site-btn-outline">Run it yourself</a>');
     expect(hero.match(/class="site-btn /g)).toHaveLength(2);
+    // The demo is a quiet link beside them, in the bar's link style, and only for someone signed out.
+    expect(hero).toContain('<a href="/demo/" class="site-navlink site-hero-demo">See the demo</a>');
+    expect(html.match(/See the demo/g)).toHaveLength(1);
     // nothing else is said: no third line, no banner, no list
     expect(hero.match(/<p\b/g)).toHaveLength(1);
     expect(hero).not.toMatch(/banner|site-stage|<pre|<ol/);

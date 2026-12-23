@@ -169,8 +169,10 @@ function bootLanding(mount: HTMLElement): void {
   // What a link to the page asked for — read once, and it leaves the address bar.
   // `/?start=team` (the pricing page's "Choose Pro"): Get started opens on that plan, so the two provider
   // buttons carry on to payment.
-  if (params.get("start") === "team") {
-    state.signInOpen = true; state.signInMode = "signup"; state.signInPlan = "team";
+  // `/?start=free` (the demo's Sign up, web/src/demo.ts) opens it on the Free plan.
+  const start = params.get("start");
+  if (start === "team" || start === "free") {
+    state.signInOpen = true; state.signInMode = "signup"; state.signInPlan = start;
     history.replaceState(null, "", `/${location.hash}`);
   }
   // The first paint morphs the prerendered page (`data-morph="landing"`, morph.ts).

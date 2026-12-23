@@ -322,6 +322,8 @@ describe("what the assets binding is told", () => {
     const h = assetHeaders();
     for (const rule of ["https://:version.:account.workers.dev/*", APP_SHELL_PATH, NOT_FOUND_PAGE.path]) expect(h).toContain(`\n${rule}\n  X-Robots-Tag: noindex`);
     for (const p of indexed) expect(h).not.toContain(`\n${p.path}\n`);
+    // The demo's files are nobody's page either, and one opened by itself runs in no origin.
+    expect(h).toContain("\n/demo/files/*\n  X-Robots-Tag: noindex\n  Content-Security-Policy: sandbox allow-scripts\n");
   });
 
   it("_headers: hashed /assets/* are immutable for a year, /guide/* kept a week, and no other rule says Cache-Control", () => {
