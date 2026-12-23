@@ -34,7 +34,8 @@ export function linesLayout(b: LinesBox): { strip: boolean; top: number; reach: 
   return { strip, top, reach: strip ? b.w * 0.5 : b.app.left * 1.12, mid: top + (b.h - top) * 0.46, narrow: strip ? 0.16 : 0.3, gap: Math.max(4, 6 * Math.sqrt(scale)) * 0.95 };
 }
 
-function paint(g: CanvasRenderingContext2D, b: LinesBox, ink: string): void {
+/** Draws the lines into a canvas the size of `b`. The share cards draw theirs with it too (scripts/og/render.mjs). */
+export function paint(g: CanvasRenderingContext2D, b: LinesBox, ink: string): void {
   const L = linesLayout(b), m = b.h - L.top, half = b.w / 2, total = DAYS.reduce((a, d) => a + Math.sqrt(d) + 0.8, 0);
   g.beginPath(); g.rect(0, L.top - 2, b.w, b.h); g.clip(); g.fillStyle = ink;
   for (const flip of [false, true]) {

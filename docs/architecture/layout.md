@@ -332,6 +332,11 @@
   See `env.md` › Keys saved in the app and `organizations.md` › 6d.
   What it may tell trov.dev, off by default: `shared/instance-sharing-core.ts` + `shared/instance-sharing.ts`,
   `src/instances/` (`send.ts` on the self-hosted side, `routes.ts` on trov.dev's, `store.ts`): `self-host-sharing.md`.
+- Exporting an organization (no migration): `src/export/` — `routes.ts` (`GET /export`, `/export/check`), `build.ts` (the
+  archive, file by file), `reads.ts` (every column it may hold), `tables.ts` (every `ORG_TABLES` table: exported, or why
+  not), `budget.ts`, `zip.ts`, `names.ts`, `readme.ts`; `web/src/org-export.ts` — `organizations.md` §9.
+- What the MCP tool list costs a client: `src/mcp-catalog.ts`, `scripts/mcp-size.mjs`, held by `test/mcp.size.test.ts` —
+  `auth-identity-people.md`.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),
   `src/orgs/archive.ts` (the core: `archiveOrg` / `restoreOrg`, the live-subscription refusal),
   `src/orgs/archive-guard.ts` (`archivedWriteRefused` — the read-only rule, as a pure function, for the one
