@@ -253,7 +253,7 @@ app.get(INSTANCE_CONFIG_PATH, (c) =>
 // A verdict in Review that went through is remembered once per person (0101_getting_started): Home's Getting started
 // list ticks on it. Registered before the sub-apps below, so it also stands around theirs; a refusal notes nothing.
 for (const path of ["/doc/:slug/promote", "/doc/:slug/reject", "/adr/:id/ratify", "/adr/:id/reject", "/prompts/:slug/publish",
-  "/artifacts/:slug/ratify", "/imports/:id/approve-all", "/imports/:id/reject-all"]) {
+  "/artifacts/:slug/ratify", "/imports/:id/approve-all", "/imports/:id/reject-all", "/needs-triage/:id/assign", "/needs-triage/:id/discard"]) {
   tenant.on("POST", path, async (c, next) => {
     await next();
     if (c.res.ok) await noteVerdict(c.var.ctx);

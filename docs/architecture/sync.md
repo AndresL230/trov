@@ -113,7 +113,7 @@ reloading that tab ends the run after the batch in flight. The panel does not pr
 it reads `GET /sync`, shows the run as in progress while it is still reporting, and — three minutes after
 its last report — as "did not finish", with Sync now available again. It does not resume a run.
 
-**Retention.** Runs older than 90 days (`SYNC_RUN_RETENTION_DAYS`) are deleted by the daily cron
+**Retention.** Runs older than 90 days (`SYNC_RUN_RETENTION_DAYS`), but each organization's newest finished one, are deleted by the daily cron
 (`pruneSyncRuns`). The owner's to tune.
 
 ## Routes

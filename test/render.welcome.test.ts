@@ -631,6 +631,7 @@ describe("the closing step — you're set, and where things live", () => {
     expect(text(html)).toContain("In Claude Code with the Trov plugin");
     expect(text(html)).toContain("In any other client, ask it to check Trov first.");
     expect(html).toMatch(/data-act="goGuide" data-field="welcomeGuide"[^>]*>Read the Guide</);
+    expect(html).toMatch(/data-act="tourStart" data-field="welcomeTour"[^>]*>Take the tour</);
     // It does not repeat the sidebar the person sees a moment later.
     expect(html).not.toContain("Where things live");
     expect(html).not.toContain('aria-label="Open Roadmap"');

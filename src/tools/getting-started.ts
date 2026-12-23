@@ -11,20 +11,23 @@ const yes = async (q: Promise<{ x: number } | null>): Promise<boolean> => (await
 
 export async function gettingStarted(ctx: TenantContext): Promise<GettingStartedDTO> {
   const me = ctx.userId, org = ctx.orgId;
-  const [head] = await all<{ sample: number; dismissed: string | null; verdict: string | null }>(ctx,
-    `SELECT o.sample AS sample, m.getting_started_dismissed_at AS dismissed, m.first_verdict_at AS verdict
+  const [head] = await all<{ sample: number; dismissed: string | null; verdict: string | null; joined: string }>(ctx,
+    `SELECT o.sample AS sample, m.getting_started_dismissed_at AS dismissed, m.first_verdict_at AS verdict, m.created_at AS joined
        FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.org_id = ? AND m.user_id = ? COLLATE NOCASE`, org, me);
   // No membership row cannot happen behind the tenant gate; it is refused rather than answered with a guess.
   if (!head) throw new Error("getting started: no membership");
   const dismissed = head.dismissed !== null;
   if (head.sample === 1) return { sample: true, dismissed, steps: [], agentConnected: false };
+  // Archived is read-only: every step would be refused, and so would closing the list.
+  if (ctx.archivedAt !== null) return { sample: false, dismissed, steps: [], agentConnected: false };
 
   const admin = hasRole(ctx, "admin");
   const [repo, history, called, grant, token, session, team] = await Promise.all([
     admin ? yes(first(ctx, `SELECT 1 AS x FROM org_repos WHERE org_id = ? LIMIT 1`, org)) : false,
     admin ? yes(first(ctx, `SELECT 1 AS x FROM sync_runs WHERE org_id = ? AND status IN ('ok', 'partial') LIMIT 1`, org)) : false,
     // A tool call that reached THIS organization (src/data/meter.ts) — not a connection that was only allowed.
-    yes(first(ctx, `SELECT 1 AS x FROM org_usage_daily WHERE org_id = ? AND actor = ? COLLATE NOCASE AND metric GLOB ? LIMIT 1`, org, me, `${METRIC_MCP_TOOL_PREFIX}*`)),
+    // From the day they joined, so a new member of an old org reads days of the meter and not a year of it.
+    yes(first(ctx, `SELECT 1 AS x FROM org_usage_daily WHERE org_id = ? AND actor = ? COLLATE NOCASE AND day >= ? AND metric GLOB ? LIMIT 1`, org, me, head.joined.slice(0, 10), `${METRIC_MCP_TOOL_PREFIX}*`)),
     // A connection that may work here: one allowed this organization, or one that follows the repository.
     yes(first(ctx,
       `SELECT 1 AS x FROM oauth_grants g WHERE g.person = ? COLLATE NOCASE AND g.revoked_at IS NULL
@@ -41,7 +44,8 @@ export async function gettingStarted(ctx: TenantContext): Promise<GettingStarted
     sample: false, dismissed, agentConnected: called || grant || token,
     steps: [
       ...(admin ? [step("repo", repo), step("history", history)] : []),
-      step("agent", called), step("session", session), step("review", head.verdict !== null),
+      // The meter keeps 400 days; a session their agent recorded is kept for good and says the same.
+      step("agent", called || session), step("session", session), step("review", head.verdict !== null),
       ...(admin ? [step("team", team, true)] : []),
     ],
   };

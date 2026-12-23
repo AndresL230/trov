@@ -5,7 +5,7 @@
 // click-away backdrop, `.cnpy-menurow` rows, ↑ / ↓ between rows, Escape back onto the button that opened it. A dialog
 // rather than a `menu` for the same reason: it holds a switch (the theme) and links beside its rows.
 //
-// Top to bottom: Guide, Getting started (Home's list, opened again; not in a Sample workspace), Take the tour (tour.ts;
+// Top to bottom: Guide, Getting started (Home's list, opened again; not in a Sample or archived organization), Take the tour (tour.ts;
 // not in the demo), What's new, Docs (the public docs, in a new tab), Report a bug and Request a feature (the
 // support dialog on each), Theme (Light / Dark / System, a `segmented()`), Source code (`/source`, AGPL-3.0 §13) and
 // one quiet line with the version running. Pure: props in, markup out; help-menu-actions.ts places it over the Help
@@ -27,8 +27,8 @@ export interface HelpMenuProps {
   screen: string;
   /** The person's choice (not the resolved theme): System stays System. */
   theme: ThemeChoice;
-  /** The org is a Sample workspace: it has no setup of its own, so no Getting started. */
-  sample?: boolean;
+  /** The org has no Getting started list: a Sample workspace has no setup of its own, an archived one is read-only. */
+  noList?: boolean;
   /** This is the demo (demo.md), where the tour cannot run: it is taken in a person's own Sample workspace. */
   demo?: boolean;
 }
@@ -79,7 +79,7 @@ export function helpMenu(p: HelpMenuProps): string {
     <div id="help-menu" role="dialog" aria-label="Help" data-help-menu class="cnpy-helpmenu cnpy-scroll" style="border-radius:11px">
       <div style="padding:6px;display:flex;flex-direction:column;gap:1px">
         ${go("goGuide", p.screen === "guide", ICON.guide, "Guide")}
-        ${p.sample ? "" : go("gettingStartedOpen", false, ICON.started, "Getting started")}
+        ${p.noList ? "" : go("gettingStartedOpen", false, ICON.started, "Getting started")}
         ${p.demo ?? IN_DEMO ? "" : go("tourStart", false, TOUR_ICON, "Take the tour")}
         ${go("goReleases", p.screen === "releases", ICON.releases, "What's new")}
         ${out(DOCS_HOME, ICON.docs, "Docs")}

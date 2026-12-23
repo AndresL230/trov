@@ -280,14 +280,16 @@ said nothing of an agent, and disagreed with the setup).
 | **Connect a repository** | owner, admin | one is tracked | the guided setup's first step |
 | **Load its history** | owner, admin | a sync finished (`ok` or `partial`) | starts Sync GitHub (`syncStart`) |
 | **Connect your coding agent** | everyone | a tool call of theirs reached THIS org | the guided setup's agent step |
-| **Record a session** | everyone | their agent wrote a Feed entry here | copies "Record this session in Trov." |
-| **Approve something in Review** | everyone | their first verdict here | Review |
+| **Record a session** | everyone | their agent wrote a Feed entry here (not a handoff's own line) | copies "Record this session in Trov." |
+| **Approve something in Review** | everyone | their first verdict here, an Unplaced item placed or discarded included | Review, or Unplaced when only that waits |
 | **Invite your team** (optional) | owner, admin | someone else is in, or invited | Org settings › Members |
 
 - **Derived per person and org, never ticked by hand.** `GET /getting-started` (`src/tools/getting-started.ts`, D1 only;
   the DTO, `gettingStartedProgress` and `gettingStartedShows` in `shared/getting-started-core.ts`) reads what Trov stores.
   Two columns of `memberships` hold the rest (0101_getting_started): the first verdict, and that the person closed it.
-  A Sample workspace has no steps. A plan for one person is not asked to invite (`MyOrg.plan`).
+  A Sample workspace has no steps, nor an archived organization (read-only: it could not even be closed). What it
+  reads must outlive retention: `pruneSyncRuns` keeps each org's newest finished run, and a recorded session also
+  counts as a first call, since the meter keeps 400 days. A plan for one person is not asked to invite (`MyOrg.plan`).
 - **One step is open**, the first still to do: why it matters and its button. Done ones are a check and a name; the
   rest are a line each, a button to their place whatever the order. A step that cannot be done says what it waits for
   (Load its history, until a repository is connected; with no way to read GitHub, that and where to fix it).

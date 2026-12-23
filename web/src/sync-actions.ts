@@ -171,6 +171,8 @@ export function createSyncController(h: SyncHost) {
   /** `GET /sync` when a screen that shows it loads (My Work, Repo) and at boot — at most once per `FRESH_MS`. */
   function load(force = false): void {
     if (!force && (loading || Date.now() - loadedAt < FRESH_MS)) return;
+    // Forced means something changed (a repository was tracked): a read already out may hold the answer from before it.
+    if (loading) { void loading.then(() => refresh()); return; }
     refresh();
   }
 

@@ -3,6 +3,46 @@
 Generated from `web/src/releases.ts` by `pnpm run changelog`; do not edit by hand. The same notes are in the
 app under Help › What's new. Upgrade notes are for whoever deploys Trov.
 
+## 0.25 (2026-12-23): A clearer start for new people
+
+Home shows what is left to set up, a short tour shows how Trov works, and the first steps say what to do next.
+
+- Home has a Getting started list: connect a repository, load its history, connect your agent, record a session and approve something. It ticks itself.
+- Take the tour from the Help menu: four stops in a sample workspace, from what an agent recorded to a decision you approve yourself.
+- Setup can load your repository's history, and shows when your agent has really made its first call.
+- The Guide now covers Ask Trov, Projects, Sandboxes and Holds, and explains the words Trov uses.
+
+**Heads up**
+
+- The setup checklist in Org settings is gone. Getting started on Home replaces it; open it anytime from the Help menu.
+
+**Upgrade notes**
+
+- Apply migration 0101_getting_started before the Worker deploys. It adds two columns to memberships and closes the new list for everyone who is already a member.
+
+**Added**
+
+- Home: a Getting started list that ticks itself, with the prompts to copy ([#274](https://github.com/AndresL230/trov/pull/274))
+- A four-stop tour in the Sample workspace, from the Help menu or quick search ([#274](https://github.com/AndresL230/trov/pull/274))
+- Setup: load a repository's history right after connecting it ([#274](https://github.com/AndresL230/trov/pull/274))
+- Platform › Usage: how far new people get in their first days ([#274](https://github.com/AndresL230/trov/pull/274))
+
+**Changed**
+
+- Choosing an organization: someone new is shown Create organization first, and the sample last ([#274](https://github.com/AndresL230/trov/pull/274))
+- Setup: an agent counts as connected once it has made its first call ([#274](https://github.com/AndresL230/trov/pull/274))
+- Connecting an agent: with one organization of your own, the approval page picks it for you ([#274](https://github.com/AndresL230/trov/pull/274))
+- Guide: entries for Ask Trov, Projects, Sandboxes and Holds, and the words explained ([#274](https://github.com/AndresL230/trov/pull/274))
+
+**Fixed**
+
+- Home no longer says all clear while setup is unfinished or no data has arrived ([#274](https://github.com/AndresL230/trov/pull/274))
+- An expired sign-up says so instead of silently showing the sign-in page ([#274](https://github.com/AndresL230/trov/pull/274))
+
+**Removed**
+
+- Org settings: the setup checklist, now on Home ([#274](https://github.com/AndresL230/trov/pull/274))
+
 ## 0.24 (2026-12-22): Try it without an account, and take your data with you
 
 A demo with example data, an export of everything in your organization, and a clear choice about AI.

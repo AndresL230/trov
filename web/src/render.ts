@@ -3619,8 +3619,7 @@ export function render(real: AppState): string {
     ${s.view === "app" && s.personCard ? personCardFor(s, s.personCard) : ""}
     ${s.view === "app" || s.view === "platform" ? platformDialogs(s.plat, s.screen, s.dd) : ""}
     ${s.view === "app" ? orgMenu({ orgs: s.myOrgs.data, mine: s.me?.orgs ?? [], current: s.orgSlug, status: s.myOrgs.status, ui: s.orgsUi, superadmin: s.plat.superadmin === true, logins: identityCount(s) }) : ""}
-    ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme, sample: viewerOrg(s)?.sample === true }) : ""}
-    ${tourOverlay(s)}
+    ${s.view === "app" ? helpMenu({ open: s.helpMenu, screen: s.screen, theme: s.theme, noList: viewerOrg(s)?.sample === true || viewerOrg(s)?.archived === true }) : ""}${tourOverlay(s)}
     ${s.view !== "auth" && s.orgsUi.create ? createOrgModal(s.orgsUi.create) : ""}
     ${supportDialog(s.support)}${s.view === "app" && s.me?.digests_notice && !s.support.open && s.screen !== "welcome" && s.screen !== "site" ? digestsNoticeModal() : ""}
     ${s.view === "app" && s.screen === "settings" && s.mcpSetup ? mcpSetupModal() : ""}

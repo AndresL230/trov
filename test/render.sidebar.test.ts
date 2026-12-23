@@ -364,7 +364,7 @@ describe("the Help menu (help-menu.ts)", () => {
   });
 
   it("a Sample workspace has no setup of its own, so no Getting started", () => {
-    expect(menu({ sample: true })).not.toContain("gettingStartedOpen");
+    expect(menu({ noList: true })).not.toContain("gettingStartedOpen");
   });
 
   it("marks the screen on show as the current place", () => {

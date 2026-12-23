@@ -268,7 +268,7 @@ describe("Home in a Sample workspace (organizations.md › 1e)", () => {
     const sample = state({ myOrgs: { status: "ok", data: { orgs: [{ slug: "mossgrove", name: "Sample workspace", role: "owner", sample: true }] } } as unknown as AppState["myOrgs"] });
     const html = page(sample);
     expect(html).toContain("data-sample-note");
-    expect(text(html)).toMatch(/Sample data Delete this workspace anytime in Org settings ?\./);
+    expect(text(html)).toMatch(/Sample data Take the tour Delete this workspace anytime in Org settings ?\./);
     expect(html).toContain('href="#org/general"');
     expect(html.indexOf("data-sample-note")).toBeLessThan(html.indexOf("hm-head"));
     // An ordinary org has no such line.

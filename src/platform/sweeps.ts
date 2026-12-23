@@ -68,9 +68,11 @@ export async function pruneHandoffUploadTokens(p: PlatformContext, nowMs: number
 }
 
 /** Sync GitHub run records (0046_sync_runs) older than `SYNC_RUN_RETENTION_DAYS`, in every org — the
- *  daily cron. A run still in progress is far younger than the bound. Returns how many were deleted. */
+ *  daily cron. A run still in progress is far younger than the bound. Each org keeps its newest finished one: it is
+ *  how Home's Getting started list knows a history was ever loaded. Returns how many were deleted. */
 export async function pruneSyncRuns(p: PlatformContext, now: number): Promise<number> {
-  const res = await run(p, `DELETE FROM sync_runs WHERE started_at < ?`, new Date(now - SYNC_RUN_RETENTION_DAYS * DAY).toISOString());
+  const res = await run(p, `DELETE FROM sync_runs WHERE started_at < ?
+    AND id NOT IN (SELECT MAX(id) FROM sync_runs WHERE status IN ('ok', 'partial') GROUP BY org_id)`, new Date(now - SYNC_RUN_RETENTION_DAYS * DAY).toISOString());
   return res.meta.changes ?? 0;
 }
 

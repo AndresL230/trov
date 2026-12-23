@@ -33,7 +33,7 @@ import { githubOf, type OrgUi } from "./org-core";
 import { inviteMailNote, inviteRoleDropdown, inviteSection } from "./org-invite";
 import { seatsLead } from "./org-plan";
 import { NOT_CONFIGURED_LINE, appLeadPhrase, connectLink, connectNotice, existingLink, lostBanner, mismatchBanner, repoPicker, suspendedBanner } from "./github-app";
-import { FIRST_CALL_PROMPT, type GettingStartedDTO } from "@shared/getting-started-core";
+import { FIRST_CALL_PROMPT, gettingStartedShows, type GettingStartedDTO } from "@shared/getting-started-core";
 import { SYNC_DID_NOT_FINISH, SYNC_PHASE_LABEL, syncChanges, syncFailureText } from "@shared/sync";
 import { syncDriving, syncLive, type SyncProps } from "./sync";
 import { CONNECTION_NOTE, browserConnectCommand, connectSteps, connectsByHand, copyBox, mcpCode, mcpStrong, otherClientsLink } from "./mcp-connect";
@@ -433,7 +433,8 @@ export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeSt
     <h2 style="font-family:var(--label);font-size:12px;font-weight:500;color:var(--fg-40);margin:24px 0 8px">Your first session</h2>
     ${firstSession()}
     <div class="cnpy-wel-acts" style="margin-top:14px;align-items:baseline">
-      <span style="${O_HELP};flex:1 1 260px;min-width:0">Home is where Trov opens: what needs you, your repositories, sprints and tickets, and how the team is doing. The Guide explains the rest: review, every screen, troubleshooting.</span>
+      <span style="${O_HELP};flex:1 1 260px;min-width:0">Home is where Trov opens: what needs you, your repositories, sprints and tickets, and how the team is doing. The tour shows it at work in a sample workspace, in four stops. The Guide explains the rest: review, every screen, troubleshooting.</span>
+      ${quietBtn("Take the tour", "tourStart", { field: "welcomeTour" })}
       ${quietBtn("Read the Guide", "goGuide", { field: "welcomeGuide" })}
     </div>`;
 }
@@ -441,7 +442,7 @@ export function doneStep(steps: readonly WelcomeStep[], states: Record<WelcomeSt
 // ── the page ─────────────────────────────────────────────────────────────────
 
 interface StepCopy { title: string; lead: string }
-function stepCopy(step: WelcomeStep, org: MyOrg, admin: boolean, states: Record<WelcomeStep, StepState>): StepCopy {
+function stepCopy(step: WelcomeStep, org: MyOrg, admin: boolean, states: Record<WelcomeStep, StepState>, listed: boolean): StepCopy {
   switch (step) {
     case "github": return { title: "Connect your repository", lead: "Trov reads its pull requests, issues, checks and deployments, so tickets, the Repo dashboard and the feed stay current without anyone pasting links." };
     case "agent": return { title: "Connect your coding agent", lead: `This is what makes Trov useful. Your agent can read ${org.name}'s docs, tickets and roadmap as it works, and update the tickets assigned to you. It acts as you, and records a session only when you ask it to.` };
@@ -449,7 +450,7 @@ function stepCopy(step: WelcomeStep, org: MyOrg, admin: boolean, states: Record<
     case "done": return {
       title: states.done === "done" ? "You're set" : "You're in",
       lead: states.done === "done" ? `${org.name} is ready. Here is how a session with it goes.`
-        : admin ? `Here is how a session with ${org.name} goes. What you skipped is still here, and in Org settings, whenever you want it.`
+        : admin ? `Here is how a session with ${org.name} goes. ${listed ? "What you skipped waits in Getting started on Home." : "What you skipped is still here: the Guide opens this setup again."}`
         : `Here is how a session with ${org.name} goes. You can connect your agent any time, in Settings.`,
     };
   }
@@ -474,7 +475,7 @@ export function welcomeView(p: WelcomeProps): string {
   const prev = at > 0 ? steps[at - 1] : null;
   const next = at < steps.length - 1 ? steps[at + 1] : null;
   const agent = agentPhase(p, org.slug);
-  const copy = stepCopy(step, org, admin, states);
+  const copy = stepCopy(step, org, admin, states, gettingStartedShows(p.started.data));
   const body = step === "github" ? githubStep(p) : step === "agent" ? agentStep(p) : step === "team" ? teamStep(p) : doneStep(steps, states, aiRecap(p.org.role, p.ui.ai), agent);
   // ONE accent per step: the step's own action while it is to do (Connect with GitHub, Invite — whose
   // form keeps its accent button), and the way forward once it is done. A connected agent is enough to go on with:

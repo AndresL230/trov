@@ -69,7 +69,20 @@ describe("GET /getting-started", () => {
     await feed("melina", "ai"); await feed("sanneo", "agent");
     expect(done(await read("melina"))).toEqual([]);
     await feed("melina", "agent");
-    expect(done(await read("melina"))).toEqual(["session"]);
+    expect(done(await read("melina"))).toEqual(["agent", "session"]);
+  });
+
+  it("a handoff's own feed line is not a recorded session", async () => {
+    await q(`INSERT INTO feed (org_id, author, summary, created_at, origin) VALUES (?, 'melina', 'melina left a handoff for anyone: #3 Finish it', ?, 'agent')`, ORG, NOW);
+    expect(done(await read("melina"))).toEqual([]);
+  });
+
+  it("an archived organization is read-only, so it has no steps", async () => {
+    await q(`UPDATE orgs SET archived_at = ? WHERE id = ?`, NOW, ORG);
+    const d = await read("melina");
+    await q(`UPDATE orgs SET archived_at = NULL WHERE id = ?`, ORG); // orgs is not re-seeded between tests
+    expect(d.steps).toEqual([]);
+    expect(gettingStartedShows(d)).toBe(false);
   });
 
   it("a verdict that went through ticks Review, once; a refused one does not", async () => {
