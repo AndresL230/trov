@@ -186,6 +186,11 @@ describe("the mail to the operator", () => {
     expect((await stored())[0]).toMatchObject({ mail_status: "sent", mail_error: null });
   });
 
+  it("local mode on a self-hosted copy: nothing is mailed, so the outcome is `skipped`, not `sent`", async () => {
+    await submitWith({ SUPPORT_NOTIFY_EMAIL: "owner@trov.test", TROV_SELF_HOSTED: "true" }, await cookieFor("melina"));
+    expect((await stored())[0]).toMatchObject({ mail_status: "skipped", mail_error: null });
+  });
+
   it("sent: the provider request — the operator's address, the platform's From, Reply-To the reporter's VERIFIED address", async () => {
     const out: { url: string; auth: string | null; body: { from: string; to: string[]; subject: string; reply_to?: string; html: string; text: string; headers?: unknown } }[] = [];
     vi.stubGlobal("fetch", (async (input: RequestInfo | URL, init?: RequestInit) => {

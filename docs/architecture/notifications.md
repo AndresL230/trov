@@ -119,7 +119,7 @@ Digests are assembled from D1 and sent via Resend; the pipeline never writes to 
 - **Invite email** (`src/notifications/invite.ts`, sent by `mailInvite` in `src/orgs/mail.ts`): one
   transactional message per e-mail invite/resend through `deliveryFor`, as the inviting org; not a kind — no
   cadence, prefs, or window. Outcome lands on the invite's own row: `org_invites.mail_status` / `mail_at` /
-  `mail_error`. No
+  `mail_error` (a self-hosted instance in local mode sends nothing, so it records `failed` with `MAIL_OFF`). No
   `List-Unsubscribe` headers (they are optional on `OutboundMessage` now, omitted for invites). It goes
   whatever the address's flag says, and its footer says why it came ("…invited this address to <org>: a
   one-off email, not a mailing list").

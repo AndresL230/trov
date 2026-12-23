@@ -612,7 +612,7 @@ export function createOrgController(host: OrgHost): OrgController {
   const mailSentence = (i: OrgInvite): string =>
     i.github_login ? "They see it the next time they sign in."
       : i.mail_status === "sent" ? `The invitation was emailed to ${i.email}.`
-      : `The email to ${i.email} was not sent${i.mail_error ? `: ${i.mail_error}` : ""}. Use Resend email to try again.`;
+      : `The email to ${i.email} was not sent${i.mail_error ? `: ${i.mail_error}` : ""}.${i.mail_error?.startsWith("email is not set up") ? "" : " Use Resend email to try again."}`;
 
   function mailInvite(id: number): void {
     const o = org();

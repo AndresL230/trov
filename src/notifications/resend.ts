@@ -26,7 +26,7 @@ export function bareAddress(from: string): string {
 // `deliveryFor` applies this to EVERY message (digest, test send, invite, welcome): no caller can pass
 // an address of its own. The name's rule is ONE definition, shared with the SPA: shared/sender.ts.
 import { PLATFORM_SENDER_NAME, PLATFORM_FROM_ADDRESS, senderNamePart, senderNameProblem } from "@shared/sender";
-import { mailFromAddress, platformFromHeader } from "../instance";
+import { mailFromAddress, platformFromHeader, selfHosted } from "../instance";
 export {
   PLATFORM_SENDER_NAME, PLATFORM_FROM_ADDRESS, PLATFORM_FROM, SENDER_NAME_MAX, senderNamePart, senderNameProblem, type SenderNameProblem,
 } from "@shared/sender";
@@ -114,6 +114,11 @@ export function resendDelivery(opts: { apiKey: string; from: string; fetchImpl?:
     },
   };
 }
+
+/** Why a self-hosted instance's mail did not go, in the words an admin reads. Local mode is its default (SELF_HOSTING.md ›
+ *  Email): the body is kept and nothing leaves, so recording "sent" would tell the admin a person was mailed. */
+export const MAIL_OFF = "email is not set up on this instance, so tell them its address yourself";
+export const mailIsOff = (env: Env, delivery: { mode: "local" | "resend" }): boolean => delivery.mode === "local" && selfHosted(env);
 
 /**
  * The ONE way mail leaves the Worker. `ctx` is the org the mail is sent for: local mode writes its

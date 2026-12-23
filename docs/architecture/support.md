@@ -107,7 +107,8 @@ From, and in local mode the global `platform_outbox_bodies` table. It is the gra
 (`notifications.md`): `emailBanner`, `emailCardOpen`, `EMAIL_MOBILE_CSS`.
 
 - **Recipient:** the var `SUPPORT_NOTIFY_EMAIL` (`env.md`), and nobody else. Empty or absent → nothing is
-  sent and the outcome is `skipped`; the report is stored either way.
+  sent and the outcome is `skipped`; the report is stored either way. The same on a self-hosted instance in local
+  mode (`mailIsOff`, `resend.ts`): the body is kept, nothing left, so it is not `sent`.
 - **Subject:** `[Trov bug] <subject>` (`supportMailSubject`): the subject is at most 140 characters and the
   whole line is flattened (no CR / LF), so a typed subject cannot add a header.
 - **Reply-To:** signed in, the reporter's provider-verified address; signed out, the address typed
