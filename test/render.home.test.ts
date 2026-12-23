@@ -38,10 +38,10 @@ function state(o: Partial<AppState> = {}, role: "owner" | "member" = "owner"): A
     me: { handle: "melina", name: "Melina Zorn", color: "rose", avatar_url: null } as AppState["me"],
     myOrgs: { status: "ok", data: { orgs: [{ slug: "mossgrove", name: "Mossgrove", role }] } } as unknown as AppState["myOrgs"],
     badges: { proposals: 0, decisions: 0, unplaced: 0 },
-    // Every read the head waits on has landed (homeHeadReady).
+    // Every read the head waits on has landed (homeHeadReady). The Getting started list is render.getting-started.test.ts's.
     orgMe: { status: "ok", data: null }, mywork: { status: "ok", data: null }, sprints: { status: "ok", data: [] },
     handoffs: { status: "ok", data: [] }, repo: { status: "ok", data: null },
-    home: { ...initialHomeUi(), data: { status: "ok", data: home() }, feed: { status: "ok", data: [] }, github: { status: "ok", data: null } },
+    home: { ...initialHomeUi(), data: { status: "ok", data: home() }, feed: { status: "ok", data: [] }, github: { status: "ok", data: null }, started: { status: "ok", data: null } },
     ...o,
   };
 }
@@ -162,6 +162,23 @@ describe("Home — the page", () => {
     s.home.data = { status: "ok", data: home({ repos: [{ repo: "acme/app", primary: true, lastPush: null, accessLost: false }, { repo: "acme/docs", primary: false, lastPush: null, accessLost: false }] }) };
     const html = page(s);
     expect(html.match(/No pushes yet/g)?.length).toBe(1);
+  });
+
+  it("no sprint and nothing in the backlog: the Roadmap's ghost and its action, not \"Backlog 0 tickets\"", () => {
+    const s = state();
+    const none = page(s);
+    expect(text(none)).toContain("No sprints yet.");
+    expect(none).toMatch(/data-act="goRoadmap">New sprint</);
+    expect(text(none)).not.toContain("Backlog");
+    s.home.data = { status: "ok", data: home({ backlog: 3 }) };
+    expect(text(page(s))).toMatch(/Backlog 3 tickets/);
+    expect(text(page(s))).not.toContain("No sprints yet.");
+    // Not counted yet: neither is claimed.
+    s.home.data = { status: "loading", data: null };
+    expect(text(page(s))).not.toMatch(/No sprints yet|Backlog/);
+    // A refresh keeps what it said.
+    s.home.data = { status: "loading", data: home() };
+    expect(text(page(s))).toContain("No sprints yet.");
   });
 
   it("the ⌘K hint stays while the bar is focused; a typed query takes its place", () => {

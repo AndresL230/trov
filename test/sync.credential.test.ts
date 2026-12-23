@@ -150,7 +150,7 @@ describe("GET /sync — can a sync start, with what, and where an admin connects
     expect(await statusB()).toMatchObject({ blocked: null, via: "app", wrong_account: null });
   });
 
-  it("no credential: `no_token`, and `connect` says where THIS Trov connects GitHub — the setup checklist's test (the App configured or not)", async () => {
+  it("no credential: `no_token`, and `connect` says where THIS Trov connects GitHub (the App configured or not)", async () => {
     await addOrgRepo(REPO_B, ORG_B);
     const configured = await statusB();
     expect(configured).toMatchObject({ repo: REPO_B, blocked: "no_token", via: null, connect: "app" });

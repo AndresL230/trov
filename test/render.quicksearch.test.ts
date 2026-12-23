@@ -71,6 +71,8 @@ describe("quick search — grouping", () => {
     expect(matchScreens("ask")[0].screen.label).toBe("Ask Trov");
     expect(matchScreens("dark")[0].screen.label).toBe("Theme › Dark");
     expect(matchScreens("theme").map((m) => m.screen.label)).toEqual(expect.arrayContaining(["Theme › Light", "Theme › Dark", "Theme › System"]));
+    expect(matchScreens("getting started")[0].screen).toMatchObject({ label: "Getting started", steps: [["gettingStartedOpen", null]] });
+    for (const q of ["onboarding", "setup", "checklist"]) expect(matchScreens(q).map((m) => m.screen.label), q).toContain("Getting started");
     expect(matchScreens("holds")[0].screen.label).toBe("Relay › Holds");
   });
 

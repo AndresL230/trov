@@ -19,7 +19,7 @@ import { handoffsForMe } from "./mywork";
 import type { SidebarBadges } from "@shared/badges";
 import { isFeedImportanceFilter, isFeedOrder, isReviewOrder } from "@shared/ai-core";
 import {
-  render, initialState, reviewProps, maintenanceProps, railCollapsed, spaceName, liveSpaces, paneSpaceSlug, HAPPENINGS_LIMIT, browserConnectCommand, PLUGIN_INSTALL, viewerIsAdmin, syncPropsOf, repoProps,
+  render, initialState, reviewProps, maintenanceProps, railCollapsed, spaceName, liveSpaces, paneSpaceSlug, HAPPENINGS_LIMIT, browserConnectCommand, PLUGIN_INSTALL, viewerIsAdmin, viewerOrg, syncPropsOf, repoProps,
   FEED_FILTER_CATS, type AppState, type Screen, type FeedFilterCat, type ToastAction,
   stagedPrompts,
 } from "./render";
@@ -97,6 +97,8 @@ import { ALL_APPS } from "./repo-core";
 import { twinSelector } from "./focus-twin";
 import { createQuickSearch, type QuickPick, type QuickRow } from "./quicksearch";
 import { homeDropRows, homeHeadLanded, askAvailable as homeAskAvailable, type HomeAnswer } from "./home-view";
+import { STARTED_OUT_MS, STARTED_REST_MS } from "./getting-started";
+import { FIRST_CALL_PROMPT, RECORD_PROMPT, gettingStartedProgress, gettingStartedShows } from "@shared/getting-started-core";
 import { askApi } from "./ask-api";
 import { ASK_WRONG_REASONS, type AskWrongReason } from "@shared/ai-ask-core";
 import { SENDER_NAME_HELP, senderNamePart, senderNameProblem } from "@shared/sender";
@@ -211,7 +213,8 @@ const qs = createQuickSearch({
 // scope, so a run survives closing the panel and moving between screens.
 const syncCtl = createSyncController({
   mount, ui: () => state.sync, props: () => syncPropsOf(state), inApp: () => state.view === "app", onPage: () => state.screen === "welcome",
-  rerender: () => rerender(), unauth: (e) => unauth(e), reloadMyWork: () => loadMyWork(),
+  rerender: () => rerender(), unauth: (e) => unauth(e),
+  reloadMyWork: () => { loadMyWork(); if (state.screen === "home") loadGettingStarted(); },
 });
 
 // Org settings (web/src/org-actions.ts): every `org…` act, its loads, and the secret form's draft.
@@ -714,6 +717,7 @@ function paintApp(): void {
   const focusAct = !field && active && mount.contains(active) ? active.getAttribute?.("data-act") ?? null : null;
   const twin = focusAct ? twinSelector({ act: focusAct, arg: active?.getAttribute?.("data-arg") ?? null }) : null;
   const screenBefore = mount.firstElementChild?.getAttribute("data-screen") ?? null;
+  const inStarted = !!active?.closest?.("[data-getting-started]");
   let selStart = 0;
   let selEnd = 0;
   let fieldScroll = 0;
@@ -782,6 +786,7 @@ function paintApp(): void {
     }
   }
   restoreTwinFocus(twin, screenBefore);
+  if (inStarted) keepStartedFocus();
   updateActiveHeading();
   scrollActiveRow();
   updateGuideToc();
@@ -831,6 +836,14 @@ function restoreTwinFocus(twin: string | null, screenBefore: string | null): voi
   const now = document.activeElement;
   if (now && now !== document.body && now.isConnected) return;
   mount.querySelector<HTMLElement>(twin)?.focus({ preventScroll: true });
+}
+
+/** Home's Getting started: a step that was just done, or the list closing, takes the focused button with it. The
+ *  keyboard stays there: on the list's title, or on Home's headline once the list is gone. */
+function keepStartedFocus(): void {
+  const now = document.activeElement;
+  if (state.screen !== "home" || (now && now !== document.body && now.isConnected)) return;
+  (mount.querySelector<HTMLElement>("#gs-t") ?? mount.querySelector<HTMLElement>(".hm-h[tabindex]"))?.focus({ preventScroll: true });
 }
 
 // Minimal CSS.escape shim for id selectors (heading ids are already slug-safe).
@@ -1637,26 +1650,62 @@ function loadHomeGithub(): void {
 }
 /** The Getting started list (shared/getting-started-core.ts). A failed read keeps what was on screen; with nothing
  *  read yet the list is simply not shown. */
+let startedSeq = 0;
+/** The close or open being saved: a read waits for it, so its answer is never the one from before. */
+let startedWrite: Promise<unknown> | null = null;
 function loadGettingStarted(): void {
   if (!state.orgSlug) return;
-  const home = state.home;
-  home.started = { status: "loading", data: home.started.data };
-  getGettingStarted()
-    .then((d) => { home.started = { status: "ok", data: d }; rerenderSoon(); })
+  const home = state.home, before = home.started, seq = ++startedSeq;
+  home.started = { status: "loading", data: before.data };
+  (startedWrite ? startedWrite.then(getGettingStarted) : getGettingStarted())
+    .then((d) => {
+      if (seq !== startedSeq) return; // the list was closed or opened meanwhile, or a newer read is out
+      const same = before.status === "ok" && JSON.stringify(before.data) === JSON.stringify(d);
+      const finished = state.home === home && state.screen === "home" && gettingStartedShows(before.data) && !d.dismissed && !d.sample && gettingStartedProgress(d).complete;
+      home.started = { status: "ok", data: d };
+      // A repository was connected since `GET /sync` said there was nothing to read it with: ask again.
+      if (gettingStartedShows(d) && state.sync.status?.blocked && state.sync.status.blocked !== "running") syncCtl.load();
+      if (finished) { startedFinished(); return; }
+      if (!same) rerenderSoon(); // read every few seconds while an agent is awaited: the same answer repaints nothing
+    })
     .catch((e) => {
       if (e instanceof Unauthorized) { unauth(e); return; }
+      if (seq !== startedSeq) return;
       home.started = { status: "error", data: home.started.data, error: String(e) };
+      if (home.startedOpen && !home.started.data) { home.startedOpen = false; flash("Couldn't load Getting started. Try again."); return; }
       rerenderSoon();
     });
+}
+/** Its last step was just seen done, on Home: the list rests a moment with every step ticked, then goes (trov.css
+ *  `.gs.is-out`; at once under reduced motion). */
+function startedFinished(): void {
+  const home = state.home, at = Date.now();
+  home.startedOpen = false; home.startedOut = at;
+  flash("You're set up.", 4000);
+  setTimeout(() => {
+    if (home.startedOut !== at) return;
+    home.startedOut = null;
+    if (state.home === home && state.screen === "home") rerender();
+  }, STARTED_REST_MS + STARTED_OUT_MS);
+}
+/** What is left happens in the person's coding agent, not here: the list asks again while they are away in it. */
+function startedAwaitsAgent(): boolean {
+  const d = state.home.started.data;
+  return gettingStartedShows(d) && d!.steps.some((x) => !x.done && (x.key === "agent" || x.key === "session"));
 }
 /** Close the list, or open it again (Help › Getting started): on screen at once, put back when the server refuses. */
 function dismissGettingStarted(dismissed: boolean): void {
   const home = state.home, was = home.started.data;
+  startedSeq++;
   if (was) home.started = { status: "ok", data: { ...was, dismissed } };
-  setGettingStartedDismissed(dismissed)
+  const write = setGettingStartedDismissed(dismissed);
+  const settled: Promise<unknown> = write.catch(() => undefined).then(() => { if (startedWrite === settled) startedWrite = null; });
+  startedWrite = settled;
+  write
     .then(() => { if (!was) loadGettingStarted(); })
     .catch((e) => {
       if (e instanceof Unauthorized) { unauth(e); return; }
+      if (e instanceof PreviewBlocked) return; // the demo and the preview keep nothing: it holds for this visit
       if (was) home.started = { status: "ok", data: was };
       flash("Couldn't save that. Try again.");
       rerender();
@@ -1697,9 +1746,12 @@ function loadHomeIfNeeded(): void {
 setInterval(() => {
   if (state.view !== "app" || state.screen !== "home" || document.visibilityState !== "visible" || state.home.focused) return;
   if (Date.now() - homeReadAt >= HOME_REFRESH_MS) refreshHome();
+  else if (startedAwaitsAgent()) loadGettingStarted();
 }, 10_000);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.view === "app" && state.screen === "home" && Date.now() - homeReadAt >= HOME_REFRESH_MS) refreshHome();
+  if (document.visibilityState !== "visible" || state.view !== "app" || state.screen !== "home") return;
+  if (Date.now() - homeReadAt >= HOME_REFRESH_MS) refreshHome();
+  else if (startedAwaitsAgent()) loadGettingStarted();
 });
 /** The bar's dropdown rows, in keyboard order (homePick runs one). */
 let homeFlat: QuickRow[] = [];
@@ -3442,10 +3494,25 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
       if (arg !== "7" && arg !== "30" && arg !== "90") return;
       state.home.range = arg; pendingFlash = ".hm-cards"; break;
     // Help › Getting started: the list on Home, opened again if it was closed.
-    case "gettingStartedOpen":
-      state.screen = "home"; state.home.headIdx++; state.home.attnOpen = false;
-      dismissGettingStarted(false); loadHomeIfNeeded(); return;
-    case "gettingStartedDismiss": dismissGettingStarted(true); break;
+    case "gettingStartedOpen": {
+      const home = state.home, d = home.started.data;
+      state.screen = "home"; home.headIdx++; home.attnOpen = false;
+      if (viewerOrg(state)?.sample) { loadHomeIfNeeded(); flash("Getting started is for your own organization. This one is a sample.", 5000); return; }
+      home.startedOpen = true;
+      // Only a list that was closed with steps left is opened again for good; a finished one shows until it is closed.
+      if (!d || (d.dismissed && !gettingStartedProgress(d).complete)) dismissGettingStarted(false);
+      loadHomeIfNeeded();
+      window.scrollTo(0, 0);
+      mount.querySelector<HTMLElement>("#gs-t")?.focus({ preventScroll: true });
+      return;
+    }
+    case "gettingStartedDismiss":
+      state.home.startedOpen = false; state.home.startedOut = null;
+      if (state.home.started.data?.dismissed) startedSeq++; else dismissGettingStarted(true);
+      break;
+    case "startedCopyCall": case "startedCopyRecord":
+      copyToClipboard(act === "startedCopyCall" ? FIRST_CALL_PROMPT : RECORD_PROMPT).then((ok) => flash(ok ? "Copied. Paste it to your agent" : "Couldn't reach the clipboard"));
+      return;
     case "homeRetry": loadHomeData(); return;
     case "homePick": {
       const row = homeRows()[Number(arg)];

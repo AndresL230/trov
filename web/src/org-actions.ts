@@ -145,7 +145,7 @@ export function createOrgController(host: OrgHost): OrgController {
   /** Run one read into its slice; a slice for an org that is no longer current is dropped.
    *  A slice that already holds an answer is REFRESHED: it stays "ok" with what it has until the
    *  fresh answer lands, so coming back to the screen (or a write's follow-up read) never blanks
-   *  a tab, flips the setup checklist off and on, or shows "Loading…" over rows already there.
+   *  a tab or shows "Loading…" over rows already there.
    *  Every write reads its slices again, so two reads of one slice can be out at once: only the latest (`key`'s
    *  seq) lands — an older one answering late is stale. */
   const readSeq = new Map<string, number>();

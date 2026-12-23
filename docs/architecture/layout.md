@@ -352,7 +352,7 @@
   `reachesOutside` — the outbound routes a sample refuses), `src/orgs/sample-content.ts` (its made-up content, pure
   data) — `organizations.md` › 1e.
 - Home: `shared/home-core.ts` (zod-free: `HomeData`, the ranges, `homeSum`), `src/tools/home.ts` (`GET /home`, D1
-  only), web: `home.ts` (the markup), `home-view.ts` (its props from the app's reads) — `roadmap-my-work.md` › Home.
+  only), web: `home.ts` (the markup), `home-view.ts` (its props from the app's reads), `getting-started.ts` (its Getting started list) — `roadmap-my-work.md` › Home.
 - The Docs Library's spaces: `shared/docs-core.ts` (zod-free: `SPACE_ALIASES`, the starter spaces, icons / colors,
   name and slug rules, `placeSpace`, the DTOs), `src/tools/spaces.ts` (reads, the admin / owner writers, the gate's
   `spaceState`), `src/spaces/routes.ts` (the cookie routes at `/spaces`) — `docs-library.md`.

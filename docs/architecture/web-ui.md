@@ -56,7 +56,8 @@ gives way to the next through `morphStep` (`web/src/transition.ts`, View Transit
 `view-transition-name`, so cards of different heights grow into each other). Off under reduced motion.
 **Who says what, once** (so the flow, the app and the Guide do not repeat each other): the three cards get a
 person an account, an organization and a connected agent; the setup's closing step says how a first session
-goes (`firstSession()`, three lines) and links the Guide; **Help › Guide** (`guideView`, `#guide`, titled "How
+goes (`firstSession()`, three lines) and links the Guide; **Home's Getting started** lists what is still to do, each step in
+one sentence (`organizations.md` › Getting started on Home); **Help › Guide** (`guideView`, `#guide`, titled "How
 Trov works") is the REFERENCE — the skills, how a change is staged and confirmed, the tour of every screen,
 accounts, connecting an agent, troubleshooting. It has no numbered "Step 1 / 2 / 3": a reader is already
 signed in. It defines each of Trov's own words where the page first uses it (skill, staged, Promote / Ratify / Publish,
@@ -800,7 +801,8 @@ title is still Prompt Library). **My Work keeps its own row** (the owner, 2026-1
 badges); its badge and dot are still emitted, at 0.
 
 **Help is ONE row that opens a menu** (`.n-help` in `sidebar.ts`; the menu is `web/src/help-menu.ts`, its
-controller `help-menu-actions.ts`), not a section of the rail: Guide, What's new, Docs (the public docs, a new
+controller `help-menu-actions.ts`), not a section of the rail: Guide, Getting started (Home's list, opened again;
+not in a Sample workspace, which has none), What's new, Docs (the public docs, a new
 tab), Report a bug and Request a feature (the support dialog on Bug and on Feature or feedback), Theme (Light / Dark / System, a `segmented()` on the person's
 choice, the act Settings › Appearance uses), Source code (`/source`, a new tab) and a quiet last line with the
 version (`LATEST_VERSION`, "Unreleased" on main). It is the org switcher's pattern: a root-level

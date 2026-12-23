@@ -10,6 +10,7 @@ import { markShape, aiMark, stateMark, type MarkShape } from "./marks";
 import { segmented } from "./segmented";
 import { esc, attr } from "./ui";
 import { answerProse } from "./ask-md";
+import { startedView, type StartedProps } from "./getting-started";
 import { ASK_WRONG_LABELS, ASK_WRONG_REASONS, type RefView } from "@shared/ai-ask-core";
 
 /** A mark: a shape in a tone (marks.ts), as the design's status marks. */
@@ -88,7 +89,7 @@ function headView(h: HomeHead): string {
     : "";
   return `<div class="hm-head">
     ${h.headline !== null
-      ? `<h2 class="hm-h cnpy-rise" style="--i:0">${esc(h.headline)}</h2>`
+      ? `<h2 class="hm-h cnpy-rise" style="--i:0" tabindex="-1">${esc(h.headline)}</h2>`
       : `<h2 class="hm-h hm-h-pending cnpy-rise" style="--i:0" aria-busy="true"><span class="cnpy-sk" style="width:340px"></span></h2>`}
     <div class="hm-statusrow cnpy-rise" style="--i:1">${status}${pop}</div>
   </div>`;
@@ -356,6 +357,8 @@ export interface HomeProps {
   search: HomeSearch;
   /** The inline answer under the bar (pre-rendered by the Ask piece), or "". */
   answer: string;
+  /** The Getting started list, or null: nothing left to show, or nothing read yet. */
+  started?: StartedProps | null;
   cols: HomeCol[];
   activity: HomeActivity;
   latest: { rows: HomeFeedRow[] | null; sub: string };
@@ -386,6 +389,7 @@ export function homePage(p: HomeProps): string {
     ${p.sample ? sampleNote(p.sampleNew ?? null) : ""}
     ${headView(p.head)}
     ${searchView(p.search, p.answer)}
+    ${startedView(p.started ?? null)}
     <div class="hm-cols">${p.cols.map(colView).join("")}</div>
     ${activityView(p.activity)}
     <div class="hm-lower">${latestView(p.latest.rows, p.latest.sub)}${teamView(p.team.rows, p.team.count, p.team.invite)}</div>

@@ -21,7 +21,7 @@ import {
   firstRunStepLabel, FIRST_RUN_STEPS,
 } from "../web/src/welcome";
 import { createWelcomeController, welcomeReturnHash, parseWelcomeReturn, WELCOME_POLL_MS, WELCOME_RETURN_TTL_MS, type WelcomeHost, type WelcomeReturn } from "../web/src/welcome-actions";
-import { initialOrgUi, membersTab, setupChecklist, type OrgUi } from "../web/src/org-settings";
+import { initialOrgUi, membersTab, type OrgUi } from "../web/src/org-settings";
 import { acceptLanding, createLanding } from "../web/src/org-picker";
 import { parseHash, hashForRoute, sameRoute, pageKey } from "../web/src/hash";
 import { render, initialState, mcpAccessSection, type AppState } from "../web/src/render";
@@ -126,9 +126,7 @@ describe("the landing target — the wizard, not Org settings or an empty feed",
     expect(acceptLanding(inv("member"))).toBe("/acme/#welcome/agent");
     expect(parseHash("#welcome/agent")).toMatchObject({ screen: "welcome", welcomeStep: "agent" });
   });
-  it("Org settings' checklist links back to it, and Get Started does too", () => {
-    const html = setupChecklist(org(), { ...ui(), integrations: ok({ integrations: [], github_app: gh(), secrets_available: true, key_version: null }) });
-    expect(html).toMatch(/<button type="button" data-act="welcomeOpen"[^>]*data-org-setup-guided[^>]*>Open the guided setup<\/button>/);
+  it("the Guide links back to it", () => {
     const app: AppState = { ...initialState(), view: "app", screen: "guide", orgSlug: "acme", me: { handle: "ines", name: "Ines", avatar_url: null, color: "fern", identities: [], orgs: [org()], superadmin: false, pending_invites: 0 } as Me };
     expect(render(app)).toMatch(/data-guide-setup>[\s\S]*data-act="welcomeOpen"[\s\S]*Open the guided setup/);
   });

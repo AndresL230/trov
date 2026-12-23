@@ -186,7 +186,7 @@ Pro is sold per seat. A seat is a member or a pending invitation (`plans.md` ›
    fulfilment.
 5. **Set up** — when the grant exists the room goes to `/?setup=<grant>`: the picker with that
    organization's form open ("You can set up an organization — Pro. … Paid for just now."). The buyer
-   names it (`POST /api/orgs`) and lands on the setup checklist, as with any grant.
+   names it (`POST /api/orgs`) and lands on the guided setup, as with any grant.
 6. **Link** — the batch that creates the org also runs `linkPaidOrgStmt` (`src/plans/grants.ts`): one
    `UPDATE orgs … FROM billing_subscriptions` that copies the customer id, the subscription id, the
    subscription's CURRENT plan, status and period, and the grant's seats onto the org. `plan_source` is
