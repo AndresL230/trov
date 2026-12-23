@@ -51,14 +51,14 @@ const limitReached = (owned: OrgSummary | null): OrgError =>
  * Create a Free organization owned by `handle`. Refused with 403 `free_org_limit` when they already own
  * one (also when a racing request made it first), and with 403 `no_grant` for a superadmin.
  */
-export async function createFreeOrg(p: PlatformContext, handle: string, input: { slug: string; name: string }): Promise<OrgRow> {
+export async function createFreeOrg(p: PlatformContext, handle: string, input: { slug: string; name: string; ai?: boolean }): Promise<OrgRow> {
   if (await isSuperadmin(p, handle)) throw new OrgError("no_grant", "a superadmin adds organizations in Platform");
   const state = await freeOrgState(p, handle);
   if (!state.can_create) throw limitReached(state.owned);
   try {
     // Awaited, not returned: workerd reports a refusal thrown before the caller's handler attaches as unhandled.
     return await createOrg(p, {
-      slug: input.slug, name: input.name, owner: handle,
+      slug: input.slug, name: input.name, owner: handle, ai: input.ai,
       plan: { id: FREE_PLAN, overrides: {}, source: "granted" },
       extra: (orgId, at) => (selfHostedOf(p) ? [] : [freeGuardStmt(p, handle, orgId, input.slug.trim(), at)]),
     });

@@ -43,7 +43,7 @@ export function mcpToolsMarkdown(page: SitePage, tools: readonly McpToolDoc[] = 
     `# MCP tools reference\n\n${page.description}`,
     `Trov's MCP server is \`${MCP_URL}\` (Streamable HTTP). It gives **${everyone} tools** to every member${adminOnly ? `, plus **${adminOnly}** to an organization's admins (${everyone + adminOnly} in all)` : ""}. This page is written from the server's own tool list at every build, so the names, descriptions and arguments below are exactly what your client receives from \`tools/list\`. To connect a client: [Connect an MCP client](${SITE_ORIGIN}/docs/connect). What staged and live mean: [Concepts](${SITE_ORIGIN}/docs/concepts).`,
     "## Common arguments",
-    `These decide which organization a call acts in (see get_connection), and the tool itself never sees them. Every tool below that lists them takes them, the same way:\n\n${common.map((c) => param(c.doc)).join("\n")}`,
+    `These decide which organization a call acts in (see get_connection), and the tool itself never sees them. Every tool below that lists them takes them, the same way:\n\n${common.map((c) => param(c.doc)).join("\n")}\n\nA connection that follows the repository acts in the organization that has \`repo\` connected, and reads and writes nothing without it. Any other connection ignores \`repo\` and acts in its current organization. \`org\` must be one the connection is allowed to use. With no checkout, the agent asks you which repository you mean.`,
     ...groups,
     "## Errors",
     "A tool that fails answers `isError: true` with one text block holding JSON, and nothing was written unless the error says otherwise:",

@@ -51,6 +51,7 @@ const PAGES = [
   { name: "docs-team-memory", path: "/docs/team-memory", window: "address", title: "CLAUDE.md, memory or MCP for team knowledge", lede: "Keep rules for one repository in CLAUDE.md. Use a shared store for decisions and docs that several people, repositories or tools need." },
   { name: "docs-mcp-tools", path: "/docs/mcp-tools", window: "address", title: "MCP tools reference", lede: "Every tool Trov's MCP server gives an agent, generated from the server's own registrations: what each does, its arguments, and its errors." },
   { name: "docs-self-hosting", path: "/docs/self-hosting", window: "address", title: "Self-hosting Trov on Cloudflare", lede: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it." },
+  { name: "docs-faq", path: "/docs/faq", window: "address", title: "Trov FAQ: data, code, agents and self-hosting", lede: "What Trov does with your data and your code, what an agent can change without you, and when you should use something else." },
   { name: "docs-changelog", path: "/docs/changelog", window: "address", title: "Changelog", lede: "What changed in Trov, release by release, newest first." },
 ];
 

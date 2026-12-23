@@ -136,6 +136,13 @@ describe("deletion is a person's, never an agent's (invariant 2)", () => {
   });
 });
 
+describe("exporting an organization is its owner's, never an agent's (invariant 2)", () => {
+  it("nothing reachable from src/mcp.ts imports src/export/", () => {
+    expect(reachable("src/routes.ts").has("src/export/build.ts")).toBe(true);
+    expect([...reachable("src/mcp.ts")].filter((f) => f.startsWith("src/export/"))).toEqual([]);
+  });
+});
+
 describe("the model client is the summary seams', the AI pass's, the Sift run's and the plain-language filter's, never an agent's (docs/architecture/ai.md)", () => {
   it("nothing reachable from src/mcp.ts imports src/ai/ or the Jev provider; only the call sites import the client", () => {
     const fromMcp = reachable("src/mcp.ts");

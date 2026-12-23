@@ -114,6 +114,15 @@ describe("a self-hosted build's public docs", () => {
     for (const key of keys.slice(0, 2)) expect(docs(key), key).toContain("The Trov plugin connects to the hosted service. To run its skills against this instance, install it from a fork");
     expect(llmsTxt()).toContain("/docs/handoffs.md");
   });
+  it("the FAQ: no price, demo, Privacy Policy or shutdown question, and its AI and storage answers are the instance's", () => {
+    expect(docs("docs-faq")).toContain("https://trov.dev/demo/");
+    setInstanceConfig(SELF);
+    const own = docs("docs-faq");
+    expect(own).not.toMatch(/\/demo|\/pricing|\/privacy|\/terms|Privacy Policy|per seat|\bPro\b|shuts down|TypeSafe AI does not train/);
+    expect(own).toContain("Nothing, unless whoever runs this instance has added a provider's key.");
+    expect(own).toContain("On the Cloudflare account of whoever runs this instance.");
+    expect(llmsTxt()).toContain("/docs/faq.md");
+  });
   it("Concepts and the MCP reference: no billing, and the instance's own hints", () => {
     setInstanceConfig(SELF);
     expect(docs("docs-concepts")).not.toMatch(/billing/);

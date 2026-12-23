@@ -2018,6 +2018,22 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 .cnpy-preview-b { flex:none; height:26px; padding:0 10px; border:1px solid var(--border-strong); border-radius:7px; font-size:12px; font-weight:500; color:var(--fg); white-space:nowrap; }
 .cnpy-preview-b:hover { background:var(--hover); }
 @media (max-width:640px) { .cnpy-preview { left:12px; right:12px; bottom:12px; flex-wrap:wrap; } }
+/* The demo's bar (web/src/demo-run.ts): one line over the app at `/demo/`, outside the mount, so no paint touches it.
+   The app under it is a bar shorter: every height in this file is a share of --vh / --dvh, so both give up a hundredth
+   of the bar. What is fixed to the top of the window (a phone's drawer) starts under it. */
+:root[data-demo] { --demo-bar:38px; --window-vh:var(--vh); --window-dvh:var(--dvh); }
+:root[data-demo] #app { --vh:calc(var(--window-vh) - var(--demo-bar) / 100); --dvh:calc(var(--window-dvh) - var(--demo-bar) / 100); }
+.demo-bar { position:sticky; top:0; z-index:var(--z-sticky); box-sizing:border-box; height:var(--demo-bar); display:flex; align-items:center; gap:8px; padding:0 12px 0 16px; border-bottom:1px solid var(--border-strong); background:var(--bg-overlay); color:var(--fg-70); font-family:var(--sans); font-size:13px; line-height:1.4; -webkit-font-smoothing:antialiased; }
+.demo-bar-t { flex:1; min-width:0; display:flex; gap:10px; overflow:hidden; white-space:nowrap; }
+.demo-bar-t > strong { font-weight:600; color:var(--fg); }
+.demo-bar-w { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.demo-bar-b { flex:none; box-sizing:border-box; height:26px; display:inline-flex; align-items:center; padding:0 10px; border-radius:7px; font-size:13px; font-weight:500; color:var(--fg-70); text-decoration:none; white-space:nowrap; }
+.demo-bar-b:hover { color:var(--fg); background:var(--hover); }
+.demo-bar-b.is-main { color:var(--accent-fg); background:var(--accent); }
+.demo-bar-b.is-main:hover { filter:brightness(1.06); }
+[data-demo] [data-phone="1"] .cnpy-aside { top:var(--demo-bar); }
+[data-demo] .site-nav { top:var(--demo-bar); }
+@media (max-width:640px) { .demo-bar { padding:0 8px 0 12px; gap:4px; } .demo-bar-x { display:none; } .demo-bar-b { height:30px; } }
 
 
 /* ── Repo dashboard (web/src/repo.ts) ────────────────────────────────────────── */
@@ -2280,7 +2296,9 @@ a.site-legal-tab:not([aria-current]):hover { color:var(--fg); background:var(--h
 [data-cnpy-theme="dark"] .site-docs-sun { display:none; }
 [data-cnpy-theme="dark"] .site-docs-moon { display:inline; }
 .site-docs-sun, .site-docs-moon { line-height:0; }
+/* Ten tabs: a little tighter than the legal row, so they stay one row in the 1200px frame. */
 .site-docs-tabs { flex-wrap:wrap; }
+.site-docs-tabs .site-legal-tab { padding:12px 20px; }
 
 /* phone: the nav's logo, icons and Sign in / Back to the app fit a 360px screen. */
 
@@ -2476,6 +2494,8 @@ a.site-legal-tab:not([aria-current]):hover { color:var(--fg); background:var(--h
 #site-top .site-hero-in { position:relative; padding:clamp(32px, 5 * var(--vh), 44px) 48px; }
 #site-top .site-hero-h { max-width:820px; font-size:clamp(42px, 6 * var(--vh), 56px); }
 #site-top .site-hero-lede { margin-top:16px; }
+.site-hero-demo { align-self:center; text-decoration:none; } /* "See the demo", beside the hero's two buttons */
+.site-hero-demo:hover { text-decoration:none; }
 #site-top .site-hero-cta { margin-top:clamp(20px, 3 * var(--vh), 32px); }
 #site-top .site-btn-outline { background:var(--bg); }
 .site-hero-lines { position:absolute; inset:0; overflow:hidden; pointer-events:none; color:var(--accent); }
@@ -5134,6 +5154,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-hero-lede { margin-top:16px; font-size:16px; line-height:1.55; }
   .site-hero-in > .site-hero-cta { align-self:stretch; }
   .site-hero-cta { margin-top:26px; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; }
+  .site-hero-cta > .site-hero-demo { grid-column:1 / -1; justify-self:center; display:inline-flex; align-items:center; min-height:44px; padding:0 14px; font-size:16px; }
   .site-hero-cta > .site-btn { justify-content:center; box-sizing:border-box; min-height:50px; padding:0 14px; font-size:16px; }
   /* the drawings */
   #site-top .site-hero-in { padding:28px 20px; }
@@ -5245,7 +5266,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
   .site-legal-band-in > :not(.site-legal-tabs) { margin-left:20px; margin-right:20px; }
   .site-legal-tab { flex:1 1 0; padding:12px 10px; text-align:center; }
   .site-legal-tab:last-child { border-right:0; }
-  /* the docs have nine tabs: each as wide as its name, wrapping onto three rows */
+  /* the docs have ten tabs: each as wide as its name, wrapping onto three rows */
   .site-docs-tabs { flex-wrap:wrap; }
   .site-docs-tabs .site-legal-tab { flex:1 1 auto; padding:10px 12px; }
   .site-docs-code-h { min-height:44px; }
@@ -5356,7 +5377,8 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 [data-cnpy-theme] .cnpy-empty-act { border-radius:calc(8px * var(--corner-scale)) !important; }
 /* The state preview's banner (preview.ts). Its dot is a status dot: a small rounded square, like the rest. */
 [data-cnpy-theme] .cnpy-preview { border-radius:calc(10px * var(--corner-scale)) !important; }
-[data-cnpy-theme] .cnpy-preview-b { border-radius:calc(7px * var(--corner-scale)) !important; }
+[data-cnpy-theme] .cnpy-preview-b,
+[data-cnpy-theme] .demo-bar-b { border-radius:calc(7px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .cnpy-relfeat-hl li::before,
 [data-cnpy-theme] .cnpy-reltl-item::after,
 [data-cnpy-theme] .cnpy-preview-dot { border-radius:min(calc(12px * var(--corner-scale)), 25%) !important; }

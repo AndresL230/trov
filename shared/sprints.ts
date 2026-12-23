@@ -26,7 +26,7 @@ import type { TicketRow } from "./tickets";
 import type { AiSprintNote } from "./ai-core";
 import {
   SPRINT_URGENCIES, SPRINT_DOMAINS, SPRINT_STATUSES, SPRINT_RESOURCE_KINDS,
-  PLAN_NARRATIVE_LABELS, planNarrativeParts, sprintDateProblem, sprintDatesProblem,
+  planNarrativeParts, sprintDateProblem, sprintDatesProblem,
 } from "./sprints-core";
 
 // ── controlled vocabulary (must match the CHECK constraints in 0025_sprints.sql) ─
@@ -239,14 +239,12 @@ export const PlanSprintEntry = z.object({
  * HERE so either form can arrive; which one is valid is the ONE rule, `planNarrativeParts`, applied by `write_plan`
  * for every caller (and by `PlanWriteInput` before Ask makes a card). The descriptions are what an agent reads.
  */
-const narrativePart = (k: "now" | "next" | "later", what: string) => z.string().optional().describe(
-  `${what} One short paragraph — a sentence or two; markdown emphasis allowed, no headings or lists — without a "${PLAN_NARRATIVE_LABELS[k]}:" label (the server adds it). Required, with the other two parts.`);
+const narrativePart = (what: string) => z.string().optional().describe(`${what} One short paragraph, with no heading, list or label.`);
 export const PlanNarrativeFields = {
-  now: narrativePart("now", "The roadmap narrative's Now: what is happening now."),
-  next: narrativePart("next", "The roadmap narrative's Next: what comes next."),
-  later: narrativePart("later", "The roadmap narrative's Later: what is further out."),
-  narrative: z.string().optional().describe(
-    `DEPRECATED — pass now, next and later instead. Accepted only when it already reads "**Now:** … **Next:** … **Later:** …"; anything else is refused and nothing is written.`),
+  now: narrativePart("What is happening now."),
+  next: narrativePart("What comes next."),
+  later: narrativePart("What is further out."),
+  narrative: z.string().optional().describe("DEPRECATED: pass now, next and later instead."),
 };
 
 /** A whole plan write's input as one object (Ask Trov's card): the narrative's parts and the sprint entries. The

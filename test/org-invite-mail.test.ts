@@ -14,6 +14,7 @@ import { ensureMember, ORG_A, ORG_B } from "./helpers/tenant";
 import { call, one, rows, exec, grantOrgs, SUPERADMIN } from "./helpers/orgs";
 import { app } from "../src/routes";
 import { renderInviteEmail } from "../src/notifications/invite";
+import { MAIL_OFF } from "../src/notifications/resend";
 import { LIMITS } from "../src/platform/limits";
 import type { OrgInvite } from "@shared/orgs";
 
@@ -72,6 +73,15 @@ describe("POST /api/o/:slug/invites — an e-mail invite is mailed", () => {
     // The list carries the same fields.
     const list = await call<{ invites: OrgInvite[] }>("GET", "/api/o/acme/invites", await acmeBoss());
     expect(list.json.invites).toEqual([expect.objectContaining({ id: r.json.invite.id, name: "Nia Hire", mail_status: "sent" })]);
+  });
+
+  it("a self-hosted copy with email off says the invitation was not mailed, and to tell them yourself", async () => {
+    const res = await app.request("/api/o/acme/invites", {
+      method: "POST", headers: { cookie: await acmeBoss(), "content-type": "application/json" }, body: JSON.stringify({ email: "new.hire@x.io" }),
+    }, { ...env, TROV_SELF_HOSTED: "true" });
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { invite: OrgInvite }).invite).toMatchObject({ mail_status: "failed", mail_error: MAIL_OFF });
+    expect(await bodies()).toHaveLength(1); // still kept in the database
   });
 
   it("the outgoing provider request: recipient, the platform From with the org's sender name, subject, no token in any link", async () => {

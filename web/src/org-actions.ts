@@ -15,7 +15,7 @@ import {
   resendOrgInvite, getOrgSettings, putOrgSettings, listOrgMembers, updateOrgMember, removeOrgMember, listOrgInvites, createOrgInvite, revokeOrgInvite,
   listOrgRepos, addOrgRepo, removeOrgRepo, listOrgEnvironments, putOrgEnvironment, reorderOrgEnvironments, deleteOrgEnvironment,
   listOrgIntegrations, setOrgIntegration, rotateOrgIntegration, deleteOrgIntegration, putOrgIntegrationConfig, testOrgIntegration, rotateOrgKey, listOrgAudit,
-  archiveOrg, restoreOrg,
+  archiveOrg, restoreOrg, checkOrgExport, orgExportUrl,
   getOrgGithub, listOrgGithubRepos, trackOrgGithubRepo, testOrgGithub, disconnectOrgGithub, getAiSettings, putAiSettings,
   type OrgEnvironmentWrite,
 } from "./api";
@@ -28,6 +28,9 @@ import { isIntegrationKind, type IntegrationDTO, type IntegrationKind } from "@s
 import type { OrgInvite, OrgRole } from "@shared/orgs";
 import type { GithubAppStatusDTO } from "@shared/github-app";
 import { ORG_ARCHIVE_ID, initialArchiveUi } from "./org-archive";
+import { ORG_EXPORT_FIELD, initialExportUi } from "./org-export";
+import { initialDeleteUi } from "./deletion";
+import type { OrgDeletionPreview } from "@shared/deletion-core";
 import { createOrgLogoActions } from "./org-logo-actions";
 import { createOrgBillingActions } from "./org-billing-actions";
 import { createHostingActions } from "./hosting-actions";
@@ -439,6 +442,28 @@ export function createOrgController(host: OrgHost): OrgController {
       });
   }
 
+  /** Start the export: ask first (a download cannot show a refusal), then hand its address to the browser. */
+  function exportData(): void {
+    const o = org();
+    if (!o || o.role !== "owner" || ui().exp.phase === "checking") return;
+    ui().exp = { phase: "checking", error: null };
+    rerender();
+    checkOrgExport(o.slug)
+      .then(() => {
+        if (ui().slug !== o.slug) return;
+        const a = document.createElement("a");
+        a.href = orgExportUrl(o.slug); a.download = ""; a.rel = "noopener"; // the server names the file
+        document.body.append(a); a.click(); a.remove();
+        ui().exp = { phase: "started", error: null };
+        rerender();
+      })
+      .catch((e) => {
+        if (fail(e) || ui().slug !== o.slug) return;
+        ui().exp = { ...initialExportUi(), error: orgErrorText(e, "Couldn't start the export.") };
+        rerender();
+      });
+  }
+
   function saveName(): void {
     const o = org();
     const u = ui();
@@ -612,7 +637,7 @@ export function createOrgController(host: OrgHost): OrgController {
   const mailSentence = (i: OrgInvite): string =>
     i.github_login ? "They see it the next time they sign in."
       : i.mail_status === "sent" ? `The invitation was emailed to ${i.email}.`
-      : `The email to ${i.email} was not sent${i.mail_error ? `: ${i.mail_error}` : ""}. Use Resend email to try again.`;
+      : `The email to ${i.email} was not sent${i.mail_error ? `: ${i.mail_error}` : ""}.${i.mail_error?.startsWith("email is not set up") ? "" : " Use Resend email to try again."}`;
 
   function mailInvite(id: number): void {
     const o = org();
@@ -764,6 +789,18 @@ export function createOrgController(host: OrgHost): OrgController {
         return;
       case "orgArchGo": if (u.arch.open) setArchived(true); return;
       case "orgArchRestore": setArchived(false); return;
+
+      // General › Export data (an owner's), and the line in Delete organization's confirmation that leads here
+      case "orgExport": if (owner) exportData(); return;
+      case "orgExportFirst":
+        if (!owner || !u.del.open || u.del.busy) return;
+        host.confirmOut(() => {
+          ui().del = initialDeleteUi<OrgDeletionPreview>();
+          exportData();
+          mount.querySelector<HTMLElement>("#org-export-h")?.scrollIntoView({ block: "center" });
+          mount.querySelector<HTMLElement>(`[data-field="${ORG_EXPORT_FIELD}"]`)?.focus();
+        });
+        return;
 
       // Repositories
       case "orgRepoDraft": u.repoDraft = value ?? ""; u.repoError = null; break;

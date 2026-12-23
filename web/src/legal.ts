@@ -76,13 +76,15 @@ const FREE_SEATS = PLANS.free.entitlements.seats;
 
 /** The effective date of all three documents (they were rewritten together). */
 const EFFECTIVE = "2026-10-12";
-/** Terms and Privacy: summaries moved from Google Gemini to Anthropic Claude, and automatic tagging (Sift, on a
- *  TypeSafe AI model) was added — both approved by the owner on 2026-10-14; the server-side AI build's passages
+/** Terms. Until 2026-10-17 (and Privacy with it): summaries moved from Google Gemini to Anthropic Claude, and automatic
+ *  tagging (Sift, on a TypeSafe AI model) was added — both approved by the owner on 2026-10-14; the server-side AI build's passages
  *  (Ask Trov, the typed filter, notes, briefs and suggestions, the widened provider rows) approved on 2026-10-16;
- *  Ask Trov's GitHub lookups (Terms 10, the Anthropic row, Privacy 4) approved on 2026-10-17. */
-const PROVIDERS_UPDATED = "2026-10-17";
-/** Privacy only: what trov.dev receives from self-hosted copies whose operator turned it on (section 2, "Self-hosted
- *  copies"; shared/instance-sharing-core.ts). New wording, 2026-12-22: awaiting the owner's approval with its PR. */
+ *  Ask Trov's GitHub lookups (Terms 10, the Anthropic row, Privacy 4) approved on 2026-10-17.
+ *  2026-12-22: what an agent can delete or end for good (4, and the sentence on staging in 2: it used to say agents
+ *  cannot delete anything), and the owner's export (12). New wording: awaiting the owner's approval with its PR. */
+const TERMS_UPDATED = "2026-12-22";
+/** Privacy: the owner's export (the brief, 10), and what trov.dev receives from self-hosted copies whose operator turned it
+ *  on (section 2, "Self-hosted copies"; shared/instance-sharing-core.ts). New wording, 2026-12-22: awaiting the owner's approval with its PR. */
 const PRIVACY_UPDATED = "2026-12-22";
 
 // APPROVED by the owner on 2026-10-16 (AI_LEGAL_DRAFT is false, so `${DRAFT}` renders nothing). Was: awaiting approval (#178 Phase G). Every passage below that starts with `${DRAFT}` is new text for
@@ -93,7 +95,7 @@ const PRIVACY_UPDATED = "2026-12-22";
 // shared/ai-core.ts) to the approved lines (summaries, Sift): the screen repeats the Privacy rows' claims, so the
 // two ship together (owner ruling, 2026-10-16 — "approve once, ship both", pinned in test/render.legal.test.ts).
 // On approval: set `AI_LEGAL_DRAFT` to false — every marker below goes and the full "What is sent" list ships —
-// and bump `updated` (PROVIDERS_UPDATED, and the date test/render.legal.test.ts pins). Dropping each `${DRAFT}`
+// and bump `updated` (TERMS_UPDATED, and the date test/render.legal.test.ts pins). Dropping each `${DRAFT}`
 // and this constant can follow as a cleanup; it changes nothing on the page. Ask Trov and the filter are written from the code (src/ai/ask/, src/ai/filter.ts,
 // docs/architecture/ask.md); the pass's producers, Sift on new docs and the emails from the decided build
 // (docs/superpowers/specs/2026-10-15-server-ai-build.md › Phases C–E) — re-check those against the merged code
@@ -121,7 +123,7 @@ export const TERMS: LegalDoc = {
   kind: "terms",
   title: "Terms of Service",
   tab: "Terms",
-  updated: PROVIDERS_UPDATED,
+  updated: TERMS_UPDATED,
   lede: `These terms cover your use of Trov, the shared context store for teams and their coding agents, and are the agreement between you and ${LEGAL_OPERATOR}. You accept them when you create an account, and by using Trov.`,
   brief: [
     "Your content stays yours. We host and process it only to run Trov for you and your team.",
@@ -142,7 +144,7 @@ export const TERMS: LegalDoc = {
       id: "service",
       title: "2. The service",
       body: [
-        p("Trov stores a team's working memory — docs and their versions, decisions, a feed of what shipped, tickets, sprints and the roadmap, handoffs, prompts and artifacts — and lets people, and the coding agents they connect, read it and propose changes to it. Agents stage changes; a person confirms the consequential ones in the web app."),
+        p("Trov stores a team's working memory — docs and their versions, decisions, a feed of what shipped, tickets, sprints and the roadmap, handoffs, prompts and artifacts — and lets people, and the coding agents they connect, read it and propose changes to it. A change an agent proposes to a doc or a decision waits until a person approves it in the web app. Most other things agents write, such as tickets, sprints and feed entries, take effect at once (section 4)."),
         p(`Everything in Trov belongs to an organization. Anyone with an account can create one, or be invited to one. Each organization is on a plan — ${FREE}, ${PRO} or Enterprise — which sets how many people, repositories and other things it can hold. The plans and their limits are on the ${link("/pricing", "pricing page")}.`),
         p("Within an organization, owners and admins manage its members, settings and content, and an owner manages its plan and billing."),
       ],
@@ -160,7 +162,11 @@ export const TERMS: LegalDoc = {
       title: "4. Agents you connect",
       body: [
         p("An agent you connect to Trov (over its MCP server, by signing in in your browser or with a token) <b>acts as you</b>: it can read what you can read in the organizations you allow, and what it writes is recorded under your name, exactly as if you had written it. You are responsible for what it does with the connection."),
-        p("Agents cannot approve, promote, reject or delete on anyone's behalf: those are a person's actions in the web app. Revoke a connection in Settings › MCP access as soon as you no longer trust it."),
+        // Held to the MCP tool list by test/render.legal.test.ts: a new tool that deletes or ends something for good fails
+        // it until this says so. The tools: delete_sprint, sandbox_delete; expire_handoff, close_link, edit_ticket.
+        p("An agent cannot approve, promote or reject a doc change or a decision, publish a prompt or ratify an artifact: only a person can, in the web app. It cannot delete docs, decisions, feed entries, tickets, handoffs, prompts or artifacts either."),
+        p("An agent <b>can delete</b> a sprint and the links on it (its tickets move to the backlog) and, where your organization has sandboxes, a sandbox and everything on its disk. It can also expire a handoff, close a link between two agent sessions, and replace a ticket's title and text. None of these can be undone."),
+        p("Revoke a connection in Settings › MCP access as soon as you no longer trust it."),
       ],
     },
     {
@@ -255,6 +261,8 @@ export const TERMS: LegalDoc = {
       title: "12. Deleting your account, and ending your use",
       body: [
         p(`You can stop using Trov at any time. You can delete your account yourself in Settings › Delete account, and an owner can delete an organization in Org settings › General; you can also ask us to delete either by writing to ${mail}. What is deleted, what is kept and why is in the ${link(`${PRIVACY_PATH}#deletion`, "Privacy Policy")}. If you pay for an organization that others keep using, cancel its plan first (section 7).`),
+        // The owner's export (Org settings › General › Export data): say no more than it does.
+        p("<b>Taking your content with you.</b> An owner can download the organization's content as one zip from Org settings › General › <b>Export data</b>: its docs, decisions, feed, tickets, sprints, roadmap, handoffs, prompts and artifact files, as far as that owner can open them in Trov. It never includes secrets, tokens or other people's private items. Large files may be left out; the export lists the ones that are. It can be made a few times a day. Deleting an organization cannot be undone, so export first if you want a copy."),
         p("We may suspend or end your access, or an organization's, if you break these terms, if the law requires it, or to protect the service or other people. Where we reasonably can, we will tell you first and give you a chance to export your content. If we stop offering Trov, or end your access for a reason other than a breach of these terms, we will refund the unused part of a period already paid."),
         p("Sections 8, 13, 14, 15 and 16 survive the end of your use."),
       ],
@@ -360,7 +368,7 @@ export const PRIVACY: LegalDoc = {
     "We don't sell personal data, show ads, or use analytics or tracking cookies.",
     "What you add to an organization is visible to its members and the agents they connect. Trov's operators see names, members and usage, and step in only for support, security or legal reasons.",
     "Card details go to Stripe and never reach Trov.",
-    "You can delete your account in Settings, and ask us for a copy of your data or anything else at hello@trov.dev.",
+    "You can delete your account in Settings, and ask us for a copy of your data or anything else at hello@trov.dev. An organization's owner can download its content in Org settings.",
   ],
   sections: [
     {
@@ -529,7 +537,7 @@ export const PRIVACY: LegalDoc = {
       id: "rights",
       title: "10. Your rights and choices",
       body: [
-        p("In Trov you can change your name, handle, color, photo and email address in Settings, unlink a sign-in method, revoke agent connections, stop email, and delete your account. An organization's owner can update its payment method, download invoices and cancel its plan."),
+        p(`In Trov you can change your name, handle, color, photo and email address in Settings, unlink a sign-in method, revoke agent connections, stop email, and delete your account. An organization's owner can update its payment method, download invoices, cancel its plan, and download the organization's content as one zip in Org settings › General › Export data. What it holds is in the ${link(`${TERMS_PATH}#ending`, "Terms, section 12")}.`),
         p(`Depending on where you live, you may have the right to <b>access</b> your personal data and get a <b>copy</b> of it (in a portable format), to <b>correct</b> it, to have it <b>deleted</b>, and to <b>restrict</b> or <b>object</b> to how we use it — under the GDPR and UK GDPR, for example, and under US state privacy laws such as California's. To use any of them, write to ${mail} from the address on your account (or tell us how to confirm it is you). We will answer within 30 days, and will not treat you differently for asking. If we decline a request, we will say why, and you can ask us to reconsider. You can also complain to your local data protection authority.`),
         p("We do not sell personal data or share it for targeted advertising, and we do not use it to make decisions about you that have legal or similar effects."),
       ],

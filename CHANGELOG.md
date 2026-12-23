@@ -3,6 +3,40 @@
 Generated from `web/src/releases.ts` by `pnpm run changelog`; do not edit by hand. The same notes are in the
 app under Help › What's new. Upgrade notes are for whoever deploys Trov.
 
+## 0.24 (2026-12-22): Try it without an account, and take your data with you
+
+A demo with example data, an export of everything in your organization, and a clear choice about AI.
+
+- The demo at trov.dev/demo is the real app with a made-up team. It needs no account, and nothing you do in it is saved.
+- An owner can download the organization as one zip: docs, tickets, roadmap, decisions, handoffs, prompts and files. It is in Org settings › General.
+- When you create an organization, you choose whether Trov uses AI in it, and see what is sent and to whom.
+- A FAQ answers what people ask first: what agents can do without you, where your data is, and when not to use Trov.
+
+**Heads up**
+
+- The Terms now say exactly what an agent can delete for good: a sprint, or a sandbox. They used to say it could delete nothing.
+
+**Added**
+
+- Demo: look around Trov with example data and no account ([#272](https://github.com/AndresL230/trov/pull/272))
+- Org settings: an owner can export the organization's content as one zip ([#272](https://github.com/AndresL230/trov/pull/272))
+- New organizations: an AI switch in the create dialog, on unless you turn it off ([#272](https://github.com/AndresL230/trov/pull/272))
+- Docs: a FAQ on data, code, agents and self-hosting ([#272](https://github.com/AndresL230/trov/pull/272))
+
+**Changed**
+
+- MCP: the tool list takes about 45% less of your agent's context ([#272](https://github.com/AndresL230/trov/pull/272))
+- MCP: recording a session and sending a handoff say they are only for when a person asks ([#272](https://github.com/AndresL230/trov/pull/272))
+- Terms and Privacy Policy: what agents can delete, and the export ([#272](https://github.com/AndresL230/trov/pull/272))
+- Connecting an agent: the approval page says any member's agent can change and delete sprints ([#272](https://github.com/AndresL230/trov/pull/272))
+
+**Fixed**
+
+- Self-hosting: setup no longer shows a secret again when you press backspace, and prints the encryption key before it deploys ([#272](https://github.com/AndresL230/trov/pull/272))
+- Self-hosting: Trov works behind a proxy that handles https, instead of redirecting for ever ([#272](https://github.com/AndresL230/trov/pull/272))
+- Self-hosting: with email off, invitations and reports are no longer said to be emailed ([#272](https://github.com/AndresL230/trov/pull/272))
+- Self-hosting: stopping setup partway stops it cleanly, and renaming a copy no longer keeps the old address ([#272](https://github.com/AndresL230/trov/pull/272))
+
 ## 0.23 (2026-12-22): Ask for a feature, and sharing from self-hosted copies
 
 Request a feature from the Help menu. If you run your own Trov, choose whether it tells us anything.

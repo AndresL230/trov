@@ -44,6 +44,7 @@ import { PLANS_LABEL, pricingSection, questionsSection } from "./pricing";
 import { segmented } from "./segmented";
 import { tabBar } from "./tabs";
 import { PLANS, seatsPhrase } from "@shared/plans";
+import { DEMO_PATH } from "@shared/orgs";
 import { CHECKOUT_TAX, PRICING, RENEWAL_TERMS, canPurchasePlan, formatPrice, purchaseHref } from "@shared/pricing";
 import { REFUNDS_PATH, consentHtml } from "@shared/legal-core";
 import { PLUGIN_INSTALL, browserConnectCommand, connectsByHand, copyBox, mcpCode } from "./mcp-connect";
@@ -204,6 +205,9 @@ function hero(signedIn: boolean): string {
   const second = offersSelfHosting()
     ? `<a href="${SELF_HOSTING_PATH}" class="site-btn site-btn-outline">Run it yourself</a>`
     : `<a href="${TROV_REPO}" target="_blank" rel="noopener" class="site-btn site-btn-outline">${GH_MARK(15)}Read the code</a>`;
+  // The third way in is quiet: the example organization, for someone who wants to look first (docs/architecture/demo.md).
+  const demo = signedIn ? "" : `
+          <a href="${DEMO_PATH}" class="site-navlink site-hero-demo">See the demo</a>`;
   // The lines behind the app are a canvas drawn at the hero's real size (landing-lines.ts); with no script there are none.
   return `<header id="site-top" class="site-hero site-band">
     <div class="site-hero-lines" aria-hidden="true" data-keep></div>
@@ -213,7 +217,7 @@ function hero(signedIn: boolean): string {
         <p class="site-st site-hero-lede" style="${at(520)}">Docs, tickets, roadmap, reviews, handoffs and deploys, for solo developers and small teams who don't want to commit to a big org tool.</p>
         <div class="site-st site-hero-cta" style="${at(640)}">
           ${primary}
-          ${second}
+          ${second}${demo}
         </div>
       </div>
       <div class="site-hero-app">${heroShot("The Trov Home screen: a greeting, what needs you, repositories, the roadmap and your tickets")}</div>

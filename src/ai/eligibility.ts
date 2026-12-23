@@ -37,6 +37,9 @@ export async function aiAllowance(ctx: TenantContext, env: Pick<Env, "ANTHROPIC_
   return { eligibility: eligibilityOf(env, enabled, plan, used), enabled, used, cap: runs.cap, resumesOn: runs.resumesOn, plan };
 }
 
+/** Does this deployment have the key its AI runs on? One bit, for `GET /api/instance` (`InstanceConfig.ai`). */
+export const aiConfigured = (env: Pick<Env, "ANTHROPIC_API_KEY">): boolean => !!env.ANTHROPIC_API_KEY;
+
 /** THE answer, from what was read: no key, the switch off, the month's `ai_runs` used (or the plan ended), else ok. */
 export function eligibilityOf(env: Pick<Env, "ANTHROPIC_API_KEY">, enabled: boolean, plan: OrgPlan, runsUsed: number): AiEligibility {
   // The one question (shared/plans.ts): may this org add one more of `ai_runs`?

@@ -12,7 +12,7 @@ import type { Env } from "../env";
 import { type PlatformContext, nowIso } from "../data/platform-sql";
 import { escapeHtml } from "./html";
 import { EMAIL_COLORS as C, EMAIL_FONT, EMAIL_STYLE, EMAIL_SPACE as SP, emailHead, emailBanner, emailFooter, emailCardOpen, EMAIL_CARD_CLOSE } from "./assemble";
-import { platformDeliveryFor } from "./resend";
+import { mailIsOff, platformDeliveryFor } from "./resend";
 import { scrubbedMessage } from "../repo/github";
 import { recordReportMail } from "../platform/support";
 import { SUPPORT_KIND_LABEL, supportMailSubject, type SupportKind, type SupportMailStatus } from "@shared/support";
@@ -112,12 +112,13 @@ export async function sendSupportNotice(env: Env, p: PlatformContext, o: SendSup
     try {
       const { origin, fetchImpl, ...report } = o;
       const msg = renderSupportEmail({ ...report, reportUrl: supportReportUrl(origin, o.id), host: origin.replace(/^https?:\/\//, "") || "trov" });
-      await platformDeliveryFor(p, env, { fetchImpl }).send({
+      const delivery = platformDeliveryFor(p, env, { fetchImpl });
+      await delivery.send({
         idempotencyKey: `support:${o.id}:${at}`, userId: to, to, subject: msg.subject, html: msg.html, text: msg.text,
         // Reply-To is the ONLY place a typed address is ever used: Trov itself sends nothing to it.
         ...((o.reporter ? o.reporter.email : o.contactEmail) ? { replyTo: (o.reporter ? o.reporter.email : o.contactEmail)! } : {}),
       });
-      result = { status: "sent", at, error: null };
+      result = { status: mailIsOff(env, delivery) ? "skipped" : "sent", at, error: null };
     } catch (e) {
       // Scrub BEFORE the cut: a provider error may quote the request, and so the key, back.
       result = { status: "failed", at, error: scrubbedMessage(e, env.RESEND_API_KEY ?? "").slice(0, 500) };

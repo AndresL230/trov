@@ -72,6 +72,7 @@ import { instancesApp } from "./instances/routes";
 import { billingApp, orgBillingApp } from "./billing/routes";
 import { billingConfig } from "./billing/config";
 import { instanceConfig } from "./instance";
+import { aiConfigured } from "./ai/eligibility";
 import { INSTANCE_CONFIG_PATH } from "@shared/instance-config";
 import { PlanFeatureError, PlanLimitError, PLAN_LIMIT_STATUS } from "./plans/state";
 import { listPersons, PersonError } from "./auth/persons";
@@ -83,6 +84,7 @@ import { rateLimited } from "./platform/limits";
 import { aiApp } from "./ai/routes";
 import { askApp, provideAskGithub, provideAskLocalUpstream } from "./ai/ask/routes";
 import { projectsApp } from "./projects/routes";
+import { exportApp } from "./export/routes";
 import { localUpstreamFetch } from "./sync/local-upstream";
 import { askGithubTransport } from "./repo/ask-github";
 import { askFlagsFor } from "./data/ask";
@@ -245,7 +247,7 @@ app.route("/", billingApp);
 // What this deployment is (src/instance.ts; docs/architecture/env.md › This instance): PUBLIC, booleans and public
 // values only, so the signed-out sign-in screen can draw only the providers that work.
 app.get(INSTANCE_CONFIG_PATH, (c) =>
-  c.json(instanceConfig(c.env, { billing: billingConfig(c.env) !== null, requestOrigin: new URL(c.req.url).origin }), 200, { "cache-control": "no-store" }));
+  c.json(instanceConfig(c.env, { billing: billingConfig(c.env) !== null, ai: aiConfigured(c.env), requestOrigin: new URL(c.req.url).origin }), 200, { "cache-control": "no-store" }));
 
 // Artifacts (issue #52) and the email notification prefs / policy / settings / outbox: tenant sub-apps,
 // `/api/o/:slug/artifacts…` ↔ `/api/artifacts…`, `/api/o/:slug/notifications…` ↔ `/api/notifications…`.
@@ -1507,6 +1509,7 @@ provideAskGithub(askGithubTransport);
 // LOCAL DEVELOPMENT ONLY: `LOCAL_UPSTREAM` stands in for Anthropic in Ask too (loopback http only, never beside a live key).
 provideAskLocalUpstream(localUpstreamFetch);
 app.route("/api/o/:slug", askApp); // Ask Trov: the stream, threads, write cards, attachments, Settings › Trov — cookie only (src/ai/ask/routes.ts)
+app.route("/api/o/:slug", exportApp); // Org settings › General › Export data: the org's content as one zip, an owner's — cookie only (src/export/routes.ts)
 app.route("/api/o/:slug", projectsApp); // Projects (0086_projects): the list, a project, members, pins, files — cookie only (src/projects/routes.ts)
 app.route("/api/o/:slug", repoSettingsApp); // the Repo screen's per-repository defaults (0071_repo_settings) — admin, cookie only (src/repo/settings-routes.ts)
 app.route("/api/o/:slug", sandboxesApp); // Monitor › Sandboxes and Org settings › Sandboxes (0090_sandbox_monitor) — cookie only (src/sandboxes/routes.ts)

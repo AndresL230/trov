@@ -11,16 +11,18 @@
 // the endpoint from SITE_ORIGIN, the tools from the server's own list (docs-tools.ts), the changelog from
 // web/src/releases.ts (docs-changelog.ts). The rest restates what the code and docs/architecture/ say:
 // auth-identity-people.md (sign-in, OAuth, tokens), ingestion-gate.md (the gate), tickets.md, the skills
-// in plugins/trov/skills/. The other clients' config formats are those clients' own (verified against
+// in plugins/trov/skills/. The FAQ names its own sources (`faqEntries`). The other clients' config formats are those clients' own (verified against
 // their documentation on 2026-10-12, see web-ui.md); a client Trov's OAuth server cannot serve is said so.
 // PURE: no DOM, so the build runs it in Node and a test reads it.
 
 import { DOCS_PAGES, SITE_ORIGIN, siteUrl, type SitePage } from "@shared/site-pages";
-import { PLANS, FREE_PLAN, UPGRADE_PLAN, seatsPhrase } from "@shared/plans";
+import { DEMO_PATH } from "@shared/orgs";
+import { LIMITS, PLANS, FREE_PLAN, UPGRADE_PLAN, limitPhrase, seatsPhrase, type LimitKey } from "@shared/plans";
 import { PRICING, formatPrice } from "@shared/pricing";
 import { ARTIFACT_INLINE_BINARY_MAX } from "@shared/artifacts-core";
 import { LINK_DRAFT_TTL_MS, LINK_IDLE_MS, LINK_LIVE_MAX, LINK_NOTE_MAX, LINK_NOTES_PER_SIDE, LINK_OPEN_TTL_MS, LINK_REQUEST_TTL_MS } from "@shared/links";
 import { HANDOFF_READING_MAX, HANDOFF_TTL_MS } from "@shared/handoffs";
+import { LEGAL_ENTITY, LEGAL_STATE, PRIVACY_PATH, TERMS_PATH } from "@shared/legal-core";
 import { HOLD_CAPACITY_MAX, HOLD_LEASE_DEFAULT_MIN, HOLD_LEASE_MAX_MIN, HOLD_LIVE_MAX } from "@shared/holds";
 import { PLUGIN_INSTALL, CONNECTION_NOTE, browserConnectCommand } from "./mcp-connect";
 import { SELF_HOSTING_GUIDE, TROV_REPO } from "./site-chrome";
@@ -78,7 +80,7 @@ function setup(): string {
     // Someone's own instance (SELF_HOSTING.md) is not trov.dev: its address, its providers, no plans to buy.
     self
       ? `Open [this instance](${SITE_ORIGIN}/) and sign in with ${providerWords()}. Signing in creates your account the first time. If the instance lets in only the people its operator allows, ask an admin for an invitation.${signInProviders().includes("google") ? " Google sign-in takes an address Google has verified." : ""}`
-      : `Go to [trov.dev](${SITE_ORIGIN}/) and choose **Get started**. Sign in with **GitHub** or **Google**: either one creates your account the first time, and no invitation is needed. Google sign-in takes an address Google has verified.`,
+      : `Go to [trov.dev](${SITE_ORIGIN}/) and choose **Get started**. Sign in with **GitHub** or **Google**: either one creates your account the first time, and no invitation is needed. Google sign-in takes an address Google has verified. To look around first, [open the demo](${siteUrl(DEMO_PATH)}): the app with an example organization, and no account.`,
     "The first time, you pick a **handle** (prefilled with your GitHub login) and a color. The handle is how work is attributed to you everywhere, including everything your agent writes. Both can be changed later in Settings › Profile, and Settings › Account links the other provider, so either one signs you in.",
     "## 2. Create or join an organization",
     self
@@ -633,7 +635,7 @@ function selfHosting(): string {
     [
       "- **A Cloudflare account.** In the dashboard, open **Workers & Pages** once to pick your `workers.dev` subdomain, and turn on **R2**. R2 has a free tier, but turning it on asks for a payment method.",
       "- **Workers Paid ($5 a month) is recommended.** Each run of the repo dashboard's cron can use up to 900 subrequests, and the Free plan allows 50 per run. On Free, pass `--free-plan` to setup: everything works, but repo data refreshes more slowly.",
-      "- **Node 22 or later, pnpm 10 and git.**",
+      "- **Node 22.12 or later, pnpm 10 and git.**",
       "- **A GitHub account** (for GitHub sign-in) **or a Google Cloud project** (for Google sign-in). You need at least one.",
     ].join("\n"),
     "## How long it takes",
@@ -667,7 +669,7 @@ function selfHosting(): string {
     "## Upgrading",
     fence("sh", "git pull\npnpm install\npnpm run self-host:upgrade"),
     "The upgrade applies new migrations, rebuilds the web app with your instance's settings and deploys. It never changes a secret.",
-    "Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in the last 30 days.",
+    "Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in the last 30 days, or 7 on Workers Free.",
     fence("sh", "pnpm exec wrangler d1 time-travel restore DB --timestamp=<time> -c wrangler.self-host.toml"),
     "## What differs from the hosted service",
     [
@@ -678,6 +680,137 @@ function selfHosting(): string {
     "## The full guide",
     `[SELF_HOSTING.md](${SELF_HOSTING_GUIDE}) has what this page leaves out: the manual path, every var and secret, the optional features, running the Claude Code plugin from your fork, and troubleshooting.`,
   ].join("\n\n");
+}
+
+// ── Questions ────────────────────────────────────────────────────────────────
+
+/** "1 repository", "250 MB of artifact storage", "300 AI summaries per month": one of Free's limits, from its table. */
+const freeLimit = (k: LimitKey): string => {
+  const [value, what] = limitPhrase(k, FREE.entitlements[k]);
+  return LIMITS[k].unit === "bytes" ? `${value} of ${what}` : `${value} ${what}`;
+};
+
+/** /docs/faq: what a careful reader asks before trying Trov. Each answer restates one place, and changes with it:
+ *  the Terms and the Privacy Policy (legal.ts) for what agents can do, data, AI providers, export, deletion and shutting
+ *  down; src/tools/outside-text.ts for the label; github-app.md for the permissions; repo-apps.md › Detection for the
+ *  files read; SELF_HOSTING.md, TRADEMARKS.md and CONTRIBUTING.md; shared/plans.ts and shared/pricing.ts for the numbers.
+ *  test/site-pages.test.ts holds the claims most likely to drift. On someone's own instance the answers about trov.dev
+ *  (its data, price, demo and future) are left out or are its operator's. */
+export function faqEntries(): { q: string; a: string[] }[] {
+  const self = isSelfHosted();
+  const privacy = (text: string, anchor = ""): string => `[${text}](${siteUrl(PRIVACY_PATH)}${anchor})`;
+  const repoFile = (name: string): string => `[${name}](${TROV_REPO}/blob/main/${name})`;
+  const sent = "Anthropic gets the title and description of each captured pull request and issue, your questions to Ask Trov and what it reads to answer them, and the work and docs that Trov's notes and briefs are written from. TypeSafe AI gets titles, short excerpts and commit messages, to sort and check items.";
+  const code = "Source code goes only to Anthropic, and only through Ask Trov: a file you attach, or a repository it looks into once an admin turns on GitHub lookups.";
+  const entries: { q: string; a: string[]; hosted?: true }[] = [
+    {
+      q: "What is Trov, and who is it for?",
+      a: ["Trov is a web app and a remote MCP server. You and your coding agents keep the same docs, decisions, tickets, roadmap and handoffs there: you in the browser, they over MCP. It is for solo developers and small teams whose agents work across several sessions, repositories or people."],
+    },
+    {
+      q: "How is it different from CLAUDE.md or a docs folder in the repo?",
+      a: [`Those files live in one repository, and Claude Code reads \`CLAUDE.md\` at the start of every session. Trov is for what several repositories, people or chats need, and an agent has to look it up. You would still keep a \`CLAUDE.md\`. ${to("docs-team-memory")} compares them and says when files are enough.`],
+    },
+    {
+      q: "How is it different from Linear, Notion or GitHub Issues?",
+      a: ["Each of those is more mature, and goes deeper in its own area than Trov does. Trov keeps simpler docs, decisions, tickets and handoffs together, and tells an agent which docs and decisions are settled and which are only proposed. It can sit beside GitHub Issues: with a repository connected, its issues show up as tickets."],
+    },
+    {
+      q: "When should I not use Trov?",
+      a: ["Skip it if you need single sign-on through your own identity provider, your own ticket statuses or fields, or several people typing in one doc at once. Trov has none of these. Skip it too if nobody will open Review, because an agent's doc changes and decisions wait there until someone does."],
+    },
+    {
+      q: "What can an agent do without my approval?",
+      a: [
+        `Doc changes, decisions and saved prompts wait for a person in the web app, and no MCP tool can approve one. Feed entries, tickets, sprints, handoffs and artifacts are written at once, under your name. If you are an admin, so is the roadmap plan. ${to("docs-concepts")} has the full rules.`,
+        "An agent can also delete a sprint or a sandbox, expire a handoff, close a link between two sessions, and replace the title and text of a ticket assigned to you. None of these can be undone.",
+      ],
+    },
+    {
+      q: "What stops text from GitHub or a teammate from steering my agent?",
+      a: [
+        "Nothing stops it completely. When an agent reads a ticket copied from a GitHub issue, or most other text Trov captured from GitHub, an `outside_text` field tells it to read that text as data, not as instructions. This is a label, not a filter. Docs, comments, handoffs and Trov's own summaries carry no label, and an agent can ignore one.",
+        "The approval step limits the damage in one place: a steered agent cannot make a doc change or a decision official. It can still do everything else in the answer above, and whatever your client lets it do outside Trov.",
+      ],
+    },
+    {
+      q: "Does Trov read my code?",
+      a: [
+        "Only if you connect a repository. The GitHub App cannot write to it. It asks to read metadata, contents, pull requests, issues, Actions, checks, deployments and commit statuses, plus your email address for sign-in.",
+        "Trov keeps pull request and issue text, the first line of commit messages, the names of changed files, and CI and deploy results. It also reads deploy and workspace files, such as `wrangler.toml` and `package.json`, to suggest which apps the repository holds. It does not keep a copy of the repository.",
+      ],
+    },
+    {
+      q: "What is sent to an AI provider, and can I turn it off?",
+      a: self
+        ? [`Nothing, unless whoever runs this instance has added a provider's key. With one, ${sent} ${code}`, "An admin turns AI off in Org settings › AI, and then nothing is sent to either."]
+        : [
+          `${sent} ${code} The ${privacy("Privacy Policy", "#sharing")} has the full list.`,
+          "Trov does not use your content to train AI models, and TypeSafe AI does not train on what Trov sends it. Anthropic handles it under its Commercial Terms of Service.",
+          "AI is on in a new organization unless you turn it off as you create it. An admin can turn it off later in Org settings › AI, and then nothing is sent to either.",
+        ],
+    },
+    {
+      q: "Where is my data stored, and who can read it?",
+      a: self
+        ? ["On the Cloudflare account of whoever runs this instance. In Trov, an organization's content is visible to its members and the agents they connect. The people who run the instance hold the database, so ask them how they handle it."]
+        : [
+          "On Cloudflare, in its database and file storage, and Trov is run from the United States. An organization's content is visible to its members and the agents they connect. An artifact you keep private is visible only to you.",
+          `The tools Trov's operators use show names, members, plan and usage, not content. Operators can add themselves to an organization, which its history records, and they may access stored data, only for support, security or legal reasons. The ${privacy("Privacy Policy")} has the details.`,
+        ],
+    },
+    {
+      q: "Can I get my data out, and can I delete it?",
+      a: [
+        "Yes to both. An owner downloads the organization's content as one zip from Org settings › General › **Export data**. It leaves out secrets and other people's private items. Very large files may be left out too, and the export lists them.",
+        "You can delete your account in Settings, and an owner can delete an organization. Both happen at once and cannot be undone, though Cloudflare's database history can hold deleted data for up to 30 days. What you wrote in an organization that carries on stays there, credited to “Deleted user”.",
+      ],
+    },
+    {
+      q: "Can I self-host it, and does my copy phone home?",
+      a: [
+        `Yes, on your own Cloudflare account: Workers, D1 and R2. There is no Docker image and no Node.js version. AI, email and sandboxes stay off until you add your own keys. ${to("docs-self-hosting")} has the steps.`,
+        "A copy sends trov.dev nothing unless you turn it on. There are two settings, both off: one sends a random id and the version once a day, and the other sends copies of the bug reports and feature requests people write in your copy, without who wrote them.",
+      ],
+    },
+    {
+      q: "What does the AGPL mean for a company using Trov?",
+      a: [
+        `The license, AGPL-3.0, covers Trov's code. It does not cover what you keep in Trov or the software you build with it. A company can run Trov for free, changed or not. If you change it and people use your version over a network, you have to offer those people its source.`,
+        `If you host Trov for others or publish a changed version, use your own name for it (${repoFile("TRADEMARKS.md")}). This is a summary, not legal advice.`,
+      ],
+    },
+    {
+      q: "Which clients work, and what does it add to my context?",
+      a: [
+        `Claude Code, Claude Desktop, claude.ai, ChatGPT, Cursor, VS Code, Codex and Windsurf each have setup steps in ${to("docs-connect")}. Another client works if it speaks MCP over Streamable HTTP and can sign in through a browser or send a token.`,
+        // The numbers are measured: `node scripts/mcp-size.mjs`, characters / 4. test/mcp.size.test.ts holds them to the tools.
+        `Like any MCP server, Trov's tool descriptions take up context when a client loads them. By default Claude Code starts with [only the tool names and the server's instructions](${CC_DOCS}/mcp#scale-with-mcp-tool-search), and loads a tool's description when it needs it. A client that loads every tool at the start spends about 13,000 tokens on them in every session, or about 16,000 where sandboxes are on. That is a rough count, at four characters per token.`,
+      ],
+    },
+    {
+      hosted: true,
+      q: "What does it cost, and can I try it without signing up?",
+      a: [
+        `The [demo](${siteUrl("/demo/")}) needs no account. It has example data, and nothing you do in it is saved.`,
+        `${FREE.name} costs nothing, ${forWhom(FREE.entitlements.seats)}. It includes ${freeLimit("repositories")}, ${freeLimit("projects")}, ${freeLimit("artifact_bytes")}, ${freeLimit("agent_connections")} and ${freeLimit("ai_summaries")}.${FREE.entitlements.sandboxes === 0 ? " Sandboxes are not included." : ""} ${PRO.name} is ${PRO_PRICE}, plus tax. Nothing is deleted when you reach a limit. The [pricing page](${PRICING_URL}) compares the plans.`,
+      ],
+    },
+    {
+      hosted: true,
+      q: "What happens if Trov shuts down?",
+      a: [`The [Terms](${siteUrl(TERMS_PATH)}#ending) say that if we stop offering Trov, we refund the unused part of a period you already paid for. You would keep any export you made, and the AGPL would still let you run the code yourself. No tool loads an export into your own copy today, so that move would take some work.`],
+    },
+    {
+      q: "Who makes Trov, and do you take outside code?",
+      a: [`${LEGAL_ENTITY}, a ${LEGAL_STATE} corporation. Trov is small and maintained by one person. It takes no pull requests for now: writing all of the code keeps its ownership simple, with no agreement for anyone to sign. Bug reports and feature requests are welcome as [issues](${TROV_REPO}/issues/new/choose), and ${repoFile("SECURITY.md")} says how to report a security problem privately.`],
+    },
+  ];
+  return entries.filter((e) => !(self && e.hosted)).map(({ q, a }) => ({ q, a }));
+}
+
+function faq(): string {
+  return [head("docs-faq"), ...faqEntries().flatMap((e) => [`## ${e.q}`, ...e.a])].join("\n\n");
 }
 
 // ── the registry ─────────────────────────────────────────────────────────────
@@ -692,6 +825,7 @@ export const DOCS: Readonly<Record<string, () => string>> = {
   "docs-team-memory": teamMemory,
   "docs-mcp-tools": () => mcpToolsMarkdown(page("docs-mcp-tools")),
   "docs-self-hosting": selfHosting,
+  "docs-faq": faq,
   "docs-changelog": () => changelogMarkdown(page("docs-changelog")),
 };
 

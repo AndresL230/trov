@@ -10,7 +10,7 @@ import { type TenantContext, nowIso } from "../data/sql";
 import { type PlatformContext, run as platformRun } from "../data/platform-sql";
 import { escapeHtml } from "./html";
 import { EMAIL_COLORS as C, EMAIL_FONT, EMAIL_STYLE, EMAIL_SPACE as SP, emailHead, emailBanner, emailFooter, emailCardOpen, EMAIL_CARD_CLOSE } from "./assemble";
-import { deliveryFor } from "./resend";
+import { MAIL_OFF, deliveryFor, mailIsOff } from "./resend";
 import { loadSettings } from "./cron";
 import { getPerson } from "../auth/persons";
 import type { InviteMailStatus, OrgRole } from "@shared/orgs";
@@ -115,7 +115,7 @@ export async function sendInvite(env: Env, ctx: TenantContext, p: PlatformContex
     });
     const delivery = deliveryFor(ctx, env, { from: settings.from_address, fetchImpl: o.fetchImpl });
     const r = await delivery.send({ idempotencyKey: `invite:${o.inviteId}:${at}`, userId: o.email, to: o.email, subject: msg.subject, html: msg.html, text: msg.text });
-    result = { status: "sent", at, id: r.id, error: null };
+    result = mailIsOff(env, delivery) ? { status: "failed", at, id: null, error: MAIL_OFF } : { status: "sent", at, id: r.id, error: null };
   } catch (e) {
     result = { status: "failed", at, id: null, error: (e instanceof Error ? e.message : String(e)).slice(0, 500) };
   }

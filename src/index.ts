@@ -22,7 +22,7 @@ import { UNSUBSCRIBE_PREFIX, handleUnsubscribe } from "./notifications/unsubscri
 import { handleArtifactUpload, isUploadRequest } from "./artifacts/upload";
 import { handleArtifactDownload, isDownloadRequest } from "./artifacts/download";
 import type { Env } from "./env";
-import { orgPath, orgSlugOfPath, orgSlugProblem } from "@shared/orgs";
+import { isDemoPath, orgPath, orgSlugOfPath, orgSlugProblem } from "@shared/orgs";
 import { APP_SHELL_PATH, assetPage, canonicalRedirect, carriesSession, noindex, notFound, sitePublic } from "./site";
 import { withErrorHint } from "./error-hints";
 import { instanceOrigin, selfHosted } from "./instance";
@@ -112,10 +112,12 @@ async function serve(request: Request, env: Env, ctx: ExecutionContext, url: URL
   // `/billing/checkout` is the payment page of embedded checkout (web/src/billing-checkout.ts): the same shell
   // again. The shell holds nothing of the buyer's: the session it mounts comes from `POST /api/billing/checkout`
   // (or the org's upgrade route), which answer the signed-in buyer only.
+  // `/demo/` is the example organization (docs/architecture/demo.md): the same shell for everyone, signed in or not.
+  // The app answers every request there from a recording in the browser, so this page load is all the Worker serves.
   const readOnly = request.method === "GET" || request.method === "HEAD";
   const old = readOnly ? /^\/o\/([^/]+)(?:\/.*)?$/.exec(url.pathname) : null;
   if (old && orgSlugProblem(old[1].toLowerCase()) === null) return Response.redirect(new URL(`${orgPath(old[1].toLowerCase())}${url.search}`, url).toString(), 301);
-  const isShellPath = (orgSlugOfPath(url.pathname) !== null && !url.pathname.startsWith("/o/")) || url.pathname === "/platform" || url.pathname.startsWith("/platform/") || url.pathname === BILLING_DONE_PATH || url.pathname === BILLING_CHECKOUT_PATH;
+  const isShellPath = (orgSlugOfPath(url.pathname) !== null && !url.pathname.startsWith("/o/")) || url.pathname === "/platform" || url.pathname.startsWith("/platform/") || url.pathname === BILLING_DONE_PATH || url.pathname === BILLING_CHECKOUT_PATH || isDemoPath(url.pathname);
   if (readOnly && isShellPath) return spaShell(request, env, url);
   // An address no route answers is a 404 page for everyone, before the session gate — never its 401
   // (a real cookie route keeps that: src/routes.ts `isAppRoute`). A single segment that is a valid,

@@ -112,7 +112,7 @@ const CHECK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 /** What a copy that shares reports says before a bug or a feature request is sent: exactly what leaves it, and what does
  *  not (shared/instance-sharing-core.ts `InstanceReportBody`). "" for a question, and wherever nothing is shared. */
 export const supportShareNote = (kind: SupportKind): string => (getInstanceConfig().sharesReports && isSharedReportKind(kind)
-  ? "This copy of Trov is self-hosted, and also sends the kind, subject, message and version to the makers of Trov. It does not send them your name, email, organization, screen or browser. Leave out anything private."
+  ? "This copy of Trov is self-hosted, and also sends the kind, subject, message and version to the makers of Trov, with this copy's random id and its contact address if it has one. It does not send them your name, email, organization, screen or browser. Leave out anything private."
   : "");
 
 /** Trov's public issues: always upstream (the makers' own), never the instance's fork. */

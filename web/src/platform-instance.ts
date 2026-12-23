@@ -51,7 +51,7 @@ export function instanceRows(d: InstanceStatus): string {
     row("mail", "Mail", d.mail.mode === "resend"
       ? (d.mail.resendKey ? `Sent with Resend from ${code(d.mail.from)}` : `Resend ${kindMark("Key missing", "bad", 12, "NOTIFICATIONS_MODE is resend, but RESEND_API_KEY is not set: every send fails.")}`)
       : "Local: no mail is sent",
-    `${code("NOTIFICATIONS_MODE")}. Support reports ${d.mail.supportInbox ? `are mailed to ${code(d.mail.supportInbox)}` : "appear only in Support"}.`),
+    `${code("NOTIFICATIONS_MODE")}. Support reports ${d.mail.mode === "resend" && d.mail.supportInbox ? `are mailed to ${code(d.mail.supportInbox)}` : "appear only in Support"}.`),
     row("ai", "AI summaries and Ask Trov", d.ai ? "On" : "Off", d.ai ? `${code("ANTHROPIC_API_KEY")} is set. Each organization can still turn AI off.` : `Set ${code("ANTHROPIC_API_KEY")} to turn them on.`),
     row("github-app", "GitHub App", d.githubApp ? "Set up" : "Not set up", d.githubApp ? "Organizations can connect repositories by installing it." : "Organizations connect repositories with a pasted token."),
     row("sandboxes", "Sandboxes", d.sandboxes ? "On" : "Off", d.sandboxes ? `The ${code("SANDBOX")} binding is present.` : `No ${code("SANDBOX")} binding: no sandbox tools or screens.`),

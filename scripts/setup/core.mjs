@@ -32,6 +32,8 @@ export const EXAMPLE_TOML = "wrangler.example.toml";
 export const DEFAULT_SOURCE_REPO = "https://github.com/AndresL230/trov";
 /** The repo dashboard cron's subrequest budget on Workers Free (50 per invocation, minus headroom). */
 export const FREE_PLAN_CRON_BUDGET = "45";
+/** COOKIE_SECRET and TROV_KEK for one deploy; removed right after it. */
+export const SECRETS_FILE = ".self-host-secrets.json";
 export const PLACEHOLDER = "REPLACE_ME";
 /** The instance name when none is given: the Worker, and the base of the database and bucket names. */
 export const DEFAULT_INSTANCE = "trov-selfhost";
@@ -518,7 +520,9 @@ export async function runSetup(opts, deps) {
     : existingName ?? DEFAULT_INSTANCE);
   let origin = opts.origin !== undefined ? (opts.origin ? normalizeOrigin(opts.origin) : "") : null;
   if (origin === null) {
-    const prior = was("PUBLIC_ORIGIN") ?? "";
+    // Another instance name is another instance: the address in the config is the old one's, and a deploy would take its
+    // custom domain over.
+    const prior = existingName === name ? was("PUBLIC_ORIGIN") ?? "" : "";
     origin = await askValid(ask, "Public address (custom domain like https://trov.example.com, or blank for the workers.dev address)", prior, (s) => s === "" || normalizeOrigin(s) !== null, "an https address with no path", log, true);
     origin = origin ? normalizeOrigin(origin) : "";
   }
@@ -551,8 +555,9 @@ export async function runSetup(opts, deps) {
     cronBudget: opts.freePlan ? FREE_PLAN_CRON_BUDGET : undefined,
     ...sharing,
   };
-  // A config for another instance name keeps its vars, never its database id: that id is the other instance's.
-  let toml = renderToml(base, same ? values : { ...values, databaseId: PLACEHOLDER });
+  // A config for another instance name keeps its vars, never its database id or its address: those are the other
+  // instance's (an empty origin also comments its custom domain out).
+  let toml = renderToml(base, same ? values : { ...values, origin, databaseId: PLACEHOLDER });
   deps.writeFile(SELF_HOST_TOML, toml);
   log(`Wrote ${SELF_HOST_TOML}.`);
   const c = ["-c", SELF_HOST_TOML];
@@ -661,6 +666,14 @@ export async function runSetup(opts, deps) {
   if (!have.has("COOKIE_SECRET")) secrets.COOKIE_SECRET = deps.random(32, "hex");
   let newKek = null;
   if (!have.has("TROV_KEK")) newKek = secrets.TROV_KEK = deps.random(32, "base64");
+  // Shown BEFORE the deploy that stores it, and again at the end: a run that stops in between (a failed second deploy,
+  // Ctrl-C at the client id) has already stored a key that no later run can show.
+  if (newKek) {
+    log("");
+    log("This instance's encryption key. Save it in a password manager now; the deploy stores it and Cloudflare never shows it:");
+    log(`  TROV_KEK=${newKek}`);
+    log("");
+  }
 
   let url = await buildAndDeploy(toml, providers, secrets, deps, wrangler, log);
   if (!origin) {
@@ -701,7 +714,7 @@ export async function runSetup(opts, deps) {
   log(`Trov is deployed at ${origin}`);
   if (newKek) {
     log("");
-    log("TROV_KEK was generated and stored as a Worker secret. Save a copy somewhere safe (a password manager):");
+    log("TROV_KEK (shown above too) is stored as a Worker secret. If you have not saved a copy in a password manager, do it now:");
     log(`  TROV_KEK=${newKek}`);
     log("Cloudflare never shows a secret again, and losing it loses every credential your organizations store in Trov.");
   }
@@ -768,7 +781,7 @@ async function buildAndDeploy(toml, providers, secrets, deps, wrangler, log) {
   const args = ["deploy"];
   let file = null;
   if (Object.keys(secrets).length) {
-    file = ".self-host-secrets.json";
+    file = SECRETS_FILE;
     deps.writeFile(file, JSON.stringify(secrets), { mode: 0o600 });
     args.push("--secrets-file", file);
   }
@@ -828,7 +841,7 @@ async function askValid(ask, question, def, ok, hint, log, allowEmpty = false) {
     const a = await ask(question, def);
     if ((allowEmpty && a === "") || ok(a)) return a;
     log(`  That is not valid: ${hint}.`);
-    def = undefined;
+    if (def !== undefined && !ok(def)) def = undefined; // a default that is itself refused must not come back
   }
   throw new SetupError(`${question}: no valid answer (${hint}).`);
 }

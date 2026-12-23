@@ -456,7 +456,7 @@ through all nine (Review first, wrapping), with the position as text and dots.
 ## The public pages, for crawlers (`shared/site-pages.ts`, `web/site-build.ts`, `src/site.ts`)
 
 `/`, `/pricing`, `/terms`, `/privacy`, `/refunds` and the docs (`/docs/setup`, `/docs/connect`, `/docs/concepts`,
-`/docs/parallel-sessions`, `/docs/handoffs`, `/docs/team-memory`, `/docs/mcp-tools`, `/docs/self-hosting`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
+`/docs/parallel-sessions`, `/docs/handoffs`, `/docs/team-memory`, `/docs/mcp-tools`, `/docs/self-hosting`, `/docs/faq`, `/docs/changelog`) arrive as real HTML — their words, a unique title and description, a
 canonical link, Open Graph and Twitter tags, JSON-LD on `/`, `/pricing` and the docs — before any script runs, and the
 script then takes over the SAME markup. Everything else is the app, and is never indexed.
 
@@ -514,7 +514,9 @@ script then takes over the SAME markup. Everything else is the app, and is never
   `/index.html`, `/<page>.html` and `/<page>/` to the page for good (301) — the binding's own html handling would
   answer 307. The Worker 301s `www.` and plain http on the public host to `https://` + the public host for what it
   serves (`canonicalRedirect`); the binding takes relative rules only, so the static files on www / http are the
-  zone's to redirect (a Redirect Rule and "Always Use HTTPS" — `docs/deploying.md`).
+  zone's to redirect (a Redirect Rule and "Always Use HTTPS" — `docs/deploying.md`). A self-hosted instance behind a
+  proxy that ends TLS is told the visitor's scheme by `X-Forwarded-Proto` (read only when self-hosted), else it would
+  redirect to itself for ever; localhost and an `http://` `PUBLIC_ORIGIN` are never sent to https.
 - **`noindex`** (`X-Robots-Tag`): every GET / HEAD the Worker answers except `/robots.txt`, `/sitemap.xml` and
   the landing — the API, sign-in, OAuth, MCP, the signed links, every app shell, every redirect; a POST is left
   alone (a webhook's bare 401 stays bare). On a host that is not PUBLIC_ORIGIN's (a Preview) the Worker tags
@@ -570,9 +572,9 @@ script then takes over the SAME markup. Everything else is the app, and is never
 
 ## Docs for people and agents (`/docs/<page>`, their Markdown, `/llms.txt`)
 
-The public docs are nine `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
+The public docs are ten `docs` pages of `SITE_PAGES`: Setup, Connect a client (copy-paste MCP config per
 client and an AGENTS.md / CLAUDE.md snippet), Concepts (the authority model), the three guides (Parallel sessions,
-Handoffs, Team memory), MCP tools, Self-hosting and Changelog. Their tabs are one row from about 1200px and wrap
+Handoffs, Team memory), MCP tools, Self-hosting, FAQ and Changelog. Their tabs are one row from about 1200px and wrap
 below that (three rows on a phone): no new control.
 
 - **A self-hosted build** (`TROV_SELF_HOSTED`, `isSelfHosted()` at build time, SELF_HOSTING.md): Setup says to open
@@ -631,6 +633,14 @@ below that (three rows on a phone): no new control.
   for a person is said as the gate does it: doc changes and decisions do, a FEED entry does not (`ingestFeedEntry`
   answers `written`, and `query` flags it `live`). On someone's own instance the two that lean on the plugin's skills
   add that it has to be installed from a fork (`ownInstancePlugin`).
+- **The FAQ** (`/docs/faq`, `faqEntries` in `docs-content.ts`) is what a careful reader asks before trying Trov, one `## `
+  question each, answered in a few sentences that RESTATE another text: the Terms and the Privacy Policy (what an agent can
+  do, AI providers, storage, operators, export, deletion, shutting down), `src/tools/outside-text.ts`, `github-app.md`,
+  `repo-apps.md` › Detection, `SELF_HOSTING.md`, `TRADEMARKS.md`, `CONTRIBUTING.md`, `PLANS` / `PRICING`. **Change the
+  source, then the answer**; `test/site-pages.test.ts` holds the ones that would hurt most to both. It says what Trov does
+  not do (no single sign-on, the label filters nothing). Its questions are the page's own FAQPage (`faqQuestions`), and
+  none is also the landing's. On someone's own instance the price, demo and shutdown questions go, and the AI and storage
+  ones are answered for that instance (`hosted`, `isSelfHosted`).
 - **If sign-in fails** (Connect) restates `src/auth/oauth.ts`: the unknown-client page's three fixes, what
   `validateRegistration` refuses (`invalid_client_metadata`), the 503 page, and `get_connection`'s `organization: null`.
 - **Client configs** (Connect): Claude Code (plugin, and `claude mcp add --transport http --scope user`), Claude
@@ -649,7 +659,7 @@ below that (three rows on a phone): no new control.
   `scopeError`'s hints say about "no checkout"; change them together. In the app, `otherClientsLink`
   (`mcp-connect.ts`) is the one link there: the guided setup's agent step, Settings › MCP access, the Guide.
 - **llms.txt** (`web/src/llms.ts`, llmstxt.org): `# Trov`, a one-line `>` summary (`LLMS_SUMMARY`: the landing's headline and list first, then "shared memory" and MCP), a paragraph of context, then
-  `## Docs` (Setup, Connect, Concepts, the three guides, MCP tools, Self-hosting), `## Pricing`, `## Changelog`, `## Optional` — links
+  `## Docs` (Setup, Connect, Concepts, the three guides, MCP tools, Self-hosting, FAQ), `## Pricing`, `## Changelog`, `## Optional` — links
   to the Markdown versions, each with its page's description. **llms-full.txt** is that head plus every Markdown page in full (with its source URL). Both are
   static files written by the build (`text/plain; charset=utf-8` by `_headers`), so the assets binding serves
   them before the Worker, with no session check. `/pricing.md` is `pricingMarkdown` (`pricing.ts`): the same
@@ -660,7 +670,7 @@ below that (three rows on a phone): no new control.
   Cloudflare Workers + D1 + R2, a link to the Self-hosting page, and what the operator of a copy takes on, in
   SELF_HOSTING.md's words; it makes no claim about support, since that file makes none). The landing's head
   carries that SAME list as schema.org `FAQPage` (`faqPageLd`, passed to `siteHead` by the prerender); `/pricing` shows part of it unmarked,
-  since a question is marked up on one page only.
+  since a question is marked up on one page only (`/docs/faq` marks up its own, different ones).
 - **The home page's first words** (after the nav) stay the hero: "Everything you and your coding
   agents need, in one place." and its one-sentence lede — what Trov is, who it is for, and how it behaves (a test holds this).
 - Tests: `test/site-pages.test.ts` (each page's Markdown shape; every heading, code block and paragraph of the
@@ -701,7 +711,7 @@ dashboard, retention windows to verify) are listed in the release's `ops` and in
   Billing", the Terms and the refund policy, beside every button that starts a payment (`plans.md` › The pricing
   page). The Pro side of Get started carries one more note than Free (`data-signin-terms`): the one place the
   two sides of the dialog differ in height, on purpose.
-- **The footer** (`siteFooter`): Contact · hello@trov.dev · Docs (the first docs page) · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
+- **The footer** (`siteFooter`): Contact · hello@trov.dev · Docs (the first docs page) · FAQ · Pricing · Terms · Privacy · Refunds · Source (AGPL-3.0) ·
   Self-hosting (`/docs/self-hosting`; not on someone's own instance) · Licenses, then `copyrightLine()` — "© <year> TrovLabs, Inc. · New Jersey". On a phone the links are the 44px
   two-column list (bare separators dropped by `font-size:0`); keep every item a link or a button.
 - **The source (AGPL-3.0 §13)** is `/source` (`SOURCE_PATH`): a 302 the BUILD writes into `_redirects` from Workers

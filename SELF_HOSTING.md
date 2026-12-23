@@ -15,7 +15,7 @@ The rest of the differences are listed under [How it differs from trov.dev](#how
 - **Workers Paid ($5 a month) is recommended.** Each run of the repo dashboard's cron can use up to 900 subrequests.
   The Free plan allows 50 per run. On Free, pass `--free-plan` to setup (it sets `TROV_CRON_SUBREQUEST_BUDGET` to
   45): everything works, but repo data refreshes more slowly.
-- Node 22 or later, pnpm 10, git.
+- Node 22.12 or later, pnpm 10 (`corepack enable`, or `npm install -g pnpm@10`), git, on macOS, Linux or WSL.
 - A GitHub account (for GitHub sign-in) or a Google Cloud project (for Google sign-in). You need at least one.
 
 ## The one-command path
@@ -66,7 +66,8 @@ Then it:
 
 **Save the `TROV_KEK` it prints** in a password manager. Cloudflare will never show it again. If you lose it, you
 lose every integration secret your organizations store in Trov (GitHub tokens, hosting provider keys), for every
-organization at once. Setup prints it to the terminal once, so do not run setup where its output is logged (CI).
+organization at once. Setup prints it before the first deploy and again at the end, and a later run cannot
+show it, so do not run setup where its output is logged (CI).
 
 Setup never replaces a `TROV_KEK` the Worker already has, and no flag makes it. It only generates one when it has
 proof the Worker never had one: the Worker did not exist before this run, or its secret list was read and
@@ -93,7 +94,8 @@ GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... \
 
 `pnpm run setup -- --help` lists every option. Running setup again is safe. It reuses the database, the bucket and
 the Worker that `wrangler.self-host.toml` already names, keeps your edits to that file, and never replaces a secret
-the Worker already has. If you change the instance name, setup treats it as a new instance.
+the Worker already has. If you change the instance name, setup treats it as a new instance, with an address of its own.
+Ctrl-C stops setup at any point; the next run picks up what the last one made.
 A config from before the two sharing settings existed is asked about them once. With `--yes` they are off unless you
 pass `--share-instance` or `--share-reports`.
 
@@ -190,7 +192,7 @@ A deploy sets vars from the file. A value you change only in the Cloudflare dash
 
 | Var | What it does |
 | --- | --- |
-| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. Empty: each request's own address is used instead (never trov.dev's), and digest mail, which the cron sends with no request to go by, goes out without links. Set it once you know your address. If the Worker answers on both a custom domain and `*.workers.dev`, set it (and consider `workers_dev = false`): Platform › Instance reminds you when you open it on workers.dev without one. **Required behind any proxy that is not Cloudflare** (workerd or `wrangler dev` behind nginx, Caddy and so on): there the `Host` header is whatever the client sends, so without `PUBLIC_ORIGIN` a visitor could make links and invitation mail point at a host of their choosing. |
+| `PUBLIC_ORIGIN` | Your instance's address. Links in mail and MCP results, and the OAuth callbacks, are built from it. Empty: each request's own address is used instead (never trov.dev's), and digest mail, which the cron sends with no request to go by, goes out without links. Set it once you know your address. If the Worker answers on both a custom domain and `*.workers.dev`, set it (and consider `workers_dev = false`): Platform › Instance reminds you when you open it on workers.dev without one. **Required behind any proxy that is not Cloudflare** (workerd or `wrangler dev` behind nginx, Caddy and so on): there the `Host` header is whatever the client sends, so without `PUBLIC_ORIGIN` a visitor could make links and invitation mail point at a host of their choosing. If that proxy ends TLS, have it send `X-Forwarded-Proto: https`, or every page redirects to itself. |
 | `TROV_SELF_HOSTED` | `"true"`: no plan limits (every organization reads as Enterprise), anyone may create organizations, and no pricing, billing or trov.dev marketing pages. |
 | `TROV_ADMINS` | Who becomes an instance admin when they sign in, comma-separated: `github:<id>` (a GitHub account's number: `curl https://api.github.com/users/<login>` shows it as `id`), `google:<sub>`, or an email address the provider has verified. A plain GitHub login is ignored, with a line in the Worker's logs: logins can change hands. Setup and `self-host:upgrade` convert one for you. Removing an entry does not take admin away; do that in Platform. |
 | `TROV_SIGNUP_ALLOW` | Empty: anyone may create an account. Otherwise `@example.com` (a verified email at exactly that domain, not a subdomain) and `github-org:<org>` (an active member of that GitHub organization) entries, comma-separated. Existing accounts always get in. So does someone with a recent pending invitation: to their verified email, or to their GitHub login if their GitHub account is older than the invitation. Invitations from a suspended or archived organization do not count. |
@@ -322,8 +324,9 @@ You can also report a problem in public, whatever these are set to: the support 
 
 - **Email.** Make a [Resend](https://resend.com) account and verify a sending domain. Set
   `NOTIFICATIONS_MODE = "resend"` and `MAIL_FROM = "trov@your-domain"`, then set the `RESEND_API_KEY` secret and
-  deploy. Or paste the key and the address in Platform › Instance › Keys. Without email, invitations still work: an invitation waits for the person in Trov, so tell them your
-  instance's address and they see it when they sign in.
+  deploy. Or paste the key and the address in Platform › Instance › Keys. Without email, invitations still work: the
+  app says the invitation was not emailed, and it waits for the person in Trov, so tell them your instance's address
+  and they see it when they sign in.
 - **AI.** Set `ANTHROPIC_API_KEY` (as a secret, or in Platform › Instance › Keys). This turns on summaries on captured pull requests and issues, the My Work brief,
   roadmap themes and Ask Trov. Your key pays for them. Without it, those features stay off.
 - **GitHub App (repo signals without pasted tokens).** Register a GitHub App with the callback URL
@@ -367,7 +370,7 @@ pnpm run self-host:upgrade
 
 The upgrade applies new migrations, rebuilds the web app with your instance's settings and deploys. It never
 changes a secret. Before a big upgrade, note the time: D1 Time Travel can restore the database to any minute in
-the last 30 days (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<time> -c wrangler.self-host.toml`).
+the last 30 days, or 7 on Workers Free (`pnpm exec wrangler d1 time-travel restore DB --timestamp=<time> -c wrangler.self-host.toml`).
 
 ## How it differs from trov.dev
 

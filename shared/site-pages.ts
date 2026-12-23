@@ -152,6 +152,13 @@ export const SITE_PAGES: readonly SitePage[] = [
     description: "Run Trov on your own Cloudflare account: one Worker, a D1 database, an R2 bucket and three cron triggers. It is free under AGPL-3.0, and you operate it.",
     image: { path: "/og/docs-self-hosting.png", alt: `${SITE_NAME} docs: self-hosting Trov on Cloudflare.` },
   },
+  // What a careful reader asks before trying it: every answer is checked against the code (docs-content.ts `faqEntries`).
+  {
+    key: "docs-faq", path: "/docs/faq", kind: "docs", indexed: true, markdown: "/docs/faq.md", nav: "FAQ",
+    title: `Trov FAQ: data, code, agents and self-hosting · ${SITE_NAME} docs`,
+    description: "What Trov does with your data and your code, what an agent can change without you, and when you should use something else.",
+    image: { path: "/og/docs-faq.png", alt: `${SITE_NAME} docs: questions about data, code, agents and self-hosting.` },
+  },
   {
     key: "docs-changelog", path: "/docs/changelog", kind: "docs", indexed: true, markdown: "/docs/changelog.md", nav: "Changelog",
     title: `Changelog · ${SITE_NAME} docs`,
@@ -246,6 +253,8 @@ export function assetHeaders(): string {
     noindex("https://:version.:account.workers.dev/*"),
     noindex(APP_SHELL_PATH),
     ...SITE_PAGES.filter((p) => !p.indexed).map((p) => noindex(p.path)),
+    // The demo's few files (an HTML artifact, two drawings, a picture): framed by the app, never a page of the site.
+    `${noindex("/demo/files/*")}\n  Content-Security-Policy: sandbox allow-scripts`,
     ...MARKDOWN_PAGES.map((p) => `${p.markdown}\n  Content-Type: text/markdown; charset=utf-8\n  Link: <${siteUrl(p.path)}>; rel="canonical"`),
     ...[LLMS_TXT, LLMS_FULL_TXT, NOTICES_PATH].map((f) => `${f}\n  Content-Type: text/plain; charset=utf-8`),
     "",
@@ -332,8 +341,9 @@ export function docsBreadcrumbLd(page: SitePage): Record<string, unknown> {
   };
 }
 
-/** A visible list of questions as schema.org FAQPage — on the ONE page that shows them all (the landing;
- *  /pricing repeats some, unmarked, as the guidelines ask). `a` is the answer's own HTML, as shown. */
+/** A visible list of questions as schema.org FAQPage: the landing's Questions, and /docs/faq's own. A question is marked
+ *  up on ONE page only, as the guidelines ask (/pricing repeats some of the landing's, unmarked). `a` is the answer's own
+ *  HTML, as shown. */
 export function faqPageLd(questions: readonly { q: string; a: string }[]): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
@@ -349,7 +359,7 @@ export const ldScript = (ld: Record<string, unknown>): string => `<script type="
  *  canonical, its Markdown, Open Graph, Twitter, structured data (the home page also says what the site is
  *  called and who publishes it: `webSiteLd`, `organizationLd`; a docs page, where it sits: `docsBreadcrumbLd`).
  *  An unindexed page gets `noindex` and
- *  nothing to share. `ld`: more structured data the page's own content makes (the landing's FAQPage). */
+ *  nothing to share. `ld`: more structured data the page's own content makes (the FAQPage of the landing and of /docs/faq). */
 export function siteHead(page: SitePage, extra: { ld?: readonly Record<string, unknown>[] } = {}): string {
   const tags = [`<title>${escAttr(page.title)}</title>`, `<meta name="description" content="${escAttr(page.description)}" />`];
   if (!page.indexed) return [...tags, `<meta name="robots" content="noindex" />`].join("\n    ");

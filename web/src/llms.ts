@@ -13,6 +13,7 @@ import { docsMarkdown, MCP_URL } from "./docs-content";
 import { pricingMarkdown } from "./pricing";
 import { TROV_REPO } from "./site-chrome";
 import { isSelfHosted } from "./instance";
+import { DEMO_PATH } from "@shared/orgs";
 
 /** The one-line summary under the H1: the landing's headline and what it lists, then the words Trov is also
  *  looked for by (shared memory, MCP) and who makes a change official. */
@@ -38,11 +39,12 @@ export function llmsTxt(): string {
   const docs = (key: string) => link(byKey(key));
   return [
     intro(),
-    `## Docs\n\n${[docs("docs-setup"), docs("docs-connect"), docs("docs-concepts"), docs("docs-parallel-sessions"), docs("docs-handoffs"), docs("docs-team-memory"), docs("docs-mcp-tools"), docs("docs-self-hosting")].join("\n")}`,
+    `## Docs\n\n${[docs("docs-setup"), docs("docs-connect"), docs("docs-concepts"), docs("docs-parallel-sessions"), docs("docs-handoffs"), docs("docs-team-memory"), docs("docs-mcp-tools"), docs("docs-self-hosting"), docs("docs-faq")].join("\n")}`,
     ...(self ? [] : [`## Pricing\n\n${link(byKey("pricing"))}`]),
     `## Changelog\n\n${docs("docs-changelog")}`,
     `## Optional\n\n${[
       `- [Everything above in one file](${siteUrl(LLMS_FULL_TXT)}): every page linked here, in full, as Markdown.`,
+      ...(self ? [] : [`- [Demo](${siteUrl(DEMO_PATH)}): the web app with an example organization, for a person to look around in the browser without an account. It needs JavaScript and has no API.`]),
       // trov.dev's terms are not a self-hosted instance's (its build redirects them to `/`).
       ...(self ? [] : [link(byKey("terms")), link(byKey("privacy")), link(byKey("refunds"))]),
       `- [Source code](${TROV_REPO}): the Cloudflare Worker, the web app and the Claude Code plugin, under AGPL-3.0.`,
@@ -52,7 +54,7 @@ export function llmsTxt(): string {
 
 /** Every Markdown page, in llms.txt's order. */
 export function markdownPages(): { page: SitePage; markdown: string }[] {
-  const order = ["docs-setup", "docs-connect", "docs-concepts", "docs-parallel-sessions", "docs-handoffs", "docs-team-memory", "docs-mcp-tools", "docs-self-hosting", ...(isSelfHosted() ? [] : ["pricing"]), "docs-changelog"];
+  const order = ["docs-setup", "docs-connect", "docs-concepts", "docs-parallel-sessions", "docs-handoffs", "docs-team-memory", "docs-mcp-tools", "docs-self-hosting", "docs-faq", ...(isSelfHosted() ? [] : ["pricing"]), "docs-changelog"];
   return order.map((key) => {
     const page = byKey(key);
     return { page, markdown: page.kind === "docs" ? docsMarkdown(page) : pricingMarkdown() };

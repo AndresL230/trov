@@ -22,7 +22,7 @@ if (argv.includes("--remote")) {
 }
 const i = argv.indexOf("--persist-to");
 const persist = i >= 0 && argv[i + 1] ? [`--persist-to=${argv[i + 1]}`] : []; // wrangler's state dir (default .wrangler/state)
-const ENV = { ...process.env, CI: "true", npm_config_loglevel: "error" }; // CI: wrangler applies migrations without asking
+const ENV = { ...process.env, CI: "true", npm_config_loglevel: "error", WRANGLER_HIDE_BANNER: "true" }; // CI: wrangler applies migrations without asking
 const say = (m) => console.log(`dev: ${m}`);
 const DEFAULT_LOGIN = "AnyaL512"; // the owner of the seed's made-up team (scripts/seed/reset.mjs)
 
@@ -57,7 +57,7 @@ try {
 } catch { members = 0; }
 if (members === 0 || argv.includes("--force")) {
   say(members === 0 ? "the local D1 is empty — seeding every scenario (pnpm run seed)…" : "reseeding every scenario (pnpm run seed)…");
-  execFileSync("node", ["scripts/seed-dev.mjs", ...(members === 0 ? ["--reset"] : []), ...(persist.length ? ["--persist-to", argv[i + 1]] : [])], { stdio: "inherit", env: { ...process.env } });
+  execFileSync("node", ["scripts/seed-dev.mjs", ...(members === 0 ? ["--reset"] : []), ...(persist.length ? ["--persist-to", argv[i + 1]] : [])], { stdio: "inherit", env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } });
 } else {
   say(`the local D1 has data (${members} memberships) — \`pnpm run seed\` reseeds, \`pnpm run seed --reset\` wipes and reseeds.`);
 }

@@ -51,6 +51,8 @@ export const RESERVED_ORG_SLUGS: readonly string[] = [
   "mcp-tokens", "oauth-grants", "org-logo", "logo", "policy", "prefs", "outbox", "preview", "fetch",
   "upload-url", "test-send", "triage", "mywork", "site", "releases", "unsubscribe", "unplaced", "maintenance",
   "badges",
+  // `/demo/`: the example organization anyone can look around, answered in the browser (docs/architecture/demo.md).
+  "demo",
   // A hosting provider's install / OAuth callback, `/hosting/<provider>/callback` (src/hosting/routes.ts).
   "hosting",
 ];
@@ -60,6 +62,13 @@ export function orgSlugProblem(slug: string): OrgSlugProblem | null {
   if (!ORG_SLUG_RE.test(slug)) return "invalid";
   return RESERVED_ORG_SLUGS.includes(slug) ? "reserved" : null;
 }
+
+/** The demo's slug: reserved, so no organization has it, and `/demo/` is only ever the example. */
+export const DEMO_SLUG = "demo";
+/** Its address, for a link to it. */
+export const DEMO_PATH = "/demo/";
+/** `/demo` or `/demo/`: the app shell, which answers everything from a recording there (web/src/demo.ts). */
+export const isDemoPath = (pathname: string): boolean => /^\/demo\/?$/.test(pathname);
 
 /** An org's home path — `/<slug>/`, with the screen in the hash after it (`/acme/#tickets/12`). */
 export const orgPath = (slug: string): string => `/${slug}/`;
@@ -83,6 +92,8 @@ export const ORG_AUDIT_ACTIONS = [
   "org.create", "org.update", "org.suspend", "org.unsuspend",
   // Archiving (0094_org_archive, src/orgs/archive.ts): its OWNER put the org away, or brought it back.
   "org.archive", "org.restore",
+  // An OWNER downloaded everything in it as a zip (src/export/routes.ts).
+  "org.export",
   // The org's image (0042_organizations, src/orgs/logo.ts): an admin's upload / removal, and a GitHub import that changed it.
   "org.logo.set", "org.logo.remove", "org.logo.import",
   "member.add", "member.update", "member.remove", "member.leave",
@@ -243,6 +254,9 @@ export interface OrgSettings {
 
 /** `POST /api/o/:slug/archive` and `…/restore`: the organization as it now stands. */
 export interface OrgArchiveResponse { ok: true; archived_at: string | null; archived_by: string | null }
+
+/** `GET /api/o/:slug/export/check` (an owner): the download would start now. Else 403, or 429 with `retry_after`. */
+export interface OrgExportCheck { ok: true }
 
 /** Why archiving was refused: `blocked` — a live subscription still pays for it (409); `forbidden` — not an
  *  owner (403); `not_found` — no such organization (404). Restoring is refused only by the last two. */

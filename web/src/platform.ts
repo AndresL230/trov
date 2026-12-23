@@ -65,7 +65,7 @@ const TAB_LABEL: Record<PlatTab, string> = { orgs: "Organizations", access: "Acc
 /** What naming an admin did, said plainly. `another` = an org that already had an owner. */
 export function assignmentSentence(a: AdminAssignment, another = false): string {
   if (a.status === "owner") return `@${a.handle} is now ${another ? "an" : "the"} owner.`;
-  return `Invited ${a.github_login ?? a.email ?? "them"} — they become ${another ? "an" : "the"} owner when they sign in and accept. ${a.email ? "Trov emailed them the invitation." : "No email is sent for a GitHub login: tell them it is waiting."}`;
+  return `Invited ${a.github_login ?? a.email ?? "them"} — they become ${another ? "an" : "the"} owner when they sign in and accept. ${a.email ? (isSelfHosted() ? "If this instance sends no email, tell them its address yourself." : "Trov emailed them the invitation.") : "No email is sent for a GitHub login: tell them it is waiting."}`;
 }
 
 /** What suspension does, exactly — the confirmation's body. */

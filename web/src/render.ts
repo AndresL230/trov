@@ -40,6 +40,7 @@ import { tabBar, tabPanelAttrs } from "./tabs";
 import type { ReleasePage } from "./releases";
 import { releasesView, releaseCrumb } from "./releases-lazy";
 import { supportDialog, initialSupport, type SupportDraft } from "./support";
+import { IN_DEMO } from "./demo";
 import { accountDeleteModal, accountDeleteTile, initialDeleteUi, type DeleteUi } from "./deletion";
 import type { AccountDeletionPreview } from "@shared/deletion-core";
 import { trovSettingsTiles, initialTrovPrefs, type TrovPrefsUi } from "./ask-settings";
@@ -3053,7 +3054,7 @@ function settingsView(s: AppState): string {
 
     ${helpSection()}
 
-    ${accountDeleteTile(s.acctDelete)}
+    ${IN_DEMO ? "" : accountDeleteTile(s.acctDelete)}
 
     ${sessionSection(s)}
 

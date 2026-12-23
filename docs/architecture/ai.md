@@ -304,7 +304,9 @@ the plan, `orgs.ai_automation` and the month's `ai_run:*` — gives `off` when t
   `ai_chat` itself is the whole cap, never multiplied. Ask writes the metric BEFORE each answer, with ONE conditional write that succeeds only under the allowance
   (`takeAiChat`, `src/plans/gate.ts`; `ask.md`). **Not
   listed**, like `ai_runs`.
-- **The switches** — `orgs.ai_automation` (0055, default on): every AI feature, Sift and PR / issue summaries included. And
+- **The switches** — `orgs.ai_automation` (0055, default on): every AI feature, Sift and PR / issue summaries included.
+  The person who creates an organization is told and may start it off (`POST /api/orgs` `ai: false`, written by
+  `createOrg` in the creating statement and noted in the `org.create` audit row; `organizations.md` › 1d). And
   `orgs.ai_chat_auto` (0058, default on): whether Ask Trov's Auto mode (writes run without a Confirm card, with Undo)
   may be used in the org. And `orgs.ai_chat_github` (0076, default OFF for every org): whether Ask Trov may read the
   connected repositories on GitHub (`ask.md` › GitHub; it stacks with the AI switch and each person's own GitHub access). Org settings › AI, cookie routes only (`src/ai/routes.ts`, `AI_ROUTES` in

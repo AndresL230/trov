@@ -294,7 +294,7 @@ const noGrant = (): OrgError => new OrgError("no_grant", "you can create an orga
  * overrides and source; the grant is consumed in the SAME batch (`consumeStmt`). Refused with 403
  * `no_grant` for a person with no usable grant, for a grant that is not theirs, and for a superadmin.
  */
-export async function createOrgFromGrant(p: PlatformContext, handle: string, input: { slug: string; name: string; grant?: unknown }): Promise<OrgRow> {
+export async function createOrgFromGrant(p: PlatformContext, handle: string, input: { slug: string; name: string; ai?: boolean; grant?: unknown }): Promise<OrgRow> {
   const mine = await usableGrants(p, handle);
   const wanted = input.grant === undefined || input.grant === null ? mine[0] : mine.find((g) => g.id === input.grant);
   if (!wanted) throw noGrant();
@@ -303,7 +303,7 @@ export async function createOrgFromGrant(p: PlatformContext, handle: string, inp
   try {
     // Awaited, not returned: workerd reports a refusal thrown before the caller's handler attaches as unhandled.
     return await createOrg(p, {
-      slug: input.slug, name: input.name, owner: handle,
+      slug: input.slug, name: input.name, owner: handle, ai: input.ai,
       plan: { id: planDef(row.plan).id, overrides: storedOverrides(row.overrides), source: row.source === "billing" ? "billing" : "granted" },
       extra: (orgId, at) => [
         consumeStmt(p, wanted.id, handle, orgId, at),

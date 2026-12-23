@@ -127,7 +127,7 @@ export function createTreeController(host: TreeHost): TreeController {
           if (mine === seq) setPages(before, sp.slug);
           host.reloadSpace?.(sp.slug);
         }
-        host.flash(e instanceof PreviewBlocked ? "This is a preview: nothing is changed." : moveRefusalText(e instanceof ApiError ? e.message : ""), 5000);
+        host.flash(e instanceof PreviewBlocked ? e.words ?? "This is a preview: nothing is changed." : moveRefusalText(e instanceof ApiError ? e.message : ""), 5000);
         host.rerender();
       });
   }

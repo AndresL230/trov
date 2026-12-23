@@ -124,7 +124,7 @@ function reportRow(r: SupportReport): string {
 
 function lead(s: SupportTabState, dd: DropdownUi): string {
   const n = s.open;
-  const sentence = `${n === null ? "" : n === 0 ? "No open reports. " : `<strong>${n}</strong> open ${n === 1 ? "report" : "reports"}. `}Bug reports and messages people send from the app and from the site's Contact form. Each one is mailed to you; replying answers the person who wrote it.${isSelfHosted() ? "" : " Reports from self-hosted copies whose operator turned that on are listed here too, and are not mailed."}`;
+  const sentence = `${n === null ? "" : n === 0 ? "No open reports. " : `<strong>${n}</strong> open ${n === 1 ? "report" : "reports"}. `}Bug reports and messages people send from the app and from the site's Contact form. ${isSelfHosted() ? "With email set up, each one is mailed to SUPPORT_NOTIFY_EMAIL." : "Each one is mailed to you; replying answers the person who wrote it. Reports from self-hosted copies whose operator turned that on are listed here too, and are not mailed."}`;
   const filters = `${segmented({ id: "plat-support-status", ariaLabel: "Status", act: "platSupportStatus", value: s.status, size: "sm", inertOn: true, options: SUPPORT_STATUS_FILTERS.map((v) => ({ value: v, label: STATUS_LABEL[v] })) })}${dropdown(supportKindDropdown(s.kind), dd)}`;
   return tabLead(sentence, filters);
 }
@@ -139,7 +139,7 @@ function listView(s: SupportTabState, dd: DropdownUi): string {
     body = skeleton("plat-support", "Loading support reports…", skCard(skTable(5, "112px minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) 72px 76px", 6, { pad: "0 20px", head: true }), "overflow:hidden"));
   } else if (!rows.length) {
     const filtered = s.kind !== "all" ? ` ${SUPPORT_KIND_LABEL[s.kind as SupportKind].toLowerCase()}` : "";
-    body = s.status === "open" ? dashed(`No open${filtered} reports`, "Nothing is waiting for you. A new report appears here and is mailed to you.")
+    body = s.status === "open" ? dashed(`No open${filtered} reports`, `Nothing is waiting for you. A new report appears here${isSelfHosted() ? "" : " and is mailed to you"}.`)
       : s.status === "resolved" ? dashed(`No resolved${filtered} reports`, "A report moves here when you resolve it.")
       : dashed(`No${filtered} reports yet`, "When someone reports a bug or contacts support, signed in or from the site, it appears here.");
   } else {
@@ -161,7 +161,7 @@ export function supportMailLine(m: SupportReport["mail"], fromInstance: string |
   if (fromInstance) return "Not mailed, by design: a report from a self-hosted copy only appears here.";
   if (m.status === "sent") return `Mailed to you ${relTime(m.at)}.`;
   if (m.status === "failed") return `The mail to you was not sent${m.error ? `: ${m.error}` : "."}`;
-  if (m.status === "skipped") return "Not mailed: no SUPPORT_NOTIFY_EMAIL is set on this deployment.";
+  if (m.status === "skipped") return isSelfHosted() ? "Not mailed: this instance sends no email, or has no SUPPORT_NOTIFY_EMAIL." : "Not mailed: no SUPPORT_NOTIFY_EMAIL is set on this deployment.";
   return "No mail outcome was recorded.";
 }
 

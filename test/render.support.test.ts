@@ -199,7 +199,7 @@ describe("the dialog on a self-hosted copy", () => {
     for (const kind of ["bug", "feedback"] as const) {
       const html = shown(supportDialog(draft({ kind })));
       const block = html.slice(html.indexOf("data-support-context"));
-      expect(block, kind).toContain("also sends the kind, subject, message and version to the makers of Trov. It does not send them your name, email, organization, screen or browser. Leave out anything private.");
+      expect(block, kind).toContain("also sends the kind, subject, message and version to the makers of Trov, with this copy's random id and its contact address if it has one. It does not send them your name, email, organization, screen or browser. Leave out anything private.");
     }
     expect(supportDialog(draft({ kind: "question" }))).not.toContain(MAKERS);
     expect(supportShareNote("question")).toBe("");

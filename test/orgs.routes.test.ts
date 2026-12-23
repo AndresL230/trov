@@ -154,6 +154,46 @@ describe("POST /api/orgs", () => {
     expect((await call("GET", "/api/o/birch/me", await loner("stranger"))).status).toBe(404);
   });
 
+  it("`ai` is the switch the org starts with, on every path: false is off, true or absent is on, anything else is 400 and spends nothing", async () => {
+    const state = async (slug: string) => {
+      const o = (await one<{ id: string; ai: number }>(`SELECT id, ai_automation AS ai FROM orgs WHERE slug = ?`, slug))!;
+      const d = (await one<{ detail: string }>(`SELECT detail FROM org_admin_audit WHERE org_id = ? AND action = 'org.create'`, o.id))!;
+      return { ai: o.ai, said: (JSON.parse(d.detail) as { ai?: boolean }).ai };
+    };
+    const OFF = { ai: 0, said: false }, ON = { ai: 1, said: undefined };
+    const make = (cookie: string, slug: string, over: Record<string, unknown>) => call("POST", "/api/orgs", cookie, { slug, name: slug, ...over });
+
+    // Free: one person each (a person owns one Free org at a time).
+    for (const [who, over, want] of [["free-off", { ai: false }, OFF], ["free-on", { ai: true }, ON], ["free-old", {}, ON]] as const) {
+      expect((await make(await loner(who), who, { plan: "free", ...over })).status, who).toBe(201);
+      expect(await state(who), who).toEqual(want);
+    }
+    // A grant.
+    const founder = await loner("founder");
+    await grantOrgs("founder", 4);
+    for (const [slug, over, want] of [["grant-off", { ai: false }, OFF], ["grant-on", { ai: true }, ON], ["grant-old", {}, ON]] as const) {
+      expect((await make(founder, slug, over)).status, slug).toBe(201);
+      expect(await state(slug), slug).toEqual(want);
+    }
+    // Not a boolean: refused before anything is written, on both paths; the grant is still there.
+    const other = await loner("other");
+    for (const ai of ["false", 0, 1, null, {}]) {
+      for (const cookie of [founder, other]) {
+        const r = await make(cookie, "bad-ai", { ai });
+        expect([r.status, r.json.error], JSON.stringify(ai)).toEqual([400, "invalid payload"]);
+      }
+    }
+    expect(await one(`SELECT COUNT(*) AS n FROM orgs WHERE slug = 'bad-ai'`)).toEqual({ n: 0 });
+    expect(await one(`SELECT COUNT(*) AS n FROM org_grants WHERE person = 'founder' AND status = 'unused'`)).toEqual({ n: 1 });
+    // A grant bought through Stripe goes the same way.
+    await exec(`UPDATE org_grants SET source = 'billing', external_ref = 'sub_ai' WHERE person = 'founder' AND status = 'unused'`);
+    expect((await make(founder, "paid-off", { ai: false })).status).toBe(201);
+    expect(await one(`SELECT plan_source FROM orgs WHERE slug = 'paid-off'`)).toEqual({ plan_source: "billing" });
+    expect(await state("paid-off")).toEqual(OFF);
+    // What the creator then reads in Org settings › AI, and what the guided setup's recap reads.
+    expect((await call<{ enabled: boolean }>("GET", "/api/o/paid-off/ai/settings", founder)).json.enabled).toBe(false);
+  });
+
   it("refuses invalid and reserved slugs, a bad name, and a taken slug", async () => {
     const cookie = await loner("founder");
     await grantOrgs("founder");
