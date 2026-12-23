@@ -32,7 +32,7 @@ export interface NewDocController {
 
 /** A refused stage as a sentence. */
 export function newDocErrorText(e: unknown): string {
-  if (e instanceof PreviewBlocked) return "This is a preview: nothing is changed.";
+  if (e instanceof PreviewBlocked) return e.words ?? "This is a preview: nothing is changed.";
   if (!(e instanceof ApiError)) return "Couldn't create the page. Check your connection and try again.";
   const msg = (e instanceof OrgApiError ? e.detail : null) ?? e.message;
   if (e.status === 409 && /already exists/.test(msg)) return "A page with that title already exists. Pick another title.";

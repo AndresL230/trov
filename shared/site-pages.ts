@@ -253,6 +253,8 @@ export function assetHeaders(): string {
     noindex("https://:version.:account.workers.dev/*"),
     noindex(APP_SHELL_PATH),
     ...SITE_PAGES.filter((p) => !p.indexed).map((p) => noindex(p.path)),
+    // The demo's few files (an HTML artifact, two drawings, a picture): framed by the app, never a page of the site.
+    `${noindex("/demo/files/*")}\n  Content-Security-Policy: sandbox allow-scripts`,
     ...MARKDOWN_PAGES.map((p) => `${p.markdown}\n  Content-Type: text/markdown; charset=utf-8\n  Link: <${siteUrl(p.path)}>; rel="canonical"`),
     ...[LLMS_TXT, LLMS_FULL_TXT, NOTICES_PATH].map((f) => `${f}\n  Content-Type: text/plain; charset=utf-8`),
     "",

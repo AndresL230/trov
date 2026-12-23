@@ -76,6 +76,23 @@ describe("GET /<slug>/ is the SPA shell", () => {
     expect(a.asked).toEqual([]);
   });
 
+  it("answers /demo and /demo/ with the same shell for everyone, signed in or not, and nothing under it", async () => {
+    for (const path of ["/demo", "/demo/", "/demo/?utm_source=hn"]) for (const cookie of ["", "session=someone.signature"]) {
+      const a = withAssets(shell);
+      const res = await worker.fetch(new Request(`https://trov.test${path}`, { headers: cookie ? { cookie } : {} }), a.env, createExecutionContext());
+      expect(res.status, path).toBe(200);
+      expect(await res.text()).toContain('id="app"');
+      expect(res.headers.get("x-robots-tag"), path).toBe("noindex");
+      expect(res.headers.get("set-cookie"), path).toBeNull();
+      expect(a.asked).toEqual([APP_SHELL_PATH]);
+    }
+    const a = withAssets(shell);
+    for (const path of ["/demo/anything", "/demo/api/feed"]) expect((await get(path, a.env)).status, path).toBe(404);
+    expect((await get("/demo/", a.env, "POST")).status).toBe(404);
+    expect(RESERVED_ORG_SLUGS).toContain("demo"); // no organization can be behind it
+    expect((await get("/api/o/demo/me", a.env)).status).toBe(401);
+  });
+
   it("follows one redirect of the assets binding's, so the URL in the browser stays", async () => {
     const a = withAssets((p) => (p === APP_SHELL_PATH ? new Response(null, { status: 307, headers: { location: "/app/" } }) : shell()));
     const res = await get("/acme/", a.env);

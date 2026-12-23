@@ -8,6 +8,7 @@
 // Nothing here renders; nothing on a render path fetches.
 
 import type { AppState } from "./render";
+import { PreviewBlocked } from "./api";
 import { askApi, AskApiError, isAbort, isUnauthorized, type AskApi } from "./ask-api";
 import {
   emptyConvo, convoFromDetail, foldAskEvent, foldThreadEvent, newTurn, stopTurn, failTurn, turnLive, withLastTurn, withQuestionId,
@@ -265,8 +266,9 @@ export function createAskController(host: AskHost): AskController {
         host.unauth(e);
       }
       else {
-        const message = e instanceof AskApiError ? e.message : "Something went wrong.";
-        const code = e instanceof AskApiError ? e.code : "failed";
+        const demo = e instanceof PreviewBlocked ? e.words : null; // `/demo/` asks no model (web/src/demo.ts)
+        const message = demo ?? (e instanceof AskApiError ? e.message : "Something went wrong.");
+        const code = demo ? "demo" : e instanceof AskApiError ? e.code : "failed";
         if (owns()) setConvo(w, withLastTurn(ui()[w], (t) => (turnLive(t) ? { ...t, error: { code, message } } : t)));
       }
     } finally {

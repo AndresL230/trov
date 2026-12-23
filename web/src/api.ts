@@ -109,6 +109,7 @@ export function apiUrl(path: string): string {
 /** The same URL for markup (an `href`, an image `src`): never throws — with no org open (a
  *  render before boot has one) it is an inert `#`, never the unprefixed alias. */
 export function tenantHref(path: string): string {
+  if (demo) return demo.href(path);
   try { return apiUrl(path); } catch { return "#"; }
 }
 
@@ -132,23 +133,43 @@ function probeOrg(): void {
 // The state preview (web/src/preview.ts) never sends a write: while it is on, every request that
 // is not a GET is refused HERE — before it leaves the browser — and the app is told, so it can say
 // why nothing happened. `call` is the one sender, so there is no way round it.
-let writeBlock: (() => void) | null = null;
-/** main.ts: refuse every non-GET request while a preview is on (`fn` is told of each refusal); null lifts it. */
-export function setWriteBlock(fn: (() => void) | null): void { writeBlock = fn; }
+type WriteBlock = (path: string, init: RequestInit) => void;
+let writeBlock: WriteBlock | null = null;
+let blockWords: string | null = null;
+/** main.ts: refuse every non-GET request while a preview (or the demo) is on: `fn` is told of each refusal, and `words`
+ *  is what a form says in its own place instead of the preview's sentence; null lifts it. */
+export function setWriteBlock(fn: WriteBlock | null, words: string | null = null): void { writeBlock = fn; blockWords = fn ? words : null; }
 /** Whether `method` is one the preview refuses: everything but a read. */
 export const isWriteMethod = (method: string | undefined): boolean => {
   const m = (method ?? "GET").toUpperCase();
   return m !== "GET" && m !== "HEAD";
 };
-/** A write refused because a preview is on. */
+/** A write refused because a preview (or the demo) is on. */
 export class PreviewBlocked extends Error {
-  constructor() { super("preview"); this.name = "PreviewBlocked"; }
+  /** The refusal in the demo's words; null = the preview's, which each form has its own sentence for. */
+  readonly words: string | null;
+  constructor(words: string | null = null) { super("preview"); this.name = "PreviewBlocked"; this.words = words; }
 }
+
+/** The demo (`/demo/`, web/src/demo.ts): while it is set, NOTHING here reaches the network. */
+export interface DemoSource {
+  /** The recorded answer to a read. */
+  respond(url: string, init: RequestInit): Promise<Response>;
+  /** Where the bytes of a tenant URL are, for markup (a static file, or an inert address). */
+  href(path: string): string;
+  /** A request that only reads although it is a POST (Ask's `peek`). */
+  reads(path: string, method: string): boolean;
+}
+let demo: DemoSource | null = null;
+/** main.ts, before anything asks for something: answer every request from the recording. There is no way back but a page load. */
+export function setDemoSource(d: DemoSource | null): void { demo = d; }
 
 /** THE sender: prefixes the path, carries the session cookie, turns a 401 into `Unauthorized`. */
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
-  if (writeBlock && isWriteMethod(init.method)) { writeBlock(); throw new PreviewBlocked(); }
+  const write = isWriteMethod(init.method) && !demo?.reads(path, (init.method ?? "GET").toUpperCase());
+  if (write && (writeBlock || demo)) { writeBlock?.(path, init); throw new PreviewBlocked(blockWords); }
   const url = apiUrl(path);
+  if (demo) return demo.respond(url, init);
   const res = await fetch(url, { credentials: "same-origin", ...init, headers: { accept: "application/json", ...(init.headers as Record<string, string> | undefined) } });
   if (res.status === 401) throw new Unauthorized();
   if (res.status === 404 && url.startsWith("/api/o/") && !url.endsWith("/me")) probeOrg();

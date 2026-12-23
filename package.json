@@ -23,6 +23,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply trov --remote -c wrangler.trov-dev.toml",
     "triggers:trov-dev": "wrangler triggers deploy -c wrangler.trov-dev.toml",
     "seed": "node scripts/seed-dev.mjs",
+    "demo:build": "node scripts/demo/build.mjs",
     "sec:up": "node scripts/sec-range/up.mjs",
     "sec:check": "node scripts/sec-range/check.mjs",
     "sec:down": "node scripts/sec-range/down.mjs",

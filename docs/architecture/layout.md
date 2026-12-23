@@ -335,6 +335,9 @@
 - Exporting an organization (no migration): `src/export/` — `routes.ts` (`GET /export`, `/export/check`), `build.ts` (the
   archive, file by file), `reads.ts` (every column it may hold), `tables.ts` (every `ORG_TABLES` table: exported, or why
   not), `budget.ts`, `zip.ts`, `names.ts`, `readme.ts`; `web/src/org-export.ts` — `organizations.md` §9.
+- The demo at `/demo/`: `web/src/demo.ts` (on or off, the bar), `demo-run.ts`, `demo-respond.ts` (answers a request from
+  the recording), `demo-dates.ts`; the recording `web/src/demo-data/` + `web/public/demo/files/`, made by `scripts/demo/`
+  (`pnpm run demo:build`) — `demo.md`.
 - What the MCP tool list costs a client: `src/mcp-catalog.ts`, `scripts/mcp-size.mjs`, held by `test/mcp.size.test.ts` —
   `auth-identity-people.md`.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),

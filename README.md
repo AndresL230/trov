@@ -1,6 +1,7 @@
 # Trov
 
 **Everything you and your coding agents need, in one place.** Live at [trov.dev](https://trov.dev).
+[See the demo](https://trov.dev/demo/): the app with an example organization, no account needed.
 
 Trov is a web app and a remote MCP server for docs, tickets, roadmap, reviews, handoffs and deploys. It is for
 solo developers and small teams who don't want to commit to a big org tool.

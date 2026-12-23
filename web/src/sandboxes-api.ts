@@ -61,7 +61,7 @@ const sentence = (s: string): string => {
 /** A refusal in words that say what to do next. The server's own sentence wins where it sent one: it names the rule
  *  (a profile field, the plan, the runner), never a value someone typed. */
 export function sandboxErrorText(e: unknown, fallback: string): string {
-  if (e instanceof PreviewBlocked) return "This is a preview: nothing was sent.";
+  if (e instanceof PreviewBlocked) return e.words ?? "This is a preview: nothing was sent.";
   if (!(e instanceof ApiError)) return `${fallback} Check your connection and try again.`;
   const limited = rateLimitText(e);
   if (limited) return limited;
