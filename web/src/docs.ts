@@ -108,6 +108,10 @@ export function renderDocs(markdown: string): DocsParts {
   };
 }
 
+/** A page whose sections are questions (/docs/faq), as its FAQPage takes them: each heading, and its answer's HTML as shown. */
+export const faqQuestions = (markdown: string): { q: string; a: string }[] =>
+  renderDocs(markdown).sections.map((s) => ({ q: s.title, a: s.html.replace(/^<h2[^>]*>[\s\S]*?<\/h2>\s*/, "").trim() }));
+
 /** Inline Markdown (the lede, a heading's text) as HTML, with raw HTML escaped. */
 export function inlineMarkdown(text: string): string {
   return docsMarked(new Map()).parseInline(text, { async: false }) as string;

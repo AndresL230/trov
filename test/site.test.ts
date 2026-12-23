@@ -68,7 +68,7 @@ describe("robots.txt and sitemap.xml", () => {
       "https://trov.dev/", "https://trov.dev/pricing", "https://trov.dev/terms", "https://trov.dev/privacy", "https://trov.dev/refunds",
       "https://trov.dev/docs/setup", "https://trov.dev/docs/connect", "https://trov.dev/docs/concepts",
       "https://trov.dev/docs/parallel-sessions", "https://trov.dev/docs/handoffs", "https://trov.dev/docs/team-memory", "https://trov.dev/docs/mcp-tools", "https://trov.dev/docs/self-hosting",
-      "https://trov.dev/docs/changelog",
+      "https://trov.dev/docs/faq", "https://trov.dev/docs/changelog",
     ]);
     expect(xml).not.toContain(NOT_FOUND_PAGE.path);
   });

@@ -23,7 +23,7 @@ import { pricingView } from "./pricing";
 import { LEGAL_DOCS, legalView, type LegalKind } from "./legal";
 import { notFoundView } from "./not-found";
 import { PAGE_BG, siteRoot } from "./site-chrome";
-import { docsView } from "./docs";
+import { docsView, faqQuestions } from "./docs";
 import { docsMarkdown, markdownFooter } from "./docs-content";
 import { landingQuestions } from "./site-questions";
 import { llmsFullTxt, llmsTxt, markdownPages } from "./llms";
@@ -113,10 +113,11 @@ function pageBody(page: SitePage): Pick<DocumentParts, "body" | "script" | "extr
   }
 }
 
-/** Structured data a page's own content makes, beside its head's: the landing's questions as FAQPage —
- *  the very list its Questions accordion shows (site-questions.ts `landingQuestions`). */
+/** Structured data a page's own content makes, beside its head's, as FAQPage: the landing's questions — the very list
+ *  its Questions accordion shows (site-questions.ts `landingQuestions`) — and /docs/faq's, its sections as rendered. */
 function pageLd(page: SitePage): Record<string, unknown>[] {
-  return page.kind === "landing" ? [faqPageLd(landingQuestions())] : [];
+  if (page.kind === "landing") return [faqPageLd(landingQuestions())];
+  return page.key === "docs-faq" ? [faqPageLd(faqQuestions(docsMarkdown(page)))] : [];
 }
 
 /** The whole HTML document of a public page. On someone's own instance (web/src/instance.ts) `/` is not trov.dev's
