@@ -145,7 +145,7 @@ const enc = encodeURIComponent;
 
 // The first screen: the boot's reads and Home's.
 const me = await get("core", "/auth/me");
-for (const p of ["/me", "/sync", "/home", "/github", "/me/dashboard", "/proposals", "/adrs?status=draft", "/proposals/requests", "/needs-triage", "/sprints",
+for (const p of ["/me", "/sync", "/home", "/getting-started", "/github", "/me/dashboard", "/proposals", "/adrs?status=draft", "/proposals/requests", "/needs-triage", "/sprints",
   "/handoffs?box=mine", "/repo/dashboard", "/badges", "/ask/state", "/persons", "/tags", "/spaces"]) await get("core", p === "/home" ? `/home?tz=${TZ}` : p);
 // Every feed entry: the responder filters and cuts it (author, tag, importance, limit).
 await get("core", "/feed?limit=500");

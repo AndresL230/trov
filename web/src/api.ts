@@ -1,4 +1,5 @@
 import type { HomeData } from "@shared/home-core";
+import type { GettingStartedDTO } from "@shared/getting-started-core";
 // Typed fetch layer over the real (cookie-gated) Worker routes — the ONLY place
 // that knows route URLs and response shapes. Row types come from @shared/rows;
 // the route RESPONSE envelopes + SearchResult + progress live in src/tools/* (not
@@ -246,6 +247,11 @@ export function getFeedStats(days = 7, tz = -new Date().getTimezoneOffset()): Pr
 export function getHome(tz = -new Date().getTimezoneOffset()): Promise<HomeData> {
   return getJson<HomeData>(`/home?tz=${tz}`);
 }
+
+/** Home's Getting started list: the caller's own steps in this org (shared/getting-started-core.ts). */
+export function getGettingStarted(): Promise<GettingStartedDTO> { return getJson<GettingStartedDTO>("/getting-started"); }
+/** Close the list for the caller here, or open it again. */
+export function setGettingStartedDismissed(dismissed: boolean): Promise<{ ok: true; dismissed: boolean }> { return postJson("/getting-started/dismiss", { dismissed }); }
 
 /** The Docs tree: every doc's metadata and its outline, built on the server — never a body. */
 export function listDocs(): Promise<DocListRow[]> {

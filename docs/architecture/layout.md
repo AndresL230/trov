@@ -311,6 +311,9 @@
   Then `0100_org_led_capture_indexes` [`repo_events`' indexes lead with `org_id`, so an org's Repo dashboard and Home
   read only its own captured rows; `idx_repo_events_kind_at` stays for the cross-org retention sweeps; indexes only —
   `data-layer.md` › A trip's own cost is its query plan; `test/perf.indexes.test.ts`].
+  Then `0101_getting_started` [`memberships.getting_started_dismissed_at` (every member before it counts as having
+  closed Home's Getting started list) and `memberships.first_verdict_at`, written by the confirm routes
+  (`organizations.md` › Getting started on Home; `test/getting-started.test.ts`)].
 - Projects: `shared/projects-core.ts` (zod-free: the vocabulary, limits, DTOs, `PROJECT_ROUTES`, `projectSlug`),
   `shared/projects.ts` (zod), `src/data/projects.ts` (the rows), `src/tools/projects.ts` (the access rule, the writers,
   the reads), `src/projects/routes.ts` (the cookie routes at `/projects`), `src/ai/ask/project.ts` (Ask in a project),

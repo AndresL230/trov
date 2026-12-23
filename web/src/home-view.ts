@@ -9,6 +9,7 @@ import type { QuickSearchResult } from "@shared/quick-search";
 import type { GithubAppStatusDTO } from "@shared/github-app";
 import type { RefView } from "@shared/ai-ask-core";
 import { HOME_DAYS, homeRangeDays, homeSum, type HomeData, type HomeRange } from "@shared/home-core";
+import type { GettingStartedDTO } from "@shared/getting-started-core";
 import { sprintDueState } from "@shared/sprints-core";
 import { TICKET_STATUS_LABEL } from "@shared/tickets-core";
 import type { AppState, Loadable } from "./render";
@@ -30,6 +31,8 @@ export interface HomeUi {
   feed: Loadable<FeedRow[]>;
   /** The GitHub App's state (`GET /github`, every member may read it): suspended or uninstalled is a row. */
   github: Loadable<GithubAppStatusDTO | null>;
+  /** The Getting started list (`GET /getting-started`): this person's steps here. The guided setup reads it too. */
+  started: Loadable<GettingStartedDTO | null>;
   range: HomeRange;
   q: string;
   mode: "search" | "ask";
@@ -61,7 +64,7 @@ export interface HomeAnswer {
   wrong: "closed" | "open" | "sent";
 }
 export function initialHomeUi(): HomeUi {
-  return { data: { status: "idle", data: null }, feed: { status: "idle", data: [] }, github: { status: "idle", data: null }, range: "7", q: "", mode: "search", focused: false, active: 0, results: null, attnOpen: false, headIdx: 0, headReady: false, answer: null };
+  return { data: { status: "idle", data: null }, feed: { status: "idle", data: [] }, github: { status: "idle", data: null }, started: { status: "idle", data: null }, range: "7", q: "", mode: "search", focused: false, active: 0, results: null, attnOpen: false, headIdx: 0, headReady: false, answer: null };
 }
 
 const mk = (k: StateKind): HomeMark => ({ shape: STATE_KIND[k].shape, tone: STATE_KIND[k].tone });

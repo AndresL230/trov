@@ -1,4 +1,5 @@
 import { homeData, isHomeTz } from "./tools/home";
+import { gettingStarted, noteVerdict, setGettingStartedDismissed } from "./tools/getting-started";
 import { Hono } from "hono";
 import { inspectRoutes } from "hono/dev";
 import { TrieRouter } from "hono/router/trie-router";
@@ -249,6 +250,15 @@ app.route("/", billingApp);
 app.get(INSTANCE_CONFIG_PATH, (c) =>
   c.json(instanceConfig(c.env, { billing: billingConfig(c.env) !== null, ai: aiConfigured(c.env), requestOrigin: new URL(c.req.url).origin }), 200, { "cache-control": "no-store" }));
 
+// A verdict in Review that went through is remembered once per person (0101_getting_started): Home's Getting started
+// list ticks on it. Registered before the sub-apps below, so it also stands around theirs; a refusal notes nothing.
+for (const path of ["/doc/:slug/promote", "/doc/:slug/reject", "/adr/:id/ratify", "/adr/:id/reject", "/prompts/:slug/publish",
+  "/artifacts/:slug/ratify", "/imports/:id/approve-all", "/imports/:id/reject-all"]) {
+  tenant.on("POST", path, async (c, next) => {
+    await next();
+    if (c.res.ok) await noteVerdict(c.var.ctx);
+  });
+}
 // Artifacts (issue #52) and the email notification prefs / policy / settings / outbox: tenant sub-apps,
 // `/api/o/:slug/artifacts…` ↔ `/api/artifacts…`, `/api/o/:slug/notifications…` ↔ `/api/notifications…`.
 // Their admin routes re-check the org role inside. The signed one-click unsubscribe POST is NOT here —
@@ -389,6 +399,23 @@ tenant.get("/home", async (c) => {
     console.error("home read failed", e instanceof Error ? e.message : String(e));
     return c.json({ error: "Couldn't read Home" }, 503);
   }
+});
+
+// Home's Getting started list (shared/getting-started-core.ts): the caller's own steps in this org, and closing or
+// reopening it for themselves. D1 only; a failed read is a 503, and the list is then not shown.
+tenant.get("/getting-started", async (c) => {
+  try {
+    return c.json(await gettingStarted(c.var.ctx));
+  } catch (e) {
+    console.error("getting started read failed", e instanceof Error ? e.message : String(e));
+    return c.json({ error: "Couldn't read Getting started" }, 503);
+  }
+});
+tenant.post("/getting-started/dismiss", async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { dismissed?: unknown } | null;
+  if (typeof body?.dismissed !== "boolean") return c.json({ error: "dismissed (boolean) required" }, 400);
+  await setGettingStartedDismissed(c.var.ctx, body.dismissed);
+  return c.json({ ok: true, dismissed: body.dismissed });
 });
 
 // Human Search backs onto the same query() engine as MCP, but include_staged is

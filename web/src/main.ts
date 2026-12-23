@@ -24,7 +24,7 @@ import {
   stagedPrompts,
 } from "./render";
 import {
-  getFeed, getHome, getOrgGithub, getFeedPage, getFeedStats, listDocMeta, getDoc, search, quickSearch, getRoadmap, getMyDashboard, getRepoDashboard, putRepoSettings,
+  getFeed, getHome, getGettingStarted, setGettingStartedDismissed, getOrgGithub, getFeedPage, getFeedStats, listDocMeta, getDoc, search, quickSearch, getRoadmap, getMyDashboard, getRepoDashboard, putRepoSettings,
   acceptRepoSuggestion, ignoreRepoSuggestion, undoRepoSuggestion,
   completeSprint, deleteSprint,
   listStagedProposals, listAdrs, promoteDoc, rejectDoc, ratifyAdr, rejectAdr, approveImport, rejectImport,
@@ -1635,6 +1635,33 @@ function loadHomeGithub(): void {
       rerenderSoon();
     });
 }
+/** The Getting started list (shared/getting-started-core.ts). A failed read keeps what was on screen; with nothing
+ *  read yet the list is simply not shown. */
+function loadGettingStarted(): void {
+  if (!state.orgSlug) return;
+  const home = state.home;
+  home.started = { status: "loading", data: home.started.data };
+  getGettingStarted()
+    .then((d) => { home.started = { status: "ok", data: d }; rerenderSoon(); })
+    .catch((e) => {
+      if (e instanceof Unauthorized) { unauth(e); return; }
+      home.started = { status: "error", data: home.started.data, error: String(e) };
+      rerenderSoon();
+    });
+}
+/** Close the list, or open it again (Help › Getting started): on screen at once, put back when the server refuses. */
+function dismissGettingStarted(dismissed: boolean): void {
+  const home = state.home, was = home.started.data;
+  if (was) home.started = { status: "ok", data: { ...was, dismissed } };
+  setGettingStartedDismissed(dismissed)
+    .then(() => { if (!was) loadGettingStarted(); })
+    .catch((e) => {
+      if (e instanceof Unauthorized) { unauth(e); return; }
+      if (was) home.started = { status: "ok", data: was };
+      flash("Couldn't save that. Try again.");
+      rerender();
+    });
+}
 /** Every read Home is built on, again: on each visit, and every HOME_REFRESH_MS while it is on screen (all D1 —
  *  nothing here reaches GitHub). Each loader keeps what it had on screen while it reads, so nothing blanks. */
 const HOME_REFRESH_MS = 60_000;
@@ -1656,7 +1683,7 @@ function refreshHome(): void {
       if (state.screen === "home") rerenderSoon();
     }, HOME_HEAD_WAIT_MS);
   }
-  loadHomeData(); loadHomeFeed(); loadHomeGithub();
+  loadHomeData(); loadHomeFeed(); loadHomeGithub(); loadGettingStarted();
   loadMyWork(); loadProposals(); loadDraftAdrs(); loadReviewRequests(); loadNeedsTriage();
   loadSprints(); loadHandoffs(); loadRepo(); loadBadges();
   if (state.relayAsk.status === "idle") loadRelayAsk();
@@ -3414,6 +3441,11 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     case "homeRange":
       if (arg !== "7" && arg !== "30" && arg !== "90") return;
       state.home.range = arg; pendingFlash = ".hm-cards"; break;
+    // Help › Getting started: the list on Home, opened again if it was closed.
+    case "gettingStartedOpen":
+      state.screen = "home"; state.home.headIdx++; state.home.attnOpen = false;
+      dismissGettingStarted(false); loadHomeIfNeeded(); return;
+    case "gettingStartedDismiss": dismissGettingStarted(true); break;
     case "homeRetry": loadHomeData(); return;
     case "homePick": {
       const row = homeRows()[Number(arg)];
