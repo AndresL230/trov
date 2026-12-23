@@ -383,8 +383,8 @@ describe("reviewView — empty states", () => {
   it("with no items the list says so and both panes draw their shape empty", () => {
     const html = reviewView(makeReviewProps({ items: [] }));
     expect(html).toContain('data-empty="review-list"');
-    // The design's words (owner ruling, E2E RV18): a title and its sentence.
-    expect(html).toContain('<p class="cnpy-empty-title">Nothing to review</p><p class="cnpy-empty-text">Pages that are imported or written by agents wait here until someone approves them. You&#39;ll see each import as one group. Prompts to publish and artifacts to ratify wait here too.</p>');
+    // The design's title (owner ruling, E2E RV18), then when it fills and what is decided here, in the buttons' own verbs.
+    expect(html).toContain('<p class="cnpy-empty-title">Nothing to review</p><p class="cnpy-empty-text">This fills once an agent records a session or someone imports pages. Doc changes wait here for a person to promote, decisions and artifacts to ratify, prompts to publish. An import is one group to approve or reject.</p>');
     // The detail pane is a picture only: the list carries the one sentence.
     expect(html.split("cnpy-empty-text").length - 1).toBe(1);
     expect(html.split("cnpy-empty-shapes").length - 1).toBe(2);

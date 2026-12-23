@@ -59,7 +59,11 @@ person an account, an organization and a connected agent; the setup's closing st
 goes (`firstSession()`, three lines) and links the Guide; **Help › Guide** (`guideView`, `#guide`, titled "How
 Trov works") is the REFERENCE — the skills, how a change is staged and confirmed, the tour of every screen,
 accounts, connecting an agent, troubleshooting. It has no numbered "Step 1 / 2 / 3": a reader is already
-signed in. The welcome e-mail links the guided setup, not the Guide. A new rule about signing in or
+signed in. It defines each of Trov's own words where the page first uses it (skill, staged, Promote / Ratify / Publish,
+Unplaced, Triage, Sift); every sidebar screen has an entry in the tour, in the sidebar's order (Review and the Library are
+under How it works; Holds is part of Relay; Sandboxes only where `hasSandboxes()`), and what a plan sets is left out on a
+self-hosted instance. Its "Still setting up?" card opens the guided setup, Home's Getting started list
+(`gettingStartedOpen`) and the tour (`tourStart`); on a Sample workspace it leaves the list out. The welcome e-mail links the guided setup, not the Guide. A new rule about signing in or
 connecting goes in ONE of these and is linked from the others.
 **The Guide's screenshots** (`web/public/guide/`, alt text `GUIDE_ALT`) are WebP only, two per figure and theme:
 `<name>-<theme>-1720.webp` (twice the 860 px column) and the full 2560×1600 capture `<name>-<theme>.webp`.
@@ -1329,7 +1333,8 @@ empty, so a brand-new organization can see what the screen is for. The rules:
   It claims only what the read proved: "Tickets show here…", never "your team has no tickets" under an
   Open / Closed switch. `action` is the one act that makes the first item, offered exactly as the screen's
   own button is (New sprint, Submit a ticket, New doc, New artifact, New handoff, New prompt); a screen an
-  agent writes (the Feed) offers `CONNECT_AGENT` (the guided setup's agent step); Review and Unplaced offer
+  agent writes (the Feed, My Work › Your sessions) offers `CONNECT_AGENT` (the guided setup's agent step), and the
+  sentence says what to tell the agent in plain words, never a skill's name; Review and Unplaced offer
   nothing — empty is their normal state. A region is one read: My Work has four, the Feed three. The one
   exception to "one action" is the Repo dashboard, which keeps Preview with sample data for everyone and
   adds Open Org settings › Repositories for an admin (`actionHtml`).

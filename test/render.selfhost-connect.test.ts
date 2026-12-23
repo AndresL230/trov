@@ -76,6 +76,8 @@ describe("a self-hosted instance: claude mcp add with its own address", () => {
     expect(html).toContain("Claude Code: add the server");
     expect(html).toContain("claude mcp add --transport http --scope user trov");
     expect(html).not.toMatch(/\/plugin (install|marketplace)|Set it up without the plugin|a Free one|Free organization/);
+    // …and what only a plan sets: no one plan is sold on an instance.
+    expect(html).not.toMatch(/Your plan sets|come with Pro|paid plans/);
   });
 });
 

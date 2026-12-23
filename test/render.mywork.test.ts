@@ -393,6 +393,59 @@ describe("render() — the Get Started guide", () => {
     expect(html).not.toMatch(/href="#guide-/);
   });
 
+  /** The guide's words, tags dropped. */
+  const words = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+
+  it("has an entry for every sidebar screen, in the sidebar's order", () => {
+    const html = render(guideState());
+    const at = ["home", "my-work", "ask-trov", "projects", "tickets", "roadmap-and-sprints", "feed", "artifacts", "prompt-library", "repo", "relay", "sandboxes"]
+      .map((k) => html.indexOf(`<h3 id="guide-tour-${k}"`));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // Holds is a page of Relay, so it is explained there.
+    const holds = html.indexOf("data-guide-holds");
+    expect(holds).toBeGreaterThan(html.indexOf('<h3 id="guide-tour-relay"'));
+    expect(holds).toBeLessThan(html.indexOf('<h3 id="guide-tour-sandboxes"'));
+  });
+
+  it("defines Trov's own words where they are first used", () => {
+    const text = words(render(guideState()));
+    for (const [word, meaning] of [
+      ["skill", "A skill is a set of instructions the Trov plugin gives your agent for one job"],
+      ["staged", "a staged version: written down, waiting, and not official yet"],
+      ["promote", "Promote a doc change: it becomes the live version of the page."],
+      ["ratify", "Ratify a decision or an artifact: a person signs it off"],
+      ["publish", "Publish a prompt: that version becomes the one everybody gets."],
+      ["Unplaced", "An item is Unplaced when an agent sent it without a clear place for it"],
+      ["Triage", "Triage (new, and nobody has started it)"],
+      ["Sift", "Sift is the part of Trov that sorts"],
+    ]) expect(text, word).toContain(meaning);
+  });
+
+  it("says recording happens when a person asks, never by itself", () => {
+    const text = words(render(guideState()));
+    expect(text).toContain("nothing is recorded until you ask");
+    expect(text).toContain("An agent's entry lands when its person asks it to record the session.");
+  });
+
+  it("the setup card: a member's setup is their coding agent; it opens the setup, the list and the tour", () => {
+    const card = (role: "member" | "admin", sample = false) => {
+      const s = guideState();
+      const html = render({ ...s, orgSlug: "mossgrove", me: { ...s.me, orgs: [{ slug: "mossgrove", name: "Mossgrove", role, ...(sample ? { sample } : {}) }] } } as never);
+      const from = html.indexOf("data-guide-setup");
+      return html.slice(from, html.indexOf('id="guide-the-skills"', from));
+    };
+    const member = card("member"), admin = card("admin"), sample = card("member", true);
+    expect(member).toContain("The guided setup connects your coding agent to Mossgrove.");
+    expect(member).not.toContain("where things live");
+    expect(admin).toContain("The guided setup takes Mossgrove one step at a time: a repository, your coding agent, your team.");
+    for (const act of ["welcomeOpen", "gettingStartedOpen", "tourStart"]) expect(member, act).toContain(`data-act="${act}"`);
+    // A Sample workspace has no Getting started list of its own.
+    expect(sample).not.toContain("gettingStartedOpen");
+    expect(sample).not.toContain("Getting started, on Home");
+    expect(sample).toContain('data-act="tourStart"');
+  });
+
   it("carries no user-facing 'milestone' string anywhere in the guide", () => {
     expect(render(guideState())).not.toMatch(/milestone/i);
   });
@@ -488,7 +541,11 @@ describe("My Work — audit fixes", () => {
     const tileOf = (html: string) => html.slice(html.indexOf('data-mw="sessions"'), html.indexOf('data-mw="library"'));
     expect(tileOf(render(loaded({ mwSessions: { status: "loading", data: [] } })))).toContain("Loading");
     expect(tileOf(render(loaded({ mwSessions: { status: "error", data: [], error: "x" } })))).toContain("Couldn't load your recent sessions.");
-    expect(tileOf(render(loaded()))).toContain("Nothing recorded yet.");
+    const empty = tileOf(render(loaded()));
+    // For someone who does not know skills: what to say to the agent, and the way to connect one (as the empty Feed).
+    expect(empty).toContain("Nothing recorded yet. When you finish some work with your agent, tell it &quot;record this session&quot;");
+    expect(empty).not.toContain("record-session");
+    expect(empty).toContain('data-act="welcomeOpen" data-arg="agent" class="cnpy-empty-act">Connect an agent</button>');
   });
 
   // 3. the greeting's claim

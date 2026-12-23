@@ -16,7 +16,7 @@ import type { MyWorkTicket } from "@shared/dashboard";
 import { TICKET_STATUS_LABEL } from "@shared/tickets-core";
 import { ticketStatusIcon, kindMark, aiMark } from "./marks";
 import type { HandoffView } from "@shared/handoffs";
-import { emptyLayout, skeleton, skBar, skLine, skList, skW, type EmptyAction } from "./skeleton";
+import { CONNECT_AGENT, emptyLayout, skeleton, skBar, skLine, skList, skW, type EmptyAction } from "./skeleton";
 import { esc, attr, relTime, surface } from "./ui";
 import { AI_BRIEF_CITES_MAX, AI_BRIEF_LINE_MAX, AI_BRIEF_NEXT_MAX, AI_BRIEF_WHY_MAX, AI_NEXT_GROUP, aiItemRef, type AiBrief, type AiBriefNextItem, type AiLine } from "@shared/ai-core";
 import { AI_EMPTY, AI_TIP, aiByline, aiCapped, aiCite, aiCites, aiDay, aiEmpty, aiFeedback, aiWrongBtn } from "./ai-ui";
@@ -156,7 +156,7 @@ function capped<T>(sl: MwListSlice<T>, area: string, row: (x: T) => string, beyo
  *  render.ts `guideView` › My Work) and how the first thing gets there. */
 export const MW_EMPTY = {
   tickets: "No tickets are assigned to you. Your open tickets show here, with their sprint and when it is due.",
-  sessions: "Nothing recorded yet. Run record-session at the end of a session and it lands here.",
+  sessions: "Nothing recorded yet. When you finish some work with your agent, tell it \"record this session\", and what you did shows here.",
 } as const;
 
 export function ticketsTile(sl: MwListSlice<MyWorkTicket>, degraded: boolean, span: number, dueOf: (t: MyWorkTicket) => MwDue | null = () => null, beside = false): string {
@@ -203,7 +203,7 @@ export function sessionsTile(sessions: MwSession[], feedLoad: MwLoad, handoffs: 
     </button>`).join("");
   const body = feedLoad === "pending" && sessions.length === 0 ? tileSkeleton("sessions", 2, { trail: 40 })
     : feedLoad === "error" && sessions.length === 0 ? tileNote("Couldn't load your recent sessions.")
-    : sessions.length === 0 ? tileEmpty("sessions", MW_EMPTY.sessions, null, 2, { trail: 40 })
+    : sessions.length === 0 ? tileEmpty("sessions", MW_EMPTY.sessions, CONNECT_AGENT, 2, { trail: 40 })
     : rows;
   const pills = handoffs.slice(0, 1).map((h) => `<button data-act="openHandoff" data-arg="${h.id}" class="mw-handoff" style="display:flex;align-items:flex-start;gap:8px;min-width:0;width:100%;text-align:left;padding:8px 10px;border-radius:7px;background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)">
       ${dot("var(--blue)", ";margin-top:6px")}

@@ -253,7 +253,7 @@ interface Case {
   gone?: string[];
 }
 const CASES: Case[] = [
-  { name: "My Work", screen: "mywork", empty: ["mw-tickets", "mw-sessions"], member: ["newTicket"],
+  { name: "My Work", screen: "mywork", empty: ["mw-tickets", "mw-sessions"], member: ["newTicket", "welcomeOpen"],
     withData: (s) => ({ ...s, mywork: { status: "ok", data: { ...s.mywork.data!, tickets: [{ id: 7, title: "A real ticket", body: "", category: "bug", priority: "normal", status: "submitted", source: "canopy", requester: "alice", sprint: null, updatedAt: T0, createdAt: T0 }], ticketsTotal: 1 } } }),
     data: "A real ticket", gone: ["mw-tickets"] },
   { name: "Tickets › Board", screen: "tickets", empty: ["tickets-board"], member: ["newTicket"],

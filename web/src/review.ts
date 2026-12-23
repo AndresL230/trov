@@ -218,10 +218,11 @@ function agentLink(it: ReviewItem, chipSize: number): string {
   return personLink(person, it.agent, chipSize, { html: handleTag(p, it.agent) }, "", 6);
 }
 
-/** Review's empty words — the design's (owner ruling, E2E RV18): a title and what the queue holds. Nothing here is
- *  made by hand, and a clear queue is a normal state, so no action. */
+/** Review's empty words: a title (the design's, owner ruling E2E RV18), when it fills, and what is decided here, in the
+ *  verbs of the buttons (Promote, Ratify, Publish, Approve all). Nothing here is made by hand, and a clear queue is a
+ *  normal state, so no action. */
 export const REVIEW_EMPTY_TITLE = "Nothing to review";
-export const REVIEW_EMPTY = "Pages that are imported or written by agents wait here until someone approves them. You'll see each import as one group. Prompts to publish and artifacts to ratify wait here too.";
+export const REVIEW_EMPTY = "This fills once an agent records a session or someone imports pages. Doc changes wait here for a person to promote, decisions and artifacts to ratify, prompts to publish. An import is one group to approve or reject.";
 /** The list pane with nothing in it: the words, then the queue's cards drawn empty. `all` =
  *  no filter is on; under the Imports / Written by agents filter the other kind may still be waiting. */
 export function reviewListEmpty(all = true): string {
