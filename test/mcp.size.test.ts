@@ -4,7 +4,8 @@
 // How to write a description: docs/architecture/auth-identity-people.md › the MCP server.
 import { describe, it, expect } from "vitest";
 import { mcpToolsListed, toolSize } from "../src/mcp-catalog";
-import docsContent from "../web/src/docs-content.ts?raw";
+
+const docsContent = (import.meta.glob("../web/src/docs-content.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>)["../web/src/docs-content.ts"];
 
 /** Characters of { name, description, inputSchema } over the largest list: an admin's, sandbox tools included. */
 const TOTAL_MAX = 69_500;
