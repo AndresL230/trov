@@ -5,7 +5,7 @@
 // click-away backdrop, `.cnpy-menurow` rows, ↑ / ↓ between rows, Escape back onto the button that opened it. A dialog
 // rather than a `menu` for the same reason: it holds a switch (the theme) and links beside its rows.
 //
-// Top to bottom: Guide, What's new, Docs (the public docs, in a new tab), Report a bug and Request a feature (the
+// Top to bottom: Guide, Getting started (Home's list, opened again; not in a Sample workspace), What's new, Docs (the public docs, in a new tab), Report a bug and Request a feature (the
 // support dialog on each), Theme (Light / Dark / System, a `segmented()`), Source code (`/source`, AGPL-3.0 §13) and
 // one quiet line with the version running. Pure: props in, markup out; help-menu-actions.ts places it over the Help
 // row and owns its keys.
@@ -25,6 +25,8 @@ export interface HelpMenuProps {
   screen: string;
   /** The person's choice (not the resolved theme): System stays System. */
   theme: ThemeChoice;
+  /** The org is a Sample workspace: it has no setup of its own, so no Getting started. */
+  sample?: boolean;
 }
 
 const ic = (d: string): string =>
@@ -32,6 +34,8 @@ const ic = (d: string): string =>
 const ICON = {
   // The sidebar's own glyphs for the two screens (sidebar.ts `ICONS.guide` / `ICONS.releases`), at the menu's size.
   guide: ic(`<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 2.4"></path><circle cx="12" cy="16.6" r=".4" fill="currentColor"></circle>`),
+  // A list with its first line ticked.
+  started: ic(`<path d="M3.5 6.5 5 8l3-3.2"></path><path d="M12 6.5h9M12 12h9M12 17.5h9"></path><circle cx="5.5" cy="12" r=".4" fill="currentColor"></circle><circle cx="5.5" cy="17.5" r=".4" fill="currentColor"></circle>`),
   releases: ic(`<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path>`),
   docs: ic(`<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path>`),
   // The header's old bug button's glyph.
@@ -69,6 +73,7 @@ export function helpMenu(p: HelpMenuProps): string {
     <div id="help-menu" role="dialog" aria-label="Help" data-help-menu class="cnpy-helpmenu cnpy-scroll" style="border-radius:11px">
       <div style="padding:6px;display:flex;flex-direction:column;gap:1px">
         ${go("goGuide", p.screen === "guide", ICON.guide, "Guide")}
+        ${p.sample ? "" : go("gettingStartedOpen", false, ICON.started, "Getting started")}
         ${go("goReleases", p.screen === "releases", ICON.releases, "What's new")}
         ${out(DOCS_HOME, ICON.docs, "Docs")}
         ${support("bug", ICON.bug, "Report a bug")}

@@ -9,7 +9,8 @@ import type { QuickSearchResult } from "@shared/quick-search";
 import type { GithubAppStatusDTO } from "@shared/github-app";
 import type { RefView } from "@shared/ai-ask-core";
 import { HOME_DAYS, homeRangeDays, homeSum, type HomeData, type HomeRange } from "@shared/home-core";
-import type { GettingStartedDTO } from "@shared/getting-started-core";
+import { gettingStartedProgress, gettingStartedShows, type GettingStartedDTO } from "@shared/getting-started-core";
+import { isSoloPlan } from "@shared/plans";
 import { sprintDueState } from "@shared/sprints-core";
 import { TICKET_STATUS_LABEL } from "@shared/tickets-core";
 import type { AppState, Loadable } from "./render";
@@ -22,6 +23,7 @@ import { relTime } from "./ui";
 import { STATE_KIND, type StateKind } from "./marks";
 import { quickGroups, type QuickRow } from "./quicksearch";
 import { homeAnswerView } from "./home";
+import { startedProps, type StartedProps } from "./getting-started";
 import type { HomeAttnRow, HomeCard, HomeCol, HomeFeedRow, HomeIcon, HomeMark, HomeProps, HomeRow, HomeSearchItem, HomeTeamItem } from "./home";
 
 /** Home's own state: its two reads and the bar. */
@@ -33,6 +35,10 @@ export interface HomeUi {
   github: Loadable<GithubAppStatusDTO | null>;
   /** The Getting started list (`GET /getting-started`): this person's steps here. The guided setup reads it too. */
   started: Loadable<GettingStartedDTO | null>;
+  /** Opened from Help: it shows even when every step is done, until it is closed. */
+  startedOpen: boolean;
+  /** When its last step was seen done while it was on screen (`Date.now()`): it rests, ticked, then goes. */
+  startedOut: number | null;
   range: HomeRange;
   q: string;
   mode: "search" | "ask";
@@ -64,7 +70,7 @@ export interface HomeAnswer {
   wrong: "closed" | "open" | "sent";
 }
 export function initialHomeUi(): HomeUi {
-  return { data: { status: "idle", data: null }, feed: { status: "idle", data: [] }, github: { status: "idle", data: null }, started: { status: "idle", data: null }, range: "7", q: "", mode: "search", focused: false, active: 0, results: null, attnOpen: false, headIdx: 0, headReady: false, answer: null };
+  return { data: { status: "idle", data: null }, feed: { status: "idle", data: [] }, github: { status: "idle", data: null }, started: { status: "idle", data: null }, startedOpen: false, startedOut: null, range: "7", q: "", mode: "search", focused: false, active: 0, results: null, attnOpen: false, headIdx: 0, headReady: false, answer: null };
 }
 
 const mk = (k: StateKind): HomeMark => ({ shape: STATE_KIND[k].shape, tone: STATE_KIND[k].tone });
@@ -147,18 +153,20 @@ function attentionRows(s: AppState): { rows: (HomeAttnRow & { urg: number })[]; 
 }
 
 /** The headline: a greeting or a question, picked per entry; the page on fire asks what to fix. */
-function headline(s: AppState, fire: boolean, clear: boolean, empty: boolean): string {
+function headline(s: AppState, fire: boolean, clear: boolean, empty: boolean, unfinished: boolean): string {
   const hr = new Date().getHours();
   const name = (s.me?.name ?? "").trim().split(/\s+/)[0] || (s.me ? `@${s.me.handle}` : "");
   const greet = `${hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"}${name ? `, ${name}` : ""}.`;
   const pool = empty ? ["Let's get set up.", "Where should we start?", "What are we building first?"]
     : fire ? ["What needs fixing first?", "What broke, and who's on it?"]
+    // Nothing waits, and nothing is running yet either: not "All quiet".
+    : clear && unfinished ? [greet, "What's next?"]
     : clear ? [greet, "All quiet. What's next?", "Nothing's on fire. What are we shipping?", "Where did we leave off?"]
     : [greet, "What's on the agenda?", "Where did we leave off?", "What are we shipping today?", "What's the team up to?", "What needs a decision?"];
   return pool[s.home.headIdx % pool.length];
 }
 
-function repositoriesCol(s: AppState, admin: boolean): HomeCol {
+function repositoriesCol(s: AppState, admin: boolean, setup: boolean): HomeCol {
   const me = s.orgMe.data;
   const homeRepos = s.home.data.data?.repos ?? null;
   const names = homeRepos?.map((r) => r.repo) ?? me?.repos.all ?? [];
@@ -187,7 +195,7 @@ function repositoriesCol(s: AppState, admin: boolean): HomeCol {
   return {
     title: "Repositories", count: names.length || null, act: "goRepo", rows: known ? rows.slice(0, 4) : null,
     ghost: known && names.length === 0
-      ? { text: admin ? "No repository yet. Connect one and its deploys and checks show here." : "No repository yet. An admin connects one.", action: admin ? { label: "Connect a repository", act: "orgGo", arg: "repos" } : null }
+      ? { text: admin ? "No repository yet. Connect one and its deploys and checks show here." : "No repository yet. An admin connects one.", action: admin && !setup ? { label: "Connect a repository", act: "orgGo", arg: "repos" } : null }
       : null,
   };
 }
@@ -204,10 +212,13 @@ function roadmapCol(s: AppState, admin: boolean): HomeCol {
       trailTone: st?.overdue ? "var(--amber)" : st?.soon ? "var(--fg-70)" : undefined, mark: st?.overdue ? mk("warn") : null };
   });
   const backlog = s.home.data.data?.backlog;
-  if (backlog !== undefined && rows.length < 4) rows.push({ icon: "ticket", title: "Backlog", post: plural(backlog, "ticket"), act: "goTickets" });
+  // Nothing planned and nothing filed is the ghost, not "Backlog: 0 tickets".
+  const none = open.length === 0 && !backlog;
+  const counted = backlog !== undefined || s.home.data.status === "error";
+  if (backlog !== undefined && !none) rows.push({ icon: "ticket", title: "Backlog", post: plural(backlog, "ticket"), act: "goTickets" });
   return {
-    title: "Roadmap", count: open.length || null, act: "goRoadmap", rows: known ? rows : null,
-    ghost: known && open.length === 0 && backlog === undefined
+    title: "Roadmap", count: open.length || null, act: "goRoadmap", rows: known && (!none || counted) ? rows : null,
+    ghost: known && none && counted
       ? { text: "No sprints yet. A sprint has dates and tickets; its progress shows here.", action: admin ? { label: "New sprint", act: "goRoadmap" } : null }
       : null,
   };
@@ -334,7 +345,26 @@ export function homeDropRows(s: AppState): { label: string; rows: QuickRow[] }[]
 export function homeHeadLanded(s: AppState): boolean {
   const landed = (l: { status: string }): boolean => l.status === "ok" || l.status === "error";
   const review = s.badges.proposals !== undefined || (landed(s.proposals) && landed(s.draftAdrs) && landed(s.reviewRequests) && landed(s.needsTriage));
-  return !!s.me && review && [s.orgMe, s.mywork, s.sprints, s.handoffs, s.repo, s.home.data, s.home.github].every(landed);
+  return !!s.me && review && s.sync.load !== "loading" && [s.orgMe, s.mywork, s.sprints, s.handoffs, s.repo, s.home.data, s.home.github, s.home.started].every(landed);
+}
+/** The Getting started list as Home draws it, or null: closed, done, a Sample workspace, or not read yet (then nothing
+ *  is drawn: no skeleton for something most people have finished with). */
+export function homeStarted(s: AppState): StartedProps | null {
+  const { started, startedOpen, startedOut } = s.home;
+  const d = started.data;
+  if (!d || d.sample || d.steps.length === 0) return null;
+  if (!startedOpen && startedOut === null && !gettingStartedShows(d)) return null;
+  const plan = viewerOrg(s)?.plan;
+  return startedProps({ data: d, sync: s.sync, waiting: triageCounts(s), solo: plan !== undefined && isSoloPlan(plan), outMs: startedOut === null ? null : Date.now() - startedOut });
+}
+/** The tracked repository Trov has nothing from yet: no push, and never read from GitHub (`GET /sync`). Null when there
+ *  is one with data, or when that is not known. */
+function repoAwaited(s: AppState): string | null {
+  const repos = (s.home.data.data?.repos ?? []).filter((r) => !r.accessLost);
+  const sync = s.sync.status;
+  if (!repos.length || !sync || repos.some((r) => r.lastPush)) return null;
+  if (sync.refreshed_at || sync.last?.status === "ok" || sync.last?.status === "partial") return null;
+  return (repos.find((r) => r.primary) ?? repos[0]).repo;
 }
 function homeHeadReady(s: AppState): boolean {
   return s.home.headReady || homeHeadLanded(s);
@@ -346,12 +376,17 @@ export function homeProps(s: AppState, mac: boolean, answer: string): HomeProps 
   const actionable = rows.filter((r) => r.action).length;
   const empty = s.orgMe.status === "ok" && !(s.orgMe.data?.repos.all.length) && s.sprints.status === "ok" && s.sprints.data.length === 0 && s.mywork.status === "ok" && !(s.mywork.data?.tickets.length);
   const known = homeHeadReady(s);
+  const setup = s.home.started.data && gettingStartedShows(s.home.started.data) ? gettingStartedProgress(s.home.started.data) : null;
+  const awaited = repoAwaited(s);
   const status = !known ? null
     : failing ? { mark: mk("bad"), text: `${failing} · ${actionable} need${actionable === 1 ? "s" : ""} you` }
     : actionable > 0 ? { mark: rows[0].mark, text: `${plural(actionable, "thing")} need${actionable === 1 ? "s" : ""} you` }
     // A member's calm rows only (repo updates paused): the first one says what, with no count to act on.
     : rows.length > 0 ? { mark: rows[0].mark, text: rows[0].title }
-    : empty ? { mark: mk("waiting"), text: s.orgMe.data?.repos.primary ? "Waiting for the first push" : "No repository connected yet" }
+    // Nothing needs them, but Trov is not set up, or has nothing to go on yet: never "All clear".
+    : setup ? { mark: mk("waiting"), text: `Setup: ${setup.done} of ${setup.total} done` }
+    : empty ? { mark: mk("waiting"), text: "No repository connected yet" }
+    : awaited ? { mark: mk("waiting"), text: `Waiting for data from ${awaited}` }
     : { mark: mk("done"), text: "All clear · nothing needs you" };
   const shown = rows.slice(0, 5);
   // A failing row never falls behind "N more".
@@ -378,13 +413,14 @@ export function homeProps(s: AppState, mac: boolean, answer: string): HomeProps 
   const feedToday = s.home.feed.data.filter((e) => new Date(e.created_at).toDateString() === new Date().toDateString()).length;
   const team = teamRows(s);
   return {
-    head: { headline: known ? headline(s, !!failing, rows.length === 0, empty) : null, status, attn: { open: s.home.attnOpen, rows: shown, more: rows.length - shown.length, countText: actionable ? `${actionable} need${actionable === 1 ? "s" : ""} you` : "" } },
+    head: { headline: known ? headline(s, !!failing, rows.length === 0, empty || (setup?.done === 0 && rows.length === 0), !!setup || !!awaited) : null, status, attn: { open: s.home.attnOpen, rows: shown, more: rows.length - shown.length, countText: actionable ? `${actionable} need${actionable === 1 ? "s" : ""} you` : "" } },
     search: { q: s.home.q, mode: s.home.mode, askAvail: askAvailable(s), focused: s.home.focused, groups, none, mac },
     answer: s.home.answer ? homeAnswerView(s.home.answer) : answer,
-    cols: [repositoriesCol(s, admin), roadmapCol(s, admin), forYouCol(s)],
+    started: homeStarted(s),
+    cols: [repositoriesCol(s, admin, !!setup), roadmapCol(s, admin), forYouCol(s)],
     activity: { range, cards, from, nBars },
     latest: { rows: latestRows(s), sub: s.home.feed.status === "ok" && feedToday ? `${feedToday} today` : "" },
-    team: { rows: team, count: s.home.data.data?.team.length ?? (s.persons.data.length || null), invite: admin && (team?.length ?? 0) === 1 },
+    team: { rows: team, count: s.home.data.data?.team.length ?? (s.persons.data.length || null), invite: admin && !setup && (team?.length ?? 0) === 1 },
     sample: viewerOrg(s)?.sample === true || s.orgMe.data?.sample === true,
   };
 }

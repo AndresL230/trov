@@ -54,6 +54,7 @@ The recording is the dev seed's `team` scenario (Mossgrove, `local-dev.md`) with
 layers. The seed's handles read like real GitHub logins, so `scripts/demo/people.mjs` swaps them for first names before
 anything is written. The viewer is Anya, an ordinary **member**: every working screen shows, and what only an admin
 reads (integrations, hosting keys, invitations and their addresses, unmatched logins, the mail log) is never recorded.
+Home's Getting started is recorded finished and closed, whatever the seed says (`build.mjs`); Help opens it.
 Joel owns the organization. Nobody is a superadmin, `#platform` opens Home, and Settings has no Delete account.
 
 ## What must not be in it

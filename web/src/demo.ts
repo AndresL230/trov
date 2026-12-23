@@ -37,8 +37,10 @@ export const demoSource: DemoSource = {
   href: (path) => run?.href(path) ?? DEMO_NOWHERE,
   reads: (path, method) => method === "POST" && path === "/ask/peek",
 };
-/** A write the app makes by itself, which nobody clicked: refused without a word (Ask keeps an unsent question). */
+/** A write the app makes by itself, or one that holds for the visit anyway: refused without a word (Ask keeps an unsent
+ *  question; Home's Getting started, opened from Help and closed). */
 export function demoQuiet(path: string, init: { method?: string; body?: unknown }): boolean {
+  if (path === "/getting-started/dismiss") return true;
   if ((init.method ?? "").toUpperCase() !== "PATCH" || !/^\/ask\/threads\/\d+$/.test(path)) return false;
   try { return Object.keys(JSON.parse(String(init.body)) as object).every((k) => k === "draft"); } catch { return false; }
 }

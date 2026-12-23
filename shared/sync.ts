@@ -131,8 +131,7 @@ export interface SyncStatusView {
   admin: boolean;
   blocked: SyncBlock | null;
   /** How this deployment offers to connect GitHub: `app` when the GitHub App is configured on it
-   *  (Org settings › Repositories › Connect with GitHub), else `token` (Org settings › Integrations) —
-   *  the same test Org settings' setup checklist makes. */
+   *  (Org settings › Repositories › Connect with GitHub), else `token` (Org settings › Integrations). */
   connect: SyncCredential;
   /** The credential a sync would read the repository with now; null = none (`blocked: "no_token"`). */
   via: SyncCredential | null;

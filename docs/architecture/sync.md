@@ -122,7 +122,7 @@ its last report — as "did not finish", with Sync now available again. It does 
 | `GET /api/o/:slug/sync` (alias `/api/sync`) | any member | `SyncStatusView`: `repo`, `admin`, `blocked` (`no_repo` / `no_token` = no credential of either kind / `running` / null), `via` (`app` / `token` / null — what a sync would read with), `connect` (`app` when the GitHub App is configured on this deployment, else `token`), `wrong_account` (the account the org's App installation is on when it does not own `repo`, else null), `running`, `last`, `summaries` (status, used, cap, remaining, pending, per_run), `refreshed_at`. A non-member gets the tenant 404. |
 
 With no credential the panel sends an admin where **this deployment** connects GitHub — the same test
-Org settings' setup checklist makes (`GithubAppStatusDTO.configured`, `appConfigured(env)`): `connect:
+Org settings › Repositories makes (`GithubAppStatusDTO.configured`, `appConfigured(env)`): `connect:
 "app"` → Org settings › Repositories ("Connect with GitHub"); `connect: "token"` → Org settings ›
 Integrations (the token). A stored token keeps working on a deployment that offers the App. When the
 block is `no_token` and `wrong_account` is set, the panel says so by name — "The GitHub App is installed

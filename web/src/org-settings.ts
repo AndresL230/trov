@@ -18,8 +18,8 @@
 //                   (web/src/org-ai.ts). Everyone reads it; an admin or an owner flips the switch.
 //   GENERAL       — the org's name; its slug, read-only.
 // A member who is not an admin sees what the API lets them read: no Integrations, no Hosting and no
-// Notifications tab, and the other four read-only. Above the tabs an admin of a new org gets a setup checklist,
-// each item derived from live data, gone once all four are done.
+// Notifications tab, and the other four read-only. What a new org still has to do is not listed here: it is
+// Home's Getting started (getting-started.ts) and the guided setup (welcome.ts).
 //
 // Purely presentational: props in, markup out (the app's idiom — template strings, inline
 // styles over the trov.css tokens, `data-act` / `data-arg` dispatched in main.ts to
@@ -28,7 +28,6 @@
 // "The current org" is ONE function, `currentOrg`: the org the page's path names.
 
 import { planBlock, inviteGate, seatsLead } from "./org-plan";
-import { isSoloPlan } from "@shared/plans";
 import { esc, attr, relTime, surface } from "./ui";
 import {
   O_LABEL, O_FIELD, O_HELP, O_ERR, YOU, accentBtn, quietBtn, dangerLink, goLink, orgHead, orgEmpty, orgBanner, loadingNote, failedNote,
@@ -73,66 +72,6 @@ import {
 export { inviteDraftOk, inviteRoleDropdown, inviteMailNote, inviteSection } from "./org-invite";
 import { inviteRoleDropdown, inviteMailNote, inviteSection } from "./org-invite";
 const TAB_LABEL: Record<OrgTab, string> = { integrations: "Integrations", repos: "Repositories", environments: "Environments", hosting: "Hosting", sandboxes: "Sandboxes", members: "Members", tags: "Tags", notifications: "Notifications", ai: "AI", general: "General" };
-
-// ── setup checklist ──────────────────────────────────────────────────────────
-
-export interface SetupStep { key: "repo" | "env" | "token" | "team"; title: string; why: string; tab: OrgTab; go: string; done: boolean }
-
-/**
- * A new org's four first steps, each read off live data — or null while any of that data
- * has not arrived (a checklist that flickers to "all done" and back helps nobody). GitHub
- * counts as connected through the App's installation or a stored token.
- */
-export function setupSteps(ui: OrgUi): SetupStep[] | null {
-  if (ui.repos.status !== "ok" || ui.envs.status !== "ok" || ui.members.status !== "ok" || ui.invites.status !== "ok" || ui.integrations.status !== "ok" || !ui.integrations.data) return null;
-  const token = ui.integrations.data.integrations.find((i) => i.kind === "github_token");
-  // A one-person plan has no team to invite: the step would never be done, so it is not asked. (A Pro
-  // org that bought one seat is not one: it invites by adding a seat.)
-  const solo = ui.plan.data?.entitlements.seats === 1 && isSoloPlan(ui.plan.data.plan);
-  // GitHub is connected by the App's installation or, by hand, by a token (the fallback).
-  const app = githubOf(ui);
-  const offered = app?.configured === true;
-  const connected = !!app?.installation || (!!token && token.configured);
-  const repos = ui.repos.data.length > 0;
-  // There is NO separate GitHub or token step: connecting a repository is the GitHub step, done once a
-  // repository is connected AND GitHub can be read. Where the App is offered that is installing it (no token);
-  // on a Trov with no App (self-hosted) it is the repository plus the token — the step leads to Integrations
-  // for the token once the repository is there.
-  const repoStep: SetupStep = offered
-    ? { key: "repo", title: "Connect a repository", why: "Install the Trov App on GitHub and pick the repository: Trov reads its deployments, checks, pull requests and issues.", tab: "repos", go: "Open Repositories", done: repos && connected }
-    : repos && !connected
-      ? { key: "repo", title: "Connect a repository", why: "Set the GitHub token so Trov can read the repository.", tab: "integrations", go: "Open Integrations", done: false }
-      : { key: "repo", title: "Connect a repository", why: "Add the repository and set a GitHub token: Trov reads its deployments, checks, pull requests and issues.", tab: "repos", go: "Open Repositories", done: repos && connected };
-  const steps: SetupStep[] = [
-    repoStep,
-    { key: "env", title: "Add an environment", why: "The Repo dashboard reports on each one: staging, production.", tab: "environments", go: "Open Environments", done: ui.envs.data.length > 0 },
-    { key: "team", title: "Invite your team", why: "By GitHub login or email; they join when they accept.", tab: "members", go: "Open Members", done: ui.members.data.length > 1 || ui.invites.data.some((i) => i.status === "pending") },
-  ];
-  return solo ? steps.filter((s) => s.key !== "team") : steps;
-}
-
-const STEP_DONE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg>`;
-const STEP_TODO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--fg-40)" stroke-width="2" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"></circle></svg>`;
-
-/** The checklist above the tabs — admins only, and only until every step is done. ONE line:
- *  what it is and how far along, then the four steps; a step still to do is a button to the tab
- *  where it is done (why it matters is its tooltip — the tab itself says the rest). */
-export function setupChecklist(org: MyOrg, ui: OrgUi): string {
-  if (!roleAtLeast(org.role, "admin")) return "";
-  const steps = setupSteps(ui);
-  if (!steps || steps.every((s) => s.done)) return "";
-  const done = steps.filter((s) => s.done).length;
-  const items = steps.map((s) => s.done
-    ? `<li><span class="cnpy-setup-step" data-step="${s.key}" data-done="1">${STEP_DONE}<span>${esc(s.title)}</span><span class="cnpy-sr">: done</span></span></li>`
-    : `<li><button type="button" data-act="orgTab" data-arg="${attr(s.tab)}" data-field="${attr(`orgStep:${s.key}`)}" data-step="${s.key}" data-done="0" title="${attr(s.why)}" aria-label="${attr(`${s.title}: to do. ${s.go}`)}" class="cnpy-setup-step" style="border-radius:8px">${STEP_TODO}<span>${esc(s.title)}</span></button></li>`).join("");
-  return `<section${surface("", { cls: "cnpy-setup" })} data-org-setup aria-labelledby="org-setup-t">
-    <div style="min-width:0">
-      <h2 id="org-setup-t" style="margin:0;font-size:14px;font-weight:600;letter-spacing:-0.005em;overflow-wrap:anywhere">Finish setting up ${esc(org.name)}</h2>
-      <div style="font-size:12px;color:var(--fg-55);margin-top:1px">${done} of ${steps.length} done &middot; <button type="button" data-act="welcomeOpen" data-field="welcomeOpen" data-org-setup-guided class="cnpy-mutelink" style="padding:0;font-size:12px;font-weight:500;color:var(--accent)">Open the guided setup</button></div>
-    </div>
-    <ol class="cnpy-setup-steps">${items}</ol>
-  </section>`;
-}
 
 // ── GENERAL ──────────────────────────────────────────────────────────────────
 
@@ -680,7 +619,7 @@ export function orgTabBar(tab: OrgTab, role: OrgRole | null, ui: OrgUi, logins =
   });
 }
 
-/** Org settings, whole: the setup checklist (admins, until done), the tab bar, the tab — each tab
+/** Org settings, whole: the tab bar, then the tab — each tab
  *  opening with its lead line (org-ui.ts `tabLead`), never an intro paragraph. */
 export function orgSettingsView(p: OrgSettingsProps): string {
   // Members (a table) grows on a big screen with --frame-dash (1180px up to a ~2100px window, like every other tab);
@@ -703,9 +642,6 @@ export function orgSettingsView(p: OrgSettingsProps): string {
     : tab === "ai" ? aiTab(p.org, p.ui.ai, p.ui.aiSaving)
     : generalTab(p.org, p.ui);
   const logins = roleAtLeast(p.org.role, "admin") ? p.identity?.groups.length ?? 0 : 0;
-  // The checklist's slot is always there (empty once setup is done), so the tab bar under it is
-  // the same child of the page on every paint — the page is patched in place (morph.ts).
-  return shell(`<div data-setup-slot>${setupChecklist(p.org, p.ui)}</div>
-    ${orgTabBar(tab, p.org.role, p.ui, logins)}
+  return shell(`${orgTabBar(tab, p.org.role, p.ui, logins)}
     <div${tabPanelAttrs("org-tab", tab)} style="padding-top:18px">${body}</div>`, tab === "members");
 }

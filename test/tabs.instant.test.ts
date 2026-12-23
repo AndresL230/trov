@@ -241,9 +241,6 @@ describe("the page is patched in place, and only the panel is replaced", () => {
     expect(key(a, /role="tabpanel"[^>]*data-morph-key="([^"]+)"/)).toBe("org-tab-panel:repos");
     expect(key(b, /role="tabpanel"[^>]*data-morph-key="([^"]+)"/)).toBe("org-tab-panel:members");
   });
-  it("what sits above the tab bar keeps its place whether or not it has anything to show", () => {
-    expect(app("org")).toMatch(/<div data-setup-slot>[\s\S]*?<\/div>\s*<div class="cnpy-tabs"/);
-  });
   it("the sliding indicators are left to their own script (data-keep), keyed by their control", () => {
     expect(tabBar({ id: "x", ariaLabel: "X", act: "a", value: "1", tabs: [{ value: "1", label: "One" }] })).toContain('<span class="cnpy-tabs-ind" aria-hidden="true" data-keep></span>');
     expect(segmented({ id: "y", ariaLabel: "Y", act: "a", value: "1", options: [{ value: "1", label: "One" }] })).toMatch(/data-seg="y" data-morph-key="seg:y"[^>]*><span class="cnpy-seg-ind" aria-hidden="true" data-keep><\/span>/);

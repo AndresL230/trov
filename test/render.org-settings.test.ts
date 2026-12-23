@@ -8,7 +8,7 @@ import { describe, it, expect } from "vitest";
 import css from "../web/src/trov.css?raw";
 import { kindMark } from "../web/src/marks";
 import {
-  orgSettingsView, orgOverlays, setupSteps, setupChecklist, initialOrgUi, currentOrg, orgTabsFor, effectiveOrgTab, orgConfirmCopy,
+  orgSettingsView, orgOverlays, initialOrgUi, currentOrg, orgTabsFor, effectiveOrgTab, orgConfirmCopy,
   apiUrlMoves, envForm, envFieldsOf, blankEnvFields, inviteDraftOk, repoDraftOk, lastOwnerSentence, memberRoleDropdown,
   type OrgUi, type OrgSettingsProps,
 } from "../web/src/org-settings";
@@ -210,52 +210,20 @@ describe("who sees what — admin vs member", () => {
   });
 });
 
-describe("the setup checklist", () => {
-  it("lists the three steps for a new org's admin, each linking to its tab — no separate GitHub token step", () => {
-    const steps = setupSteps(emptyUi())!;
-    expect(steps.map((s) => [s.key, s.tab, s.done])).toEqual([["repo", "repos", false], ["env", "environments", false], ["team", "members", false]]);
-    const html = view(emptyUi());
-    expect(html).toContain("Finish setting up Acme Robotics");
-    expect(html).toContain("0 of 3 done");
-    expect(setupChecklist(org(), emptyUi())).not.toContain("Set the GitHub token");
-    for (const t of ["repos", "environments", "members"]) expect(html).toContain(`data-act="orgTab" data-arg="${t}"`);
-    // Status is words, not a colour: each step's name says it, and why it matters is its tooltip.
-    expect(html).toContain('aria-label="Connect a repository: to do. Open Repositories"');
-    expect(html).toContain('title="Add the repository and set a GitHub token: Trov reads its deployments, checks, pull requests and issues."');
-    // ONE line above the tabs: a single heading, no paragraph per step.
-    const card = html.slice(html.indexOf("data-org-setup "), html.indexOf("</section>"));
-    expect(card.match(/<h2/g)?.length).toBe(1);
-    expect(card).not.toContain("<p");
+describe("what a new org still has to do", () => {
+  it("is Home's Getting started, not a second list here: nothing stands above the tabs, for any role", () => {
+    for (const role of ["owner", "admin", "member"] as const) {
+      const html = view(emptyUi(), role);
+      expect(html).not.toMatch(/Finish setting up|data-org-setup|data-setup-slot/);
+      expect(html).toMatch(/<div data-screen-label="Org settings"[^>]*><div class="cnpy-tabs"/);
+    }
   });
-  it("derives each step from live data; with no App a repository needs its token too, and the step leads there", () => {
-    const token = ok({ integrations: [integ("github_token", { configured: true })], secrets_available: true, key_version: 1 });
-    const ui = emptyUi({ repos: ok([repo()]), invites: ok([invite()]), integrations: token });
-    const steps = setupSteps(ui)!;
-    expect(steps.find((s) => s.key === "repo")!.done).toBe(true);
-    expect(steps.find((s) => s.key === "team")!.done).toBe(true);
-    expect(steps.find((s) => s.key === "env")!.done).toBe(false);
-    // A repository but no token: not done, and the step now opens Integrations for the token.
-    expect(setupSteps(emptyUi({ repos: ok([repo()]) }))!.find((s) => s.key === "repo")).toMatchObject({ done: false, tab: "integrations", why: "Set the GitHub token so Trov can read the repository." });
-    const html = setupChecklist(org(), ui);
-    expect(html).toContain("2 of 3 done");
-    expect(html).toMatch(/data-step="repo" data-done="1">[\s\S]*?<span class="cnpy-sr">: done<\/span>/);
-    // A finished step keeps no button.
-    expect(html).not.toContain('data-arg="repos"');
-  });
-  it("'Invite your team' is done by a pending invite or a second member — never by the owner's own accepted invitation", () => {
-    const team = (ui: OrgUi) => setupSteps(ui)!.find((s) => s.key === "team")!.done;
-    // The superadmin's owner invite, accepted: the owner is in, and has invited nobody yet.
-    expect(team(emptyUi({ invites: ok([invite({ status: "accepted", role: "owner", github_login: null, email: "owner@acme.dev" })]) }))).toBe(false);
-    expect(team(emptyUi({ invites: ok([invite({ status: "revoked" })]) }))).toBe(false);
-    expect(team(emptyUi({ invites: ok([invite({ status: "pending" })]) }))).toBe(true);
-    expect(team(emptyUi({ members: ok([member("ines", "owner"), member("sam", "member")]) }))).toBe(true);
-  });
-  it("disappears once complete, is never shown to a member, and waits for the data", () => {
-    expect(setupChecklist(org(), fullUi())).toBe("");
-    expect(view(fullUi())).not.toContain("data-org-setup");
-    expect(setupChecklist(org("member"), emptyUi())).toBe("");
-    expect(setupSteps(emptyUi({ repos: { status: "loading", data: [] } }))).toBeNull();
-    expect(setupChecklist(org(), emptyUi({ repos: { status: "loading", data: [] } }))).toBe("");
+  it("an org with no environment is told what one is for, and an admin can add one there", () => {
+    const html = tabView(emptyUi(), "environments", "admin");
+    expect(html).toContain("Add the places your app runs, such as staging and production.");
+    expect(html).toContain("The Repo dashboard reports on each one you add.");
+    expect(html).toMatch(/data-act="orgEnvNew"[^>]*>[\s\S]*?Add environment/);
+    expect(tabView(emptyUi(), "environments", "member")).not.toContain('data-act="orgEnvNew"');
   });
 });
 

@@ -236,7 +236,8 @@ Home is its own screen, first in the sidebar, beside My Work (which stays as it 
 where the app opens: signing in, an empty or unknown hash (`hash.ts` falls back to it), leaving the guided setup
 ("Open Trov" / "Skip setup" → `goHome`, Home standing behind the card while the setup runs) and leaving Platform. Markup in
 `web/src/home.ts` (pure), props in `web/src/home-view.ts` (`homeProps`), state `state.home` (`HomeUi`). ONE order,
-never reordered: the headline and the status line → the search-or-ask bar → Repositories · Roadmap · For you →
+never reordered: the headline and the status line → the search-or-ask bar → Getting started, while the person has steps
+left (`organizations.md` › Getting started on Home) → Repositories · Roadmap · For you →
 Activity → Latest beside Team. One centred column, `--frame-home`; titles, row icons, the cards and the bar's own box
 share one left and right edge (a row's hover bleeds 10px past it; the bar's ring sits outside it). In a Sample workspace
 (`organizations.md` › 1e) one line comes first, above the headline: a "Sample data" mark and "Delete this workspace
@@ -265,8 +266,10 @@ anytime in Org settings." (`sampleNote`; `HomeProps.sample`, from `MyOrg.sample`
   ADMIN a broken connection with Fix), then what waits on the viewer (Review, its four kinds counted together, + Unplaced
   as one row, handoffs left for them), then an overdue sprint, then Triage with no assignee. Five rows, then "N more" — a failing row never falls
   behind it. A MEMBER gets a connection as a calm row ("Repo updates are paused"), no action, no red. The status line
-  repeats the first row's mark and counts the rows with an action; nothing waiting is "All clear · nothing needs
-  you". The headline is picked from the same facts (on fire, all quiet, a new org, or a greeting), moving per visit.
+  repeats the first row's mark and counts the rows with an action. With no row it says, in this order: "Setup: 2 of 5
+  done" while Getting started shows; "No repository connected yet"; "Waiting for data from <repo>" while a tracked
+  repository has given Trov nothing (`repoAwaited`: no push captured, and `GET /sync` knows of no finished sync or
+  refresh); and only then "All clear · nothing needs you". The headline is picked from the same facts (on fire, all quiet, a new org, or a greeting), moving per visit.
   Both are a skeleton until every read they are built on has landed (`homeHeadLanded`, pure), then hold — the latch
   (`home.headReady`) is set by `refreshHome` before the reads go out again, or after `HOME_HEAD_WAIT_MS` (5 s) so a
   read that never comes back never keeps them a skeleton; the props builder never writes it.
@@ -285,4 +288,7 @@ anytime in Org settings." (`sampleNote`; `HomeProps.sample`, from `MyOrg.sample`
 - **Activity**: 7D / 30D / 90D (`segmented()`), each card the range's sum, its delta against the range before (more is
   green, fewer amber, the same muted) and one bar a day (a week on 90D). A figure not known is "—" and its card a
   ghost; the read failing says so with Try again.
+- **A list with nothing in it is its ghost**, a sentence and one action: Roadmap's shows with no open sprint AND an empty
+  backlog (a backlog of 0 is not a row). While Getting started shows, the ghosts that ask for the same thing
+  (Connect a repository, Invite your team) keep their words and drop the button.
 - Tests: `test/home.test.ts` (the read), `test/render.home.test.ts` (the page).

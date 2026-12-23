@@ -210,7 +210,7 @@ skippable, with Back, a step indicator and *Skip setup*.
 
 - **It is a route, not server state.** `#welcome` is the first step; `#welcome/agent`, `/team` and `/done`
   the others, so a reload stays put. Nothing records that a person has seen it, and there is no migration.
-  It is reopened from Org settings' checklist (*Open the guided setup*), from Help › Guide and from
+  It is reopened from Home's Getting started (its first and agent steps), from Help › Guide and from
   quick search.
 - **Every step's state is derived, never stored and never guessed** — from the reads Org settings already
   makes (repositories, the GitHub App's connection, members, invitations, the plan) and from the person's
@@ -239,32 +239,68 @@ skippable, with Back, a step indicator and *Skip setup*.
   setup, a note in the browser's session storage brings that one return back to step 1 instead
   [`welcomeReturnHash`]; what GitHub answered is shown there.
 
-Org settings' checklist is unchanged and has no "connect your coding agent" item: it is the
-ORGANIZATION's list (*n of 4 done*, gone when all four are), and an agent connection is each person's own.
+What was skipped here is not lost: Home's Getting started lists it, below.
 
-### The checklist in Org settings
+### Getting started on Home
 
-For the steps skipped, **Org settings** opens with
-*Finish setting up <org>* [`web/src/org-settings.ts` `setupChecklist`]:
+The setup is one visit; what makes Trov useful takes longer (a first call, a first session, a first verdict). **Home
+shows a person what they have not done yet** in a card between the search bar and the three lists
+[`web/src/getting-started.ts`, composed by `home-view.ts` `homeStarted`], until the required steps are done or they
+close it. It is the ONE such list: Org settings has none (its checklist went, 2026-12-23: it asked for an environment,
+said nothing of an agent, and disagreed with the setup).
 
-1. **Connect a repository** — Org settings › Repositories › **Connect with GitHub** [`github-app.md`,
-   `GET /api/o/:slug/github/install`]. GitHub asks which account to install the Trov App on and which
-   repositories it may read, then returns to Repositories, which now lists them: **Track** the one the
-   team ships from. The first is the primary; a bare `#214` anywhere in the app resolves against it.
-2. **Add an environment** — Org settings › Environments: a key (`staging`, `production`), the branch it
-   deploys from, its web and API URLs. The Repo dashboard reports on each.
-3. **Invite your team** — next section.
+| Step | Who | Done when | Where its button leads |
+|---|---|---|---|
+| **Connect a repository** | owner, admin | one is tracked | the guided setup's first step |
+| **Load its history** | owner, admin | a sync finished (`ok` or `partial`) | starts Sync GitHub (`syncStart`) |
+| **Connect your coding agent** | everyone | a tool call of theirs reached THIS org | the guided setup's agent step |
+| **Record a session** | everyone | their agent wrote a Feed entry here | copies "Record this session in Trov." |
+| **Approve something in Review** | everyone | their first verdict here | Review |
+| **Invite your team** (optional) | owner, admin | someone else is in, or invited | Org settings › Members |
 
-There is **no GitHub or token step**, on any Trov: step 1 is connecting GitHub, done only once a repository is
-connected AND GitHub can be read. Where the App is offered (`GithubAppStatusDTO.configured`) that is the
-installation — no token and no webhook — or a stored token, the fallback. Trov reads through the
+- **Derived per person and org, never ticked by hand.** `GET /getting-started` (`src/tools/getting-started.ts`, D1 only;
+  the DTO, `gettingStartedProgress` and `gettingStartedShows` in `shared/getting-started-core.ts`) reads what Trov stores.
+  Two columns of `memberships` hold the rest (0101_getting_started): the first verdict, and that the person closed it.
+  A Sample workspace has no steps. A plan for one person is not asked to invite (`MyOrg.plan`).
+- **One step is open**, the first still to do: why it matters and its button. Done ones are a check and a name; the
+  rest are a line each, a button to their place whatever the order. A step that cannot be done says what it waits for
+  (Load its history, until a repository is connected; with no way to read GitHub, that and where to fix it).
+- **While a sync runs** the step shows its progress (`syncStepState`, `sync.ts`). `sync-actions.ts` moves only its words on a
+  tick, repaints Home when the state changes, and the end of a run reads the list again.
+- **A connected agent is not a used one**: `agentConnected` without the step is "Connected, waiting for its first call",
+  with the sentence to say to it. While a call or a session is awaited the list asks again every 10 seconds, and when
+  the tab comes back, on Home and visible only; an unchanged answer repaints nothing.
+- **Not read, or failed: nothing is drawn** (no skeleton for something most people have finished with). The headline and
+  status line wait for the read, landed or failed, and say "Setup: 2 of 5 done" while it shows and nothing else needs
+  the person (`roadmap-my-work.md` › Home).
+- **The end.** When the last required step is seen done on Home, the list rests a moment with every step ticked and folds
+  away (at once under reduced motion), with one toast, "You're set up." Nothing is stored for that.
+- **Closed** by its X, for that person in that org (`POST /getting-started/dismiss`). **Help › Getting started**
+  and quick search (`gettingStartedOpen`) open it again; a finished one shows too, all ticked, until closed
+  (`HomeUi.startedOpen`, this page load only). Focus stays with it: on its title when a step's button goes, on Home's
+  headline when the list does.
+- The demo's recording answers it closed and finished (`demo.md`). Tests: `test/getting-started.test.ts` (the read),
+  `test/render.getting-started.test.ts` (the list, the status line).
+
+An **environment** is not a step: Org settings › Environments says what one is for and offers *Add environment* (a key
+such as `staging`, the branch it deploys from, its web and API URLs; the Repo dashboard reports on each).
+
+### Connecting a repository
+
+Org settings › Repositories › **Connect with GitHub** [`github-app.md`, `GET /api/o/:slug/github/install`], or the
+guided setup's first step. GitHub asks which account to install the Trov App on and which repositories it may read, then
+returns to Repositories, which now lists them: **Track** the one the team ships from. The first is the primary; a bare
+`#214` anywhere in the app resolves against it.
+
+There is **no separate GitHub or token step**, on any Trov. Where the App is offered (`GithubAppStatusDTO.configured`)
+GitHub is read through the installation (no token and no webhook) or a stored token, the fallback. Trov reads through the
 installation with tokens GitHub issues for an hour at a time, and GitHub delivers events itself. Org settings ›
 Integrations shows it as one row — the account, who connected it, *Test connection*, *Manage on GitHub*,
 *Disconnect*. The other integrations are optional: Cloudflare analytics, and per environment the Railway token
 and the app-metrics token; each is **write-only** — once saved only its last four characters are ever shown, to
 anyone [`src/data/secrets.ts`, envelope-encrypted under the deployment's `TROV_KEK`]. On a Trov with NO App (a
-self-hosted copy) the same step needs the token: its tooltip says so, and once a repository is added without
-one, the step leads to Integrations to set it.
+self-hosted copy) a repository needs the token: once one is added without it, Getting started's Load its history says
+so and leads to Integrations to set it.
 
 **Who can connect it, and what can go wrong.** An admin or an owner, with the GitHub account linked to
 their Trov account, which must be able to read at least one repository the installation covers: the
