@@ -484,6 +484,25 @@ sprints, prompts, handoffs, artifacts), e-mails sent, the most-called tools, and
 artifact bytes, tokens and connected apps) — and, when the deployment has an Anthropic key, AI runs (attempted,
 failed, capped) and tokens, and when it has a TypeSafe AI key, Sift's checks and tokens, each on its own key
 (`OrgUsage.ai`, `ai.md`). Platform › an organization shows the same for that one.
+**Onboarding** [`ONBOARDING_SQL`, `PlatformUsageResponse.onboarding` (`UsageOnboarding`), `onboardingBlock`]: of the people
+who signed up in the window (`persons.created_at`, whole UTC days as the rest of the tab), how many are now in an
+organization, have a repository in one, have an agent that made a tool call, and have recorded a session. The headline is
+the share whose agent recorded a session within 7 days of signing up. Counts of people only, never a handle.
+
+- A Sample workspace (`orgs.sample = 1`) counts for no step; the system persons and deleted accounts (`deleted-…`) are
+  not people here; a sign-up time SQLite cannot read is in no count. A rename keeps the person (`HANDLE_COLUMNS`).
+- **The 7-day share is over the people whose 7 days have PASSED** (`within.passed`); the rest are `within.waiting` and in
+  neither figure. With nobody past it the share is null and reads "—", so the 7-day window never has one: use 30 or 90.
+- Each step is counted on its own, not as a subset of the one before: a person can record without a repository. Steps
+  read what is there NOW, so someone who left their only organization is no longer in one, and an organization's
+  deletion takes what was recorded in it.
+- A tool call is `org_usage_daily`'s `mcp_tool:*`, kept by UTC day; everyone counted signed up inside the window, so the
+  day is enough. A session is a Feed entry an agent wrote (`feed.origin = 'agent'`), as Home counts one, LESS the line a
+  new handoff writes (`… left a handoff for …`), which is no session. Its time is exact, so the 7 days are to the
+  instant. A recorded session that wrote no Feed entry (only a doc change) is not seen, so the figure is a floor.
+- One statement in the usage batch: the meter and the Feed are read by their date index, everything else by key
+  (`test/platform.usage.test.ts` holds the plan).
+
 Requests are metered, not limited. What IS limited per organization — people, repositories, environments,
 stored artifacts, agent connections per person — is its plan's (`plans.md`).
 

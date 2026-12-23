@@ -15,7 +15,7 @@ import {
   type PlatState,
 } from "../web/src/platform";
 import {
-  usageView, instancesBlock, orgUsageBlock, sparkPath, sparkline, formatBytes, formatNumber, sortByActivity, noActivity, usageBreakdown,
+  usageView, instancesBlock, onboardingBlock, orgUsageBlock, sparkPath, sparkline, formatBytes, formatNumber, sortByActivity, noActivity, usageBreakdown,
   aiKindsStrip,
 } from "../web/src/platform-usage";
 import { sidebarView, navKeyOf, NAV_CLOSED } from "../web/src/sidebar";
@@ -414,6 +414,31 @@ describe("Usage", () => {
     const failed = usageView({ status: "error", usage: null, days: 90, open: null });
     expect(failed).toContain('role="alert"');
     expect(failed).toContain('data-act="platReload"');
+  });
+  it("Onboarding: how many people reached each step, and the share that recorded within 7 days", () => {
+    const words = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const base = { signed_up: 14, in_org: 11, with_repo: 8, agent_called: 6, recorded: 5 };
+    const some = onboardingBlock({ ...base, within: { days: 7, passed: 8, recorded: 3, waiting: 6, share: 3 / 8 } }, "2026-09-07", 30);
+    expect(words(some)).toContain("Recorded within 7 days 38% 3 of 8 Signed up 14 since 2026-09-07 Joined an organization 11 of 14 It has a repository 8 of 14 Agent made a call 6 of 14 Recorded a session 5 of 14");
+    expect(words(some)).toContain("The 7-day share is over the 8 people who signed up at least 7 days ago; 6 still have time.");
+    // Nobody's 7 days have passed: unknown, never 0%.
+    const early = onboardingBlock({ ...base, within: { days: 7, passed: 0, recorded: 0, waiting: 14, share: null } }, "2026-09-30", 7);
+    expect(words(early)).toContain("Recorded within 7 days — too early to say");
+    expect(early).not.toContain("%<");
+    expect(words(early)).toContain("everyone still has time.");
+    // All of them passed, and none recorded: a real 0%.
+    const zero = onboardingBlock({ ...base, within: { days: 7, passed: 1, recorded: 0, waiting: 0, share: 0 } }, "2026-09-07", 30);
+    expect(words(zero)).toContain("Recorded within 7 days 0% 0 of 1");
+    expect(words(zero)).toContain("over the 1 person who signed up at least 7 days ago.");
+    const none = onboardingBlock({ signed_up: 0, in_org: 0, with_repo: 0, agent_called: 0, recorded: 0, within: { days: 7, passed: 0, recorded: 0, waiting: 0, share: null } }, "2026-09-07", 30);
+    expect(words(none)).toContain("Nobody signed up in the last 30 days");
+    expect(none).not.toContain("plat-tiles");
+    // On the tab between the totals and the organizations; an answer without the field draws nothing.
+    const u = report([usageOf()]);
+    expect(usageView({ status: "ok", usage: u, days: 7, open: null })).not.toContain("data-usage-onboarding");
+    const html = usageView({ status: "ok", usage: { ...u, onboarding: { ...base, within: { days: 7, passed: 8, recorded: 3, waiting: 6, share: 3 / 8 } } }, days: 7, open: null });
+    expect(html.indexOf("data-usage-onboarding")).toBeGreaterThan(html.indexOf("data-usage-summaries"));
+    expect(html.indexOf("data-usage-onboarding")).toBeLessThan(html.indexOf("plat-table"));
   });
   it("Self-hosted copies: how many are active, ever, and on which version, counting only those that opted in", () => {
     const html = instancesBlock({ status: "ok", data: { active_7d: 3, active_30d: 5, total: 12, versions: [{ version: "0.23", count: 4 }, { version: "<b>x</b>", count: 1 }] } });
