@@ -13,6 +13,7 @@ needed is its `ops` list in `web/src/releases.ts` (Help › What's new › patch
 | Repository | `AndresL230/trov`; `main` is production |
 | Deploys | Cloudflare Workers Builds, on every push to GitHub. Its build and deploy commands are settings in the Cloudflare dashboard, not files in this repo. Production: `pnpm run deploy:trov-dev` (once step O5 below is done); branches: `pnpm run deploy:preview` |
 | CI | GitHub Actions (`.github/workflows/ci.yml`), on every push and pull request: typecheck, the test suite, the web build, and that the generated `0042_organizations` rollback is current |
+| GitHub releases | `.github/workflows/release.yml`, after CI passes on `main`: publishes the newest version of `web/src/releases.ts` as a tag and release when it has something new. It deploys nothing. `node scripts/release.mjs --notes` prints the notes |
 | Every name the Worker reads | [`docs/architecture/env.md`](architecture/env.md) |
 
 Run every `wrangler` command that talks to Cloudflare (`--remote`, `secret`, `triggers`, `deployments`,
