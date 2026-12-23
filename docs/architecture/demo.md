@@ -75,8 +75,8 @@ here. Sign out goes to the site; linking an account is refused (`demoAct`).
 route that needs an account, and says so. `window.open` is held to the same rule. Links in the Guide, What's new and the
 site, and links to Trov's own repository, work.
 
-The bar stands outside the mount, so no paint touches it. `:root[data-demo]` makes `--vh` and `--dvh` a hundredth of the
-bar shorter, which fits the whole app under it. **Sign up** is `/?start=free`: the site's Get started dialog on the Free
+The bar stands outside the mount, so no paint touches it. Inside `#app`, `--vh` and `--dvh` are a hundredth of the bar
+shorter (`:root[data-demo]`, `trov.css`), which fits the whole app under it. **Sign up** is `/?start=free`: the site's Get started dialog on the Free
 plan. Someone signed in lands in their own app there.
 
 On a self-hosted copy `/demo/` works the same. Its landing, and so the link to the demo, does not show there; the bar

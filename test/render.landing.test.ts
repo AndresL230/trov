@@ -220,8 +220,8 @@ describe("landing — no banner on the page", () => {
     expect(pro).toMatch(/<a href="\/billing\/start\?plan=team&via=google" data-field="signInProGoogle"[^>]*>[\s\S]*?Continue with Google<\/a>/);
     expect(pro).not.toContain("Continue with Pro");
     // A signed-out buyer the billing route sends back (`/?start=team`) lands on this same dialog, on Pro.
-    expect(mainSrc).toContain('if (params.get("start") === "team") {');
-    expect(landingPageSrc).toContain('if (params.get("start") === "team") {'); // the signed-out page's own boot too
+    // The demo's Sign up (`/?start=free`) lands on it on Free. Both the app's boot and the signed-out page's own.
+    for (const src of [mainSrc, landingPageSrc]) expect(src).toMatch(/if \(start === "team" \|\| start === "free"\) \{\s*state\.signInOpen = true; state\.signInMode = "signup"; state\.signInPlan = start;/);
     expect(pro).not.toContain('data-act="signIn"'); // not the plain sign-in: that would lose the purchase
     expect(html).not.toContain("site-signin-plans");   // signing in: nothing to choose
     expect(signup).not.toContain(">Sign in to Trov<");

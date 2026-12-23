@@ -2021,8 +2021,8 @@ button.cnpy-setup-step:hover { border-color:var(--border-strong); background:var
 /* The demo's bar (web/src/demo-run.ts): one line over the app at `/demo/`, outside the mount, so no paint touches it.
    The app under it is a bar shorter: every height in this file is a share of --vh / --dvh, so both give up a hundredth
    of the bar. What is fixed to the top of the window (a phone's drawer) starts under it. */
-:root[data-demo] { --demo-bar:38px; --vh:calc(1vh / var(--vu, 1) - .38px); --dvh:calc(1vh / var(--vu, 1) - .38px); }
-@supports (height:1dvh) { :root[data-demo] { --dvh:calc(1dvh / var(--vu, 1) - .38px); } }
+:root[data-demo] { --demo-bar:38px; --window-vh:var(--vh); --window-dvh:var(--dvh); }
+:root[data-demo] #app { --vh:calc(var(--window-vh) - var(--demo-bar) / 100); --dvh:calc(var(--window-dvh) - var(--demo-bar) / 100); }
 .demo-bar { position:sticky; top:0; z-index:var(--z-sticky); box-sizing:border-box; height:var(--demo-bar); display:flex; align-items:center; gap:8px; padding:0 12px 0 16px; border-bottom:1px solid var(--border-strong); background:var(--bg-overlay); color:var(--fg-70); font-family:var(--sans); font-size:13px; line-height:1.4; -webkit-font-smoothing:antialiased; }
 .demo-bar-t { flex:1; min-width:0; display:flex; gap:10px; overflow:hidden; white-space:nowrap; }
 .demo-bar-t > strong { font-weight:600; color:var(--fg); }
@@ -5376,7 +5376,7 @@ button.cnpy-nd-bar:focus-visible { outline:2px solid var(--focus); outline-offse
 /* The state preview's banner (preview.ts). Its dot is a status dot: a small rounded square, like the rest. */
 [data-cnpy-theme] .cnpy-preview { border-radius:calc(10px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .cnpy-preview-b,
-.demo-bar .demo-bar-b { border-radius:calc(7px * var(--corner-scale)) !important; }
+[data-cnpy-theme] .demo-bar-b { border-radius:calc(7px * var(--corner-scale)) !important; }
 [data-cnpy-theme] .cnpy-relfeat-hl li::before,
 [data-cnpy-theme] .cnpy-reltl-item::after,
 [data-cnpy-theme] .cnpy-preview-dot { border-radius:min(calc(12px * var(--corner-scale)), 25%) !important; }

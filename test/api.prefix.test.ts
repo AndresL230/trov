@@ -278,6 +278,7 @@ describe("the SPA sends nothing around the prefix", () => {
   it("no other module spells an /api/ URL unless it hands it to the prefix function", () => {
     for (const f of files) {
       if (f.name === "api.ts" || f.name === "releases.ts") continue;   // releases.ts is history: its notes quote old routes
+      if (f.name === "demo-respond.ts") continue;                      // the demo ANSWERS the URLs api.ts made (below)
       const bare = f.src.replace(/(?:apiUrl|tenantHref)\((["'`])\/api\/[^"'`]*\1\)/g, "");
       expect(bare.match(/["'`]\/api\/(?:o|orgs|invites|platform|handoffs|prompts|docs|people|artifacts|notifications)\b/g) ?? [], f.name).toEqual([]);
     }
@@ -286,7 +287,7 @@ describe("the SPA sends nothing around the prefix", () => {
   it("a doc image and the raw artifact route are the only tenant URLs built outside api.ts, each through its one function", () => {
     const literal = /["'`=]\/(?:img|raw\/a|feed|docs?|tickets|sprints|persons|roadmap|search|invites|proposals|adrs)\//;
     for (const f of files) {
-      if (f.name === "api.ts" || f.name === "releases.ts") continue;
+      if (f.name === "api.ts" || f.name === "releases.ts" || f.name === "demo-respond.ts") continue;
       const bare = f.src.replace(/(?:apiUrl|tenantHref)\(`\/img\/\$\{[^}]+\}`\)/g, "");
       const hits = bare.split("\n").filter((l) => literal.test(l));
       // artifacts-state.ts: the raw route is named in ONE place — `rawUrl` and its `rawOf` twin for the API's own
@@ -298,6 +299,12 @@ describe("the SPA sends nothing around the prefix", () => {
         expect(hits[1]).toContain('apiRawUrl.startsWith("/raw/a/") ? tenantHref(apiRawUrl)');
       } else expect(hits, f.name).toEqual([]);
     }
+  });
+
+  it("the demo's answers name routes only to match them: nothing of the demo's asks the network", () => {
+    const demo = files.filter((f) => f.name.startsWith("demo"));
+    expect(demo.map((f) => f.name).sort()).toEqual(["demo-dates.ts", "demo-respond.ts", "demo-run.ts", "demo.ts"]);
+    for (const f of demo) expect(f.src, f.name).not.toMatch(/\bfetch\(|XMLHttpRequest|EventSource|sendBeacon|WebSocket/);
   });
 });
 
