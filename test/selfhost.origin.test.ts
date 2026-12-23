@@ -61,6 +61,19 @@ describe("robots.txt, the sitemap and the canonical host", () => {
     expect(isCanonicalHost(new URL(HOST), SELF)).toBe(true);
     expect(canonicalRedirect(new Request(`http://www.${HOST.slice(8)}/`), new URL(`http://www.${HOST.slice(8)}/`), SELF)).toBeNull();
   });
+  it("behind a proxy that ends TLS, or on plain http localhost, it never redirects to itself", () => {
+    const at = (url: string, over: Partial<Env>, headers: Record<string, string> = {}) =>
+      canonicalRedirect(new Request(url, { headers }), new URL(url), { ...SELF, ...over } as Env)?.headers.get("location") ?? null;
+    const own = { PUBLIC_ORIGIN: "https://trov.example.com" };
+    expect(at("http://trov.example.com/docs", own, { "x-forwarded-proto": "https" })).toBeNull();
+    expect(at("http://trov.example.com/docs", own)).toBe("https://trov.example.com/docs");
+    expect(at("http://trov.example.com/docs", own, { "x-forwarded-proto": "http" })).toBe("https://trov.example.com/docs");
+    expect(at("http://www.trov.example.com/docs", own, { "x-forwarded-proto": "https" })).toBe("https://trov.example.com/docs");
+    expect(at("http://trov.lan/docs", { PUBLIC_ORIGIN: "http://trov.lan" })).toBeNull();
+    for (const mode of ["true", ""]) expect(at("http://localhost:8787/docs", { TROV_SELF_HOSTED: mode, PUBLIC_ORIGIN: "http://localhost:8787" })).toBeNull();
+    // The hosted service does not read the header.
+    expect(at("http://trov.dev/a", { TROV_SELF_HOSTED: "", PUBLIC_ORIGIN: "https://trov.dev" }, { "x-forwarded-proto": "https" })).toBe("https://trov.dev/a");
+  });
   it("trov.dev: unchanged", async () => {
     const td = { ...e, PUBLIC_ORIGIN: "https://trov.dev" } as Env;
     expect(await (await get("https://trov.dev/robots.txt", td)).text()).toContain("Sitemap: https://trov.dev/sitemap.xml");

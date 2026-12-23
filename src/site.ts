@@ -121,13 +121,19 @@ export function isCanonicalHost(url: URL, env: Pick<Env, "PUBLIC_ORIGIN" | "TROV
 /** One address per page: a GET / HEAD on `www.` + the public host, or in plain http on it, is sent for
  *  good to the same path and query on https and the public host. Everything else: null. This covers what
  *  the Worker serves (`/` included); the static files on www or plain http are the zone's to redirect
- *  (a Redirect Rule and "Always Use HTTPS": the assets binding's `_redirects` takes relative rules only). */
+ *  (a Redirect Rule and "Always Use HTTPS": the assets binding's `_redirects` takes relative rules only).
+ *  A self-hosted instance may sit behind a proxy that ends TLS and passes plain http on (SELF_HOSTING.md): there the
+ *  visitor's scheme is `X-Forwarded-Proto`, and going by the Worker's own would redirect for ever. One whose
+ *  PUBLIC_ORIGIN is itself http (a private network) has no https to be sent to. */
 export function canonicalRedirect(request: Request, url: URL, env: Pick<Env, "PUBLIC_ORIGIN" | "TROV_SELF_HOSTED">): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const host = publicHost(env);
-  if (host === null) return null; // no address to send anyone to
-  if (url.host !== `www.${host}` && !(url.protocol === "http:" && url.host === host)) return null;
-  return Response.redirect(`https://${host}${url.pathname}${url.search}`, 301);
+  if (host === null || LOOPBACK.has(url.hostname)) return null; // no address to send anyone to; https on localhost answers nobody
+  const own = selfHosted(env) ? configuredOrigin(env) : null;
+  const plain = url.protocol === "http:" && !own?.startsWith("http:")
+    && !(own && request.headers.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase() === "https");
+  if (url.host !== `www.${host}` && !(plain && url.host === host)) return null;
+  return Response.redirect(`${own ?? `https://${host}`}${url.pathname}${url.search}`, 301);
 }
 
 /** The response with writable headers: a fetched or redirect Response's are immutable, so it is re-wrapped
