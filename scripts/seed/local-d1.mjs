@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-const ENV = { ...process.env, npm_config_loglevel: "error" };
+const ENV = { ...process.env, npm_config_loglevel: "error", WRANGLER_HIDE_BANNER: "true" }; // it runs dozens of times
 const LOCAL = ["d1", "execute", "DB", "--local"];
 
 /** `{ query, apply }` over local D1. `persistTo` is wrangler's `--persist-to` (default: its own `.wrangler/state`). */
