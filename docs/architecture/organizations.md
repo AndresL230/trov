@@ -156,6 +156,16 @@ without one.
 Sample workspace and *Create organization* on it. Someone who signed up from an MCP client's authorize link or a
 purchase goes there first instead (`signInReturnPath`).
 
+**Someone with only a Sample workspace is new on every later visit too** (`onlySample`, `web/src/org-picker.ts`; an
+archived organization is not a place to work, so it does not count). `/` sends them to the picker, never into the
+sample, even when the sample is what this browser opened last (`resolveLanding`, `web/src/org-context.ts`). The sample
+still opens when it is asked for: its own path, the org they signed in from, or a link to a screen (`/#tickets`,
+`isDeepLink` in `hash.ts`; Home and `#welcome` are not such links). The picker then greets them, says what Trov is (or
+that they were invited, or that their payment went through), and lists invitations first, then *Create organization*
+as the main button, then *Wait for an invitation*. The sample is not under "Your organizations": it is the last row,
+**Look around with sample data**, with *Take the tour* (`tourStart`) and *Open it*. Anyone with a working
+organization as well sees the ordinary page.
+
 **Existing people** — anyone who signed up before it existed, or deleted theirs — get one from **Create sample
 workspace** in the switcher's menu or on the org picker [`POST /api/orgs/sample`: 201 made, 200 the one they own]. No
 backfill.
@@ -177,7 +187,9 @@ backfill.
   removing the image — answers 409 `{ error: "sample_org" }` and does nothing (`reachesOutside` in
   `src/orgs/sample.ts`, applied once after the tenant gate in `src/routes.ts`). Reads answer as usual.
 - **Home says so**: one line at the top, a mark and "Delete this workspace anytime in Org settings."
-  (`sampleNote`, `web/src/home.ts`). `MyOrg.sample` and `OrgMeResponse.sample` carry the flag.
+  (`sampleNote`, `web/src/home.ts`). For a person with no working organization the line also offers *Create your
+  organization* (the create dialog; `orgsCreateOpen` reads `GET /api/orgs` first when no screen has) and says when an
+  invitation is waiting, with a link to the picker. `MyOrg.sample` and `OrgMeResponse.sample` carry the flag.
 
 **Deleting it** is the ordinary Delete organization (§8): its owner, Org settings › General. Everything it seeded has
 its `org_id`, so `ORG_TABLES` takes all of it; the person can make a new one afterwards.
@@ -186,7 +198,7 @@ its `org_id`, so `ORG_TABLES` takes all of it; the person can make a new one aft
 
 The mail links to the site root — never to a token; the invitation is matched to the person's
 provider-verified address (or GitHub login) at sign-in [`src/orgs/repo.ts` `MINE`]. A person with no
-organization lands on the **org picker**, which lists their invitations; **Accept** makes them a member
+organization, or none but their Sample workspace (§1e), lands on the **org picker**, which lists their invitations; **Accept** makes them a member
 [`POST /api/invites/:id/accept`]. The invitation is read again IN the statement that adds the member: one
 revoked, answered elsewhere, or whose organization was suspended since the picker showed it adds nobody and
 writes no stamp or audit row (404 `not_found`; a suspended org's invitation stays pending for when it is lifted).
@@ -214,19 +226,29 @@ skippable, with Back, a step indicator and *Skip setup*.
   quick search.
 - **Every step's state is derived, never stored and never guessed** — from the reads Org settings already
   makes (repositories, the GitHub App's connection, members, invitations, the plan) and from the person's
-  own agent connections (`GET /auth/oauth-grants` — the ones that may use this organization or follow the repository — plus their MCP tokens for
-  it: the two reads Settings › MCP access makes). A read that is out, or failed, is *not known yet*: the
-  indicator keeps the step's number, and the closing step says so rather than "done" or "skipped". Nothing
-  on the page calls GitHub; the repository list is Org settings' own read.
+  own agent: its first tool call (`GET /getting-started`) and its connections (`GET /auth/oauth-grants` — the ones that
+  may use this organization or follow the repository — plus their MCP tokens for it: the two reads Settings › MCP
+  access makes). A read that is out, or failed, is *not known yet*: the
+  indicator keeps the step's number, and the closing step says so rather than "done" or "skipped". Drawing
+  the page never calls GitHub; the repository list is Org settings' own read.
 - **Step 1** is Repositories' flow in place: *Connect with GitHub*, then the installation's repositories to
   **Track**. A person with **no GitHub account linked** (they signed in with Google) is shown *Link your
   GitHub account first* instead — the connect route accepts GitHub's approval only from the GitHub identity
   linked to that Trov person (`wrong_account`, `github-app.md`). Where the App is not configured, or for a
-  repository it cannot see, the by-name path in Org settings is one quiet link away.
+  repository it cannot see, the by-name path in Org settings is one quiet link away. Once a repository is tracked, the
+  step offers **Load your history** (`historyCard`): the existing Sync GitHub (`sync.md`), started from here, with its
+  running, finished, partly finished and stopped states read from the same sync state. The tab drives the run, so the
+  card says it carries on while the tab stays open. It is not offered where the sync cannot run: no GitHub credential,
+  a Sample workspace, a member.
 - **Step 2** shows the same commands and sign-in steps as Settings › MCP access [`web/src/mcp-connect.ts`]
-  and a live line: *Not connected yet* / *Your agent is connected*. While it waits, the page re-reads the
-  person's connections every 5 seconds (and when the tab regains focus), so approving in the browser shows
-  up without a reload. It is per PERSON: every admin and member connects their own.
+  and a live line with three states (`agentPhase`): *Not connected yet*; *Connected, waiting for its first call*, with a
+  prompt to paste (`FIRST_CALL_PROMPT`); and *Your agent is working*. **A connection is not the tick**: the step is done
+  on the agent's first real tool call, though *Continue* becomes the main button once it is connected. In a Sample
+  workspace, where getting-started has no steps, a connection is enough. Until the first call the page re-reads the
+  person's connections and getting-started every 5 seconds while the tab is visible (and when it regains focus). A
+  failed read is *not known yet*, never "not connected". It is per PERSON: every admin and member connects their own.
+  The copy says a session is recorded only when the person asks for it, and holds for any client, with or without the
+  Claude Code plugin.
 - **Step 3** is Members' own invite form [`inviteSection`]: the same call, the same seat gate — at a Free
   organization's cap the same sentence and, for the owner, **Upgrade to Pro**. A one-person plan has no
   such step.

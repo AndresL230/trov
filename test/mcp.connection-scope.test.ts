@@ -648,6 +648,30 @@ describe("the consent page — how the connection picks an organization", () => 
     expect(html).not.toContain(`role="alert"`);
   });
 
+  it("a Sample workspace is not an organization to work in: one real one beside it is Manual, that one ticked and starting", () => {
+    const sample = { slug: "a-sample", name: "A Sample workspace", sample: true };
+    const pair = [sample, three[0]];
+    for (const web of [false, true]) expect(defaultConsentChoice(pair, web)).toEqual({ mode: "manual", orgs: ["acme"], current: "acme" });
+    const html = consentPage({ ...base, orgs: pair });
+    expect(html).toMatch(/name="mode" value="manual" form="consent" checked/);
+    // The badge says what is preselected, once.
+    expect(html).toMatch(/Manual<span class="rec">Recommended<\/span>/);
+    expect(html.match(/Recommended/g)).toHaveLength(1);
+    // The sample is still there to tick.
+    expect([...html.matchAll(/<input type="checkbox" name="org" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["a-sample", false], ["acme", true]]);
+    expect([...html.matchAll(/<input type="radio" name="current" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["a-sample", false], ["acme", true]]);
+    // Sent back with an error: what the person chose stays, and the badge stays where Trov recommends.
+    const again = consentPage({ ...base, orgs: pair, choice: { mode: "repo", orgs: [], current: "" }, error: "x" });
+    expect(again).toMatch(/name="mode" value="repo" form="consent" checked/);
+    expect(again).toMatch(/Manual<span class="rec">Recommended<\/span>/);
+    // Several real ones: follow the repository as before, but nothing starts in the sample.
+    expect(defaultConsentChoice([sample, ...three])).toEqual({ mode: "repo", orgs: ["a-sample", "acme", "mossgrove", "third"], current: "acme" });
+    expect(defaultConsentChoice([sample, ...Array.from({ length: 5 }, (_, i) => ({ slug: `org-${i}` }))])).toEqual({ mode: "repo", orgs: ["org-0"], current: "org-0" });
+    // Only the sample: as any one organization.
+    expect(defaultConsentChoice([sample])).toEqual({ mode: "manual", orgs: ["a-sample"], current: "a-sample" });
+    expect(consentPage({ ...base, orgs: [sample] })).not.toContain("Recommended");
+  });
+
   it("many orgs: only the first is ticked; one org: manual, nothing to tick, the org named", () => {
     const many = Array.from({ length: 6 }, (_, i) => ({ slug: `org-${i}`, name: `Org ${i}` }));
     expect(defaultConsentChoice(many)).toEqual({ mode: "repo", orgs: ["org-0"], current: "org-0" });

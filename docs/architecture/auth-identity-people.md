@@ -33,7 +33,9 @@ separate (the panel is a cookie route behind the Platform gate):
   session; anyone else → onboarding (a sealed 10-minute `onboard` cookie; the person row is created only on
   `POST /auth/onboard` with handle + color, in ONE batch with the identity that names them —
   `createPersonWithIdentity`: a replayed cookie racing the first POST writes nothing, never a person no one can
-  sign in as; 409 `already_onboarded` / `handle_taken` say which collided). Onboarding also gives the new person their **Sample workspace** — an org
+  sign in as; 409 `already_onboarded` / `handle_taken` say which collided). When that cookie has run out the
+  app says "Your sign-in expired. Sign in again to finish." on the sign-in page (only for a 401; any other failure is the
+  "cannot reach Trov" page). Onboarding also gives the new person their **Sample workspace** — an org
   they own, full of made-up content, and so an org the MCP consent screen can offer (`organizations.md` › 1e); it is
   their only membership until they create a real org or accept an invitation, and a failure to make it never blocks
   sign-in. Link mode (`?link=1` with a session) attaches a second provider in
@@ -141,7 +143,10 @@ separate (the panel is a cookie route behind the Platform gate):
   *Manual* is preselected and recommended there and the row says why: "works in whichever of your organizations has the repository
   you are in connected; anywhere else it reads and writes nothing") or *Manual* (a tick per organization — all
   ticked up to `CONSENT_TICK_ALL_MAX`, at least one required — and which one it "starts here"; with one org it
-  is named and sent hidden). Above the choice the page says WHO is approving — "Signed in as <name>
+  is named and sent hidden). A Sample workspace does not count as an organization to work in (`defaultConsentChoice`):
+  with ONE real organization beside it the page preselects and recommends *Manual*, only the real one ticked and
+  starting, and with several real ones the sample is never the starting one. The *Recommended* badge is always on the
+  mode the page preselects. Above the choice the page says WHO is approving — "Signed in as <name>
   (@handle)", the one account line — with **Not you? Sign out**: a form of its own that POSTs the request and
   the page's CSRF value to `/oauth/switch-account`, which ends that browser's session and 303s back to the same
   authorize URL (now the sign-in page; the request rides the `oauth_pending` cookie as on a first visit). The POST binds every ticked slug through `resolveTenant`; one it cannot bind

@@ -1,8 +1,9 @@
 // The guided first-run setup's controller (welcome.ts holds the view). Every `welcome…` act
 // main.ts dispatches lands here, plus the two things a pure view cannot do:
-//   • NOTICE A CONNECTION. The agent step's approval happens in another tab (the OAuth consent
-//     page), so while that step is on screen and not yet connected this re-reads the person's own
-//     connections — `GET /auth/oauth-grants`, Trov's own route, never an external call — every few
+//   • NOTICE A CONNECTION, AND THE FIRST CALL. The agent step's approval happens in another tab (the OAuth consent
+//     page), and its first tool call in the agent itself. So while that step is on screen and no call has
+//     arrived, this re-reads the person's own connections (`GET /auth/oauth-grants`) and whether an agent of
+//     theirs has called (`GET /getting-started`) — Trov's own routes, never an external call — every few
 //     seconds while the tab is visible, and at once when the tab is returned to.
 //   • COME BACK. Two of the repository step's actions leave the app and are returned by the SERVER
 //     to another screen: linking a GitHub account (`/auth/login?link=1` → `/#settings`) and
@@ -13,7 +14,10 @@
 import { morphStep } from "./transition";
 import type { AppState } from "./render";
 import type { OAuthGrantSummary } from "@shared/rows";
-import { agentStepState, effectiveWelcomeStep, isWelcomeStep, welcomeStepsFor, type WelcomeStep } from "./welcome";
+import { FIRST_CALL_PROMPT, type GettingStartedDTO } from "@shared/getting-started-core";
+import { copyToClipboard } from "./clipboard";
+import { roleAtLeast } from "./org-ui";
+import { agentPhase, effectiveWelcomeStep, isWelcomeStep, welcomeStepsFor, type WelcomeStep } from "./welcome";
 import { currentOrg } from "./org-core";
 
 /** The session key of "I left for GitHub from the wizard". A slug, a reason and a time — nothing secret. */
@@ -58,10 +62,15 @@ export interface WelcomeHost {
   loadHome(): void;
   /** Settings › MCP access's two reads, if they have not been made (main.ts `loadGrantsIfNeeded`). */
   loadConnections(): void;
-  /** Both of them again, whatever they hold (after a failure). */
+  /** Both of them again, and Getting started's, whatever they hold (after a failure). */
   reloadConnections(): void;
   /** `GET /auth/oauth-grants`. */
   listGrants(): Promise<OAuthGrantSummary[]>;
+  /** `GET /getting-started`: has an agent of mine called here yet. */
+  getStarted(): Promise<GettingStartedDTO>;
+  /** `GET /sync` again: what it said before a repository was tracked is out of date. */
+  reloadSync(): void;
+  flash(msg: string): void;
   unauth(e: unknown): void;
   /** Leave the app for a URL. */
   go(url: string): void;
@@ -86,28 +95,51 @@ export function createWelcomeController(h: WelcomeHost): WelcomeController {
 
   // ── noticing a connection ──────────────────────────────────────────────────
   let asking = false;
-  /** MY grants again, quietly: the list on screen stays until a different one arrives, and a failed
-   *  re-read changes nothing (what was known stays known). */
+  /** MY grants and my agent's first call again, quietly: what is on screen stays until something different
+   *  arrives, and a failed re-read changes nothing (what was known stays known). */
   function recheck(): void {
     if (asking || !onScreen()) return;
-    // Its first answer is main.ts's to fetch (and to report a failure of): only refresh a read that landed.
-    if (state.grants.status !== "ok") { h.loadConnections(); return; }
+    let changed = false;
+    const reads: Promise<void>[] = [];
+    // The connections' first answer is main.ts's to fetch (and to report a failure of): only refresh a read that landed.
+    if (state.grants.status !== "ok") h.loadConnections();
+    else reads.push(h.listGrants().then((data) => {
+      if (JSON.stringify(data) === JSON.stringify(state.grants.data)) return;
+      state.grants = { status: "ok", data }; changed = true;
+    }));
+    // So is this one's (Home's reads); after a failure it is asked again here, so the step recovers by itself.
+    const home = state.home;
+    if (home.started.status === "ok" || home.started.status === "error") reads.push(h.getStarted().then((data) => {
+      if (home.started.status === "ok" && JSON.stringify(data) === JSON.stringify(home.started.data)) return;
+      home.started = { status: "ok", data }; changed = true;
+    }));
+    if (!reads.length) return;
     asking = true;
-    h.listGrants()
-      .then((data) => {
-        asking = false;
-        if (JSON.stringify(data) === JSON.stringify(state.grants.data)) return;
-        state.grants = { status: "ok", data };
-        if (onScreen()) h.rerender();
-      })
-      .catch((e) => { asking = false; h.unauth(e); });
+    void Promise.all(reads.map((r) => r.catch((e: unknown) => h.unauth(e)))).then(() => {
+      asking = false;
+      if (changed && onScreen()) h.rerender();
+    });
   }
   let timer: ReturnType<typeof setInterval> | null = null;
+  /** Until the first call has arrived: a connection alone is not the end of it. */
   const waiting = (): boolean => {
     const o = org();
-    return onScreen() && !!o && step() === "agent" && agentStepState({ grants: state.grants, tokens: state.mcpTokens }, o.slug) === "todo";
+    return onScreen() && !!o && !o.sample && step() === "agent" && agentPhase({ grants: state.grants, tokens: state.mcpTokens, started: state.home.started }, o.slug) !== "working";
   };
+  /** The tracked repositories `GET /sync` was last asked about from here. */
+  let syncAsked = "";
+  /** The repository step offers "Load your history" by what `GET /sync` says, which the app read before a repository was
+   *  tracked: ask again once per set of tracked repositories. */
+  function askSync(): void {
+    const o = org();
+    if (!onScreen() || !o || o.sample || step() !== "github" || !roleAtLeast(o.role, "admin") || !state.org.repos.data.length) return;
+    const key = `${o.slug} ${state.org.repos.data.map((r) => r.repo_full_name).join(" ")}`;
+    if (key === syncAsked) return;
+    syncAsked = key;
+    h.reloadSync();
+  }
   function afterPaint(): void {
+    askSync();
     const want = waiting();
     if (want && timer === null) timer = setInterval(() => { if (!waiting()) { afterPaint(); return; } if (visible()) recheck(); }, WELCOME_POLL_MS);
     else if (!want && timer !== null) { clearInterval(timer); timer = null; }
@@ -159,6 +191,7 @@ export function createWelcomeController(h: WelcomeHost): WelcomeController {
         return;
       case "welcomeGo": if (isWelcomeStep(arg)) show(arg); return;
       case "welcomeByHand": state.welcome.byHand = !state.welcome.byHand; h.rerender(); return;
+      case "welcomeCopyPrompt": void copyToClipboard(FIRST_CALL_PROMPT).then((ok) => h.flash(ok ? "Copied. Paste it to your agent" : "Couldn't reach the clipboard")); return;
       case "welcomeRecheck": h.reloadConnections(); h.rerender(); return;
       case "welcomeLinkGithub": leaveNote("link"); h.go("/auth/login?link=1"); return;
       default: return;

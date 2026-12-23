@@ -739,6 +739,15 @@ describe("OAuth consent — the org picker", () => {
     expect((await postConsent(qs, cookie, { org: "mossgrove" })).status).toBe(403); // …and it cannot be forced
   });
 
+  it("one org and a Sample workspace: manual, starting in the real one — read off the org itself (0087_sample_orgs)", async () => {
+    const cookie = await cookieFor("dana", { member: false });
+    await env.DB.prepare(`UPDATE orgs SET sample = 1 WHERE id = ?`).bind(ORG_B).run(); // acme, listed first
+    const html = await (await consentPageFor((await registered()).qs, cookie)).text();
+    expect(html).toContain(`<input type="radio" name="mode" value="manual" form="consent" checked>`);
+    expect([...html.matchAll(/<input type="checkbox" name="org" value="([^"]+)" form="consent"( checked)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([["acme", false], ["mossgrove", true]]);
+    expect(html).toContain(`<input type="radio" name="current" value="mossgrove" form="consent" checked>`);
+  });
+
   it("the chosen org is carried code → token → refresh, and Connected apps names it", async () => {
     const pairA = await oauthPair("dana", ORG_A);
     const pairB = await oauthPair("dana", ORG_B);

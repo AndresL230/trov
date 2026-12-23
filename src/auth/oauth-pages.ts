@@ -191,15 +191,24 @@ export const isWebClient = (redirectHost: string): boolean => {
   return WEB_CLIENT_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
 };
 
+/** One of the person's organizations, as the page lists it. `sample`: their Sample workspace (0087_sample_orgs). */
+export interface ConsentOrg { slug: string; name: string; sample?: boolean }
+
 /** What the page preselects: follow the repository for a person in several organizations (one
  *  connection then works in each of their repositories), manual for a person in one — and for a `web`
  *  client (`isWebClient`), which has no repository to follow; every organization ticked when there are
- *  few, only the first when there are many; starting in the first. */
-export function defaultConsentChoice(orgs: { slug: string }[], web = false): ConsentChoice {
+ *  few, only the starting one when there are many; starting in the first.
+ *  A Sample workspace is not an organization to work in: one REAL organization beside it is a person in one (manual,
+ *  that one ticked and starting; "follow the repository" would leave their agent with nothing until a repository is
+ *  connected), and no connection starts in the sample while there is a real one. */
+export function defaultConsentChoice(orgs: Pick<ConsentOrg, "slug" | "sample">[], web = false): ConsentChoice {
+  const real = orgs.filter((o) => o.sample !== true);
+  const start = real[0] ?? orgs[0];
+  if (real.length === 1) return { mode: "manual", orgs: [start.slug], current: start.slug };
   return {
     mode: orgs.length > 1 && !web ? "repo" : "manual",
-    orgs: (orgs.length <= CONSENT_TICK_ALL_MAX ? orgs : orgs.slice(0, 1)).map((o) => o.slug),
-    current: orgs[0]?.slug ?? "",
+    orgs: (orgs.length <= CONSENT_TICK_ALL_MAX ? orgs : [start]).map((o) => o.slug),
+    current: start?.slug ?? "",
   };
 }
 
@@ -218,12 +227,16 @@ export function defaultConsentChoice(orgs: { slug: string }[], web = false): Con
  * `choice` is what to preselect (the defaults, or what the person sent when the page comes back with `error`).
  */
 export function consentPage(p: {
-  clientName: string; redirectHost: string; handle: string; name?: string | null; orgs: { slug: string; name: string }[];
+  clientName: string; redirectHost: string; handle: string; name?: string | null; orgs: ConsentOrg[];
   hidden: Record<string, string>; csrf: string; choice?: ConsentChoice; error?: string;
 }): string {
   const one = p.orgs.length === 1 ? p.orgs[0] : null;
   const web = isWebClient(p.redirectHost);
-  const choice = p.choice ?? defaultConsentChoice(p.orgs, web);
+  const suggested = defaultConsentChoice(p.orgs, web);
+  const choice = p.choice ?? suggested;
+  // Beside the mode the page preselects, so the badge and the choice cannot disagree. With one organization there is
+  // nothing to recommend.
+  const recOn = (mode: ConsentChoice["mode"]): string => (!one && suggested.mode === mode ? rec : "");
   const rec = `<span class="rec">Recommended</span>`;
   const inputs = Object.entries({ ...p.hidden, csrf: p.csrf, ...(one ? { org: one.slug, current: one.slug } : {}) })
     .map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join("");
@@ -234,11 +247,11 @@ export function consentPage(p: {
     + modeRow("repo", "Follow the repository",
       web ? "For an agent working inside a code repository. This app is not in one, so it would have to be told the repository each time."
         : "Works in whichever of your organizations has the repository you are in connected; anywhere else it reads and writes nothing.",
-      one || web ? "" : rec)
+      recOn("repo"))
     + modeRow("manual", "Manual",
       one ? `Works in <strong>${esc(one.name)}</strong>. If you join another organization, you add it in Settings.`
         : "Works in the organizations you tick, one at a time. You, or the agent, switch between them.",
-      web && !one ? rec : "")
+      recOn("manual"))
     + `</fieldset>`;
   const picker = one ? "" : `<fieldset class="orgs pick"><legend class="label">It may use</legend>`
     + p.orgs.map((o) => `<div class="org"><label class="org-tick"><input type="checkbox" name="org" value="${esc(o.slug)}" form="consent"${choice.orgs.includes(o.slug) ? " checked" : ""}>`

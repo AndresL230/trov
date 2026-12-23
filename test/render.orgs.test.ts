@@ -17,10 +17,11 @@ import css from "../web/src/trov.css?raw";
 import { orgSlugFromPath, orgBase, orgHref, resolveLanding, isOrgAdmin, findOrg } from "../web/src/org-context";
 import {
   orgSwitcherButton, orgMenu, orgPickerView, acceptLanding, createOrgModal, createOrgErrors, createOrgServerError, NO_GRANT_SENTENCE, inviteSentence,
-  lostOrgSentence, blankCreateOrg, CREATE_AI_NOTE, initialOrgsUi, isFirstRun, type OrgsUi,
+  lostOrgSentence, blankCreateOrg, CREATE_AI_NOTE, initialOrgsUi, isFirstRun, onlySample, type OrgsUi,
 } from "../web/src/org-picker";
 import { render, initialState, viewerIsAdmin, viewerOrg, mcpAccessSection, grantListBody, grantScopeDialog, GRANT_MODE_SENTENCE, tokenListBody, type AppState } from "../web/src/render";
 import { repoView, type RepoProps } from "../web/src/repo";
+import { isDeepLink } from "../web/src/hash";
 import { newHandoffView, blankHandoff } from "../web/src/handoffs";
 import { artifactsView, artifactRepoOptions, initialArtUi, initialArtCreate, ART_ROUTE_NONE, type ArtProps } from "../web/src/artifacts";
 import { membersTab, initialOrgUi, type OrgUi } from "../web/src/org-settings";
@@ -94,6 +95,26 @@ describe("resolveLanding — /, /<slug>/, old deep links", () => {
     expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "mossgrove" })).toEqual({ kind: "org", slug: "mossgrove", rewrite: true });
     expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "left-that-one" })).toEqual({ kind: "picker", lost: null });
     expect(resolveLanding({ pathSlug: null, orgs })).toEqual({ kind: "picker", lost: null });
+  });
+  it("only a Sample workspace: the picker from `/`, whatever was opened last — and the sample when it is asked for", () => {
+    const sample: MyOrg = { slug: "sample-ines", name: "Sample workspace", role: "owner", sample: true };
+    const attic: MyOrg = { slug: "attic", name: "Attic Co", role: "owner", archived: true };
+    const orgs = [sample];
+    expect(resolveLanding({ pathSlug: null, orgs })).toEqual({ kind: "picker", lost: null });
+    expect(resolveLanding({ pathSlug: null, orgs, lastUsed: "sample-ines" })).toEqual({ kind: "picker", lost: null });
+    // Its own path, the org they signed in from, a link to a screen of it.
+    expect(resolveLanding({ pathSlug: "sample-ines", orgs })).toEqual({ kind: "org", slug: "sample-ines", rewrite: false });
+    expect(resolveLanding({ pathSlug: null, orgs, returnOrg: "sample-ines" })).toEqual({ kind: "org", slug: "sample-ines", rewrite: true });
+    expect(resolveLanding({ pathSlug: null, orgs, deepLink: true })).toEqual({ kind: "org", slug: "sample-ines", rewrite: true });
+    // An archived organization is not one to work in, but it is not the sample either: last opened, it opens.
+    expect(resolveLanding({ pathSlug: null, orgs: [sample, attic], lastUsed: "sample-ines" })).toEqual({ kind: "picker", lost: null });
+    expect(resolveLanding({ pathSlug: null, orgs: [sample, attic], lastUsed: "attic" })).toEqual({ kind: "org", slug: "attic", rewrite: true });
+    // With a real organization too, nothing changed: the last one opened, the sample included.
+    expect(resolveLanding({ pathSlug: null, orgs: [sample, acme()], lastUsed: "sample-ines" })).toEqual({ kind: "org", slug: "sample-ines", rewrite: true });
+  });
+  it("a link to a screen is a deep link; no hash, Home, the guided setup and junk are not", () => {
+    for (const h of ["#tickets/12", "#settings", "#org/general", "#library", "#guide"]) expect(isDeepLink(h), h).toBe(true);
+    for (const h of ["", "#", "#home", "#welcome", "#welcome/agent", "#nope"]) expect(isDeepLink(h), h).toBe(false);
   });
   it("no org: the picker", () => {
     expect(resolveLanding({ pathSlug: null, orgs: [], lastUsed: "acme" })).toEqual({ kind: "picker", lost: null });
@@ -979,6 +1000,89 @@ describe("isFirstRun: what follows the sign-up card", () => {
     // Someone with an organization of their own is choosing one, not signing up.
     expect(card([sample, acme()])).not.toContain("data-flow-step");
     expect(card([sample], { superadmin: true })).not.toContain("data-flow-step");
+  });
+  describe("someone with only their Sample workspace is new here", () => {
+    const sample: MyOrg = { slug: "sample-ines", name: "Sample workspace", role: "owner", sample: true };
+    const card = (o: Partial<MyOrgsResponse> = {}, hash = "") => {
+      const data = mine({ orgs: [sample], grants: [], free: { can_create: true, owned: null }, ...o });
+      return orgPickerView({ me: me(data.orgs), mine: data.orgs, orgs: data, status: "ok", ui: ui(), hash });
+    };
+    const order = (html: string, ...parts: string[]) => { const at = parts.map((x) => html.indexOf(x)); expect(at.every((n) => n >= 0), String(at)).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at); };
+
+    it("welcomes them, says what Trov is, and offers an organization first, as the one accent", () => {
+      const html = card();
+      expect(html).toContain("Welcome to Trov, Ines");
+      expect(html).toContain("Trov is a team&#39;s working memory");
+      expect(html).toContain("create one for your team, or join one you&#39;re invited to.");
+      expect(html).toMatch(/data-act="orgsCreateOpen"[^>]*class="cnpy-accentbtn"/);
+      expect(html.match(/class="cnpy-accentbtn"/g)).toHaveLength(1);
+      order(html, "data-orgs-free", "Wait for an invitation", "data-orgs-look");
+      expect(html).not.toContain("Your organizations");
+      expect(html).not.toContain("Choose an organization");
+    });
+    it("the sample is the last thing: one sentence, a tour of it, or open it — both quiet", () => {
+      const html = card({}, "#tickets/12");
+      const look = html.slice(html.indexOf("data-orgs-look"));
+      expect(look).toContain("Look around with sample data");
+      expect(look).toContain("A workspace Trov made for you, with a made-up team&#39;s docs, tickets and roadmap in it.".replace("&#39;", "'"));
+      expect(look).toMatch(/<button[^>]*data-act="tourStart"[^>]*class="cnpy-ghostbtn"[^>]*>Take the tour</);
+      expect(look).toMatch(/<a href="\/sample-ines\/#tickets\/12" data-act="orgsSwitch" data-arg="sample-ines"[^>]*>Open it</);
+      expect(html).not.toContain("orgsCreateSample");
+      expect(html).not.toContain('class="cnpy-orgs-row"');
+    });
+    it("an invitation comes before creating one; a paid or granted organization keeps its own words", () => {
+      const invited = card({ invites: [invite()] });
+      expect(invited).toContain("You&#39;ve been invited. Accept an invitation to join that team&#39;s Trov, or set up an organization of your own.");
+      order(invited, 'data-arg="accept:7"', "data-orgs-free", "data-orgs-look");
+      expect(invited).not.toContain("ait for an invitation");
+      const paid = card({ grants: [teamGrant({ granted_by: "billing" })] });
+      expect(paid).toContain("Your payment went through.");
+      order(paid, "data-orgs-grant", "Or wait for an invitation", "data-orgs-look");
+      expect(paid).toMatch(/data-act="orgsCreateOpen" data-arg="4"[^>]*class="cnpy-accentbtn"/);
+    });
+    it("can go back to how they appear; the sample is not shown until the list has landed", () => {
+      expect(card()).toMatch(/data-act="onbBack"[^>]*>Back</);
+      const loading = orgPickerView({ me: me([sample]), mine: [sample], orgs: null, status: "loading", ui: ui(), hash: "" });
+      expect(loading).toContain("Welcome to Trov, Ines");
+      expect(loading).toContain("Loading your organizations");
+      expect(loading).not.toContain("data-orgs-look");
+      // The invitations could not be read: the sample still opens.
+      expect(orgPickerView({ me: me([sample]), mine: [sample], orgs: null, status: "error", ui: ui(), hash: "" })).toContain("data-orgs-look");
+    });
+    it("a person with a real organization as well sees the page as it was, the sample among their organizations", () => {
+      const html = card({ orgs: [acme(), sample] });
+      expect(html).toContain("Choose an organization");
+      expect(html.match(/class="cnpy-orgs-row"/g)).toHaveLength(2);
+      expect(html).not.toContain("data-orgs-look");
+      expect(html).not.toContain('data-act="onbBack"');
+      expect(html).not.toContain("ait for an invitation");
+    });
+    it("onlySample: an archived organization is nowhere to work; no organization at all is not a sample", () => {
+      expect(onlySample([sample])).toBe(true);
+      expect(onlySample([sample, { ...acme(), archived: true }])).toBe(true);
+      expect(onlySample([sample, acme()])).toBe(false);
+      expect(onlySample([])).toBe(false);
+    });
+  });
+  it("Create organization from a screen that has not read what the person may create: read first, then the dialog — or the picker", async () => {
+    vi.stubGlobal("document", { addEventListener: () => {} });
+    try {
+      const press = async (data: MyOrgsResponse | null) => {
+        const state = { ...initialState(), view: "app" as const, me: me([]) } as AppState;
+        const went: string[] = [];
+        const c = createOrgsController({
+          state, mount: { querySelector: () => null } as unknown as HTMLElement, rerender: () => {}, flash: () => {}, unauth: () => {},
+          reloadOrgs: async () => { if (data) state.myOrgs = { status: "ok", data }; return data; }, go: (u) => { went.push(u); }, openSettings: () => {},
+        } satisfies OrgsHost);
+        c.act("orgsCreateOpen", null, null);
+        await new Promise((r) => setTimeout(r, 0));
+        return { create: state.orgsUi.create, went };
+      };
+      const can = await press(mine({ orgs: [], grants: [], free: { can_create: true, owned: null } }));
+      expect(can.create).toMatchObject({ free: true, grant: null });
+      expect(can.went).toEqual([]);
+      for (const data of [mine({ orgs: [], ...noGrant }), null]) expect(await press(data)).toEqual({ create: null, went: ["/"] });
+    } finally { vi.unstubAllGlobals(); }
   });
   it("sign-up goes on to that card, not to a fresh page, by the same rule (main.ts › onbSubmit)", () => {
     const main = sources["../web/src/main.ts"]!;

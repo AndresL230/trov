@@ -22,7 +22,8 @@ import { relTime } from "./ui";
 import { STATE_KIND, type StateKind } from "./marks";
 import { quickGroups, type QuickRow } from "./quicksearch";
 import { homeAnswerView } from "./home";
-import type { HomeAttnRow, HomeCard, HomeCol, HomeFeedRow, HomeIcon, HomeMark, HomeProps, HomeRow, HomeSearchItem, HomeTeamItem } from "./home";
+import { hasWorkingOrg } from "./org-context";
+import type { HomeAttnRow, HomeCard, HomeCol, HomeFeedRow, HomeIcon, HomeMark, HomeProps, HomeRow, HomeSampleNew, HomeSearchItem, HomeTeamItem } from "./home";
 
 /** Home's own state: its two reads and the bar. */
 export interface HomeUi {
@@ -386,6 +387,20 @@ export function homeProps(s: AppState, mac: boolean, answer: string): HomeProps 
     latest: { rows: latestRows(s), sub: s.home.feed.status === "ok" && feedToday ? `${feedToday} today` : "" },
     team: { rows: team, count: s.home.data.data?.team.length ?? (s.persons.data.length || null), invite: admin && (team?.length ?? 0) === 1 },
     sample: viewerOrg(s)?.sample === true || s.orgMe.data?.sample === true,
+    sampleNew: sampleNew(s),
+  };
+}
+
+/** What the Sample workspace's line offers someone with no organization of their own; null for everyone else, and
+ *  while the viewer's organizations are not known. The invitations' senders are known once `GET /api/orgs` was read. */
+function sampleNew(s: AppState): HomeSampleNew | null {
+  const mine = s.myOrgs.data?.orgs ?? s.me?.orgs;
+  if (!mine || hasWorkingOrg(mine)) return null;
+  const invites = s.myOrgs.data?.invites ?? [];
+  const n = s.myOrgs.data ? invites.length : s.me?.pending_invites ?? 0;
+  return {
+    create: s.myOrgs.data ? s.myOrgs.data.can_create : s.me?.superadmin !== true,
+    invite: n === 0 ? null : n > 1 ? `You have ${n} invitations waiting.` : invites[0] ? `@${invites[0].invited_by} invited you to ${invites[0].org.name}.` : "You have an invitation waiting.",
   };
 }
 

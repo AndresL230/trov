@@ -27,6 +27,8 @@ export interface SyncHost {
   props: () => SyncProps;
   /** The app is showing an org (not sign-in, the picker or Platform). */
   inApp: () => boolean;
+  /** The screen itself draws the run (the guided setup's "Load your history"): a tick repaints the page. */
+  onPage?: () => boolean;
   rerender: () => void;
   unauth: (e: unknown) => void;
   /** A run finished: My Work's data is stale. */
@@ -77,6 +79,7 @@ export function createSyncController(h: SyncHost) {
    *  slot the screen does not have yet, is the app's own rerender. */
   function paint(): void {
     if (!h.inApp()) return;
+    if (h.onPage?.()) { h.rerender(); return; }
     const p = h.props();
     const slot = h.mount.querySelector<HTMLElement>('[data-sync-slot="ctl"]');
     const live = h.mount.querySelector<HTMLElement>('[data-overlay="sync"]');
