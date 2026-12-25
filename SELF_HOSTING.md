@@ -383,6 +383,8 @@ the last 30 days, or 7 on Workers Free (`pnpm exec wrangler d1 time-travel resto
 - **You hold the keys.** Mail, AI, sandboxes and the GitHub App are off until you configure them, and their
   providers bill you directly.
 - **It tells us nothing unless you turn it on.** See [What your instance can tell us](#what-your-instance-can-tell-us).
+- **No visit counting.** trov.dev counts visits to its public pages with PostHog. Your instance does not, and sends
+  PostHog nothing: the code is in the build, but sends only from `https://trov.dev`, never from a self-hosted copy.
 - **You run it.** Backups (D1 Time Travel), the `TROV_KEK` copy, upgrades and the admin list are yours to manage.
 - **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev
   ([The Claude Code plugin](#the-claude-code-plugin)).

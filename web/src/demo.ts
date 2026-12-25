@@ -2,7 +2,7 @@
 // (docs/architecture/demo.md). This is the small part every page load carries: whether this one is the demo, and the
 // door to the rest (demo-run.ts, its own chunk, with the recording's parts behind it).
 //
-// In the demo nothing leaves the browser: api.ts answers every read from the recording and refuses every write, no
+// In the demo nothing you do reaches Trov (site-analytics.ts counts the visit): api.ts answers every read from the recording and refuses every write, no
 // session is read, and nothing is kept that a signed-in person's own visit would find.
 import { DEMO_SLUG, isDemoPath } from "@shared/orgs";
 import type { DemoSource } from "./api";

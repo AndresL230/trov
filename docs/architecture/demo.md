@@ -7,7 +7,7 @@ writes it). Tests: `test/demo.respond.test.ts`, `test/demo.snapshot.test.ts`, an
 
 ## What it is, and is not
 
-It is entirely in the browser. The Worker serves the app shell at `/demo` and `/demo/` (`isDemoPath`, `src/index.ts`),
+The app and its data are entirely in the browser. The Worker serves the app shell at `/demo` and `/demo/` (`isDemoPath`, `src/index.ts`),
 the same for everyone and `noindex`, and nothing else: no session, no auth class, no D1, no model, no API request. The
 rest is static files from the assets binding, so heavy traffic costs one shell per visit and there is nothing to abuse.
 
@@ -19,6 +19,9 @@ rest is static files from the assets binding, so heavy traffic costs one shell p
   asked either: the build's own answer is used.
 - Nothing is kept: `persist` writes only the theme (shared with the site), and the last organization, the return after
   sign-in and the setup's note are neither read nor written.
+- One thing does leave the browser: on trov.dev the visit is counted in PostHog (`startCounting("demo")`, `web-ui.md` › Site
+  analytics), with the name of each screen opened and a press of **Sign up**. Never what was typed, searched or clicked
+  besides. A self-hosted copy's demo sends nothing.
 - A new request must go through `api.ts`. A `fetch` of its own would reach the Worker from the demo.
 
 ## How a request is matched

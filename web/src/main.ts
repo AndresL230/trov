@@ -90,6 +90,7 @@ import { syncSkeletons } from "./skeleton";
 import { parsePreview, previewSearch, withPreview, PREVIEW_BLOCKED, type PreviewMode } from "./preview";
 import { setDemoSource, setWriteBlock, PreviewBlocked } from "./api";
 import { DEMO_BLOCKED, DEMO_SIGN_UP, DEMO_SLUG, IN_DEMO, demoAct, demoQuiet, demoSource, loadDemo, paintDemo } from "./demo";
+import { count, startCounting, stopCounting } from "./site-analytics";
 import { isGroupBy } from "@shared/repo-layout-core";
 import { REPO_WIDE } from "@shared/repo-facts-core";
 import { REPO_SCENARIOS, isScenarioKey } from "./repo-sample-keys";
@@ -657,6 +658,8 @@ let pendingFlash: string | null = null;
 let lastNavGroup: NavGroup | null = null;
 /** The route the last paint drew (the hash in the app, else the view): a paint of another one runs leaveScreen first. */
 let paintedRoute = "";
+/** The demo's screen counted last (site-analytics.ts): one count per screen, however many paints or ids it goes through. */
+let countedScreen: Screen | null = null;
 /** The group the app opened on its own (so it may close it again). */
 let autoOpened: NavGroup | null = null;
 
@@ -720,6 +723,9 @@ function paintApp(): void {
   // Leaving a route (a nav row, a search, Back) closes what belonged to it, the phone drawer too (leaveScreen).
   const routeKey = state.view === "app" ? hashForRoute(currentRoute()) : state.view;
   if (routeKey !== paintedRoute) { paintedRoute = routeKey; leaveScreen(); }
+  // Visits are counted in the demo and on a new person's sign-up form, never on another screen (site-analytics.ts): every
+  // way off the form (Back, the first run, an app screen) is a paint, and it stops the counting before anything is drawn.
+  if (!IN_DEMO && !(state.view === "auth" && state.authStep === "onboard")) stopCounting();
   // The "Poll now" result is session-only and belongs to the Repo screen: leaving
   // it (any route, or signing out) clears it, and an in-flight poll's answer is
   // then dropped on arrival (runRepoPoll checks it is still the one polling).
@@ -776,6 +782,7 @@ function paintApp(): void {
   // theme boot set it for the first paint (site-prerender.ts), and a theme change must not leave it behind.
   syncPageBackground(document.documentElement, resolvedTheme());
   if (IN_DEMO) paintDemo(resolvedTheme()); // its bar stands outside the mount
+  if (IN_DEMO && state.view === "app" && state.screen !== countedScreen) { countedScreen = state.screen; count("demo_screen_viewed", { screen: state.screen }); }
   restoreScroll(mount, scroll, state.screen);
   markEnter();
   // Loading skeletons: keep each region's clock across this swap, and fade in what replaced one.
@@ -3345,6 +3352,7 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
   // The demo: the way to sign up, Sign out (back to the site), and what would leave for a sign-in page.
   const inDemo = IN_DEMO ? demoAct(act) : null;
   if (inDemo) {
+    if (inDemo === "signup") count("demo_signup_clicked", {});
     if (inDemo === "blocked") demoSays(DEMO_BLOCKED);
     else location.assign(inDemo === "signup" ? DEMO_SIGN_UP : "/");
     return;
@@ -3425,6 +3433,9 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
         // organization after paying, not before). A same-origin path the Worker built and
         // `signInReturnPath` recognises; anything else is ignored. Otherwise the first run, as before.
         .then((r) => {
+          // The account exists: the last thing counted, before anything of the app shows (site-analytics.ts).
+          if (o.prefill) count("signup_completed", { provider: o.prefill.provider });
+          stopCounting();
           const next = signInReturnPath(r.redirect);
           if (next) { window.location.href = next; return; }
           // No reload: read who we now are and morph this card into the next one (the org picker: a new
@@ -6332,6 +6343,7 @@ const params = new URLSearchParams(location.search);
 // instance's sign-in card never shows a provider it does not have; on any failure it is trov.dev's, as before.
 const instanceReady = IN_DEMO ? Promise.resolve() : loadInstanceConfig(); // (the demo asks the Worker nothing: the build's own answer)
 if (IN_DEMO) {
+  startCounting("demo");
   // The example organization (docs/architecture/demo.md): no session is looked for, and nothing remembered here is read.
   state.view = "auth";
   state.authStep = "verifying";
@@ -6392,6 +6404,7 @@ if (IN_DEMO) {
       state.authStep = "onboard";
       scheduleHandleCheck();
       rerender();
+      startCounting("signup"); // the form is on screen (a stale `#onboard` never gets here)
     })
     .catch(async (e: unknown) => {
       // Only a 401 says the sign-in is over (never guess): anything else is Trov not answering.

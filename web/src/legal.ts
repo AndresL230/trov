@@ -13,8 +13,8 @@
 // 2026-10-12, re-checked against this tree): the cookie names and lifetimes (src/auth/session.ts, tx.ts,
 // onboard.ts, oauth-routes.ts, return-to.ts, src/github-app/connect.ts), the OAuth scopes
 // (src/auth/github.ts, src/auth/google.ts) and the GitHub App's read-only permissions
-// (docs/architecture/github-app.md), the processors (Cloudflare, GitHub, Google, Anthropic, Stripe, Resend — no font
-// or script CDN: the fonts and Mermaid are self-hosted), the retention rules (the sweeps in src/index.ts and
+// (docs/architecture/github-app.md), the processors (Cloudflare, GitHub, Google, Anthropic, Stripe, Resend, PostHog — no font
+// or script CDN: the fonts and Mermaid are self-hosted), what is counted of a visit to the site (web/src/site-analytics.ts), the retention rules (the sweeps in src/index.ts and
 // src/repo/cron.ts, the soft deletes), deletion (docs/architecture/organizations.md §8, which this text
 // follows), the e-mails (docs/architecture/notifications.md › Who gets what) and how a paid plan is billed,
 // changed and ended (docs/architecture/billing.md; the numbers come from shared/plans.ts and
@@ -84,8 +84,12 @@ const EFFECTIVE = "2026-10-12";
  *  cannot delete anything), and the owner's export (12). New wording: awaiting the owner's approval with its PR. */
 const TERMS_UPDATED = "2026-12-22";
 /** Privacy: the owner's export (the brief, 10), and what trov.dev receives from self-hosted copies whose operator turned it
- *  on (section 2, "Self-hosted copies"; shared/instance-sharing-core.ts). New wording, 2026-12-22: awaiting the owner's approval with its PR. */
-const PRIVACY_UPDATED = "2026-12-22";
+ *  on (section 2, "Self-hosted copies"; shared/instance-sharing-core.ts). New wording, 2026-12-22: awaiting the owner's approval with its PR.
+ *  2026-12-25: visits to the public pages are counted in PostHog (the brief, 2 "Site visits", 3, 4, 5, 6, 8, 9, 10;
+ *  web/src/site-analytics.ts). What it says PostHog does is from PostHog's docs, read that day: posthog.com/tutorials/cookieless-tracking,
+ *  /docs/data/ingestion-warnings and /docs/data/events-retention (1 year is its Free plan: another plan, another number). New
+ *  wording: awaiting the owner's approval with its PR. */
+const PRIVACY_UPDATED = "2026-12-25";
 
 // APPROVED by the owner on 2026-10-16 (AI_LEGAL_DRAFT is false, so `${DRAFT}` renders nothing). Was: awaiting approval (#178 Phase G). Every passage below that starts with `${DRAFT}` is new text for
 // the server-side AI build — Ask Trov, the plain-language filter, the AI pass's notes, briefs and suggestions, the
@@ -354,6 +358,7 @@ const RETENTION: string[][] = [
   ["Email send log (who was sent which digest, and whether it was delivered)", "Until your account or the organization is deleted. The emails themselves are not stored."],
   ["Billing records in Trov", "While the organization exists. Stripe's notification ids: 90 days."],
   ["Billing records at Stripe", "As long as Stripe keeps them for tax and accounting law."],
+  ["Site visits, at PostHog", "1 year. PostHog deletes older ones in batches, so some stay a little longer."],
   ["Server logs at Cloudflare", "A few days, under Cloudflare's log retention."],
   ["Database history at Cloudflare", "Up to 30 days of point-in-time history, which can bring back deleted data until it ages out."],
 ];
@@ -366,6 +371,7 @@ export const PRIVACY: LegalDoc = {
   lede: `This policy explains what Trov collects, why, who processes it, how long it is kept and what you can ask for. Trov is run by ${LEGAL_OPERATOR}, which is responsible for the personal data described here.`,
   brief: [
     "We don't sell personal data, show ads, or use analytics or tracking cookies.",
+    "We count visits to trov.dev's public pages with PostHog, without cookies and without your name, handle or email address. Nothing inside an organization is counted.",
     "What you add to an organization is visible to its members and the agents they connect. Trov's operators see names, members and usage, and step in only for support, security or legal reasons.",
     "Card details go to Stripe and never reach Trov.",
     "You can delete your account in Settings, and ask us for a copy of your data or anything else at hello@trov.dev. An organization's owner can download its content in Org settings.",
@@ -398,6 +404,10 @@ export const PRIVACY: LegalDoc = {
         p("<b>Self-hosted copies.</b> Anyone can run their own copy of Trov, and it sends us nothing unless the person who runs it turns that on. There are two settings. With the first, the copy sends us a random id and the version it runs once a day, and we keep both with the times we first and last heard from it. With the second, it sends us the bug reports and feature requests people write in it: the kind, subject and message, the version, the same random id and the contact address of the person who runs it. We are not sent the name, email address, organization, screen or browser of whoever wrote the report. We keep these until we are asked to delete them."),
         p("<b>Email.</b> Your email preferences, whether you unsubscribed, and a log of the digests sent to you (when, which, and whether delivery worked)."),
         p("<b>Usage and security.</b> Counts of what each person does in an organization each day (reads, writes, agent requests by tool), which Trov's operators see as totals, to understand how Trov is used; rate-limit counters, which for the signed-out Contact form use a keyed hash of your IP address, never the address itself."),
+        // Each fact here is a property or an event of web/src/site-analytics.ts, or one of its gates. Change one, change the other.
+        p("<b>Site visits.</b> We count visits to four public parts of trov.dev: the home page, the pricing page, the demo and the sign-up form. For a visit we record which of them it was, when, how long it stayed open and, on the home and pricing pages, how far down it was scrolled, the site that linked to it (its domain only), the campaign tags in the link you followed (<code>utm_source</code> and the other <code>utm_</code> tags, and <code>ref</code>), the kind of device and the width of the window. Your browser also sends its user agent, which is removed as described below. We also count a few steps: that the sign-in or sign-up box was opened and for which plan, that GitHub or Google was chosen, that an account was made and with which of the two, which of the demo's screens were opened, and that the demo's Sign up was pressed."),
+        p("We count that an account was made, not whose it is. We do not send your name, handle, email address or anything you type (a campaign tag is whatever the author of the link put in it), there are no screen recordings, and nothing inside an organization is counted. A browser that sends Global Privacy Control or Do Not Track is not counted at all."),
+        p("The counting is done by PostHog. To tell one visitor from another without a cookie, its servers turn your IP address, your browser's user agent, the site's name and a random value into a one-way code. The random value changes every day and is deleted once that day's visits are processed, so someone who comes back another day counts as someone new. PostHog removes the IP address and the user agent from the visit."),
         p("<b>Technical data.</b> Our host, Cloudflare, processes your IP address and request details to serve and protect Trov. Its logs keep the addresses Trov was asked for (which can contain a handle or an organization's address) and Trov's own log lines, which are scrubbed of secrets."),
       ],
     },
@@ -414,9 +424,10 @@ export const PRIVACY: LegalDoc = {
           `${DRAFT}where an organization's AI switch is on, to answer the questions a person asks Ask Trov, to set a screen's filters from words a person types, to write notes, briefs, the weekly email's highlights and suggestions from the organization's own content, and to sort and check its items (${link(`${TERMS_PATH}#ai`, "Terms, section 10, AI features")});`,
           "where an admin of an organization turns it on, to add one of the organization's tags to its feed entries, docs and decisions that Sift, using a TypeSafe AI model, judges fit it (or to suggest it, for a person to decide, where Sift is less sure), when an admin adds that tag or asks for it;",
           "to send the emails described in section 7;",
-          "to answer support messages, and to run, debug and protect the service.",
+          "to answer support messages, and to run, debug and protect the service;",
+          "to see how many people visit trov.dev's public pages, where they come from and how many sign up, so we can improve those pages.",
         ),
-        p("We do this because it is necessary to provide the service you signed up for and to carry out a purchase (contract); for our legitimate interest in keeping Trov secure, working and supported; and to meet legal duties such as keeping tax records. We do not use your content to train AI models, and we do not use it for advertising."),
+        p("We do this because it is necessary to provide the service you signed up for and to carry out a purchase (contract); for our legitimate interest in keeping Trov secure, working and supported, and in knowing how its public pages are found and used; and to meet legal duties such as keeping tax records. We do not use your content to train AI models, and we do not use it for advertising."),
       ],
     },
     {
@@ -443,6 +454,7 @@ export const PRIVACY: LegalDoc = {
           ["TypeSafe AI", `${DRAFT}Sorting and checking items, while the organization's AI switch is on`, "One item at a time — a ticket, feed entry, pull request summary, doc proposal or unplaced item — as its title and a short excerpt, with code and anything that looks like a password or key removed, and the choices it is judged against (categories, priorities, a few possible duplicates, sections or docs, themes); and, to decide whether something is worth writing about, commit messages and pull request titles, what changed in a repository, and a doc with the entries that may disagree with it"],
           ["Stripe", "Payments, invoices and receipts, fraud checks, tax calculation", "The buyer's email, handle, payment details and billing address, and the organization's address for an upgrade"],
           ["Resend", "Delivers Trov's email", "Each email's recipient, subject and body (a digest contains your organization's content: ticket titles, summaries)"],
+          ["PostHog", "Counts visits to trov.dev's public pages, on servers in the United States", "From your browser: what section 2 lists under Site visits, and your IP address. Nothing from inside an organization"],
         ]),
         // DRAFT: awaiting the owner's approval — TypeSafe AI's own model, where it is hosted, no training, its subprocessors.
         p(`${DRAFT}The model that sorts and checks items is TypeSafe AI's own, on services hosted in the United States, and TypeSafe AI does not train or fine-tune any model on what Trov sends it. TypeSafe AI's own subprocessors are listed at ${link("https://trust.typesafe.ai/subprocessors", "trust.typesafe.ai/subprocessors")}.`),
@@ -458,8 +470,9 @@ export const PRIVACY: LegalDoc = {
       id: "browser",
       title: "5. What your browser loads from others",
       body: [
-        p("Trov's pages, typefaces and diagram renderer are all served from trov.dev, so opening the site or the app sends nothing to Google Fonts or a script CDN. A few things do load from elsewhere, and send your IP address to whoever serves them:"),
+        p("Trov's pages, typefaces and diagram renderer are all served from trov.dev, so opening the site or the app sends nothing to Google Fonts or a script CDN. A few things do go to or load from elsewhere, and send your IP address to whoever is there:"),
         ul(
+          "<b>Site visits</b> (section 2): on the home page, the pricing page, the demo and the sign-up form, your browser sends the counts straight to PostHog's servers in the United States. No PostHog script is loaded.",
           "<b>Profile pictures</b> from GitHub or Google, unless the person uploaded a photo to Trov: they load from GitHub's and Google's servers wherever that person is shown.",
           "<b>Images a doc links from another website</b> load from that website.",
           "<b>HTML artifacts</b> a team uploads run in a sandbox, cut off from your session, and may load scripts from the cdnjs and jsDelivr code CDNs, and styles and fonts from Google Fonts, if their author used them.",
@@ -471,7 +484,7 @@ export const PRIVACY: LegalDoc = {
       id: "cookies",
       title: "6. Cookies and browser storage",
       body: [
-        p("Trov sets only the cookies it needs to work. They are first-party, sealed, sent only over HTTPS and not readable by scripts. There are no analytics, advertising or tracking cookies, so there is nothing to ask your consent for and no cookie banner. The one other party that sets cookies is Stripe, on its own pages and on Trov's payment page when that shows Stripe's form, to take the payment and prevent fraud (section 5)."),
+        p("Trov sets only the cookies it needs to work. They are first-party, sealed, sent only over HTTPS and not readable by scripts. There are no analytics, advertising or tracking cookies, and counting site visits (section 2) stores nothing on your device. There is no cookie banner. The one other party that sets cookies is Stripe, on its own pages and on Trov's payment page when that shows Stripe's form, to take the payment and prevent fraud (section 5)."),
         table("Cookies", ["Cookie", "What it is for", "Lasts"], COOKIES),
         p("Your browser's storage keeps only preferences and where to bring you back after signing in. It never leaves your device:"),
         table("Browser storage", ["Key", "Where", "What it holds"], STORAGE),
@@ -529,6 +542,7 @@ export const PRIVACY: LegalDoc = {
           "Stripe keeps its records of payments and invoices for tax and accounting law; Resend keeps its delivery logs; Anthropic, and Google for summaries made before October 14, 2026, may have the text sent earlier for summaries — each under its own terms.",
           // DRAFT: awaiting the owner's approval (#178 Phase G) — the widened provider list.
           `${DRAFT}Anthropic and TypeSafe AI may have the text sent earlier for Ask Trov and Trov's other AI features, each under its own terms.`,
+          "The counts of site visits, which hold no name, handle or email address, so we cannot tell which were yours.",
           "Cloudflare's database history (up to 30 days) and logs (a few days) keep deleted data until they age out.",
         ),
       ],
@@ -538,6 +552,7 @@ export const PRIVACY: LegalDoc = {
       title: "10. Your rights and choices",
       body: [
         p(`In Trov you can change your name, handle, color, photo and email address in Settings, unlink a sign-in method, revoke agent connections, stop email, and delete your account. An organization's owner can update its payment method, download invoices, cancel its plan, and download the organization's content as one zip in Org settings › General › Export data. What it holds is in the ${link(`${TERMS_PATH}#ending`, "Terms, section 12")}.`),
+        p("To keep your visits to trov.dev's public pages from being counted, turn on Global Privacy Control or Do Not Track in your browser."),
         p(`Depending on where you live, you may have the right to <b>access</b> your personal data and get a <b>copy</b> of it (in a portable format), to <b>correct</b> it, to have it <b>deleted</b>, and to <b>restrict</b> or <b>object</b> to how we use it — under the GDPR and UK GDPR, for example, and under US state privacy laws such as California's. To use any of them, write to ${mail} from the address on your account (or tell us how to confirm it is you). We will answer within 30 days, and will not treat you differently for asking. If we decline a request, we will say why, and you can ask us to reconsider. You can also complain to your local data protection authority.`),
         p("We do not sell personal data or share it for targeted advertising, and we do not use it to make decisions about you that have legal or similar effects."),
       ],

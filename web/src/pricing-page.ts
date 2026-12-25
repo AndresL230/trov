@@ -12,9 +12,11 @@ import { mountPricing } from "./pricing-dom";
 import { initFaqAccordion } from "./site-faq";
 import { syncFavicon } from "./favicon";
 import { migrateBrowserStorage } from "./storage-migrate";
+import { startCounting } from "./site-analytics";
 
 migrateBrowserStorage(); // canopy.* → trov.* before the theme is read
 initFaqAccordion();      // the Questions accordion's motion (one delegated listener)
+startCounting("pricing");
 
 type Theme = "light" | "dark" | "system";
 

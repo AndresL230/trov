@@ -675,6 +675,7 @@ function selfHosting(): string {
     [
       "- **No plans.** On your instance there are no plan limits and nothing to buy. Every organization has unlimited seats and AI use, and 10 repositories and 10 environments, which keep the cron within its budget. There is no pricing, checkout or billing.",
       "- **No marketing site.** Signed out, `/` is a sign-in screen with only the providers you set up. The public docs at `/docs` and `llms.txt` name your instance and no plans.",
+      "- **No visit counting.** trov.dev counts visits to its public pages with PostHog. Your instance does not, and sends PostHog nothing.",
       "- **Agents connect with `claude mcp add`.** The bundled Claude Code plugin is set up for trov.dev.",
     ].join("\n"),
     "## The full guide",
@@ -771,6 +772,7 @@ export function faqEntries(): { q: string; a: string[] }[] {
       a: [
         `Yes, on your own Cloudflare account: Workers, D1 and R2. There is no Docker image and no Node.js version. AI, email and sandboxes stay off until you add your own keys. ${to("docs-self-hosting")} has the steps.`,
         "A copy sends trov.dev nothing unless you turn it on. There are two settings, both off: one sends a random id and the version once a day, and the other sends copies of the bug reports and feature requests people write in your copy, without who wrote them.",
+        "trov.dev counts visits to its own public pages with PostHog. A self-hosted copy does not: it counts no visits, and sends PostHog nothing.",
       ],
     },
     {
@@ -792,7 +794,7 @@ export function faqEntries(): { q: string; a: string[] }[] {
       hosted: true,
       q: "What does it cost, and can I try it without signing up?",
       a: [
-        `The [demo](${siteUrl("/demo/")}) needs no account. It has example data, and nothing you do in it is saved.`,
+        `The [demo](${siteUrl("/demo/")}) needs no account. It has example data, and nothing you do in it is saved. We count which of its screens are opened, without cookies and without knowing who opened them (${privacy("Privacy Policy", "#collect")}).`,
         `${FREE.name} costs nothing, ${forWhom(FREE.entitlements.seats)}. It includes ${freeLimit("repositories")}, ${freeLimit("projects")}, ${freeLimit("artifact_bytes")}, ${freeLimit("agent_connections")} and ${freeLimit("ai_summaries")}.${FREE.entitlements.sandboxes === 0 ? " Sandboxes are not included." : ""} ${PRO.name} is ${PRO_PRICE}, plus tax. Nothing is deleted when you reach a limit. The [pricing page](${PRICING_URL}) compares the plans.`,
       ],
     },

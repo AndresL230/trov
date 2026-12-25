@@ -742,6 +742,47 @@ dashboard, retention windows to verify) are listed in the release's `ops` and in
   Escape, the FAQ with Enter, the legal tabs, the phone menu, the onboarding checkbox with Space). axe-core is not
   a dependency: the check was run from outside the repository.
 
+## Site analytics (`web/src/site-analytics.ts`)
+
+Visits to trov.dev's public pages, counted in PostHog (US cloud, cookieless). Tests: `test/site-analytics.test.ts`;
+`node scripts/e2e/site-analytics.mjs`, the built app in a browser, about 5 minutes (run it after a change here);
+`test/render.legal.test.ts` holds the Privacy Policy to it.
+
+- **What is counted.** Four pages, each under a fixed path and never the browser's own address: the landing (`/`),
+  `/pricing`, `/demo/` and the sign-up form (`/signup`; the app draws it at `/#onboard`). Each calls `startCounting`;
+  `stopCounting` ends it once the sign-up form gives way to the app. No screen of an organization is counted, nor are the
+  docs or the legal pages.
+
+  | Event | Properties of its own |
+  | --- | --- |
+  | `$pageview` | none |
+  | `$pageleave` | `$prev_pageview_pathname`, `$prev_pageview_duration` (seconds), `$prev_pageview_max_content_percentage` (0 to 1; the landing and pricing only, since the demo scrolls inside its panes) |
+  | `signup_opened` | `mode` (`signin`, `signup`), `plan` (`free`, `team`) |
+  | `signup_provider_chosen` | `provider` (`github`, `google`), `mode`, `plan` |
+  | `signup_completed` | `provider`: that an account was made, never whose |
+  | `demo_screen_viewed` | `screen`, the app's name for it |
+  | `demo_signup_clicked` | none |
+
+  Every event also has the page's path, the referrer's origin, the campaign tags (`utm_*`, and `ref` inside
+  `$current_url`; a value that is not a short tag, `TAG`, is dropped whole), the user agent, the device type and the window's width.
+- **Not in the numbers.** The landing when the app draws it (a stale session cookie, `?denied=`), so the funnel is a
+  little low; and a `$pageleave` from `/signup` for someone who finished, so its time on page is that of people who left.
+  A page the browser loads ahead (`document.prerendering`) counts when it is opened.
+- **The gates** (`allowed`), all of them: a key is set, `https:`, the host is exactly `trov.dev`, not a self-hosted
+  instance, no Global Privacy Control, no Do Not Track, not an automated browser. So a self-hosted copy, a preview deploy
+  and local development send nothing.
+- **No cookie, no storage.** PostHog makes the visitor's id on its servers from the IP address, the user agent, the host
+  and a salt it deletes daily. **Cookieless tracking** must be on in the PostHog project (Settings › Web analytics): it is
+  off by default, and PostHog then drops every one of these events, though they still show in its Live events.
+- **No library.** `posthog-js` is 60 to 120 KB compressed, asks for feature flags and remote settings, and would do no
+  more for these events. They are one `fetch` with `keepalive`.
+- **The key** is `POSTHOG_KEY`, a constant in the file: public and write-only, so not a Worker secret or var (no row in
+  `env.md`). Empty: nothing is sent.
+- **Adding an event:** add it to `SiteEvents` with values from a fixed list (never a name, a handle, an address or typed
+  text), call `count`, add it to the table above, and say it in the Privacy Policy (`legal.ts`, section 2 › Site visits,
+  with `PRIVACY_UPDATED`). **What is sent and that page change in the same PR**; so do the FAQ and `SELF_HOSTING.md` if a
+  gate changes. The policy's "1 year" is PostHog's Free plan: change it with the plan.
+
 ## Errors an agent can act on (`shared/error-hints.ts`, `src/error-hints.ts`)
 
 Every JSON error the Worker answers, and every MCP tool error, carries a `hint`: what went wrong and what to do
@@ -1739,7 +1780,7 @@ field until a producer exists; `LOCAL_AI_PREVIEW` under `wrangler dev` fills the
 
 ### Fonts — self-hosted (`web/src/fonts/`, `shared/fonts.ts`)
 
-- **No page asks a third party for anything.** Geist (latin + latin-ext) and Geist Mono (latin, the code face)
+- **No page asks a third party for its type.** (What a public page does send elsewhere: Site analytics, above.) Geist (latin + latin-ext) and Geist Mono (latin, the code face)
   are vendored in `web/src/fonts/`, SIL Open Font License 1.1, each family's `*-OFL.txt` beside the files. Geist
   is the variable woff2 subsets Google Fonts serves (v5); Geist Mono is the variable latin subset copied from the
   npm package `@fontsource-variable/geist-mono` **5.3.1** (`files/geist-mono-latin-wght-normal.woff2` and its
