@@ -2384,10 +2384,13 @@ function reviewVerdict(id: string, accept: boolean): void {
   op.then(() => {
       exit.ok = true;
       reviewRefetch[ref.kind] = true;
+      // The demo's visitor has not met the page yet: offer them a look at what changed.
+      const show = IN_DEMO && accept && ref.kind === "doc" ? ref.slug : null;
       flash(group && groupLeft.length === 0 ? `Every page from ${group.file} has been reviewed`
         : accept
         ? (ref.kind === "adr" ? "Ratified — the decision is now accepted" : "Promoted — the proposal is live; previous version kept")
-        : "Rejected — parked, nothing changed");
+        : "Rejected — parked, nothing changed",
+        show ? 6000 : undefined, show ? { label: "See the live page", act: "openDoc", arg: show } : null);
       // Refetch the affected list — the read stays the truth (the counts are derived from it).
       settleReview();
     })
@@ -4492,7 +4495,10 @@ function dispatch(act: string, arg: string | null, value: string | null, caret: 
     // The doc page and the docs pane: a row, a crumb, a card or a backlink opens a page (`openDoc`; from another
     // screen `openDocFrom`); the narrow screen's Pages button swaps the pane and the page.
     case "docsTree": state.docsTree = !state.docsTree; break;
-    case "openDoc": case "openDocFrom": if (arg) openDocPage(arg); return;
+    case "openDoc": case "openDocFrom":
+      if (arg && state.toastAction?.act === "openDoc" && state.toastAction.arg === arg) { state.toast = null; state.toastAction = null; } // it has done its job, and would cover the page
+      if (arg) openDocPage(arg);
+      return;
     case "toggleHistory": state.showHistory = !state.showHistory; break;
 
     // Get Started's table of contents: scroll #cnpy-main to the heading, no rerender

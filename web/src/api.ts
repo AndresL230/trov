@@ -154,12 +154,12 @@ export class PreviewBlocked extends Error {
 
 /** The demo (`/demo/`, web/src/demo.ts): while it is set, NOTHING here reaches the network. */
 export interface DemoSource {
-  /** The recorded answer to a read. */
+  /** The answer to a read, or to a write that `answers` lets through. */
   respond(url: string, init: RequestInit): Promise<Response>;
   /** Where the bytes of a tenant URL are, for markup (a static file, or an inert address). */
   href(path: string): string;
-  /** A request that only reads although it is a POST (Ask's `peek`). */
-  reads(path: string, method: string): boolean;
+  /** A request that is not refused although it is not a GET: Ask's `peek`, which only reads, and Review's verdicts. */
+  answers(path: string, method: string): boolean;
 }
 let demo: DemoSource | null = null;
 /** main.ts, before anything asks for something: answer every request from the recording. There is no way back but a page load. */
@@ -167,7 +167,7 @@ export function setDemoSource(d: DemoSource | null): void { demo = d; }
 
 /** THE sender: prefixes the path, carries the session cookie, turns a 401 into `Unauthorized`. */
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
-  const write = isWriteMethod(init.method) && !demo?.reads(path, (init.method ?? "GET").toUpperCase());
+  const write = isWriteMethod(init.method) && !demo?.answers(path, (init.method ?? "GET").toUpperCase());
   if (write && (writeBlock || demo)) { writeBlock?.(path, init); throw new PreviewBlocked(blockWords); }
   const url = apiUrl(path);
   if (demo) return demo.respond(url, init);

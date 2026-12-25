@@ -1,7 +1,7 @@
 // The demo's own chunk (docs/architecture/demo.md): the recording behind api.ts, the bar over the app, and the links
 // that would lead out of an example into nothing. Loaded by demo.ts on `/demo/` only.
-import { createDemoResponder, type DemoResponder } from "./demo-respond";
-import { DEMO_NOWHERE, DEMO_SIGN_UP } from "./demo";
+import { createDemoResponder, demoKey, type DemoResponder } from "./demo-respond";
+import { DEMO_NOWHERE, DEMO_SIGN_UP, isDemoVerdict } from "./demo";
 import { isSelfHosted } from "./instance";
 import { TROV_REPO } from "./site-chrome";
 import { attr, esc } from "./ui";
@@ -29,10 +29,13 @@ export function linkVerdict(href: string, o: { origin: string; screen: string })
   return /^https?:$/.test(u.protocol) && OWN_SCREENS.has(o.screen) ? "go" : u.protocol === "data:" ? "blocked" : "example";
 }
 
-/** The bar: what this is, and the two ways out. Outside the mount, so a paint never rebuilds it. */
+/** What a visitor should try first, until they have opened it or given a verdict (`startTried`). */
+export const DEMO_TRY = "Approve an agent's change";
+/** The bar: what this is, where to start, and the two ways out. Outside the mount, so a paint never rebuilds it. */
 export function demoBar(host: string): string {
   return `<span class="demo-bar-t"><strong>Demo</strong><span class="demo-bar-w">Example data.<span class="demo-bar-x"> Nothing you do here is saved.</span></span></span>
-    <a href="/" class="demo-bar-b">Back to ${esc(host)}</a>
+    <a href="#review" class="demo-bar-b is-try">${esc(DEMO_TRY)}</a>
+    <a href="/" class="demo-bar-b is-back">Back to ${esc(host)}</a>
     <a href="${attr(DEMO_SIGN_UP)}" class="demo-bar-b is-main">${isSelfHosted() ? "Sign in" : "Sign up"}</a>`;
 }
 
@@ -48,10 +51,11 @@ export interface DemoRun {
 
 export function createDemoRun(responder: DemoResponder = createDemoResponder(loadPart)): DemoRun {
   let bar: HTMLElement | null = null;
+  const startTried = (): void => bar?.querySelector(".is-try")?.remove();
   return {
     ready: responder.ready,
     misses: responder.misses,
-    respond: (url, init) => responder.respond(url, init),
+    respond: (url, init) => { if (init.method === "POST" && isDemoVerdict(demoKey(url).path)) startTried(); return responder.respond(url, init); },
     href: (path) => responder.file(path) ?? DEMO_NOWHERE,
     paint: (theme) => { if (bar && bar.dataset.cnpyTheme !== theme) bar.dataset.cnpyTheme = theme; },
     start(say) {
@@ -60,6 +64,7 @@ export function createDemoRun(responder: DemoResponder = createDemoResponder(loa
       bar.setAttribute("role", "region");
       bar.setAttribute("aria-label", "Demo");
       bar.innerHTML = demoBar(location.host);
+      bar.querySelector(".is-try")?.addEventListener("click", () => setTimeout(startTried, 0)); // after the link is followed
       document.getElementById("app")?.before(bar);
       document.documentElement.dataset.demo = "1"; // trov.css: the app is a bar shorter
       const screen = (): string => document.querySelector("#app > [data-screen]")?.getAttribute("data-screen") ?? "";
