@@ -2,8 +2,8 @@
 
 Anyone can look around the real app at `/demo/`, with an example organization and no account. Code: `web/src/demo.ts`
 (what every page load carries), `demo-run.ts` (its chunk: the bar, the links), `demo-respond.ts` (the answers),
-`demo-dates.ts` (the clock), `web/src/demo-data/` and `web/public/demo/files/` (the recording), `scripts/demo/` (what
-writes it). Tests: `test/demo.respond.test.ts`, `test/demo.snapshot.test.ts`, and `/demo` in `test/spa-shell.test.ts`.
+`demo-dates.ts` (the clock), `demo-verdicts.ts` (Review's verdicts), `web/src/demo-data/` and `web/public/demo/files/` (the recording), `scripts/demo/` (what
+writes it). Tests: `test/demo.respond.test.ts`, `test/demo.verdicts.test.ts`, `test/demo.snapshot.test.ts`, and `/demo` in `test/spa-shell.test.ts`.
 
 ## What it is, and is not
 
@@ -14,7 +14,7 @@ rest is static files from the assets binding, so heavy traffic costs one shell p
 - `demo` is a reserved slug (`DEMO_SLUG`, `shared/orgs.ts`), so no organization can be behind the address.
 - A visitor who is signed in gets the same demo. Their session is never read.
 - `api.ts` has one sender, `call`. With a `DemoSource` set (`setDemoSource`, before anything can ask for something), it
-  answers reads from the recording and refuses writes with `PreviewBlocked`, the state preview's refusal, in the demo's
+  answers reads from the recording and Review's verdicts in memory (Verdicts, below), and refuses every other write with `PreviewBlocked`, the state preview's refusal, in the demo's
   words. `tenantHref` answers a static file, or `data:,` for bytes the recording does not have. `/api/instance` is not
   asked either: the build's own answer is used.
 - Nothing is kept: `persist` writes only the theme (shared with the site), and the last organization, the return after
@@ -66,9 +66,24 @@ name, no address of the recording machine, no third party's picture.
 It reads text, not pixels: **look at every picture** in `web/public/demo/files/` before committing it. The seed's
 `railway-build-log.png` names a real organization, so the demo has its own copy (`scripts/demo/railway-build-log.png`).
 
+## Verdicts
+
+Approving an agent's change is the product's main idea, so it works here. Promote and Reject on a doc change, Approve all
+and Reject all on an import, Ratify and Reject on a decision: `isDemoVerdict` (`demo.ts`) names the routes, `api.ts` lets
+them through, and `demo-verdicts.ts` changes the recording **in memory**. Every read after it agrees: the queue, the
+page and its versions, the spaces, the Library's list, search, Ask's chips, the sidebar's and Home's counts. A reload puts
+it all back; nothing is stored or sent. After a Promote the toast offers **See the live page** (the demo only).
+
+A page's links are not rebuilt, because no recorded change adds or removes one; a test says so if a new recording does.
+Prompts, artifacts and Unplaced are still refused. A new screen that shows whether a page is approved must be added to
+`demo-verdicts.ts`, or it keeps the old answer.
+
+The bar's **Approve an agent's change** opens Review. It goes once it is used or a verdict is given. On a phone it takes the
+place of "Example data" and the way back until then.
+
 ## Writes, links and signing up
 
-A refused write says "This is a demo, so nothing is saved." with **Sign up**. A write the app makes by itself (Ask
+Any other write is refused. A refused write says "This is a demo, so nothing is saved." with **Sign up**. A write the app makes by itself (Ask
 keeping an unsent question, `demoQuiet`) is refused without a word. A question to Ask says that Trov does not answer
 here. Sign out goes to the site; linking an account is refused, and so is the tour, whose Help row and search entry are
 not drawn (`demoAct`).

@@ -174,7 +174,7 @@ describe("api.ts in the demo", () => {
     vi.stubGlobal("fetch", net);
     const r = make();
     api.setApiOrg("demo");
-    api.setDemoSource({ respond: (u, i) => r.respond(u, i), href: (p) => r.file(p) ?? "data:,", reads: (p, m) => m === "POST" && p === "/ask/peek" });
+    api.setDemoSource({ respond: (u, i) => r.respond(u, i), href: (p) => r.file(p) ?? "data:,", answers: (p, m) => m === "POST" && p === "/ask/peek" });
     api.setWriteBlock(told, "This is a demo, so nothing is saved.");
   });
   afterEach(() => { api.setDemoSource(null); api.setWriteBlock(null); api.setApiOrg(null); net.mockClear(); told.mockClear(); vi.unstubAllGlobals(); });
@@ -220,7 +220,8 @@ describe("the bar, the links and the acts that leave", () => {
   it("says what it is, with the two ways out", () => {
     const bar = demoBar("trov.dev");
     expect(bar).toContain("Nothing you do here is saved.");
-    expect(bar).toContain('<a href="/" class="demo-bar-b">Back to trov.dev</a>');
+    expect(bar).toContain(`<a href="#review" class="demo-bar-b is-try">Approve an agent&#39;s change</a>`);
+    expect(bar).toContain('<a href="/" class="demo-bar-b is-back">Back to trov.dev</a>');
     expect(bar).toContain('<a href="/?start=free" class="demo-bar-b is-main">Sign up</a>');
     expect(demoBar("<b>")).not.toContain("<b>");
   });

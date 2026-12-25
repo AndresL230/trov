@@ -1,6 +1,7 @@
 // The demo's answers (docs/architecture/demo.md › How a request is matched): every request the app makes on `/demo/`
 // comes here from api.ts `call`, and is answered from the recording (web/src/demo-data/, written by
-// scripts/demo/build.mjs). Nothing here reaches the network; writes never get this far (api.ts refuses them).
+// scripts/demo/build.mjs). Nothing here reaches the network. The only writes that get this far are Review's verdicts
+// (demo-verdicts.ts); api.ts refuses the rest.
 //
 // A path is matched on its suffix and its sorted query, without what belongs to the viewer (`tz`). A filter that would
 // need a recording per combination (the Feed's, the queue's, search) runs here over the whole list. Anything else is the
@@ -10,7 +11,9 @@ import { importancesFor, isFeedImportanceFilter } from "@shared/ai-core";
 import { QUICK_LIMIT_DEFAULT, QUICK_LIMIT_MAX, QUICK_MIN_CHARS, QUICK_TYPES, type QuickHit, type QuickSearchResult, type QuickType } from "@shared/quick-search";
 import type { FeedRow } from "@shared/rows";
 import type { TicketListItem } from "@shared/tickets";
+import { isDemoVerdict } from "./demo";
 import { shiftDates, shiftFor, type Shift } from "./demo-dates";
+import { createVerdicts } from "./demo-verdicts";
 
 /** One item a search finds: type, id, heading, words, status, by, at, color (scripts/demo/build.mjs). */
 interface SearchRow { t: QuickType; i: string; h: string; x: string; s: string | null; b: string | null; a: string | null; c?: string | null }
@@ -95,6 +98,8 @@ export function createDemoResponder(load: (part: string) => Promise<string>, now
   const core = (): Promise<Core> => part("core") as Promise<Core>;
   let files: Record<string, string> = {};
   const misses: string[] = [];
+  const opened = Date.now();
+  const verdicts = createVerdicts({ part, at: () => new Date(now.getTime() + Date.now() - opened).toISOString() });
 
   /** Ask's thread list says Today / This week by the visitor's clock (src/ai/ask/routes.ts `threadGroup`, on the server's). */
   const regroup = (t: Thread): Thread => {
@@ -182,6 +187,10 @@ export function createDemoResponder(load: (part: string) => Promise<string>, now
 
   async function answer(url: string, init: RequestInit): Promise<Response> {
     const { path, q, key } = demoKey(url);
+    if (init.method === "POST" && isDemoVerdict(path)) {
+      const v = await verdicts.give(path, String(init.body ?? ""));
+      return json(v.body, v.status);
+    }
     // Two reads the app sends as a POST or asks about something typed.
     if (path === "/ask/peek") {
       const all = (await recorded("/ask/peek")) as Record<string, unknown>;
