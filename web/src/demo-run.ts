@@ -3,6 +3,7 @@
 import { createDemoResponder, demoKey, type DemoResponder } from "./demo-respond";
 import { DEMO_NOWHERE, DEMO_SIGN_UP, isDemoVerdict } from "./demo";
 import { isSelfHosted } from "./instance";
+import { count } from "./site-analytics";
 import { TROV_REPO } from "./site-chrome";
 import { attr, esc } from "./ui";
 
@@ -64,6 +65,7 @@ export function createDemoRun(responder: DemoResponder = createDemoResponder(loa
       bar.setAttribute("role", "region");
       bar.setAttribute("aria-label", "Demo");
       bar.innerHTML = demoBar(location.host);
+      bar.addEventListener("click", (e) => { if ((e.target as Element).closest(".is-main")) count("demo_signup_clicked", {}); });
       bar.querySelector(".is-try")?.addEventListener("click", () => setTimeout(startTried, 0)); // after the link is followed
       document.getElementById("app")?.before(bar);
       document.documentElement.dataset.demo = "1"; // trov.css: the app is a bar shorter

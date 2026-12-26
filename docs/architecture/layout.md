@@ -341,6 +341,7 @@
 - The demo at `/demo/`: `web/src/demo.ts` (on or off, the bar), `demo-run.ts`, `demo-respond.ts` (answers a request from
   the recording), `demo-dates.ts`, `demo-verdicts.ts` (Review's verdicts, in memory); the recording `web/src/demo-data/` + `web/public/demo/files/`, made by `scripts/demo/`
   (`pnpm run demo:build`) — `demo.md`.
+- Visits to the public pages, counted in PostHog on trov.dev only: `web/src/site-analytics.ts` — `web-ui.md` › Site analytics.
 - What the MCP tool list costs a client: `src/mcp-catalog.ts`, `scripts/mcp-size.mjs`, held by `test/mcp.size.test.ts` —
   `auth-identity-people.md`.
 - Archiving an org: `src/data/archive.ts` (the `orgNotArchived` / `orgArchived` / `orgActive` fragments),

@@ -12,6 +12,7 @@ import { createMenuCtl } from "./site-menu";
 import { initSiteViewport } from "./site-viewport";
 import { noteJump } from "./landing-motion";
 import { RETURN_HASH_KEY, RETURN_ORG_KEY, orgSlugFromPath } from "./org-context";
+import { count, type SignInProvider } from "./site-analytics";
 
 /** The part of the page's state the landing reads and writes (main.ts's AppState is one). */
 export interface LandingState {
@@ -89,11 +90,21 @@ export function createLandingController(h: LandingHost) {
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
   });
 
+  /** On the way to a provider (site-analytics.ts: counted on the landing page only, nothing in the app). */
+  const chose = (provider: SignInProvider): void => count("signup_provider_chosen", { provider, mode: state.signInMode, plan: state.signInPlan });
+
+  // On the Pro plan the two provider buttons are links to checkout (landing.ts `signInDialog`), not acts: counted here, and followed.
+  mount.addEventListener("click", (e) => {
+    const field = (e.target as Element).closest?.("a[data-field]")?.getAttribute("data-field");
+    if (field === "signInProGithub") chose("github");
+    else if (field === "signInProGoogle") chose("google");
+  });
+
   /** Run one of the landing's acts; false when `act` is not one of them. */
   function run(act: string, arg: string | null): boolean {
     switch (act) {
-      case "signIn": stashReturn(); window.location.href = "/auth/login"; return true;
-      case "signInGoogle": stashReturn(); window.location.href = "/auth/google/login"; return true;
+      case "signIn": chose("github"); stashReturn(); window.location.href = "/auth/login"; return true;
+      case "signInGoogle": chose("google"); stashReturn(); window.location.href = "/auth/google/login"; return true;
       case "openSignIn": {
         // `arg` says what the visitor came to do ("signup" from a Start-for-free button, or the dialog's own
         // switch); anything else is the nav's Sign in. Switching inside the open dialog keeps focus on the switch.
@@ -101,6 +112,7 @@ export function createLandingController(h: LandingHost) {
         menuCtl.close({ instant: true, refocus: false }); // opened from the menu: the sign-in sheet takes its place
         state.signInMode = arg === "signup" ? "signup" : "signin";
         state.signInOpen = true;
+        if (!switching) count("signup_opened", { mode: state.signInMode, plan: state.signInPlan });
         h.rerender();
         mount.querySelector<HTMLElement>(switching ? '[role="dialog"] [data-field="signInSwitch"]' : '[role="dialog"] [data-act="signIn"]')?.focus();
         return true;

@@ -10,6 +10,8 @@ import { AI_NEVER_SENT, AI_SENDS, AI_SENDS_ALL } from "@shared/ai-core";
 import { ASK_AUTO_WRITES_MAX } from "@shared/ai-ask-core";
 import { AI_LEGAL_DRAFT } from "@shared/legal-core";
 import { siteFooter } from "../web/src/site-chrome";
+import { POSTHOG_URL } from "../web/src/site-analytics";
+import analyticsSource from "../web/src/site-analytics.ts?raw";
 import { ANNOTATED_TOOLS } from "../src/mcp-annotations";
 
 const text = (doc: LegalDoc): string => [doc.lede, ...doc.brief, ...doc.sections.flatMap((s) => [s.title, ...s.body])].join(" ");
@@ -32,8 +34,8 @@ describe("legal pages", () => {
       it("renders the title, the effective date, a contents list and every section with its anchor", () => {
         expect(html).toContain(`>${doc.title}</h1>`);
         expect(html).toContain(`Effective and last updated ${legalDate(doc.updated)}`);
-        // Terms and Privacy: what agents can delete, the owner's export and self-hosted copies; Refunds is as rewritten.
-        expect(doc.updated).toBe({ terms: "2026-12-22", privacy: "2026-12-22", refunds: "2026-10-12" }[doc.kind]);
+        // Terms: what agents can delete and the owner's export; Privacy: site visits; Refunds is as rewritten.
+        expect(doc.updated).toBe({ terms: "2026-12-22", privacy: "2026-12-25", refunds: "2026-10-12" }[doc.kind]);
         for (const s of doc.sections) {
           expect(html).toContain(`<section id="${s.id}" class="site-legal-sec">`);
           expect(html).toContain(`<a href="#${s.id}" data-legal-toc="${s.id}"><span class="site-legal-toc-n">`);
@@ -82,7 +84,7 @@ describe("legal pages", () => {
 
   it("names every processor that receives personal data, and no service Trov does not use", () => {
     const privacy = text(PRIVACY);
-    for (const name of ["Cloudflare", "Stripe", "Anthropic", "Resend", "GitHub", "Google", "Railway", "Cloudflare Analytics"]) expect(privacy).toContain(name);
+    for (const name of ["Cloudflare", "Stripe", "Anthropic", "Resend", "GitHub", "Google", "Railway", "Cloudflare Analytics", "PostHog"]) expect(privacy).toContain(name);
     // Not integrated: never named in any legal text.
     for (const doc of ALL) expect(text(doc)).not.toMatch(/Vercel|Netlify/i);
   });
@@ -174,6 +176,38 @@ describe("legal pages", () => {
     expect(item).toHaveLength(1);
     for (const said of ["nothing unless the person who runs it turns that on", "a random id and the version it runs once a day", "the times we first and last heard from it", "the kind, subject and message, the version, the same random id and the contact address of the person who runs it", "not sent the name, email address, organization, screen or browser of whoever wrote the report"]) expect(item[0]).toContain(said);
     expect(item[0]).not.toContain("\u2014");
+  });
+
+  it("the privacy policy says what is counted of a site visit, by whom, what is not, and how not to be counted", () => {
+    const collect = section(PRIVACY, "collect");
+    for (const said of [
+      "the home page, the pricing page, the demo and the sign-up form", "how long it stayed open and, on the home and pricing pages, how far down it was scrolled", "(its domain only)", "<code>utm_source</code>",
+      "the kind of device and the width of the window. Your browser also sends its user agent, which is removed", "which of the demo's screens were opened",
+      "We count that an account was made, not whose it is.", "We do not send your name, handle, email address or anything you type", "no screen recordings", "nothing inside an organization is counted",
+      "A browser that sends Global Privacy Control or Do Not Track is not counted at all.",
+      "changes every day and is deleted once that day's visits are processed", "PostHog removes the IP address and the user agent from the visit.",
+    ]) expect(collect).toContain(said);
+    expect(PRIVACY.brief.join(" ")).toContain("We count visits to trov.dev's public pages with PostHog, without cookies");
+    expect(section(PRIVACY, "use")).toContain("in knowing how its public pages are found and used");
+    expect(section(PRIVACY, "sharing")).toMatch(/<td>PostHog<\/td><td>[^<]*servers in the United States<\/td><td>[^<]*your IP address[^<]*<\/td>/);
+    expect(section(PRIVACY, "browser")).toContain("your browser sends the counts straight to PostHog's servers in the United States. No PostHog script is loaded.");
+    const cookies = section(PRIVACY, "cookies");
+    expect(cookies).toContain("There are no analytics, advertising or tracking cookies");
+    expect(cookies).toContain("stores nothing on your device");
+    expect(cookies).not.toContain("nothing to ask your consent for");
+    expect(section(PRIVACY, "retention")).toContain("<td>Site visits, at PostHog</td><td>1 year.");
+    expect(section(PRIVACY, "rights")).toContain("turn on Global Privacy Control or Do Not Track");
+  });
+
+  it("the counting code does what that passage says: US servers, its four pages, its steps, no storage", () => {
+    expect(new URL(POSTHOG_URL).host).toBe("us.i.posthog.com");
+    // A new page or event fails here until the policy says it (section 2, Site visits) and this list has it.
+    expect(analyticsSource).toContain('export type CountedPage = "landing" | "pricing" | "demo" | "signup";');
+    const events = analyticsSource.slice(analyticsSource.indexOf("export interface SiteEvents"), analyticsSource.indexOf("export interface AnalyticsEnv"));
+    expect([...events.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1])).toEqual(["signup_opened", "signup_provider_chosen", "signup_completed", "demo_screen_viewed", "demo_signup_clicked"]);
+    expect(analyticsSource).toContain("globalPrivacyControl !== true");
+    expect(analyticsSource).toContain('doNotTrack !== "1"');
+    expect(analyticsSource).not.toMatch(/document\.cookie|localStorage|sessionStorage|indexedDB/);
   });
 
   it("the privacy policy is honest about operators, what the browser loads from others, and email", () => {

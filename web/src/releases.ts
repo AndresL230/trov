@@ -134,6 +134,7 @@ export const RELEASES: Release[] = [
         "Choosing an organization: someone new is shown Create organization first, and the sample last (#274)",
         "Setup: an agent counts as connected once it has made its first call (#274)",
         "Connecting an agent: with one organization of your own, the approval page picks it for you (#274)",
+        "trov.dev counts visits to its public pages, without cookies; the Privacy Policy says what is counted (#276)",
         "Guide: entries for Ask Trov, Projects, Sandboxes and Holds, and the words explained (#274)",
       ],
       fixed: [
@@ -142,7 +143,7 @@ export const RELEASES: Release[] = [
       ],
       removed: ["Org settings: the setup checklist, now on Home (#274)"],
     },
-    prs: [274, 275],
+    prs: [274, 275, 276],
   },
   // Before the launch: a demo, an export, an AI choice at setup, and what a real self-hosting run found: #272.
   {

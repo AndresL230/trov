@@ -27,6 +27,7 @@ import { DELETED_PARAM, DELETED_SENTENCE } from "./deletion-notice";
 import { loadInstanceConfig } from "./instance";
 import { copyToClipboard } from "./clipboard";
 import { PLUGIN_INSTALL, browserConnectCommand } from "./mcp-connect";
+import { count, startCounting } from "./site-analytics";
 
 const mount = document.getElementById("app");
 const params = new URLSearchParams(location.search);
@@ -35,6 +36,7 @@ if (appOnly) void import("./main");
 else bootLanding(mount);
 
 function bootLanding(mount: HTMLElement): void {
+  startCounting("landing"); // first: `?start=` below takes the query, and a campaign with it, out of the address
   const state: SiteState = {
     view: "auth", me: null,
     signInOpen: false, signInMode: "signin", signInPlan: "free", siteFeature: null, siteTour: "review", siteMenu: false, landingSeen: new Set(),
@@ -173,6 +175,7 @@ function bootLanding(mount: HTMLElement): void {
   const start = params.get("start");
   if (start === "team" || start === "free") {
     state.signInOpen = true; state.signInMode = "signup"; state.signInPlan = start;
+    count("signup_opened", { mode: "signup", plan: start });
     history.replaceState(null, "", `/${location.hash}`);
   }
   // The first paint morphs the prerendered page (`data-morph="landing"`, morph.ts).
