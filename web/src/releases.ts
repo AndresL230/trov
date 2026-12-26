@@ -128,6 +128,7 @@ export const RELEASES: Release[] = [
         "A four-stop tour in the Sample workspace, from the Help menu or quick search (#274)",
         "Setup: load a repository's history right after connecting it (#274)",
         "Platform › Usage: how far new people get in their first days (#274)",
+        "Demo: approve or reject an agent's change and see the page go live, until you reload (#275)",
       ],
       changed: [
         "Choosing an organization: someone new is shown Create organization first, and the sample last (#274)",
@@ -142,7 +143,7 @@ export const RELEASES: Release[] = [
       ],
       removed: ["Org settings: the setup checklist, now on Home (#274)"],
     },
-    prs: [274, 276],
+    prs: [274, 275, 276],
   },
   // Before the launch: a demo, an export, an AI choice at setup, and what a real self-hosting run found: #272.
   {

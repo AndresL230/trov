@@ -288,7 +288,7 @@ describe("the SPA sends nothing around the prefix", () => {
   it("a doc image and the raw artifact route are the only tenant URLs built outside api.ts, each through its one function", () => {
     const literal = /["'`=]\/(?:img|raw\/a|feed|docs?|tickets|sprints|persons|roadmap|search|invites|proposals|adrs)\//;
     for (const f of files) {
-      if (f.name === "api.ts" || f.name === "releases.ts" || f.name === "demo-respond.ts") continue;
+      if (f.name === "api.ts" || f.name === "releases.ts" || f.name === "demo-respond.ts" || f.name === "demo-verdicts.ts") continue; // the demo's name what they answer (below)
       const bare = f.src.replace(/(?:apiUrl|tenantHref)\(`\/img\/\$\{[^}]+\}`\)/g, "");
       const hits = bare.split("\n").filter((l) => literal.test(l));
       // artifacts-state.ts: the raw route is named in ONE place — `rawUrl` and its `rawOf` twin for the API's own
@@ -304,7 +304,7 @@ describe("the SPA sends nothing around the prefix", () => {
 
   it("the demo's answers name routes only to match them: nothing of the demo's asks the network", () => {
     const demo = files.filter((f) => f.name.startsWith("demo"));
-    expect(demo.map((f) => f.name).sort()).toEqual(["demo-dates.ts", "demo-respond.ts", "demo-run.ts", "demo.ts"]);
+    expect(demo.map((f) => f.name).sort()).toEqual(["demo-dates.ts", "demo-respond.ts", "demo-run.ts", "demo-verdicts.ts", "demo.ts"]);
     for (const f of demo) expect(f.src, f.name).not.toMatch(/\bfetch\(|XMLHttpRequest|EventSource|sendBeacon|WebSocket/);
   });
 });

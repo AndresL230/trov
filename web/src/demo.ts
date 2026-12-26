@@ -2,8 +2,8 @@
 // (docs/architecture/demo.md). This is the small part every page load carries: whether this one is the demo, and the
 // door to the rest (demo-run.ts, its own chunk, with the recording's parts behind it).
 //
-// In the demo nothing you do reaches Trov (site-analytics.ts counts the visit): api.ts answers every read from the recording and refuses every write, no
-// session is read, and nothing is kept that a signed-in person's own visit would find.
+// In the demo nothing you do reaches Trov (site-analytics.ts counts the visit): api.ts answers every read from the recording and refuses every write but
+// Review's verdicts, which change the recording in memory until the page is loaded again (demo-verdicts.ts). No session is read, and nothing is kept that a signed-in person's own visit would find.
 import { DEMO_SLUG, isDemoPath } from "@shared/orgs";
 import type { DemoSource } from "./api";
 import type { DemoRun } from "./demo-run";
@@ -20,6 +20,9 @@ export const DEMO_SIGN_UP = "/?start=free";
 /** An address that loads nothing: what a picture or a download the recording has no bytes for points at. */
 export const DEMO_NOWHERE = "data:,";
 
+/** Review's verdicts, the writes that work here: a doc change, a decision, a whole import. */
+export const isDemoVerdict = (path: string): boolean => /^\/(?:doc\/[^/]+\/(?:promote|reject)|adr\/\d+\/(?:ratify|reject)|imports\/\d+\/(?:approve|reject)-all)$/.test(path);
+
 let run: DemoRun | null = null;
 /** Load the demo's code and its first part, then hand it over; rejects when either could not be loaded. */
 export async function loadDemo(): Promise<DemoRun> {
@@ -35,7 +38,7 @@ export const paintDemo = (theme: "dark" | "light"): void => run?.paint(theme);
 export const demoSource: DemoSource = {
   respond: (url, init) => loadDemo().then((d) => d.respond(url, init)),
   href: (path) => run?.href(path) ?? DEMO_NOWHERE,
-  reads: (path, method) => method === "POST" && path === "/ask/peek",
+  answers: (path, method) => method === "POST" && (path === "/ask/peek" || isDemoVerdict(path)),
 };
 /** A write the app makes by itself, or one that holds for the visit anyway: refused without a word (Ask keeps an unsent
  *  question; Home's Getting started, opened from Help and closed). */

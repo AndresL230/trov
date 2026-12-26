@@ -2046,11 +2046,12 @@ a.repo-st-src:focus-visible { outline:2px solid var(--focus); outline-offset:1px
 .demo-bar-w { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .demo-bar-b { flex:none; box-sizing:border-box; height:26px; display:inline-flex; align-items:center; padding:0 10px; border-radius:7px; font-size:13px; font-weight:500; color:var(--fg-70); text-decoration:none; white-space:nowrap; }
 .demo-bar-b:hover { color:var(--fg); background:var(--hover); }
+.demo-bar-b.is-try { color:var(--accent); }
 .demo-bar-b.is-main { color:var(--accent-fg); background:var(--accent); }
 .demo-bar-b.is-main:hover { filter:brightness(1.06); }
 [data-demo] [data-phone="1"] .cnpy-aside { top:var(--demo-bar); }
 [data-demo] .site-nav { top:var(--demo-bar); }
-@media (max-width:640px) { .demo-bar { padding:0 8px 0 12px; gap:4px; } .demo-bar-x { display:none; } .demo-bar-b { height:30px; } }
+@media (max-width:640px) { .demo-bar { padding:0 8px 0 12px; gap:4px; } .demo-bar-x, .demo-bar:has(.is-try) :is(.demo-bar-w, .is-back) { display:none; } .demo-bar-b { height:30px; } }
 
 
 /* ── Repo dashboard (web/src/repo.ts) ────────────────────────────────────────── */
