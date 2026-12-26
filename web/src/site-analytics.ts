@@ -18,7 +18,7 @@ import { isSelfHosted } from "./instance";
 export type SignInProvider = "github" | "google";
 
 /** The public, write-only key of Trov's PostHog project: it can add events and read nothing. Empty: nothing is sent. */
-export const POSTHOG_KEY = "";
+export const POSTHOG_KEY = "phc_tUrxUxbb8woDito3nxWYK2hDMPKeSpZ8GQViNfeetUN8";
 export const POSTHOG_URL = "https://us.i.posthog.com/i/v0/e/";
 const HOST = "trov.dev";
 
