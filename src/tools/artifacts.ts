@@ -43,7 +43,7 @@ import {
   type ArtifactKind, type ArtifactLinkDTO, type ArtifactLinkInput, type ArtifactLinkType,
   type ArtifactListFilters, type ArtifactPageFields, type ArtifactStatus, type ArtifactSummaryDTO,
   type ArtifactTextKind, type ArtifactUploadTicketDTO, type ArtifactVersionDTO, type ArtifactVisibility,
-  type CreateTextArtifactInput, type PatchArtifactInput, type UploadTicketInput,
+  type CreateTextArtifactInput, type PatchArtifactInput, type UploadMintInput,
 } from "@shared/artifacts";
 import { requirePlan } from "../plans/gate";
 import { tagsOfItems } from "./tags";
@@ -234,8 +234,11 @@ function checkKind(k: unknown): ArtifactKind {
 }
 function checkTextContent(content: unknown): string {
   if (typeof content !== "string") throw bad("content is required");
-  if (utf8Bytes(content) > ARTIFACT_TEXT_CAP) throw new ArtifactError("too_large", `content exceeds ${ARTIFACT_TEXT_CAP} bytes`);
+  checkTextSize(utf8Bytes(content));
   return content;
+}
+function checkTextSize(n: number): void {
+  if (n > ARTIFACT_TEXT_CAP) throw new ArtifactError("too_large", `content exceeds ${ARTIFACT_TEXT_CAP} bytes`);
 }
 function checkBinarySize(n: number): void {
   if (!Number.isInteger(n) || n < 1) throw bad("a binary artifact cannot be empty");
@@ -347,7 +350,7 @@ export async function writablePageKind(ctx: TenantContext, slug: string, viewer:
 
 const toVersionDTO = (v: ArtifactVersionRow | Omit<ArtifactVersionRow, "content">): ArtifactVersionDTO => ({
   version_no: v.version_no, summary: v.summary, created_by: v.created_by, created_at: v.created_at,
-  size_bytes: v.size_bytes, content_type: v.content_type, sha256: v.sha256,
+  size_bytes: v.size_bytes, content_type: v.content_type, sha256: v.sha256, filename: v.filename,
 });
 
 const VERSION_META_COLS = `id, page_id, version_no, summary, r2_key, size_bytes, content_type, sha256, filename, created_by, created_at`;
@@ -968,6 +971,9 @@ function randomToken(): string {
   return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/** The kind an upload token records for a page: a text page's is `file` (the column's CHECK has only the byte kinds). */
+const tokenKindFor = (kind: ArtifactKind): ArtifactBinaryKind => (isTextKind(kind) ? "file" : kind);
+
 export interface ArtifactUploadMint extends ArtifactUploadTicketDTO {
   /** The bearer secret — shown once; only its SHA-256 is stored. */
   token: string;
@@ -979,15 +985,17 @@ export interface ArtifactUploadMint extends ArtifactUploadTicketDTO {
  * version of that page (its author may also target their own still-pending page). With
  * no slug: a NEW page is created with `current_version = 0` — invisible until the PUT
  * lands. `upload_url` is the relative PUT path; the adapter may prefix an origin.
+ * A TEXT kind (an agent sending a page as a file) keeps the text cap and is stored as text when it lands; its
+ * token says `file` (`ArtifactUploadTokenRow.kind`), and its content_type and filename are not kept.
  */
-export async function mintUploadToken(ctx: TenantContext, input: UploadTicketInput, principal: string): Promise<ArtifactUploadMint> {
+export async function mintUploadToken(ctx: TenantContext, input: UploadMintInput, principal: string): Promise<ArtifactUploadMint> {
   const kind = checkKind(input.kind);
-  if (!isBinaryKind(kind)) throw bad("upload tokens are for image, pdf and file kinds");
   checkBinarySize(input.size_bytes);
+  if (isTextKind(kind)) checkTextSize(input.size_bytes);
   const sha = String(input.sha256 ?? "").trim().toLowerCase();
   if (!SHA256_HEX_RE.test(sha)) throw bad("sha256 must be 64 hex characters");
-  const filename = cleanFilename(input.filename);
-  const content_type = binaryContentType(kind, input.content_type, filename);
+  const filename = isTextKind(kind) ? null : cleanFilename(input.filename);
+  const content_type = isTextKind(kind) ? ARTIFACT_TEXT_CONTENT_TYPE[kind] : binaryContentType(kind, input.content_type, filename);
   const summary = checkSummary(input.summary);
   // Refused here, before a link is handed out and any byte is sent (the PUT checks again).
   await requirePlan(ctx, "artifact_bytes", input.size_bytes);
@@ -999,7 +1007,7 @@ export async function mintUploadToken(ctx: TenantContext, input: UploadTicketInp
     ctx,
     `INSERT INTO artifact_upload_tokens (org_id, token_hash, principal, page_id, kind, size_bytes, sha256, content_type, filename, summary, expires_at, used_at, created_at)
      VALUES (?, ?, ?, (${PAGE_ID_SQL}), ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
-    ctx.orgId, tokenHash, principal, pageSlug, ctx.orgId, kind, input.size_bytes, sha, content_type, filename, summary, expires_at, new Date(now).toISOString()
+    ctx.orgId, tokenHash, principal, pageSlug, ctx.orgId, tokenKindFor(kind), input.size_bytes, sha, content_type, filename, summary, expires_at, new Date(now).toISOString()
   );
   let slug: string;
   if (input.slug !== undefined && input.slug !== null && input.slug !== "") {
@@ -1064,6 +1072,36 @@ export async function putExact(
 }
 
 /**
+ * A text page's uploaded body, as text: exactly `size` bytes (never more than that is held, and the mint capped it at
+ * ARTIFACT_TEXT_CAP), the declared sha256, and valid UTF-8 — a byte-order mark kept, so the stored text hashes to
+ * what was declared. Anything else is bad_request.
+ */
+async function exactText(body: ReadableStream<Uint8Array>, size: number, sha256: string): Promise<string> {
+  const mismatch = (): ArtifactError => bad("the upload did not match its declared size_bytes or sha256");
+  const bytes = new Uint8Array(size);
+  const reader = body.getReader();
+  let seen = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (seen + value.byteLength > size) throw mismatch();
+      bytes.set(value, seen);
+      seen += value.byteLength;
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    throw mismatch(); // too long, or a body that broke off
+  }
+  if (seen !== size || (await sha256Hex(bytes)) !== sha256) throw mismatch();
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw bad("a text page must be UTF-8");
+  }
+}
+
+/**
  * The PUT: claim the token (single use, unexpired, minted in THIS org — another org's token is the
  * unknown-token not_found), re-check that its principal is still a MEMBER of the org (a person removed since the
  * link was minted gets the same not_found, as a handoff's upload does) and that the page is still visible
@@ -1096,7 +1134,7 @@ export async function consumeUploadToken(
     throw notFound();
   }
   const p = await first<ArtifactPageRow>(ctx, `SELECT p.* FROM artifact_pages p WHERE p.id = ? AND p.org_id = ? AND ${VISIBLE_SQL}`, t.page_id, ctx.orgId, t.principal);
-  if (!p || p.kind !== t.kind) throw notFound();
+  if (!p || tokenKindFor(p.kind) !== t.kind) throw notFound();
   if (!body) {
     await release();
     throw bad("the upload body is empty");
@@ -1107,6 +1145,15 @@ export async function consumeUploadToken(
   } catch (e) {
     await release();
     throw e;
+  }
+  // A text page's bytes go to D1 as its content, never to R2: the same row a `content` write makes.
+  if (isTextKind(p.kind)) {
+    try {
+      return await writeVersion(ctx, p, await textPayload(p.kind, await exactText(body, t.size_bytes, t.sha256), t.summary), t.principal);
+    } catch (e) {
+      await release().catch(() => undefined);
+      throw e;
+    }
   }
   const key = r2KeyFor(t.sha256);
   // Bytes in R2 that no version points at go when nothing else holds them — checked while this token is still

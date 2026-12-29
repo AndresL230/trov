@@ -60,7 +60,7 @@ function sfbar(html: string): string | null {
 
 const T0 = "2026-09-20T10:00:00.000Z";
 function ver(n: number, over: Partial<ArtifactVersionDTO> = {}): ArtifactVersionDTO {
-  return { version_no: n, summary: `v${n} summary`, created_by: "AnyaL512", created_at: T0, size_bytes: 1200, content_type: "text/html; charset=utf-8", sha256: "ab".repeat(32), ...over };
+  return { version_no: n, summary: `v${n} summary`, created_by: "AnyaL512", created_at: T0, size_bytes: 1200, content_type: "text/html; charset=utf-8", sha256: "ab".repeat(32), filename: null, ...over };
 }
 function summary(slug: string, over: Partial<ArtifactSummaryDTO> = {}): ArtifactSummaryDTO {
   return {
@@ -260,8 +260,10 @@ describe("artifacts — viewer per kind", () => {
     expect(file).toContain("bundle-v3.zip");
     expect(file).toContain("3.00 MB · application/zip");
     expect(file).toContain('data-act="artDownload"');
-    // A stored filename wins when the API sends one.
-    expect(artFileName("bundle", "file", { ...ver(2), filename: "report.zip" } as ArtifactVersionDTO)).toBe("report.zip");
+    // A stored filename wins: the type of an .html file says nothing about its name.
+    f.version = ver(3, { content_type: "application/octet-stream", size_bytes: 3 * 1024 * 1024, filename: "preview.html" });
+    expect(artifactsView(viewer(f))).toContain("preview.html");
+    expect(artFileName("bundle", "file", ver(2, { filename: "report.zip" }))).toBe("report.zip");
     expect(artFileName("rfc", "pdf", ver(2, { content_type: "application/pdf" }))).toBe("rfc-v2.pdf");
     expect(artFileName("page", "html", ver(4))).toBe("page-v4.html");
   });

@@ -16,7 +16,8 @@
 //     Design export that must be flattened (`isBundledExport`). A warning, never a
 //     rejection: the write has already happened;
 //   • the input split between the text path (content / old_str+new_str) and the
-//     binary path (size_bytes + sha256 → a single-use, 5-minute upload URL);
+//     binary path (size_bytes + sha256 → a single-use, 5-minute upload URL), which a text kind may
+//     take too: a page on disk is PUT, not typed into the call;
 //   • the binary path for a client with NO SHELL (a chat on the web): `content_base64` on a write
 //     (the bytes inside the call — hashed here, then landed through the SAME token mint + consume as
 //     a PUT, so every rule of the upload still runs) and `include_file` on artifact_get (the bytes
@@ -37,7 +38,7 @@ import { apiBase, appBase } from "./org-links";
 import {
   ARTIFACT_IMAGE_TYPES, ARTIFACT_INLINE_BINARY_MAX, ARTIFACT_INLINE_MAX, claudeOnlyHits, isBinaryKind, isBundledExport, isTextKind, parseSlugVersion,
   type ArtifactArea, type ArtifactDetailDTO, type ArtifactKind, type ArtifactLinkInput, type ArtifactLinkType,
-  type ArtifactStatus, type ArtifactTextKind, type ArtifactVisibility,
+  type ArtifactStatus, type ArtifactTextKind, type ArtifactVisibility, type UploadMintInput,
 } from "@shared/artifacts";
 
 export interface ArtifactAgentCtx {
@@ -175,14 +176,28 @@ export async function agentUploadAsset(ctx: ArtifactAgentCtx, input: AgentCreate
   return await createArtifact(ctx, input as AgentCreateInput & { title: string; kind: ArtifactKind; area: ArtifactArea; repo: string; visibility: ArtifactVisibility });
 }
 
+/** A text page sent as a FILE: size_bytes + sha256 and a PUT, so a large page never has to pass through the call. */
+const isTextUpload = (i: { size_bytes?: number; sha256?: string; content_base64?: string }): i is { size_bytes: number; sha256: string } =>
+  i.size_bytes !== undefined && i.sha256 !== undefined && i.content_base64 === undefined;
+
+/** Mint a text page's upload. Its `warnings` need the text, so they come with the PUT's answer (src/artifacts/upload.ts). */
+async function mintText(
+  ctx: ArtifactAgentCtx, page: Pick<UploadMintInput, "slug" | "title" | "area" | "repo" | "visibility" | "links" | "kind">,
+  input: { size_bytes: number; sha256: string; summary?: string }
+): Promise<{ id: number; slug: string; url: string; upload_url: string; expires_at: string; warnings: string[] }> {
+  const t = await mintUploadToken(ctx.tenant, { ...page, size_bytes: input.size_bytes, sha256: input.sha256, summary: input.summary }, ctx.handle);
+  return { id: t.id, slug: t.slug, url: pageUrl(ctx, t.slug), upload_url: absolute(ctx, t.upload_url), expires_at: t.expires_at, warnings: [] };
+}
+
 async function createArtifact(
   ctx: ArtifactAgentCtx, input: AgentCreateInput & { title: string; kind: ArtifactKind; area: ArtifactArea; repo: string; visibility: ArtifactVisibility }
 ): Promise<AgentCreateResult> {
   const page = { title: input.title, area: input.area, repo: input.repo, visibility: input.visibility, links: input.links };
   if (isTextKind(input.kind)) {
-    if (typeof input.content !== "string") throw bad(`a ${input.kind} artifact needs \`content\``);
+    if (input.content === undefined && isTextUpload(input)) return await mintText(ctx, { ...page, kind: input.kind }, input);
+    if (typeof input.content !== "string") throw bad(`a ${input.kind} artifact needs \`content\`, or size_bytes and sha256 to upload the file`);
     const extra = BINARY_FIELDS.filter((f) => input[f] !== undefined);
-    if (extra.length) throw bad(`${extra.join(", ")} are for binary kinds (image, pdf, file) — a ${input.kind} artifact takes \`content\``);
+    if (extra.length) throw bad(`${extra.join(", ")} are for an uploaded file — pass \`content\`, or size_bytes and sha256, not both`);
     const d = await createPage(ctx.tenant, { ...page, kind: input.kind as ArtifactTextKind, content: input.content, summary: input.summary }, ctx.handle);
     return { id: d.id, slug: d.slug, url: pageUrl(ctx, d.slug), version: d.current_version, warnings: artifactWarnings(d.content) };
   }
@@ -229,8 +244,9 @@ export async function agentArtifactUpdate(ctx: ArtifactAgentCtx, input: AgentUpd
   const kind = await writablePageKind(ctx.tenant, input.slug, ctx.handle);
   const hasText = input.content !== undefined || input.old_str !== undefined || input.new_str !== undefined;
   if (isTextKind(kind)) {
+    if (!hasText && isTextUpload(input)) return await mintText(ctx, { slug: input.slug, kind }, input);
     const extra = BINARY_FIELDS.filter((f) => input[f] !== undefined);
-    if (extra.length) throw bad(`${extra.join(", ")} are for binary kinds — this is a ${kind} artifact; pass content, or old_str and new_str`);
+    if (extra.length) throw bad(`${extra.join(", ")} are for an uploaded file — this is a ${kind} artifact; pass content, old_str and new_str, or size_bytes and sha256`);
     let edit: { content: string; summary: string } | { old_str: string; new_str: string; summary: string };
     if (input.content !== undefined) {
       if (input.old_str !== undefined || input.new_str !== undefined) throw bad("give content OR old_str and new_str, not both");

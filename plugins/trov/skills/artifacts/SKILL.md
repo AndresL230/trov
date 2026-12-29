@@ -128,6 +128,7 @@ you hold. Whoever can see a page can version it; `private` pages are their autho
   area, repo, visibility, content, summary?, links? }` → `{ slug, url, version }`. A new version:
   `mcp__trov__artifact_update { slug, summary, content }` — or `{ slug, summary, old_str, new_str }`
   for an exact edit (`old_str` must occur exactly once). `unchanged: true` = identical, nothing written.
+  A page already in a file goes up like a binary one, below: `size_bytes` + `sha256` and no `content`, then the PUT.
 - **Binary kinds** (`image` · `pdf` · `file`) — declare, then PUT the exact bytes:
 
   ```bash

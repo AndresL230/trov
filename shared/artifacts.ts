@@ -7,6 +7,7 @@
 // caller that skips a schema still cannot write a bad row.
 
 import { z } from "zod";
+import type { ArtifactKind } from "./artifacts-core";
 import {
   ARTIFACT_AREAS, ARTIFACT_BINARY_KINDS, ARTIFACT_KINDS, ARTIFACT_LINK_TYPES, ARTIFACT_STATUSES,
   ARTIFACT_SUMMARY_MAX, ARTIFACT_TEXT_KINDS, ARTIFACT_VISIBILITIES,
@@ -95,6 +96,8 @@ export const UploadTicketSchema = z.object({
   links: z.array(ArtifactLinkInputSchema).max(50).optional(),
 });
 export type UploadTicketInput = z.infer<typeof UploadTicketSchema>;
+/** What the repository mints a link for: the web route's kinds, and the text kinds an agent PUTs (artifacts-agent.ts). */
+export type UploadMintInput = Omit<UploadTicketInput, "kind"> & { kind: ArtifactKind };
 
 export const FetchArtifactUrlSchema = z.object({ url: z.string().url().max(2048) });
 
