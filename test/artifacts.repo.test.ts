@@ -562,9 +562,9 @@ describe("upload tokens", () => {
     expect(r2.page.version.created_by).toBe(YOU);
   });
 
-  it("validates the ticket request: binary kinds only, size 1..10 MB, a 64-hex sha256, new-page fields", async () => {
+  it("validates the ticket request: size 1..10 MB (a text kind 1..750 KB), a 64-hex sha256, new-page fields", async () => {
     const sha = "c".repeat(64);
-    expect((await errOf(mintUploadToken(systemCtx(), { kind: "markdown" as "pdf", size_bytes: 1, sha256: sha, title: "x", area: "ui" }, ME))).code).toBe("bad_request");
+    expect((await errOf(mintUploadToken(systemCtx(), { kind: "markdown", size_bytes: ARTIFACT_TEXT_CAP + 1, sha256: sha, title: "x", area: "ui" }, ME))).code).toBe("too_large");
     expect((await errOf(mintUploadToken(systemCtx(), { kind: "pdf", size_bytes: 0, sha256: sha, title: "x", area: "ui" }, ME))).code).toBe("bad_request");
     expect((await errOf(mintUploadToken(systemCtx(), { kind: "pdf", size_bytes: ARTIFACT_BINARY_CAP + 1, sha256: sha, title: "x", area: "ui" }, ME))).code).toBe("too_large");
     expect((await errOf(mintUploadToken(systemCtx(), { kind: "pdf", size_bytes: 1, sha256: "xyz", title: "x", area: "ui" }, ME))).code).toBe("bad_request");

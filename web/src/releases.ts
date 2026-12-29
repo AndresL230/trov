@@ -129,6 +129,7 @@ export const RELEASES: Release[] = [
         "Setup: load a repository's history right after connecting it (#274)",
         "Platform › Usage: how far new people get in their first days (#274)",
         "Demo: approve or reject an agent's change and see the page go live, until you reload (#275)",
+        "Agents can upload a large web page or document from a file, up to 750 KB, and it opens in Trov (#282)",
       ],
       changed: [
         "Choosing an organization: someone new is shown Create organization first, and the sample last (#274)",
@@ -140,10 +141,11 @@ export const RELEASES: Release[] = [
       fixed: [
         "Home no longer says all clear while setup is unfinished or no data has arrived (#274)",
         "An expired sign-up says so instead of silently showing the sign-in page (#274)",
+        "Artifacts: an uploaded file shows its own name, where an .html file used to show as .bin (#282)",
       ],
       removed: ["Org settings: the setup checklist, now on Home (#274)"],
     },
-    prs: [274, 275, 276],
+    prs: [274, 275, 276, 282],
   },
   // Before the launch: a demo, an export, an AI choice at setup, and what a real self-hosting run found: #272.
   {
