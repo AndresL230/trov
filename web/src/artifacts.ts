@@ -146,10 +146,9 @@ const personIn = (p: Pick<ArtProps, "persons">, handle: string): ArtPerson | nul
 const av = (w: Who, size: number): string =>
   `<span style="width:${size}px;height:${size}px;border-radius:${size >= 24 ? 12 : size >= 18 ? 11 : 10}px;background:var(--p-${w.color});display:grid;place-items:center;font-size:${Math.max(8, Math.round(size * 0.42))}px;font-weight:600;color:var(--p-ink);flex:none">${esc(w.ini)}</span>`;
 
-/** A version's download name: the stored filename when the API sends one, else `<slug>-v<n>.<ext>`. */
+/** A version's download name: the stored filename when it has one, else `<slug>-v<n>.<ext>`. */
 export function artFileName(slug: string, kind: ArtifactKind, v: ArtifactVersionDTO): string {
-  const stored = (v as ArtifactVersionDTO & { filename?: string | null }).filename;
-  if (typeof stored === "string" && stored.trim()) return stored;
+  if (v.filename?.trim()) return v.filename;
   const ext = isTextKind(kind) ? ARTIFACT_TEXT_EXT[kind] : extForContentType(v.content_type) ?? "bin";
   return `${slug}-v${v.version_no}.${ext}`;
 }

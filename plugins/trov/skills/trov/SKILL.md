@@ -305,11 +305,11 @@ route — is **`docs/artifact-contract.md`**; read it before your first artifact
   — ONE tool for both stores. `destination: "doc"` (images for docs) takes only `sha256`, `size_bytes`,
   `content_type` → `{ ref: "/img/<sha256>", markdown, uploaded, upload_url? }` (see Writing above). The
   default, `"artifact"`, creates an artifact page:
-  — text kinds take `content` → `{ id, slug, url, version }`; binary kinds take `size_bytes` + `sha256`
+  — text kinds take `content` → `{ id, slug, url, version }`; binary kinds, and a text page already in a file, take `size_bytes` + `sha256`
   (`shasum -a 256 <file>`) → `{ …, upload_url, expires_at }`, and you then `curl -X PUT --data-binary
   @<file>` the exact bytes to that URL (**single use, 5 minutes**). The page is invisible until the PUT lands.
 - **`artifact_update`** `{ slug, summary, content | old_str + new_str }` for text (`old_str` must occur
-  exactly once), or `{ slug, summary, size_bytes, sha256 }` for binary. Every new version is `published`.
+  exactly once), or `{ slug, summary, size_bytes, sha256 }` for binary or a text page in a file. Every new version is `published`.
 - **`artifact_get`** `{ slug, version? }` — `slug@v3` / `slug/v3` name a version. Text kinds return
   `content`; **every** kind returns a `download_url` (absolute, signed for you, reusable for 5 minutes,
   no header — `curl -fsSL "$download_url" -o <path>`) plus that version's `sha256` / `size_bytes` to

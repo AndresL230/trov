@@ -15,8 +15,9 @@
 // 400 a body that does not match the declared size / sha256 (nothing of it stays in R2,
 // and the token stays usable within its TTL). Any other method on a token path is 405.
 
-import { ARTIFACT_BINARY_CAP } from "@shared/artifacts";
+import { ARTIFACT_BINARY_CAP, isTextKind } from "@shared/artifacts";
 import { consumeUploadToken } from "../tools/artifacts";
+import { artifactWarnings } from "../tools/artifacts-agent";
 import { consumeDocImageToken } from "../tools/doc-images";
 import { consumeHandoffUploadToken, HandoffError, HANDOFF_ERROR_STATUS } from "../tools/handoffs";
 import type { Env } from "../env";
@@ -91,6 +92,11 @@ export async function handleArtifactUpload(request: Request, env: Env): Promise<
     if (sent) return jsonResponse({ id: sent.handoff.id, url: sent.url, ...(sent.replayed ? { replayed: true } : {}) }, 200);
     const result = await consumeUploadToken(ctx, env.ARTIFACTS_BUCKET, token, request.body,
       (sha) => sweepR2(p, env.ARTIFACTS_BUCKET, { ...noCandidates(), artifacts: [sha] }));
+    // A text page answers without the text just sent (up to 750 KB back into an agent's terminal), and with the
+    // warnings its mint could not give.
+    if (isTextKind(result.page.kind)) {
+      return jsonResponse({ ...result, page: { ...result.page, content: null }, warnings: artifactWarnings(result.page.content) }, 200);
+    }
     return jsonResponse(result, 200);
   } catch (e) {
     if (e instanceof HandoffError) {

@@ -170,7 +170,10 @@ agents is `docs/artifact-contract.md` (referenced by `AGENTS.md` and the `trov` 
   up to `ARTIFACT_INLINE_MAX` = 64 KB — over it `content: null` + `content_omitted: true` unless
   `include_content: true`, and `query`'s assembled body is a one-line pointer instead; `warnings` still see
   the full text; for every kind a `download_url` + `sha256` + `size_bytes` to verify), `upload_asset` / `artifact_update`
-  (text inline; binary returns an absolute `upload_url` the agent PUTs to). **For a client with no shell**
+  (text inline; binary — or a text page already in a file, given as `size_bytes` + `sha256` with no `content` — returns
+  an absolute `upload_url` the agent PUTs to. A text page's PUT keeps the text cap, must be UTF-8, lands in D1 as
+  `content` like any text write, never in R2, and answers with its `warnings` and without the text; its token row says
+  `file`, since the column's CHECK knows only the byte kinds). **For a client with no shell**
   (a chat on the web — claude.ai's connector) the bytes travel INSIDE the call, capped at
   `ARTIFACT_INLINE_BINARY_MAX` (1 MB; a call lands whole in the model's context): `content_base64` on
   `upload_asset` (an artifact or a doc image) and `artifact_update` is hashed in `artifacts-agent.ts`

@@ -59,6 +59,7 @@ export interface ArtifactUploadTokenRow {
   token_hash: string;
   principal: string;
   page_id: number;
+  /** `file` for a text page's upload too: the column's CHECK knows only the byte kinds, and the PAGE's kind decides. */
   kind: ArtifactBinaryKind;
   size_bytes: number;
   sha256: string;

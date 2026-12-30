@@ -129,6 +129,8 @@ export interface ArtifactVersionDTO {
   size_bytes: number;
   content_type: string;
   sha256: string;
+  /** The uploaded file's name; null for a text version, and for a file sent without one. */
+  filename: string | null;
 }
 /** A library card. `excerpt` only for markdown / mermaid (first ~600 chars of the latest version). */
 export interface ArtifactSummaryDTO {

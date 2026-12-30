@@ -60,7 +60,9 @@ Registered for every principal; the author and viewer is always your bearer's pe
 `destination` is `"artifact"` (the default — everything below) or `"doc"`, which uploads an image for a
 doc instead of creating a page; see "Doc images" at the end. (This tool was `artifact_create`.)
 
-- Text kinds: `content` is required → `{ id, slug, url, version, warnings }`.
+- Text kinds: `content` → `{ id, slug, url, version, warnings }`; or, for a page already in a file,
+  `size_bytes` + `sha256` and no `content` → `{ id, slug, url, upload_url, expires_at, warnings }`, then the PUT below
+  (the same 750 KB cap; UTF-8 only). The PUT's answer carries the `warnings`, and `content: null`.
 - Binary kinds: `size_bytes` + `sha256` are required and `content` is refused →
   `{ id, slug, url, upload_url, expires_at, warnings }`. An `image` needs a `content_type` or a
   `filename` whose extension names the type.
@@ -72,7 +74,7 @@ doc instead of creating a page; see "Doc images" at the end. (This tool was `art
 - Text pages: the whole new `content`, **or** `old_str` + `new_str` — an exact edit of the latest
   version, where `old_str` must occur **exactly once** → `{ id, slug, url, version, unchanged, warnings }`.
   Content identical to the latest version writes nothing and returns `unchanged: true`.
-- Binary pages: `size_bytes` + `sha256` → `{ id, slug, url, upload_url, expires_at, warnings }`.
+- Binary pages, or a text page's new version in a file: `size_bytes` + `sha256` → `{ id, slug, url, upload_url, expires_at, warnings }`.
 
 **`artifact_get`** `{ slug, version?, include_content? }` — `slug` may carry a version (`slug@v3` or
 `slug/v3`); default the latest. Returns the page's metadata, versions and links; for text kinds `content`
@@ -111,7 +113,7 @@ status, version }]`), and `record_session` accepts `artifact_links: [{ slug, tar
 for the artifacts a session produced — linked after the batch is reconciled, each reported as `linked`
 / `not_found` / `error`.
 
-## Uploading a binary
+## Uploading a file
 
 Two steps: declare the file, then PUT the exact bytes.
 

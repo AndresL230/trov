@@ -26,18 +26,22 @@ Home shows what is left to set up, a short tour shows how Trov works, and the fi
 - A four-stop tour in the Sample workspace, from the Help menu or quick search ([#274](https://github.com/AndresL230/trov/pull/274))
 - Setup: load a repository's history right after connecting it ([#274](https://github.com/AndresL230/trov/pull/274))
 - Platform › Usage: how far new people get in their first days ([#274](https://github.com/AndresL230/trov/pull/274))
+- Demo: approve or reject an agent's change and see the page go live, until you reload ([#275](https://github.com/AndresL230/trov/pull/275))
+- Agents can upload a large web page or document from a file, up to 750 KB, and it opens in Trov ([#282](https://github.com/AndresL230/trov/pull/282))
 
 **Changed**
 
 - Choosing an organization: someone new is shown Create organization first, and the sample last ([#274](https://github.com/AndresL230/trov/pull/274))
 - Setup: an agent counts as connected once it has made its first call ([#274](https://github.com/AndresL230/trov/pull/274))
 - Connecting an agent: with one organization of your own, the approval page picks it for you ([#274](https://github.com/AndresL230/trov/pull/274))
+- trov.dev counts visits to its public pages, without cookies; the Privacy Policy says what is counted ([#276](https://github.com/AndresL230/trov/pull/276))
 - Guide: entries for Ask Trov, Projects, Sandboxes and Holds, and the words explained ([#274](https://github.com/AndresL230/trov/pull/274))
 
 **Fixed**
 
 - Home no longer says all clear while setup is unfinished or no data has arrived ([#274](https://github.com/AndresL230/trov/pull/274))
 - An expired sign-up says so instead of silently showing the sign-in page ([#274](https://github.com/AndresL230/trov/pull/274))
+- Artifacts: an uploaded file shows its own name, where an .html file used to show as .bin ([#282](https://github.com/AndresL230/trov/pull/282))
 
 **Removed**
 

@@ -3,7 +3,7 @@
 // adapter functions directly — so a missing/renamed registration is a failure.
 
 import { describe, it, expect } from "vitest";
-import { env } from "cloudflare:test";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildTrovMcpServer } from "../src/mcp";
@@ -13,6 +13,7 @@ import { consumeUploadToken, createPage, sha256Hex, mintUploadToken } from "../s
 import { create_ticket } from "../src/tools/tickets";
 import { seedPerson, cookieFor } from "./helpers/persons";
 import { app } from "../src/routes";
+import worker from "../src/index";
 import { ARTIFACT_INLINE_BINARY_MAX, ARTIFACT_INLINE_MAX } from "@shared/artifacts";
 import { mcpErrorHint } from "@shared/error-hints";
 import { bearerCtx, systemCtx } from "./helpers/tenant";
@@ -154,10 +155,12 @@ describe("text artifacts", () => {
     expect((await call(ME, "artifact_get", { slug: "auth-flow" })).body.current_version).toBe(1);
   });
 
-  it("text update refuses binary fields", async () => {
+  it("a text update takes text or a file's size and hash, never both and never half", async () => {
     await call(ME, "upload_asset", textArgs());
-    const r = await call(ME, "artifact_update", { slug: "auth-flow", summary: "s", size_bytes: 3, sha256: "a".repeat(64) });
-    expect(r.body.code).toBe("bad_request");
+    const size = { size_bytes: 3, sha256: "a".repeat(64) };
+    for (const args of [{ content: "x", ...size }, { old_str: "Auth", new_str: "x", ...size }, { size_bytes: 3 }, { sha256: size.sha256 }, { content_base64: "YWJj" }, { filename: "a.md" }]) {
+      expect((await call(ME, "artifact_update", { slug: "auth-flow", summary: "s", ...args })).body.code).toBe("bad_request");
+    }
   });
 
   it("artifact_get addresses versions as slug@v1, slug/v1 or version: 1; a disagreeing pair is bad_request; out of range is not_found", async () => {
@@ -271,7 +274,77 @@ describe("CLAUDE_ONLY_MARKERS warnings — warn, never reject", () => {
 
 // ── binary ───────────────────────────────────────────────────────────────────
 
+describe("a text page sent as a file — the upload_url flow", () => {
+  const { content: _content, ...PAGE } = textArgs({ title: "Prototype", kind: "html" });
+  const enc = (t: string) => new TextEncoder().encode(t);
+  const declare = async (b: Uint8Array) => ({ size_bytes: b.byteLength, sha256: await sha256Hex(b) });
+  const put = async (url: string, body: BodyInit) => {
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(new Request(url, { method: "PUT", body }), env as unknown as Env, ctx);
+    await waitOnExecutionContext(ctx);
+    return { status: res.status, body: (await res.json()) as any };
+  };
+
+  it("lands as an html page like any other: same row, served by the raw route, and the answer leaves the text out", async () => {
+    // Over what a call should carry; a byte-order mark and U+0080 must survive, or the stored hash would lie.
+    const html = "\uFEFF<!doctype html><body><p>quokka \u0080 é</p><script>window.storage</script>" + "x".repeat(700 * 1024) + "</body>";
+    const bytes = enc(html);
+    const r = await call(ME, "upload_asset", { ...PAGE, ...(await declare(bytes)), filename: "p.html", content_type: "text/html", summary: "v1" });
+    expect(r.isError).toBe(false);
+    expect((await call(ME, "artifact_get", { slug: "prototype" })).body.code).toBe("not_found"); // nothing until the PUT
+
+    const sent = await put(r.body.upload_url, bytes);
+    expect(sent.status).toBe(200);
+    expect(sent.body.page.content).toBeNull();
+    expect(sent.body.warnings).toEqual([expect.stringContaining("window.storage")]);
+
+    const [row] = await all<any>(env.DB, "SELECT content, r2_key, content_type, sha256, size_bytes, filename FROM artifact_versions");
+    expect(row).toMatchObject({ r2_key: null, content_type: "text/html; charset=utf-8", filename: null, ...(await declare(bytes)) });
+    expect(row.content === html).toBe(true);
+    const raw = await app.request("/api/o/mossgrove/raw/a/prototype@v1", { headers: { cookie: await cookieFor(YOU) } }, env);
+    expect(raw.headers.get("content-disposition")).toContain('inline; filename="prototype-v1.html"');
+    expect((await put(r.body.upload_url, bytes)).status).toBe(410);
+  });
+
+  it("adds a version, and identical bytes write nothing", async () => {
+    await call(ME, "upload_asset", textArgs({ content: "one" }));
+    const two = enc("two");
+    for (const unchanged of [false, true]) {
+      const r = await call(YOU, "artifact_update", { slug: "auth-flow", summary: "v2", ...(await declare(two)) });
+      const sent = await put(r.body.upload_url, two);
+      expect(sent.body).toMatchObject({ unchanged, version_no: 2 });
+    }
+    expect((await call(ME, "artifact_get", { slug: "auth-flow" })).body.content).toBe("two");
+  });
+
+  it("keeps the text cap; a wrong body is refused and the same link still works; bytes that are not UTF-8 are refused", async () => {
+    const over = await call(ME, "upload_asset", { ...PAGE, size_bytes: 750 * 1024 + 1, sha256: "a".repeat(64) });
+    expect(over.body.code).toBe("too_large");
+
+    const good = enc("<p>good</p>");
+    const r = await call(ME, "upload_asset", { ...PAGE, ...(await declare(good)) });
+    for (const wrong of ["<p>baad</p>", "<p>good</p>!", "<p>"]) expect((await put(r.body.upload_url, wrong)).status).toBe(400);
+    expect((await put(r.body.upload_url, good)).status).toBe(200);
+
+    const latin = new Uint8Array([0x3c, 0x70, 0x3e, 0xe9, 0xff]);
+    const bad = await call(ME, "upload_asset", { ...PAGE, title: "Latin", ...(await declare(latin)) });
+    const refused = await put(bad.body.upload_url, latin);
+    expect(refused).toMatchObject({ status: 400, body: { message: "a text page must be UTF-8" } });
+    expect((await call(ME, "artifact_get", { slug: "latin" })).body.code).toBe("not_found");
+  });
+});
+
 describe("binary artifacts — the upload_url flow", () => {
+  it("a file's version carries its own name, so an .html file never shows as .bin", async () => {
+    const b = new TextEncoder().encode("<p>x</p>");
+    const r = await call(ME, "upload_asset", { title: "Preview", kind: "file", area: "ui", repo: "", visibility: "org", size_bytes: b.byteLength, sha256: await sha256Hex(b), content_type: "text/html", filename: "library-preview.html" });
+    await consumeUploadToken(systemCtx(), env.ARTIFACTS_BUCKET, r.body.upload_url.split("/").pop(), new Response(b).body!);
+    const res = await app.request("/api/o/mossgrove/artifacts/preview", { headers: { cookie: await cookieFor(YOU) } }, env);
+    const d = (await res.json()) as any;
+    expect(d.version).toMatchObject({ content_type: "application/octet-stream", filename: "library-preview.html" });
+    expect(d.versions[0].filename).toBe("library-preview.html");
+  });
+
   const PDF = new TextEncoder().encode("%PDF-1.4 track-c mcp test " + "z".repeat(40));
 
   it("upload_asset (pdf) → an absolute single-use upload_url; the page is invisible until the PUT lands", async () => {
